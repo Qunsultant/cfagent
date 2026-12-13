@@ -202,8 +202,8 @@ never SupraTik's).
 | #7218 — D3 job definitions | merged (PR #7246); closure outstanding |
 | #7420 — externalized system schedule definitions | merged (PR #7430); Deploy check, §15, closure outstanding |
 | #7481 — loop-settings D1 home | merged (PR #7493); Deploy check, §15 outstanding |
-| #7491 — coded message for the Worker host-unavailable error | merging (PR #7582) |
-| #7424 — watchdog markers to D1 | open; PR #7488 dirty, v3 next |
+| #7491 — coded message for the Worker host-unavailable error | merged (PR #7582); §15, closure outstanding |
+| #7424 — watchdog markers to D1 | merged (PR #7599); §15, closure outstanding |
 | #7425 — ScreenerAgent Worker door | open, not started |
 | #7427 / #7428 / #7429 — externalization follow-ups | open |
 | #7492 — routable URLs for Schedules action buttons | covered by #7494 (merged PR #7500); close pending |
@@ -211,8 +211,8 @@ never SupraTik's).
 | #7585 — one job catalogue with default schedules | open, filed |
 | #7594 — schedules actions work from the Worker handler | open, filed; references #7421 |
 | #7406 — full directory move | open; first slice landed, full move ahead |
-| Dispatcher move — tick off the ScheduledAgent DO | un-deferred 2026-12-11, not yet filed |
-| #7596 — this design record and the SupraWays | this PR |
+| #7602 — dispatcher move, tick off the ScheduledAgent DO | filed; first slice #7603 portable goal-tick engine extraction in progress; firer cutover pending separate approval |
+| #7596 — this design record and the SupraWays | merged (PR #7597) |
 
 Merges are sequenced one PR at a time through the Merge Queue, never over
 red. A merge is not a deploy: live proof waits for the Deploy run and the

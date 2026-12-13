@@ -9,6 +9,9 @@ import { join } from "node:path";
 // per-request auth carrier — the `Variables.auth` shape) and
 // ContractAppContext (Hono's `Context` for the contract app, the
 // HuntAppContext precedent) — both recorded here with the #6528 census.
+// #7603 adds 1 (total 46): GoalExecutionContext (the per-goal firing
+// context the extracted portable goal-tick engine hands its operation
+// port) — recorded here with the #6528 census.
 // Classification: execution carriers (data about the execution) vs dependency
 // bundles/other (capabilities handed to code). Later slices migrate bundles to
 // composition roots and carriers onto the one ExecutionContext; this pin fails
@@ -27,6 +30,7 @@ const BASELINE: string[] = [
   "ExecutionContext",
   "FeatureEvaluationContext",
   "GateContext",
+  "GoalExecutionContext", // #7603: per-goal firing context for the portable goal-tick engine operation port
   "HuntAppContext",
   "JobContext",
   "JobStepContext",

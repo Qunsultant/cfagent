@@ -385,7 +385,10 @@ describe("S0-P10 tick evaluation (B-T3-01): goals are tick-polled inside the one
     expect(agent).toContain("via the one recurring SDK alarm");
     // Issue #6503 (G3) — the tick passes the stored state into the
     // due-check, so isDue itself answers false for a paused row.
-    expect(agent).toContain("isDue(goal.cron, goal.lastRun, now, goal.timeZone, { subDailyOptIn: goal.subDailyOptIn === true, paused: !goal.enabled })");
+    // Issue #7603 — the loop is the portable SupraTik tick engine
+    // now; the due-check call lives there, verbatim.
+    const engine = read("src/supra/supratik/core/tickEngine.ts");
+    expect(engine).toContain("isDue(goal.cron, goal.lastRun, now, goal.timeZone, { subDailyOptIn: goal.subDailyOptIn === true, paused: !goal.enabled })");
   });
 });
 
@@ -436,7 +439,10 @@ describe("S0-P13 in-flight firing guard (B-T3-04): duplicate firings are refused
   it("pins the 30-minute stale claim window", () => {
     expect(GOAL_FIRING_STALE_MS).toBe(30 * 60 * 1000);
     const agent = read("src/agents/scheduled-agent.ts");
-    expect(agent).toContain("already in flight");
+    // Issue #7603 — the in-flight verdict is the tick engine's now;
+    // the host still wires claimGoalFiring behind the claim port.
+    const engine = read("src/supra/supratik/core/tickEngine.ts");
+    expect(engine).toContain("already in flight");
     expect(agent).toContain("claimGoalFiring");
   });
 });

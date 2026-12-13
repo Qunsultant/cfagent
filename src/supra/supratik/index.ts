@@ -16,7 +16,8 @@
  * - adapters/ — D1 first (production), DO deprecated (the drain).
  * - config/ — the externalized configuration, one home per value.
  * - core/ — the direct doors: callbacks, research, copilot,
- *   retention, tick, audit, jobs, goals, autopilot.
+ *   retention, tick, tickEngine (the portable goal-tick
+ *   loop, #7603), audit, jobs, goals, autopilot.
  * - doors/ — schedules routes, discrete-job dispatch, MCP.
  *
  * The DO host stays in this slice (dispatcher move deferred):
@@ -53,6 +54,7 @@ export * from "./core/research";
 export * from "./core/copilot";
 export * from "./core/retention";
 export * from "./core/tick";
+export * from "./core/tickEngine";
 export * from "./core/audit";
 export * from "./core/jobs";
 export * from "./core/goals";

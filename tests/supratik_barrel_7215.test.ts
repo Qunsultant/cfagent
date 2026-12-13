@@ -25,6 +25,7 @@ const BARREL_EXPORTS = [
   "executeCopilotCycleDirect",
   "runRetentionDirect",
   "createDirectTickFetch",
+  "runGoalTick",
   "postScheduleAuditEventDirect",
   "runAutopilotMonthlyEvaluationDirect",
   "executeAsyncJobOnHost",

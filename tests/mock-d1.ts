@@ -9,6 +9,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { SPINE_SEED_AREAS } from "../src/supra/suprareg/core/seedRows";
 
 const MIGRATIONS_DIR = path.resolve(__dirname, "../src/data/migrations");
 const DDL_DIR = path.resolve(__dirname, "../src/data/ddl/d1");
@@ -121,6 +122,15 @@ function getCachedInitSql(): string {
  */
 export function initTestD1Sqlite(sqlite: DatabaseSync): void {
   sqlite.exec(getCachedInitSql());
+  // #7654 startup gate seeding leg: migration DDL-only, spine
+  // seed rows inserted by the seeding mechanism (fixture mirrors
+  // a gated production DB).
+  for (const area of SPINE_SEED_AREAS) {
+    const stmt = sqlite.prepare(
+      `INSERT OR IGNORE INTO ${area.table} (${area.columns.join(", ")}) VALUES (${area.columns.map(() => "?").join(", ")})`,
+    );
+    for (const row of area.rows) stmt.run(...(row as never[]));
+  }
 }
 
 /** Minimal D1Database stand-in over node:sqlite (test-only). */

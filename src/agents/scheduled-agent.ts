@@ -85,7 +85,6 @@ import {
   buildGoalScheduleAuditEvent,
   buildLedgerLinkage,
   HEARTBEAT_ALARM_ORIGIN,
-  isDue,
   provenanceFromPayload,
   stampScheduleProvenance,
   systemProvenance,
@@ -446,6 +445,7 @@ import {
   postScheduleAuditEventDirect,
   researchAgentForLogin,
   runAutopilotMonthlyEvaluationDirect,
+  runGoalTick,
   runRetentionDirect,
   runWorkflowStage as runWorkflowStageModule,
   sweepStaleAsyncJobsOnHost,
@@ -3422,13 +3422,6 @@ export class ScheduledAgent extends PortThink {
       }
     }
     const now = new Date();
-    const tick: ScheduleTick = {
-      timestamp: now.toISOString(),
-      goalsEvaluated: 0,
-      jobsCreated: 0,
-      jobsSkipped: 0,
-      errors: [],
-    };
     // Issue #7424 — the goal-firing marker store for this tick
     // lives in D1 now (createGoalFiringMarkerStoreD1, behind the
     // #7215 port); the DO key goalFiring:<goalId> is orphaned dead
@@ -3445,730 +3438,674 @@ export class ScheduledAgent extends PortThink {
     // behaves exactly as today.
     const isAlarmTick = isHeartbeatAlarmTick(envOrOpts, maybeOpts);
 
-    // Issue #4234 — the #2331 slice 2 provisioning guard, alarm
-    // ticks only: the tick skips with a logged reason if the
-    // platform-tier service user is not provisioned. The skip is
-    // recorded as a tick (so the watchdog still sees the alarm
-    // fired), with the reason in its errors.
-    let alarmUserLogin: string | null = null;
-    if (isAlarmTick) {
-      alarmUserLogin = getServiceUserLogin(env);
-      const serviceProvisioned =
-        alarmUserLogin !== null &&
-        (await isPlatformServiceProvisioned(
-          wiredMembershipStore(env),
-          alarmUserLogin,
-          now.getTime(),
-        ));
-      if (!serviceProvisioned) {
-        const reason = !alarmUserLogin
-          ? "SERVICE_USER_LOGIN is not configured"
-          : "service user is not provisioned for the platform tier";
-        const detail = `${reason} — heartbeat tick skipped rather than running unattended work without a verified identity (#2331 slice 2)`;
-        structuredLog.error(
-          "scheduledAgent.heartbeat_tick_skipped_unprovisioned",
-          {
-            message: `[ScheduledAgent][onCron] ${detail}`,
-          },
-        );
-        tick.errors.push(detail);
-        await this.recordTick(tick);
-        return tick;
-      }
-    }
-
-    // Issue #3121 Phase 2 (#3124) — single evaluation scan: the
-    // tick evaluates from one load; the save step below reuses the
-    // same snapshot instead of re-listing the store.
-    //
-    // Issue #6503 — the goal load is fail-closed: when AGENT_DB is
-    // not bound (or the D1 store is otherwise unreadable) the load
-    // throws. A tick that cannot load its goals refuses to run, but
-    // records the refusal as a tick error instead of crashing the
-    // alarm — every goal stays due and the failure is visible in
-    // the tick record.
-    let goals: ScheduledGoal[];
-    let records: UnifiedScheduleRecord[];
-    try {
-      ({ goals, records } =
-        opts?.preloadedGoals ?? (await this.loadGoalRecords()));
-    } catch (error) {
-      const detail = `Scheduled goals could not be loaded: ${
-        error instanceof Error ? error.message : String(error)
-      }`;
-      structuredLog.error("scheduledAgent.goals_load_failed", {
-        message: `[ScheduledAgent][onCron] ${detail}`,
-      });
-      tick.errors.push(detail);
-      await this.recordTick(tick);
-      return tick;
-    }
-    // #1517: global-halt state for governed chain goals only; other
-    // goals are unaffected. A supplied sql wins over a supplied flag
-    // only when the flag is absent — an explicit halted:true is never
-    // overridden by a sql read.
-    // #1548 (slice 0): the bare tick finally sees the global halt:
-    // an injected reader wins over the binding read, and the
-    // binding read (this.env.AGENT_DB, the DO's own env) is the
-    // production path. Unbound + no reader = legacy behavior
-    // (false). The governed predicate below stays the decision-maker.
-    // Issue #3179: the tick's tenant context is threaded in by the
-    // caller when one exists (opts.tenantId); otherwise the tick
-    // uses the deployment default — resolved explicitly, and
-    // logged, never a silent hardcoded literal. The cron trigger
-    // scans all goals and has no single owner, so the explicit env
-    // default is the honest tick-wide tenant here; per-goal owner
-    // derivation would need an owner on the goal record.
-    const tickTenantId = opts?.tenantId ?? resolveIaaaTenant(this.env);
-    if (!opts?.tenantId) {
-      structuredLog.info("scheduledAgent.tick_tenant_env_fallback", {
-        site: "onCron",
-        tenantId: tickTenantId,
-        reason: "no tenant context threaded into onCron",
-      });
-    }
-    const governedHalted =
-      opts?.halted ??
-      (opts?.sql
-        ? isGovernedHalted(opts.sql)
-        : opts?.haltReader
-          ? await resolveReaderHalt(opts.haltReader, tickTenantId)
-          : this.env.AGENT_DB
-            ? await readAgentDbHalt(this.env, tickTenantId)
-            : false);
-
-    for (const goal of goals) {
-      const isForced = opts?.forceGoalId === goal.id;
-      if (!goal.enabled && !isForced) continue;
-      tick.goalsEvaluated++;
-
-      // Issue #6503 (G3) — the due-check itself enforces the stored
-      // state: `paused: !goal.enabled` makes isDue answer false for
-      // a paused row even if the `continue` above were ever
-      // bypassed. The goals are the D1 store's rows (recordToGoal
-      // maps state "paused" to enabled=false), never a cached copy.
-      if (!isForced && !isDue(goal.cron, goal.lastRun, now, goal.timeZone, { subDailyOptIn: goal.subDailyOptIn === true, paused: !goal.enabled })) continue;
-
-      // Issue #2964: per-run record inputs for this firing. `started`
-      // is captured before the branch; each terminal point records
-      // its own outcome (success/failure/skipped) with the finished
-      // time of that point. Disabled or not-due goals never reach
-      // here, so they leave no record — no run happened.
-      const runStarted = now.toISOString();
-      const triggeredBy = isForced ? "manual" : "scheduled";
-      const recordGoalRun = (
-        outcome: JobRunRecord["outcome"],
-        extra: {
-          error?: string;
-          detail?: string;
-          descriptor?: string;
-          artifactRefs?: string[];
-          asyncJobId?: string | null;
-          workflowId?: string | null;
-        },
-      ): Promise<void> => {
-        // Issue #3121 S3 — the §4 consolidated-ledger linkage is
-        // resolved through the S1 resolver (`buildLedgerLinkage`),
-        // not hand-built at this write site: the schedule id IS the
-        // goal id; the trigger derives from `triggeredBy` (forced →
-        // manual, tick → scheduled); the async job id rides the
-        // success branches that create an Orchestrator job (null
-        // elsewhere — social/resource/pipeline firings create
-        // no Orchestrator job); workflowId is null except where the
-        // success branch passes one — the discrete-job dispatches
-        // (opportunity-hunt, #6798) ride a
-        // workflow and pass its instance id. The values are identical
-        // to the S1 hand-built ones; the resolver is now the one
-        // place that derives them, so the write site cannot drift
-        // from it.
-        const linkage = buildLedgerLinkage({
-          payload: {
-            scheduleId: goal.id,
-            ...(extra.asyncJobId
-              ? { asyncJobId: extra.asyncJobId }
-              : {}),
-            ...(extra.workflowId
-              ? { workflowId: extra.workflowId }
-              : {}),
-          },
-          triggeredBy,
-        });
-        return this.recordJobRun({
-          jobId: goal.id,
-          operation: goal.operation,
-          started: runStarted,
-          finished: new Date().toISOString(),
-          outcome,
-          triggeredBy,
-          trigger: linkage.trigger,
-          scheduleId: linkage.scheduleId,
-          asyncJobId: linkage.asyncJobId,
-          workflowId: linkage.workflowId,
-          ...(extra.error !== undefined ? { error: extra.error } : {}),
-          ...(extra.detail !== undefined ? { detail: extra.detail } : {}),
-          ...(extra.descriptor !== undefined
-            ? { descriptor: extra.descriptor }
-            : {}),
-          ...(extra.artifactRefs !== undefined
-            ? { artifactRefs: extra.artifactRefs }
-            : {}),
-        }).then((landed) => {
-          // Issue #6293 — a run whose record did not land is silent
-          // no-row: `recordJobRun` returns false when the ledger
-          // write fails and the firing branches ignored the boolean, so the tick said
-          // jobsCreated 1 with no error and no row anywhere. A failed
-          // write is a tick error now, so the trigger route and the
-          // ledger panel report it instead of a phantom success.
-          if (!landed) {
-            tick.errors.push(
-              `${goal.id}: run record did not land (ledger write failed)`,
+    // Issue #7603 (first slice of the #7602 dispatcher move) — the
+    // goal evaluation loop is the portable SupraTik tick engine
+    // (core/tickEngine.ts) now; this method is its DO host adapter.
+    // It wires the engine's ports to today's stores and supplies
+    // today's operation branches verbatim as the one operation
+    // port. Both clocks keep firing exactly as today (Worker RPC
+    // and the heartbeat alarm), the alarm riders still dispatch
+    // below after the engine returns, and no firer, behaviour,
+    // record, or provenance changes in this slice.
+    const result = await runGoalTick(
+      { now, forceGoalId: opts?.forceGoalId },
+      {
+        // Issue #4234 — the #2331 slice 2 provisioning guard, alarm
+        // ticks only: the tick skips with a logged reason if the
+        // platform-tier service user is not provisioned. The skip
+        // is recorded as a tick by the engine (so the watchdog
+        // still sees the alarm fired), with the reason in its
+        // errors; the log line fires here, before that record,
+        // exactly as the inline gate ordered it.
+        checkAlarmGate: async () => {
+          if (!isAlarmTick) return { kind: "not-alarm" as const };
+          const alarmUserLogin = getServiceUserLogin(env);
+          const serviceProvisioned =
+            alarmUserLogin !== null &&
+            (await isPlatformServiceProvisioned(
+              wiredMembershipStore(env),
+              alarmUserLogin,
+              now.getTime(),
+            ));
+          if (!serviceProvisioned || alarmUserLogin === null) {
+            const reason = !alarmUserLogin
+              ? "SERVICE_USER_LOGIN is not configured"
+              : "service user is not provisioned for the platform tier";
+            const detail = `${reason} — heartbeat tick skipped rather than running unattended work without a verified identity (#2331 slice 2)`;
+            structuredLog.error(
+              "scheduledAgent.heartbeat_tick_skipped_unprovisioned",
+              {
+                message: `[ScheduledAgent][onCron] ${detail}`,
+              },
             );
+            return { kind: "skip" as const, detail };
           }
-          return undefined;
-        });
-      };
-
-      if (goal.executionMode === "agentic-loop") {
-        try {
-          if (await this.hasPendingAgenticLoopApproval(goal.id)) {
-            tick.jobsSkipped++;
-            await recordGoalRun("skipped", {
-              detail: "agentic-loop continuation is waiting for owner approval",
+          return { kind: "proceed" as const, userLogin: alarmUserLogin };
+        },
+        loadGoals: async () =>
+          opts?.preloadedGoals ?? (await this.loadGoalRecords()),
+        // #1517: global-halt state for governed chain goals only;
+        // other goals are unaffected. A supplied sql wins over a
+        // supplied flag only when the flag is absent — an explicit
+        // halted:true is never overridden by a sql read.
+        // #1548 (slice 0): the bare tick finally sees the global
+        // halt: an injected reader wins over the binding read, and
+        // the binding read (this.env.AGENT_DB, the DO's own env) is
+        // the production path. Unbound + no reader = legacy
+        // behavior (false). The governed predicate stays the
+        // decision-maker.
+        // Issue #3179: the tick's tenant context is threaded in by
+        // the caller when one exists (opts.tenantId); otherwise the
+        // tick uses the deployment default — resolved explicitly,
+        // and logged, never a silent hardcoded literal. The cron
+        // trigger scans all goals and has no single owner, so the
+        // explicit env default is the honest tick-wide tenant here;
+        // per-goal owner derivation would need an owner on the goal
+        // record. The engine resolves this after the goal load, so
+        // a load failure never reaches this log or the halt read.
+        resolveTickContext: async () => {
+          const tickTenantId = opts?.tenantId ?? resolveIaaaTenant(this.env);
+          if (!opts?.tenantId) {
+            structuredLog.info("scheduledAgent.tick_tenant_env_fallback", {
+              site: "onCron",
+              tenantId: tickTenantId,
+              reason: "no tenant context threaded into onCron",
             });
-            continue;
           }
-        } catch (error) {
-          const detail = `could not read pending agentic-loop approvals: ${
-            error instanceof Error ? error.message : String(error)
-          }`;
-          tick.errors.push(`${goal.id}: ${detail}`);
-          tick.jobsSkipped++;
-          await recordGoalRun("failure", { error: detail });
-          continue;
-        }
-      }
-
-      // #2840: in-flight firing guard (the screen-lock pattern,
-      // extended to goals). A second submission — manual trigger
-      // from another browser session, or a cron tick landing
-      // while a manual firing runs — is answered "already in
-      // flight" with the first run's id, never a duplicate
-      // firing. The claim is released in the finally below on
-      // every firing exit (including every `continue` inside
-      // the branch); only a crashed isolate leaves a marker,
-      // which goes stale after GOAL_FIRING_STALE_MS.
-      let firingClaim: { claimed: true; runId: string } | null = null;
-      // Issue #7424 — claim and release read/write the tick-level
-      // D1 marker store built above.
-      try {
-        const claim = await claimGoalFiring(this.goalFiringClaims, {
-          goalId: goal.id,
-          triggeredBy,
-          nowMs: Date.now(),
-          readMarker: () => goalFiringMarkers.readMarker(goal.id),
-          writeMarker: (marker) => goalFiringMarkers.writeMarker(goal.id, marker),
-        });
-        if (!claim.claimed) {
-          tick.errors.push(`${goal.id}: already in flight (run ${claim.runId}, status running)`);
-          tick.jobsSkipped++;
-          await recordGoalRun("skipped", { detail: `already in flight: run ${claim.runId} (status running)` });
-          continue;
-        }
-        firingClaim = claim;
-      } catch (err) {
-        // A claim that cannot be proven (storage failure) fails
-        // this goal's firing visibly — firing without a claim
-        // would be exactly the duplicate this guard exists for.
-        tick.errors.push(
-          `${goal.id}: firing claim failed: ${err instanceof Error ? err.message : String(err)}`
-        );
-        tick.jobsSkipped++;
-        await recordGoalRun("failure", {
-          error: `firing claim failed: ${err instanceof Error ? err.message : String(err)}`,
-        });
-        continue;
-      }
-
-      try {
+          const governedHalted =
+            opts?.halted ??
+            (opts?.sql
+              ? isGovernedHalted(opts.sql)
+              : opts?.haltReader
+                ? await resolveReaderHalt(opts.haltReader, tickTenantId)
+                : this.env.AGENT_DB
+                  ? await readAgentDbHalt(this.env, tickTenantId)
+                  : false);
+          return { tenantId: tickTenantId, governedHalted };
+        },
+        hasPendingApproval: (goalId) =>
+          this.hasPendingAgenticLoopApproval(goalId),
+        // Issue #7424 — claim and release read/write the tick-level
+        // D1 marker store built above. The claim semantics are
+        // unchanged in this slice (read-then-upsert included); an
+        // atomic claim belongs to the dispatcher cutover slice.
+        claimFiring: (goal, triggeredBy) =>
+          claimGoalFiring(this.goalFiringClaims, {
+            goalId: goal.id,
+            triggeredBy,
+            nowMs: Date.now(),
+            readMarker: () => goalFiringMarkers.readMarker(goal.id),
+            writeMarker: (marker) =>
+              goalFiringMarkers.writeMarker(goal.id, marker),
+          }),
+        releaseFiring: (goal, runId) =>
+          releaseGoalFiring(this.goalFiringClaims, {
+            goalId: goal.id,
+            runId,
+            writeMarker: (marker) =>
+              goalFiringMarkers.writeMarker(goal.id, marker),
+          }),
         // #1779: the budget check via the SupraTik budget port
-        // (#7215) — the engine never touches env.PAYMENTS_AGENT
-        // directly. Wired to the deprecated DO adapter for now
-        // (the D1-native derivation is blocked on #7231).
-        const budgetOk = await this.budgetCheckPort().check({
-          operation: goal.operation,
-          amountCents: goal.budgetCents,
-          // Issue #2327: name the budget bucket explicitly. The spend
-          // these goals gate is executed and recorded under the
-          // orchestrator identity (src/payments/ledger.ts attribution
-          // contract), so the check names that bucket deliberately —
-          // it no longer inherits it from a callee-side default.
-          agentId: AGENTIC_SPEND_AGENT_ID,
-        });
-
-        if (!budgetOk.allowed) {
-          tick.errors.push(`${goal.id}: budget check rejected: ${budgetOk.reason ?? "disallowed"}`);
-          tick.jobsSkipped++;
-          await recordGoalRun("skipped", { detail: `budget check rejected: ${budgetOk.reason ?? "disallowed"}` });
-          continue;
-        }
-
-        if (goal.executionMode === "agentic-loop") {
-          const outcome = await this.runBoundedAgenticLoop(goal);
-          const finishedAt = new Date().toISOString();
-          const usageDetail = `used ${outcome.usedModelTokens} provider-reported model tokens across ${outcome.turns} step(s)`;
-          if (outcome.status === "completed") {
-            goal.lastRun = finishedAt;
-            tick.jobsCreated++;
-            await recordGoalRun("success", {
-              descriptor: "bounded agentic loop completed",
-              detail: usageDetail,
-            });
-          } else if (outcome.status === "approval-required") {
-            goal.lastRun = finishedAt;
-            tick.jobsSkipped++;
-            await recordGoalRun("skipped", {
-              detail: `model-token cap reached; continuation awaits owner approval (${outcome.pendingApprovalId}); ${usageDetail}`,
-            });
-          } else if (outcome.status === "skipped") {
-            goal.lastRun = finishedAt;
-            tick.jobsSkipped++;
-            await recordGoalRun("skipped", {
-              detail: `${outcome.detail}; ${usageDetail}`,
-            });
-          } else {
-            tick.errors.push(`${goal.id}: ${outcome.detail}`);
-            tick.jobsSkipped++;
-            await recordGoalRun("failure", {
-              error: `${outcome.detail}; ${usageDetail}`,
-            });
-          }
-          continue;
-        }
-
-        const rawEnv = env as unknown as Record<string, string | undefined>;
-        if (goal.operation.startsWith("pipeline:")) {
-          // #1224: a goal whose operation names a pipeline runs
-          // ordered stages back-to-back in ONE firing through the
-          // pipeline executor, not the single-operation path. The
-          // budget check above already ran exactly once for this
-          // goal; the pipeline adds no second check, and the one
-          // tick entry for this onCron call records the outcome
-          // below. Manual triggerGoal runs the same branch (it
-          // calls onCron), so cron and manual firings behave
-          // identically. Unknown pipeline ids fail closed: the
-          // goal stays due, no orchestrator job is created.
-          const stores = createSocialPipelineStoresFromNamespace(
-            (env as unknown as { SESSION_STORE?: DoNamespaceLike }).SESSION_STORE ?? null,
-          );
-          if (!stores) {
-            tick.errors.push(`${goal.id}: SESSION_STORE binding unavailable, goal left due`);
-            tick.jobsSkipped++;
-            await recordGoalRun("skipped", { detail: "SESSION_STORE binding unavailable, goal left due" });
-            continue;
-          }
-          if (goal.operation !== SOCIAL_DAILY_PIPELINE_ID) {
-            tick.errors.push(`${goal.id}: unknown pipeline: ${goal.operation}`);
-            tick.jobsSkipped++;
-            await recordGoalRun("skipped", { detail: `unknown pipeline: ${goal.operation}` });
-            continue;
-          }
-          const pipelineResult = await runSocialDailyPipeline({
-            // Phase 3 (#6550): the forwarded social env is rendered from
-            // environment.config.json via buildSocialEnv; a still-set
-            // env var wins. SOCIAL_APPROVAL_CHANNELS stays env-only.
-            env: buildSocialEnv(rawEnv),
-            tokens: {
-              X_ACCESS_TOKEN: rawEnv.X_ACCESS_TOKEN,
-              THREADS_ACCESS_TOKEN: rawEnv.THREADS_ACCESS_TOKEN,
-              FACEBOOK_PAGE_ACCESS_TOKEN: rawEnv.FACEBOOK_PAGE_ACCESS_TOKEN,
-              INSTAGRAM_ACCESS_TOKEN: rawEnv.INSTAGRAM_ACCESS_TOKEN,
-              LINKEDIN_ACCESS_TOKEN: rawEnv.LINKEDIN_ACCESS_TOKEN,
-              LINKEDIN_AUTHOR_URN: rawEnv.LINKEDIN_AUTHOR_URN,
-            },
-            store: stores.store,
-            approvals: stores.approvals,
-            briefStore: stores.briefStore,
-            ledger: stores.ledger,
-            nowMs: now.getTime(),
-            timeZone: goal.timeZone,
-            transport: opts?.socialTransport ?? createFetchSocialTransport(),
-            dryRunSink: opts?.socialDryRunSink ?? createMemoryDryRunSink(),
-            slackPost: opts?.socialSlackPost,
-            slackEnv: rawEnv,
-          });
-          for (const e of pipelineResult.errors) {
-            tick.errors.push(`${goal.id}: ${e}`);
-          }
-          if (pipelineResult.status === "completed") {
-            goal.lastRun = now.toISOString();
-            tick.jobsCreated++;
-            await recordGoalRun("success", { descriptor: "pipeline completed" });
-          } else if (pipelineResult.status === "failed") {
-            // Failed: lastRun untouched, the goal stays due and
-            // retries on the next tick; a failed run resumes at the
-            // first incomplete stage via the pipeline ledger.
-            tick.jobsSkipped++;
-            await recordGoalRun("failure", { error: pipelineResult.errors.join("; ") || "pipeline failed" });
-          } else {
-            // Skipped (e.g. noBrief): lastRun untouched, the goal
-            // stays due and retries on the next tick; a skipped run
-            // starts fresh.
-            tick.jobsSkipped++;
-            await recordGoalRun("skipped", { detail: `pipeline ${pipelineResult.status}` });
-          }
-          continue;
-        }
-
-        if (goal.operation === "social.publish") {
-          // #1077 Phase 5b slice 1: executed directly, never through
-          // createJob (there is no orchestrator job for posting).
-          const stores = createSocialStoresFromNamespace(
-            (env as unknown as { SESSION_STORE?: DoNamespaceLike }).SESSION_STORE ?? null,
-          );
-          if (!stores) {
-            tick.errors.push(`${goal.id}: SESSION_STORE binding unavailable, goal left due`);
-            tick.jobsSkipped++;
-            await recordGoalRun("skipped", { detail: "SESSION_STORE binding unavailable, goal left due" });
-            continue;
-          }
-          // #1077 Phase 5b slice 2: production reads the firing
-          // date's brief from the durable brief store (same
-          // SESSION_STORE namespace as the draft/approval stores).
-          // A test override still wins when one is passed. A read
-          // failure throws into the loop's catch below: the error is
-          // recorded and the goal stays due for retry — never a
-          // silent publish of nothing, and never stale content.
-          // The firing date uses the goal's timeZone (default
-          // America/New_York), exactly as buildDailyDrafts derives
-          // the draft date, so the brief and the drafts cannot
-          // disagree about which day they belong to.
-          const briefStore = createSocialBriefStoreFromNamespace(
-            (env as unknown as { SESSION_STORE?: DoNamespaceLike }).SESSION_STORE ?? null,
-          );
-          const firingDate = zonedDateParts(now.getTime(), goal.timeZone ?? "America/New_York").date;
-          const storedBrief = briefStore ? await briefStore.getBrief(firingDate) : null;
-          const result = await executeSocialGoal({
-            // Phase 3 (#6550): the forwarded social env is rendered from
-            // environment.config.json via buildSocialEnv; a still-set
-            // env var wins. SOCIAL_APPROVAL_CHANNELS stays env-only.
-            env: buildSocialEnv(rawEnv),
-            tokens: {
-              X_ACCESS_TOKEN: rawEnv.X_ACCESS_TOKEN,
-              THREADS_ACCESS_TOKEN: rawEnv.THREADS_ACCESS_TOKEN,
-              FACEBOOK_PAGE_ACCESS_TOKEN: rawEnv.FACEBOOK_PAGE_ACCESS_TOKEN,
-              INSTAGRAM_ACCESS_TOKEN: rawEnv.INSTAGRAM_ACCESS_TOKEN,
-              LINKEDIN_ACCESS_TOKEN: rawEnv.LINKEDIN_ACCESS_TOKEN,
-              LINKEDIN_AUTHOR_URN: rawEnv.LINKEDIN_AUTHOR_URN,
-            },
-            store: stores.ledger,
-            approvals: stores.approvals,
-            briefProvider: opts?.socialBriefProvider ?? (() => storedBrief),
-            nowMs: now.getTime(),
-            timeZone: goal.timeZone,
-            transport: opts?.socialTransport ?? createFetchSocialTransport(),
-            dryRunSink: opts?.socialDryRunSink ?? createMemoryDryRunSink(),
-          });
-          if (!result.fired) {
-            // lastRun untouched: the goal stays due and retries on the
-            // next tick (noBrief, posting off, or no drafts produced).
-            // #1077 Phase 5b slice 3: delivery still runs below for a
-            // not-fired tick (except posting disabled) — delivery is
-            // independent of the day's brief, and a noBrief tick can
-            // still carry undelivered backlog.
-            if (isForced || (result.reason && result.reason !== "noBrief")) {
-              tick.errors.push(`${goal.id}: skipped (${result.reason ?? "not fired"})`);
+        // (#7215) — wired to the deprecated DO adapter for now
+        // (the D1-native derivation is blocked on #7231). Built
+        // per check, exactly as the inline loop built it per goal.
+        checkBudget: (input) => this.budgetCheckPort().check(input),
+        // Issue #2327: the budget bucket every goal check names
+        // explicitly (the orchestrator identity the spend is
+        // executed and recorded under).
+        budgetAgentId: AGENTIC_SPEND_AGENT_ID,
+        recordJobRun: (record) => this.recordJobRun(record),
+        runWatchdog: (watchdogNow, goals) =>
+          this.runScheduleWatchdog(watchdogNow, goals, opts),
+        saveGoals: (goals, records) => this.saveGoals(goals, records),
+        recordTick: (tick) => this.recordTick(tick),
+        logTickError: (event, fields) => structuredLog.error(event, fields),
+        // Today's operation branches, verbatim: the branch applies
+        // its counters, lastRun stamp (or deliberate non-stamp),
+        // tick errors, and run record through the context (see
+        // GoalExecutionContext in the SupraTik ports for why a
+        // returned outcome object would drift). Each branch
+        // terminal `continue` in the inline loop is a `return`
+        // here; the engine's finally releases the claim either way.
+        executeGoal: async (goal, ctx) => {
+          const {
+            tick,
+            now,
+            isForced,
+            triggeredBy,
+            tenantId: tickTenantId,
+            governedHalted,
+            recordGoalRun,
+          } = ctx;
+          if (goal.executionMode === "agentic-loop") {
+            const outcome = await this.runBoundedAgenticLoop(goal);
+            const finishedAt = new Date().toISOString();
+            const usageDetail = `used ${outcome.usedModelTokens} provider-reported model tokens across ${outcome.turns} step(s)`;
+            if (outcome.status === "completed") {
+              goal.lastRun = finishedAt;
+              tick.jobsCreated++;
+              await recordGoalRun("success", {
+                descriptor: "bounded agentic loop completed",
+                detail: usageDetail,
+              });
+            } else if (outcome.status === "approval-required") {
+              goal.lastRun = finishedAt;
+              tick.jobsSkipped++;
+              await recordGoalRun("skipped", {
+                detail: `model-token cap reached; continuation awaits owner approval (${outcome.pendingApprovalId}); ${usageDetail}`,
+              });
+            } else if (outcome.status === "skipped") {
+              goal.lastRun = finishedAt;
+              tick.jobsSkipped++;
+              await recordGoalRun("skipped", {
+                detail: `${outcome.detail}; ${usageDetail}`,
+              });
+            } else {
+              tick.errors.push(`${goal.id}: ${outcome.detail}`);
+              tick.jobsSkipped++;
+              await recordGoalRun("failure", {
+                error: `${outcome.detail}; ${usageDetail}`,
+              });
             }
-            tick.jobsSkipped++;
-          } else {
-            for (const r of result.publish.results) {
-              if (r.outcome === "error") {
-                tick.errors.push(`${goal.id}: ${r.channel}: ${r.reason}`);
+            return;
+          }
+
+          const rawEnv = env as unknown as Record<string, string | undefined>;
+          if (goal.operation.startsWith("pipeline:")) {
+            // #1224: a goal whose operation names a pipeline runs
+            // ordered stages back-to-back in ONE firing through the
+            // pipeline executor, not the single-operation path. The
+            // budget check above already ran exactly once for this
+            // goal; the pipeline adds no second check, and the one
+            // tick entry for this onCron call records the outcome
+            // below. Manual triggerGoal runs the same branch (it
+            // calls onCron), so cron and manual firings behave
+            // identically. Unknown pipeline ids fail closed: the
+            // goal stays due, no orchestrator job is created.
+            const stores = createSocialPipelineStoresFromNamespace(
+              (env as unknown as { SESSION_STORE?: DoNamespaceLike }).SESSION_STORE ?? null,
+            );
+            if (!stores) {
+              tick.errors.push(`${goal.id}: SESSION_STORE binding unavailable, goal left due`);
+              tick.jobsSkipped++;
+              await recordGoalRun("skipped", { detail: "SESSION_STORE binding unavailable, goal left due" });
+              return;
+            }
+            if (goal.operation !== SOCIAL_DAILY_PIPELINE_ID) {
+              tick.errors.push(`${goal.id}: unknown pipeline: ${goal.operation}`);
+              tick.jobsSkipped++;
+              await recordGoalRun("skipped", { detail: `unknown pipeline: ${goal.operation}` });
+              return;
+            }
+            const pipelineResult = await runSocialDailyPipeline({
+              // Phase 3 (#6550): the forwarded social env is rendered from
+              // environment.config.json via buildSocialEnv; a still-set
+              // env var wins. SOCIAL_APPROVAL_CHANNELS stays env-only.
+              env: buildSocialEnv(rawEnv),
+              tokens: {
+                X_ACCESS_TOKEN: rawEnv.X_ACCESS_TOKEN,
+                THREADS_ACCESS_TOKEN: rawEnv.THREADS_ACCESS_TOKEN,
+                FACEBOOK_PAGE_ACCESS_TOKEN: rawEnv.FACEBOOK_PAGE_ACCESS_TOKEN,
+                INSTAGRAM_ACCESS_TOKEN: rawEnv.INSTAGRAM_ACCESS_TOKEN,
+                LINKEDIN_ACCESS_TOKEN: rawEnv.LINKEDIN_ACCESS_TOKEN,
+                LINKEDIN_AUTHOR_URN: rawEnv.LINKEDIN_AUTHOR_URN,
+              },
+              store: stores.store,
+              approvals: stores.approvals,
+              briefStore: stores.briefStore,
+              ledger: stores.ledger,
+              nowMs: now.getTime(),
+              timeZone: goal.timeZone,
+              transport: opts?.socialTransport ?? createFetchSocialTransport(),
+              dryRunSink: opts?.socialDryRunSink ?? createMemoryDryRunSink(),
+              slackPost: opts?.socialSlackPost,
+              slackEnv: rawEnv,
+            });
+            for (const e of pipelineResult.errors) {
+              tick.errors.push(`${goal.id}: ${e}`);
+            }
+            if (pipelineResult.status === "completed") {
+              goal.lastRun = now.toISOString();
+              tick.jobsCreated++;
+              await recordGoalRun("success", { descriptor: "pipeline completed" });
+            } else if (pipelineResult.status === "failed") {
+              // Failed: lastRun untouched, the goal stays due and
+              // retries on the next tick; a failed run resumes at the
+              // first incomplete stage via the pipeline ledger.
+              tick.jobsSkipped++;
+              await recordGoalRun("failure", { error: pipelineResult.errors.join("; ") || "pipeline failed" });
+            } else {
+              // Skipped (e.g. noBrief): lastRun untouched, the goal
+              // stays due and retries on the next tick; a skipped run
+              // starts fresh.
+              tick.jobsSkipped++;
+              await recordGoalRun("skipped", { detail: `pipeline ${pipelineResult.status}` });
+            }
+            return;
+          }
+
+          if (goal.operation === "social.publish") {
+            // #1077 Phase 5b slice 1: executed directly, never through
+            // createJob (there is no orchestrator job for posting).
+            const stores = createSocialStoresFromNamespace(
+              (env as unknown as { SESSION_STORE?: DoNamespaceLike }).SESSION_STORE ?? null,
+            );
+            if (!stores) {
+              tick.errors.push(`${goal.id}: SESSION_STORE binding unavailable, goal left due`);
+              tick.jobsSkipped++;
+              await recordGoalRun("skipped", { detail: "SESSION_STORE binding unavailable, goal left due" });
+              return;
+            }
+            // #1077 Phase 5b slice 2: production reads the firing
+            // date's brief from the durable brief store (same
+            // SESSION_STORE namespace as the draft/approval stores).
+            // A test override still wins when one is passed. A read
+            // failure throws into the loop's catch below: the error is
+            // recorded and the goal stays due for retry — never a
+            // silent publish of nothing, and never stale content.
+            // The firing date uses the goal's timeZone (default
+            // America/New_York), exactly as buildDailyDrafts derives
+            // the draft date, so the brief and the drafts cannot
+            // disagree about which day they belong to.
+            const briefStore = createSocialBriefStoreFromNamespace(
+              (env as unknown as { SESSION_STORE?: DoNamespaceLike }).SESSION_STORE ?? null,
+            );
+            const firingDate = zonedDateParts(now.getTime(), goal.timeZone ?? "America/New_York").date;
+            const storedBrief = briefStore ? await briefStore.getBrief(firingDate) : null;
+            const result = await executeSocialGoal({
+              // Phase 3 (#6550): the forwarded social env is rendered from
+              // environment.config.json via buildSocialEnv; a still-set
+              // env var wins. SOCIAL_APPROVAL_CHANNELS stays env-only.
+              env: buildSocialEnv(rawEnv),
+              tokens: {
+                X_ACCESS_TOKEN: rawEnv.X_ACCESS_TOKEN,
+                THREADS_ACCESS_TOKEN: rawEnv.THREADS_ACCESS_TOKEN,
+                FACEBOOK_PAGE_ACCESS_TOKEN: rawEnv.FACEBOOK_PAGE_ACCESS_TOKEN,
+                INSTAGRAM_ACCESS_TOKEN: rawEnv.INSTAGRAM_ACCESS_TOKEN,
+                LINKEDIN_ACCESS_TOKEN: rawEnv.LINKEDIN_ACCESS_TOKEN,
+                LINKEDIN_AUTHOR_URN: rawEnv.LINKEDIN_AUTHOR_URN,
+              },
+              store: stores.ledger,
+              approvals: stores.approvals,
+              briefProvider: opts?.socialBriefProvider ?? (() => storedBrief),
+              nowMs: now.getTime(),
+              timeZone: goal.timeZone,
+              transport: opts?.socialTransport ?? createFetchSocialTransport(),
+              dryRunSink: opts?.socialDryRunSink ?? createMemoryDryRunSink(),
+            });
+            if (!result.fired) {
+              // lastRun untouched: the goal stays due and retries on the
+              // next tick (noBrief, posting off, or no drafts produced).
+              // #1077 Phase 5b slice 3: delivery still runs below for a
+              // not-fired tick (except posting disabled) — delivery is
+              // independent of the day's brief, and a noBrief tick can
+              // still carry undelivered backlog.
+              if (isForced || (result.reason && result.reason !== "noBrief")) {
+                tick.errors.push(`${goal.id}: skipped (${result.reason ?? "not fired"})`);
               }
-            }
-            for (const entry of result.catchUp) {
-              for (const r of entry.results) {
+              tick.jobsSkipped++;
+            } else {
+              for (const r of result.publish.results) {
                 if (r.outcome === "error") {
-                  tick.errors.push(`${goal.id}: catch-up ${entry.date} ${r.channel}: ${r.reason}`);
+                  tick.errors.push(`${goal.id}: ${r.channel}: ${r.reason}`);
+                }
+              }
+              for (const entry of result.catchUp) {
+                for (const r of entry.results) {
+                  if (r.outcome === "error") {
+                    tick.errors.push(`${goal.id}: catch-up ${entry.date} ${r.channel}: ${r.reason}`);
+                  }
+                }
+              }
+              goal.lastRun = now.toISOString();
+              tick.jobsCreated++;
+            }
+            // #1077 Phase 5b slice 3: approval-card delivery pass.
+            // Runs after the goal execution on every social tick except
+            // posting-disabled (the kill switch gates delivery too),
+            // over the firing date plus the catch-up lookback, so a
+            // card recorded late in the day is still delivered that
+            // night. Idempotent per (date, channel, draftId): a second
+            // pass skips already-delivered records. Delivery failures
+            // are tick errors — non-fatal, never unfiring the goal —
+            // and the undelivered record retries on the next pass.
+            // When NO Slack destination is configured at all (neither
+            // webhook nor bot token), the pass is skipped silently:
+            // Slack delivery is opt-in by configuration, and the
+            // session-gated route remains the approval path. A
+            // configured destination that fails DOES record errors.
+            const slackConfigured = rawEnv.SLACK_WEBHOOK_URL || rawEnv.SLACK_BOT_TOKEN;
+            if (slackConfigured && (result.fired || result.reason !== "postingDisabled")) {
+              const deliveries = await deliverPendingApprovals({
+                store: stores.ledger,
+                approvals: stores.approvals,
+                dates: [firingDate, ...priorDates(firingDate)],
+                post: opts?.socialSlackPost ?? fetchSlackPost,
+                env: rawEnv,
+              });
+              for (const d of deliveries) {
+                if (d.error) {
+                  tick.errors.push(`${goal.id}: slack delivery ${d.channel} ${d.date}: ${d.error}`);
                 }
               }
             }
-            goal.lastRun = now.toISOString();
-            tick.jobsCreated++;
-          }
-          // #1077 Phase 5b slice 3: approval-card delivery pass.
-          // Runs after the goal execution on every social tick except
-          // posting-disabled (the kill switch gates delivery too),
-          // over the firing date plus the catch-up lookback, so a
-          // card recorded late in the day is still delivered that
-          // night. Idempotent per (date, channel, draftId): a second
-          // pass skips already-delivered records. Delivery failures
-          // are tick errors — non-fatal, never unfiring the goal —
-          // and the undelivered record retries on the next pass.
-          // When NO Slack destination is configured at all (neither
-          // webhook nor bot token), the pass is skipped silently:
-          // Slack delivery is opt-in by configuration, and the
-          // session-gated route remains the approval path. A
-          // configured destination that fails DOES record errors.
-          const slackConfigured = rawEnv.SLACK_WEBHOOK_URL || rawEnv.SLACK_BOT_TOKEN;
-          if (slackConfigured && (result.fired || result.reason !== "postingDisabled")) {
-            const deliveries = await deliverPendingApprovals({
-              store: stores.ledger,
-              approvals: stores.approvals,
-              dates: [firingDate, ...priorDates(firingDate)],
-              post: opts?.socialSlackPost ?? fetchSlackPost,
-              env: rawEnv,
-            });
-            for (const d of deliveries) {
-              if (d.error) {
-                tick.errors.push(`${goal.id}: slack delivery ${d.channel} ${d.date}: ${d.error}`);
-              }
+            if (!result.fired) {
+              await recordGoalRun("skipped", { detail: `skipped (${result.reason ?? "not fired"})` });
+            } else {
+              const publishErrors = [
+                ...result.publish.results.filter((r) => r.outcome === "error"),
+                ...result.catchUp.flatMap((entry) => entry.results.filter((r) => r.outcome === "error")),
+              ];
+              await recordGoalRun("success", {
+                descriptor:
+                  publishErrors.length > 0
+                    ? `social post fired; ${publishErrors.length} channel errors (see tick errors)`
+                    : "social post fired",
+              });
             }
+            return;
           }
-          if (!result.fired) {
-            await recordGoalRun("skipped", { detail: `skipped (${result.reason ?? "not fired"})` });
-          } else {
-            const publishErrors = [
-              ...result.publish.results.filter((r) => r.outcome === "error"),
-              ...result.catchUp.flatMap((entry) => entry.results.filter((r) => r.outcome === "error")),
-            ];
-            await recordGoalRun("success", {
-              descriptor:
-                publishErrors.length > 0
-                  ? `social post fired; ${publishErrors.length} channel errors (see tick errors)`
-                  : "social post fired",
-            });
-          }
-          continue;
-        }
 
-        if (
-          goal.operation === "resource.rollup_daily" ||
-          goal.operation === "resource.cap_alert" ||
-          goal.operation === "resource.dashboard_comparison"
-        ) {
-          // #1819 rollup slice: resource goals execute directly through
-          // the resource goal handlers (the social.publish precedent),
-          // never through createJob — createJob mints a pending
-          // descriptor and executes nothing. The catalog entry exists
-          // so addGoal accepts these operations.
-          //
-          // AGENT_DB unbound means there is no projection to query:
-          // fail visible, goal stays due, never stamp a success.
-          const rawDb = (env as unknown as { AGENT_DB?: D1Database }).AGENT_DB;
-          const db = rawDb ? createD1ResourceDb(rawDb) : undefined;
-          if (!db) {
-            tick.errors.push(`${goal.id}: AGENT_DB binding unavailable, goal left due`);
-            tick.jobsSkipped++;
-            await recordGoalRun("skipped", { detail: "AGENT_DB binding unavailable, goal left due" });
-            continue;
-          }
-          if (goal.operation === "resource.rollup_daily") {
-            // Issue #5082 (S2): the rollup is absorbed as the
-            // first metric — the rollup goal hands its rows to
-            // the metrics recorder (the same rows it wrote to
-            // D1), and the batch is flushed so the metrics
-            // export promptly. The metrics handle is built per
-            // tick (the rollup runs once a day) and shut down
-            // after the flush; a metrics failure never fails
-            // the rollup goal (the recorder is best-effort).
-            const otelMetrics = createOtelMetrics(env);
-            try {
-              await runResourceRollup({
+          if (
+            goal.operation === "resource.rollup_daily" ||
+            goal.operation === "resource.cap_alert" ||
+            goal.operation === "resource.dashboard_comparison"
+          ) {
+            // #1819 rollup slice: resource goals execute directly through
+            // the resource goal handlers (the social.publish precedent),
+            // never through createJob — createJob mints a pending
+            // descriptor and executes nothing. The catalog entry exists
+            // so addGoal accepts these operations.
+            //
+            // AGENT_DB unbound means there is no projection to query:
+            // fail visible, goal stays due, never stamp a success.
+            const rawDb = (env as unknown as { AGENT_DB?: D1Database }).AGENT_DB;
+            const db = rawDb ? createD1ResourceDb(rawDb) : undefined;
+            if (!db) {
+              tick.errors.push(`${goal.id}: AGENT_DB binding unavailable, goal left due`);
+              tick.jobsSkipped++;
+              await recordGoalRun("skipped", { detail: "AGENT_DB binding unavailable, goal left due" });
+              return;
+            }
+            if (goal.operation === "resource.rollup_daily") {
+              // Issue #5082 (S2): the rollup is absorbed as the
+              // first metric — the rollup goal hands its rows to
+              // the metrics recorder (the same rows it wrote to
+              // D1), and the batch is flushed so the metrics
+              // export promptly. The metrics handle is built per
+              // tick (the rollup runs once a day) and shut down
+              // after the flush; a metrics failure never fails
+              // the rollup goal (the recorder is best-effort).
+              const otelMetrics = createOtelMetrics(env);
+              try {
+                await runResourceRollup({
+                  db,
+                  nowMs: now.getTime(),
+                  metrics: otelMetrics.recorder,
+                });
+                await otelMetrics.flush();
+              } finally {
+                await otelMetrics.shutdown().catch(() => {
+                  // Best-effort teardown.
+                });
+              }
+              goal.lastRun = now.toISOString();
+              tick.jobsCreated++;
+              await recordGoalRun("success", { descriptor: "rollup complete" });
+              return;
+            }
+            if (goal.operation === "resource.cap_alert") {
+              // The alert branch NEVER stamps lastRun, deliberately:
+              // isDue's 23h guard would otherwise suppress hourly
+              // evaluation for 23h after any stamp. Sub-daily goals
+              // work through the #4235 opt-in's per-tick guard, not
+              // through lastRun stamping. Delivery dedup lives in
+              // alert state per (budget, day), not in goal state — so
+              // both the :00 and :30 ticks match the hourly cron
+              // (minute-tolerance rule) and the second evaluation is
+              // a deduped no-op.
+              const result = await runResourceCapAlert({
                 db,
                 nowMs: now.getTime(),
-                metrics: otelMetrics.recorder,
+                post: opts?.resourceSlackPost ?? fetchSlackPost,
+                env: rawEnv,
               });
-              await otelMetrics.flush();
-            } finally {
-              await otelMetrics.shutdown().catch(() => {
-                // Best-effort teardown.
-              });
+              for (const u of result.undelivered) {
+                tick.errors.push(`${goal.id}: alert delivery failed (${u.budget}): ${u.error}`);
+              }
+              for (const n of result.noDestination) {
+                tick.errors.push(
+                  `${goal.id}: alert undeliverable — no Slack destination configured (${n.budget}); recorded in alert state`
+                );
+              }
+              if (result.undelivered.length > 0) {
+                // Delivery attempted and failed: state unmarked, so the
+                // next matching tick retries. lastRun untouched by
+                // design (see above).
+                tick.jobsSkipped++;
+                await recordGoalRun("skipped", {
+                  detail: `alert delivery failed (${result.undelivered.map((u) => u.budget).join(", ")})`,
+                });
+              } else {
+                tick.jobsCreated++;
+                // The record, not lastRun, is this branch's success
+                // signal — lastRun stays unstamped by design (see
+                // above), which used to leave hourly alert runs
+                // unobservable run by run.
+                await recordGoalRun("success", { descriptor: "alert evaluated" });
+              }
+              return;
+            }
+            // resource.dashboard_comparison: latest completed rollup day,
+            // so a forced evaluation reproduces the scheduled run
+            // exactly (same rows, same report JSON).
+            const result = await runResourceComparison({ db });
+            if ("skipped" in result) {
+              // Expected transient state before the first rollup lands;
+              // no tick error (the rollup goal's own errors surface a
+              // real breakage), goal stays due and retries tomorrow.
+              tick.jobsSkipped++;
+              await recordGoalRun("skipped", { detail: "no completed rollup yet" });
+              return;
             }
             goal.lastRun = now.toISOString();
             tick.jobsCreated++;
-            await recordGoalRun("success", { descriptor: "rollup complete" });
-            continue;
+            await recordGoalRun("success", { descriptor: "comparison complete" });
+            return;
           }
-          if (goal.operation === "resource.cap_alert") {
-            // The alert branch NEVER stamps lastRun, deliberately:
-            // isDue's 23h guard would otherwise suppress hourly
-            // evaluation for 23h after any stamp. Sub-daily goals
-            // work through the #4235 opt-in's per-tick guard, not
-            // through lastRun stamping. Delivery dedup lives in
-            // alert state per (budget, day), not in goal state — so
-            // both the :00 and :30 ticks match the hourly cron
-            // (minute-tolerance rule) and the second evaluation is
-            // a deduped no-op.
-            const result = await runResourceCapAlert({
-              db,
-              nowMs: now.getTime(),
-              post: opts?.resourceSlackPost ?? fetchSlackPost,
-              env: rawEnv,
-            });
-            for (const u of result.undelivered) {
-              tick.errors.push(`${goal.id}: alert delivery failed (${u.budget}): ${u.error}`);
-            }
-            for (const n of result.noDestination) {
-              tick.errors.push(
-                `${goal.id}: alert undeliverable — no Slack destination configured (${n.budget}); recorded in alert state`
+
+          if (goal.operation === "autopilot.evaluate") {
+            // #4411 monthly Autopilot evaluation: executes directly
+            // (the social.publish / resource.* precedent), never
+            // through createJob — createJob mints a pending descriptor
+            // and executes nothing. The catalog entry exists so
+            // addGoal accepts the operation.
+            //
+            // An injected executor wins (tests; a caller that already
+            // owns an evaluate path). Issue #7215 — the production
+            // path runs the evaluation directly on this host now
+            // (core/autopilot.ts: the same broker resolution + verdict
+            // + record the route ran, in process, no stub fetch).
+            // A missing service identity fails visibly and leaves the
+            // goal due (the feed job's rule); an executor throw
+            // propagates to the loop's catch below: tick error, goal
+            // stays due.
+            let evaluation: AutopilotMonthlyEvaluationResult;
+            if (opts?.autopilotEvaluateExecutor) {
+              evaluation = await opts.autopilotEvaluateExecutor(goal);
+            } else {
+              const serviceLogin = getServiceUserLogin(env);
+              evaluation = await runAutopilotMonthlyEvaluationDirect(
+                this.autopilotContext(),
+                serviceLogin,
               );
             }
-            if (result.undelivered.length > 0) {
-              // Delivery attempted and failed: state unmarked, so the
-              // next matching tick retries. lastRun untouched by
-              // design (see above).
+            if (!evaluation.ok) {
+              tick.errors.push(`${goal.id}: ${evaluation.error}`);
               tick.jobsSkipped++;
               await recordGoalRun("skipped", {
-                detail: `alert delivery failed (${result.undelivered.map((u) => u.budget).join(", ")})`,
+                detail: evaluation.error ?? "monthly Autopilot evaluation failed",
               });
-            } else {
-              tick.jobsCreated++;
-              // The record, not lastRun, is this branch's success
-              // signal — lastRun stays unstamped by design (see
-              // above), which used to leave hourly alert runs
-              // unobservable run by run.
-              await recordGoalRun("success", { descriptor: "alert evaluated" });
+              return;
             }
-            continue;
-          }
-          // resource.dashboard_comparison: latest completed rollup day,
-          // so a forced evaluation reproduces the scheduled run
-          // exactly (same rows, same report JSON).
-          const result = await runResourceComparison({ db });
-          if ("skipped" in result) {
-            // Expected transient state before the first rollup lands;
-            // no tick error (the rollup goal's own errors surface a
-            // real breakage), goal stays due and retries tomorrow.
-            tick.jobsSkipped++;
-            await recordGoalRun("skipped", { detail: "no completed rollup yet" });
-            continue;
-          }
-          goal.lastRun = now.toISOString();
-          tick.jobsCreated++;
-          await recordGoalRun("success", { descriptor: "comparison complete" });
-          continue;
-        }
-
-        if (goal.operation === "autopilot.evaluate") {
-          // #4411 monthly Autopilot evaluation: executes directly
-          // (the social.publish / resource.* precedent), never
-          // through createJob — createJob mints a pending descriptor
-          // and executes nothing. The catalog entry exists so
-          // addGoal accepts the operation.
-          //
-          // An injected executor wins (tests; a caller that already
-          // owns an evaluate path). Issue #7215 — the production
-          // path runs the evaluation directly on this host now
-          // (core/autopilot.ts: the same broker resolution + verdict
-          // + record the route ran, in process, no stub fetch).
-          // A missing service identity fails visibly and leaves the
-          // goal due (the feed job's rule); an executor throw
-          // propagates to the loop's catch below: tick error, goal
-          // stays due.
-          let evaluation: AutopilotMonthlyEvaluationResult;
-          if (opts?.autopilotEvaluateExecutor) {
-            evaluation = await opts.autopilotEvaluateExecutor(goal);
-          } else {
-            const serviceLogin = getServiceUserLogin(env);
-            evaluation = await runAutopilotMonthlyEvaluationDirect(
-              this.autopilotContext(),
-              serviceLogin,
-            );
-          }
-          if (!evaluation.ok) {
-            tick.errors.push(`${goal.id}: ${evaluation.error}`);
-            tick.jobsSkipped++;
-            await recordGoalRun("skipped", {
-              detail: evaluation.error ?? "monthly Autopilot evaluation failed",
+            goal.lastRun = now.toISOString();
+            tick.jobsCreated++;
+            await recordGoalRun("success", {
+              descriptor: evaluation.descriptor ?? "monthly policy check complete",
             });
-            continue;
+            return;
           }
-          goal.lastRun = now.toISOString();
-          tick.jobsCreated++;
-          await recordGoalRun("success", {
-            descriptor: evaluation.descriptor ?? "monthly policy check complete",
-          });
-          continue;
-        }
 
-        if (goal.operation === CHAIN_EXECUTE_OPERATION) {
-          // #1517 (Lane 1) + #1523 (Lane 2): a materialized chain
-          // goal fires ONLY through the governed decision. The
-          // budget check above already ran for this goal; this
-          // branch adds the record lookup + governed gate, then —
-          // when the caller supplied a leg executor — runs the
-          // chain's legs for real BEFORE any job descriptor is
-          // created. A failed run stamps nothing and leaves the
-          // goal due; a successful run creates the descriptor
-          // exactly like every other goal, stamps goal + record
-          // so the due window fires once, and (with sql) writes
-          // the #755 success audit lane 1 left open. No executor
-          // supplied = lane 1 behavior exactly: descriptor only,
-          // no legs claimed. Ordering note: legs run before the
-          // descriptor, so a descriptor-creation failure after a
-          // successful run leaves the legs run but unstamped —
-          // the tick error names it, and the next tick retries.
-          const records = await this.getSynthesized();
-          const record = records.find((r) => r.id === goal.id);
-          if (!record) {
-            tick.errors.push(
-              `${goal.id}: no synthesized record for chain goal — refusing to fire, goal left due`,
-            );
-            tick.jobsSkipped++;
-            await recordGoalRun("skipped", {
-              detail: "no synthesized record for chain goal — refusing to fire, goal left due",
+          if (goal.operation === CHAIN_EXECUTE_OPERATION) {
+            // #1517 (Lane 1) + #1523 (Lane 2): a materialized chain
+            // goal fires ONLY through the governed decision. The
+            // budget check above already ran for this goal; this
+            // branch adds the record lookup + governed gate, then —
+            // when the caller supplied a leg executor — runs the
+            // chain's legs for real BEFORE any job descriptor is
+            // created. A failed run stamps nothing and leaves the
+            // goal due; a successful run creates the descriptor
+            // exactly like every other goal, stamps goal + record
+            // so the due window fires once, and (with sql) writes
+            // the #755 success audit lane 1 left open. No executor
+            // supplied = lane 1 behavior exactly: descriptor only,
+            // no legs claimed. Ordering note: legs run before the
+            // descriptor, so a descriptor-creation failure after a
+            // successful run leaves the legs run but unstamped —
+            // the tick error names it, and the next tick retries.
+            const records = await this.getSynthesized();
+            const record = records.find((r) => r.id === goal.id);
+            if (!record) {
+              tick.errors.push(
+                `${goal.id}: no synthesized record for chain goal — refusing to fire, goal left due`,
+              );
+              tick.jobsSkipped++;
+              await recordGoalRun("skipped", {
+                detail: "no synthesized record for chain goal — refusing to fire, goal left due",
+              });
+              return;
+            }
+            const decision = decideChainFiring(record, now, {
+              halted: governedHalted,
             });
-            continue;
-          }
-          const decision = decideChainFiring(record, now, {
-            halted: governedHalted,
-          });
-          if (!decision.fire) {
-            tick.errors.push(
-              `${goal.id}: chain firing blocked (${decision.reason})`,
+            if (!decision.fire) {
+              tick.errors.push(
+                `${goal.id}: chain firing blocked (${decision.reason})`,
+              );
+              if (opts?.sql) {
+                try {
+                  auditBlockedChainFiring(opts.sql, record, decision.reason, now);
+                } catch (err) {
+                  tick.errors.push(
+                    `${goal.id}: blocked-firing audit failed: ${err instanceof Error ? err.message : String(err)}`,
+                  );
+                }
+              }
+              tick.jobsSkipped++;
+              await recordGoalRun("skipped", { detail: `chain firing blocked (${decision.reason})` });
+              return;
+            }
+            let runResult: ChainRunResult | null = null;
+            if (opts?.chainExecutor) {
+              runResult = await this.executeChainForRecord(
+                chainFromRecord(record),
+                opts.chainExecutor,
+                {
+                  chainId: record.id,
+                  tenantId: tickTenantId,
+                  writer: "scheduled-agent:onCron",
+                },
+              );
+              if (!runResult.ok) {
+                const failed = runResult.legs.filter(
+                  (l) => l.status === "failed" || l.status === "blocked",
+                );
+                tick.errors.push(
+                  `${goal.id}: chain execution failed (${failed
+                    .map((l) => `${l.capabilityId}: ${l.detail}`)
+                    .join("; ")})`,
+                );
+                tick.jobsSkipped++;
+                await recordGoalRun("failure", {
+                  error: `chain execution failed (${failed
+                    .map((l) => `${l.capabilityId}: ${l.detail}`)
+                    .join("; ")})`,
+                });
+                return;
+              }
+            }
+            const { createJob } = await import("../orchestrate");
+            const job = await createJob(env, {
+              goalId: goal.id,
+              goalName: goal.name,
+              operation: goal.operation,
+              budgetCents: goal.budgetCents,
+            });
+            await this.saveSynthesized(
+              records.map((r) =>
+                r.id === record.id
+                  ? markSynthesizedFired(r, now.toISOString())
+                  : r,
+              ),
             );
-            if (opts?.sql) {
+            goal.lastRun = now.toISOString();
+            tick.jobsCreated++;
+            await recordGoalRun("success", { descriptor: `job:${job.jobId}`, asyncJobId: job.jobId });
+            // Success audit only when every leg completed or was
+            // submitted to the rails: a run with unimplemented legs
+            // (e.g. deliver awaiting the serve hook) has no complete
+            // outcome to attest yet, so no row is written for it.
+            if (runResult && opts?.sql && runResult.legs.every(
+              (l) => l.status === "completed" || l.status === "submitted",
+            )) {
               try {
-                auditBlockedChainFiring(opts.sql, record, decision.reason, now);
+                auditSuccessfulChainFiring(
+                  opts.sql,
+                  record,
+                  shardProvenanceOf(runResult),
+                  now,
+                );
               } catch (err) {
                 tick.errors.push(
-                  `${goal.id}: blocked-firing audit failed: ${err instanceof Error ? err.message : String(err)}`,
+                  `${goal.id}: success audit failed: ${err instanceof Error ? err.message : String(err)}`,
                 );
               }
             }
-            tick.jobsSkipped++;
-            await recordGoalRun("skipped", { detail: `chain firing blocked (${decision.reason})` });
-            continue;
+            return;
           }
-          let runResult: ChainRunResult | null = null;
-          if (opts?.chainExecutor) {
-            runResult = await this.executeChainForRecord(
-              chainFromRecord(record),
-              opts.chainExecutor,
-              {
-                chainId: record.id,
-                tenantId: tickTenantId,
-                writer: "scheduled-agent:onCron",
-              },
+
+          // Issue #3652: the opportunity hunt is not a descriptor-only job —
+          // it runs and records what it found. Registering the operation
+          // without this branch would have turned the old failure into a
+          // green row that did nothing.
+          if (goal.operation === OPPORTUNITY_HUNT_OPERATION) {
+            // Issue #6798 (D9) — the hunt executes on the discrete-job
+            // workflow (R2), not in this DO: the executor reads the
+            // persisted technicals bars and runs the same hunt. The
+            // dispatch is awaited, so a dispatch failure is a tick
+            // error and the goal stays due (the feed job's rule).
+            const { dispatchDiscreteJob } = await import(
+              "../services/discreteJobDispatch",
             );
-            if (!runResult.ok) {
-              const failed = runResult.legs.filter(
-                (l) => l.status === "failed" || l.status === "blocked",
-              );
-              tick.errors.push(
-                `${goal.id}: chain execution failed (${failed
-                  .map((l) => `${l.capabilityId}: ${l.detail}`)
-                  .join("; ")})`,
-              );
-              tick.jobsSkipped++;
-              await recordGoalRun("failure", {
-                error: `chain execution failed (${failed
-                  .map((l) => `${l.capabilityId}: ${l.detail}`)
-                  .join("; ")})`,
-              });
-              continue;
+            const result = await dispatchDiscreteJob(env, "opportunity-hunt", {
+              scheduleId: goal.id,
+              trigger: triggeredBy,
+            });
+            // A failed outcome is a tick error, not a success row:
+            // the loop's catch below records the failure and the
+            // goal stays due (the feed job's rule).
+            if (result.outcome.outcome !== "success") {
+              throw new Error(result.outcome.error ?? result.outcome.descriptor);
             }
+            goal.lastRun = now.toISOString();
+            tick.jobsCreated++;
+            await recordGoalRun("success", {
+              descriptor: result.outcome.descriptor,
+              workflowId: result.workflowInstanceId ?? null,
+            });
+            return;
           }
+
           const { createJob } = await import("../orchestrate");
           const job = await createJob(env, {
             goalId: goal.id,
@@ -4176,129 +4113,23 @@ export class ScheduledAgent extends PortThink {
             operation: goal.operation,
             budgetCents: goal.budgetCents,
           });
-          await this.saveSynthesized(
-            records.map((r) =>
-              r.id === record.id
-                ? markSynthesizedFired(r, now.toISOString())
-                : r,
-            ),
-          );
+
           goal.lastRun = now.toISOString();
           tick.jobsCreated++;
           await recordGoalRun("success", { descriptor: `job:${job.jobId}`, asyncJobId: job.jobId });
-          // Success audit only when every leg completed or was
-          // submitted to the rails: a run with unimplemented legs
-          // (e.g. deliver awaiting the serve hook) has no complete
-          // outcome to attest yet, so no row is written for it.
-          if (runResult && opts?.sql && runResult.legs.every(
-            (l) => l.status === "completed" || l.status === "submitted",
-          )) {
-            try {
-              auditSuccessfulChainFiring(
-                opts.sql,
-                record,
-                shardProvenanceOf(runResult),
-                now,
-              );
-            } catch (err) {
-              tick.errors.push(
-                `${goal.id}: success audit failed: ${err instanceof Error ? err.message : String(err)}`,
-              );
-            }
-          }
-          continue;
-        }
 
-        // Issue #3652: the opportunity hunt is not a descriptor-only job —
-        // it runs and records what it found. Registering the operation
-        // without this branch would have turned the old failure into a
-        // green row that did nothing.
-        if (goal.operation === OPPORTUNITY_HUNT_OPERATION) {
-          // Issue #6798 (D9) — the hunt executes on the discrete-job
-          // workflow (R2), not in this DO: the executor reads the
-          // persisted technicals bars and runs the same hunt. The
-          // dispatch is awaited, so a dispatch failure is a tick
-          // error and the goal stays due (the feed job's rule).
-          const { dispatchDiscreteJob } = await import(
-            "../services/discreteJobDispatch",
-          );
-          const result = await dispatchDiscreteJob(env, "opportunity-hunt", {
-            scheduleId: goal.id,
-            trigger: triggeredBy,
-          });
-          // A failed outcome is a tick error, not a success row:
-          // the loop's catch below records the failure and the
-          // goal stays due (the feed job's rule).
-          if (result.outcome.outcome !== "success") {
-            throw new Error(result.outcome.error ?? result.outcome.descriptor);
-          }
-          goal.lastRun = now.toISOString();
-          tick.jobsCreated++;
-          await recordGoalRun("success", {
-            descriptor: result.outcome.descriptor,
-            workflowId: result.workflowInstanceId ?? null,
-          });
-          continue;
-        }
-
-        const { createJob } = await import("../orchestrate");
-        const job = await createJob(env, {
-          goalId: goal.id,
-          goalName: goal.name,
-          operation: goal.operation,
-          budgetCents: goal.budgetCents,
-        });
-
-        goal.lastRun = now.toISOString();
-        tick.jobsCreated++;
-        await recordGoalRun("success", { descriptor: `job:${job.jobId}`, asyncJobId: job.jobId });
-      } catch (err) {
-        tick.errors.push(
-          `${goal.id}: ${err instanceof Error ? err.message : String(err)}`
-        );
-        tick.jobsSkipped++;
-        await recordGoalRun("failure", {
-          error: err instanceof Error ? err.message : String(err),
-        });
-      } finally {
-        // #2840: release only the claim this firing holds; the
-        // release overwrites the marker with status "completed"
-        // via put (best-effort — a failed write leaves a
-        // "running" marker the stale window reaps), so it needs
-        // no delete method on the storage.
-        if (firingClaim) {
-          await releaseGoalFiring(this.goalFiringClaims, {
-            goalId: goal.id,
-            runId: firingClaim.runId,
-            writeMarker: (marker) => goalFiringMarkers.writeMarker(goal.id, marker),
-          });
-        }
-      }
-    }
-
-    // Issue #3788: the goals watchdog runs at the end of every tick —
-    // a missed firing is an explicit, alerted signal, not a panel
-    // reading "never". Best-effort: a watchdog failure is a tick
-    // error, never a tick failure.
-    try {
-      const watchdog = await this.runScheduleWatchdog(now, goals, opts);
-      for (const error of watchdog.errors) tick.errors.push(error);
-    } catch (err) {
-      tick.errors.push(
-        `schedule watchdog failed: ${err instanceof Error ? err.message : String(err)}`,
-      );
-    }
-
-    await this.saveGoals(goals, records);
-    await this.recordTick(tick);
+        },
+      },
+    );
+    const { tick } = result;
     // Issue #4234 (ADR 0030) — alarm ticks only: the tick's riders
     // and daily due-checks ride the alarm firing. Best-effort: the
     // riders' observer and the due-check runner already swallow
     // their own failures, and anything else here is logged, never
     // thrown — the goal tick above already recorded.
-    if (isAlarmTick && alarmUserLogin !== null) {
+    if (result.alarmUserLogin !== null) {
       try {
-        await this.runAlarmTickWork(alarmUserLogin);
+        await this.runAlarmTickWork(result.alarmUserLogin);
       } catch (error) {
         structuredLog.error("scheduledAgent.heartbeat_tick_work_failed", {
           message:
