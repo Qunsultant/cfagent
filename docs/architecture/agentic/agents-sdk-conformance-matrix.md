@@ -60,8 +60,7 @@ from the owner's Agents SDK Skills addition, #2225 comment
 6517280689).
 
 **Roster.** Exactly the S1 registry roster, in registry order: the
-12 PortThink agents, plus SessionStore (a plain Durable Object) and
-OptionsScannerMCP (an McpAgent) — the two non-Agent entries are
+12 PortThink agents, plus OptionsScannerMCP (an McpAgent) — the non-Agent entry is
 classified too, with the Agent-class aspects marked NOT-APPLICABLE
 where the aspect is defined only for Agent subclasses. The roster
 has already outgrown the survey: AiSearchAgent (#2223), TickerAgent
@@ -69,6 +68,8 @@ has already outgrown the survey: AiSearchAgent (#2223), TickerAgent
 S3 (#2327) changed the identity facts for ResearchAgent,
 OrchestratorAgent, and PaymentsAgent after it. Cells state
 current-main facts, not survey facts; §7 lists the corrections.
+SessionStore was deleted in #7385 (deterministic state on D1, no
+replacement agent) and its row is removed.
 
 **What the pins prove.** Round-1 pins cover the `identity`, `state`,
 `routing`, and `sessions` aspects, plus fleet facts underpinning the
@@ -109,21 +110,21 @@ recovery column reads as it does.
 
 | Aspect | IMPLEMENTED | NOT-APPLICABLE | GAP |
 |---|---|---|---|
-| `identity` | 12 | 2 | 0 |
-| `state` | 10 | 4 | 0 |
-| `connections` | 2 | 12 | 0 |
-| `scheduling` | 2 | 12 | 0 |
-| `recovery` | 6 | 8 | 0 |
-| `sdk-state` | 7 | 7 | 0 |
-| `sessions` | 3 | 10 | 1 |
-| `routing` | 14 | 0 | 0 |
-| `websockets` | 1 | 13 | 0 |
-| `sdk-scheduling` | 2 | 12 | 0 |
-| `fibers` | 0 | 2 | 12 |
-| `skills` | 1 | 2 | 11 |
-| Total | 60 | 84 | 24 |
+| `identity` | 11 | 2 | 0 |
+| `state` | 9 | 4 | 0 |
+| `connections` | 2 | 11 | 0 |
+| `scheduling` | 2 | 11 | 0 |
+| `recovery` | 6 | 7 | 0 |
+| `sdk-state` | 7 | 6 | 0 |
+| `sessions` | 3 | 9 | 1 |
+| `routing` | 13 | 0 | 0 |
+| `websockets` | 1 | 12 | 0 |
+| `sdk-scheduling` | 2 | 11 | 0 |
+| `fibers` | 0 | 1 | 12 |
+| `skills` | 1 | 1 | 11 |
+| Total | 57 | 75 | 24 |
 
-168 cells (14 roster entries × 12 aspects), zero unclassified. The
+156 cells (13 roster entries × 12 aspects), zero unclassified. The
 two honest headlines: **recovery has its first IMPLEMENTED cells** —
 S12 (#2409) proved OrchestratorAgent's queued-job recovery and
 TradingAgent's workflow-mediated recovery with behavioral pins
@@ -382,23 +383,6 @@ is recorded) — dispositions in their cells.
 | `sdk-scheduling` | NOT-APPLICABLE | No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234)). |
 | `fibers` | GAP | No agent uses the SDK/Think fiber primitive (fleet pin: no runFiber/startFiber in agent sources). The only fiber surface, src/services/durableFibers.ts, is home-grown: live records sit in an in-memory Map (activeFibers, :113), and since #2763 a run started with a runId reads its checkpoints back on (re)start and resumes (execute_durable_twap) — but a run without a runId is still write-only, recovery is a service-level checkpoint resume rather than the platform primitive, and no agent class gains fibers from it. Owner: programme backlog (no slice yet). |
 | `skills` | GAP | portHooks deliberately unset and no chat behavior defined, so there is no live surface for skills tools today; the class is a Think subclass and inherits the hook — GAP, not NOT-APPLICABLE, on the fibers precedent: the capability is available to the class and unadopted. Exactly one agent class overrides getSkills() — OrchestratorAgent, adopted by #2705 (fleet pin in the S4 suite) — so a skill catalog exists on that class only; this class does not override the hook, so no catalog exists here and Think's skills tools (activate_skill / read_skill_resource) never appear in its turns. The adapter is present in the pinned SDK: @cloudflare/think 0.23.0's shipped types expose Think.getSkills() returning SkillSource[] (workspace / R2 / code-manifest sources; the default returns none), and PortThink neither overrides nor blocks the hook, so adoption is a per-class override plus a source. For the adopted class, the port-conformance question is answered at the SDK seam (tests/agent_skills_enablement_s1_2705.test.ts drives the class's real getSkills() output through the SDK's own catalog loader and turn tool factory and executes both tools; a live workerd model turn remains unobserved — the repo's Node harness stubs @cloudflare/think, #2003). For this class the hook is unexercised because unadopted. Owner: programme backlog (owner addition #2225 comment 6517280689 — first slice #2705 adopted OrchestratorAgent under the owner's 2026-11-01 direction; the remaining classes are per-class follow-up slices, owner-sequenced). |
-
-### SessionStore
-
-| Aspect | State | Evidence |
-|---|---|---|
-| `identity` | IMPLEMENTED | This class is the fleet's identity substrate: the store holding app sessions and E*TRADE tokens (etrade:token:<env>:<login>) that every agent's identity story ultimately rests on (survey §2.11). |
-| `state` | IMPLEMENTED | A kv_store SQLite table (ns/key/value/expires_at) created in its constructor over ctx.storage.sql (sessionStore.ts:134+). |
-| `connections` | NOT-APPLICABLE | A fetch op protocol only; no connection surface. |
-| `scheduling` | NOT-APPLICABLE | No scheduling role: it registers no schedules and owns no scheduled work; anything time-based reaches it from callers recorded elsewhere in this row. |
-| `recovery` | NOT-APPLICABLE | Not an agent: per-call fetch operations over durable SQLite storage; no in-flight work to resume. |
-| `sdk-state` | NOT-APPLICABLE | Not an Agents SDK Agent subclass (extends plain DurableObject); the Agent-class State aspect does not apply. |
-| `sessions` | NOT-APPLICABLE | It stores the fleet's sessions; it holds none of its own. |
-| `routing` | IMPLEMENTED | Binding SESSION_STORE (migration v6); reached by internal stub fetch only. |
-| `websockets` | NOT-APPLICABLE | No WebSocket surface: its only door is the fetch op protocol. |
-| `sdk-scheduling` | NOT-APPLICABLE | Not an Agents SDK Agent, so the SDK scheduler aspect does not apply. |
-| `fibers` | NOT-APPLICABLE | Not an Agent class; the Fibers aspect does not apply. |
-| `skills` | NOT-APPLICABLE | Not an Agents SDK Agent subclass (extends plain DurableObject): the Skills aspect is defined for Think/Agent harnesses — there is no getSkills hook to override and no model turn for skills tools to serve. |
 
 ### OptionsScannerMCP
 

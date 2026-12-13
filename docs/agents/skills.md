@@ -6,17 +6,17 @@
 
 ## 1. The platform in one paragraph
 
-SupraHub is 11 hubs composing into one platform (suprahub.md §1, §5). It has 29 ownable capabilities (suprahub.md §3C; SupraWay is the pattern catalogue, not a capability, §2.1). Each capability is built once, owned by one hub, and consumed by the others through ports (suprahub.md §2, §2.2). Granularity is LOGICAL (user ruling 2026-12-04): a platform/capability is one logical unit that may deploy across one or many physical workers; "one Worker per hub" is the physical deployment shape, not a logical constraint (suprahub.md §4, §5).
+SupraHub is hubs composing into one platform (suprahub.md §1, §5). Its ownable capabilities and their owners are single-sourced in suprahub.md (§3C) — counts live there, pin-enforced, and are never restated here (SupraWay is the pattern catalogue, not a capability, §2.1). Each capability is built once, owned by one hub, and consumed by the others through ports (suprahub.md §2, §2.2). Granularity is LOGICAL (user ruling 2026-12-04): a platform/capability is one logical unit that may deploy across one or many physical workers; "one Worker per hub" is the physical deployment shape, not a logical constraint (suprahub.md §4, §5).
 
 | Hub | Owner | Domain — owns |
 |---|---|---|
-| OrgHub | CEO | Organization and strategy — owns none of the 29; stewards the SupraWay catalogue (§2.1) |
+| OrgHub | CEO | Organization and strategy — owns no ownable capability; stewards the SupraWay catalogue (§2.1) |
 | BizHub | CBO | Business architecture and commercial — SupraSoc, SupraMkt, SupraSku |
 | ExpHub | CPO | Product and experience — SupraExp |
-| OpsHub | COO | Operations and service-delivery — SupraExe |
-| TekHub | CTO | Technology and engineering — SupraFlo, SupraTik, SupraQue, SupraVia, SupraPub, SupraDoc (+ substrate stewardship of SupraSet, SupraReg, SupraWho) |
+| OpsHub | COO | Operations and service-delivery — SupraExe, SupraTik (COO-owned; TekHub stewards its runtime) |
+| TekHub | CTO | Technology and engineering — SupraFlo, SupraQue, SupraVia, SupraPub, SupraDoc (+ substrate stewardship of SupraSet, SupraReg, SupraWho; stewards the SupraTik runtime) |
 | WisHub | CDO | Data and knowledge — SupraTap, SupraKno, SupraLin, SupraRec |
-| RSIHub | CAIO | AI, agent, and improvement — SupraSyn |
+| RSIHub | CAIO | AI, agent, and improvement — SupraSyn, SupraRSI |
 | FinHub | CFO | Finance and capital — SupraPay, SupraRev, SupraSub |
 | GRCHub | CLO | Legal and obligation — SupraPre |
 | InvHub | CIO | Investment and portfolio — SupraCap, SupraRes, SupraSim, SupraBox |
@@ -63,7 +63,7 @@ Not pointers: the ~500 survey/RCA/plan/completion-report files under `docs/` —
 
 - **One of everything.** Define once, implement once, reuse without duplication (suprahub.md §2 governing rule). Every issue names its generalization vs specialization split (suprahub.md §3.1).
 - **No second anything.** A second registry, config path, ledger, door, context carrier, or payment path is drift even when it works (suprahub.md §4 Principle 4).
-- **Directory move deferred, not missing.** Target is `src/supra/<capability>/` + `src/platforms/<hub>/`, shared/ shrinking to nothing — but no move now; build capabilities first, cut over hub by hub later (suprahub.md §4).
+- **Capability code home.** Capability code lives under `src/supra/<capability>/` behind one barrel per capability; suprahub.md owns placement (§4).
 - **Module resolution (Principle 6).** One barrel per capability, one alias map, one registry in SupraReg, lint-enforced. Enforcement does not exist yet (#7188); this skill points at it, it does not build it.
 - **R2 is the default residency.** SupraFlo's workflow residency is the target; R2 first, to parity (supraflo-r2-parity.md).
 - **Broker/provider neutrality.** No broker or provider is ever assumed; the tenant's brokerId and dataProviderId are two independent selections used everywhere (user governing goal 2026-11-07; SupraHub grounding: REQ-1, REQ-3).
@@ -83,8 +83,6 @@ Not pointers: the ~500 survey/RCA/plan/completion-report files under `docs/` —
 - SW-19+ numbering for the five proposed ways — open follow-up (supraway.md).
 - Principle 6 enforcement (#7188) and the suprareg.md module-binding line (#7187) — filed, unbuilt.
 - Per-lane platform docs: only platforms-coo.md exists; the operating plan promises one per lane.
-- Repo-root AGENTS.md still says "28 ownable capabilities" — separate small PR (#7201).
-- The directory move (`src/supra/` + src/platforms/) is DEFERRED, not missing (suprahub.md §4).
 
 ## 6. Keeping this skill true
 
@@ -98,3 +96,4 @@ Not pointers: the ~500 survey/RCA/plan/completion-report files under `docs/` —
 ## Revision note
 
 - 2026-12-05: created (issue #7200). Placement: `docs/agents/skills.md`, ruled by the user 2026-12-05.
+- 2026-12-13: synced to AGENTS.md/suprahub.md inside the #7385 PR (owner directive): SupraTik COO/OpsHub-owned with TekHub runtime stewardship, SupraRSI under RSIHub, capability counts no longer restated, `src/supra/<capability>/` home stated as done, stale #7201 item removed.

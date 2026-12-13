@@ -107,7 +107,6 @@ export interface TestTimeouts {
   /** screen_run_lock_1993.test.ts — "submits when no run holds the lock". */
   screenRunLockSubmitsMs: number;
   /** store_op_metrics.test.ts — "emits a failed record when the store call times out". */
-  storeOpMetricsTimeoutRecordMs: number;
   /** trading-boundary.test.ts — "the boundary index re-exports the capabilities external code used". */
   tradingBoundaryReExportsMs: number;
   /** trading-boundary.test.ts — "MAX_SCAN_SYMBOLS is pinned to the options binding, not the screener one". */
@@ -163,7 +162,6 @@ export const TEST_TIMEOUT_DEFAULTS: TestTimeouts = {
   optionsFlowProvenanceHistoricalMs: 30_000,
   screenRunLockRefusesSubmissionMs: 60_000,
   screenRunLockSubmitsMs: 60_000,
-  storeOpMetricsTimeoutRecordMs: 10_000,
   tradingBoundaryReExportsMs: 120_000,
   tradingBoundaryMaxScanSymbolsMs: 120_000,
   turnStepExceedsStepMs: 10_000,
@@ -207,7 +205,6 @@ export const TEST_TIMEOUT_KNOBS: Record<keyof TestTimeouts, string> = {
   optionsFlowProvenanceHistoricalMs: "TEST_TIMEOUT_OPTIONS_FLOW_PROVENANCE_HISTORICAL_MS",
   screenRunLockRefusesSubmissionMs: "TEST_TIMEOUT_SCREEN_RUN_LOCK_REFUSES_SUBMISSION_MS",
   screenRunLockSubmitsMs: "TEST_TIMEOUT_SCREEN_RUN_LOCK_SUBMITS_MS",
-  storeOpMetricsTimeoutRecordMs: "TEST_TIMEOUT_STORE_OP_METRICS_TIMEOUT_RECORD_MS",
   tradingBoundaryReExportsMs: "TEST_TIMEOUT_TRADING_BOUNDARY_RE_EXPORTS_MS",
   tradingBoundaryMaxScanSymbolsMs: "TEST_TIMEOUT_TRADING_BOUNDARY_MAX_SCAN_SYMBOLS_MS",
   turnStepExceedsStepMs: "TEST_TIMEOUT_TURN_STEP_EXCEEDS_STEP_MS",
