@@ -10,13 +10,13 @@ import {
   getFileDefinition,
   listFileDefinitions,
   validateFileDefinitions,
-} from "../src/data/catalogDefinitions";
-import { validateCatalogDefinition } from "../src/services/catalogService";
+} from "@supra/reg";
+import { validateCatalogDefinition } from "@supra/reg";
 import { defaultRegistry } from "../src/trading/options/strategies";
-import { OPTIONS_STRATEGY_VOCABULARY } from "../src/shared/catalog";
+import { OPTIONS_STRATEGY_VOCABULARY } from "@supra/res/taxonomy";
 import { STRATEGY_LIBRARY } from "./strategyCatalogFixture";
 
-const DIR = "config/catalog/strategies";
+const DIR = "src/supra/suprares/assets/options/strategies";
 const THESES = ["bullish", "bearish", "range_bound", "large_move"];
 type Details = Record<string, any>;
 const optionsDefs = () => listFileDefinitions("strategy", "options");
@@ -32,7 +32,7 @@ describe("options catalog JSON definitions (#7542/#7543)", () => {
       "long_call.deprecated.json",
       "short_put.deprecated.json",
     ]);
-    expect(files.filter((f) => !f.endsWith(".deprecated.json"))).toHaveLength(75);
+    expect(files.filter((f) => !f.endsWith(".deprecated.json"))).toHaveLength(73);
     const ids = optionsDefs().map((d) => d.id);
     expect(ids).toHaveLength(73);
     expect(ids).not.toContain("long_call");
