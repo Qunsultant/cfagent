@@ -235,7 +235,6 @@ function makeEnv(fakeD1: any, slackUrl?: string) {
     },
     AGENT_DB: fakeD1,
     ORCHESTRATOR_AGENT: makeLedgerStub().namespace,
-    SESSION_STORE: null,
     ...(slackUrl ? { SLACK_WEBHOOK_URL: slackUrl } : {}),
   };
 }

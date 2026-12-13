@@ -99,7 +99,6 @@ import { createD1ResourceDb } from "../src/data/d1ResourceUsageAdapter";
 import { createInMemoryScreenRunLockPort } from "../src/data/createScreenRunLockPorts";
 import { createInMemoryAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 import { startWorkflowInstance } from "../src/workflows/cfWorkflowAdapter";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { makeLedgerStub } from "./ledger-stub";
 import { createMemoryIdentityBindingStore } from "../src/security/identityBinding";
 import { createMemoryAuditStore } from "../src/security/iaaaAudit";
@@ -278,14 +277,12 @@ describe("session cap enforcement seam (#2840 Q1)", () => {
 
 describe("wired login enforces the cap (#2840 Q1 integration)", () => {
   function makeEnv() {
-    const { namespace } = makeFakeSessionStore();
-    // #6989: the wired login mints its sessions (and the cap
-    // listing before it) on D1 — an env without AGENT_DB fails
-    // the login at the cap check. The DO fake stays bound:
-    // memberships still live there (their slice follows).
+    // The wired login mints its sessions (and the cap listing
+    // before it) on D1 — an env without AGENT_DB fails the
+    // login at the cap check.
     const d1 = new MockD1Database();
     return {
-      env: { AGENT_DB: d1, SESSION_STORE: namespace, SESSION_SECRET: "test-secret", APP_BASE_URL: "https://agent.test" } as unknown as Env,
+      env: { AGENT_DB: d1, SESSION_SECRET: "test-secret", APP_BASE_URL: "https://agent.test" } as unknown as Env,
       d1,
     };
   }
@@ -307,8 +304,8 @@ describe("wired login enforces the cap (#2840 Q1 integration)", () => {
       },
     };
   }
-  // #6989: D1 session entries carry bare-UUID keys (the DO fake
-  // used "sessions:<uuid>"); values are the session JSON.
+  // D1 session entries carry bare-UUID keys; values are the
+  // session JSON.
   async function sessionEntries(env: Env) {
     return (await listSessionFamilyEntries(env, "")) ?? [];
   }
@@ -455,7 +452,6 @@ describe("scheduled goals: cross-login in-flight guard (#2840 Q2)", () => {
       // (the shared stub), and listJobRuns reads them back from it.
       ORCHESTRATOR_AGENT: makeLedgerStub().namespace,
       PAYMENTS_AGENT: { idFromName: () => "default", get: () => ({ budgetCheck: async () => ({ allowed: true }) }) },
-      SESSION_STORE: null,
     };
   }
 

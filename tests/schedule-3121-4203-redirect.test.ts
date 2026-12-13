@@ -112,39 +112,11 @@ async function makeEnv(opts: { doRuns?: unknown[] | null; doOk?: boolean } = {})
   const kv = new Map<string, string>();
   // #6989: sessions live on D1 now — seed the fixed session id there
   // (the DO fake's session rows are never read) and bind AGENT_DB.
-  // The kv map stays: it backs the hand-rolled SESSION_STORE
-  // namespace for the non-session keys the server reads/writes.
   const d1 = new MockD1Database();
   await seedD1Session(d1 as unknown as D1Database, SESSION_ID, { githubLogin: LOGIN, userId: "4203", login: LOGIN });
   const kvRuns = [KV_RUN, KV_DUP_OF_DO];
   const env: any = {
     AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: {
-      idFromName: (name: string) => name,
-      get: (_id: unknown) => ({
-        fetch: async (req: Request) => {
-          const body = (await req.json()) as {
-            op: string;
-            ns: string;
-            key: string;
-            value?: string;
-          };
-          const k = `${body.ns}:${body.key}`;
-          if (body.op === "get") {
-            return Response.json({ value: kv.get(k) ?? null });
-          }
-          if (body.op === "put") {
-            kv.set(k, body.value ?? "");
-            return Response.json({ ok: true });
-          }
-          if (body.op === "delete") {
-            kv.delete(k);
-            return Response.json({ ok: true });
-          }
-          return Response.json({ error: "unknown op" }, { status: 400 });
-        },
-      }),
-    },
     ORCHESTRATOR_AGENT: {
       idFromName: (name: string) => name,
       get: (_id: unknown) => ({

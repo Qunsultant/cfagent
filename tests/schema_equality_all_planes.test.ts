@@ -71,8 +71,18 @@ function fixtureSha256(name: string): string {
     .digest("hex");
 }
 
+// #7385 migration 0011 tables live in the D1 catalogue plane only.
+const EXTRA_D1_TABLES_7385 = [
+  "data_lifecycle_recreate_reports",
+  "iaaa_slack_principal_links",
+  "social_briefs",
+  "social_drafts",
+  "social_pending_approvals",
+  "social_pipeline_runs",
+];
+
 describe("schema equality — all planes (#4282 P4)", () => {
-  it("the frozen combined baseline is the clean-checkout seed (232 tables / 195 indexes)", () => {
+  it("the frozen combined baseline is the clean-checkout seed (238 tables / 195 indexes)", () => {
     const model = combinedExpectedModel();
     // #6072 adds migration 0080 (agent_screener_task_entries table):
     // 183 → 184 tables. #6099 adds migration 0081 (job_run_records
@@ -165,7 +175,7 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // 2 tables, D1-only — no new overlap): tables 227 → 229,
     // indexes unchanged at 192. S4 (#6118) then adds the three join
     // tables + three reverse indexes: 232 tables / 195 indexes.
-    expect(Object.keys(model.tables).length).toBe(232);
+    expect(Object.keys(model.tables).length).toBe(238); // #7385: +6 SessionStore-exit tables
     expect(Object.keys(model.indexes).length).toBe(195);
     expect(fixtureSha256("schema_component_combined_expected_model.json")).toBe(
       COMBINED_FIXTURE_SHA256,
@@ -262,7 +272,7 @@ describe("schema equality — all planes (#4282 P4)", () => {
       // #6118 (S4 join tables) re-seeds it: d1 tables 228 → 231 and
       // d1 indexes 156 → 159 (three join tables + three reverse
       // indexes; the three JSON FK columns leave the parent tables).
-      d1: [231, 159],
+      d1: [237, 159], // #7385: +6 SessionStore-exit tables, no new indexes
       do: [70, 40],
       orm: [13, 14],
       remainder: [19, 15],
@@ -486,7 +496,7 @@ describe("schema equality — all planes (#4282 P4)", () => {
     const diff = diffSchema(actual, combinedExpectedModel());
     expect(diff.missingTables).toEqual([]);
     expect(diff.missingIndexes).toEqual([]);
-    expect(diff.extraTables.filter((t) => t !== "mas_index_members")).toEqual([]);
+    expect(diff.extraTables.filter((t) => t !== "mas_index_members" && !EXTRA_D1_TABLES_7385.includes(t))).toEqual([]);
     expect(diff.extraColumns.every((c) => c.column === "tenant_id")).toBe(true);
     expect(diff.changedColumns).toEqual([]);
     expect(diff.changedIndexes).toEqual([]);
@@ -517,7 +527,7 @@ describe("schema equality — all planes (#4282 P4)", () => {
     expect(isEmptyDiff(diff)).toBe(false);
     expect(diff.missingIndexes).toEqual(["idx_mas_reports_generation"]);
     expect(diff.missingTables).toEqual([]);
-    expect(diff.extraTables).toEqual(["mas_index_members"]);
+    expect(diff.extraTables).toEqual(["mas_index_members"]); // #7385 tables re-seeded into the frozen model
     expect(diff.extraColumns.every((c) => c.column === "tenant_id")).toBe(true);
     expect(diff.changedColumns).toEqual([]);
     expect(diff.changedIndexes).toEqual([]);

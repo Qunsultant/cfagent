@@ -44,6 +44,7 @@ import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import { PaymentsAgent } from "../src/agents/payments-agent";
 import { createJob } from "../src/orchestrate";
 import { zonedDateParts } from "../src/schedule";
+import { createSocialBriefStoreFromEnv } from "../src/data/d1SocialAdapter";
 
 // #6503 — the "goals" KV key is dead: goals live in the D1 unified
 // store only (fail-closed without AGENT_DB). Fixtures plant via D1.
@@ -58,30 +59,7 @@ function makeCtx() {
   };
 }
 
-function makeSessionStore() {
-  const data = new Map<string, string>();
-  const stub = {
-    async fetch(req: Request): Promise<Response> {
-      const body = (await req.json()) as { op: string; ns: string; key: string; value?: string };
-      const mapKey = `${body.ns}:${body.key}`;
-      if (body.op === "get") {
-        return Response.json({ value: data.has(mapKey) ? data.get(mapKey)! : null });
-      }
-      if (body.op === "put") {
-        data.set(mapKey, body.value!);
-        return Response.json({ ok: true });
-      }
-      return Response.json({ ok: true });
-    },
-  };
-  return {
-    rawGet: (k: string) => data.get(`social:${k}`),
-    rawSet: (k: string, v: string) => data.set(`social:${k}`, v),
-    namespace: { idFromName: () => "kv", get: () => stub },
-  };
-}
-
-function makeEnv(sessionNamespace?: any) {
+function makeEnv() {
   return {
     // #6503 — goals live in the D1 unified store only (fail-closed
     // without AGENT_DB); the tick/trigger resolve the store from env.
@@ -93,7 +71,6 @@ function makeEnv(sessionNamespace?: any) {
         budgetCheck: async () => ({ allowed: true }),
       }),
     },
-    SESSION_STORE: sessionNamespace,
     SOCIAL_POSTING_ENABLED: "1",
     SOCIAL_AUTONOMOUS_CHANNELS: "threads",
     THREADS_ACCESS_TOKEN: "valid-threads-token",
@@ -152,13 +129,7 @@ describe("ScheduledAgent DO RPC boundary (#1391)", () => {
   });
 
   it("triggerGoal executes with 1 argument (goal id) and evaluates disabled goal", async () => {
-    const ss = makeSessionStore();
     const today = zonedDateParts(Date.now(), "America/New_York").date;
-    ss.rawSet(`social-brief:${today}`, JSON.stringify({
-      text: "Daily brief for threads.",
-      date: today,
-      updatedAtMs: Date.now(),
-    }));
 
     const disabledSocialGoal = {
       id: "daily-social-post",
@@ -171,8 +142,9 @@ describe("ScheduledAgent DO RPC boundary (#1391)", () => {
     };
 
     const ctx = makeCtx();
-    const env = makeEnv(ss.namespace);
+    const env = makeEnv();
     await plantGoals(env.AGENT_DB as MockD1Database, [disabledSocialGoal]);
+    await createSocialBriefStoreFromEnv(env)!.putBrief(today, "Daily brief for threads.");
     const agent = new (ScheduledAgent as any)(ctx, env);
 
     // Call triggerGoal with ONLY the goal id (no env argument!)
@@ -193,13 +165,7 @@ describe("ScheduledAgent DO RPC boundary (#1391)", () => {
   });
 
   it("interacts with real PaymentsAgent without budgetCheck rejection (#1391)", async () => {
-    const ss = makeSessionStore();
     const today = zonedDateParts(Date.now(), "America/New_York").date;
-    ss.rawSet(`social-brief:${today}`, JSON.stringify({
-      text: "Daily brief for threads.",
-      date: today,
-      updatedAtMs: Date.now(),
-    }));
 
     const disabledSocialGoal = {
       id: "daily-social-post",
@@ -236,12 +202,12 @@ describe("ScheduledAgent DO RPC boundary (#1391)", () => {
         idFromName: () => "default",
         get: () => paymentsAgent,
       },
-      SESSION_STORE: ss.namespace,
       SOCIAL_POSTING_ENABLED: "1",
       SOCIAL_AUTONOMOUS_CHANNELS: "threads",
       THREADS_ACCESS_TOKEN: "valid-threads-token",
     } as any;
     await plantGoals(env.AGENT_DB as MockD1Database, [disabledSocialGoal]);
+    await createSocialBriefStoreFromEnv(env)!.putBrief(today, "Daily brief for threads.");
 
     const agent = new (ScheduledAgent as any)(ctx, env);
     const tick = await (agent as any).triggerGoal("daily-social-post");

@@ -1,5 +1,4 @@
 import { describe, it, expect, vi } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 
 // Same worker-fetch harness pattern as tests/api_me_internal_user_id.test.ts.
 vi.mock("@cloudflare/ai-chat", () => {
@@ -34,7 +33,6 @@ import { SOCIAL_BRIEF_MAX_CHARS } from "../src/agents/social/briefStore";
 const SESSION_ID = "0d9a3120-1c2b-4e3f-8a5b-312000000009";
 
 async function makeEnv() {
-  const { namespace: sessionStoreNs } = makeFakeSessionStore();
   // #6989: sessions live on D1 now — seed the fixed session id there
   // (the DO fake's session rows are never read) and bind AGENT_DB.
   const d1 = new MockD1Database();
@@ -44,7 +42,7 @@ async function makeEnv() {
   // longer means the social routes are enabled — the gate 404s
   // FEATURE_DISABLED before auth. These route tests pin the brief
   // CRUD behaviour, so posting stays on here.
-  return { AGENT_DB: d1 as unknown as D1Database, SESSION_STORE: sessionStoreNs, SOCIAL_POSTING_ENABLED: "1" } as unknown as Env;
+  return { AGENT_DB: d1 as unknown as D1Database, SOCIAL_POSTING_ENABLED: "1" } as unknown as Env;
 }
 
 const todayNY = () => zonedDateParts(Date.now(), "America/New_York").date;

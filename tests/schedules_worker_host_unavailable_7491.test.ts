@@ -33,7 +33,6 @@ vi.mock("@scalar/hono-api-reference", () => ({
 
 import worker from "../src/server";
 import type { Env } from "../src/types";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 import { BusinessError, codedMessage, resolveOutcome } from "../src/outcomes/outcomeAspects";
@@ -47,7 +46,6 @@ describe("#7491 Worker schedules host-unavailable error is catalog-coded", () =>
 
   beforeEach(async () => {
     const d1 = new MockD1Database();
-    const { namespace: sessionStoreNs } = makeFakeSessionStore();
     // #6989: sessions live on D1 now — seed the fixed session id there
     // (the DO fake's session rows are never read) and bind AGENT_DB.
     await seedD1Session(d1 as unknown as D1Database, SESSION_ID, {
@@ -65,7 +63,6 @@ describe("#7491 Worker schedules host-unavailable error is catalog-coded", () =>
       }),
     });
     env = {
-      SESSION_STORE: sessionStoreNs,
       AGENT_DB: d1,
       ORCHESTRATOR_AGENT: doStub("ORCH"),
       SCHEDULED_AGENT: doStub("SCHED"),

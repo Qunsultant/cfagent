@@ -71,7 +71,6 @@ vi.mock("../src/workflows/runStockScreenViaEngine", async (importOriginal) => {
 });
 
 
-import { makeFakeSessionStore } from "./fake-session-store";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
@@ -142,7 +141,6 @@ describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
     orm = new DatabaseORM(sql);
     orm.initializeSchema(sessionId);
     mockKv = new MockKVNamespace();
-    const { namespace: sessionStoreNs } = makeFakeSessionStore();
     const d1Mock = new MockD1Database();
     auditStore = new D1AuditEventStore(createD1AuditEventDb(d1Mock as never));
 
@@ -161,7 +159,6 @@ describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
       ET_API_SECRET: "sandbox_consumer_secret_456",
       ET_BASE_URL: "https://apisb.etrade.com/v1",
       ETRADE_KV: mockKv as any,
-      SESSION_STORE: sessionStoreNs,
       AGENT_DB: d1Mock as any,
       // #7126 (#6803 Credentials family): broker token writes
       // are encrypted at rest — the env carries the

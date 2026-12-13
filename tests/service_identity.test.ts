@@ -53,7 +53,6 @@ import {
   SHARED_ORCHESTRATOR_INSTANCE,
 } from "../src/security/serviceIdentity";
 import type { Env } from "../src/types";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { createMembership } from "../src/security/authorization";
 import { wiredMembershipStore } from "../src/security/session";
@@ -85,11 +84,9 @@ async function fakeEnv(serviceLogin?: string, opts: { provisioned?: boolean } = 
     idFromName: (name: string) => name,
     get: (_id: unknown) => ({ onCron: async () => ({}) }),
   };
-  const { namespace } = makeFakeSessionStore();
   const env = {
     ORCHESTRATOR_AGENT: search.ns,
     SCHEDULED_AGENT: scheduledAgent,
-    SESSION_STORE: namespace,
     // #7036: the scheduled gate + queue fallback read the service
     // membership from D1 via wiredMembershipStore — an unbound
     // AGENT_DB throws (#6989). Bind a mock D1 (no DO is touched).

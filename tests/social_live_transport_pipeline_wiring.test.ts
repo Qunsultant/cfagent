@@ -13,7 +13,7 @@
  *   social.publish path; the run still completes with errors).
  *
  * Modeled on tests/pipeline_scheduled_goals.test.ts (pipeline goal
- * via onCron, SessionStore stub, brief for the firing date) combined
+ * via onCron, D1 social stores, brief for the firing date) combined
  * with tests/social_live_transport_wiring.test.ts (stubbed global
  * fetch, placeholder token).
  */
@@ -45,7 +45,7 @@ vi.mock("../src/orchestrate", () => ({
 }));
 
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
-import { createSocialBriefStoreFromNamespace } from "../src/agents/social/briefStore";
+import { createSocialBriefStoreFromEnv, createSocialStoresFromEnv } from "../src/data/d1SocialAdapter";
 import { MockD1Database } from "./mock-d1";
 import { makeLedgerStub } from "./ledger-stub";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
@@ -84,44 +84,13 @@ function makePayments() {
   return { budgetCheck: async () => ({ allowed: true }) };
 }
 
-/** Fake SessionStore DO namespace with the real reply contract + raw access. */
-function makeSessionStore() {
-  const data = new Map<string, string>();
-  const stub = {
-    async fetch(req: Request): Promise<Response> {
-      const body = (await req.json()) as { op: string; ns: string; key: string; value?: string };
-      const mapKey = `${body.ns}:${body.key}`;
-      if (body.op === "list") {
-        return Response.json({ error: "list is restricted to E*TRADE token entries" }, { status: 400 });
-      }
-      if (body.op === "get") {
-        return Response.json({ value: data.has(mapKey) ? data.get(mapKey)! : null });
-      }
-      if (body.op === "put") {
-        data.set(mapKey, body.value!);
-        return Response.json({ ok: true });
-      }
-      if (body.op === "delete") {
-        data.delete(mapKey);
-        return Response.json({ ok: true });
-      }
-      return Response.json({ error: "unknown op" }, { status: 400 });
-    },
-  };
-  return {
-    namespace: { idFromName: () => "kv", get: () => stub },
-    rawGet: (key: string) => data.get(`social:${key}`),
-  };
-}
-
-function makeEnv(sessionStore: unknown, extra: Record<string, unknown> = {}) {
+function makeEnv(d1: MockD1Database, extra: Record<string, unknown> = {}) {
   return {
     // #6503 — goals live in the D1 unified store only (fail-closed
     // without AGENT_DB); the agent never reads the "goals" KV key.
-    AGENT_DB: new MockD1Database(),
+    AGENT_DB: d1,
     ORCHESTRATOR_AGENT: makeLedgerStub().namespace,
     PAYMENTS_AGENT: { idFromName: () => "payments-default", get: () => makePayments() },
-    SESSION_STORE: sessionStore,
     SOCIAL_POSTING_ENABLED: "1",
     SOCIAL_LIVE_PUBLISHING: "1",
     SOCIAL_AUTONOMOUS_CHANNELS: "threads",
@@ -144,8 +113,8 @@ async function plantPipelineGoal(mockD1: MockD1Database) {
 }
 
 /** One agent over a fresh D1 with the pipeline goal planted. */
-async function pipelineAgent(sessionStore: unknown) {
-  const env = makeEnv(sessionStore);
+async function pipelineAgent(d1: MockD1Database) {
+  const env = makeEnv(d1);
   await plantPipelineGoal(env.AGENT_DB as MockD1Database);
   const agent = new (ScheduledAgent as any)(makeCtx(), env);
   return { agent, env };
@@ -163,8 +132,8 @@ function stubThreadsFetch() {
   return { stub, calls };
 }
 
-async function seedBrief(sessionStore: unknown, date: string, text: string) {
-  const briefStore = createSocialBriefStoreFromNamespace(sessionStore as any);
+async function seedBrief(d1: MockD1Database, date: string, text: string) {
+  const briefStore = createSocialBriefStoreFromEnv(makeEnv(d1));
   await briefStore!.putBrief(date, text);
 }
 
@@ -180,32 +149,32 @@ afterEach(() => {
 
 describe("onCron pipeline-branch live-transport wiring", () => {
   it("resolves the fetch transport when no transport is injected, and posts live", async () => {
-    const session = makeSessionStore();
-    await seedBrief(session.namespace, "2026-10-26", "Pipeline brief.");
-    const agent = (await pipelineAgent(session.namespace)).agent;
+    const d1 = new MockD1Database();
+    await seedBrief(d1, "2026-10-26", "Pipeline brief.");
+    const agent = (await pipelineAgent(d1)).agent;
     const { stub, calls } = stubThreadsFetch();
-    const tick = await agent.onCron(makeEnv(session.namespace));
+    const tick = await agent.onCron(makeEnv(d1));
     expect(tick.jobsCreated).toBe(1);
     expect(tick.errors).toEqual([]);
     expect(stub).toHaveBeenCalled();
     expect(calls[0].url).toBe("https://graph.threads.net/v1.0/me/threads");
     expect(calls[0].headers.Authorization).toBe(`Bearer ${PLACEHOLDER_TOKEN}`);
     expect(calls).toHaveLength(2);
-    const draft = JSON.parse(session.rawGet("social-draft:2026-10-26:threads")!);
+    const draft = (await createSocialStoresFromEnv(makeEnv(d1))!.ledger.getDraft("2026-10-26", "threads"))!;
     expect(draft.status).toBe("posted");
     expect(draft.platformPostId).toBe("post-9");
   });
 
   it("live without a token errors and never touches fetch", async () => {
-    const session = makeSessionStore();
-    await seedBrief(session.namespace, "2026-10-26", "Pipeline brief.");
-    const agent = (await pipelineAgent(session.namespace)).agent;
+    const d1 = new MockD1Database();
+    await seedBrief(d1, "2026-10-26", "Pipeline brief.");
+    const agent = (await pipelineAgent(d1)).agent;
     const { stub } = stubThreadsFetch();
-    const env = makeEnv(session.namespace, { THREADS_ACCESS_TOKEN: undefined });
+    const env = makeEnv(d1, { THREADS_ACCESS_TOKEN: undefined });
     const tick = await agent.onCron(env);
     expect(stub).not.toHaveBeenCalled();
     expect(tick.errors.some((e: string) => e.includes("threads") && e.includes("missing token"))).toBe(true);
-    const draft = JSON.parse(session.rawGet("social-draft:2026-10-26:threads")!);
+    const draft = (await createSocialStoresFromEnv(makeEnv(d1))!.ledger.getDraft("2026-10-26", "threads"))!;
     expect(draft.status).toBe("draft");
   });
 });

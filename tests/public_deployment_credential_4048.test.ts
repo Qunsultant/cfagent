@@ -43,16 +43,13 @@ import { PublicTradingPlatform } from "../src/trading/public/platform";
 import { TradingPlatformRegistry } from "../src/trading";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import { makeFakeSessionStore } from "./fake-session-store";
 import type { Env } from "../src/types";
 
 const LOGIN = "owner@example.com";
 const DEPLOYMENT = "public-deployment-token-123456";
 
 function envWith(extra: Record<string, unknown> = {}): Env {
-  const store = makeFakeSessionStore();
   return {
-    SESSION_STORE: store.namespace as never,
     // #7126 (#6803 Credentials family): the Public token store
     // lives on D1 — fresh MockD1Database plus the
     // field-encryption key, so the façade seeds through the D1

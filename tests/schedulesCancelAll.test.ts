@@ -190,7 +190,7 @@ function makeCtx(opts: {
     audit: vi.fn(),
     // Issue #6503 step 9 (G2) — cancel-all audits-before-write
     // through this store; without it the wired fallback (no
-    // SESSION_STORE in tests) blocks every confirmed cancel with 503.
+    // session-store binding in tests) blocks every confirmed cancel with 503.
     auditStore: createMemoryAuditStore(),
     listSchedules: vi.fn(async () => opts.schedules ?? []),
     cancelSchedule: vi.fn(cancelFn),

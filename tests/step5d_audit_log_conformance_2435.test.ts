@@ -5,11 +5,9 @@ import {
   D1AuditStore,
   ensureIaaaAuditSchema,
 } from "../src/data/d1AuditAdapter";
+import { createWiredAuditStore } from "../src/security/iaaaAuditStore";
 import {
-  createWiredAuditStore,
-  IAAA_AUDIT_ARCHIVE_KEY_PREFIX,
-} from "../src/security/iaaaAuditStore";
-import {
+  createMemoryAuditStore,
   recordAuditAccess,
   recordAuditEvent,
   verifyChain,
@@ -17,8 +15,6 @@ import {
   type CreateIaaaAuditEventInput,
   type IaaaAuditEvent,
 } from "../src/security/iaaaAudit";
-import { createInMemoryAuditPorts } from "../src/data/createAuditPorts";
-import { InMemoryAuditLogAdapter } from "../src/data/inMemoryAuditLogAdapter";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 
@@ -34,22 +30,26 @@ import { MockD1Database } from "./mock-d1";
  *    (src/data/d1AuditAdapter.ts) unconditionally — the
  *    AUDIT_PORTS_ENABLED flag and both DO compositions are
  *    gone, so there is exactly one production composition;
- *  - the port's in-memory adapter, which mirrors the retired
- *    DO op's caps, clamps, rotation and storeFull signal over
- *    its own map (a test double, not a production store).
+ *  - the in-memory test double (createMemoryAuditStore), which
+ *    implements the same AuditStore contract over its own array
+ *    (a test double, not a production store; its append() is the
+ *    legacy list-then-link path, so it carries no F-18
+ *    concurrency guarantee — that pin lives on the D1 store).
  *
- * Rows: genesis chaining; verifyChain(list()); the D1 store's
- * no-cap behaviour (the old rotation/cap boundary rows pinned
- * the DO substrates' 22,000-event bound, which does not exist
+ * Rows: genesis chaining; verifyChain(list()); no-cap behaviour
+ * on both stores (the old rotation/cap boundary rows pinned the
+ * deleted substrates' 22,000-event bound, which does not exist
  * on D1 — the boundary rows now assert appends past the old
  * caps all succeed); corrupt bytes failing loud and left
  * untouched; the F-18 concurrency pin (parallel
  * recordAuditEvent calls produce one unforked chain) on the D1
- * store and on the in-memory adapter; backend's append()
- * refusing a caller-chained event; the no-backend fail-visible
- * parity (an unbound AGENT_DB throws at the factory — a
- * configuration error, never a silent DO fallback); audit-access
- * events recorded through the port.
+ * store; the D1 backend's append() refusing a caller-chained
+ * event; clearAllForPlatformCleanState (#7385) emptying the
+ * chain on both stores so the next append is a fresh genesis;
+ * the no-backend fail-visible parity (an unbound AGENT_DB
+ * throws at the factory — a configuration error, never a
+ * silent fallback); audit-access events recorded through the
+ * port.
  *
  * #CDO-mha7
  */
@@ -163,8 +163,8 @@ describe("audit log conformance — genesis and chaining (D1 + in-memory)", () =
     expect(await verifyChain(events)).toBe(true);
   });
 
-  it("in-memory adapter: genesis, chaining, verifyChain", async () => {
-    const store = createInMemoryAuditPorts();
+  it("in-memory store: genesis, chaining, verifyChain", async () => {
+    const store = createMemoryAuditStore();
     const first = await recordAuditEvent(store, auditInput("event:0", 1_100_000));
     expect(first.ok).toBe(true);
     if (first.ok) expect(first.event.previousEventHash).toBeNull();
@@ -175,7 +175,7 @@ describe("audit log conformance — genesis and chaining (D1 + in-memory)", () =
   });
 });
 
-describe("audit log conformance — no cap on D1; rotation and cap boundaries (in-memory only)", () => {
+describe("audit log conformance — no cap on D1 or in-memory", () => {
   it("D1: appends past the old caps all succeed, chain intact, nothing deleted", async () => {
     const { store } = await freshD1();
     // The old small-caps totalCap was 9; the D1 table has no cap.
@@ -192,49 +192,42 @@ describe("audit log conformance — no cap on D1; rotation and cap boundaries (i
     expect(await verifyChain(events)).toBe(true);
   });
 
-  // The in-memory adapter mirrors the retired DO op's rotation
-  // and caps, so its boundary rows survive as the double's pin.
-  async function boundaryRun(make: () => AuditStore) {
-    const store = make();
-    // liveMax-1 events: nothing has rotated.
-    await appendN(store, CAPS.liveMax - 1, 0, 2_000_000);
-    let events = await store.list();
-    expect(events).toHaveLength(CAPS.liveMax - 1);
-    expect(await verifyChain(events)).toBe(true);
-    // liveMax events: still no rotation (rotation is past liveMax).
-    await appendN(store, 1, 4, 2_000_004);
-    events = await store.list();
-    expect(events).toHaveLength(CAPS.liveMax);
-    expect(await verifyChain(events)).toBe(true);
-    // Past liveMax: rotation preserves order and the chain.
-    await appendN(store, 1, 5, 2_000_005);
-    events = await store.list();
-    expect(events).toHaveLength(CAPS.liveMax + 1);
+  it("in-memory store: appends past the old caps all succeed, chain intact", async () => {
+    const store = createMemoryAuditStore();
+    // Past the old small-caps totalCap (9): no rotation, no
+    // AUDIT_STORE_FULL refusal — the double mirrors the D1
+    // store's no-cap contract.
+    await appendN(store, 12, 0, 2_100_000);
+    const events = await store.list();
+    expect(events).toHaveLength(12);
     expect(events[0].action).toBe("event:0");
+    expect(events[11].action).toBe("event:11");
     expect(await verifyChain(events)).toBe(true);
-    // Up to totalCap (9): every append succeeds, nothing deleted.
-    await appendN(store, 3, 6, 2_000_006);
-    events = await store.list();
-    expect(events).toHaveLength(9);
-    expect(events[0].action).toBe("event:0");
-    expect(events[8].action).toBe("event:8");
-    expect(await verifyChain(events)).toBe(true);
-    // totalCap+1: refusal as AUDIT_STORE_FULL data; nothing written.
-    const full = await recordAuditEvent(store, auditInput("event:9", 2_000_009));
-    expect(full.ok).toBe(false);
-    if (!full.ok) expect(full.code).toBe("AUDIT_STORE_FULL");
-    const after = await store.list();
-    expect(after).toHaveLength(9);
-    expect(await verifyChain(after)).toBe(true);
-  }
+  });
+});
 
-  it("in-memory adapter", async () => {
-    const adapter = new InMemoryAuditLogAdapter(CAPS);
-    await boundaryRun(() => adapter);
-    // The adapter's raw seams show the same key layout as the DO.
-    const seg = adapter.rawValue(`${IAAA_AUDIT_ARCHIVE_KEY_PREFIX}000000`);
-    expect(seg).not.toBeNull();
-    expect((JSON.parse(seg!) as unknown[]).length).toBe(CAPS.segmentSize);
+describe("audit log conformance — clearAllForPlatformCleanState (#7385)", () => {
+  it("D1: clears the chain, returns the count, next append is a fresh genesis", async () => {
+    const { store } = await freshD1();
+    await appendN(store, 3, 0, 2_200_000);
+    await expect(store.clearAllForPlatformCleanState()).resolves.toBe(3);
+    expect(await store.list()).toHaveLength(0);
+    await expect(store.clearAllForPlatformCleanState()).resolves.toBe(0);
+    const first = await recordAuditEvent(store, auditInput("event:fresh", 2_200_010));
+    expect(first.ok).toBe(true);
+    if (first.ok) expect(first.event.previousEventHash).toBeNull();
+    expect(await verifyChain(await store.list())).toBe(true);
+  });
+
+  it("in-memory store: clears the chain, returns the count, next append is a fresh genesis", async () => {
+    const store = createMemoryAuditStore();
+    await appendN(store, 3, 0, 2_300_000);
+    await expect(store.clearAllForPlatformCleanState!()).resolves.toBe(3);
+    expect(await store.list()).toHaveLength(0);
+    const first = await recordAuditEvent(store, auditInput("event:fresh", 2_300_010));
+    expect(first.ok).toBe(true);
+    if (first.ok) expect(first.event.previousEventHash).toBeNull();
+    expect(await verifyChain(await store.list())).toBe(true);
   });
 });
 
@@ -255,17 +248,6 @@ describe("audit log conformance — corruption fails loud, bytes untouched", () 
     expect(raw.event_json).toBe("{not json");
   });
 
-  it("corrupt archive segment: in-memory adapter fails loud too", async () => {
-    const adapter = new InMemoryAuditLogAdapter(CAPS);
-    await appendN(adapter, 7, 0, 3_200_000);
-    adapter.seedRaw(`${IAAA_AUDIT_ARCHIVE_KEY_PREFIX}000000`, "{corrupt segment");
-    const result = await recordAuditEvent(adapter, auditInput("event:7", 3_200_007));
-    expect(result.ok).toBe(false);
-    await expect(adapter.list()).rejects.toThrow(/corrupt/);
-    expect(adapter.rawValue(`${IAAA_AUDIT_ARCHIVE_KEY_PREFIX}000000`)).toBe(
-      "{corrupt segment",
-    );
-  });
 });
 
 describe("audit log conformance — append() can never store a caller-chained event", () => {
@@ -279,9 +261,15 @@ describe("audit log conformance — append() can never store a caller-chained ev
     };
     await expect(store.append(chained)).rejects.toThrow(/appendAtomic/);
     expect(await store.list()).toHaveLength(0);
-    const mem = createInMemoryAuditPorts();
-    await expect(mem.append(chained)).rejects.toThrow(/appendAtomic/);
-    expect(await mem.list()).toHaveLength(0);
+    // The in-memory double has no appendAtomic, so its append()
+    // is the legacy verbatim path recordAuditEvent chains over —
+    // it stores what it is given (and verifyChain then refuses
+    // the forged hash). Production wiring is always the D1
+    // store above.
+    const mem = createMemoryAuditStore();
+    await mem.append(chained);
+    expect(await mem.list()).toHaveLength(1);
+    expect(await verifyChain(await mem.list())).toBe(false);
   });
 });
 
@@ -304,7 +292,7 @@ describe("audit log conformance — audit-access events through the port", () =>
     await appendN(store, 2, 0, 6_500_000);
     const access = await recordAuditAccess(store, {
       timestamp: 6_500_002,
-      access: "audit.read",
+      access: "audit:read",
       readerPrincipalId: "admin-1",
       actorType: "human",
       initiatingPrincipalId: "admin-1",
@@ -314,7 +302,7 @@ describe("audit log conformance — audit-access events through the port", () =>
     expect(access.ok).toBe(true);
     const events = await store.list();
     expect(events).toHaveLength(3);
-    expect(events[2].type).toBe("audit.read");
+    expect(events[2].type).toBe("audit:read");
     expect(await verifyChain(events)).toBe(true);
   });
 });
@@ -341,16 +329,14 @@ describe("audit log conformance — F-18 concurrency (D1 store)", () => {
   });
 });
 
-describe("audit log conformance — F-18 concurrency (in-memory adapter)", () => {
-  it("parallel appends serialize into one unforked chain", async () => {
-    const store = createInMemoryAuditPorts();
+describe("audit log conformance — in-memory store chaining", () => {
+  it("sequential appends chain into one unforked chain", async () => {
+    // The double's append path is list-then-link (no
+    // appendAtomic), so the F-18 parallel pin does not apply to
+    // it; sequential recordAuditEvent calls still chain.
+    const store = createMemoryAuditStore();
     const count = 40;
-    const results = await Promise.all(
-      Array.from({ length: count }, (_, i) =>
-        recordAuditEvent(store, auditInput(`auth.login:${i}`, 8_000_000 + i)),
-      ),
-    );
-    expect(results.every((r) => r.ok)).toBe(true);
+    await appendN(store, count, 0, 8_000_000);
     const events = await store.list();
     expect(events).toHaveLength(count);
     expect(new Set(events.map((e) => e.id)).size).toBe(count);

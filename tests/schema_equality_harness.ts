@@ -209,11 +209,16 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  D1 plane; the three JSON FK columns leave the parent tables.
  *  D1 tables 228 → 231, D1 indexes 156 → 159; combined 229 → 232
  *  tables, 192 → 195 indexes. Re-seeded via computeCombinedUnion.
+ *  #7385 (SessionStore exit, timestamp migration) re-seeds it: six
+ *  D1 tables (social_briefs, social_drafts, social_pending_approvals,
+ *  social_pipeline_runs, iaaa_slack_principal_links,
+ *  data_lifecycle_recreate_reports), no new indexes. D1 tables
+ *  231 → 237; combined 232 → 238 tables, indexes unchanged.
  *  Merged sha recomputed from the merged fixture file (sha256 of the
  *  file bytes, LF-normalized — see fixtureSha256 in
  *  schema_equality_all_planes.test.ts). */
 export const COMBINED_FIXTURE_SHA256 =
-  "39c3b6757ee9ed29057831e3dae675b6dfc17fa78d004d8cfa6078fd60d598a5";
+  "ca7a1192935c5caf9b2cbe24a7805fab9c5a01a7e4fd9e20709c3f4456728edc";
 /** All four planes' entries in plane order: D1, DO, ORM, remainder. */
 export const COMBINED_CATALOGUE_ENTRIES: CatalogueEntry[] = [
   ...D1_CATALOGUE_ENTRIES,

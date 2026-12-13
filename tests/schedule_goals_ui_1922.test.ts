@@ -15,7 +15,6 @@
  * user may use the dashboard, no admin gate invented.
  */
 import { describe, it, expect, vi } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -47,7 +46,6 @@ import { seedD1Session } from "./d1-session-seed";
 const SESSION_ID = "0d9a3120-1c2b-4e3f-8a5b-31200000000b";
 
 async function makeEnv() {
-  const { namespace: sessionStoreNs } = makeFakeSessionStore();
   // #6989: sessions live on D1 now — seed the fixed session id there
   // (the DO fake's session rows are never read) and bind AGENT_DB.
   const d1 = new MockD1Database();
@@ -55,7 +53,6 @@ async function makeEnv() {
   return {
     env: {
       AGENT_DB: d1 as unknown as D1Database,
-      SESSION_STORE: sessionStoreNs,
     } as unknown as Env,
     d1,
   };

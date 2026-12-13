@@ -11966,6 +11966,208 @@
         }
       ],
       "constraints": {}
+    },
+    "data_lifecycle_recreate_reports": {
+      "columns": [
+        {
+          "name": "scope",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "tenant_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "report_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "scope",
+            "tenant_id"
+          ]
+        }
+      }
+    },
+    "iaaa_slack_principal_links": {
+      "columns": [
+        {
+          "name": "team_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "user_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "login",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "tier",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "linked_at",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "team_id",
+            "user_id"
+          ]
+        }
+      }
+    },
+    "social_briefs": {
+      "columns": [
+        {
+          "name": "date",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "text",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
+    },
+    "social_drafts": {
+      "columns": [
+        {
+          "name": "date",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "channel",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "draft_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "date",
+            "channel"
+          ]
+        }
+      }
+    },
+    "social_pending_approvals": {
+      "columns": [
+        {
+          "name": "date",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "channel",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "draft_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "requested_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        },
+        {
+          "name": "delivered_draft_id",
+          "type": "TEXT",
+          "pk": 0
+        }
+      ],
+      "constraints": {
+        "primary_key": {
+          "kind": "primaryKey",
+          "columns": [
+            "date",
+            "channel"
+          ]
+        }
+      }
+    },
+    "social_pipeline_runs": {
+      "columns": [
+        {
+          "name": "run_key",
+          "type": "TEXT",
+          "pk": 1
+        },
+        {
+          "name": "pipeline_id",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "date",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "record_json",
+          "type": "TEXT",
+          "pk": 0
+        },
+        {
+          "name": "updated_at_ms",
+          "type": "INTEGER",
+          "pk": 0
+        }
+      ],
+      "constraints": {}
     }
   },
   "indexes": {
