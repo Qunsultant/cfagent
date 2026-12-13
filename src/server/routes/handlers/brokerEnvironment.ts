@@ -129,6 +129,15 @@ export const resolveTradeEnvironmentFromSettings = resolveSharedTradingEnvironme
  * stock-copilot handler's re-point in (e): the handler does not choose
  * the store, the composition does.
  */
+/** #7577: async-reader twin — awaits the stored value, then resolves sync. */
+export async function resolveSharedTradingEnvironmentAsync(
+  readSettingRaw: ((key: string) => string | null | Promise<string | null>) | undefined,
+  env: Partial<Env>,
+): Promise<BrokerEnvironment> {
+  const stored = readSettingRaw ? await readSettingRaw(BROKER_ENVIRONMENT_SETTING_KEY) : null;
+  return resolveSharedTradingEnvironment(() => stored, env);
+}
+
 export async function readBrokerEnvironmentStored(deps: {
   readSettingRaw?: (
     key: string,
@@ -160,7 +169,7 @@ export async function readBrokerEnvironmentForLogin(
 ): Promise<string | null> {
   const port = resolveSupraSetSettings(env);
   if (!port) {
-    return fallback?.(BROKER_ENVIRONMENT_SETTING_KEY) ?? null;
+    return (await fallback?.(BROKER_ENVIRONMENT_SETTING_KEY)) ?? null;
   }
   try {
     return await readLoginSetting(port, userLogin, BROKER_ENVIRONMENT_SETTING_KEY);

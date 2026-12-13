@@ -761,9 +761,8 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     // Issue #1262 Phase 4: channel NLQ deps need DO storage SQL
     // for the scan/profile stores and discovery runners.
     getStorageSql: () => deps.ctx.storage.sql,
-    // Issue #3738: the channel switches' stored layer reads the
-    // instance's own settings (the panel's store).
-    readSettingRaw: (key) => deps.readSettingRaw(key),
+    // #7577: channel switches are D1-backed (SupraSet).
+    readSettingRaw: (key) => deps.readSettingRawD1(key),
   }, request, url, path, sessionId);
   if (tradingIntegrationsResponse) return tradingIntegrationsResponse;
 
@@ -1066,6 +1065,9 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     env: deps.env,
     getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
     readSettingRaw: (key) => deps.readSettingRaw(key),
+    // #7577: channel/voice entries are D1-backed (SupraSet).
+    readSettingRawAsync: (key) => deps.readSettingRawD1(key),
+    writeSettingAsync: (key, value) => deps.writeSettingD1(key, value),
     // Issue #3741: the config write door writes through the
     // instance's own settings machinery and audits through the
     // instance's audit history (the stock-copilot idiom).

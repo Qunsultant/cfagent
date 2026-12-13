@@ -1249,3 +1249,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `src/client/WorkflowJobsPanel.tsx` (Jobs view: every seeded definition, Run + controls + uniform status) and `src/client/WorkflowRunsPanel.tsx` (the one ledger, feeds filter), over `GET /api/workflow-runs/catalogue`, `POST /api/workflow-runs/run|control`, and the canonical `GET /api/workflow-runs` read.
 - Consumers at deprecation: no UX consumers (routes/nav/views removed, old addresses redirect to Workflows). Existing tests pin the frozen ledger module per gitops §22; no new consumers.
 - Deletion condition: zero consumers plus an owner deletion decision and Policy Gate `(i)` amendment; deletion is never part of this slice.
+
+## 2026-12-12 — #7577 moves the config/settings estate out of the Orchestrator
+
+- Files deprecated by rename: `src/agents/orchestrator/settingsWebhook.ts` → `src/agents/orchestrator/settingsWebhook.deprecated.ts`; `src/agents/orchestrator/researchConfigDoor.ts` → `src/agents/orchestrator/researchConfigDoor.deprecated.ts`; `src/agents/orchestrator/idpProfileConfig.ts` → `src/agents/orchestrator/idpProfileConfig.deprecated.ts`; `src/agents/orchestrator/governanceSeed.ts` → `src/agents/orchestrator/governanceSeed.deprecated.ts`
+- Date: 2026-12-12
+- Reason: Issue #7577 (slice 3 of #7456) moves deterministic settings ownership out of the Orchestrator agent into SupraSet/SupraSec services with API+MCP doors; the agent keeps only delegation.
+- Replacement: `src/supra/supraset/core/webhook/settingsWebhook.ts`, `src/supra/supraset/core/researchConfig/researchConfigDoor.ts`, `src/supra/suprasec/core/idpProfile/idpProfileConfig.ts`, `src/supra/suprasec/core/governance/governedHalt.ts`.
+- Consumers at deprecation: none — all consumers serve through the SupraSet/SupraSec doors.
+- Deletion condition: zero consumers (already met) plus an owner deletion decision and Policy Gate `(i)` amendment; deletion is never part of this slice.

@@ -149,6 +149,10 @@ export function registerV2SupraSetRoutes(app: OpenAPIHono<V2HonoEnv>): void {
           description: "Authentication required",
           content: { "application/json": { schema: V2ErrorSchema } },
         },
+        400: {
+          description: "Unsupported scope or missing scopeId",
+          content: { "application/json": { schema: V2ErrorSchema } },
+        },
         403: {
           description: "Platform-admin membership required, or the key is not writable through the generic port",
           content: { "application/json": { schema: V2ErrorSchema } },

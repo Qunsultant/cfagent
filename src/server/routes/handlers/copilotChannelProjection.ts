@@ -60,12 +60,12 @@ export interface CopilotChannelsProjection {
  * layer); `env` is the deployment env (the env layer + the
  * manifest resolution's externalized overrides).
  */
-export function projectCopilotChannelStatuses(deps: {
+export async function projectCopilotChannelStatuses(deps: {
   registrationId: CopilotRegistrationId;
-  readSettingRaw?: (key: string) => string | null;
+  readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   env?: Env | Record<string, unknown> | null;
-}): CopilotChannelsProjection {
-  const switches = resolveCopilotChannels({
+}): Promise<CopilotChannelsProjection> {
+  const switches = await resolveCopilotChannels({
     registrationId: deps.registrationId,
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
@@ -104,12 +104,12 @@ export interface CopilotVoiceBackendStatus {
   source: CopilotChannelResolution["source"];
 }
 
-export function projectCopilotVoiceBackend(deps: {
+export async function projectCopilotVoiceBackend(deps: {
   registrationId: CopilotRegistrationId;
-  readSettingRaw?: (key: string) => string | null;
+  readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   env?: Env | Record<string, unknown> | null;
-}): CopilotVoiceBackendStatus {
-  const resolution = resolveCopilotVoiceBackend(deps);
+}): Promise<CopilotVoiceBackendStatus> {
+  const resolution = await resolveCopilotVoiceBackend(deps);
   return { backend: resolution.backend, source: resolution.source };
 }
 
@@ -125,11 +125,11 @@ export interface VoiceSurfaceBackendStatus {
  * future surface project through this, so every surface's
  * backend decision is resolved and named the same way.
  */
-export function projectVoiceBackend(deps: {
+export async function projectVoiceBackend(deps: {
   surfaceId: VoiceSurfaceId;
-  readSettingRaw?: (key: string) => string | null;
+  readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   env?: Env | Record<string, unknown> | null;
-}): VoiceSurfaceBackendStatus {
-  const resolution = resolveVoiceBackend(deps);
+}): Promise<VoiceSurfaceBackendStatus> {
+  const resolution = await resolveVoiceBackend(deps);
   return { backend: resolution.backend, source: resolution.source };
 }

@@ -172,8 +172,8 @@ const ACTIVITY_LIMIT = 20;
  * surface's per-registration read projects byte-identically; this
  * wrapper keeps the stock call sites unchanged.
  */
-function projectStockCopilotChannels(deps: StockCopilotRouteDeps) {
-  return projectCopilotChannelStatuses({
+async function projectStockCopilotChannels(deps: StockCopilotRouteDeps) {
+  return await projectCopilotChannelStatuses({
     registrationId: "stock",
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
@@ -186,8 +186,8 @@ function projectStockCopilotChannels(deps: StockCopilotRouteDeps) {
  * same shared helper the chat read uses — the two surfaces'
  * projections stay structurally identical.
  */
-function projectStockCopilotVoiceBackend(deps: StockCopilotRouteDeps) {
-  return projectCopilotVoiceBackend({
+async function projectStockCopilotVoiceBackend(deps: StockCopilotRouteDeps) {
+  return await projectCopilotVoiceBackend({
     registrationId: "stock",
     readSettingRaw: deps.readSettingRaw,
     env: deps.env,
@@ -409,10 +409,10 @@ export async function handleStockCopilotRoutes(
         activeBinding,
         // #3738: the registration's channel switches (the panel's
         // voice affordance renders from channels.voice.effective).
-        channels: projectStockCopilotChannels(deps),
+        channels: await projectStockCopilotChannels(deps),
         // #3773: the voice channel's backend switch (webspeech |
         // model) + its deciding layer, beside the channels.
-        voiceBackend: projectStockCopilotVoiceBackend(deps),
+        voiceBackend: await projectStockCopilotVoiceBackend(deps),
         userLogin,
         controlUpdatedAt: controlRecord?.updatedAt ?? null,
         openPositions: positions.listOpenPositions(userLogin).map(projectOpenPosition),
@@ -815,7 +815,7 @@ export async function handleStockCopilotRoutes(
         : {}),
       ...(hasStrategies ? { strategies: resolvedStrategies } : {}),
       ...(channelUpdates !== null
-        ? { channels: projectStockCopilotChannels(deps) }
+        ? { channels: await projectStockCopilotChannels(deps) }
         : {}),
     });
   } catch (err) {

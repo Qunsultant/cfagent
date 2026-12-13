@@ -136,6 +136,11 @@ describe("orchestrator settings estate moved (#7577 (g))", () => {
     expect(existsSync("src/agents/orchestrator/governanceSeed.ts")).toBe(false);
     expect(existsSync("src/agents/orchestrator/settingsWebhook.ts")).toBe(false);
     expect(existsSync("src/agents/settingsWebhookNotify.ts")).toBe(false);
+    // §22: moved modules retire by deprecation rename, frozen.
+    expect(existsSync("src/agents/orchestrator/settingsWebhook.deprecated.ts")).toBe(true);
+    expect(existsSync("src/agents/orchestrator/researchConfigDoor.deprecated.ts")).toBe(true);
+    expect(existsSync("src/agents/orchestrator/idpProfileConfig.deprecated.ts")).toBe(true);
+    expect(existsSync("src/agents/orchestrator/governanceSeed.deprecated.ts")).toBe(true);
     expect(existsSync("src/agents/orchestrator/pipelinePolicySettings.ts")).toBe(true);
   });
 });

@@ -24,10 +24,7 @@ import type { ResearchFeedStageOutput } from "../../services/researchFeedHandoff
 import type { ResearchReportArtifactOutcome } from "../../trading";
 import { resolveCopilotTradingSelection } from "../copilotTradingMode";
 import { resolveTenantBroker } from "../../services/tenantProviders";
-import {
-  BROKER_ENVIRONMENT_SETTING_KEY,
-  resolveSharedTradingEnvironment,
-} from "../../server/routes/handlers/brokerEnvironment";
+import { resolveSharedTradingEnvironmentAsync } from "../../server/routes/handlers/brokerEnvironment";
 import type { SettingsReader } from "../../data/settingsReadPorts";
 import { tradingTypeFor } from "../../trading";
 import { createStructuredLogger } from "../../observability/structuredLogger";
@@ -292,18 +289,7 @@ export async function runResearchAndPublish(
           // unbound, use the platform's documented broker default and the
           // shared TEST/paper trade-environment default; never deployment PROD.
           const brokerId = await resolveTenantBroker(deps.env);
-          // #7577: resolveSharedTradingEnvironment is sync, so it
-          // receives a reader over the value already read (async)
-          // above — passing the async reader itself would read as a
-          // Promise and silently default every trade to paper.
-          const storedEnv =
-            typeof deps.readSettingRaw === "function"
-              ? await deps.readSettingRaw(BROKER_ENVIRONMENT_SETTING_KEY)
-              : null;
-          const environment = resolveSharedTradingEnvironment(
-            () => storedEnv,
-            deps.env,
-          );
+          const environment = await resolveSharedTradingEnvironmentAsync(deps.readSettingRaw, deps.env);
           return {
             brokerId,
             mode: tradingTypeFor(brokerId, environment),
