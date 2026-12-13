@@ -4,7 +4,7 @@
 // empty — a fresh read returns empty bindings and the default registry,
 // and a save through the service/route persists in D1 and reads back
 // through the D1 path. This file's env carries AGENT_DB only, no
-// SESSION_STORE, so any DO read would fail loudly instead of passing.
+// the deleted session-store binding, so any DO read would fail loudly instead of passing.
 import { describe, it, expect } from "vitest";
 import { MockD1Database } from "./mock-d1";
 import { routeRequest, type RouteRequestDeps } from "../src/supra/supravia/index";

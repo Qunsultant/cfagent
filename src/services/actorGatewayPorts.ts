@@ -10,12 +10,13 @@
  * `idFromName` / `idFromString` / `get` for actor dispatch.
  *
  * This file carries types + the interface ONLY — no provider access.
- * The namespace shape reuses the existing `DoNamespaceLike` from
- * `src/data/durableKv.ts` (extended with the optional
- * `idFromString` that the payments webhook forwarder needs); no new
- * addressing scheme is introduced, and the agents-SDK seams stay
- * untouched (`routeAgentRequest` in `src/server.ts`, `ctx.exports`
- * SDK resolution).
+ * Issue #7385: the namespace/stub shapes live here, their proper
+ * home, now that the SessionStore DO client (`src/data/durableKv.ts`)
+ * is deleted; `ActorNamespaceLike` extends the namespace shape with
+ * the optional `idFromString` that the payments webhook forwarder
+ * needs. No new addressing scheme is introduced, and the agents-SDK
+ * seams stay untouched (`routeAgentRequest` in `src/server.ts`,
+ * `ctx.exports` SDK resolution).
  *
  * Typed stub access: `stub<T>` covers single-use route contracts
  * (the caller keeps its existing inline stub type as the type
@@ -42,15 +43,25 @@
  * dispatch exactly as before).
  */
 
-import type { DoNamespaceLike, DoStubLike } from "../data/durableKv";
 import type { UnifiedScheduleRecord } from "../data/unifiedSchedulePorts";
 
+/** A Durable Object stub as the gateway sees it: at minimum, `fetch`. */
+export interface DoStubLike {
+  fetch(request: Request): Promise<Response>;
+}
+
+/** A Durable Object namespace as the gateway sees it. */
+export interface DoNamespaceLike {
+  idFromName(name: string): unknown;
+  get(id: unknown): DoStubLike;
+}
+
 /**
- * A DO namespace as the gateway sees it: the existing
- * `DoNamespaceLike` shape plus the optional `idFromString` used to
- * address an instance by an already-resolved id (payments webhook
- * settlement routing). Namespaces without `idFromString` fail loud
- * on `addressFromId` / `dispatchFromId`, never silently.
+ * A DO namespace as the gateway sees it: the namespace shape plus
+ * the optional `idFromString` used to address an instance by an
+ * already-resolved id (payments webhook settlement routing).
+ * Namespaces without `idFromString` fail loud on `addressFromId` /
+ * `dispatchFromId`, never silently.
  */
 export interface ActorNamespaceLike extends DoNamespaceLike {
   idFromString?(id: string): unknown;

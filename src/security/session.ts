@@ -1,17 +1,7 @@
 import type { Env, SessionData } from "../types";
 import { SESSION_LIMITS } from "../config/sessionLimits";
 import { validateReturnTarget } from "./returnTarget";
-import {
-  createStoreKv,
-  listStoreEntries,
-  type DoNamespaceLike,
-} from "../data/durableKv";
 import { type KvLike } from "./kvResilience";
-import {
-  createSessionPorts,
-  isSessionPortsEnabled,
-} from "../data/createSessionPorts";
-import type { SessionFamilyPorts } from "../data/sessionPorts";
 import {
   createD1SessionFamilyPorts,
   type D1SessionFamilyAdapter,
@@ -125,66 +115,12 @@ export function clearSessionCookie(): string {
 }
 
 /**
- * The SessionStore Durable Object handle for the families
- * that have NOT moved to D1 yet (delegations, and the other
- * not-yet-moved stores). Sessions themselves NO LONGER live
- * here (#6989, #6803), nor do memberships (#7036), access
- * requests (#7143), proposals/denials (#7143), or quotas
- * (#7173): the factories below read and write D1
- * unconditionally, and an unbound AGENT_DB is a
- * configuration error, not a fallback to this handle. This
- * export stays until the last family leaves the DO; its
- * callers are other families' stores, never session records.
- *
- * KV's free tier caps reads at 100k/day and throws once exhausted — that throw
- * was the 1101. CORRECTION (issue #1819): the DO is NOT uncapped either
- * (free-tier 5M rows read/day, 100k rows written/day); the earlier "no such
- * cap" wording was wrong, and rows-read exhaustion took sign-in down on
- * 2026-10-26. The legacy KV fallback was removed in #604: the migration
- * window has passed and SESSIONS_KV_FALLBACK=off made it dormant. Auth
- * material stays in the DO (never moves back to KV).
- */
-export function sessionStore(
-  env: Env,
-  resource?: { attribution?: ResourceAttribution; resourceSink?: ResourceUsagePort }
-): KvLike {
-  // #2433 (step 5b): flag-on composes through the session
-  // family's ports — the returned KvLike is the port's
-  // declared sessions-bucket handle over the same DO.
-  if (isSessionPortsEnabled(env)) {
-    return sessionFamilyPorts(env, resource).kv;
-  }
-  return createStoreKv({
-    namespace: env.SESSION_STORE as unknown as DoNamespaceLike | undefined,
-    namespaceName: "sessions",
-    legacyFallback: false,
-    attribution: resource?.attribution,
-    resourceSink: resource?.resourceSink,
-  });
-}
-
-/**
- * #2433 (step 5b) — the session-family composition for this
- * env: the port set when SESSION_PORTS_ENABLED is on, else
- * null (callers then take today's funnel path, untouched).
- * Factories in this family (this module, iaaaLogin's wired
- * binding store, and server.ts's lifecycle sites via the
- * wired* helpers below) read the flag HERE, at the factory.
- */
-export function sessionFamilyPorts(
-  env: Env,
-  resource?: { attribution?: ResourceAttribution; resourceSink?: ResourceUsagePort }
-): SessionFamilyPorts {
-  return createSessionPorts(env, resource);
-}
-
-/**
  * #6837 (#6803 Sessions family) — the D1 Sessions-family
  * composition for this env. #6989: D1 is the only session
  * store — this always returns the D1 adapter, and an
  * unbound AGENT_DB throws (a configuration error, never a
  * silent DO fallback). Sessions/bindings/aliases/login-counts
- * read/write D1; kv stays on the DO ports. Memberships and
+ * read/write D1. Memberships and
  * genesis markers also use D1 (#7036); access-requests use
  * D1 (#7143).
  */
@@ -278,17 +214,13 @@ export function wiredPermissionDenialStore(env: Env): PermissionDenialStore {
 }
 
 /**
- * Sessions-bucket raw listing for this family's lifecycle
- * sites (registry / membership listings in server.ts):
- * port-composed when the flag is on (the port's named
- * listing operation), today's listStoreEntries when off.
- * Null means unavailable in both compositions.
- *
- * #6837 — prefix-aware: bare sessions and membership prefixes
- * read D1. #6989: the bare listing reads D1
- * unconditionally (an unbound AGENT_DB throws — no DO
- * fallback for sessions). Other "iaaa-*" prefixes that have
- * not moved stay on the DO listing.
+ * Raw listing for this family's lifecycle sites (registry /
+ * membership / alias / binding listings), prefix-routed to
+ * the D1 family that owns the key space. Issue #7385: the
+ * DO listing fall-through is gone — alias and binding
+ * prefixes read D1 (previously they listed stale DO rows
+ * that D1 writes no longer populated). An unbound AGENT_DB
+ * throws; an unknown prefix returns null (unavailable).
  */
 export async function listSessionFamilyEntries(
   env: Env,
@@ -318,14 +250,22 @@ export async function listSessionFamilyEntries(
     const entries = await listD1BootstrapProposalEntries(createD1ProposalsDb(env.AGENT_DB));
     return entries.filter((entry) => entry.key.startsWith(prefix));
   }
-  if (isSessionPortsEnabled(env)) {
-    return sessionFamilyPorts(env).sessions.listRawEntries(prefix);
+  if (prefix.startsWith("iaaa-alias:")) {
+    const ports = d1SessionFamilyPorts(env);
+    const aliasKv = createD1AliasKv(ports.aliases);
+    const keys = await ports.aliases.listKeys(prefix);
+    const entries: Array<{ key: string; value: string }> = [];
+    for (const key of keys) {
+      const value = await aliasKv.get(key);
+      if (value !== null) entries.push({ key, value });
+    }
+    return entries;
   }
-  return listStoreEntries({
-    namespace: env.SESSION_STORE as unknown as DoNamespaceLike | undefined,
-    namespaceName: "sessions",
-    prefix,
-  });
+  if (prefix.startsWith("iaaa-binding:")) {
+    const entries = await d1SessionFamilyPorts(env).bindings.listRawEntries();
+    return entries.filter((entry) => entry.key.startsWith(prefix));
+  }
+  return null;
 }
 
 export async function createSession(env: Env, data: SessionData): Promise<string> {

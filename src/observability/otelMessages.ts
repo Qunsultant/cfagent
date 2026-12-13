@@ -132,7 +132,7 @@ export const OBS_ALERTING_DESTINATION_MISSING = "OBS-1015" as const;
 export const OBS_ALERTING_FREE_TIER_GUARD = "OBS-1016" as const;
 /** The sweep stuck-run alert (a job has been RUNNING past the stuck threshold). */
 export const OBS_ALERTING_STUCK_RUN = "OBS-1017" as const;
-/** The SessionStore resource cap alert (a free-tier budget is at/over 70%). */
+/** The D1 resource cap alert (a free-tier budget is at/over 70%). */
 export const OBS_ALERTING_CAP_BREACH = "OBS-1018" as const;
 /** The CI failure alert (a GitHub Actions workflow failed on main). */
 export const OBS_ALERTING_CI_FAILURE = "OBS-1019" as const;
@@ -284,7 +284,7 @@ export const OBS_CATALOG: Readonly<Record<string, ObsCatalogEntry>> = {
   [OBS_ALERTING_CAP_BREACH]: {
     code: OBS_ALERTING_CAP_BREACH,
     name: "otel.alerting.cap_breach",
-    template: "SessionStore resource cap alert: {detail}",
+    template: "D1 resource cap alert: {detail}",
     severity: "warning",
   },
   [OBS_ALERTING_CI_FAILURE]: {

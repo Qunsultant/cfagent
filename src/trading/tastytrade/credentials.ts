@@ -11,13 +11,18 @@
  *     replayed.
  *   - Adopts a server-rotated `refresh_token` when returned.
  *   - Secrets never appear in errors, logs, or client projections.
- *   - Per-user credentials live in the SessionStore DO under namespace
- *     `tastytrade` (`verify-before-store` via `GET /customers/me/accounts`).
+ *   - Per-user credentials live in D1 `iaaa_broker_tokens` under the
+ *     `tastytrade` key family, encrypted at rest (#7385;
+ *     `verify-before-store` via `GET /customers/me/accounts`).
  */
 import type { Env } from "../../types";
 import type { TradingMode } from "../../config/modeSwitch";
 import { TASTYTRADE_CONFIG } from "../../config/tastytrade";
-import { createStoreKv, type DoNamespaceLike } from "../../data/durableKv";
+import {
+  createD1BrokerKv,
+  createD1CredentialDb,
+} from "../../data/d1CredentialAdapter";
+import { createFieldEncryptionService } from "../../security/fieldEncryption";
 
 export type TastytradeSide = "paper" | "live";
 
@@ -104,13 +109,11 @@ export function resolveTastytradeBaseUrl(env: Env, overrideEnv?: TradingMode): s
 }
 
 function getSessionKv(env: Env) {
-  const ns = (env as { SESSION_STORE?: DoNamespaceLike }).SESSION_STORE;
-  if (!ns) return null;
-  return createStoreKv({
-    namespace: ns,
-    namespaceName: TASTYTRADE_CREDENTIAL_NAMESPACE,
-    legacyFallback: false,
-  });
+  if (!env.AGENT_DB) return null;
+  return createD1BrokerKv(
+    createD1CredentialDb(env.AGENT_DB),
+    createFieldEncryptionService(env),
+  );
 }
 
 export function parseTastytradeCredential(raw: string | null): TastytradeCredentialRecord | null {
@@ -176,7 +179,7 @@ export async function storeTastytradeCredential(
 ): Promise<TastytradeCredentialDescription> {
   const kv = getSessionKv(env);
   if (!kv) {
-    throw new Error("SessionStore Durable Object is not bound; cannot store Tastytrade credentials.");
+    throw new Error("AGENT_DB is not bound; cannot store Tastytrade credentials.");
   }
   const record: TastytradeCredentialRecord = {
     userLogin: input.userLogin,

@@ -130,7 +130,7 @@ export interface McpChatNlqRouteDeps {
    * #1077 Phase 5b slice 2: optional — test/older contexts omit it and
    * the /nlq route then passes no social port (executor fails
    * honestly). Production orchestrator contexts bind it from
-   * SESSION_STORE; the route still withholds it from
+   * the D1 social brief store; the route still withholds it from
    * webhook-originated requests (see below).
    */
   nlqSocialBriefPort?(): NLQSocialBriefPort | null;

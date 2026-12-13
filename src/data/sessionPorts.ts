@@ -86,28 +86,10 @@ import type { KvLike } from "../security/kvResilience";
 
 export type { SessionRegistryEntry };
 
-/** The family's bucket inside the SessionStore DO. */
-export const SESSION_FAMILY_BUCKET = "sessions";
 /** Sessions-bucket key prefixes owned by this family. */
 export const SESSION_BINDING_KEY_PREFIX = "iaaa-binding:";
 export const SESSION_MEMBERSHIP_KEY_PREFIX = "iaaa-membership:";
 export const SESSION_ACCESS_REQUEST_KEY_PREFIX = "iaaa-access-request:";
-
-/** Q-2(b) flag name for this family. */
-export const SESSION_PORTS_FLAG = "SESSION_PORTS_ENABLED";
-
-/**
- * #1169 flag semantics: "1"/"true"/"on" (trimmed,
- * case-insensitive) = ON; absence = OFF; NOT in wrangler.
- */
-export function isSessionPortsEnabled(
-  env?: { SESSION_PORTS_ENABLED?: string } | null,
-): boolean {
-  const v = env?.SESSION_PORTS_ENABLED;
-  if (typeof v !== "string") return false;
-  const norm = v.trim().toLowerCase();
-  return norm === "1" || norm === "true" || norm === "on";
-}
 
 export type SessionUpdateResult =
   | { ok: true; remainingTtlSeconds: number }
@@ -190,20 +172,18 @@ export interface SessionMembershipPort extends MembershipStore {
 export type SessionAccessRequestPort = AccessRequestStore;
 
 /**
- * The family aggregate returned by the composition root
- * (createSessionPorts.ts). `kv` is the family's declared
- * KvLike over the sessions bucket (legacyFallback: false)
- * for the legacy-shaped consumers that take a KvLike by
- * design (alias recording, DO-name resolution) — it is the
- * SAME backend handle the sub-contracts run over, not a
- * second store.
+ * The family aggregate. Issue #7385: the sessions-bucket
+ * KvLike handle and the SESSION_PORTS_ENABLED flag are gone
+ * with the SessionStore DO — every sub-contract is D1-backed
+ * in production (d1SessionAdapter.ts); legacy-shaped KvLike
+ * consumers compose the D1 family kv
+ * (src/security/d1GenesisMarkerKv.ts).
  */
 export interface SessionFamilyPorts {
   sessions: SessionRecordPort;
   bindings: SessionBindingPort;
   memberships: SessionMembershipPort;
   accessRequests: SessionAccessRequestPort;
-  kv: KvLike;
   /** Declared adapter configuration: KV is never a fallback. */
   readonly legacyFallback: false;
 }

@@ -50,7 +50,7 @@
 import { createCommercialAdapter } from "../data/createCommercialPorts";
 import type { CommercialStore } from "../data/commercialPorts";
 import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
-import { sessionStore, wiredMembershipStore } from "../security/session";
+import { wiredMembershipStore } from "../security/session";
 import {
   resolveExecutionContext,
   type ExecutionContextAuthority,

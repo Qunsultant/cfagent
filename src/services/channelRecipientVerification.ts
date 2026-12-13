@@ -358,7 +358,7 @@ export async function resolveTenantOwnerEmailBinding(input: {
   let resolvedStored = typeof storedEmailTo === "string" && storedEmailTo.trim()
     ? storedEmailTo.trim()
     : undefined;
-  if (!resolvedStored && run.userLogin?.trim() && envRecord["SESSION_STORE"]) {
+  if (!resolvedStored && run.userLogin?.trim()) {
     resolvedStored = await getStoredEmailDestination(env as Env, run.userLogin.trim());
   }
 

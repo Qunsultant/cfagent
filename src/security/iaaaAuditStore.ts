@@ -40,9 +40,9 @@
  * fails the read, and the corrupt bytes are left untouched
  * for investigation — never overwritten with a fresh log.
  *
- * The audit key/cap constants are defined with the AuditLog
- * port (src/data/auditLogPorts.ts, #2435) and re-exported here
- * under their long-standing names.
+ * Issue #7385: the segment key/cap constants that used to be
+ * re-exported here are deleted with the SessionStore agent;
+ * the D1 chain has no segments and no cap.
  */
 
 import type { Env } from "../types";
@@ -51,24 +51,8 @@ import {
   IAAA_AUDIT_POLICY_VERSION,
   recordAuditEvent,
 } from "./iaaaAudit";
-import {
-  IAAA_AUDIT_ARCHIVE_KEY_PREFIX,
-  IAAA_AUDIT_DEFAULT_LIVE_MAX,
-  IAAA_AUDIT_DEFAULT_MAX_ARCHIVE_SEGMENTS,
-  IAAA_AUDIT_DEFAULT_SEGMENT_SIZE,
-  IAAA_AUDIT_KEY_PREFIX,
-  IAAA_AUDIT_LOG_KEY,
-} from "../data/auditLogPorts";
 import type { AuditStore } from "./iaaaAudit";
 
-export {
-  IAAA_AUDIT_ARCHIVE_KEY_PREFIX,
-  IAAA_AUDIT_DEFAULT_LIVE_MAX,
-  IAAA_AUDIT_DEFAULT_MAX_ARCHIVE_SEGMENTS,
-  IAAA_AUDIT_DEFAULT_SEGMENT_SIZE,
-  IAAA_AUDIT_KEY_PREFIX,
-  IAAA_AUDIT_LOG_KEY,
-};
 
 /**
  * Production audit store: the D1 audit store, unconditionally.

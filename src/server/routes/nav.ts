@@ -99,7 +99,7 @@ import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import { authenticateRequest } from "../auth";
 import { resolvePlatformContext } from "../../security/platformContext";
-import { sessionStore, wiredMembershipStore } from "../../security/session";
+import { wiredMembershipStore } from "../../security/session";
 import { holdsPlatformAdmin } from "../../security/iaaaGithubEndToEnd";
 import type { MembershipStore } from "../../security/authorization";
 import {

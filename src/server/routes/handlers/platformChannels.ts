@@ -110,7 +110,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 
 
 export interface PlatformChannelRouteDeps {
-  /** Worker env (carries the AGENT_DB + SESSION_STORE bindings). */
+  /** Worker env (carries the AGENT_DB binding). */
   env: Env;
   /** Audit funnel (owner: OrchestratorAgent.audit). */
   audit?: (
