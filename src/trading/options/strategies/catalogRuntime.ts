@@ -2,7 +2,7 @@
  * Options catalog runtime (#7543, slice 2).
  *
  * The canonical definitions live once, as JSON files under
- * config/catalog/strategies/, loaded into D1 through CatalogService
+ * src/supra/suprares/assets/options/strategies/, loaded into D1 through CatalogService
  * and served by the Worker catalog API. Synchronous in-process
  * consumers (the strategy engine and its callers) build their
  * registry from those same file definitions here — there is no
@@ -14,7 +14,7 @@
  * resolvable aliases here (owner decision, 2026-12-10: no alias
  * maps in the build stage).
  */
-import { listFileDefinitions } from "../../../data/catalogDefinitions";
+import { listFileDefinitions } from "@supra/reg/seeding";
 import { StrategyRegistry, normalizeStrategyName } from "./registry";
 import { createTemplateStrategy, type TemplateSpec } from "./template";
 import type {

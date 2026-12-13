@@ -65,7 +65,7 @@ import { platformApiClient } from "./v2/apiClient";
 import "./scannerPanel.deprecated.css";
 import { Badge, Button, Card, CardHeader, Checkbox, FieldShell, Flex, Grid, Notice, PageSection, PillGroup, Select, Stack, Table, TextInput, type BadgeTone } from "./components/ui";
 import { StrategyLibraryModal } from "./options/StrategyLibraryModal";
-import { resolveCatalogStrategyLabels } from "./catalog";
+import { resolveCatalogStrategyLabels } from "@supra/reg/client";
 import { parseSymbolList } from "./accountApi";
 import {
   createProfile,

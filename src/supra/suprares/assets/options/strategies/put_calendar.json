@@ -1,0 +1,184 @@
+{
+  "id": "put_calendar",
+  "kind": "options",
+  "name": "Put Calendar Spread",
+  "status": "draft",
+  "owner": "cio",
+  "definition": {
+    "parameters": [
+      {
+        "name": "requiredMaxDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 0,
+        "version": 1
+      },
+      {
+        "name": "dataHorizonDte",
+        "type": "integer",
+        "unit": "days",
+        "default": 365,
+        "version": 1
+      }
+    ],
+    "dataRequirements": {
+      "fields": [
+        "underlying_price",
+        "option_chain"
+      ],
+      "barsMinimum": 1,
+      "timeframe": "1D",
+      "provider": "etrade",
+      "freshness": "intraday",
+      "failClosed": true
+    },
+    "outputContract": {
+      "thesis": "Sell near put, buy far put at the same strike.",
+      "outputs": [
+        "range_bound",
+        "bearish"
+      ]
+    },
+    "details": {
+      "entryKind": "strategy",
+      "category": "time",
+      "aliases": [
+        "Bear Calendar Spread",
+        "Calendar Put Spread",
+        "Put Horizontal Spread",
+        "Put Time Spread"
+      ],
+      "theses": [
+        "range_bound",
+        "bearish"
+      ],
+      "thesisVocabulary": {
+        "canonical": [
+          "bullish",
+          "bearish",
+          "range_bound",
+          "large_move"
+        ],
+        "clientMapping": {
+          "neutral": "range_bound",
+          "directional": "large_move",
+          "very_bullish": "bullish (intensity)",
+          "very_bearish": "bearish (intensity)",
+          "all": "filter value, not a thesis"
+        }
+      },
+      "usesStock": false,
+      "multiExpiry": true,
+      "legsCount": 2,
+      "riskType": "Defined",
+      "subtitle": "Sell Near ATM Put + Buy Far ATM Put",
+      "thumbnail": "M 0 35 L 30 35 L 50 8 L 70 35 L 90 35",
+      "legs": [
+        {
+          "strikes": 1,
+          "legs": [
+            {
+              "type": "PUT",
+              "side": "SELL",
+              "k": 0,
+              "qty": 1,
+              "expiry": "near"
+            },
+            {
+              "type": "PUT",
+              "side": "BUY",
+              "k": 0,
+              "qty": 1,
+              "expiry": "far"
+            }
+          ]
+        }
+      ],
+      "clientForms": [
+        {
+          "source": "bear_calendar_spread",
+          "name": "Bear Calendar Spread",
+          "category": "Bearish",
+          "subtitle": "Sell Near OTM Put + Buy Far OTM Put",
+          "description": "Time decay calendar with bearish downside target node.",
+          "theses": [
+            "bearish"
+          ],
+          "riskType": "Defined",
+          "legsCount": 2,
+          "thumbnail": "M 0 35 L 25 8 L 50 35 L 90 35",
+          "strikeRules": [
+            {
+              "type": "PUT",
+              "side": "SELL",
+              "qty": 1,
+              "strike": {
+                "kind": "spotMultiple",
+                "factor": 0.95
+              },
+              "expiry": "near",
+              "nearDteFactor": 0.4
+            },
+            {
+              "type": "PUT",
+              "side": "BUY",
+              "qty": 1,
+              "strike": {
+                "kind": "spotMultiple",
+                "factor": 0.95
+              },
+              "expiry": "far"
+            }
+          ]
+        },
+        {
+          "source": "put_calendar",
+          "name": "Calendar Put Spread",
+          "category": "Neutral",
+          "subtitle": "Sell Near ATM Put + Buy Far ATM Put",
+          "description": "Neutral-to-slight-bearish time decay structure using puts.",
+          "theses": [
+            "neutral"
+          ],
+          "riskType": "Defined",
+          "legsCount": 2,
+          "thumbnail": "M 0 35 L 30 35 L 50 8 L 70 35 L 90 35",
+          "strikeRules": [
+            {
+              "type": "PUT",
+              "side": "SELL",
+              "qty": 1,
+              "strike": {
+                "kind": "spot"
+              },
+              "expiry": "near",
+              "nearDteFactor": 0.4
+            },
+            {
+              "type": "PUT",
+              "side": "BUY",
+              "qty": 1,
+              "strike": {
+                "kind": "spot"
+              },
+              "expiry": "far"
+            }
+          ]
+        }
+      ],
+      "nameNotes": [
+        {
+          "name": "Horizontal Spread",
+          "note": "Generic name: expands to call and put calendar spreads."
+        },
+        {
+          "name": "Time Spread",
+          "note": "Generic name: expands to call and put calendar spreads."
+        }
+      ],
+      "gatesDecision": "Gates stay {} for options entries by recorded decision (#7542, Q20): no evaluation gate is defined for any options strategy in any representation; the one numeric guardrail (ivRankMin: 30) gates the defined_risk_spread family, not a strategy, and lives on the collection record; per-entry selection constraints are parameters, not gates.",
+      "source": "src/trading/options/strategies/catalog.ts put_calendar"
+    }
+  },
+  "gates": {}
+}
