@@ -1,13 +1,15 @@
 /**
  * Issue #5569 — the delivery-state classifier and its CLI contract.
  *
- * The two states that `mergeStateStatus` cannot express: a dead SQUASH
- * auto-merge request under a rebase-only ruleset, and "queued but reading
+ * The two states that `mergeStateStatus` cannot express: a dead
+ * auto-merge request whose method differs from the configured
+ * `mergeMethod` (config/auto-merge.json, #7712), and "queued but reading
  * BEHIND". Fixtures are the real payload shapes observed on 2026-11-18.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import {
+  DEFAULT_MERGE_METHOD,
   DELIVERY_STATES,
   classifyDeliveryState,
   deliveryAdvice,
@@ -15,20 +17,76 @@ import {
 } from "../scripts/prDeliveryState.mjs";
 
 describe("Issue #5569 — PR delivery state", () => {
-  it("flags a SQUASH auto-merge request as dead under the rebase-only ruleset", () => {
+  it("flags a SQUASH auto-merge request as dead when the config method is REBASE", () => {
     // The payload `gh pr view 5531 --json autoMergeRequest` returned after the
-    // CLI call, with mergeStateStatus BLOCKED while the checks ran.
-    const state = classifyDeliveryState({
-      number: 5531,
+    // CLI call, with mergeStateStatus BLOCKED while the checks ran. The
+    // expected method is the config value (#7712), passed explicitly.
+    const state = classifyDeliveryState(
+      {
+        number: 5531,
+        state: "OPEN",
+        isDraft: false,
+        mergeStateStatus: "BLOCKED",
+        checksGreen: false,
+        autoMergeRequest: { mergeMethod: "SQUASH" },
+      },
+      { expectedMethod: "REBASE" },
+    );
+    expect(state).toBe(DELIVERY_STATES.DEAD_AUTO_MERGE);
+    const advice = deliveryAdvice(state, 5531, { expectedMethod: "REBASE" });
+    expect(advice).toContain("enqueuePullRequest");
+    expect(advice).toContain("non-REBASE");
+    expect(deliveryExitCode(state)).toBe(1);
+  });
+
+  it("parameterizes the dead check by the expected method (#7712)", () => {
+    const base = {
       state: "OPEN",
       isDraft: false,
-      mergeStateStatus: "BLOCKED",
-      checksGreen: false,
-      autoMergeRequest: { mergeMethod: "SQUASH" },
-    });
-    expect(state).toBe(DELIVERY_STATES.DEAD_AUTO_MERGE);
-    expect(deliveryAdvice(state, 5531)).toContain("enqueuePullRequest");
-    expect(deliveryExitCode(state)).toBe(1);
+      mergeStateStatus: "CLEAN",
+      isInMergeQueue: false,
+      checksGreen: true,
+    };
+    // A SQUASH request is live when the config method is SQUASH...
+    expect(
+      classifyDeliveryState(
+        { ...base, autoMergeRequest: { mergeMethod: "SQUASH" } },
+        { expectedMethod: "SQUASH" },
+      ),
+    ).toBe(DELIVERY_STATES.NOT_QUEUED);
+    // ...and a REBASE request is dead under a SQUASH config.
+    const dead = classifyDeliveryState(
+      { ...base, autoMergeRequest: { mergeMethod: "REBASE" } },
+      { expectedMethod: "SQUASH" },
+    );
+    expect(dead).toBe(DELIVERY_STATES.DEAD_AUTO_MERGE);
+    expect(deliveryAdvice(dead, 7, { expectedMethod: "SQUASH" })).toContain(
+      "non-SQUASH",
+    );
+    // The bare-string form resolves the same way, and omitting the
+    // argument keeps the shipped default.
+    expect(
+      classifyDeliveryState(
+        { ...base, autoMergeRequest: { mergeMethod: "REBASE" } },
+        "SQUASH",
+      ),
+    ).toBe(DELIVERY_STATES.DEAD_AUTO_MERGE);
+    expect(DEFAULT_MERGE_METHOD).toBe("REBASE");
+    expect(
+      classifyDeliveryState({
+        ...base,
+        autoMergeRequest: { mergeMethod: "SQUASH" },
+      }),
+    ).toBe(DELIVERY_STATES.DEAD_AUTO_MERGE);
+  });
+
+  it("ships the merge method as config with REBASE (zero behavior change, #7712)", () => {
+    const config = JSON.parse(readFileSync("config/auto-merge.json", "utf8"));
+    expect(config.mergeMethod).toBe(DEFAULT_MERGE_METHOD);
+    expect(config.deadMethodHandling).toBe("disable-and-enroll");
+    expect(config.branchUpdateMode).toBe("rebase-required");
+    expect(config.conflictLabelMode).toBe("confirmed");
+    expect(config.squashMessage).toBe("title-and-body");
   });
 
   it("treats a queued PR as queued even when it reads BEHIND", () => {
@@ -101,7 +159,10 @@ describe("Issue #5569 — PR delivery state", () => {
       checksGreen: true,
       autoMergeRequest: { mergeMethod: "REBASE" },
     };
-    expect(classifyDeliveryState(pr)).toBe(DELIVERY_STATES.NOT_QUEUED);
+    // A request matching the config method is not dead.
+    expect(
+      classifyDeliveryState(pr, { expectedMethod: "REBASE" }),
+    ).toBe(DELIVERY_STATES.NOT_QUEUED);
   });
 
   it("pins the §11 queue-entry instruction in the delivery doc", () => {

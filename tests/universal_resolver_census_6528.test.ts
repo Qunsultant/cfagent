@@ -1146,6 +1146,7 @@ const SCRIPTS_BASELINE: Array<[string, string]> = [
   ["scripts/ci/regenerate-d1-from-master.mjs", "resolveLocationFlags"],
   ["scripts/ci/regenerate-d1-from-master.mjs", "resolveRegenerateConfig"],
   ["scripts/lint-changed.mjs", "resolveBase"],
+  ["scripts/prDeliveryState.mjs", "resolveExpectedMethod"],
 ];
 
 /**

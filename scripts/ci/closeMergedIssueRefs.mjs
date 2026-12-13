@@ -26,7 +26,7 @@
  *   - the closing comment carries the PR number and the merge commit — the
  *     merge is the evidence (§17), never a bare close.
  *
- * Run by `.github/workflows/close-merged-issues.yml`, and by hand for a
+ * Run by `.github/workflows/pr-closed.yml`, and by hand for a
  * replay: `node scripts/ci/closeMergedIssueRefs.mjs --pr 4560`.
  */
 import { pathToFileURL } from "node:url";
@@ -96,7 +96,7 @@ export function closingComment({ issueRef, prNumber, prTitle, mergeCommit, repo 
     `honours the repository's current slug (\`${repo}\`), so a reference written with the former`,
     "`OpenAIMP/cfagent` slug (or with a bare `#N` in a body that GitHub already closed) is reconciled here.",
     "",
-    "Mechanism: `.github/workflows/close-merged-issues.yml` + `scripts/ci/closeMergedIssueRefs.mjs` (#4565).",
+    "Mechanism: `.github/workflows/pr-closed.yml` + `scripts/ci/closeMergedIssueRefs.mjs` (#4565).",
   ].join("\n");
 }
 

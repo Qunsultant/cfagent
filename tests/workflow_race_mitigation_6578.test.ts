@@ -29,17 +29,16 @@ describe("GitHub Actions race mitigation (#6578)", () => {
   });
 
   it("serializes failure and security sweeps that create GitHub issues", () => {
-    const failure = workflow("ci-failure-self-heal.yml");
-    const secops = workflow("secops-findings-watch.yml");
-    expect(failure).toMatch(/group:\s*ci-failure-self-heal/m);
-    expect(failure).toMatch(/cancel-in-progress:\s*false/m);
-    expect(secops).toMatch(/group:\s*secops-findings-watch/m);
-    expect(secops).toMatch(/cancel-in-progress:\s*false/m);
+    // #7712: both sweeps are watchdog targets now, serialized per target.
+    const watchdog = workflow("watchdog.yml");
+    expect(watchdog).toMatch(/group:\s*watchdog-workflow-failures/m);
+    expect(watchdog).toMatch(/group:\s*watchdog-security-alerts/m);
+    expect(watchdog).toMatch(/cancel-in-progress:\s*false/m);
   });
 
   it("paginates failure and security sweep results and deduplicates repeated sweeps", () => {
-    const failure = workflow("ci-failure-self-heal.yml");
-    const secops = workflow("secops-findings-watch.yml");
+    const failure = workflow("watchdog.yml");
+    const secops = workflow("watchdog.yml");
     expect(failure).toContain("github.paginate");
     expect(failure).toContain("run_attempt");
     expect(failure).toContain("r.updated_at || r.run_started_at || r.created_at");
@@ -50,7 +49,7 @@ describe("GitHub Actions race mitigation (#6578)", () => {
   });
 
   it("deduplicates legacy Workflow Failure Watch issues as run attempt 1", () => {
-    const failure = workflow("ci-failure-self-heal.yml");
+    const failure = workflow("watchdog.yml");
     expect(failure).toContain("const attemptMatch = body.match(/\\*\\*Run attempt:\\*\\*\\s*(\\d+)/)");
     expect(failure).toContain("const filedAttempt = attemptMatch ? Number(attemptMatch[1]) : 1");
     expect(failure).toContain("return filedAttempt === runAttempt");
@@ -89,7 +88,7 @@ it("scopes deletion-watchdog coalescing to each commit, not every push", () => {
   });
 
   it("uses completion timestamps so long-running failures are not missed", () => {
-    const failure = workflow("ci-failure-self-heal.yml");
+    const failure = workflow("watchdog.yml");
     expect(failure).toContain("new Date(r.updated_at || r.run_started_at || r.created_at)");
     expect(failure).not.toContain("new Date(r.run_started_at || r.created_at) > cutoff");
   });

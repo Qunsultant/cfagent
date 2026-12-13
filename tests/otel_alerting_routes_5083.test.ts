@@ -7,7 +7,7 @@
  * at import.
  *
  * This is how CI failures (GitHub Actions, the
- * ci-failure-self-heal workflow) reach the Worker alerting port:
+ * watchdog.yml run-failures target) reach the Worker alerting port:
  * the workflow POSTs a JSON alert report when it files a new
  * [QA self-heal] issue. The route is gated by the same
  * OTEL_INGEST_TOKEN as the OTLP routes (the workflow reads it
