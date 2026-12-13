@@ -93,10 +93,13 @@ import {
   createReportConfirmation,
   decideReportConfirmation,
   getReportConfirmation,
-  getReportDispatchHitl,
-  setReportDispatchHitl,
   type ReportDispatchDeps,
 } from "../src/agents/orchestrator/reportDispatch";
+import {
+  getReportDispatchHitlD1,
+  setReportDispatchHitlD1,
+} from "../src/supra/supraset/core/settings/hitl";
+import type { AsyncSettingsPort } from "../src/supra/supraset/core/settings/settingsPort";
 import { assembleGrounding, type ChatTurnHelpersDeps } from "../src/agents/orchestrator/chatTurnHelpers";
 import { handleAutopilotRoutes, type AutopilotRouteDeps } from "../src/server/routes/handlers/autopilot";
 import { handleReportsRoutes } from "../src/server/routes/handlers/reports";
@@ -417,14 +420,19 @@ describe("characterization 4d [module]: report confirmations + settings pair", (
     expect(getReportConfirmation(undefined, undefined, ctx, fresh)).not.toBeNull();
   });
 
-  it("the settings pair round-trips and HITL defaults ON (only explicit 0 opts out)", () => {
-    const { agent } = makeAgent();
-    const ctx = dispatchCtx(agent);
-    expect(getReportDispatchHitl(undefined, undefined, ctx, "report_dispatch_hitl")).toBe(true);
-    setReportDispatchHitl(undefined, undefined, ctx, "report_dispatch_hitl", false);
-    expect(getReportDispatchHitl(undefined, undefined, ctx, "report_dispatch_hitl")).toBe(false);
-    setReportDispatchHitl(undefined, undefined, ctx, "report_dispatch_hitl", true);
-    expect(getReportDispatchHitl(undefined, undefined, ctx, "report_dispatch_hitl")).toBe(true);
+  it("HITL defaults ON over SupraSet D1 (only explicit 0 opts out, #7577)", async () => {
+    const rows = new Map<string, string>();
+    const port: AsyncSettingsPort = {
+      get: async (key) => rows.get(key) ?? null,
+      set: async (key, value) => { rows.set(key, value); },
+      has: async (key) => rows.has(key),
+      delete: async (key) => rows.delete(key),
+    };
+    expect(await getReportDispatchHitlD1(port)).toBe(true);
+    await setReportDispatchHitlD1(port, false);
+    expect(await getReportDispatchHitlD1(port)).toBe(false);
+    await setReportDispatchHitlD1(port, true);
+    expect(await getReportDispatchHitlD1(port)).toBe(true);
   });
 
   it("GET /trading/reports/pending lists live confirmations and expires stale ones with an audit", async () => {

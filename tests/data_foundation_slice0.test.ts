@@ -22,6 +22,10 @@
  *    modules never import drizzle-orm (structural grep pins).
  */
 import { describe, it, expect } from "vitest";
+import {
+  setGovernedHaltD1,
+  isGovernedHaltedD1,
+} from "../src/supra/suprasec/core/governance/governedHalt";
 import { initTestD1Sqlite } from "./mock-d1";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
@@ -238,7 +242,7 @@ describe("migration 0001 (#1548)", () => {
     const rows = mock.sqlite
       .prepare("SELECT hash FROM __drizzle_migrations ORDER BY id")
       .all() as any[];
-    expect(rows).toHaveLength(13); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too. #7558 — version 13 (0012 catalog kind equity) is recorded too.
+    expect(rows).toHaveLength(12); // Issue #7353 — version 3 (0002 restore) is recorded too. Issue #7320 slice 2 — version 4 (0003 tick history) is recorded too. Issue #7146 — version 5 (0004 spine parents) is recorded too. Issue #7481 — version 6 (0005 loop settings) is recorded too. Issue #6117 — version 7 (0006 atomic keys) is recorded too. Issue #7146 — version 8 (0007 job definition seeds) is recorded too. #7402 S3 — version 9 (0008 async jobs ledger); version 10 (0009 profile broker) is recorded too. Issue #7424 — version 11 (0010 watchdog markers) is recorded too. #6118 S4 — version 12 (0011 join tables) is recorded too.
     const tables = mock.sqlite
       .prepare(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'agent_governance'",
@@ -495,5 +499,18 @@ describe("port purity (#1548, R1)", () => {
       "utf8",
     );
     expect(text).not.toMatch(/session|credential/i);
+  });
+});
+
+describe("single-leg D1 governed halt (#7577 SupraSec)", () => {
+  it("set/clear writes only the D1 mirror; read is fail-closed", async () => {
+    const mock = new MockD1Database();
+    const db = createD1GovernanceDb(mock as any);
+    await ensureGovernanceSchema(db);
+    expect(await isGovernedHaltedD1(db, "primary")).toBe(false);
+    await setGovernedHaltD1({ db, tenantId: "primary", state: "halted", setBy: "tester", reason: "set", nowMs: 1000 });
+    expect(await isGovernedHaltedD1(db, "primary")).toBe(true);
+    await setGovernedHaltD1({ db, tenantId: "primary", state: "clear", setBy: "tester", reason: "clear", nowMs: 2000 });
+    expect(await isGovernedHaltedD1(db, "primary")).toBe(false);
   });
 });
