@@ -107,7 +107,7 @@ function makeScannerEnv() {
         },
       }),
     },
-    // Deliberately NO SESSION_STORE: this route must never consult
+    // Deliberately no session-store binding: this route must never consult
     // identity state (see the login-shaped-value test below).
   };
   return { env: env as Env, idFromNameCalls, forwarded, agentForwarded };

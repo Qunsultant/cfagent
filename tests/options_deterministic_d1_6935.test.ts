@@ -15,7 +15,6 @@
  * recording fake agent stub instead.
  */
 import { describe, it, expect, vi } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 
@@ -47,7 +46,6 @@ import type { Env } from "../src/types";
 const SESSION_ID = "0d9a3120-1c2b-4e3f-8a5b-31200000000c";
 
 async function makeEnv() {
-  const { namespace: sessionStoreNs } = makeFakeSessionStore();
   const d1 = new MockD1Database();
   await seedD1Session(d1 as unknown as D1Database, SESSION_ID, {
     githubLogin: "octocat-options-d1",
@@ -56,7 +54,6 @@ async function makeEnv() {
   // must never reach the forward.
   const env = {
     AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: sessionStoreNs,
   } as unknown as Env;
   return env;
 }

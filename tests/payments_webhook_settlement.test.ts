@@ -12,7 +12,7 @@
  *
  * The fix, pinned here end to end:
  * - every draft create path records draftId → owning instance in the
- *   SessionStore "payments" bucket (key `draftowner:<draftId>`, value = the
+ *   D1 `iaaa_claims` "payments" bucket (key `draftowner:<draftId>`, value = the
  *   session identity the draft row was written under — the same identity
  *   stored in the row's session_id), written with the store's atomic
  *   consume op so the first owner stands;
@@ -39,11 +39,9 @@
  * tests/payment_create_gateway_validation.test.ts (#156): agent-SDK module
  * mocks, one real OrchestratorAgent per instance over its own
  * MockSqlStorage, genuine HMAC signatures via the repo's crypto helper,
- * fetch stubbed at the gateways' real endpoints. The SessionStore fake
- * implements the durableKv JSON wire protocol (get/put/delete/consume)
- * with the same semantics as src/security/sessionStore.ts, and the
- * ORCHESTRATOR_AGENT fake dispatches stub fetches to the addressed agent —
- * together they model the two Durable Object channels the fix uses.
+ * fetch stubbed at the gateways' real endpoints. Draft-owner claims
+ * land in the world's MockD1 `iaaa_claims` table (#7385), and the
+ * ORCHESTRATOR_AGENT fake dispatches stub fetches to the addressed agent.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
@@ -97,7 +95,7 @@ import { OrchestratorAgent } from "../src/agents/orchestrator";
 import { createMAS } from "../src/agents/mas";
 import { DraftPaymentCommand } from "../src/mcps/openaimp/commands";
 import { DatabaseORM } from "../src/orm";
-import { createStoreKv, type DoNamespaceLike } from "../src/data/durableKv";
+import { registerDraftOwner, resolveDraftOwner } from "../src/payments/draftOwners";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
@@ -114,61 +112,6 @@ const RECEIVER = "sess-webhook-receiver";
 const ALICE = "sess-alice";
 const BOB = "sess-bob";
 const DAVE = "sess-dave";
-
-/** SessionStore fake: the durableKv JSON wire protocol over a Map. */
-class FakeSessionStore {
-  entries = new Map<string, { value: string; expiresAt: number | null }>();
-
-  idFromName(name: string) {
-    return name;
-  }
-
-  get(_id: unknown) {
-    const entries = this.entries;
-    return {
-      fetch: async (req: Request) => {
-        const body = (await req.json()) as any;
-        const k = `${body.ns}:${body.key}`;
-        const now = Date.now();
-        const live = () => {
-          const e = entries.get(k);
-          if (!e) return undefined;
-          if (e.expiresAt !== null && e.expiresAt <= now) {
-            entries.delete(k);
-            return undefined;
-          }
-          return e;
-        };
-        switch (body.op) {
-          case "get": {
-            const e = live();
-            return Response.json({ value: e ? e.value : null });
-          }
-          case "put": {
-            entries.set(k, {
-              value: body.value,
-              expiresAt: typeof body.ttl === "number" ? now + body.ttl * 1000 : null,
-            });
-            return Response.json({ ok: true });
-          }
-          case "delete": {
-            entries.delete(k);
-            return Response.json({ ok: true });
-          }
-          case "consume": {
-            if (live()) return Response.json({ consumed: false });
-            entries.set(k, {
-              value: body.value ?? "",
-              expiresAt: typeof body.ttl === "number" ? now + body.ttl * 1000 : null,
-            });
-            return Response.json({ consumed: true });
-          }
-        }
-        return Response.json({ error: "bad op" }, { status: 400 });
-      },
-    };
-  }
-}
 
 /** ORCHESTRATOR_AGENT fake: stub fetches dispatch to the addressed agent. */
 class FakeAgentNamespace {
@@ -196,7 +139,6 @@ class FakeAgentNamespace {
 
 interface World {
   env: Env;
-  store: FakeSessionStore;
   ns: FakeAgentNamespace;
   agents: Map<string, { agent: OrchestratorAgent; sql: MockSqlStorage }>;
   // #6102: all four instances share ONE env (hence one memoized
@@ -205,7 +147,6 @@ interface World {
 }
 
 function makeWorld(): World {
-  const store = new FakeSessionStore();
   const ns = new FakeAgentNamespace();
   const d1Mock = new MockD1Database();
   const d1Store = new D1AuditEventStore(createD1AuditEventDb(d1Mock as never));
@@ -213,7 +154,6 @@ function makeWorld(): World {
     AI: {} as any,
     AI_SEARCH_ENDPOINT: "https://mock.search",
     ORCHESTRATOR_AGENT: ns as any,
-    SESSION_STORE: store as any,
     AGENT_SESSIONS: {} as any,
     // #6102: audit rows land in D1 now — one mock for the whole
     // world (the shared env memoizes one port); fresh per world,
@@ -235,7 +175,7 @@ function makeWorld(): World {
     agents.set(identity, { agent, sql });
     ns.agents.set(identity, agent);
   }
-  return { env, store, ns, agents, d1Store };
+  return { env, ns, agents, d1Store };
 }
 
 /** Fetch stubbed at the gateways' real endpoints, as in the #156 tests. */
@@ -333,14 +273,9 @@ async function postStripeWebhook(
   );
 }
 
-/** Read the registry exactly as production code does (SessionStore "payments" bucket). */
+/** Read the registry exactly as production code does (D1 iaaa_claims). */
 async function registeredOwner(world: World, draftId: string): Promise<string | null> {
-  const kv = createStoreKv({
-    namespace: world.env.SESSION_STORE as unknown as DoNamespaceLike,
-    namespaceName: "payments",
-    legacyFallback: false,
-  });
-  return kv.get(`draftowner:${draftId}`);
+  return resolveDraftOwner(world.env, draftId);
 }
 
 describe("gateway webhook settlement routes to the draft-owning instance (#932)", () => {
@@ -435,12 +370,7 @@ describe("gateway webhook settlement routes to the draft-owning instance (#932)"
   it("a registered owner whose row is missing is loud at the owner, and the receiver propagates it", async () => {
     // A registration exists for Dave but no draft row exists anywhere
     // (e.g. the row was removed after registration).
-    const kv = createStoreKv({
-      namespace: world.env.SESSION_STORE as unknown as DoNamespaceLike,
-      namespaceName: "payments",
-      legacyFallback: false,
-    });
-    await kv.put("draftowner:pay_ghost_932", DAVE);
+    await registerDraftOwner(world.env, "pay_ghost_932", DAVE);
 
     const res = await postStripeWebhook(world, RECEIVER, "pay_ghost_932");
     expect(res.status).toBe(404);

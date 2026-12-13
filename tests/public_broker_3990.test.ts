@@ -603,7 +603,6 @@ describe("Slice C — the neutral Public connect read", () => {
   it("GET /api/broker/connect/public answers configured/signedIn from the stored token set", async () => {
     const { namespace } = fakeSessionStore();
     const env = {
-      SESSION_STORE: namespace,
       // #7126 (#6803 Credentials family): the Public token store
       // lives on D1 — fresh MockD1Database plus the
       // field-encryption key, so the personal token seeds through
@@ -637,7 +636,6 @@ describe("Slice C — the neutral Public connect read", () => {
   it("GET /api/broker/connect/public answers configured:false with no stored token", async () => {
     const { namespace } = fakeSessionStore();
     const env = {
-      SESSION_STORE: namespace,
       // #7126 (#6803 Credentials family): the Public token store
       // lives on D1 — the connect read goes through the D1 broker
       // adapter, so the env carries a MockD1Database (no token is
@@ -665,7 +663,6 @@ describe("Slice C — the neutral Public connect read", () => {
   it("separates configured from signedIn for a deployment credential (#4048)", async () => {
     const { namespace } = fakeSessionStore();
     const env = {
-      SESSION_STORE: namespace,
       // #7126 (#6803 Credentials family): the Public token store
       // lives on D1 — the connect read goes through the D1 broker
       // adapter, so the env carries a MockD1Database (no token is

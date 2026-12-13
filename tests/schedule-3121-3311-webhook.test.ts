@@ -92,7 +92,6 @@ import {
   deriveScheduleWebhookIdempotencyKey,
   OrmReplayStore,
 } from "../src/security/webhookReplay";
-import { makeFakeSessionStore } from "./fake-session-store";
 import type { Env } from "../src/types";
 
 const SECRET = "unit-test-schedule-webhook-secret";
@@ -519,7 +518,6 @@ function doCtx(overrides: Partial<SchedulesRouteDeps> = {}): {
   const orm = makeOrm();
   const audits: Array<{ type: string; agent: string; payload: Record<string, unknown> }> = [];
   const submitted: Array<Record<string, unknown>> = [];
-  const { namespace } = makeFakeSessionStore();
   const ctx = {
     // Phase 3 (#6550): IAAA_PDP_ENABLED lives in
     // environment.config.json (ON in production), so a bare env now
@@ -527,7 +525,7 @@ function doCtx(overrides: Partial<SchedulesRouteDeps> = {}): {
     // would 403 with no grant. They pin minting/idempotency, not
     // PDP (the PDP-denial test below sets the flag on explicitly),
     // so PDP stays off here.
-    env: { SESSION_STORE: namespace, AGENT_DB: d1, IAAA_PDP_ENABLED: "0" },
+    env: { AGENT_DB: d1, IAAA_PDP_ENABLED: "0" },
     agentCtx: { storage: { sql } },
     audit: (type: string, agent: string, payload: Record<string, unknown>) => {
       audits.push({ type, agent, payload });
@@ -604,12 +602,11 @@ describe("handleSchedulesRoutes — POST /schedules/webhook/followup (#3311)", (
   });
 
   it("PDP denial fails closed with 403 + denied audit and mints nothing", async () => {
-    const { namespace } = makeFakeSessionStore();
     // #7195: the PDP principal lookup reads the D1 alias store now,
     // so the PDP-on path needs a bound AGENT_DB (an empty one resolves
     // no principal, and the PDP denies — the 403 this test pins).
     const { ctx, audits, submitted } = doCtx({
-      env: { SESSION_STORE: namespace, AGENT_DB: new MockD1Database(), IAAA_PDP_ENABLED: "1" },
+      env: { AGENT_DB: new MockD1Database(), IAAA_PDP_ENABLED: "1" },
     } as Partial<SchedulesRouteDeps>);
     const res = await handleSchedulesRoutes(undefined, undefined, ctx, doReq(validBody({ workflowId: "wf-3311-pdpdeny" })), urlOf("/schedules/webhook/followup"), "/schedules/webhook/followup", "test-session");
     expect(res!.status).toBe(403);

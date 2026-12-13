@@ -70,7 +70,6 @@ vi.mock("../src/workflows/runStockScreenViaEngine", async (importOriginal) => {
 });
 
 
-import { makeFakeSessionStore } from "./fake-session-store";
 import { storeAccessTokens } from "../src/security/etradeOAuth";
 
 // The orchestrator extends AIChatAgent from @cloudflare/ai-chat, whose real
@@ -406,8 +405,6 @@ describe("Scheduled job failure semantics (#112)", () => {
     // the suite passed or failed with worker file ordering, via the
     // shared token cache — the seed makes it deterministic.)
     beforeEach(async () => {
-      const { namespace } = makeFakeSessionStore();
-      (env as any).SESSION_STORE = namespace;
       await storeAccessTokens(env, "live_account_owner", "mock_token_prod", "mock_secret_prod", "PROD");
       // Issue #5100 (F3 of #5094): the fire-time guard re-validates
       // the stamped tuple against the broker's enumerated accounts.
