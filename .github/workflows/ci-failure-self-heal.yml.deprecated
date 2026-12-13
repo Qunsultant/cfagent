@@ -1,3 +1,4 @@
+# DEPRECATED (#7712): superseded by .github/workflows/watchdog.yml (workflow-failures target). Inert — GitHub runs only .yml/.yaml files. Retained per gitops §22 (deprecate, never delete).
 name: Workflow Failure Watch
 
 # Watches EVERYTHING in GitHub Actions, not just CI: every 15 minutes it
