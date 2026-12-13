@@ -27,7 +27,7 @@ import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipeline
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
 import { JobStepRegistry } from "../src/services/jobPipelineSteps";
-import { resolvePipelinePolicy } from "../src/supra/supraflo/config/pipelinePolicy";
+import { resolvePipelinePolicy } from "@supra/set";
 import {
   resolveStageRetryBudget,
   stageRetryBucket,

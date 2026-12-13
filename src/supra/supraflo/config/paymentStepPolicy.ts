@@ -9,7 +9,7 @@
  * bounded); money-moving steps (issue-failure-credit,
  * start-screener) ride the delivery bucket.
  */
-import { DEFAULT_PIPELINE_POLICY, type PipelinePolicy } from "./pipelinePolicy";
+import { DEFAULT_PIPELINE_POLICY, type PipelinePolicy } from "@supra/set";
 import { resolveStepExecutionConfig, type StepExecutionConfig } from "./stepExecutionPolicy";
 import type { PaymentStepId } from "../../../workflows/stageRuntimeIds";
 

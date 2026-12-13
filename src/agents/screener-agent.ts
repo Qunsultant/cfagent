@@ -44,7 +44,7 @@ import { createScreenRunLockPort } from "../data/createScreenRunLockPorts";
 import type { ScreenRunLockPort } from "../data/screenRunLockPorts";
 import { createD1QuotaPort } from "../data/d1QuotaAdapter";
 import { createD1McpStore } from "../data/d1McpStore";
-import { readUserRequestQuotaSettingsFromStore } from "../supra/supraflo/config/quotaPolicy";
+import { readUserRequestQuotaSettingsFromStore } from "@supra/set";
 import type { UserRequestQuotaAsyncPort } from "../data/userRequestQuotaPorts";
 import {
   checkAndChargeUserRequestQuotaAsync,
@@ -3967,7 +3967,7 @@ export class ScreenerAgent extends PortThink {
     // Issue #1278 (#1173 R5): generate+store retries under the R1 report
     // policy, mirroring the stock XLSX block in persistRun.
     const { withRetry } = await import("../services/resilience");
-    const { resolvePipelinePolicy } = await import("../supra/supraflo/config/pipelinePolicy");
+    const { resolvePipelinePolicy } = await import("@supra/set");
     const reportRetry = resolvePipelinePolicy(this.env as unknown as Record<string, unknown>).retry.report;
     const key = `${OPTIONS_XLSX_KEY_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
     return withRetry(async () => {
@@ -3998,7 +3998,7 @@ export class ScreenerAgent extends PortThink {
     result: import("../types").OptionScreenResult,
   ): Promise<{ key: string; fileName: string }> {
     const { withRetry } = await import("../services/resilience");
-    const { resolvePipelinePolicy } = await import("../supra/supraflo/config/pipelinePolicy");
+    const { resolvePipelinePolicy } = await import("@supra/set");
     const reportRetry = resolvePipelinePolicy(this.env as unknown as Record<string, unknown>).retry.report;
     const key = `options:csv:${crypto.randomUUID().slice(0, 8)}`;
     return withRetry(async () => {
@@ -4045,7 +4045,7 @@ export class ScreenerAgent extends PortThink {
     input: import("../trading").StrategyReportInput,
   ): Promise<import("../trading").StrategyReportArtifactOutcome> {
     const { withRetry } = await import("../services/resilience");
-    const { resolvePipelinePolicy } = await import("../supra/supraflo/config/pipelinePolicy");
+    const { resolvePipelinePolicy } = await import("@supra/set");
     const { putReportPdf } = await import("../services/reportBlobStore");
     const {
       generateStrategyReportPdf,

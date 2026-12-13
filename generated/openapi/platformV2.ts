@@ -39582,6 +39582,148 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/set/settings/{family}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a SupraSet settings family (stored values, recorded defaults, key list) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    family: "pipeline" | "quota";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Settings family read */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description Canonical SupraSet settings family id
+                             * @enum {string}
+                             */
+                            family: "pipeline" | "quota";
+                            owner: string;
+                            keys: string[];
+                            settings: {
+                                [key: string]: string;
+                            };
+                            defaults: {
+                                [key: string]: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Settings store unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Write a SupraSet settings family batch (validated by name; refused batch writes nothing) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    family: "pipeline" | "quota";
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Stored-setting values by canonical key; validated by name */
+                        settings: {
+                            [key: string]: string;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Settings family after write */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /**
+                             * @description Canonical SupraSet settings family id
+                             * @enum {string}
+                             */
+                            family: "pipeline" | "quota";
+                            owner: string;
+                            keys: string[];
+                            settings: {
+                                [key: string]: string;
+                            };
+                            defaults: {
+                                [key: string]: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Setting refused by name */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Settings store unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/me": {
         parameters: {
             query?: never;

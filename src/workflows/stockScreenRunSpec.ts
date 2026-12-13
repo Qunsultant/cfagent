@@ -78,7 +78,7 @@ import {
   readPipelineSettings,
   resolveManualDelivery,
   type DeliverSkipReason,
-} from "../supra/supraflo/config/pipelinePolicy";
+} from "@supra/set";
 
 /** The per-request delivery envelope, defined once here. */
 export interface StockScreenDelivery {

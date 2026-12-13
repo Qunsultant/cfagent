@@ -236,7 +236,7 @@ export async function generateReportStage(
     }
     // Issue #1278 (#1173 R5): retry under the R1 pipeline policy
     // (retry.report — PIPELINE_REPORT_RETRY_* / pipeline.retry.report).
-    const { resolvePipelinePolicy } = await import("../supra/supraflo/config/pipelinePolicy");
+    const { resolvePipelinePolicy } = await import("@supra/set");
     const { withRetry } = await import("./resilience");
     const { putReportPdf, r2OnlyBlobMetaStorage } = await import("./reportBlobStore");
     const storage = residencyStorage ?? r2OnlyBlobMetaStorage;

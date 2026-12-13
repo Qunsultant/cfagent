@@ -42,7 +42,7 @@ import {
   type JobPipelineDeps,
 } from "../src/services/jobPipelineEngine";
 import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
-import { DEFAULT_PIPELINE_POLICY } from "../src/supra/supraflo/config/pipelinePolicy";
+import { DEFAULT_PIPELINE_POLICY } from "@supra/set";
 import { sleepChannelFromStep } from "../src/workflows/workflowEventWait";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
 
