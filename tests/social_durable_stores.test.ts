@@ -1,53 +1,24 @@
 import { describe, it, expect } from "vitest";
 import {
-  createSessionStoreSocialLedger,
-  createSessionStorePendingApprovalStore,
-  createSocialStoresFromNamespace,
-} from "../src/agents/social/durableStores";
+  createD1PendingApprovalStore,
+  createD1SocialDb,
+  createD1SocialLedger,
+  createSocialBriefStoreFromEnv,
+  createSocialPipelineStoresFromEnv,
+  createSocialStoresFromEnv,
+} from "../src/data/d1SocialAdapter";
 import type { SocialDraft } from "../src/agents/social/draft";
+import type { Env } from "../src/types";
+import { MockD1Database } from "./mock-d1";
 
 /**
- * Fake SessionStore DO namespace. Implements the real reply contract
- * (get → {value}, put/delete → {ok:true}, list restricted to the
- * etrade namespace → 400 {error}) and records every op sent, so tests
- * can prove the adapters never send a "list" op for social keys.
+ * Issue #7385 — the durable social stores on D1 (migration 0011:
+ * social_drafts / social_pending_approvals / social_briefs /
+ * social_pipeline_runs), replacing the retired DO-backed adapters.
+ * Contracts preserved: corrupt stored records read as absent, store
+ * failures throw so goal executors retry, and the env factories
+ * return null when AGENT_DB is unbound (fail closed).
  */
-function makeFakeNamespace() {
-  const data = new Map<string, string>();
-  const ops: Array<{ op: string; ns: string; key: string }> = [];
-  const stub = {
-    async fetch(req: Request): Promise<Response> {
-      const body = (await req.json()) as { op: string; ns: string; key: string; value?: string };
-      ops.push({ op: body.op, ns: body.ns, key: body.key });
-      if (body.op === "list") {
-        return Response.json({ error: "list is restricted to E*TRADE token entries" }, { status: 400 });
-      }
-      const mapKey = `${body.ns}:${body.key}`;
-      if (body.op === "get") {
-        return Response.json({ value: data.has(mapKey) ? data.get(mapKey)! : null });
-      }
-      if (body.op === "put") {
-        if (typeof body.value !== "string") return Response.json({ error: "value is required" }, { status: 400 });
-        data.set(mapKey, body.value);
-        return Response.json({ ok: true });
-      }
-      if (body.op === "delete") {
-        data.delete(mapKey);
-        return Response.json({ ok: true });
-      }
-      return Response.json({ error: "unknown op" }, { status: 400 });
-    },
-  };
-  const namespace = {
-    idFromName: (_name: string) => "kv",
-    get: (_id: unknown) => stub,
-  };
-  return {
-    namespace,
-    ops,
-    rawPut: (ns: string, key: string, value: string) => void data.set(`${ns}:${key}`, value),
-  };
-}
 
 function mkDraft(channel: string, date = "2026-10-26"): SocialDraft {
   return {
@@ -62,39 +33,51 @@ function mkDraft(channel: string, date = "2026-10-26"): SocialDraft {
   };
 }
 
-describe("SessionStore-backed social ledger", () => {
+/** Plant a raw social_drafts row, bypassing the ledger's validation. */
+function rawDraftRow(db: MockD1Database, date: string, channel: string, draftJson: string) {
+  db.sqlite
+    .prepare(
+      "INSERT INTO social_drafts (date, channel, status, draft_json, updated_at_ms) " +
+        "VALUES (?, ?, 'draft', ?, 0)",
+    )
+    .run(date, channel, draftJson);
+}
+
+describe("D1-backed social ledger", () => {
   it("round-trips drafts and lists by date via fan-out gets over known channels", async () => {
-    const { namespace, ops } = makeFakeNamespace();
-    const ledger = createSessionStoreSocialLedger(namespace.get(namespace.idFromName("kv")) as never);
+    const db = new MockD1Database();
+    const ledger = createD1SocialLedger(createD1SocialDb(db as never));
     await ledger.putDraft(mkDraft("x"));
     await ledger.putDraft(mkDraft("threads"));
     await ledger.putDraft(mkDraft("x", "2026-10-27"));
     expect(await ledger.getDraft("2026-10-26", "x")).toEqual(mkDraft("x"));
     expect(await ledger.getDraft("2026-10-26", "facebook")).toBeUndefined();
-    const opsBeforeList = ops.length;
     const listed = await ledger.listDrafts("2026-10-26");
     expect(listed.map((d) => d.channel).sort()).toEqual(["threads", "x"]);
-    // Exact key convention, social namespace, and no list op anywhere.
-    expect(ops.some((o) => o.op === "list")).toBe(false);
-    expect(ops.filter((o) => o.op === "put").map((o) => o.key)).toContain("social-draft:2026-10-26:x");
-    expect(ops.every((o) => o.ns === "social")).toBe(true);
-    // Fan-out queried exactly the five known channels for the list.
-    const listGets = ops.slice(opsBeforeList).filter((o) => o.op === "get");
-    expect(listGets.map((o) => o.key).sort()).toEqual([
-      "social-draft:2026-10-26:facebook",
-      "social-draft:2026-10-26:instagram",
-      "social-draft:2026-10-26:linkedin",
-      "social-draft:2026-10-26:threads",
-      "social-draft:2026-10-26:x",
+    // Rows land in social_drafts keyed by (date, channel).
+    const rows = db.sqlite
+      .prepare("SELECT date, channel, status FROM social_drafts ORDER BY date, channel")
+      .all() as Array<{ date: string; channel: string; status: string }>;
+    expect(rows).toEqual([
+      { date: "2026-10-26", channel: "threads", status: "draft" },
+      { date: "2026-10-26", channel: "x", status: "draft" },
+      { date: "2026-10-27", channel: "x", status: "draft" },
     ]);
+    // Re-putting the same (date, channel) updates in place.
+    await ledger.putDraft({ ...mkDraft("x"), status: "dry-run-posted" });
+    expect((await ledger.getDraft("2026-10-26", "x"))?.status).toBe("dry-run-posted");
+    const count = db.sqlite
+      .prepare("SELECT COUNT(*) AS n FROM social_drafts")
+      .get() as { n: number };
+    expect(count.n).toBe(3);
   });
 
   it("treats corrupt stored values as absent, never minting a draft", async () => {
-    const { namespace, rawPut } = makeFakeNamespace();
-    const ledger = createSessionStoreSocialLedger(namespace.get(namespace.idFromName("kv")) as never);
-    rawPut("social", "social-draft:2026-10-26:x", "not-json{{{");
-    rawPut("social", "social-draft:2026-10-26:threads", JSON.stringify({ nope: true }));
-    rawPut("social", "social-draft:2026-10-26:facebook", "null");
+    const db = new MockD1Database();
+    const ledger = createD1SocialLedger(createD1SocialDb(db as never));
+    rawDraftRow(db, "2026-10-26", "x", "not-json{{{");
+    rawDraftRow(db, "2026-10-26", "threads", JSON.stringify({ nope: true }));
+    rawDraftRow(db, "2026-10-26", "facebook", "null");
     expect(await ledger.getDraft("2026-10-26", "x")).toBeUndefined();
     expect(await ledger.getDraft("2026-10-26", "threads")).toBeUndefined();
     expect(await ledger.getDraft("2026-10-26", "facebook")).toBeUndefined();
@@ -102,54 +85,96 @@ describe("SessionStore-backed social ledger", () => {
   });
 
   it("fails loud on transport failure so the executor can retry", async () => {
-    const failing = {
-      async fetch(): Promise<Response> {
-        throw new Error("do down");
-      },
-    };
-    const ledger = createSessionStoreSocialLedger(failing as never);
-    await expect(ledger.getDraft("2026-10-26", "x")).rejects.toThrow(/do down/);
-    await expect(ledger.putDraft(mkDraft("x"))).rejects.toThrow(/do down/);
-    const errorReply = {
-      async fetch(): Promise<Response> {
-        return Response.json({ error: "boom" }, { status: 500 });
-      },
-    };
-    const ledger2 = createSessionStoreSocialLedger(errorReply as never);
-    await expect(ledger2.getDraft("2026-10-26", "x")).rejects.toThrow();
+    class FailingSocialD1 extends MockD1Database {
+      override prepare(sql: string) {
+        if (/social_drafts/i.test(sql)) throw new Error("d1 down");
+        return super.prepare(sql);
+      }
+    }
+    const ledger = createD1SocialLedger(createD1SocialDb(new FailingSocialD1() as never));
+    await expect(ledger.getDraft("2026-10-26", "x")).rejects.toThrow(/d1 down/);
+    await expect(ledger.putDraft(mkDraft("x"))).rejects.toThrow(/d1 down/);
   });
 });
 
-describe("SessionStore-backed pending approval store", () => {
-  it("records, lists, and clears pending approvals with the mirrored key convention", async () => {
-    const { namespace, ops } = makeFakeNamespace();
-    const store = createSessionStorePendingApprovalStore(namespace.get(namespace.idFromName("kv")) as never);
+describe("D1-backed pending approval store", () => {
+  it("records, lists, and clears pending approvals", async () => {
+    const db = new MockD1Database();
+    const store = createD1PendingApprovalStore(createD1SocialDb(db as never));
     await store.recordPending({ date: "2026-10-26", channel: "facebook", draftId: "draft-facebook", requestedAtMs: 1 });
     await store.recordPending({ date: "2026-10-26", channel: "instagram", draftId: "draft-instagram", requestedAtMs: 2 });
     expect((await store.listPending("2026-10-26")).map((p) => p.channel).sort()).toEqual(["facebook", "instagram"]);
-    expect(ops.some((o) => o.op === "list")).toBe(false);
-    expect(ops.filter((o) => o.op === "put").map((o) => o.key)).toContain("social-pending:2026-10-26:facebook");
+    const rows = db.sqlite
+      .prepare("SELECT date, channel, draft_id FROM social_pending_approvals ORDER BY channel")
+      .all() as Array<{ date: string; channel: string; draft_id: string }>;
+    expect(rows).toEqual([
+      { date: "2026-10-26", channel: "facebook", draft_id: "draft-facebook" },
+      { date: "2026-10-26", channel: "instagram", draft_id: "draft-instagram" },
+    ]);
     await store.clearPending("2026-10-26", "facebook");
     expect((await store.listPending("2026-10-26")).map((p) => p.channel)).toEqual(["instagram"]);
-    expect(ops.some((o) => o.op === "delete")).toBe(true);
   });
 
   it("treats corrupt pending values as absent", async () => {
-    const { namespace, rawPut } = makeFakeNamespace();
-    const store = createSessionStorePendingApprovalStore(namespace.get(namespace.idFromName("kv")) as never);
-    rawPut("social", "social-pending:2026-10-26:facebook", "{{{bad");
+    const db = new MockD1Database();
+    const store = createD1PendingApprovalStore(createD1SocialDb(db as never));
+    // A malformed row planted past the store: requested_at_ms is not a
+    // number, so the record fails validation and reads as absent.
+    db.sqlite
+      .prepare(
+        "INSERT INTO social_pending_approvals " +
+          "(date, channel, draft_id, requested_at_ms, delivered_draft_id) " +
+          "VALUES ('2026-10-26', 'facebook', 'draft-facebook', 'not-a-number', NULL)",
+      )
+      .run();
     expect(await store.listPending("2026-10-26")).toEqual([]);
   });
 });
 
-describe("createSocialStoresFromNamespace", () => {
-  it("returns null without a namespace, and working stores with one", async () => {
-    expect(createSocialStoresFromNamespace(null)).toBeNull();
-    expect(createSocialStoresFromNamespace(undefined)).toBeNull();
-    const { namespace } = makeFakeNamespace();
-    const stores = createSocialStoresFromNamespace(namespace as never);
+describe("createSocialStoresFromEnv", () => {
+  it("returns null without AGENT_DB, and working stores with one", async () => {
+    expect(createSocialStoresFromEnv({} as Env)).toBeNull();
+    expect(createSocialBriefStoreFromEnv({} as Env)).toBeNull();
+    expect(createSocialPipelineStoresFromEnv({} as Env)).toBeNull();
+    const env = { AGENT_DB: new MockD1Database() } as unknown as Env;
+    const stores = createSocialStoresFromEnv(env);
     expect(stores).not.toBeNull();
     await stores!.ledger.putDraft(mkDraft("linkedin"));
     expect((await stores!.ledger.getDraft("2026-10-26", "linkedin"))?.id).toBe("draft-linkedin");
+  });
+});
+
+describe("D1-backed social brief + pipeline stores", () => {
+  it("round-trips briefs and pipeline runs; corrupt runs read as absent", async () => {
+    const db = new MockD1Database();
+    const env = { AGENT_DB: db } as unknown as Env;
+    const briefStore = createSocialBriefStoreFromEnv(env)!;
+    expect(await briefStore.getBrief("2026-10-26")).toBeNull();
+    await briefStore.putBrief("2026-10-26", "Morning brief.");
+    expect(await briefStore.getBrief("2026-10-26")).toBe("Morning brief.");
+    await expect(briefStore.putBrief("2026-13-40", "x")).rejects.toThrow(/invalid date/);
+    await expect(briefStore.putBrief("2026-10-26", "  ")).rejects.toThrow(/non-empty/);
+
+    const pipeline = createSocialPipelineStoresFromEnv(env)!;
+    expect(await pipeline.ledger.getRun("social-daily:2026-10-26")).toBeNull();
+    const record = {
+      pipelineId: "social-daily",
+      runKey: "social-daily:2026-10-26",
+      date: "2026-10-26",
+      status: "completed" as const,
+      stages: { feed: "completed" as const, generate: "completed" as const },
+      brief: "Morning brief.",
+    };
+    await pipeline.ledger.putRun(record);
+    expect(await pipeline.ledger.getRun("social-daily:2026-10-26")).toEqual(record);
+    // A corrupt stored run reads as absent, never as a completed run.
+    db.sqlite
+      .prepare(
+        "INSERT INTO social_pipeline_runs " +
+          "(run_key, pipeline_id, date, status, record_json, updated_at_ms) " +
+          "VALUES ('bad:2026-10-26', 'social-daily', '2026-10-26', 'completed', 'not-json{{{', 0)",
+      )
+      .run();
+    expect(await pipeline.ledger.getRun("bad:2026-10-26")).toBeNull();
   });
 });

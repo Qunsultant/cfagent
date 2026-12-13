@@ -26,7 +26,6 @@ vi.mock("agents/x402", () => {
 });
 
 import worker from "../src/server";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { createMembership } from "../src/security/authorization";
 import { wiredMembershipStore } from "../src/security/session";
@@ -39,14 +38,12 @@ async function fakeEnv(withServiceIdentity = true) {
       return new Response("ok");
     },
   };
-  const { namespace } = makeFakeSessionStore();
   const env = {
     ORCHESTRATOR_AGENT: { idFromName: () => "shared-instance", get: () => fakeAgent },
     SCHEDULED_AGENT: {
       idFromName: () => "default",
       get: () => ({ onCron: async () => undefined }),
     },
-    SESSION_STORE: namespace,
     // #7036: the scheduled gate reads the service membership from
     // D1 via wiredMembershipStore — an unbound AGENT_DB throws
     // (#6989). Bind a mock D1 (no DO is touched).

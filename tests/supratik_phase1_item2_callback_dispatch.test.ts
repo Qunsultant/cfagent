@@ -126,7 +126,6 @@ vi.mock("../src/agents/orchestrator/scheduleBindingGuard", () => ({
 import { DatabaseSync } from "node:sqlite";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { MockD1Database } from "./mock-d1";
-import { makeFakeSessionStore } from "./fake-session-store";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
@@ -175,12 +174,10 @@ function makeAgentHarness(extraEnv: Record<string, unknown> = {}) {
       executeScheduleCallback,
     }),
   };
-  const { namespace: sessionNamespace } = makeFakeSessionStore();
   const d1 = new MockD1Database();
   const env = {
     AGENT_DB: d1,
     ORCHESTRATOR_AGENT: orchestratorNamespace,
-    SESSION_STORE: sessionNamespace,
     IAAA_PDP_ENABLED: "0",
     ...extraEnv,
   } as any;

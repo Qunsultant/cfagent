@@ -14,7 +14,6 @@
  * 500. The redefined test below pins that 500 instead.
  */
 import { describe, it, expect, vi } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -47,7 +46,6 @@ const SESSION_ID = "0d9a3120-1c2b-4e3f-8a5b-312000000003";
 const TRACE_ID = "a".repeat(32);
 
 async function makeEnv() {
-  const { namespace: sessionStoreNs } = makeFakeSessionStore();
   // #6989: the session authenticates from D1 — the DO fake's
   // session rows are never read. The DO namespace stays bound:
   // memberships still live there (their slice follows).
@@ -56,12 +54,11 @@ async function makeEnv() {
     githubLogin: "octocat-trace",
     githubName: "Octocat",
   });
-  return { AGENT_DB: d1, SESSION_STORE: sessionStoreNs } as unknown as Env;
+  return { AGENT_DB: d1} as unknown as Env;
 }
 
 function makeUnboundEnv() {
-  const { namespace: sessionStoreNs } = makeFakeSessionStore();
-  return { SESSION_STORE: sessionStoreNs } as unknown as Env;
+  return {} as unknown as Env;
 }
 
 const req = (traceId: string | null, cookie?: string) =>

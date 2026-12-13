@@ -26,7 +26,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { MockSqlStorage } from "./mock-sql";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { upsertAccountBinding } from "../src/services/accountBindings";
 import { storeAccessTokens } from "../src/security/etradeOAuth";
 
@@ -672,7 +671,6 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
     agent.ctx = ctx;
     // #7126 (#6803 Credentials family): tokens live in D1 now —
     // seeded through the E*TRADE façade below, not the DO fake.
-    const { namespace: sessionStoreNs } = makeFakeSessionStore();
     // Issue #5100 (F3 of #5094): creation of an account-scoped
     // schedule refuses when the tenant has no binding, so the
     // success-path tests seed the bound E*TRADE paper account.
@@ -681,7 +679,6 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
     // the agent's AGENT_DB (below, after agent.env exists).
     agent.env = {
       APP_ENV: "paper",
-      SESSION_STORE: sessionStoreNs,
       // #6503 — the schedules create route persists the row in the
       // D1 unified store (fail-closed without AGENT_DB: 503).
       AGENT_DB: new MockD1Database(),
