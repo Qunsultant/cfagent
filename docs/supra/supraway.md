@@ -77,7 +77,7 @@ approved; every name is final; every entry states pattern and enforcement.
 | supracap | [supracap-supraway.md](supraways/supracap-supraway.md) | 0 |
 | supradoc | [supradoc-supraway.md](supraways/supradoc-supraway.md) | 0 |
 | supraexe | [supraexe-supraway.md](supraways/supraexe-supraway.md) | 0 |
-| supraexp | [supraexp-supraway.md](supraways/supraexp-supraway.md) | 2 |
+| supraexp | [supraexp-supraway.md](supraways/supraexp-supraway.md) | 5 |
 | supraflo | [supraflo-supraway.md](supraways/supraflo-supraway.md) | 7 |
 | suprakno | [suprakno-supraway.md](supraways/suprakno-supraway.md) | 0 |
 | supralin | [supralin-supraway.md](supraways/supralin-supraway.md) | 0 |

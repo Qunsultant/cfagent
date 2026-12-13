@@ -6,6 +6,8 @@ agentic, independently deployable, highly cohesive, loosely coupled, composable.
 **Programme:** UX as a platform/product (#3695); standalone deployability (#6946);
 agentic UX (#3082). **Canonical record:** [`supralab.md`](supralab.md) names SupraExp
 as the fifteenth-named SupraHub capability (Experience layer).
+**Plan:** [`../plans/supraexp-platform-plan.md`](../plans/supraexp-platform-plan.md) — living plan, status table updated every slice PR.
+**Design:** [`../architecture/design/supraexp-design.md`](../architecture/design/supraexp-design.md) — living design record, updated in the same PR as code.
 
 ## 1. What SupraExp is
 
