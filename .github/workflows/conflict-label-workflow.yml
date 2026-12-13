@@ -1,6 +1,13 @@
 # Detection only (issue #1853): label open PRs that become conflicted when
 # main moves. This workflow NEVER resolves a conflict and NEVER pushes to a
 # PR branch. It only adds or removes the `has-conflicts` label.
+#
+# Labelling mode (#7712): `conflictLabelMode` in config/auto-merge.json,
+# read from the default branch. `confirmed` (the shipped value) labels
+# only when mergeable_state is dirty AND mergeable is false (CONFLICTING),
+# so a phantom/stale dirty flag alone never labels a PR; `immediate`
+# labels on dirty alone. Unlabelling is unchanged: any non-dirty state
+# removes the label.
 # Note: workflow files cannot be written via the GitHub API, so this file
 # was created through the repo owner's web UI (see issue #1853).
 name: Label conflicted PRs
@@ -18,6 +25,7 @@ on:
 permissions:
   pull-requests: write
   issues: write
+  contents: read
 
 concurrency:
   group: conflict-label
@@ -33,6 +41,24 @@ jobs:
         with:
           script: |
             const LABEL = 'has-conflicts';
+            // conflictLabelMode from config/auto-merge.json on the default
+            // branch (#7712), so a PR cannot change how it is judged.
+            // Fallback is 'confirmed' when the config is missing/unreadable.
+            let conflictLabelMode = 'confirmed';
+            try {
+              const { data: cfg } = await github.rest.repos.getContent({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                path: 'config/auto-merge.json',
+              });
+              const parsed = JSON.parse(Buffer.from(cfg.content, 'base64').toString('utf8'));
+              if (parsed && typeof parsed.conflictLabelMode === 'string') {
+                conflictLabelMode = parsed.conflictLabelMode;
+              }
+            } catch (error) {
+              console.log(`config/auto-merge.json unreadable (${error.message}); conflictLabelMode=confirmed`);
+            }
+            console.log(`conflictLabelMode=${conflictLabelMode}`);
             try {
               await github.rest.issues.getLabel({
                 owner: context.repo.owner,
@@ -71,7 +97,15 @@ jobs:
                 continue;
               }
               const hasLabel = (data.labels || []).some((l) => l.name === LABEL);
-              if (data.mergeable_state === 'dirty' && !hasLabel) {
+              // Confirmed mode (#7712): dirty alone can be a phantom from a
+              // stale mergeable computation; require mergeable === false
+              // (CONFLICTING) before labelling. Immediate mode keeps the
+              // legacy dirty-only rule.
+              const confirmedConflict =
+                conflictLabelMode !== 'confirmed' || data.mergeable === false;
+              if (data.mergeable_state === 'dirty' && !confirmedConflict) {
+                console.log(`PR #${pr.number}: dirty but mergeable=${data.mergeable} — phantom guard, not labelling (confirmed mode)`);
+              } else if (data.mergeable_state === 'dirty' && !hasLabel) {
                 await github.rest.issues.addLabels({
                   owner: context.repo.owner,
                   repo: context.repo.repo,
