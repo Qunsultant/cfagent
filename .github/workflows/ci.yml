@@ -118,7 +118,11 @@ jobs:
           # #7096: a merge_group build reuses the PR shards' results for the
           # same tree instead of re-running all four shards. The tree hash is
           # the content proof, so a successful anchor run on the identical
-          # tree is a valid reuse within the 24h window.
+          # tree is a valid reuse within the 24h window. The merge_group
+          # tree is the queue's result tree for the configured merge method
+          # (config/auto-merge.json `mergeMethod`) — for a conflict-free PR
+          # that tree is identical under any method, so the dedup proof is
+          # method-neutral (#7712).
           if [ "$VERIFIED" != "true" ] && [ "$EVENT_NAME" = "merge_group" ]; then
             CUTOFF_24H=$(date -u -d '24 hours ago' +"%Y-%m-%dT%H:%M:%SZ")
             CANDIDATES=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?status=success&per_page=40" \
@@ -132,7 +136,7 @@ jobs:
             done
 
             # On merge_group at queue position 1, if the PR branch was not manually
-            # rebased onto main, its pull_request run tested refs/pull/<N>/merge.
+            # updated onto main, its pull_request run tested refs/pull/<N>/merge.
             if [ -z "$MATCH_RUN" ] && [ "$EVENT_NAME" = "merge_group" ]; then
               PR_NUM=$(echo "$REF_NAME" | sed -n 's|^gh-readonly-queue/[^/]*/pr-\([0-9][0-9]*\)-.*|\1|p')
               if [ -n "$PR_NUM" ]; then
