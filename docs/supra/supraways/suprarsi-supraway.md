@@ -134,6 +134,6 @@ doable without it. The agent file thins with every slice and
 never gains deterministic code, whether the work is building,
 thinning, deprecating, or optimizing. Deprecate means move
 needed code out first; dead remainder archived out of src/.
-Design: `docs/architecture/design/thin-agents-design.md`.
+Design: `docs/architecture/design/suprarsi-design.md`.
 Conformance: line count + zero deterministic imports in every
 agent PR; census ratchets down.
