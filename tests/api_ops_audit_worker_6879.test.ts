@@ -5,7 +5,6 @@ vi.mock("agents/mcp", () => ({ McpAgent: class MockMcpAgent {} }));
 vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 import worker from "../src/server";
 import type { Env } from "../src/types";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 const SESSION_ID = "0d9a6853-1c2b-4e3f-8a5b-000000000001";
@@ -82,12 +81,10 @@ async function createTestEnv(): Promise<{ env: Env; forwarded: string[] }> {
     batch: async () => [],
   };
 
-  const { namespace: sessionStoreNs } = makeFakeSessionStore();
   // #6989: no DO session seed — the session lives on the real D1
   // above (seedD1Session); the namespace stays bound because
   // memberships still live there (their slice follows).
   const env = {
-    SESSION_STORE: sessionStoreNs,
     ORCHESTRATOR_AGENT: doNamespace,
     AGENT_DB: mockD1,
     SERVICE_API_TOKEN: "test-token-6879",

@@ -103,7 +103,6 @@ import {
 } from "../src/config/environment";
 import { wiredMembershipStore } from "../src/security/session";
 import worker from "../src/server";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 
@@ -616,18 +615,15 @@ describe("fetch-stack end to end: boundary → handler → observation", () => {
   const HOUR = 60 * 60 * 1000;
 
   async function makeEnv(mode?: string) {
-    const { namespace, seed } = makeFakeSessionStore();
-    // Sessions and memberships both live on D1; the DO fake below
-    // remains bound only for families that have not moved.
+    // Sessions and memberships both live on D1.
     const d1 = new MockD1Database();
     const env: Record<string, unknown> = {
       AGENT_DB: d1 as unknown as D1Database,
-      SESSION_STORE: namespace,
       IAAA_WIRING_ENABLED: "1",
       TENANT_BROKER_ID: "alpaca",
     };
     if (mode !== undefined) env.EXECUTION_CONTEXT_MODE = mode;
-    return { env: env as unknown as Env, seed, d1 };
+    return { env: env as unknown as Env, d1 };
   }
 
   async function seedWired(
