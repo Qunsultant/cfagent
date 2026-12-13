@@ -25,7 +25,7 @@
  *    generation module; queue transport stays open —
  *    filed on #2869, not claimed here).
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   consumeAnalysisDone,
@@ -241,13 +241,28 @@ describe("consumer release-on-failure contract (#2869)", () => {
 });
 
 describe("production wiring pins (#2869)", () => {
-  it("generateRunPdf delegates PDF generation to the stage-consumer helper", () => {
-    const text = readFileSync("src/agents/screener-agent.ts", "utf8");
-    const start = text.indexOf("private async generateRunPdf");
-    const end = text.indexOf("/**", start + 1);
-    const body = text.slice(start, end === -1 ? undefined : end);
-    expect(body).toContain("generateRunPdfViaStageConsumer");
-    expect(body).not.toContain('formats: ["pdf"]');
+  it("regeneration delegates PDF generation to the SupraDoc engine; the store stage to the one module (#5828)", () => {
+    // #5828: generateRunPdf is deleted with the ScreenerAgent DO.
+    // The live PDF legs: doors regenerateLatestReport renders
+    // through the SupraDoc engine (generateReport) and refreshes
+    // the canonical row in place; the store stage generates the
+    // full set through the one generation module. Neither calls
+    // a direct PDF generator or the deleted stage-consumer seam.
+    expect(existsSync("src/agents/screener-agent.ts")).toBe(false);
+    const doors = readFileSync("src/supra/suprares/doors/screenerDoors.ts", "utf8");
+    const start = doors.indexOf("async regenerateLatestReport(");
+    expect(start).toBeGreaterThan(-1);
+    const body = doors.slice(start, doors.indexOf("async listScreenerTasks(", start));
+    expect(body).toContain("await generateReport({");
+    expect(body).toContain('type: "screener"');
+    expect(body).toContain('formats: ["pdf"]');
+    expect(body).toContain("refreshCanonicalReportPdfFields");
+    expect(body).not.toContain("generateRunPdfViaStageConsumer");
+    expect(body).not.toMatch(/generateScreenerPdf\s*\(/);
+    const stage = readFileSync("src/services/screenerStageServices.ts", "utf8");
+    expect(stage).toContain("await generateStockReportArtifacts({");
+    expect(stage).toContain('formats: ["pdf", "xlsx", "csv"]');
+    expect(stage).not.toContain("generateRunPdfViaStageConsumer");
   });
 
   it("the capability inventory names the consumer as the production PDF leg", () => {

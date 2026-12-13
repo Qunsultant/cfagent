@@ -510,7 +510,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/server/routes/handlers/serviceUser.ts", "resolveTokenServiceLogin", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/serviceUser.ts", "resolveTokenStore", "standalone", 1, "CANONICAL"],
   ["src/agents/scheduled-agent.ts", "resolveReaderHalt", "standalone", 1, "CANONICAL"],
-  ["src/agents/screenerAgentName.ts", "resolveScreenerAgentName", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprares/doors/screenerDoors.ts", "resolveLogin", "standalone", 1, "CANONICAL"], // #5828 bound-login resolution for doors
   ["src/supra/suprapub/adapters/settingsWebhookNotify.ts", "resolveSettingsWebhookTimeoutMs", "standalone", 1, "CANONICAL"],
   ["src/agents/social/briefStore.ts", "resolveBriefDate", "standalone", 1, "CANONICAL"],
   ["src/agents/social/config.ts", "resolveChannelDisposition", "standalone", 1, "CANONICAL"],
@@ -1579,7 +1579,8 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  651 → 656. #7627 adds ONE row (`resolveSettingFamily`, the
     //  SupraSet settings-family resolver; pipeline/manual-delivery
     //  rows move supraflo/config → supraset/core, net zero):
-    //  656 → 657. Implied copies: 657 − 318 = 339 … 657 − 283 = 374.
+    //  656 → 657; #5828 adds ONE row (`resolveLogin`, doors bound-login):
+    //  657 → 658. Implied copies: 658 − 318 = 340 … 658 − 283 = 375.
     expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(339);
     expect(baselineTotal - QUESTION_RANGE_LOW).toBe(374);
   });
@@ -1642,12 +1643,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(657); // #7543 +1, #7523 +4 (651 → 656), #7627 +1 resolveSettingFamily (656 → 657).
+    expect(baselineTotal).toBe(657); // #7543 +1, #7523 +4 (651 → 656), #7627 +1, #5828 +1 (656 → 658).
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(623); // prior rows + #7543 1 + #7523 4 + #7627 1 standalone rows
+    expect(byKind.get("standalone")).toBe(623); // prior rows + #7543 1 + #7523 4 + #7627 1 + #5828 1 standalone rows
     expect(byKind.get("class-method")).toBe(20);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);

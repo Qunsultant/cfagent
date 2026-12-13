@@ -400,7 +400,7 @@ describe("Webhook recipient URL binding: per-tenant/per-schedule URL + run check
     const port = createFollowupDeliveryPort({
       env: env as never,
       getOrm: () => ({}) as never,
-      getScreenerAgent: () =>
+      getScreenerDoors: () =>
         ({
           getPdfByKey: async () => null,
           getXlsxByKey: async () => null,

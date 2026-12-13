@@ -29,7 +29,10 @@ function region(src: string, from: string, to = "\n  async "): string {
 }
 
 const researchAgent = read("src/agents/research-agent.ts");
-const screenerAgent = read("src/agents/screener-agent.ts");
+// #5828: ScreenerAgent DO deleted; the screener task lifecycle
+// lives in the stage services (D1 ledger) + doors (list/sweep/prune).
+const screenerStage = read("src/services/screenerStageServices.ts");
+const screenerDoors = read("src/supra/suprares/doors/screenerDoors.ts");
 const orchestrator = read("src/agents/orchestrator.ts");
 // Issue #992 subset 2: the research-publish bodies moved to this module.
 const researchPublish = read("src/agents/orchestrator/researchPublish.ts");
@@ -41,9 +44,19 @@ describe("task heartbeat wiring (#624)", () => {
     expect(m).toContain("taskLedger().heartbeat(");
   });
 
-  it("ScreenerAgent exposes heartbeatScreenerTask delegating to the ledger", () => {
-    const m = region(screenerAgent, "async heartbeatScreenerTask(");
-    expect(m).toContain("taskLedger().heartbeat(");
+  it("the screener heartbeat endpoint is deleted with the DO; the D1 ledger lifecycle remains (#5828)", () => {
+    expect(fs.existsSync(path.join(process.cwd(), "src/agents/screener-agent.ts"))).toBe(false);
+    expect(screenerStage).not.toContain("heartbeatScreenerTask");
+    expect(screenerDoors).not.toContain("heartbeatScreenerTask");
+    // The task is created/claimed/started/completed on the D1
+    // ledger in the stage services; doors list/sweep/prune it.
+    expect(screenerStage).toContain("await ledger.create({");
+    expect(screenerStage).toContain("await ledger.claim(state.taskId)");
+    expect(screenerStage).toContain("await ledger.start(state.taskId)");
+    expect(screenerStage).toContain("d1TaskLedger(env)?.complete(state.taskId, {");
+    expect(screenerDoors).toContain("async listScreenerTasks(");
+    expect(screenerDoors).toContain("async sweepStaleScreenerTasks(");
+    expect(screenerDoors).toContain("async pruneExpiredScreenerTasks(");
   });
 
   it("research dispatch heartbeats on a 2-minute timer while in flight", () => {
@@ -60,20 +73,21 @@ describe("task heartbeat wiring (#624)", () => {
     expect(dispatch.indexOf("setInterval(")).toBeLessThan(dispatch.indexOf("clearInterval("));
   });
 
-  it("runScreen heartbeats at phase checkpoints, throttled to one write per minute", () => {
-    expect(screenerAgent).toContain("SCREENER_HEARTBEAT_MIN_MS = 60_000");
-    const run = region(screenerAgent, "async runScreen(");
-    expect(run).toContain("heartbeatScreenerTask(taskId)");
-    expect(run).toContain("SCREENER_HEARTBEAT_MIN_MS");
-    const beats = run.match(/await beat\(\)/g) ?? [];
-    expect(beats.length).toBeGreaterThanOrEqual(2);
+  it("runScreen phase-checkpoint heartbeats are deleted with the DO (#5828)", () => {
+    expect(screenerStage).not.toContain("SCREENER_HEARTBEAT_MIN_MS");
+    expect(screenerStage).not.toContain("heartbeatScreenerTask(taskId)");
+    expect(screenerStage).not.toContain("await beat()");
+    expect(screenerDoors).not.toContain("SCREENER_HEARTBEAT_MIN_MS");
   });
 
-  it("the technicals phase reports progress into the heartbeat", () => {
-    const run = region(screenerAgent, "async runScreen(");
-    // The batch progress callback passed to fetchPlatformTechnicalsBatch
-    // is the throttled heartbeat itself (onBatch option, platformHistory).
-    expect(run).toContain("() => beat()");
+  it("the technicals phase no longer reports progress into a heartbeat (#5828)", () => {
+    // The gather stage calls fetchPlatformTechnicalsBatch with no
+    // onBatch heartbeat callback; the callback seam itself
+    // (platformHistory) is unchanged.
+    const gather = region(screenerStage, "async screenGatherStage(", "\n    async screenAnalysisStage(");
+    expect(gather).toContain("fetchPlatformTechnicalsBatch(");
+    expect(gather).not.toContain("() => beat()");
+    expect(gather).not.toContain("onBatch");
     const batch = region(platformHistory, "fetchPlatformTechnicalsBatch(");
     expect(batch).toContain("onBatch?:");
     expect(batch).toContain("await onBatch(");
