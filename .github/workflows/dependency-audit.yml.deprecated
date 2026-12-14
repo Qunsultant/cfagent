@@ -1,3 +1,4 @@
+# DEPRECATED (#7712): superseded by .github/workflows/watchdog.yml (dependency-audit target). Inert — GitHub runs only .yml/.yaml files. Retained per gitops §22 (deprecate, never delete).
 name: Scheduled Dependency Audit
 
 on:
