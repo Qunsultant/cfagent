@@ -51,31 +51,22 @@
  * The listed values are never returned to the client — only counts.
  */
 
-import {
-  platformGenesisMarkerKey,
-  resolveIaaaTenant,
-} from "@supra/sec";
-import { checkPlatformPermission } from "@supra/sec";
-import { lookupInternalUserIdByLogin } from "@supra/sec";
-import { isLoginShaped } from "@supra/sec";
-import {
-  d1SessionFamilyPorts,
-  deleteSession,
-  listSessionFamilyEntries,
-  wiredAliasKv,
-  wiredMembershipStore,
-} from "@supra/sec";
-import { createD1FamilyKvForEnv } from "@supra/sec";
+import { platformGenesisMarkerKey, resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { checkPlatformPermission } from "@supra/sec/authz/iaaaPdpSeam";
+import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
+import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";
+import { d1SessionFamilyPorts, deleteSession, listSessionFamilyEntries, wiredAliasKv, wiredMembershipStore } from "@supra/sec/sessions/session";
+import { createD1FamilyKvForEnv } from "@supra/sec/adapters/d1GenesisMarkerKv";
 import {
   createD1BrokerKv,
   createD1CredentialDb,
 } from "../../../data/d1CredentialAdapter";
-import { createFieldEncryptionService } from "@supra/sec";
-import type { MembershipStore } from "@supra/sec";
-import type { KvLike } from "@supra/sec";
+import { createFieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
+import type { MembershipStore } from "@supra/sec/authz/authorization";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env } from "../../../types";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 export const KV_WIPE_ROWS = [
   "memberships",

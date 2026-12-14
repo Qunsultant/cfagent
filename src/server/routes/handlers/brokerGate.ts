@@ -35,7 +35,7 @@ import {
 } from "../../../services/tenantProviders";
 import { readTenantBrokerSelection } from "../../../services/providerConnections";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** The subset of OrchestratorAgent surface the broker gate needs. */
 export interface BrokerGateRouteDeps {

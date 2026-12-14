@@ -126,54 +126,23 @@ import {
   listEffectiveOperatorLogins,
 } from "../../../data/createStoreOperatorsPorts";
 import type { StoreOperators } from "../../../data/storeOperatorsPorts";
-import {
-  IAAA_MEMBERSHIP_KEY_PREFIX,
-  listMembershipsFromEntries,
-} from "@supra/sec";
-import {
-  createMembership,
-  type Membership,
-  type MembershipStore,
-} from "@supra/sec";
-import { provisionBootstrapAdmins } from "@supra/sec";
-import {
-  parseBootstrapListWithGenesis,
-  platformGenesisMarkerKey,
-  platformGenesisMarkerKeyForUser,
-  hasNonLivePlatformAdmin,
-  holdsPlatformAdmin,
-  resolveIaaaTenant,
-} from "@supra/sec";
+import { IAAA_MEMBERSHIP_KEY_PREFIX, listMembershipsFromEntries } from "@supra/sec/membership/iaaaMembershipStore";
+import { createMembership, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
+import { provisionBootstrapAdmins } from "@supra/sec/membership/iaaaBootstrap";
+import { parseBootstrapListWithGenesis, platformGenesisMarkerKey, platformGenesisMarkerKeyForUser, hasNonLivePlatformAdmin, holdsPlatformAdmin, resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { GENESIS_CONFIG } from "../../../config/genesisConfig";
-import {
-  applyDefaultGrantExpiry,
-  resolveGrantDefaultExpiryDays,
-} from "@supra/sec";
-import {
-  hasLiveStoreOperatorBinding,
-  resolveStoreOperatorAccess,
-} from "@supra/sec";
-import { migrateStoreOperatorsToMemberships } from "@supra/sec";
-import { getInternalUserId } from "@supra/sec";
-import {
-  lookupInternalUserIdByLogin,
-  lookupLoginByUserId,
-} from "@supra/sec";
-import { checkPlatformPermission } from "@supra/sec";
-import { isLoginShaped } from "@supra/sec";
-import {
-  isTenantIdShaped,
-  listTenantIds,
-  resolveTenantLogins,
-  tenantMemberIds,
-} from "@supra/sec";
-import {
-  IAAA_AUDIT_POLICY_VERSION,
-  recordAuditEvent,
-  type AuditStore,
-} from "@supra/sec";
-import { createWiredAuditStore } from "@supra/sec";
-import type { KvLike } from "@supra/sec";
+import { applyDefaultGrantExpiry, resolveGrantDefaultExpiryDays } from "@supra/sec/membership/grantRules";
+import { hasLiveStoreOperatorBinding, resolveStoreOperatorAccess } from "@supra/sec/authz/storeOperatorGate";
+import { migrateStoreOperatorsToMemberships } from "@supra/sec/membership/storeOperatorMigration";
+import { getInternalUserId } from "@supra/sec/identity/identityBinding";
+import { lookupInternalUserIdByLogin, lookupLoginByUserId } from "@supra/sec/identity/iaaaMigration";
+import { checkPlatformPermission } from "@supra/sec/authz/iaaaPdpSeam";
+import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";
+import { isTenantIdShaped, listTenantIds, resolveTenantLogins, tenantMemberIds } from "@supra/sec/membership/tenantQueueMapping";
+import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent } from "@supra/sec/audit/iaaaAudit";
+import { type AuditStore } from "@supra/sec/audit/iaaaAudit";
+import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env } from "../../../types";
 import {
   buildCombinedCatalogue,
@@ -190,7 +159,7 @@ import {
   type RecreateStep,
 } from "../../../data/schemaComponent/recreateRunner.deprecated";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 // ---------------------------------------------------------------------------
 // Context + seams

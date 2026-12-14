@@ -14,12 +14,12 @@
  */
 
 import type { Env } from "../../types";
-import { publicClientMetadataDocument } from "@supra/sec";
+import { publicClientMetadataDocument } from "@supra/sec/identity/publicOAuth";
 import { getAllFeatureFlags } from "../../config/featureFlags";
 import { requireAuth, authenticateRequest } from "../auth";
 import { unauthorizedJson } from "./apiRefusals";
 import { renewSession, setSessionCookie } from "../../session";
-import { invalidateSessionCache } from "@supra/sec";
+import { invalidateSessionCache } from "@supra/sec/sessions/sessionCache";
 import { resolveApiCaller } from "../resolveApiCaller";
 import { handleHuntApiRoutes } from "../../api/huntHonoApp";
 import { handleContractApiRoutes } from "../../api/honoAdapter";
@@ -39,12 +39,12 @@ import { handleQuotaPolicyWorkerRoutes } from "./quotaPolicyWorkerApi";
 import { handleBrokerOrderWorkerRoutes } from "./brokerOrdersWorkerApi";
 import { handleEnrichmentWorkerRoutes } from "./enrichmentWorkerApi";
 import { actorGateway } from "../../services/cloudflareActorGateway";
-import { buildOpenApiSpec } from "@supra/sec";
+import { buildOpenApiSpec } from "@supra/sec/doors/openapiSpec";
 import { handlePlatformDocsRoutes } from "../../api/platformDocsApp";
-import { fetchStaticAsset } from "@supra/sec";
-import { AUTH_OUTCOME_PARAM, authOutcomeLoginUrl, parseAuthOutcome } from "@supra/sec";
-import { validateReturnTarget } from "@supra/sec";
-import { getProviderByIssuer } from "@supra/sec";
+import { fetchStaticAsset } from "@supra/sec/doors/staticAssets";
+import { AUTH_OUTCOME_PARAM, authOutcomeLoginUrl, parseAuthOutcome } from "@supra/sec/identity/authOutcome";
+import { validateReturnTarget } from "@supra/sec/identity/returnTarget";
+import { getProviderByIssuer } from "@supra/sec/identity/providers";
 import { renderLandingPage } from "../../landing";
 import { resolvePollingConfigFromEnv } from "../../pollingConfig";
 import { resolveEnvironmentConfig } from "../../config/environment";

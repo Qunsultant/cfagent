@@ -32,7 +32,7 @@ import { resolveTenantBroker } from "../../../services/tenantProviders";
 import { isFeatureEnabled } from "../../../config/featureFlags";
 import { resolveBrokerEnvironmentFromSettings } from "./brokerEnvironment";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** The flag that owns this surface (#2853). */
 export const BROKER_PANEL_CONTRACT_FLAG = "broker_panel_contract";

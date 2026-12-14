@@ -44,30 +44,18 @@
  *   #2454 merges, on top of these routes.
  */
 
-import { checkPlatformPermission } from "@supra/sec";
-import { listMembershipsFromEntries } from "@supra/sec";
-import {
-  lookupInternalUserIdByLogin,
-  lookupLoginByUserId,
-} from "@supra/sec";
-import { createD1AliasKv } from "@supra/sec";
-import {
-  d1SessionFamilyPorts,
-  listSessionFamilyEntries,
-  wiredMembershipStore,
-} from "@supra/sec";
-import { isLoginShaped } from "@supra/sec";
-import type { Membership, MembershipStore } from "@supra/sec";
-import type { KvLike } from "@supra/sec";
+import { checkPlatformPermission } from "@supra/sec/authz/iaaaPdpSeam";
+import { listMembershipsFromEntries } from "@supra/sec/membership/iaaaMembershipStore";
+import { lookupInternalUserIdByLogin, lookupLoginByUserId } from "@supra/sec/identity/iaaaMigration";
+import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
+import { d1SessionFamilyPorts, listSessionFamilyEntries, wiredMembershipStore } from "@supra/sec/sessions/session";
+import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";
+import type { Membership, MembershipStore } from "@supra/sec/authz/authorization";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env } from "../../../types";
-import {
-  isTenantIdShaped,
-  listTenantIds,
-  resolveTenantLogins,
-  tenantMemberIds,
-} from "@supra/sec";
+import { isTenantIdShaped, listTenantIds, resolveTenantLogins, tenantMemberIds } from "@supra/sec/membership/tenantQueueMapping";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 export interface AdminTenantQueueDeps {
   /** Worker env (carries the AGENT_DB + ORCHESTRATOR_AGENT bindings). */

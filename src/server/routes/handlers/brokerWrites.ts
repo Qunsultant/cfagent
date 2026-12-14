@@ -28,7 +28,7 @@ import { resolveTenantBroker } from "../../../services/tenantProviders";
 import { isFeatureEnabled } from "../../../config/featureFlags";
 import { resolveBrokerEnvironmentFromSettings } from "./brokerEnvironment";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import {
   BROKER_PANEL_CONTRACT_FLAG,
   notImplementedResponse,

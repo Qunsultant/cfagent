@@ -18,7 +18,7 @@ import {
   resolveTradingLimits,
 } from "../../../trading";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 export interface BrokerLimitRouteDeps {
   env: Partial<Env>;

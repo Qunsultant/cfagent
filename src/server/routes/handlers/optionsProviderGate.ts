@@ -43,7 +43,7 @@ import {
 } from "../../../services/optionsProviderContext";
 import { codedMessage, getOutcome } from "../../../outcomes/outcomeAspects";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /**
  * Pure gate decision: null when the selected provider serves live

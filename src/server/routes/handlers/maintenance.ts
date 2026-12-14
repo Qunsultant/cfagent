@@ -55,7 +55,7 @@ import {
   auditScheduleControlRefusal,
   resolveScheduleControlCaller,
 } from "./schedules";
-import type { AuditStore } from "@supra/sec";
+import type { AuditStore } from "@supra/sec/audit/iaaaAudit";
 import type { Env } from "../../../types";
 import type { SqlStorage } from "../../../data/repositoryPorts";
 import { DO_DML_CATALOGUE } from "../../../data/schemaComponent/doDmlCatalogue";
@@ -72,7 +72,7 @@ import {
   verifyRecreate,
 } from "../../../data/schemaComponent/recreateRunner.deprecated";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 export interface MaintenanceRouteDeps {
   /** Durable Object agent context (owner: OrchestratorAgent). */

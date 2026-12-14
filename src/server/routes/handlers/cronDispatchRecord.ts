@@ -25,8 +25,8 @@
  * answered 200 { success: true, jobId, scheduleId }. A store
  * failure is 500 — the Worker-side poster logs it and moves on.
  */
-import { resolveActorAttribution } from "@supra/sec";
-import { getServiceUserLogin } from "@supra/sec";
+import { resolveActorAttribution } from "@supra/sec/identity/backgroundAttribution";
+import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import type { Env } from "../../../types";
 import type { SqlStorage } from "../../../orm";
 import { parseCronDispatchRecordPayload } from "../../../services/consolidatedCronEntries";
@@ -36,7 +36,7 @@ import {
   resolveLedgerAttribution,
 } from "../../../data/createJobRunRecordPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 export interface CronDispatchRecordRouteDeps {
   /** Worker environment (service-login lookup). */

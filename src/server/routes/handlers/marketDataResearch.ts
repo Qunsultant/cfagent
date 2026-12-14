@@ -69,10 +69,10 @@ import { persistThenDeliverAll } from "../../../workflows/screenRunFinalize";
 import { buildStockScreenRunSpec, specCanonicalFields, withRunProvenance } from "../../../workflows/stockScreenRunSpec";
 import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
 import { screenAlreadyRunningDetails } from "../../../services/screenInFlight";
-import { quotaExceededDetails } from "@supra/sec";
+import { quotaExceededDetails } from "@supra/sec/throttle/userRequestQuota";
 import type { AgentName, Env } from "../../../types";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** The subset of OrchestratorAgent surface the market-data research handlers need. */
 export interface MarketDataResearchRouteDeps {
