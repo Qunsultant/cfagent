@@ -194,17 +194,17 @@ describe("metricEventForSeries — one aggregated metric series → one AE event
   it("converts a gauge series into a metric.* event with the gauge value in count", () => {
     const event = metricEventForSeries({
       name: "resource.rows_read",
-      description: "SessionStore rows read (daily rollup)",
+      description: "SessionQuota rows read (daily rollup)",
       unit: "1",
       kind: "gauge",
       value: 50000,
-      labels: { ns: "SessionStore", op: "get", caller: "login", trigger: "user", day: "2026-11-16" },
+      labels: { ns: "SessionQuota", op: "get", caller: "login", trigger: "user", day: "2026-11-16" },
       timestampMs: 1_700_000_000_000,
     });
     expect(event).not.toBeNull();
     expect(event!.type).toBe("metric.resource.rows_read");
     expect(event!.count).toBe(50000);
-    expect(event!.fields.ns).toBe("SessionStore");
+    expect(event!.fields.ns).toBe("SessionQuota");
   });
 
   it("returns null for a series with an empty name (never writes a nameless metric)", () => {

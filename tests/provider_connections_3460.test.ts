@@ -1,15 +1,8 @@
 ﻿import { describe, it, expect } from "vitest";
 import { MockD1Database } from "./mock-d1";
-import {
-  createMembership,
-  createMemoryMembershipStore,
-} from "../src/security/authorization";
-import type { MembershipStore } from "../src/security/authorization";
-import {
-  parseExecutionContext,
-  revalidateExecutionContext,
-  serializeExecutionContext,
-} from "../src/security/executionContext";
+import { createMembership, createMemoryMembershipStore } from "@supra/sec/authz/authorization";
+import type { MembershipStore } from "@supra/sec/authz/authorization";
+import { parseExecutionContext, revalidateExecutionContext, serializeExecutionContext } from "@supra/sec/doors/executionContext";
 import {
   connectionIdFor,
   createScreenConnectionAuthority,

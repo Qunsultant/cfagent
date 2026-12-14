@@ -47,7 +47,7 @@ const read = (rel: string) => readFileSync(join(repo, rel), "utf8");
 describe("5175 slice 3 — run-id migration", () => {
   it("P01 engine default routes through leaf newRunId", () => {
     const src = read("src/services/jobPipelineEngine.ts");
-    expect(src).toContain('import { newRunId, runIdBody, stageIdBody, stepExecutionId } from "./executionTreeIds"');
+    expect(src).toContain('import { newRunId, runIdBody, stageIdBody, stepExecutionId } from "../src/services/executionTreeIds"');
     expect(src).toContain("deps.newRunId ?? newRunId");
     // The inline closure it replaced is gone (no ad-hoc time36/counter).
     expect(src).not.toContain("Date.now().toString(36)");
@@ -56,7 +56,7 @@ describe("5175 slice 3 — run-id migration", () => {
 
   it("P02 async-job ids mint as job:<uuid> through the leaf", () => {
     const src = read("src/supra/supraflo/asyncJobs.ts");
-    expect(src).toContain('import { newAsyncJobId } from "../../services/executionTreeIds"');
+    expect(src).toContain('import { newAsyncJobId } from "../src/services/executionTreeIds"');
     const mints = src.match(/const jobId = newAsyncJobId\(\);/g) ?? [];
     expect(mints.length).toBe(2);
     expect(src).not.toContain("job:${crypto.randomUUID()}");
@@ -93,7 +93,7 @@ describe("5175 slice 3 — run-id migration", () => {
       "src/data/inMemoryGoalScenarioAdapter.ts",
     ]) {
       const src = read(rel);
-      expect(src).toContain('from "../services/executionTreeIds"');
+      expect(src).toContain('from "../src/services/executionTreeIds"');
       expect(src).not.toContain("crypto.randomUUID()");
     }
     const store = new InMemoryGoalScenarioStore();
@@ -120,7 +120,7 @@ describe("5175 slice 3 — run-id migration", () => {
     expect(shardScanRunId("chain-x", "AAPL")).toBe("shard-scan:chain-x:AAPL");
     expect(parseId(shardScanRunId("chain-x", "AAPL")).type).toBe("shard-scan");
     const engine = read("src/workflows/optionsScreenEngine.ts");
-    expect(engine).toContain('import { newRunId, shardScanRunId } from "../services/executionTreeIds"');
+    expect(engine).toContain('import { newRunId, shardScanRunId } from "../src/services/executionTreeIds"');
     expect(engine).toContain("export { shardScanRunId };");
     expect(engine).not.toContain("function shardScanRunId");
     expect(engine).not.toContain("`shard-scan:${chainId}:${symbol}`");
@@ -128,7 +128,7 @@ describe("5175 slice 3 — run-id migration", () => {
       "src/services/optionsChainPipelineJobs.ts",
       "src/services/shardExecutors.ts",
     ]) {
-      expect(read(rel)).toContain('import { shardScanRunId } from "./executionTreeIds"');
+      expect(read(rel)).toContain('import { shardScanRunId } from "../src/services/executionTreeIds"');
     }
   });
 
@@ -176,7 +176,7 @@ describe("5175 slice 3 — run-id migration", () => {
     expect(nlq).toContain("const panelRunId = newRunId();");
     expect(nlq).toContain("const scanPipelineRunId = newRunId();");
 
-    const retention = read("src/security/storageRetention.ts");
+    const retention = read("src/supra/suprasec/core/audit/storageRetention.ts");
     expect(retention).not.toContain("retention:${cutoffIso}");
     expect(retention).toContain("generationId: generationId(runId)");
 
@@ -208,7 +208,7 @@ describe("5175 slice 3 — run-id migration", () => {
     // Each migrated report-row site calls the leaf derivation.
     expect(read("src/services/scheduledTasks.ts")).toContain("generationId(reportRunId)");
     expect(read("src/server/routes/handlers/premium.ts")).toContain("generationId(runId)");
-    expect(read("src/security/storageRetention.ts")).toContain("generationId(runId)");
+    expect(read("src/supra/suprasec/core/audit/storageRetention.ts")).toContain("generationId(runId)");
     expect(read("src/server/routes/handlers/etradeOptionsScreen.ts")).toContain("generationId(runId)");
     // The dual run==generation pattern is gone at the migrated rows...
     expect(read("src/services/scheduledTasks.ts")).not.toContain("const generationId = reportRunId");

@@ -23,7 +23,7 @@
  * marked, to be replaced by S7. No second catalog.
  *
  * The three first consumers (owner decision: ALL wired first):
- * sweep alerts (#3784), the 70% SessionStore cap alert (#1819),
+ * sweep alerts (#3784), the 70% SessionQuota cap alert (#1819),
  * and CI failure alerts. Each routes through this port; what
  * triggers them does not change, only the delivery path.
  */

@@ -10,7 +10,7 @@
  * The registry corrections pinned here are deliberate, with evidence
  * in the §9 PR body:
  * - mas_messages is 90d, NOT the 30d #1765's registry comment claimed:
- *   src/security/storageRetention.ts defaults the nightly pass to 90d
+ *   src/supra/suprasec/core/audit/storageRetention.ts defaults the nightly pass to 90d
  *   (STORAGE_RETENTION_DEFAULT_DAYS) and the UI advertises 90d. The
  *   registry is declarative today (no enforcement reads it), so
  *   correcting the declaration changes zero runtime behavior.

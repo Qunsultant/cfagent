@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildOpenApiSpec, HUNT_SPEC_PATHS, STOCK_SPEC_PATHS } from "../src/security/openapiSpec";
+import { buildOpenApiSpec, HUNT_SPEC_PATHS, STOCK_SPEC_PATHS } from "@supra/sec/doors/openapiSpec";
 import { API_ENDPOINT_CATALOG } from "../src/client/iaaaEndpointCatalog";
 import { COMMERCIAL_ROUTES } from "../src/data/commercialUrlCatalog";
 import { PLATFORM_ROUTES } from "../src/data/platformUrlCatalog";

@@ -58,7 +58,7 @@ import {
   resolveJobDefinitionSpec,
 } from "../src/config/jobDefinitionCatalog";
 import { API_ENDPOINT_CATALOG } from "../src/client/iaaaEndpointCatalog";
-import { buildOpenApiSpec, HUNT_SPEC_PATHS } from "../src/security/openapiSpec";
+import { buildOpenApiSpec, HUNT_SPEC_PATHS } from "@supra/sec/doors/openapiSpec";
 import {
   OpportunityHuntResultSchema,
 } from "../src/api/opportunityHuntSchemas";
@@ -69,7 +69,7 @@ import {
   createD1AuditReportDb,
   D1AuditReportAdapter,
 } from "../src/data/d1AuditReportAdapter";
-import { resolveIaaaTenant } from "../src/security/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 
 const CALLER = { userLogin: "test-user", principalKind: "session" as const, session: null };
 // Issue #6935 S1 (D30/D31): the download routes read the PDF bytes

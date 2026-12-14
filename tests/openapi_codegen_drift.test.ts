@@ -27,7 +27,7 @@ vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 
 import worker from "../src/server";
 import { getPlatformOpenApiDocument } from "../src/api/v2/platformApp";
-import { signV2Jwt } from "../src/security/v2/tokenService";
+import { signV2Jwt } from "@supra/sec/crypto/tokenService";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const GENERATED_PATH = path.join(ROOT, "generated", "openapi", "platformV2.ts");

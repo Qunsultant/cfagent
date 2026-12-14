@@ -4,7 +4,7 @@
  * "resolved once, used throughout" assurance, enforced by CI).
  *
  * The one shared resolution is `resolvePlatformContext`
- * (src/security/platformContext.ts): it composes the
+ * (src/supra/suprasec/doors/platformContext.ts): it composes the
  * per-concern resolvers as internals. No other file may call
  * one directly — a surface that needs broker, tier, or run
  * context consumes the one resolution (slices 2–3, #6172/#6173),
@@ -36,7 +36,7 @@
  *   transition calls the tier rule. These are the resolvers
  *   calling each other, not surfaces re-deriving a slice.
  * - RESOLVER — the one allowed composer:
- *   src/security/platformContext.ts.
+ *   src/supra/suprasec/doors/platformContext.ts.
  *
  * Counting rules (the durable lessons):
  * - // line comments and block comments are stripped before
@@ -86,9 +86,9 @@ const BASELINE: Array<[string, string, number, Disposition]> = [
   ["src/server/routes/handlers/premium.ts", "resolveEffectiveTier", 2, "INTEGRATION"],
   ["src/server/routes/handlers/tradingIntegrations.ts", "resolveTenantBroker", 2, "INTEGRATION"],
   ["src/data/subscriptionPorts.ts", "resolveEffectiveTier", 2, "INTERNAL"],
-  ["src/security/platformContext.ts", "resolveRunBrokerContext", 1, "RESOLVER"],
-  ["src/security/platformContext.ts", "resolveScreenProviderForRun", 1, "RESOLVER"],
-  ["src/security/platformContext.ts", "resolveTenantBroker", 1, "RESOLVER"],
+  ["src/supra/suprasec/doors/platformContext.ts", "resolveRunBrokerContext", 1, "RESOLVER"],
+  ["src/supra/suprasec/doors/platformContext.ts", "resolveScreenProviderForRun", 1, "RESOLVER"],
+  ["src/supra/suprasec/doors/platformContext.ts", "resolveTenantBroker", 1, "RESOLVER"],
   ["src/services/accountBindings.ts", "resolveTenantBroker", 1, "INTEGRATION"], // #6301: fire-time guard (DO alarm context — no session, no PDP permission) — migration to resolvePlatformContext belongs to #6151 slices 2–3.
   ["src/services/brokerOrderCancel.ts", "resolveTenantBroker", 4, "INTEGRATION"],
   ["src/services/brokerOrderPreview.ts", "resolveTenantBroker", 1, "INTEGRATION"],

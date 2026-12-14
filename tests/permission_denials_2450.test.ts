@@ -13,19 +13,8 @@
  * edit, and clearing it restores exactly the denied permission.
  */
 import { describe, expect, it } from "vitest";
-import {
-  authorize,
-  authorizeWithPolicy,
-  createMembership,
-  createMemoryMembershipStore,
-  getCompiledPolicySnapshot,
-  membershipStoreToAttributeProvider,
-} from "../src/security/authorization";
-import {
-  MANAGEABLE_DENIED_PERMISSIONS,
-  canManagePermissionDenial,
-  createMemoryPermissionDenialStore,
-} from "../src/security/permissionDenials";
+import { authorize, authorizeWithPolicy, createMembership, createMemoryMembershipStore, getCompiledPolicySnapshot, membershipStoreToAttributeProvider } from "@supra/sec/authz/authorization";
+import { MANAGEABLE_DENIED_PERMISSIONS, canManagePermissionDenial, createMemoryPermissionDenialStore } from "@supra/sec/authz/permissionDenials";
 
 const NOW = 1_800_000_000_000;
 

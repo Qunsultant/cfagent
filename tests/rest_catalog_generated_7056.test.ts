@@ -31,7 +31,7 @@ import {
   generateRestCatalogSource,
 } from "../src/client/restCatalogGenerator";
 import { REST_ENDPOINT_OVERLAY } from "../src/client/restEndpointOverlay";
-import { buildOpenApiSpec } from "../src/security/openapiSpec";
+import { buildOpenApiSpec } from "@supra/sec/doors/openapiSpec";
 import { API_ENDPOINT_CATALOG } from "../src/client/iaaaEndpointCatalog";
 
 const EXPECTED_IDS = [

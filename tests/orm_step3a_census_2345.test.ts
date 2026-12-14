@@ -41,7 +41,7 @@ const CONSUMER_FILES = [
   "src/agents/mas.ts",
   "src/mcps/openaimp/commands.ts",
   "src/server/routes/handlers/memoryReset.ts",
-  "src/security/storageRetention.ts",
+  "src/supra/suprasec/core/audit/storageRetention.ts",
   "src/server/routes/handlers/adsRevenueReferrals.ts",
 ] as const;
 

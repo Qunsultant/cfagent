@@ -7,8 +7,8 @@
  * guess. Budgets are the Free-plan DO numbers from the same page:
  * 5M rows read/day, 100k rows written/day, 100k requests/day.
  *
- * Scope honesty pinned here: the projection sees SessionStore ops only, so
- * alert totals are a LOWER BOUND on account-wide usage — a SessionStore-only
+ * Scope honesty pinned here: the projection sees SessionQuota ops only, so
+ * alert totals are a LOWER BOUND on account-wide usage — a SessionQuota-only
  * breach at 70% implies the account is at >=70%, but no breach does NOT
  * prove account safety (other DO namespaces could push it over). The
  * DO-requests figure counts store ops (one stub.fetch per op) as the

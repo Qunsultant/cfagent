@@ -49,7 +49,7 @@ import { InMemoryStoreOperatorsAdapter } from "../src/data/inMemoryStoreOperator
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
 import { InMemoryTenantChannelAdapter } from "../src/data/inMemoryTenantChannelAdapter";
 import { InMemoryTenantDirectoryAdapter } from "../src/data/inMemoryTenantDirectoryAdapter";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
+import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const readSrc = (rel: string) => readFileSync(join(ROOT, rel), "utf8");

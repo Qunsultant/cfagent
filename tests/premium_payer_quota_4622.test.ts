@@ -16,7 +16,7 @@ import {
   premiumQuotaRefusalBody,
 } from "../src/services/premiumQuota";
 import { createInMemoryUserRequestQuotaPort } from "../src/data/createUserRequestQuotaPorts";
-import { quotaConsumptionVerdict } from "../src/security/userRequestQuota";
+import { quotaConsumptionVerdict } from "@supra/sec/throttle/userRequestQuota";
 import type { UserRequestQuotaPort } from "../src/data/userRequestQuotaPorts";
 
 const POLICY = { enabled: true, daily: 2, weekly: 10, monthly: 20 };
