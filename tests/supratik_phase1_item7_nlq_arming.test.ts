@@ -442,10 +442,13 @@ describe("SupraTik phase 1 item 7 — NLQ arming re-point (#3121)", () => {
     // The capability's alarms + runCallback resolve remotely.
     expect(orch).toContain("makeScheduleAlarmsPort(this.scheduledAgentSchedule(),");
     expect(orch).toContain("makeRunScheduleCallback(this.scheduledAgentCallbacks())");
-    // ScheduledAgent owns the NLQ binding + the full-shape builder.
-    expect(sched).toContain("private nlqPortsContext(): NlqPortsDeps {");
-    expect(sched).toContain("agentScheduleExecutorDepsForDo(): AgentScheduleExecutorDeps {");
-    expect(sched).toContain("goals: this.goalScheduleAdapter(),");
+    // #7606: the NLQ binding + full-shape builder live in the
+    // SupraTik doors, not the agent file.
+    const nlqDoor = readFileSync("src/supra/supratik/doors/nlq.ts", "utf8");
+    expect(nlqDoor).toContain("nlqPortsContext(this: ScheduledAgentRuntime): NlqPortsDeps {");
+    expect(nlqDoor).toContain("agentScheduleExecutorDepsForDo(this: ScheduledAgentRuntime): AgentScheduleExecutorDeps {");
+    expect(nlqDoor).toContain("goals: this.goalScheduleAdapter(),");
+    expect(sched).not.toContain("nlqPortsContext");
     // The async-job NLQ stubs are gone.
     expect(sched).not.toContain("the NLQ ports move in item 7.");
   });
