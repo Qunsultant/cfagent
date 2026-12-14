@@ -50,7 +50,7 @@ import {
 import type { AsyncJobRecoveryResult } from "@supra/tik";
 import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
-import { resolvePlatformId } from "../../../security/attributionEnvelope";
+import { resolveUniversalContext } from "../../../config/environment";
 import {
   buildLedgerLinkage,
   recoveryProvenance,
@@ -128,7 +128,7 @@ import {
   verifyEmailRecipientAtDelivery,
 } from "../../../services/channelRecipientVerification";
 import { buildOptionsDiscoveryPorts, createOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
-import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
+import { createD1UnifiedSchedulePortsFromEnv } from "../../../data/createUnifiedSchedulePorts";
 import { createDiscoveryService } from "../../../services/discoveryService";
 import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
 import { createFitDiscoveryRunner } from "../../../services/fitDiscoveryRunner";
@@ -169,6 +169,15 @@ import type { ExecutionContext } from "../../../security/executionContext";
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "supra/supraflo/core/asyncJobs",
 });
+
+/** #7654: cataloged async-job refusal (ADD.md AOP) — BusinessError
+ *  carries the outcome code; message keeps coded detail for logs/tests. */
+function asyncJobError(code: string, detail: string, context: Record<string, unknown> = {}): BusinessError {
+  const resolved = resolveOutcome(code).resolved ? code : "FAILURE_ASYNC_JOB_FAILED";
+  const error = new BusinessError(resolved, { ...context, detail });
+  error.message = codedMessage(resolved, detail);
+  return error;
+}
 
 /**
  * Ports the async-job functions receive from the class. Table/state
@@ -582,7 +591,7 @@ export async function submitAsyncJob(
   // linkage, restamping only the id to the retry's own job.
   const payloadJson = JSON.stringify(restampLedgerLinkageAsyncJobId(job.payload, jobId));
   if (new TextEncoder().encode(payloadJson).byteLength > 17_000_000) {
-    throw new Error("Async job payload exceeds the 17 MB serialized storage limit.");
+    throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", "Async job payload exceeds the 17 MB serialized storage limit.");
   }
   const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
   await queue.pruneTerminalBefore(deps.sessionKey(), cutoff);
@@ -1461,7 +1470,7 @@ export async function getAsyncJob(
     try {
       result = JSON.parse(row.result_json);
     } catch (error) {
-      throw new Error(`Stored result for async job ${jobId} is invalid JSON: ${error instanceof Error ? error.message : String(error)}`);
+      throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Stored result for async job ${jobId} is invalid JSON: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
   return {
@@ -2170,7 +2179,7 @@ export async function recordScreenerRunMainJob(
     // ledger is the named error, logged by the catch below.
     const ledgerStore = createJobRunRecordAdapter(deps.env);
     if (!ledgerStore) {
-      throw new Error("[run-ledger] D1 run-ledger binding unbound (AGENT_DB) (#6101).");
+      throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", "[run-ledger] D1 run-ledger binding unbound (AGENT_DB) (#6101).");
     }
     await ledgerStore.foldJobOutcome(
       {
@@ -2189,7 +2198,7 @@ export async function recordScreenerRunMainJob(
         createdAt: now,
       },
       resolveIaaaTenant(deps.env),
-      resolvePlatformId(deps.env.PLATFORM_ID),
+      resolveUniversalContext(deps.env).platform.id,
       Date.now(),
     );
   } catch (err) {
@@ -2372,7 +2381,7 @@ async function startFeedDispatchForHttpRetry(
     typeof parsed?.error === "string" && parsed.error
       ? parsed.error
       : text || "feed dispatch start was refused";
-  throw new Error(`${code}: ${error}`);
+  throw asyncJobError(code, error);
 }
 
 export async function retryAsyncJob(
@@ -2389,10 +2398,10 @@ export async function retryAsyncJob(
     | Record<string, unknown>
     | undefined;
   if (!row) {
-    throw new Error(`Async job ${jobId} was not found in this session.`);
+    throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Async job ${jobId} was not found in this session.`);
   }
   if (row.status !== "failed") {
-    throw new Error(`Only a failed job can be retried; job ${jobId} is ${String(row.status)}.`);
+    throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Only a failed job can be retried; job ${jobId} is ${String(row.status)}.`);
   }
   const prior = await ports(execution, universal, deps).read.listSessionPayloads(deps.sessionKey()) as unknown as Array<Record<string, unknown>>;
   for (const candidate of prior) {
@@ -2401,7 +2410,7 @@ export async function retryAsyncJob(
     try {
       const parsed = JSON.parse(String(candidate.payload_json)) as { retryOf?: unknown };
       if (parsed?.retryOf === jobId) {
-        throw new Error(
+        throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", 
           `Job ${jobId} was already retried as job ${String(candidate.job_id)} (status ${String(candidate.status)}); refusing a duplicate retry.`,
         );
       }
@@ -2414,7 +2423,7 @@ export async function retryAsyncJob(
   try {
     payload = JSON.parse(String(row.payload_json)) as Record<string, unknown>;
   } catch {
-    throw new Error(`Stored payload for async job ${jobId} is invalid JSON; it cannot be retried.`);
+    throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Stored payload for async job ${jobId} is invalid JSON; it cannot be retried.`);
   }
   // Issue #3907: a paid job cannot be retried from its recorded
   // payload — the x402 paymentSignature it carries was consumed
@@ -2432,7 +2441,7 @@ export async function retryAsyncJob(
       ? (retryArgs as Record<string, unknown>).paymentSignature
       : undefined;
   if (typeof retrySignature === "string" && retrySignature.trim() !== "") {
-    throw new Error(
+    throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", 
       "This paid job cannot be retried from its recorded payload: its payment was already consumed. Submit a new call with a fresh payment.",
     );
   }
@@ -2587,7 +2596,7 @@ if (job.capability === "http.request") {
   ]);
   const responseBody = await response.text();
   if (new TextEncoder().encode(responseBody).byteLength > 5_000_000) {
-    throw new Error("Async API response exceeds the 5 MB job-result limit.");
+    throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", "Async API response exceeds the 5 MB job-result limit.");
   }
   responseStatus = response.status;
   result = {
@@ -2802,7 +2811,7 @@ async function executeShardExecuteCapability(
   // executor touch, so it needs nothing but the payload.
   const shardPayload = payload as unknown as import("../../../services/shardJobs").ShardPayload;
   if (shardPayload?.chain?.screenType === "options") {
-    throw new Error(
+    throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", 
       `options_shard_retired: shard.execute for options chains is retired (#7012) — the options chain runs as engine units on the options-chain:${shardPayload.chain.chainId} job; re-dispatch through startOptionsChainWorkflow, do not retry this row.`,
     );
   }
@@ -2906,7 +2915,7 @@ async function executeNlqExecuteCapability(
   let result: unknown;
   let responseStatus: number | undefined;
   const query = String(payload.query || "").trim();
-  if (!query) throw new Error("NLQ job requires a non-empty query.");
+  if (!query) throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", "NLQ job requires a non-empty query.");
   // #1722: NLQ_MODE, run (payload `mode`) > session > user
   // (payload scopedNlqModes, set by the job submitter) > global
   // env > built-in "rest". An invalid winning value fails closed
@@ -2959,7 +2968,7 @@ async function executeNlqExecuteCapability(
         ctx.env,
         jobUserLoginForNlq,
         getUserDid(ctx.sessionKey()),
-        { scanRunStore: (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).scanRuns, profileStore: (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).strategyProfiles, schedulingPort: ctx.nlqSchedulingPort(), agentScheduleCapability: createAgentScheduleExecutorDepsForDo(ctx.env, ctx.agentCtx.storage.sql, (type, payload) => ctx.audit(type, "orchestrator", payload), { sdk: nlqPortToAgentSdkAdapter(ctx.nlqSchedulingPort(), createD1UnifiedSchedulePorts({ d1: ctx.env.AGENT_DB }).unifiedSchedules, {
+        { scanRunStore: (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).scanRuns, profileStore: (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).strategyProfiles, schedulingPort: ctx.nlqSchedulingPort(), agentScheduleCapability: createAgentScheduleExecutorDepsForDo(ctx.env, ctx.agentCtx.storage.sql, (type, payload) => ctx.audit(type, "orchestrator", payload), { sdk: nlqPortToAgentSdkAdapter(ctx.nlqSchedulingPort(), createD1UnifiedSchedulePortsFromEnv(ctx.env).unifiedSchedules, {
             // Issue #6503 — the start-paused control, resolved here so
             // a schedule created through chat/NLQ starts active when
             // the control is off (resume arms it through the NLQ
@@ -3085,7 +3094,7 @@ export async function executeAsyncJob(
   if (!(await family.queue.claim(jobId, deps.sessionKey(), now, hostVersion))) return;
 
   const job = await family.read.getClaimed(jobId, deps.sessionKey());
-  if (!job) throw new Error(`Async job ${jobId} disappeared after it was claimed.`);
+  if (!job) throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Async job ${jobId} disappeared after it was claimed.`);
   // #3309 (15-factor F14 Telemetry): the claim is the point the live
   // job's trail went dark — queued was audited at submit, completed /
   // failed at the end, but nothing marked the start. Audit the start
@@ -3170,7 +3179,7 @@ export async function executeAsyncJob(
         capability: job.capability,
         reason: identity.reason,
       });
-      throw new Error(`Async job dispatch denied: ${identity.reason}`);
+      throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Async job dispatch denied: ${identity.reason}`);
     }
     if (identity.kind === "service") {
       const store = deps.serviceMembershipStore;
@@ -3192,7 +3201,7 @@ export async function executeAsyncJob(
           reason: decision.reason,
           ...(decision.detail ? { detail: decision.detail } : {}),
         });
-        throw new Error(`Async job dispatch denied: ${decision.reason}`);
+        throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Async job dispatch denied: ${decision.reason}`);
       }
     }
     // #3154 (Q6): revocation-mid-run consumer — an owner job
@@ -3225,7 +3234,7 @@ export async function executeAsyncJob(
           reason: owner.reason,
           ...(owner.detail ? { detail: owner.detail } : {}),
         });
-        throw new Error(`Async job dispatch denied: ${owner.reason}`);
+        throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Async job dispatch denied: ${owner.reason}`);
       }
     }
 
@@ -3263,7 +3272,7 @@ export async function executeAsyncJob(
       // generic FAILURE_ASYNC_JOB_FAILED the bare message would
       // resolve to. A deadline-fired leg lands as
       // FAILURE_ASYNC_JOB_TIMEOUT, exactly as before F1.
-      throw new Error(
+      throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", 
         unit.errorCode
           ? codedMessage(
               unit.errorCode,
@@ -3288,7 +3297,7 @@ export async function executeAsyncJob(
       stampLedgerLinkageIntoResult(payload, result, jobId),
     );
     if (new TextEncoder().encode(serializedResult).byteLength > 12_000_000) {
-      throw new Error("Async job result exceeds the 12 MB serialized result limit.");
+      throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", "Async job result exceeds the 12 MB serialized result limit.");
     }
     const completedAt = new Date().toISOString();
     await family.queue.complete(jobId, serializedResult, responseStatus ?? null, completedAt);

@@ -53,6 +53,7 @@ import {
   buildAllFeedPipelineJobDefinitions,
   FEED_PIPELINE_CATALOG,
 } from "@supra/tap";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { buildJobConfigFromSpec } from "../../../services/jobDefinitionSpecBuilder";
 import {
   STALE_ASYNC_JOB_SWEEP_RECORD_ID,
@@ -119,9 +120,8 @@ export function buildJobDefinitionSeedRows(
   const seen = new Set<string>();
   const add = (definition: JobDefinition) => {
     if (seen.has(definition.jobId)) {
-      throw new Error(
-        `Job definition seed would duplicate job id "${definition.jobId}" — refusing to pick one source.`,
-      );
+      throw new BusinessError("FAILURE_ASYNC_JOB_FAILED", { detail: 
+        `Job definition seed would duplicate job id "${definition.jobId}" — refusing to pick one source.` });
     }
     seen.add(definition.jobId);
     // Issue #7146 — the seed data validates against the
