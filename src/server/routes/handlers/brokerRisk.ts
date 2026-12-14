@@ -40,7 +40,7 @@ import { sizeCandidateAgainstPortfolio, type SizingCandidate } from "../../../se
 import { resolveBrokerEnvironmentFromSettings } from "./brokerEnvironment";
 import { BROKER_PANEL_CONTRACT_FLAG } from "./brokerReads";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 export interface BrokerRiskRouteDeps {
   env: Env;

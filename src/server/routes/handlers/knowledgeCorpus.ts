@@ -93,10 +93,10 @@ import type { SlackDeliveryEnv } from "../../../agents/social/delivery";
 import type { Env } from "../../../types";
 import type { JobOutcomeTrigger } from "../../../services/jobOutcomes";
 import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
-import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
-import { resolvePlatformId } from "../../../security/attributionEnvelope";
-import { resolveActorAttribution } from "../../../security/backgroundAttribution";
-import { getServiceUserLogin } from "../../../security/serviceIdentity";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
+import { resolveActorAttribution } from "@supra/sec/identity/backgroundAttribution";
+import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import {
   corpusIndexingStateForPublishOutcome,
   runCorpusAiSearchIndexBackfill,
@@ -131,7 +131,7 @@ import {
   KnowledgeErrorCode,
 } from "../../../aspects/errorCodes";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 interface BlobStorage {
   get<T>(key: string): Promise<T | undefined>;

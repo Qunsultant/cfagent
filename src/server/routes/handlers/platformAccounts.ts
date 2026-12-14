@@ -120,11 +120,11 @@ import type { AgentName, Env } from "../../../types";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
-import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
-import { wiredAliasKv } from "../../../security/session";
+import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { wiredAliasKv } from "@supra/sec/sessions/session";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** Issue #5606 (G-3) — module logger on the structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

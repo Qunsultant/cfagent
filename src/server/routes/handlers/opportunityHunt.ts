@@ -54,7 +54,7 @@ import { createObservabilitySink } from "../../../observability/createObservabil
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { getReportPdf, r2OnlyBlobMetaStorage } from "../../../services/reportBlobStore";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** The storage-key prefix for hunt report PDFs. The download route
  *  serves only keys with this prefix, so a hunt link can never

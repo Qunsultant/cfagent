@@ -48,7 +48,7 @@ import { unauthenticatedResponse } from "./routeIdentity";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
 import { resolveBrokerEnvironmentFromSettings } from "./brokerEnvironment";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 export interface BrokerOptionsRouteDeps {
   env: Env;

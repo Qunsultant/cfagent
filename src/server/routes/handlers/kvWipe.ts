@@ -3,7 +3,7 @@
  *
  * Issue #2489 — the selective wipe's KV half. SQL rows are own-instance
  * (the caller's OrchestratorAgent instance); identity rows live in the
- * shared D1 store (issue #7385: formerly the SessionStore DO, whose
+ * shared D1 store (issue #7385: formerly the SessionQuota DO, whose
  * copies these routes wiped while the live D1 rows survived — the
  * wipe now reaches the system of record), so wiping one affects all
  * users. That blast radius is why this route is platform-admin-gated
@@ -51,31 +51,22 @@
  * The listed values are never returned to the client — only counts.
  */
 
-import {
-  platformGenesisMarkerKey,
-  resolveIaaaTenant,
-} from "../../../security/iaaaGithubEndToEnd";
-import { checkPlatformPermission } from "../../../security/iaaaPdpSeam";
-import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
-import { isLoginShaped } from "../../../security/serviceIdentity";
-import {
-  d1SessionFamilyPorts,
-  deleteSession,
-  listSessionFamilyEntries,
-  wiredAliasKv,
-  wiredMembershipStore,
-} from "../../../security/session";
-import { createD1FamilyKvForEnv } from "../../../security/d1GenesisMarkerKv";
+import { platformGenesisMarkerKey, resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { checkPlatformPermission } from "@supra/sec/authz/iaaaPdpSeam";
+import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
+import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";
+import { d1SessionFamilyPorts, deleteSession, listSessionFamilyEntries, wiredAliasKv, wiredMembershipStore } from "@supra/sec/sessions/session";
+import { createD1FamilyKvForEnv } from "@supra/sec/adapters/d1GenesisMarkerKv";
 import {
   createD1BrokerKv,
   createD1CredentialDb,
 } from "../../../data/d1CredentialAdapter";
-import { createFieldEncryptionService } from "../../../security/fieldEncryption";
-import type { MembershipStore } from "../../../security/authorization";
-import type { KvLike } from "../../../security/kvResilience";
+import { createFieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
+import type { MembershipStore } from "@supra/sec/authz/authorization";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env } from "../../../types";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 export const KV_WIPE_ROWS = [
   "memberships",

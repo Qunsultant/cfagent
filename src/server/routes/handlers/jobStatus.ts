@@ -18,7 +18,7 @@ import {
   type JobStatusReport,
 } from "../../../services/jobStageStatus";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 export type JobStageOperation = "run" | "rerun" | "stop" | "resume" | "cancel";
 

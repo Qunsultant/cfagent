@@ -7,7 +7,7 @@
  * - POST replay: re-drive one record to its source queue.
  *
  * The gate is the one store-operator gate (#6180,
- * src/security/storeOperatorGate.ts): a live tenant-scoped
+ * src/supra/suprasec/core/authz/storeOperatorGate.ts): a live tenant-scoped
  * store-operator membership allows; the deprecated env
  * COMMERCIAL_STORE_OPERATORS UNION store operator list is the
  * lossless fallback (logged). Non-operators get 403, never a
@@ -29,14 +29,14 @@ import type { SlackDeliveryEnv } from "../../../agents/social/delivery";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { resolveStoreOperatorAccess } from "../../../security/storeOperatorGate";
-import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
-import { wiredAliasKv, wiredMembershipStore } from "../../../security/session";
-import type { MembershipStore } from "../../../security/authorization";
-import type { KvLike } from "../../../security/kvResilience";
+import { resolveStoreOperatorAccess } from "@supra/sec/authz/storeOperatorGate";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { wiredAliasKv, wiredMembershipStore } from "@supra/sec/sessions/session";
+import type { MembershipStore } from "@supra/sec/authz/authorization";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env } from "../../../types";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
