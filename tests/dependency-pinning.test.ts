@@ -28,7 +28,7 @@ const FORMERLY_FLOATING: Array<{ name: string; section: "dependencies" | "devDep
   { name: "ai", section: "dependencies" },
   { name: "workers-ai-provider", section: "dependencies" },
   { name: "@cloudflare/workers-types", section: "devDependencies" },
-  { name: "wrangler", section: "devDependencies" },
+  { name: "wrangler", section: "dependencies" },
 ];
 
 const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
