@@ -2275,45 +2275,17 @@ export class AlpacaMarketDataProvider implements IMarketDataProvider {
     return "paper";
   }
 
-  getApiKey(env?: Env): string {
-    const activeEnv = env || this.env;
-    if (this.alpacaCredentialSide() === "live") {
-      return (
-        activeEnv?.ALPACA_LIVE_API_KEY ||
-        activeEnv?.ALPACA_API_KEY ||
-        activeEnv?.ALPACA_API_KEY_ID ||
-        activeEnv?.ALPACA_PAPER_API_KEY ||
-        ""
-      );
-    }
-    return (
-      activeEnv?.ALPACA_PAPER_API_KEY ||
-      activeEnv?.ALPACA_API_KEY ||
-      activeEnv?.ALPACA_API_KEY_ID ||
-      activeEnv?.ALPACA_LIVE_API_KEY ||
-      ""
-    );
+  /** #7654 — credential pair is atomic: never mix key/secret across paper/live/generic sets (mismatched pair = provider 401). */
+  private alpacaCredentialPair(env?: Env): { key: string; secret: string } {
+    const e = env || this.env;
+    const pairs = this.alpacaCredentialSide() === "live"
+      ? [[e?.ALPACA_LIVE_API_KEY, e?.ALPACA_LIVE_SECRET_KEY],[e?.ALPACA_API_KEY || e?.ALPACA_API_KEY_ID, e?.ALPACA_SECRET_KEY || e?.ALPACA_API_SECRET_KEY],[e?.ALPACA_PAPER_API_KEY, e?.ALPACA_PAPER_SECRET_KEY]]
+      : [[e?.ALPACA_PAPER_API_KEY, e?.ALPACA_PAPER_SECRET_KEY],[e?.ALPACA_API_KEY || e?.ALPACA_API_KEY_ID, e?.ALPACA_SECRET_KEY || e?.ALPACA_API_SECRET_KEY],[e?.ALPACA_LIVE_API_KEY, e?.ALPACA_LIVE_SECRET_KEY]];
+    for (const [key, secret] of pairs) if (key && secret) return { key, secret };
+    return { key: "", secret: "" };
   }
-
-  getApiSecret(env?: Env): string {
-    const activeEnv = env || this.env;
-    if (this.alpacaCredentialSide() === "live") {
-      return (
-        activeEnv?.ALPACA_LIVE_SECRET_KEY ||
-        activeEnv?.ALPACA_SECRET_KEY ||
-        activeEnv?.ALPACA_API_SECRET_KEY ||
-        activeEnv?.ALPACA_PAPER_SECRET_KEY ||
-        ""
-      );
-    }
-    return (
-      activeEnv?.ALPACA_PAPER_SECRET_KEY ||
-      activeEnv?.ALPACA_SECRET_KEY ||
-      activeEnv?.ALPACA_API_SECRET_KEY ||
-      activeEnv?.ALPACA_LIVE_SECRET_KEY ||
-      ""
-    );
-  }
+  getApiKey(env?: Env): string { return this.alpacaCredentialPair(env).key; }
+  getApiSecret(env?: Env): string { return this.alpacaCredentialPair(env).secret; }
 
   isConfigured(env?: Env): boolean {
     return Boolean(this.getApiKey(env) && this.getApiSecret(env));

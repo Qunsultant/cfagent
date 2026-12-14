@@ -1288,3 +1288,14 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: SupraRes stage services on SupraFlo/JobPipelineWorkflow (execution); SupraRes doors over D1 run records and the D1 task ledger (latest/history/list_tasks); SupraDoc fetch/writer over SupraFlo/R2 (reports); the thin Worker A2A shell (`dispatchScreenerA2A` over `createScreenerDoors`, operations unchanged: `screener.run_screen` / `run_goal_screen` / `latest` / `history` / `list_tasks`) — no logic, data, schema, or state of its own, and everything it does is doable without it through the same doors. Catalogue listing reads registry/SupraSku data (no agent card, no class name); PayPerUse charging is deterministic in D1 (SupraPay), decoupled from A2A. Identity is SupraWho context (service login for A2A), replacing instance naming.
 - Consumers at deprecation: zero production consumers after this PR — every binding site re-points to stage services/doors/engine seams, the `SCREENER_AGENT` binding and Env field are removed, the registry entry is a retired tombstone with empty bindings, and the capability-manifest entry is deleted. The frozen files keep their bodies per gitops §22; deprecated tests keep running until deletion.
 - Deletion condition: zero consumers (reached in this PR for the class surface) plus an owner decision plus a gate amendment; deletion is never part of a program slice. The DO namespace deletion itself ships in this PR as migration v17 per the owner ruling (no data migration, DO tables deleted).
+## 2026-12-12 — #7654 one seeding place
+
+- Deprecated in place: `scripts/ci/generate-job-definition-seeds.mjs`
+  (refuses by name; generated seed SQL retired, migration DDL-only).
+- Date: 2026-12-12
+- Reason: seeding job inserts catalogue definitions empty->insert
+  with verified counts; no generated migration inserts.
+- Replacement: `src/supra/supraflo/core/catalogueDefinitions.ts` +
+  SupraReg seed mechanism.
+- Consumers at deprecation: none.
+- Deletion condition: owner deletion decision + Policy Gate (i) amendment.

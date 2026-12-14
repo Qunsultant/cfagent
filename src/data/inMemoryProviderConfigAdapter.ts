@@ -156,7 +156,8 @@ export class InMemoryProviderConfigAdapter implements ProviderConfigStore {
         await this.upsertProviderConfig(clone(seed));
       }
     }
-    await this.seedCapabilityRoutes();
+    // #7654: routes are their own SupraReg seed area, inserted
+    // by the seeding job — not a side effect of provider seeding.
     return this.listProviderConfigs();
   }
 
