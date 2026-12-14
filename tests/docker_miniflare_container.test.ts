@@ -73,14 +73,14 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     expect(buildWranglerDevArgs(cfg, null, { CLOUDFLARE_API_TOKEN: "cf-tok" })).not.toContain("--local");
   });
 
-  it("extracts allowlisted keys from .dev.vars.example and writes temp env file safely", () => {
-    const keys = parseEnvTemplateKeys(path.join(ROOT, ".dev.vars.example"));
+  it("extracts allowlisted keys from .env.master.example and writes temp env file safely", () => {
+    const keys = parseEnvTemplateKeys(path.join(ROOT, ".env.master.example"));
     expect(keys).toContain("SESSION_SECRET");
     expect(keys).toContain("APP_BASE_URL");
 
     const cfg = loadContainerDevConfig(path.join(ROOT, "src/config/environment.config.json"), {});
     const written = writeRuntimeEnvFile(
-      { ...cfg, devVarsTemplatePath: path.join(ROOT, ".dev.vars.example") },
+      { ...cfg, devVarsTemplatePath: path.join(ROOT, ".env.master.example") },
       {
         SESSION_SECRET: "local-dev-secret-value",
         IAAA_FIELD_ENCRYPTION_KEY: "base64-key-value",
@@ -116,6 +116,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     expect(dockerignore).toContain("!src/**");
     expect(dockerignore).toContain("!scripts/**");
     expect(dockerignore).toContain("!.dev.vars.example");
+    expect(dockerignore).toContain("!.env.master.example");
     expect(dockerignore).toContain("!docs/knowledge-corpus-seed-manifest.json");
     expect(dockerignore).toContain("!evaluations/**");
     expect(dockerignore).not.toMatch(/^!node_modules/m);

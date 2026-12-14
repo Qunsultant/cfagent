@@ -31,7 +31,7 @@ function portWithGate(gate: ReturnType<typeof channelGateFromConfig> | null) {
   const port = createFollowupDeliveryPort({
     env: {},
     getOrm: () => ({}) as never,
-    getScreenerAgent: () => ({}) as never,
+    getScreenerDoors: () => ({}) as never,
     getTenantChannelGate: async (userLogin: string) => {
       seen.push(userLogin);
       return gate;

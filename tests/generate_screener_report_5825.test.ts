@@ -45,7 +45,7 @@ import type { AnalyzedDatasetStoreInput } from "../src/data/analyzedDatasetPorts
 import type { CanonicalStoreResult, ScheduledReportInput } from "../src/services/scheduledReports";
 import type { DataProviderId, IndexId } from "../src/trading";
 import { generateScreenerCsv, parseScreenerCsv } from "../src/trading/screenerReportCsv";
-import type { ScreenerRunResult } from "../src/agents/screener-agent";
+import type { ScreenerRunResult } from "../src/supra/suprares/ports/screenerPorts";
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
