@@ -10,7 +10,13 @@ name: Watchdog
 #   codeql-stale       stale-check     codeql-stale-watchdog.yml
 #   security-alerts    security-alerts secops-findings-watch.yml (Security Findings Watch)
 #   dependency-audit   command         dependency-audit.yml (Scheduled Dependency Audit)
+#   (push-triggered)   deletion-watch  deletion-watchdog.yml (Deletion watchdog, #1894)
 #
+# The deletion watch is not a config/cadence target: it runs on every push
+# to main (and on manual dispatch with a `before` comparison SHA) and files
+# an issue if that range deleted files (issue #1894; Policy Gate check (i)).
+# Its dedupe marker (<!-- deletion-watchdog-sha:<sha> -->) and title prefix
+# ([watchdog]) are preserved from deletion-watchdog.yml, now deprecated.
 # Targets live in config/watchdogs.json, read from the default branch (the
 # trusted-config pattern config/auto-merge.json uses): a pull request cannot
 # widen its own watch eligibility. Adding a watch = one config entry; only a
@@ -18,7 +24,8 @@ name: Watchdog
 #
 # Triggers: a */15 schedule (the finest cadence any target needs), CodeQL
 # completion (security-alerts freshness — fresh analysis -> fresh alerts),
-# and manual dispatch (optional `target` input runs one target only).
+# manual dispatch (optional `target` input runs one target only; optional
+# `before` input runs the deletion watch), and push to main (deletion watch).
 #
 # Cadence gating: each job first reads config/watchdogs.json and evaluates
 # its target's timestamp condition. Cadence is timestamp-based, never
@@ -53,6 +60,9 @@ name: Watchdog
 # run never double-files.
 
 on:
+  push:
+    branches:
+      - main
   schedule:
     - cron: "*/15 * * * *"
   workflow_run:
@@ -65,6 +75,11 @@ on:
         required: false
         type: string
         default: ""
+      before:
+        description: "Deletion watch only: commit SHA on main to compare from; the dispatch SHA is the target (empty = skip deletion watch)"
+        required: false
+        type: string
+        default: ""
 
 permissions: {}
 
@@ -74,6 +89,7 @@ env:
 jobs:
   run-failures:
     name: "watchdog: workflow-failures"
+    if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -314,6 +330,7 @@ jobs:
 
   stale-check:
     name: "watchdog: codeql-stale"
+    if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -483,6 +500,7 @@ jobs:
 
   security-alerts:
     name: "watchdog: security-alerts"
+    if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -709,6 +727,7 @@ jobs:
 
   command:
     name: "watchdog: dependency-audit"
+    if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -873,3 +892,72 @@ jobs:
         run: |
           echo "::error::Dependency audit failed (exit ${{ steps.audit.outputs.exit_code }}); the deduped [QA self-heal] dependency audit issue is the tracked record."
           exit 1
+
+  watch-deletions:
+    name: "watchdog: deletions"
+    # Push to main always; manual dispatch only with a `before` SHA.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.before != ''))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    concurrency:
+      # One subject per commit: pushes to distinct commits must never replace or
+      # coalesce with one another. Duplicate runs of the same commit serialize,
+      # while each commit still gets its own before/after deletion diff.
+      group: deletion-watchdog-${{ github.sha }}
+      cancel-in-progress: false
+    steps:
+      - name: Check out main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: List deletions and file an issue if any
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BEFORE: ${{ github.event.before || inputs.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Manual deletion-watchdog runs must target main."
+            exit 1
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            echo "No parent commit (new branch); nothing to compare. Skipping."
+            exit 0
+          fi
+          if [ -z "$BEFORE" ]; then
+            echo "::error::A comparison commit is required."
+            exit 1
+          fi
+          if ! git cat-file -e "$BEFORE^{commit}"; then
+            echo "::error::Comparison commit '$BEFORE' is not available in this checkout."
+            exit 1
+          fi
+          if ! git cat-file -e "$SHA^{commit}"; then
+            echo "::error::Target commit '$SHA' is not available in this checkout."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$BEFORE" "$SHA"; then
+            echo "::error::Comparison commit '$BEFORE' is not an ancestor of target '$SHA'."
+            exit 1
+          fi
+          DELETED=$(git diff --name-only --diff-filter=D "$BEFORE" "$SHA")
+          if [ -z "$DELETED" ]; then
+            echo "No file deletions in this comparison range."
+            exit 0
+          fi
+          SHORT_SHA=$(echo "$SHA" | cut -c1-7)
+          COUNT=$(echo "$DELETED" | grep -c .)
+          LIST=$(echo "$DELETED" | sed 's/^/- /')
+          MARKER="<!-- deletion-watchdog-sha:$SHA -->"
+          export MARKER
+          EXISTING=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=all&per_page=100" --jq '.[] | select((.body // "") | contains(env.MARKER)) | .number')
+          if [ -n "$EXISTING" ]; then
+            echo "Deletion issue #$EXISTING already exists for $SHA; skipping duplicate filing."
+            exit 0
+          fi
+          BODY=$(printf 'Deletion watchdog (issue #1894): push %s deleted %s file(s). Deletions are prohibited by Policy Gate check (i) — this push bypassed the gate, was a direct push, or the gate failed. A human repair decision is required; this workflow never reverts on its own.\n\nDeleted files:\n%s\n\n%s' "$SHORT_SHA" "$COUNT" "$LIST" "$MARKER")
+          gh api "repos/$GITHUB_REPOSITORY/issues" -f title="[watchdog] File deletion(s) on main: $SHORT_SHA" -f body="$BODY" --jq '.html_url'
