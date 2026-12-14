@@ -112,7 +112,7 @@ describe("OrchestratorAgent root namespace (issue #1387)", () => {
       { from: "SearchAgent", to: "OrchestratorAgent" },
     ]);
     expect(wrangler.migrations[wrangler.migrations.length - 1].tag).toBe(
-      "v17"
+      "v18" // #5828 ScreenerAgent deleted_classes
     );
   });
 

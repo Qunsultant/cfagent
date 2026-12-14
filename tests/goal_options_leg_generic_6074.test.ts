@@ -41,7 +41,8 @@ import {
   optionsStageStorageFromArtifacts,
 } from "../src/workflows/optionsScreenEngine";
 import { optionsArtifactKey } from "../src/workflows/optionsScreenPorts";
-import { ScreenerAgent } from "../src/agents/screener-agent";
+import { createScreenerStageServices } from "../src/services/screenerStageServices";
+import type { ScreenerAgentPort } from "../src/supra/suprares/ports/screenerPorts";
 import { ScreenerTaskLedger } from "../src/services/screenerTaskLedger";
 import { buildScenario } from "../src/services/goalScenarioEngine";
 import { buildGoalScreenPlan } from "../src/services/goalDrivenScreen";
@@ -126,19 +127,6 @@ function bars(): MarketDataResearchHistoricalBar[] {
     });
   }
   return out;
-}
-
-class FakeStorage {
-  map = new Map<string, unknown>();
-  async get<T>(key: string): Promise<T | undefined> {
-    return this.map.get(key) as T | undefined;
-  }
-  async put(key: string, value: unknown): Promise<void> {
-    this.map.set(key, value);
-  }
-  async delete(key: string): Promise<void> {
-    this.map.delete(key);
-  }
 }
 
 function listing(symbol: string) {
@@ -286,7 +274,7 @@ function fakeChainSource(chainCalls: string[]): OptionChainSource {
 interface Harness {
   control: JobPipelineControl;
   stores: ReturnType<typeof createInMemoryJobPipelineStores>;
-  agent: ScreenerAgent;
+  stages: ScreenerAgentPort;
   taskStore: InMemoryScreenerTaskStore;
   stored: unknown[];
   delivered: { payload: unknown; userLogin: string }[];
@@ -334,9 +322,10 @@ async function makeHarness(opts: {
     publisher: messaging,
     subscriber: messaging,
   };
-  const storage = new FakeStorage();
-  storage.map.set("screener:owner-login", "owner");
-  const agent = new ScreenerAgent({ storage } as any, {} as any);
+  // #5828: the ScreenerAgent DO is deleted; the stage port is the
+  // deterministic stage services (empty env: D1/R2 seams refuse or
+  // degrade by name, exactly as the DO-less residency does).
+  const stages = createScreenerStageServices({} as any)("owner");
   const stored: unknown[] = [];
   const delivered: { payload: unknown; userLogin: string }[] = [];
   const yahooCalls: string[] = [];
@@ -349,7 +338,7 @@ async function makeHarness(opts: {
   const shardsFor = async (jobId: string) =>
     (await stores.definitions.getDefinition(jobId))?.config.processing.shards ?? [];
   const deps: ScreenerStepDeps = {
-    agentFor: () => agent as never,
+    stageServices: () => stages,
     quoteDepsFor: () => ({
       yahoo: {
         fetchYahooQuote: async (symbol: string) => {
@@ -448,7 +437,7 @@ async function makeHarness(opts: {
   return {
     control,
     stores,
-    agent,
+    stages,
     taskStore,
     stored,
     delivered,
@@ -490,11 +479,13 @@ describe("symbol resolution (#6074)", () => {
 });
 
 describe("goal options leg on engine nodes (#6074)", () => {
-  it("an explicit-symbols goal run screens options through the nodes, never the agent method", async () => {
+  it("an explicit-symbols goal run screens options through the nodes, never a DO method", async () => {
     const h = await makeHarness();
-    const optionsSpy = vi.spyOn(h.agent, "runGoalOptionsLeg");
-    const engineSpy = vi.spyOn(h.agent, "runGoalScreenOnEngine");
-    const stockSpy = vi.spyOn(h.agent, "runGoalStockLeg");
+    // #5828: the DO leg/engine methods are deleted — the stage
+    // port carries none of them to call.
+    expect((h.stages as any).runGoalOptionsLeg).toBeUndefined();
+    expect((h.stages as any).runGoalScreenOnEngine).toBeUndefined();
+    expect((h.stages as any).runGoalStockLeg).toBeUndefined();
     const command = goalCommand();
     await h.control.defineJob(buildScreenerJobDefinition(command));
     const dispatch = await h.control.runJob("goal-6074");
@@ -502,10 +493,7 @@ describe("goal options leg on engine nodes (#6074)", () => {
     expect(outcome.state).toBe("completed");
     expect(h.quotaCharges).toHaveLength(1);
 
-    // The agent methods never ran — the legs ran on engine nodes.
-    expect(optionsSpy).not.toHaveBeenCalled();
-    expect(engineSpy).not.toHaveBeenCalled();
-    expect(stockSpy).not.toHaveBeenCalled();
+    // The legs ran on engine nodes (evidence below).
 
     // The options chain was fetched for AAPL through the fake source.
     expect(h.chainCalls).toContain("AAPL");
@@ -560,7 +548,7 @@ describe("goal options leg on engine nodes (#6074)", () => {
 
   it("a symbol-less goal run screens the shared default universe", async () => {
     const h = await makeHarness({ seedUniverse: true });
-    const optionsSpy = vi.spyOn(h.agent, "runGoalOptionsLeg");
+    expect((h.stages as any).runGoalOptionsLeg).toBeUndefined();
     const command = goalCommand({
       jobId: "goal-6074-default",
       shards: [{ shardId: "goal" }],
@@ -570,7 +558,6 @@ describe("goal options leg on engine nodes (#6074)", () => {
     const dispatch = await h.control.runJob("goal-6074-default");
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("completed");
-    expect(optionsSpy).not.toHaveBeenCalled();
     // The leg stamped the universe input: the factory served the
     // default universe's listings and the chain was fetched for AAPL.
     // (The factory is consulted once per stage that rebuilds with
@@ -630,7 +617,7 @@ describe("goal options leg on engine nodes (#6074)", () => {
 
   it("options not requested skips the leg", async () => {
     const h = await makeHarness();
-    const optionsSpy = vi.spyOn(h.agent, "runGoalOptionsLeg");
+    expect((h.stages as any).runGoalOptionsLeg).toBeUndefined();
     const command = goalCommand({
       jobId: "goal-6074-stocks-only",
       goalScreen: {
@@ -642,7 +629,6 @@ describe("goal options leg on engine nodes (#6074)", () => {
     const dispatch = await h.control.runJob("goal-6074-stocks-only");
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("completed");
-    expect(optionsSpy).not.toHaveBeenCalled();
     expect(h.chainCalls).toEqual([]);
     const envelope = h.stored[0] as { result: Record<string, unknown> };
     const result = envelope.result as {
@@ -657,9 +643,11 @@ describe("goal options leg on engine nodes (#6074)", () => {
 describe("goal step default runner (#6074)", () => {
   it("an old-style definition runs the composition, never the legacy runner", async () => {
     const h = await makeHarness();
-    const engineSpy = vi.spyOn(h.agent, "runGoalScreenOnEngine");
-    const goalStageSpy = vi.spyOn(h.agent, "screenGoalStage");
-    const optionsSpy = vi.spyOn(h.agent, "runGoalOptionsLeg");
+    // #5828: the legacy DO runner is deleted; screenGoalStage
+    // remains only as the named refusal on the stage port.
+    expect((h.stages as any).runGoalScreenOnEngine).toBeUndefined();
+    expect((h.stages as any).runGoalOptionsLeg).toBeUndefined();
+    const goalStageSpy = vi.spyOn(h.stages, "screenGoalStage");
     const command = goalCommand({ jobId: "goal-6074-old" });
     // Old-style definition: the analyze node is the single
     // screener.goal step (v1 shape), with only the params the old
@@ -689,9 +677,7 @@ describe("goal step default runner (#6074)", () => {
     expect(h.quotaCharges).toHaveLength(1);
     expect(h.chainCalls).toContain("AAPL");
     // The legacy runner is nowhere on the path.
-    expect(engineSpy).not.toHaveBeenCalled();
     expect(goalStageSpy).not.toHaveBeenCalled();
-    expect(optionsSpy).not.toHaveBeenCalled();
     expect(h.stored).toHaveLength(1);
     const envelope = h.stored[0] as { result: Record<string, unknown> };
     const result = envelope.result as { status: string };

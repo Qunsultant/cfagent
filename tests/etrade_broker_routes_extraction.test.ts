@@ -42,7 +42,7 @@ const baseCtx = (overrides: Partial<EtradeBrokerRouteDeps> = {}): EtradeBrokerRo
     // persisted selection; fixtures without a selection read PROD.
     readSettingRaw: () => null,
     audit: vi.fn(),
-    getScreenerAgent: () => ({}) as any,
+    getScreenerDoors: () => ({}) as any,
     persistScreenerReportCanonical: vi.fn(),
     evaluateAndRecordAutopilotVerdict: async () => ({ verdict: { executionAllowed: true } }) as any,
     getAutopilotState: async () => ({ running: false }),

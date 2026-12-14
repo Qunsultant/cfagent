@@ -136,7 +136,7 @@ function goalService(opts: {
   });
   (service as any).audit = audit;
   (service as any).guardScheduledAuth = guard;
-  (service as any).getScreenerAgent = () => ({ runGoalScreen });
+  (service as any).getScreenerDoors = () => ({ runGoalScreen });
   if (opts.followupScheduler) (service as any).followupScheduler = opts.followupScheduler;
   return { service, audit, guard, runGoalScreen };
 }

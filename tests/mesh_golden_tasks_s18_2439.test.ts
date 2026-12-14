@@ -502,7 +502,7 @@ function makeScreenHarness() {
     scheduleEvery: async () => ({}),
     cancelSchedule: async () => true,
     listSchedules: async () => [],
-    getScreenerAgent: () => {
+    getScreenerDoors: () => {
       throw new Error("direct ScreenerAgent path must not be used when the workflow port is available");
     },
     getSocialBriefStore: () => null,
@@ -859,7 +859,7 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
     scheduleEvery: async () => ({}),
     cancelSchedule: async () => true,
     listSchedules: async () => [],
-    getScreenerAgent: () => {
+    getScreenerDoors: () => {
       return {
         runScreen: async () => {
           throw new Error("direct ScreenerAgent fallback must not run on the paid path");

@@ -29,7 +29,7 @@ describe("Compliance documentation layout (#1447)", () => {
     // resolve as a live document and the archive copy keeps the original.
     const stalePath = path.join(newComplianceDir, "anti-drift-controls.md");
     expect(fs.existsSync(stalePath)).toBe(false);
-    const archivePath = path.join(root, "docs", "archive", "anti-drift-controls.md");
+    const archivePath = path.join(root, "archive", "docs", "archive", "anti-drift-controls.md");
     expect(fs.existsSync(archivePath)).toBe(true);
     const archiveContent = fs.readFileSync(archivePath, "utf8");
     expect(archiveContent).toContain("Architectural & UX Drift Analysis and Governance Framework");

@@ -175,7 +175,7 @@ const baseCtx = (overrides: Partial<MarketDataResearchRouteDeps> = {}): MarketDa
     // the paid gate, so it stays off.
     env: { MARKER: "env", MONETIZATION_ENABLED: "false" } as any,
     audit: vi.fn(),
-    getScreenerAgent: () => ({ runScreen: screenerMocks.fns.runScreen, runShardedRetired5828: screenerMocks.fns.runShardedRetired5828 }),
+    getScreenerDoors: () => ({ runScreen: screenerMocks.fns.runScreen, runShardedRetired5828: screenerMocks.fns.runShardedRetired5828 }),
     runStockScreenViaEngine: delegateSeamFake(screenerMocks.fns.runScreen),
     persistScreenerReportCanonical: screenerMocks.persist,
     ...overrides,
