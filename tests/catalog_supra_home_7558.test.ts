@@ -144,7 +144,9 @@ describe("catalog Supra home conformance (#7558)", () => {
     const journal = JSON.parse(
       readFileSync("src/data/migrations/meta/_journal.json", "utf8"),
     ) as { entries: Array<{ idx: number; tag: string }> };
-    expect(journal.entries.at(-1)).toMatchObject({
+    expect(
+      journal.entries.find((e) => e.tag === "0012_catalog_kind_equity_7558"),
+    ).toMatchObject({
       idx: 12,
       tag: "0012_catalog_kind_equity_7558",
     });
