@@ -32,7 +32,7 @@ import { markDraftRowCancelledIfPresent } from "../../services/orderCancellation
 import { recordTradingRunOutcome } from "../../services/tradingRunOutcome";
 import { notifyOrderExecution } from "../../services/orderExecutionNotifier";
 import { getUserDid } from "../../agents/did";
-import { getPublicCredentialSource } from "../../security/publicOAuth";
+import { getPublicCredentialSource } from "@supra/sec";
 import { marketDataQuoteAuditEvent } from "../../config/marketDataModes";
 import { resolveTradeEnvironmentFromSettings } from "../../server/routes/handlers/brokerEnvironment";
 import type { BrokerEnvironment } from "../../server/routes/handlers/brokerEnvironment";

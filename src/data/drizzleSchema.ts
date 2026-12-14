@@ -362,7 +362,7 @@ export const agentChainAudit = sqliteTable("agent_chain_audit", {
 
 /**
  * Issue #6837 (#6803 Sessions family) — the Sessions state family
- * on D1, out of the SessionStore DO. Column names match migration
+ * on D1, out of the SessionQuota DO. Column names match migration
  * 0096 exactly; the test pins the two together (drift pin: if
  * they drift, the migration wins and this mapping is fixed).
  *
@@ -535,7 +535,7 @@ export const iaaaGenesisMarkers = sqliteTable(
  * action indexes, created_at_ms); event_json holds the full
  * IaaaAuditEvent (lossless, like session_json/membership_json)
  * so no field is lost. prev_hash / event_hash are the async
- * SHA-256 hash chain (src/security/iaaaAudit.ts). The D1 table
+ * SHA-256 hash chain (src/supra/suprasec/core/audit/iaaaAudit.ts). The D1 table
  * carries NO capacity cap (unlike the DO store's 22,000-event
  * bound): appends never refuse for capacity; retention is the
  * Q7 owner decision, not a storage bound. Zero data migration:
@@ -980,7 +980,7 @@ export const iaaaPrivacyPreferences = sqliteTable(
 /**
  * Issue #7385 (#7383 absorbed, #6803) — the social brief store
  * on D1. Grain: one row per brief date (YYYY-MM-DD). Replaces
- * the SessionStore DO `social` namespace key
+ * the SessionQuota DO `social` namespace key
  * `social-brief:<date>`; zero data migration, briefs are
  * re-provisioned through the brief route / NLQ port.
  */
@@ -1047,7 +1047,7 @@ export const socialPipelineRuns = sqliteTable("social_pipeline_runs", {
 /**
  * Issue #7385 (#7383 absorbed, #6803) — Slack principal links
  * on D1. Grain: one row per (team_id, user_id). Replaces the
- * SessionStore DO `slack_principal_links` bucket key
+ * SessionQuota DO `slack_principal_links` bucket key
  * `link:<teamId>:<userId>`; zero data migration, users re-link
  * through the DM link-code flow. Link codes and the single-use
  * code claim ride `iaaa_claims` (bucket slack_principal_links).
@@ -1068,7 +1068,7 @@ export const iaaaSlackPrincipalLinks = sqliteTable(
  * Issue #7385 (#7384 absorbed, #6803) — the last data-lifecycle
  * recreate report per scope. Grain: one row per
  * (scope, tenant_id); platform scope uses tenant_id
- * "platform". Replaces the SessionStore DO key
+ * "platform". Replaces the SessionQuota DO key
  * `data-lifecycle:recreate:last:<scope>:<tenantId>`; zero data
  * migration, the report is rewritten by the next recreate.
  * This is an operator report, not replay-guard state, so it
@@ -4286,7 +4286,7 @@ export const userRequestQuotaOverrides = sqliteTable("user_request_quota_overrid
  * Clean-slate cutover with zero historical data migration (Ceos,
  * 2026-11-29): the D1 tables start from defaults — the default
  * registry (`buildDefaultBrokerAssetAccountRegistry`) and empty
- * bindings — and the SessionStore DO `account_bindings` namespace
+ * bindings — and the SessionQuota DO `account_bindings` namespace
  * is never read again. One row per binding slot
  * (user_login, broker, mode, account_type, scope); one row per user
  * for the registry document (registry_json).

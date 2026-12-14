@@ -27,7 +27,7 @@
  * explorer. The pin test (tests/rest_catalog_generated_7056.test.ts)
  * asserts the checked-in output equals this generator's output.
  */
-import { buildOpenApiSpec } from "../security/openapiSpec";
+import { buildOpenApiSpec } from "@supra/sec";
 import {
   API_ENDPOINT_CATALOG,
   type ApiEndpointEntry,

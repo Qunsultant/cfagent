@@ -18,7 +18,7 @@ export type ServiceTokenTier = "platform" | "tenant";
 
 /**
  * Presentation of the single role catalog (ALL_ROLES in
- * src/security/authorization.ts) for the token mint form. This is a
+ * src/supra/suprasec/core/authz/authorization.ts) for the token mint form. This is a
  * display list, not a second role system: the server validates every
  * requested role against ALL_ROLES and refuses anything ungrantable.
  * workspace-admin is excluded here because tokens never carry it

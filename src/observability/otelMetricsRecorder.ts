@@ -26,7 +26,7 @@
  *     rate, evaluated at flush from the recorder's own run
  *     counts.
  *   slo.resource.rows_read (Gauge, 1=within SLO / 0=breached)
- *     — the day's SessionStore rows-read vs the configured
+ *     — the day's SessionQuota rows-read vs the configured
  *     max pct of the free-tier budget, evaluated when the
  *     rollup is recorded.
  *   slo.api.uptime (Gauge, 1=within SLO / 0=breached) — the
@@ -111,7 +111,7 @@ export interface ResourceSloEvaluation {
 
 /**
  * The SLO as a metric + a config threshold: the day's
- * SessionStore rows-read vs the configured max pct of the
+ * SessionQuota rows-read vs the configured max pct of the
  * free-tier rows-read budget. Within SLO when the pct is
  * strictly below the max; at or above the max is breached.
  * An invalid max pct fails closed to 0 (any usage breaches).
@@ -376,7 +376,7 @@ export function createOtelMetricsRecorder(deps: OtelMetricsRecorderDeps): OtelMe
     if (rowsReadGauge) return rowsReadGauge;
     try {
       rowsReadGauge = meter.createGauge("resource.rows_read", {
-        description: "SessionStore rows read (daily rollup)",
+        description: "SessionQuota rows read (daily rollup)",
         unit: "1",
       });
     } catch {
@@ -388,7 +388,7 @@ export function createOtelMetricsRecorder(deps: OtelMetricsRecorderDeps): OtelMe
     if (rowsWrittenGauge) return rowsWrittenGauge;
     try {
       rowsWrittenGauge = meter.createGauge("resource.rows_written", {
-        description: "SessionStore rows written (daily rollup)",
+        description: "SessionQuota rows written (daily rollup)",
         unit: "1",
       });
     } catch {
@@ -400,7 +400,7 @@ export function createOtelMetricsRecorder(deps: OtelMetricsRecorderDeps): OtelMe
     if (opsGauge) return opsGauge;
     try {
       opsGauge = meter.createGauge("resource.ops", {
-        description: "SessionStore store ops (daily rollup)",
+        description: "SessionQuota store ops (daily rollup)",
         unit: "1",
       });
     } catch {
@@ -424,7 +424,7 @@ export function createOtelMetricsRecorder(deps: OtelMetricsRecorderDeps): OtelMe
     if (sloGauge) return sloGauge;
     try {
       sloGauge = meter.createGauge("slo.resource.rows_read", {
-        description: "SessionStore rows-read SLO (1=within SLO, 0=breached)",
+        description: "SessionQuota rows-read SLO (1=within SLO, 0=breached)",
         unit: "1",
       });
     } catch {

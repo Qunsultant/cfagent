@@ -31,7 +31,7 @@
  * CloudEvents shape check), "max_retries_exceeded" (reserved for
  * a future DLQ consumer: the platform already moved it to the DLQ).
  */
-import type { ActorKind } from "../security/backgroundAttribution";
+import type { ActorKind } from "@supra/sec";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 

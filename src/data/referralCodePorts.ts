@@ -45,7 +45,7 @@
  * lands.
  */
 
-import type { Membership } from "../security/authorization";
+import type { Membership } from "@supra/sec";
 import { BusinessError } from "../outcomes/outcomeAspects";
 
 /** Who may issue codes under a rule. */

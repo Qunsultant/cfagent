@@ -10,14 +10,14 @@
 
 import type { Env, SessionData } from "../types";
 import { getSessionIdCandidates } from "../session";
-import { getSessionCached, getSessionCachedFetchedAt, invalidateSessionCache } from "../security/sessionCache";
-import { resolveIdleTimeoutMs } from "../security/sessionPolicy";
-import { getSession, updateSession } from "../security/session";
-import { resolveWiredFreshnessMs, validateAndTouchWiredSession } from "../security/iaaaEnforcement";
+import { getSessionCached, getSessionCachedFetchedAt, invalidateSessionCache } from "@supra/sec";
+import { resolveIdleTimeoutMs } from "@supra/sec";
+import { getSession, updateSession } from "@supra/sec";
+import { resolveWiredFreshnessMs, validateAndTouchWiredSession } from "@supra/sec";
 import { resolveEnvironmentConfig } from "../config/environment";
 import { createResourceUsagePort } from "../telemetry/createResourceUsagePorts";
 import type { ResourceAttribution } from "../telemetry/resourceUsagePorts";
-import { isWiringEnabled } from "../security/providers";
+import { isWiringEnabled } from "@supra/sec";
 
 
 
@@ -65,7 +65,7 @@ export async function authenticateRequest(
   // deduplicated and capped, so a hostile Cookie header cannot fan out reads.
   const sessionIds = getSessionIdCandidates(request);
   if (sessionIds.length === 0) return null;
-  // #1819: the auth path is the top SessionStore source, so its backing
+  // #1819: the auth path is the top SessionQuota source, so its backing
   // reads are attributed (caller requireAuth / validateAndTouchWiredSession,
   // trigger user) and forwarded to the resource sink when one is durably
   // bound. withProjection: true fans out to the Analytics Engine stream

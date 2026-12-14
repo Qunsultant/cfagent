@@ -138,7 +138,7 @@ export interface IvHistoryStore {
 /**
  * The America/New_York calendar date (YYYY-MM-DD) of an instant —
  * the collection day a record belongs to. Same en-CA Intl idiom the
- * codebase already uses for ET dates (src/security/etradeOAuth.ts).
+ * codebase already uses for ET dates (src/supra/suprasec/core/identity/etradeOAuth.ts).
  * Pure and exported for tests.
  */
 export function nyDateString(now: Date): string {

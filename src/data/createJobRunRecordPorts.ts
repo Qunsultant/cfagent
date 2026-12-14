@@ -36,8 +36,8 @@ import {
 } from "../services/jobRunRecords";
 import type { JobRunRecord } from "./jobRunRecordPorts";
 import type { JobRunRecorder } from "../services/jobPipelineEngine";
-import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
-import { resolvePlatformId } from "../security/attributionEnvelope";
+import { resolveIaaaTenant } from "@supra/sec";
+import { resolvePlatformId } from "@supra/sec";
 
 /** Build the run-record adapter from Worker env, or null if unbound. */
 export function createJobRunRecordAdapter(env: {

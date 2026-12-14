@@ -65,7 +65,7 @@
  *    max alerts per day was reached).
  *  OBS-1017 otel.alerting.stuck_run — the sweep stuck-run
  *    alert (a job has been RUNNING past the stuck threshold).
- *  OBS-1018 otel.alerting.cap_breach — the SessionStore
+ *  OBS-1018 otel.alerting.cap_breach — the SessionQuota
  *    resource cap alert (a free-tier budget is at/over 70%).
  *  OBS-1019 otel.alerting.ci_failure — the CI failure alert
  *    (a GitHub Actions workflow failed on main).

@@ -92,15 +92,15 @@ import {
   type AgentAccessDeps,
   type AgentAccessMode,
   type AgentInvocationRequest,
-} from "../../security/agentAccess";
+} from "@supra/sec";
 import {
   getCompiledPolicySnapshot,
   type Permission,
   type PolicySnapshot,
   type Role,
-} from "../../security/authorization";
-import type { ExecutionContext } from "../../security/executionContext";
-import type { ObligationAuditWriter } from "../../security/obligations";
+} from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec";
+import type { ObligationAuditWriter } from "@supra/sec";
 import { createExecutionStore, type ExecutionRecord, type ExecutionSeal } from "./executionStore";
 
 /** Stable business-error code for a refused tool call (see outcomeCatalog.json). */

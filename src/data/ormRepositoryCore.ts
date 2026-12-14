@@ -40,7 +40,7 @@
 import type { AuditEvent } from "../types";
 import {
   linkAuditRow,
-} from "../security/auditChain";
+} from "@supra/sec";
 import { ensureAttributionEnvelopeColumns, ensureAuditChainColumns } from "./ormSchema";
 import type {
   RepositoryPort,

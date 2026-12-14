@@ -1,6 +1,6 @@
 /**
  * Issue #7143 (#6803 Proposals family) — the Proposals
- * state family on D1, out of the SessionStore DO.
+ * state family on D1, out of the SessionQuota DO.
  *
  * Built on the foundation's drizzle D1 pattern (the
  * d1SessionAdapter / d1MembershipAdapter / d1AuditAdapter /
@@ -78,7 +78,7 @@ import {
   iaaaPermissionDenials,
   iaaaPolicyProposals,
 } from "./drizzleSchema";
-import type { KvLike } from "../security/kvResilience";
+import type { KvLike } from "@supra/sec";
 
 /** Drizzle D1 database object carrying the Proposals family schema. */
 export type IaaaProposalsDb = DrizzleD1Database<{

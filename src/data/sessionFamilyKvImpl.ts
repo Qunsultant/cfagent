@@ -3,7 +3,7 @@
  * shared by the session family's adapters. Both adapters
  * (DO wire-protocol and in-memory) run THIS code over their
  * KvLike, so the conformance suite proves one semantics, not
- * two copies: session logic mirrors src/security/session.ts
+ * two copies: session logic mirrors src/supra/suprasec/core/sessions/session.ts
  * statement-for-statement (absolute-TTL update/renewal over
  * SESSION_LIMITS, the single config source), bindings mirror
  * iaaaLogin.createKvBindingStore (two keys, no TTL),
@@ -20,18 +20,18 @@
  */
 import { SESSION_LIMITS } from "@supra/sec";
 import type { SessionData } from "../types";
-import type { KvLike } from "../security/kvResilience";
-import type { IdentityBinding } from "../security/identityBinding";
+import type { KvLike } from "@supra/sec";
+import type { IdentityBinding } from "@supra/sec";
 import {
   createKvMembershipStore,
   listMembershipsFromEntries,
   readMembershipById,
-} from "../security/iaaaMembershipStore";
-import { createAccessRequestStore } from "../security/iaaaAccessRequests";
+} from "@supra/sec";
+import { createAccessRequestStore } from "@supra/sec";
 import {
   parseSessionRegistryEntries,
   type SessionRegistryEntry,
-} from "../security/iaaaSessionRegistry";
+} from "@supra/sec";
 import {
   SESSION_BINDING_KEY_PREFIX,
   SESSION_MEMBERSHIP_KEY_PREFIX,

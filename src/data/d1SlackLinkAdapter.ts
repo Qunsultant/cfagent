@@ -5,7 +5,7 @@
  * code claim on `iaaa_claims`, bucket
  * `slack_principal_links`).
  *
- * The link records lived in the SessionStore DO
+ * The link records lived in the SessionQuota DO
  * `slack_principal_links` bucket (keys
  * `link:<teamId>:<userId>`, `code:<code>`,
  * `code-claim:<code>`). The SlackPrincipalLinkStore contract

@@ -10,7 +10,7 @@
  *
  * #CDO-mha7
  */
-import type { KvLike } from "../security/kvResilience";
+import type { KvLike } from "@supra/sec";
 import {
   createKvBackedSessionFamily,
   type SessionLister,

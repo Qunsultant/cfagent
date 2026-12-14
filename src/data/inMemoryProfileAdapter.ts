@@ -29,7 +29,7 @@ import {
   normalizeLookupValue,
   refreshStoredProfile,
   type FieldProvenance,
-} from "../security/idpAttributes";
+} from "@supra/sec";
 
 const PROFILE_FIELDS = ["displayName", "phone", "email"] as const;
 type ProfileField = (typeof PROFILE_FIELDS)[number];

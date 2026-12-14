@@ -5,7 +5,7 @@
  *
  * The destination a user set for delivery paths (see
  * src/supra/suprapub/adapters/userEmailDestination.ts) lived on the
- * SessionStore DO. It moves to D1 as a KvLike over the new
+ * SessionQuota DO. It moves to D1 as a KvLike over the new
  * table, so the existing store (`createUserEmailDestinationStore`)
  * is unchanged — only its backing kv changes. The columns
  * carry the record the store produces (email, updated_at_ms,
@@ -25,7 +25,7 @@ import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { eq } from "drizzle-orm";
 import { iaaaUserEmailDestinations } from "./drizzleSchema";
-import type { KvLike } from "../security/kvResilience";
+import type { KvLike } from "@supra/sec";
 
 /**
  * The key prefix for the email destination family. Defined

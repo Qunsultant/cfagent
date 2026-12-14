@@ -77,7 +77,7 @@ export { DiscreteJobWorkflow } from "../workflows/discreteJobWorkflow";
 
 export { ReportAssetAgent } from "../agents/report-asset-agent.deprecated";
 
-// Issue #7385 — SessionStore deleted; no export remains.
+// Issue #7385 — SessionQuota deleted; no export remains.
 
 // Slice 7 (#2902): PREMIUM_GATEWAY_INSTANCE moved to src/server/routes/platform.ts;
 // re-exported here so existing imports from the entry keep working.

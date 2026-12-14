@@ -1,6 +1,6 @@
 /**
  * Issue #7173 (#6803 Quotas family) — the Quotas
- * state family on D1, out of the SessionStore DO.
+ * state family on D1, out of the SessionQuota DO.
  *
  * Built on the foundation's drizzle D1 pattern (the
  * d1SessionAdapter / d1MembershipAdapter / d1AuditAdapter /
@@ -45,7 +45,7 @@
  * only a stable identity; it never invents one.
  * The alias
  * prefix literal is the D1 alias key-space contract (see
- * IAAA_ALIAS_KEY_PREFIX in src/security/iaaaMigration.ts);
+ * IAAA_ALIAS_KEY_PREFIX in src/supra/suprasec/core/identity/iaaaMigration.ts);
  * it is inlined here so the data layer takes no runtime
  * dependency on security.
  *
@@ -91,7 +91,7 @@ import {
   D1UserRequestQuota,
   createD1UserRequestQuotaDb,
 } from "./d1UserRequestQuotaAdapter";
-import { quotaWindowBounds } from "../security/userRequestQuota";
+import { quotaWindowBounds } from "@supra/sec";
 import type {
   UserRequestQuotaAsyncPort,
   UserRequestQuotaChargeInput,

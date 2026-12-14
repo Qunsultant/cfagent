@@ -29,7 +29,7 @@
  * data-provider platform never exposes them at all.
  *
  * The credential arrives through an injected access-token provider
- * (src/security/publicOAuth.ts is the production source: the signed-in
+ * (src/supra/suprasec/core/identity/publicOAuth.ts is the production source: the signed-in
  * user's stored token set, refreshed on expiry). Tokens are never
  * logged and never returned to a browser by this module.
  */

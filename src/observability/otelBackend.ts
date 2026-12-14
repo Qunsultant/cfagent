@@ -76,8 +76,8 @@ import {
   IAAA_AUDIT_POLICY_VERSION,
   recordAuditEvent,
   type CreateIaaaAuditEventInput,
-} from "../security/iaaaAudit";
-import { createWiredAuditStore } from "../security/iaaaAuditStore";
+} from "@supra/sec";
+import { createWiredAuditStore } from "@supra/sec";
 import type { Env } from "../types";
 
 /** The Grafana Cloud API key (a Worker secret, never in the repo). */

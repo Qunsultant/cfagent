@@ -51,7 +51,7 @@ import {
   normalizeLookupValue,
   refreshStoredProfile,
   type FieldProvenance,
-} from "../security/idpAttributes";
+} from "@supra/sec";
 import { DML_CATALOGUE } from "./schemaComponent/dmlCatalogue";
 import { executeDml } from "./schemaComponent/dmlExecutor";
 

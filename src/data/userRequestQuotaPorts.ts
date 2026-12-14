@@ -4,7 +4,7 @@
  *
  * The port is deliberately dumb: it knows rows, not policy.
  * Windows, limits, overrides arithmetic, and the fail-closed
- * mapping live in src/security/userRequestQuota.ts. Every
+ * mapping live in src/supra/suprasec/core/throttle/userRequestQuota.ts. Every
  * operation is synchronous over the host's storage — the gate's
  * probe-then-charge sequence must never await, or the #1993
  * atomicity argument (one DO request at a time, no interleave

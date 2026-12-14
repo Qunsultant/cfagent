@@ -67,7 +67,7 @@ import { OBS_CATALOG, OBS_CONFIG_INVALID, type ObsSeverity } from "../observabil
 import {
   IAAA_AUDIT_POLICY_VERSION,
   type CreateIaaaAuditEventInput,
-} from "../security/iaaaAudit";
+} from "@supra/sec";
 import {
   createOtelConfigOverridesStore,
   OTEL_CONFIG_OVERRIDES_TABLE,

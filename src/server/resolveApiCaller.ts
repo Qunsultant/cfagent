@@ -15,15 +15,15 @@ import type { Env, SessionData } from "../types";
 import { requireAuth } from "./auth";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
-import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
-import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent } from "../security/iaaaAudit";
-import { createWiredAuditStore } from "../security/iaaaAuditStore";
-import { wiredMembershipStore } from "../security/session";
+import { resolveIaaaTenant } from "@supra/sec";
+import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent } from "@supra/sec";
+import { createWiredAuditStore } from "@supra/sec";
+import { wiredMembershipStore } from "@supra/sec";
 import {
   bearerTokenFromRequest,
   serviceTokenStore,
   verifyServiceToken,
-} from "../security/serviceTokens";
+} from "@supra/sec";
 
 export interface ApiCaller {
   userLogin: string;

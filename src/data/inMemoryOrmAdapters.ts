@@ -21,7 +21,7 @@ import type {
   MessageRecord,
   TransactionRecord,
 } from "../types";
-import { linkAuditRow } from "../security/auditChain";
+import { linkAuditRow } from "@supra/sec";
 import type { CanonicalReportRecord } from "./canonicalReportPorts";
 import type { EventLogPort } from "./eventLogPorts";
 import type { MemoryPort } from "./memoryPorts";

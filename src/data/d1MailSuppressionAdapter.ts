@@ -4,10 +4,10 @@
  *
  * The suppression record an offboard sets for a deactivated
  * principal (`iaaa-mail-suppression:<internalUserId>`) lived on
- * the SessionStore DO, reached through the D1 family kv's DO
+ * the SessionQuota DO, reached through the D1 family kv's DO
  * fallback. It moves to D1 as a KvLike over the new table, so
  * the existing flag (`setMailSuppression` / `isMailSuppressed`
- * in src/security/iaaaLifecycleWiring.ts) is unchanged — only
+ * in src/supra/suprasec/core/membership/iaaaLifecycleWiring.ts) is unchanged — only
  * its backing kv changes. The columns carry the record the flag
  * produces (suppressed_at_ms, reason) so the table is queryable
  * without parsing JSON; the KvLike translates between the
@@ -25,7 +25,7 @@ import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { eq } from "drizzle-orm";
 import { iaaaMailSuppressions } from "./drizzleSchema";
-import type { KvLike } from "../security/kvResilience";
+import type { KvLike } from "@supra/sec";
 
 /**
  * The key prefix for the mail-suppression family. Defined

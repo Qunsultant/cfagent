@@ -1,6 +1,6 @@
 /**
  * Issue #6837 (#6803 Sessions family) — the Sessions state family
- * on D1, out of the SessionStore DO.
+ * on D1, out of the SessionQuota DO.
  *
  * Built on the foundation's drizzle D1 pattern (the
  * d1AnalyzedDatasetAdapter family): the tables are the
@@ -65,7 +65,7 @@ import {
   createD1ProposalsDb,
   type IaaaProposalsDb,
 } from "./d1ProposalsAdapter";
-import { createAccessRequestStore } from "../security/iaaaAccessRequests";
+import { createAccessRequestStore } from "@supra/sec";
 import type { Env, SessionData } from "../types";
 import type {
   ResourceAttribution,
@@ -74,8 +74,8 @@ import type {
 import type {
   IdentityBinding,
   IdentityBindingStore,
-} from "../security/identityBinding";
-import type { SessionRegistryEntry } from "../security/iaaaSessionRegistry";
+} from "@supra/sec";
+import type { SessionRegistryEntry } from "@supra/sec";
 import type {
   SessionFamilyPorts,
   SessionRecordPort,
@@ -165,7 +165,7 @@ export function sessionToRow(
 }
 
 /** The D1 session store: SessionRecordPort over iaaa_sessions. */
-export class D1SessionStore implements SessionRecordPort {
+export class D1SessionQuota implements SessionRecordPort {
   private ensured: Promise<void> | null = null;
 
   constructor(private readonly db: IaaaSessionsDb) {}
@@ -501,7 +501,7 @@ export class D1LoginAliasStore {
 
   /**
    * Read the full alias row for a key, or null. The KvLike
-   * adapter (src/security/d1AliasKv.ts) needs the recorded
+   * adapter (src/supra/suprasec/adapters/d1AliasKv.ts) needs the recorded
    * timestamp to reconstruct the alias JSON it serves.
    */
   async get(aliasKey: string): Promise<D1LoginAlias | null> {
@@ -542,7 +542,7 @@ export class D1LoginAliasStore {
    * Issue #7385 — alias keys under a prefix, for the
    * lifecycle listing sites that consumed the DO listing
    * (`iaaa-alias:` prefix). Values are reconstructed by
-   * the alias KvLike (src/security/d1AliasKv.ts).
+   * the alias KvLike (src/supra/suprasec/adapters/d1AliasKv.ts).
    */
   async listKeys(prefix: string): Promise<string[]> {
     await this.ensure();
@@ -690,7 +690,7 @@ export class D1UserLoginCountsStore {
  * The D1 Sessions-family composition: sessions + bindings +
  * aliases + login counts + memberships + genesis markers +
  * access-requests, all over D1. Issue #7385: the DO-backed
- * kv delegation is gone with the SessionStore DO.
+ * kv delegation is gone with the SessionQuota DO.
  */
 export class D1SessionFamilyAdapter implements SessionFamilyPorts {
   readonly legacyFallback = false as const;
@@ -708,7 +708,7 @@ export class D1SessionFamilyAdapter implements SessionFamilyPorts {
     genesisMarkers: D1GenesisMarkerStore,
     proposalsDb: IaaaProposalsDb,
   ) {
-    this.sessions = new D1SessionStore(db);
+    this.sessions = new D1SessionQuota(db);
     this.bindings = new D1IdentityBindingStore(db);
     this.aliases = new D1LoginAliasStore(db);
     this.loginCounts = new D1UserLoginCountsStore(db);

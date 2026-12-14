@@ -86,7 +86,7 @@ import {
   linkAuditRow,
   type AuditChainDiagnosis,
   type AuditChainRow,
-} from "../security/auditChain";
+} from "@supra/sec";
 import {
   fingerprintSql,
   type ResourceUsagePort,
@@ -272,7 +272,7 @@ export class DatabaseORM {
     // the adapter carries the completed column map.
     this.reports = new DoSqliteCanonicalReportAdapter(sql);
     // Issue #143 P0: inbound webhook replay protection. Nonces are
-    // provider-derived event identities (see src/security/webhookReplay.ts);
+    // provider-derived event identities (see src/supra/suprasec/core/throttle/webhookReplay.ts);
     // rows expire WEBHOOK_REPLAY_TTL_MS after creation and are pruned
     // opportunistically on claim.
     this.webhookReplay = createDoWebhookReplayRepository(sql);
