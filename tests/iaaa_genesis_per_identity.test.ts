@@ -16,19 +16,10 @@
  *  - an invalid one-time value fails closed to per-identity
  */
 import { describe, expect, it } from "vitest";
-import {
-  createMemoryIdentityBindingStore,
-} from "../src/security/identityBinding";
-import {
-  createMemoryMembershipStore,
-  type MembershipStore,
-} from "../src/security/authorization";
-import type { KvLike } from "../src/security/kvResilience";
-import {
-  platformGenesisMarkerKey,
-  platformGenesisMarkerKeyForUser,
-  runWiredPostLogin,
-} from "../src/security/iaaaGithubEndToEnd";
+import { createMemoryIdentityBindingStore } from "@supra/sec/identity/identityBinding";
+import { createMemoryMembershipStore, type MembershipStore } from "@supra/sec/authz/authorization";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
+import { platformGenesisMarkerKey, platformGenesisMarkerKeyForUser, runWiredPostLogin } from "@supra/sec/doors/iaaaGithubEndToEnd";
 
 const UUID_A = "11111111-1111-4111-8111-111111111111";
 const UUID_B = "22222222-2222-4222-8222-222222222222";

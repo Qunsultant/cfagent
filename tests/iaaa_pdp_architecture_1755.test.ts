@@ -1,26 +1,8 @@
 import { describe, it, expect } from "vitest";
-import {
-  AUTHORIZATION_POLICY_VERSION,
-  authorize,
-  authorizeWithPolicy,
-  canGrantRole,
-  createMemoryMembershipStore,
-  createMembership,
-  getCompiledPolicySnapshot,
-  membershipStoreToAttributeProvider,
-  type AttributeProvider,
-  type Membership,
-} from "../src/security/authorization";
-import {
-  compiledPolicyProvider,
-  createInProcessPdp,
-  exportPolicySnapshot,
-  parsePolicySnapshot,
-  resolvePdpPolicySource,
-  snapshotPolicyProvider,
-  type PolicySnapshot,
-} from "../src/security/pdpPorts";
-import { evaluateRoutePep } from "../src/security/pepGateway";
+import { AUTHORIZATION_POLICY_VERSION, authorize, authorizeWithPolicy, canGrantRole, createMemoryMembershipStore, createMembership, getCompiledPolicySnapshot, membershipStoreToAttributeProvider, type AttributeProvider, type Membership } from "@supra/sec/authz/authorization";
+import { compiledPolicyProvider, createInProcessPdp, exportPolicySnapshot, parsePolicySnapshot, resolvePdpPolicySource, snapshotPolicyProvider } from "@supra/sec/ports/pdpPorts";
+import { type PolicySnapshot } from "@supra/sec/authz/authorization";
+import { evaluateRoutePep } from "@supra/sec/authz/pepGateway";
 
 /**
  * #1755 (parent #1717): IAAA PDP architecture — policy store,
@@ -317,7 +299,7 @@ describe("policy-source switch: platform-only, invalid fails closed to compiled 
 });
 
 describe("PEP gateway pattern: one helper for the four integration:connect sites (#1755c)", () => {
-  const SESSION_TTL_S = 60 * 60 * 24 * 7; // SESSION_TTL in src/security/session.ts
+  const SESSION_TTL_S = 60 * 60 * 24 * 7; // SESSION_TTL in src/supra/suprasec/core/sessions/session.ts
   function envOn(extra: Record<string, string> = {}) {
     return { IAAA_PDP_ENABLED: "1", ...extra };
   }

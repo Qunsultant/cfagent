@@ -40,7 +40,7 @@ import {
   type NlqPortsDeps,
 } from "../src/agents/orchestrator/nlqPorts";
 import { RunStockScreenCommand } from "../src/mcps/openaimp/meshDoorCommands";
-import { isValidEmailFormat } from "../src/security/webhookReplay";
+import { isValidEmailFormat } from "@supra/sec/throttle/webhookReplay";
 import { workflowTenantId } from "../src/workflows/screenerWorkflowRoutes";
 import type { Env } from "../src/types";
 import type { WorkflowJobCommand, WorkflowPort } from "../src/workflows/workflowPorts";

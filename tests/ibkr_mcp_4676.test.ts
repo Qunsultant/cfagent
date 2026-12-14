@@ -5,17 +5,7 @@ import {
   IBKR_CONFIG,
   resolveIbkrMcpUrl,
 } from "../src/config/ibkr";
-import {
-  IBKR_SINGLE_PLATFORM_NOTICE,
-  checkIbkrRegionAvailability,
-  describeIbkrConnection,
-  filterIbkrV1Tools,
-  getIbkrAccessToken,
-  isIbkrToolAllowedV1,
-  recordIbkrDiscoveredTools,
-  revokeIbkrConnection,
-  storeIbkrTokenSet,
-} from "../src/security/ibkrOAuth";
+import { IBKR_SINGLE_PLATFORM_NOTICE, checkIbkrRegionAvailability, describeIbkrConnection, filterIbkrV1Tools, getIbkrAccessToken, isIbkrToolAllowedV1, recordIbkrDiscoveredTools, revokeIbkrConnection, storeIbkrTokenSet } from "@supra/sec/identity/ibkrOAuth";
 import {
   IBKR_MCP_SERVER_ID,
   createIbkrMcpFetch,
@@ -197,7 +187,7 @@ describe("Issue #4676 / #3410 (Gap 22) — IBKR Hosted MCP v1 Read-Only Integrat
   it("stores tokens only in D1 and exposes a secret-free connection description", async () => {
     const ns = makeMemoryDoNamespace();
     // #7126 (#6803 Credentials family): the IBKR token store
-    // lives on D1 — the SessionStore DO no longer holds tokens.
+    // lives on D1 — the SessionQuota DO no longer holds tokens.
     // The fake DO namespace stays only as a test double (#7385)
     // binding (other paths still read it); the token calls below
     // go through the D1 broker adapter (encrypted at rest).

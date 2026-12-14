@@ -29,35 +29,14 @@
  *   this slice (verified by grep in the parent review, not here).
  */
 import { describe, expect, it } from "vitest";
-import {
-  authorize,
-  canGrantRole,
-  createMembership,
-  createMemoryMembershipStore,
-  type MembershipStore,
-} from "../src/security/authorization";
-import {
-  createKvMembershipStore,
-  grantMembership,
-  IAAA_MEMBERSHIP_KEY_PREFIX,
-} from "../src/security/iaaaMembershipStore";
-import {
-  parseBootstrapAdmins,
-  provisionBootstrapAdmins,
-  resolveBootstrapEntries,
-} from "../src/security/iaaaBootstrap";
-import {
-  IAAA_ALIAS_KEY_PREFIX,
-  lookupInternalUserIdByLogin,
-  lookupLoginByUserId,
-  readWithFallback,
-  recordLoginAlias,
-  resolveDoNameInput,
-} from "../src/security/iaaaMigration";
-import { checkPermission } from "../src/security/iaaaPdpSeam";
-import { createMemoryIdentityBindingStore } from "../src/security/identityBinding";
+import { authorize, canGrantRole, createMembership, createMemoryMembershipStore, type MembershipStore } from "@supra/sec/authz/authorization";
+import { createKvMembershipStore, grantMembership, IAAA_MEMBERSHIP_KEY_PREFIX } from "@supra/sec/membership/iaaaMembershipStore";
+import { parseBootstrapAdmins, provisionBootstrapAdmins, resolveBootstrapEntries } from "@supra/sec/membership/iaaaBootstrap";
+import { IAAA_ALIAS_KEY_PREFIX, lookupInternalUserIdByLogin, lookupLoginByUserId, readWithFallback, recordLoginAlias, resolveDoNameInput } from "@supra/sec/identity/iaaaMigration";
+import { checkPermission } from "@supra/sec/authz/iaaaPdpSeam";
+import { createMemoryIdentityBindingStore } from "@supra/sec/identity/identityBinding";
 import { getUserDid } from "../src/agents/did";
-import type { KvLike } from "../src/security/kvResilience";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 
 /** In-memory KvLike with key inspection. */
 function memoryKv(): KvLike & { keys(): string[] } {

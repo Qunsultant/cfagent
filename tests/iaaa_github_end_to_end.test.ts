@@ -25,39 +25,14 @@
  *   never throws; a good store records the event.
  */
 import { describe, expect, it } from "vitest";
-import {
-  checkPermission,
-} from "../src/security/iaaaPdpSeam";
-import {
-  authorize,
-  createMembership,
-  createMemoryMembershipStore,
-} from "../src/security/authorization";
-import {
-  createMemoryIdentityBindingStore,
-  resolveOrCreateBinding,
-} from "../src/security/identityBinding";
-import {
-  lookupInternalUserIdByLogin,
-  lookupLoginByUserId,
-} from "../src/security/iaaaMigration";
-import {
-  buildLoginSuccessAuditEventInput,
-  recordWiredAuthAudit,
-} from "../src/security/iaaaAuthAudit";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
-import type { KvLike } from "../src/security/kvResilience";
-import {
-  IAAA_DEFAULT_TENANT_ID,
-  checkRoutePermission,
-  isPdpEnabled,
-  parseBootstrapListWithGenesis,
-  platformGenesisMarkerKey,
-  platformGenesisMarkerKeyForUser,
-  resolveIaaaTenant,
-  runWiredPostLogin,
-  shouldEnforcePdp,
-} from "../src/security/iaaaGithubEndToEnd";
+import { checkPermission } from "@supra/sec/authz/iaaaPdpSeam";
+import { authorize, createMembership, createMemoryMembershipStore } from "@supra/sec/authz/authorization";
+import { createMemoryIdentityBindingStore, resolveOrCreateBinding } from "@supra/sec/identity/identityBinding";
+import { lookupInternalUserIdByLogin, lookupLoginByUserId } from "@supra/sec/identity/iaaaMigration";
+import { buildLoginSuccessAuditEventInput, recordWiredAuthAudit } from "@supra/sec/audit/iaaaAuthAudit";
+import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
+import { IAAA_DEFAULT_TENANT_ID, checkRoutePermission, isPdpEnabled, parseBootstrapListWithGenesis, platformGenesisMarkerKey, platformGenesisMarkerKeyForUser, resolveIaaaTenant, runWiredPostLogin, shouldEnforcePdp } from "@supra/sec/doors/iaaaGithubEndToEnd";
 
 /** In-memory KvLike with key inspection. */
 function memoryKv(): KvLike & { keys(): string[] } {
@@ -472,7 +447,7 @@ describe("PDP route permission helper", () => {
   it("allows a tenant-admin, denies without membership, denies legacy safely", async () => {
     const store = createMemoryMembershipStore();
     const { provisionBootstrapAdmins } = await import(
-      "../src/security/iaaaBootstrap"
+      "@supra/sec"
     );
     await provisionBootstrapAdmins(store, {
       tenantId: "primary",

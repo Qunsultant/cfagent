@@ -148,7 +148,7 @@ import type { Env } from "../src/types";
 const STRIPE_WH_SECRET = "whsec_native_test";
 const RECEIVER = "sess-webhook-receiver";
 
-class FakeSessionStore {
+class FakeSessionQuota {
   entries = new Map<string, { value: string; expiresAt: number | null }>();
   idFromName(name: string) {
     return name;
@@ -247,7 +247,7 @@ describe("POST /payments/webhook native branch (#2192)", () => {
   let errorSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
-    const store = new FakeSessionStore();
+    const store = new FakeSessionQuota();
     const ns = new FakeAgentNamespace();
     mockD1 = new MockD1Database();
     // #6102: read audit rows from the same mock bound as AGENT_DB.

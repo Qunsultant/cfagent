@@ -5,7 +5,7 @@
  * Before this slice, authz.md §9 stated revocation propagation as an
  * observed property only ("wired sessions re-validate on fresh reads,
  * bounded by a 60-second isolate cache") with NO numeric target. This
- * file pins the replacement targets (src/security/revocationTargets.ts)
+ * file pins the replacement targets (src/supra/suprasec/core/authz/revocationTargets.ts)
  * AND proves each one against the real gate mechanism — revoke, then
  * check the gate at the bound, with no weaker substitute:
  *
@@ -35,42 +35,25 @@
  * their own enforcement). The table is frozen; the test asserts it.
  *
  * Written FIRST (TDD Red): these tests fail on the pre-change tree,
- * which has no src/security/revocationTargets.ts module at all.
+ * which has no src/supra/suprasec/core/authz/revocationTargets.ts module at all.
  */
 import { describe, expect, it } from "vitest";
 import { MockD1Database } from "./mock-d1";
-import {
-  REVOCATION_TARGETS,
-  REVOCATION_TARGET_BY_TRIGGER,
-  SESSION_REVOCATION_SAME_ISOLATE_BOUND_MS,
-  type RevocationTrigger,
-} from "../src/security/revocationTargets";
-import { SESSION_TTL } from "../src/security/session";
-import { SESSION_CACHE_POSITIVE_TTL_MS } from "../src/security/sessionCache";
-import {
-  DEFAULT_IDLE_TIMEOUT_MS,
-  googleOidcProviderDescriptor,
-  validateOidcClaims,
-} from "../src/security/sessionPolicy";
-import {
-  createMembership,
-  type MembershipStore,
-} from "../src/security/authorization";
-import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
-import type { KvLike } from "../src/security/kvResilience";
-import { checkRoutePermission } from "../src/security/iaaaGithubEndToEnd";
-import {
-  buildAdminOverview,
-} from "../src/security/iaaaAdminOverview";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
-import { getValidatedSession } from "../src/security/iaaaLogin";
-import { validateAndTouchWiredSession } from "../src/security/iaaaEnforcement";
+import { REVOCATION_TARGETS, REVOCATION_TARGET_BY_TRIGGER, SESSION_REVOCATION_SAME_ISOLATE_BOUND_MS, type RevocationTrigger } from "@supra/sec/authz/revocationTargets";
+import { SESSION_TTL } from "@supra/sec/sessions/session";
+import { SESSION_CACHE_POSITIVE_TTL_MS } from "@supra/sec/sessions/sessionCache";
+import { DEFAULT_IDLE_TIMEOUT_MS } from "@supra/sec/sessions";
+import { googleOidcProviderDescriptor, validateOidcClaims } from "@supra/sec/sessions/sessionPolicy";
+import { createMembership, type MembershipStore } from "@supra/sec/authz/authorization";
+import { createKvMembershipStore } from "@supra/sec/membership/iaaaMembershipStore";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
+import { checkRoutePermission } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { buildAdminOverview } from "@supra/sec/doors/iaaaAdminOverview";
+import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
+import { getValidatedSession } from "@supra/sec/identity/iaaaLogin";
+import { validateAndTouchWiredSession } from "@supra/sec/sessions/iaaaEnforcement";
 import type { Env, SessionData } from "../src/types";
-import {
-  mintApiKey,
-  revokeApiKey,
-  verifyApiKey,
-} from "../src/security/apiKeys";
+import { mintApiKey, revokeApiKey, verifyApiKey } from "@supra/sec/identity/apiKeys";
 
 const NOW = 1_800_000_000_000;
 const USER = "user-1750";

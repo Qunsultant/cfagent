@@ -1,27 +1,11 @@
 import { describe, it, expect } from "vitest";
-import {
-  createMemoryMembershipStore,
-  createMembership,
-  type Membership,
-} from "../src/security/authorization";
-import {
-  createMemoryIdentityBindingStore,
-  deriveInternalUserId,
-  type IdentityBindingStore,
-} from "../src/security/identityBinding";
-import {
-  recordIdMigration,
-  STRANDED_PLATFORM_ADMIN_ID,
-} from "../src/security/iaaaMigration";
-import type { KvLike } from "../src/security/kvResilience";
-import {
-  cleanupStrandedIdReferences,
-  resolveStaleCleanupMode,
-  runStaleIdentityCleanup,
-  type StaleCleanupItem,
-} from "../src/security/iaaaStaleCleanup";
-import { currentBootstrapEntries } from "../src/security/bootstrapProposals";
-import { isPlatformBootstrapListed } from "../src/security/iaaaLogin";
+import { createMemoryMembershipStore, createMembership, type Membership } from "@supra/sec/authz/authorization";
+import { createMemoryIdentityBindingStore, deriveInternalUserId, type IdentityBindingStore } from "@supra/sec/identity/identityBinding";
+import { recordIdMigration, STRANDED_PLATFORM_ADMIN_ID } from "@supra/sec/identity/iaaaMigration";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
+import { cleanupStrandedIdReferences, resolveStaleCleanupMode, runStaleIdentityCleanup, type StaleCleanupItem } from "@supra/sec/identity/iaaaStaleCleanup";
+import { currentBootstrapEntries } from "@supra/sec/membership/bootstrapProposals";
+import { isPlatformBootstrapListed } from "@supra/sec/identity/iaaaLogin";
 
 /**
  * #6236 (subsumes #6240) — remove all stranded / stale ids and
@@ -309,7 +293,7 @@ describe("runStaleIdentityCleanup — execute mode", () => {
     // Live alias row untouched.
     expect(await kv.get(`iaaa-alias:user:${derivedId}`)).not.toBeNull();
     // Forward pointer never deleted.
-    const { lookupMigratedUserId } = await import("../src/security/iaaaMigration");
+    const { lookupMigratedUserId } = await import("@supra/sec");
     expect(await lookupMigratedUserId(kv, OLD_MINTED_ID)).toBe(derivedId);
     // Reverse entry removed; the live binding still resolves.
     expect(bindingStore.removed).toEqual([

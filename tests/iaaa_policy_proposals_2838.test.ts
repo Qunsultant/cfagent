@@ -11,24 +11,10 @@
  * question) — the last test pins that this slice does not touch it.
  */
 import { describe, expect, it } from "vitest";
-import {
-  authorizeWithPolicy,
-  getCompiledPolicySnapshot,
-  type PolicySnapshot,
-} from "../src/security/authorization";
-import { OBLIGATION_POLICY } from "../src/security/obligations";
-import {
-  approveProposal,
-  createMemoryPolicyProposalStore,
-  createProposal,
-  diffPolicySnapshots,
-  previewDecisions,
-  promoteProposal,
-  rejectProposal,
-  snapshotRef,
-  type PolicyProposal,
-} from "../src/security/policyProposals";
-import { parsePolicySnapshot } from "../src/security/pdpPorts";
+import { authorizeWithPolicy, getCompiledPolicySnapshot, type PolicySnapshot } from "@supra/sec/authz/authorization";
+import { OBLIGATION_POLICY } from "@supra/sec/authz/obligations";
+import { approveProposal, createMemoryPolicyProposalStore, createProposal, diffPolicySnapshots, previewDecisions, promoteProposal, rejectProposal, snapshotRef, type PolicyProposal } from "@supra/sec/authz/policyProposals";
+import { parsePolicySnapshot } from "@supra/sec/ports/pdpPorts";
 
 const NOW = 1_790_000_000_000;
 

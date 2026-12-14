@@ -1,26 +1,9 @@
 import { describe, it, expect } from "vitest";
-import {
-  createMemoryRevocationStore,
-  sessionIsUsable,
-  DEFAULT_SESSION_POLICY,
-} from "../src/security/sessionPolicy";
-import type { SessionState } from "../src/security/sessionPolicy";
-import {
-  createMemoryMembershipStore,
-  createMembership,
-  authorize,
-} from "../src/security/authorization";
-import {
-  createMemoryDelegationStore,
-  createDelegation,
-  authorizeDelegatedAction,
-  recheckDelegation,
-} from "../src/security/delegation";
-import {
-  revokePrincipal,
-  isPrincipalFullyRevoked,
-  offboardPrincipal,
-} from "../src/security/lifecycle";
+import { createMemoryRevocationStore, sessionIsUsable, DEFAULT_SESSION_POLICY } from "@supra/sec/sessions/sessionPolicy";
+import type { SessionState } from "@supra/sec/sessions/sessionPolicy";
+import { createMemoryMembershipStore, createMembership, authorize } from "@supra/sec/authz/authorization";
+import { createMemoryDelegationStore, createDelegation, authorizeDelegatedAction, recheckDelegation } from "@supra/sec/authz/delegation";
+import { revokePrincipal, isPrincipalFullyRevoked, offboardPrincipal } from "@supra/sec/membership/lifecycle";
 
 /**
  * Issue #945, Slice 6 — lifecycle verification: revocation propagation

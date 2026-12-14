@@ -1,10 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { checkPlatformPermission } from "../src/security/iaaaPdpSeam";
-import {
-  createMemoryMembershipStore,
-  type Membership,
-  type MembershipStore,
-} from "../src/security/authorization";
+import { checkPlatformPermission } from "@supra/sec/authz/iaaaPdpSeam";
+import { createMemoryMembershipStore, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
 
 /**
  * GAP-1 (#5441, seam A, CISO coordination #5350, design #5343 /

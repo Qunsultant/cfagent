@@ -1,7 +1,7 @@
 /**
  * #945 Google-as-plugin — generic OIDC provider factory.
  *
- * Covers createOidcProvider from src/security/oidcProvider.ts with
+ * Covers createOidcProvider from src/supra/suprasec/core/identity/oidcProvider.ts with
  * mocked fetch (never a live provider call) and fake credential
  * values only. The wired tail (binding/session/audit/post-login)
  * is exercised here through the factory's handleCallback; the
@@ -9,12 +9,9 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MockD1Database } from "./mock-d1";
-import { createState, getSession, listSessionFamilyEntries } from "../src/security/session";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
-import {
-  createOidcProvider,
-  type OidcProviderOptions,
-} from "../src/security/oidcProvider";
+import { createState, getSession, listSessionFamilyEntries } from "@supra/sec/sessions/session";
+import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
+import { createOidcProvider, type OidcProviderOptions } from "@supra/sec/identity/oidcProvider";
 import type { Env } from "../src/types";
 
 const OPTIONS: OidcProviderOptions = {

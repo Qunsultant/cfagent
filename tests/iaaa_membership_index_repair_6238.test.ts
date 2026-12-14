@@ -22,16 +22,9 @@
  *   persistently failing index write throws loudly.
  */
 import { describe, it, expect } from "vitest";
-import {
-  createKvMembershipStore,
-  listMembershipsFromEntries,
-  repairMembershipIndexes,
-  resolveMembershipIndexRepairMode,
-  MEMBERSHIP_INDEX_REPAIR_AUDIT_TYPE,
-  IAAA_MEMBERSHIP_KEY_PREFIX,
-  type Membership,
-} from "../src/security/iaaaMembershipStore";
-import type { KvLike } from "../src/security/kvResilience";
+import { createKvMembershipStore, listMembershipsFromEntries, repairMembershipIndexes, resolveMembershipIndexRepairMode, MEMBERSHIP_INDEX_REPAIR_AUDIT_TYPE, IAAA_MEMBERSHIP_KEY_PREFIX } from "@supra/sec/membership/iaaaMembershipStore";
+import { type Membership } from "@supra/sec/authz/authorization";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 
 const OWNER_ID = "v1:owner-derived-id";
 const OTHER_ID = "v1:other-user-id";

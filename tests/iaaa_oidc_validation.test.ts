@@ -1,10 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  GITHUB_PROVIDER,
-  createOidcProviderDescriptor,
-  googleOidcProviderDescriptor,
-  validateOidcClaims,
-} from "../src/security/sessionPolicy";
+import { GITHUB_PROVIDER, createOidcProviderDescriptor, googleOidcProviderDescriptor, validateOidcClaims } from "@supra/sec/sessions/sessionPolicy";
 
 /**
  * Issue #945, Slice 2 — login/session hardening, OIDC claim validation.

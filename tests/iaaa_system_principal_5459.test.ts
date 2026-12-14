@@ -1,16 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { agentIdForServiceLogin } from "../src/security/agentAccess";
-import {
-  createMemoryMembershipStore,
-  type AuthorizationScope,
-  type Membership,
-  type Role,
-} from "../src/security/authorization";
-import {
-  authorizeSystemPrincipal,
-  type SystemPrincipalPermissionResult,
-} from "../src/security/serviceDispatch";
-import { serviceUserInternalUserId } from "../src/security/serviceIdentity";
+import { agentIdForServiceLogin } from "@supra/sec/authz/agentAccess";
+import { createMemoryMembershipStore, type AuthorizationScope, type Membership, type Role } from "@supra/sec/authz/authorization";
+import { authorizeSystemPrincipal, type SystemPrincipalPermissionResult } from "@supra/sec/authz/serviceDispatch";
+import { serviceUserInternalUserId } from "@supra/sec/identity/serviceIdentity";
 
 /**
  * GAP-3 (#5459, CISO coordination #5349) — the system-principal

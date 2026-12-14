@@ -98,9 +98,9 @@ function getCachedInitSql(): string {
   // running its table rebuilds.
   // Issue #7385 — version 13 (20261213172223_sessionstore_exit_7385.sql)
   // creates the social + slack-link tables that replace the
-  // SessionStore DO. The fixture carries them, exactly like
+  // SessionQuota DO. The fixture carries them, exactly like
   // production after deploy.
-  const sessionStoreExitSql = readFileSync(
+  const sessionQuotaExitSql = readFileSync(
     path.join(MIGRATIONS_DIR, "20261213172223_sessionstore_exit_7385.sql"),
     "utf8",
   ).replaceAll("--> statement-breakpoint", ";");
@@ -119,7 +119,7 @@ function getCachedInitSql(): string {
     `${asyncJobsSql};\n` +
       `${profilesBrokerSql};\n` +
     `${watchdogMarkersSql};\n` +
-    `${sessionStoreExitSql};\n` +
+    `${sessionQuotaExitSql};\n` +
     `${bookkeepingSql};\n` +
     `CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP);\n` +
     `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0000_initial_schema.sql'), ('0001_seeds.sql'), ('0002_restore_stock_market_screen.sql'), ('0003_schedule_tick_history.sql'), ('0004_spine_default_parents.sql'), ('0005_useful_princess_powerful.sql'), ('0006_key_atomization_6117.sql'), ('0007_job_definition_seeds.sql'), ('0008_async_jobs_d1_ledger_7505.sql'), ('0009_strategy_profiles_broker.sql'), ('0010_same_exodus.sql'), ('0011_join_tables_6118.sql'), ('0012_catalog_kind_equity_7558.sql'), ('20261213172223_sessionstore_exit_7385.sql');\n` +

@@ -17,20 +17,10 @@
  */
 import { describe, expect, it } from "vitest";
 import type { SessionData } from "../src/types";
-import {
-  validateAndTouchWiredSession,
-  type WiredSessionStoreDeps,
-} from "../src/security/iaaaEnforcement";
-import { DEFAULT_IDLE_TIMEOUT_MS } from "../src/security/sessionPolicy";
-import {
-  logoutAuditTenant,
-  requiresStepUpForMint,
-} from "../src/security/iaaaGates";
-import {
-  createMemoryAuditStore,
-  recordAuditEvent,
-  verifyChain,
-} from "../src/security/iaaaAudit";
+import { validateAndTouchWiredSession, type WiredSessionQuotaDeps } from "@supra/sec/sessions/iaaaEnforcement";
+import { DEFAULT_IDLE_TIMEOUT_MS } from "@supra/sec/sessions";
+import { logoutAuditTenant, requiresStepUpForMint } from "@supra/sec/authz/iaaaGates";
+import { createMemoryAuditStore, recordAuditEvent, verifyChain } from "@supra/sec/audit/iaaaAudit";
 
 function baseSession(overrides: Partial<SessionData> = {}): SessionData {
   return {
@@ -57,7 +47,7 @@ function wiredSession(overrides: Partial<SessionData> = {}): SessionData {
 function depsFor(store: {
   fresh: SessionData | null;
   persistOk?: boolean;
-}): WiredSessionStoreDeps & {
+}): WiredSessionQuotaDeps & {
   freshReads: number;
   persists: number;
   invalidates: string[];
@@ -329,7 +319,7 @@ describe("createMemoryAuditStore (append-only, in-memory — #7080)", () => {
     // surfaces as ok:false data — is preserved via a throwing
     // store. (Corrupt-bytes refusal on the production path is
     // pinned on the D1 store in tests/iaaa_audit_d1_7080.test.ts.)
-    const { recordWiredAuthAudit } = await import("../src/security/iaaaAuthAudit");
+    const { recordWiredAuthAudit } = await import("@supra/sec");
     const failing = createMemoryAuditStore();
     failing.append = async () => {
       throw new Error("store unavailable");

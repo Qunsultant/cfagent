@@ -1,9 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  authorize,
-  createMemoryMembershipStore,
-  createMembership,
-} from "../src/security/authorization";
+import { authorize, createMemoryMembershipStore, createMembership } from "@supra/sec/authz/authorization";
 
 /**
  * Issue #945, Slice 3 / spec §6 — tenant isolation.
