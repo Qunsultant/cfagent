@@ -36,6 +36,8 @@ describe("removed standalone agent classes (F5)", () => {
     const server =
       fs.readFileSync(path.join(root, "src/server.ts"), "utf8") +
       fs.readFileSync(path.join(root, "src/server/exports.ts"), "utf8");
+    // #5828: ScreenerAgent export retired with the DO class.
+    expect(server).not.toMatch(/export \{[^}]*ScreenerAgent/);
     for (const name of [
       // Slice 9 of #2902: the export moved one directory deeper
       // (src/server/exports.ts), so the relative path is now ../ —
@@ -45,7 +47,6 @@ describe("removed standalone agent classes (F5)", () => {
       "SlackAgent",
       "PaymentsAgent",
       "ScheduledAgent",
-      "ScreenerAgent",
       "ResearchAgent",
       "SessionQuota",
     ]) {

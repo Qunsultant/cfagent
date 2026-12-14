@@ -23,7 +23,7 @@
  *
  * Step handlers resolve the live deps per invocation (agent
  * stub, quote/history deps, store/deliver doors) and delegate
- * to the ScreenerAgent stage methods, which own the per-run
+ * to the ScreenerDoors stage methods, which own the per-run
  * state keyed by run id. A scheduled duplicate is passed
  * through untouched from feed to deliver (never persisted,
  * never delivered — runScreenInner's dup rule).
@@ -41,19 +41,8 @@ import {
   JobStepRegistry,
   type JobStepContext,
 } from "./jobPipelineSteps";
-import type {
-  ScreenerAgentPort,
-  ScreenerAnalysisStageOutput,
-  ScreenerDeliverStageOutput,
-  ScreenerFeedStageOutput,
-  ScreenerGatherStageOutput,
-  ScreenerGoalRunner,
-  ScreenerQuoteDepsBundle,
-  ScreenerRunRequest,
-  ScreenerRunResult,
-  ScreenerServeStageOutput,
-  ScreenerStoreStageOutput,
-} from "../agents/screener-agent";
+import type { ScreenerStagePort, ScreenerAnalysisStageOutput, ScreenerDeliverStageOutput, ScreenerFeedStageOutput, ScreenerGatherStageOutput, ScreenerGoalRunner, ScreenerQuoteDepsBundle, ScreenerRunRequest, ScreenerRunResult, ScreenerServeStageOutput, ScreenerStoreStageOutput } from "../supra/suprares/ports/screenerPorts";
+
 import type { ScreeningResult, YahooHistoryDeps, DataProvider } from "../trading";
 import {
   bindAlpacaQuoteDeps,
@@ -219,15 +208,15 @@ export const SCREENER_NODE_STEPS: Record<(typeof SCREENER_NODE_KINDS)[number], s
  * flow keeps its own bind until slice 7 retires it).
  */
 export interface ScreenerStepDeps {
-  /** The ScreenerAgent port for one owner login (a DO stub in production). */
-  agentFor?: (userLogin: string) => ScreenerAgentPort;
+  /** The ScreenerDoors port for one owner login (a DO stub in production). */
+  agentFor?: (userLogin: string) => ScreenerStagePort;
   /**
    * Issue #6699 — the workflow-resident stage services: the same
-   * ScreenerAgentPort surface computed in the workflow runtime
+   * ScreenerStagePort surface computed in the workflow runtime
    * over D1/R2 ports. When bound, steps resolve stages through
    * it and never touch a DO stub.
    */
-  stageServices?: (userLogin: string) => ScreenerAgentPort;
+  stageServices?: (userLogin: string) => ScreenerStagePort;
   /**
    * Issue #5823 — the bound quote deps for one screen request,
    * over the #3941 capture-wired provider (built by
@@ -450,7 +439,7 @@ export function createScreenerFeedDepsFactories(
  * binds agentFor (the stub). Neither bound refuses by name —
  * a step never falls back to an unwired agent.
  */
-function stagePortFor(deps: ScreenerStepDeps, userLogin: string): ScreenerAgentPort {
+function stagePortFor(deps: ScreenerStepDeps, userLogin: string): ScreenerStagePort {
   const port = deps.stageServices ?? deps.agentFor;
   if (!port) {
     throw new Error(

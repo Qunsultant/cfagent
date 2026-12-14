@@ -51,7 +51,7 @@ describe("failure email renders from the catalog with the trace block (#2248)", 
       const port = createFollowupDeliveryPort({
         env: env as never,
         getOrm: () => ({}) as never,
-        getScreenerAgent: () => ({}) as never,
+        getScreenerDoors: () => ({}) as never,
       });
       const text = formatLifecycleNotification(
         "failed",

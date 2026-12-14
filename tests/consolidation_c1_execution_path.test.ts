@@ -604,7 +604,7 @@ describe("C1 R1: screening routes (goal-screen + backtest)", () => {
     const orm = new DatabaseORM(sql as any);
     const settings = new Map<string, string>();
     const ctx = {
-      getScreenerAgent: vi.fn(() => agent),
+      getScreenerDoors: vi.fn(() => agent),
       getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
       getResearchAgent: vi.fn(() => null),
       runResearchAndPublish: vi.fn(async () => ({ success: true })),
@@ -841,10 +841,10 @@ describe("C1 R1: screening routes (goal-screen + backtest)", () => {
 /* ------------------------------------------------------------------ */
 
 describe("C1: production callers exist (source pins)", () => {
-  it("ScreenerAgent composes the production goal-screen run over its DO ledger", () => {
-    const src = readSrc("agents/screener-agent.ts");
-    expect(src).toContain("runGoalScreen");
+  it("goal-screen run composes over doors/stage services, no DO ledger (#5828)", () => {
+    const src = readSrc("services/screeningRuntime.ts");
     expect(src).toContain("runProductionGoalScreen");
+    expect(fs.existsSync(path.join(SRC, "agents/screener-agent.ts"))).toBe(false);
   });
 
   it("the options screen route executes through the one options pipeline (#3186)", () => {

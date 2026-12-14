@@ -661,8 +661,6 @@ export interface ScheduledFirerHostSeams {
   stores?: JobPipelineStores;
   runRecorder?: JobRunRecorder;
   awaitOptions?: AwaitOptionsWorkflowRunOpts;
-  /** Agent-injected ScreenerAgent door (#6930: services never call actorGateway directly). */
-  screenerAgentFor?: (userLogin?: string) => unknown;
 }
 
 /**
@@ -900,19 +898,6 @@ export class ScheduledTasksService {
       });
       return undefined;
     }
-  }
-
-  /**
-   * ScreenerAgent stub (issue #261) â€” one agent owns all screening.
-   */
-  private getScreenerAgent(userLogin = this.userLogin): import("../agents/screener-agent").ScreenerAgent {
-    const factory = this.firerHostSeams?.screenerAgentFor;
-    if (!factory) {
-      throw new Error(
-        "SCREENER_AGENT_SEAM_UNBOUND: ScheduledTasksService requires firerHostSeams.screenerAgentFor injected by the agent host (#6930).",
-      );
-    }
-    return factory(userLogin) as import("../agents/screener-agent").ScreenerAgent;
   }
 
   /**
@@ -1285,7 +1270,7 @@ export class ScheduledTasksService {
   }
 
   /**
-   * Runs an autonomous market screen via ScreenerAgent (#261).
+   * Runs an autonomous market screen via ScreenerDoors (#261).
    * One agent owns all screening; E*TRADE-only data with honest failure.
    */
   /**
@@ -1377,7 +1362,7 @@ export class ScheduledTasksService {
     // under a sharded label.
     // Issue #1993: sharded chains bypass runScreen, so they never
     // acquire the run lock. Refuse submission while a monolithic run
-    // holds it (probed on the same per-owner ScreenerAgent stub) or
+    // holds it (probed on the same per-owner ScreenerDoors stub) or
     // while another chain for the same user + universe is still
     // active in this instance's mas_async_jobs rows (platformDeps.sql
     // is that same storage; absent, only the lock probe applies). A
@@ -1396,26 +1381,7 @@ export class ScheduledTasksService {
     // lock, so this chain lock probe is now the only in-flight guard
     // for scheduled submissions; the seam charges quota per run id
     // and starts each run under its own job id.
-    let lockHeld = false;
-    try {
-      const running = await this.getScreenerAgent(userLogin).isScreenRunning(universe, userLogin);
-      lockHeld = running.running;
-    } catch (err) {
-      this.audit("screener.sharded_chain_gate_unavailable", {
-        sector: sector || "ALL",
-        universe,
-        probe: "screen-run-lock",
-        error: err instanceof Error ? err.message : String(err),
-      });
-      structuredLog.warn("scheduledTasks.screen_run_lock_probe_unavailable", {
-        message: "[ScheduledTasksService] Screen-run lock probe unavailable; refusing sharded submission (fail-closed, #2860).",
-        probe: "screen-run-lock",
-      });
-      return { success: true, taskType: "market_screen", skipped: true, skippedReason: "gate-unavailable", sharded: true, timestamp } as any;
-    }
-    if (lockHeld) {
-      return { success: true, taskType: "market_screen", skipped: true, skippedReason: "already-running", sharded: true, timestamp } as any;
-    }
+    // #5828: isScreenRunning DO probe deleted; admission is the D1 slot claim + engine idempotent start. Active-chain probe below remains fail-closed.
     if ((this.env as {AGENT_DB?:unknown})?.AGENT_DB) {
       let activeChain = false;
       try {
@@ -1731,7 +1697,7 @@ export class ScheduledTasksService {
       // awaits its collation, and the sharded path submits the
       // engine job via submitStockScreenViaEngine, whose id is
       // the chain id â€” neither path is a direct
-      // ScreenerAgent.runScreen call any more. No payment
+      // ScreenerDoors.runScreen call any more. No payment
       // workflow is ever started here and no one-off checkout is
       // available for stock schedules. Covered runs consume FIRST (subscription
       // included run, else credits) through the workflow's own
@@ -2014,7 +1980,7 @@ export class ScheduledTasksService {
         timestamp,
       );
       // Issue #4278: the monolithic scheduled run goes through
-      // the one engine seam (was getScreenerAgent(userLogin)
+      // the one engine seam (was getScreenerDoors(userLogin)
       // .runScreen). Spec: source scheduled, trigger scheduled,
       // deliver false â€” delivery stays the service's
       // publishScreenerEvent bus path below, exactly as before.
@@ -3774,7 +3740,7 @@ export class ScheduledTasksService {
         : undefined;
 
       // Store the searchable report once before any channel delivery. The
-      // PDF remains in ScreenerAgent storage; mas_reports keeps its key/URL
+      // PDF remains in ScreenerDoors storage; mas_reports keeps its key/URL
       // and the complete structured scan payload for AI Search.
       // Issue #5175 slice 3: the run id is canonical now, so the
       // generation is DERIVED from it (gen:<run body>) — the row
@@ -4704,7 +4670,7 @@ export class ScheduledTasksService {
       const port = createFollowupDeliveryPort({
         env: this.env,
         getOrm: () => this.orm as DatabaseORM,
-        getScreenerAgent: () => ({
+        getScreenerDoors: () => ({
           getPdfByKey: (key: string) => getReportPdf(this.env, this.platformDeps?.blobStorage ?? r2OnlyBlobMetaStorage, key),
           getOptionsPdfByKey: (key: string) => getReportPdf(this.env, this.platformDeps?.blobStorage ?? r2OnlyBlobMetaStorage, key),
           getOptionsXlsxByKey: (key: string) => getReportPdf(this.env, this.platformDeps?.blobStorage ?? r2OnlyBlobMetaStorage, key),

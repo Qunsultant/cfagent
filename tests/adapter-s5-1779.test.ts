@@ -4,7 +4,7 @@ import type {
   ActorGateway,
   PaymentsAgentStub,
 } from "../src/services/actorGatewayPorts";
-import { resolveScreenerAgentName } from "../src/agents/screenerAgentName";
+import { createScreenerDoors } from "../src/supra/suprares/doors/screenerDoors";
 import { fetchScreenerPdf } from "../src/events/screenerPublishers";
 import type { Env } from "../src/types";
 
@@ -133,21 +133,10 @@ describe("ActorGateway port (S5)", () => {
   });
 });
 
-describe("getScreenerAgent dedup (S5): one shared naming rule", () => {
-  it("service login maps to default, any other login to screener:<login>", () => {
-    const env = { SERVICE_USER_LOGIN: "svc" } as unknown as Env;
-    expect(resolveScreenerAgentName(env, "svc")).toBe("default");
-    expect(resolveScreenerAgentName(env, "alice")).toBe("screener:alice");
-    expect(resolveScreenerAgentName(env, undefined)).toBe("default");
-  });
-
-  it("fails closed when neither a login nor a service identity exists", () => {
-    // Phase 3 (#6550): SERVICE_USER_LOGIN now resolves
-    // "svc-background" from environment.config.json, so a bare env
-    // no longer means no service identity — the malformed login
-    // fails the shape check, which is what this assertion pins.
-    const env = { SERVICE_USER_LOGIN: "not a login!" } as unknown as Env;
-    expect(() => resolveScreenerAgentName(env, undefined)).toThrow(/1185/);
+describe("screener doors bound login (#5828: naming rule retired with the DO)", () => {
+  it("no-arg reads answer for the bound login; unbound AGENT_DB fails coded", async () => {
+    const doors = createScreenerDoors({}, { userLogin: "alice" });
+    await expect(doors.getLatest()).rejects.toThrow(/AGENT_DB/);
   });
 });
 

@@ -398,7 +398,9 @@ describe("Agent conformance (issue #1738)", () => {
     // exception itself pinned rather than open-ended.
     // #6775: OptionsScannerMCP is retired in Wrangler migration v16
     // (frozen in place per gitops §22) and has no DO binding.
-    const TRANSITIONAL_ALIAS_ONLY: string[] = ["OptionsScannerMCP"];
+    // #5828: ScreenerAgent retired in migration v17 (deleted_classes),
+// frozen in screener-agent.deprecated.ts, no DO binding.
+    const TRANSITIONAL_ALIAS_ONLY: string[] = ["OptionsScannerMCP", "ScreenerAgent"];
     expect(boundClasses.has("OrchestratorAgent")).toBe(true);
     const unbound = [...agentClasses]
       .filter(

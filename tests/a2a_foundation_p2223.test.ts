@@ -79,8 +79,12 @@ describe("A2A resolution map (#2223 slice 1)", () => {
     );
   });
 
-  it("every entry's binding exists in wrangler.jsonc", () => {
+  it("every entry's binding exists in wrangler.jsonc (thin-shell entries have none, #5828)", () => {
     for (const [name, resolution] of Object.entries(A2A_RESOLUTIONS)) {
+      if (!resolution.binding) {
+        expect(resolution.workerHandler, name).toBeDefined();
+        continue;
+      }
       expect(WRANGLER_BINDINGS.has(resolution.binding), `${name} → ${resolution.binding}`).toBe(true);
     }
   });

@@ -47,3 +47,7 @@
 export * from "./ports/strategyProfilePorts";
 export * from "./adapters/d1StrategyProfileAdapter";
 export * from "./doors/strategyProfileDoors";
+// #5828: screenerDoors is NOT barrel-exported — it is server-only
+// (csv-stringify via SupraDoc tabular) and this barrel is re-exported
+// into the client bundle through trading/strategyProfileStore
+// (#7213 Buffer crash). Server consumers import the door directly.
