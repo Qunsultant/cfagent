@@ -26,7 +26,7 @@ import { DatabaseORM } from "../../../orm";
 import { AGENT_DIDS, createDidAttestation } from "../../../agents/did";
 import { ETradeService } from "../../../services/etrade";
 
-import { verifyHmacSha256Signature, assertSafeOutboundWebhookUrl } from "../../../security/webhookSecurity";
+import { verifyHmacSha256Signature, assertSafeOutboundWebhookUrl } from "@supra/sec";
 import { checkSlackWebhookRateLimit, isSlackWebhookUrl } from "./slackWebhookRateLimit";
 import {
   resolveAndVerifyWebhookRecipientAtDelivery,
@@ -40,7 +40,7 @@ import {
   OrmReplayStore,
   sharedMemoryReplayStore,
   type ReplayStore,
-} from "../../../security/webhookReplay";
+} from "@supra/sec";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 

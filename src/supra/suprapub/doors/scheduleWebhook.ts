@@ -33,13 +33,13 @@
  * PDP-authorizes that principal for task:create (#3122).
  */
 import type { Env } from "../../../types";
-import { verifyHmacSha256Signature } from "../../../security/webhookSecurity";
+import { verifyHmacSha256Signature } from "@supra/sec";
 import { pickWebhookSignature } from "../../../api/ingress";
 import { scheduleWebhookFollowupBodySchema } from "../../../api/ingressSchemas";
 import {
   deriveScheduleWebhookNonce,
   sharedMemoryReplayStore,
-} from "../../../security/webhookReplay";
+} from "@supra/sec";
 import { handleSchedulesRoutes } from "../../../server/routes/handlers/schedules";
 import { createWorkerAuditFn } from "../../../server/routes/workerApiDispatch";
 

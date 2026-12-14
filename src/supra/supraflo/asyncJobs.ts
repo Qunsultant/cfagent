@@ -49,8 +49,8 @@ import {
 } from "@supra/tap";
 import type { AsyncJobRecoveryResult } from "@supra/tik";
 import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
-import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
-import { resolvePlatformId } from "../../security/attributionEnvelope";
+import { resolveIaaaTenant } from "@supra/sec";
+import { resolvePlatformId } from "@supra/sec";
 import {
   buildLedgerLinkage,
   recoveryProvenance,
@@ -60,18 +60,18 @@ import {
 } from "../../services/consolidatedScheduling";
 import type { NLQSchedulingPort, NLQStockScreenPort } from "../../agents/nlq";
 import { BusinessError, codedMessage, resolveOutcome } from "../../outcomes/outcomeAspects";
-import { recordBlockingAuditAsync } from "../../security/auditChain";
+import { recordBlockingAuditAsync } from "@supra/sec";
 import { auditEventPort } from "../../data/createAuditEventPorts";
-import type { AttributionEnvelopeOverride } from "../../security/attributionEnvelope";
+import type { AttributionEnvelopeOverride } from "@supra/sec";
 import {
   enforceServiceDispatch,
   resolveAsyncJobIdentity,
-} from "../../security/serviceDispatch";
-import { getServiceUserLogin } from "../../security/serviceIdentity";
-import type { MembershipStore } from "../../security/authorization";
-import { enforceOwnerDispatch } from "../../security/runRevocationGate";
-import { wiredAliasKv } from "../../security/session";
-import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
+} from "@supra/sec";
+import { getServiceUserLogin } from "@supra/sec";
+import type { MembershipStore } from "@supra/sec";
+import { enforceOwnerDispatch } from "@supra/sec";
+import { wiredAliasKv } from "@supra/sec";
+import { lookupInternalUserIdByLogin } from "@supra/sec";
 import { executePlatformCommand } from "../../services/platformCommandRegistry";
 import "../../services/platformDomainCommands";
 import { recordTraceHopBestEffort } from "../../data/createMeshTracePorts";
@@ -163,7 +163,7 @@ import {
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

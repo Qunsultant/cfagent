@@ -35,11 +35,11 @@
 import { readFileSync, writeFileSync, unlinkSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defaultRegistry, REQUESTED_STRATEGY_NAMES } from "../src/trading/options/strategies/catalog";
-import { normalizeStrategyName } from "../src/trading/options/strategies/registry";
+import { defaultRegistry, REQUESTED_STRATEGY_NAMES } from "../../../../mcps/openaimp/catalog";
+import { normalizeStrategyName } from "@supra/sec";
 import { STRATEGY_LIBRARY } from "../src/client/options/strategyLibrary";
 import { OPTIONS_STRATEGY_VOCABULARY } from "../src/shared/optionsStrategyVocabulary";
-import { listSetups } from "../src/trading/setupCatalog";
+import { listSetups } from "../../../../trading/setupCatalog";
 
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const STRATEGIES_DIR = join(ROOT, "config/catalog/strategies");

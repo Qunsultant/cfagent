@@ -21,7 +21,7 @@
  * best-effort, like the other in-isolate guards in this codebase: it bounds
  * bursts from a single isolate, which is where bursts originate.
  */
-import { checkRateLimit, type RateLimitResult } from "../../../security/rateLimiter";
+import { checkRateLimit, type RateLimitResult } from "@supra/sec";
 
 export const SLACK_WEBHOOK_MAX_REQUESTS = 5;
 export const SLACK_WEBHOOK_WINDOW_MS = 5_000;
