@@ -40,11 +40,15 @@
 # only when every required check has finished, whichever event woke the job.
 #
 # WHY NOT auto-merge (verified 2026-11-12 on #4298): GitHub records an
-# auto-merge request's method as the repository default — SQUASH on this
-# repo — even when the mutation asks for `mergeMethod: REBASE`, and a SQUASH
-# request cannot merge under a rebase-only ruleset. The PR then sits green,
-# CLEAN and unmerged (#4267, #4219, #4244, #4283, #4285, #4297, #4303).
-# Enrollment is the queue entry; the queue owns the strategy (REBASE).
+# auto-merge request's method as the repository default, even when the
+# mutation asks for a specific `mergeMethod`. A request whose method
+# differs from `config/auto-merge.json`'s `mergeMethod` can never merge
+# under the one-method ruleset — it is a dead request. The PR then sits
+# green, CLEAN and unmerged (#4267, #4219, #4244, #4283, #4285, #4297,
+# #4303). Enrollment is the queue entry; the queue owns the strategy
+# (the configured `mergeMethod`). A dead request found at enrollment is
+# disabled first when `deadMethodHandling` is `disable-and-enroll`,
+# then the PR is enrolled via the queue as usual.
 #
 # TRIGGER SAFETY: plain `pull_request`, not the privileged target variant,
 # which GitHub restricts on public repositories from 2026-12-02 (#4313). The
@@ -60,12 +64,13 @@
 # API accepts.
 #
 # CONFIG: `config/auto-merge.json` is the single source for the label, the
-# gating workflow set, the sweep limit and the excluded authors. The trigger
-# list below repeats the gate names because a YAML trigger cannot read a config
-# file; a pin keeps the two lists identical. The config itself is read from the
-# default branch, so a pull request cannot widen its own eligibility; the one
-# exception is the run that introduces the file, which reads its own ref and
-# logs a warning.
+# gating workflow set, the sweep limit, the excluded authors, the merge
+# method (`mergeMethod`) and dead-request handling (`deadMethodHandling`).
+# The trigger list below repeats the gate names because a YAML trigger
+# cannot read a config file; a pin keeps the two lists identical. The
+# config itself is read from the default branch, so a pull request cannot
+# widen its own eligibility; the one exception is the run that introduces
+# the file, which reads its own ref and logs a warning.
 #
 # ELIGIBILITY: no changed path is excluded. Sensitive workflow, CI, deployment,
 # environment, rollout, quarantine and pin-test changes go through the same
@@ -213,6 +218,11 @@ jobs:
           echo "label=$(jq -r '.label' <<<"$config")" >> "$GITHUB_OUTPUT"
           echo "limit=$(jq -r '.sweepLimit' <<<"$config")" >> "$GITHUB_OUTPUT"
           echo "excluded=$(jq -c '.excludedAuthors // []' <<<"$config")" >> "$GITHUB_OUTPUT"
+          # Merge method + dead-request handling (#7712). Fallbacks preserve
+          # pre-parameterization behavior while an older config is still on
+          # the default branch: REBASE expected, dead requests logged only.
+          echo "merge_method=$(jq -r '.mergeMethod // "REBASE"' <<<"$config")" >> "$GITHUB_OUTPUT"
+          echo "dead_handling=$(jq -r '.deadMethodHandling // "log-only"' <<<"$config")" >> "$GITHUB_OUTPUT"
 
       - name: Create short-lived GitHub App token (queue API scope)
         id: app-token
@@ -235,6 +245,8 @@ jobs:
           LABEL: ${{ steps.config.outputs.label }}
           SWEEP_LIMIT: ${{ steps.config.outputs.limit }}
           EXCLUDED: ${{ steps.config.outputs.excluded }}
+          MERGE_METHOD: ${{ steps.config.outputs.merge_method }}
+          DEAD_HANDLING: ${{ steps.config.outputs.dead_handling }}
         run: |
           set -euo pipefail
           FAILED=0
@@ -341,6 +353,30 @@ jobs:
               return 0
             fi
 
+            # Dead auto-merge request (#7712): a recorded method that differs
+            # from config mergeMethod can never merge. With
+            # deadMethodHandling=disable-and-enroll, disable it first, then
+            # enroll via the queue below (the existing path). Any other
+            # handling value logs the dead request and enrolls as usual.
+            if [ "$merge_method" != "none" ] && [ "$merge_method" != "$MERGE_METHOD" ]; then
+              echo "PR #$pr_number carries a dead auto-merge request (method $merge_method != config mergeMethod $MERGE_METHOD)."
+              if [ "$DEAD_HANDLING" = "disable-and-enroll" ]; then
+                local disable_resp
+                disable_resp=$(gh api graphql -F id="$node_id" -f query='
+                  mutation($id: ID!) {
+                    disablePullRequestAutoMerge(input: { pullRequestId: $id }) {
+                      pullRequest { id }
+                    }
+                  }
+                ' 2>&1 || true)
+                echo "Disabled dead auto-merge request on PR #$pr_number: $disable_resp"
+                if echo "$disable_resp" | jq -e '.errors' >/dev/null 2>&1; then
+                  echo "::warning::Disabling the dead auto-merge request on PR #$pr_number reported errors; proceeding to queue enrollment — the read-back below decides."
+                fi
+              else
+                echo "deadMethodHandling=$DEAD_HANDLING — logging the dead request only; proceeding to queue enrollment."
+              fi
+            fi
             local enqueue
             enqueue=$(gh api graphql -F id="$node_id" -f query='
               mutation($id: ID!) {
@@ -473,6 +509,10 @@ jobs:
           echo "label=$(jq -r '.label' <<<"$config")" >> "$GITHUB_OUTPUT"
           echo "limit=$(jq -r '.sweepLimit' <<<"$config")" >> "$GITHUB_OUTPUT"
           echo "excluded=$(jq -c '.excludedAuthors // []' <<<"$config")" >> "$GITHUB_OUTPUT"
+          # Merge method + dead-request handling (#7712); fallbacks as in the
+          # enroll job (REBASE expected, dead requests logged only).
+          echo "merge_method=$(jq -r '.mergeMethod // "REBASE"' <<<"$config")" >> "$GITHUB_OUTPUT"
+          echo "dead_handling=$(jq -r '.deadMethodHandling // "log-only"' <<<"$config")" >> "$GITHUB_OUTPUT"
 
       - name: Create short-lived GitHub App token (queue API scope)
         id: app-token
@@ -492,6 +532,8 @@ jobs:
           LABEL: ${{ steps.config.outputs.label }}
           SWEEP_LIMIT: ${{ steps.config.outputs.limit }}
           EXCLUDED: ${{ steps.config.outputs.excluded }}
+          MERGE_METHOD: ${{ steps.config.outputs.merge_method }}
+          DEAD_HANDLING: ${{ steps.config.outputs.dead_handling }}
         run: |
           set -euo pipefail
           FAILED=0
@@ -503,7 +545,7 @@ jobs:
           # requirement. Returns non-zero (and marks FAILED) when the queue
           # read-back says the enrollment did not land.
           watch_pr() {
-            local node_id="$1" pr_number="$2" state verdict pending IN_QUEUE merge_state head_age head_date
+            local node_id="$1" pr_number="$2" state verdict pending IN_QUEUE merge_state merge_method head_age head_date
             state=$(gh api graphql -F id="$node_id" -f query='
               query($id: ID!) {
                 node(id: $id) {
@@ -533,6 +575,7 @@ jobs:
             ' 2>&1 || true)
             IN_QUEUE=$(echo "$state" | jq -r '.data.node.isInMergeQueue // false' 2>/dev/null || echo false)
             merge_state=$(echo "$state" | jq -r '.data.node.mergeStateStatus // "UNKNOWN"' 2>/dev/null || echo UNKNOWN)
+            merge_method=$(echo "$state" | jq -r '.data.node.autoMergeRequest.mergeMethod // "none"' 2>/dev/null || echo none)
             head_date=$(echo "$state" | jq -r '.data.node.commits.nodes[0].commit.committedDate // empty' 2>/dev/null || echo "")
             if [ -n "$head_date" ]; then
               head_age=$((NOW - $(date -u -d "$head_date" +%s 2>/dev/null || date -u -j -f "%Y-%m-%dT%H:%M:%SZ" "$head_date" +%s 2>/dev/null || echo "$NOW")))
@@ -564,7 +607,7 @@ jobs:
               ]
               | any(. == "IN_PROGRESS" or . == "QUEUED" or . == "PENDING" or . == "EXPECTED" or . == "WAITING")
             ' 2>/dev/null || echo false)
-            echo "Watchdog PR #$pr_number: queue=$IN_QUEUE checks=$verdict pending=$pending mergeState=$merge_state headAge=${head_age}s"
+            echo "Watchdog PR #$pr_number: queue=$IN_QUEUE checks=$verdict pending=$pending mergeState=$merge_state autoMerge=$merge_method headAge=${head_age}s"
             if [ "$IN_QUEUE" = "true" ]; then
               return 0
             fi
@@ -580,6 +623,28 @@ jobs:
               return 0
             fi
             echo "PR #$pr_number is green + CLEAN + unqueued for >15 min — re-enrolling (the enroll job missed it)."
+            # Dead auto-merge request (#7712): same handling as the enroll
+            # job — disable first under disable-and-enroll, else log only —
+            # then enroll via the queue below.
+            if [ "$merge_method" != "none" ] && [ "$merge_method" != "$MERGE_METHOD" ]; then
+              echo "Watchdog: PR #$pr_number carries a dead auto-merge request (method $merge_method != config mergeMethod $MERGE_METHOD)."
+              if [ "$DEAD_HANDLING" = "disable-and-enroll" ]; then
+                local disable_resp
+                disable_resp=$(gh api graphql -F id="$node_id" -f query='
+                  mutation($id: ID!) {
+                    disablePullRequestAutoMerge(input: { pullRequestId: $id }) {
+                      pullRequest { id }
+                    }
+                  }
+                ' 2>&1 || true)
+                echo "Watchdog: disabled dead auto-merge request on PR #$pr_number: $disable_resp"
+                if echo "$disable_resp" | jq -e '.errors' >/dev/null 2>&1; then
+                  echo "::warning::Watchdog: disabling the dead auto-merge request on PR #$pr_number reported errors; proceeding to queue enrollment — the read-back below decides."
+                fi
+              else
+                echo "Watchdog: deadMethodHandling=$DEAD_HANDLING — logging the dead request only; proceeding to queue enrollment."
+              fi
+            fi
             local enqueue after settle settle_state
             enqueue=$(gh api graphql -F id="$node_id" -f query='
               mutation($id: ID!) {
