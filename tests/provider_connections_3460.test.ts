@@ -3,13 +3,13 @@ import { MockD1Database } from "./mock-d1";
 import {
   createMembership,
   createMemoryMembershipStore,
-} from "../src/security/authorization";
-import type { MembershipStore } from "../src/security/authorization";
+} from "@supra/sec";
+import type { MembershipStore } from "@supra/sec";
 import {
   parseExecutionContext,
   revalidateExecutionContext,
   serializeExecutionContext,
-} from "../src/security/executionContext";
+} from "@supra/sec";
 import {
   connectionIdFor,
   createScreenConnectionAuthority,

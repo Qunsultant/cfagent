@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
 import type { Env } from "../src/types";
-import { storeAccessTokens } from "../src/security/etradeOAuth";
+import { storeAccessTokens } from "@supra/sec";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { AlpacaMarketDataProvider } from "../src/services/marketDataResearch";
 import {
@@ -15,13 +15,13 @@ import {
   resetSharedOutboundLimiters,
   resolveOutboundRateLimitConfig,
   OutboundRateLimitError,
-} from "../src/security/outboundRateLimiter";
+} from "@supra/sec";
 
 /**
  * Issue #3515 S1 — outgoing rate limiting (§7.2).
  *
  * The audit (slice 0) found the incoming token bucket real
- * (src/security/rateLimiter.ts) and the outgoing half NOT FOUND on
+ * (src/supra/suprasec/core/throttle/rateLimiter.ts) and the outgoing half NOT FOUND on
  * every external connector. This file pins the new outbound limiter
  * and its wiring at each client's central seam: E*TRADE REST client,
  * Alpaca provider (+ options data plane), and the LLM model-turn

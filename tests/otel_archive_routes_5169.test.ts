@@ -23,7 +23,7 @@ import {
 } from "../src/server/routes/otelArchive";
 import type { BlobStore, BlobObject } from "../src/services/blobStorePorts";
 import type { Env, SessionData } from "../src/types";
-import type { CreateIaaaAuditEventInput } from "../src/security/iaaaAudit";
+import type { CreateIaaaAuditEventInput } from "@supra/sec";
 
 class MemoryBlobStore implements BlobStore {
   readonly objects = new Map<string, Uint8Array>();

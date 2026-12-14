@@ -95,7 +95,7 @@ describe("OrchestratorAgent binding rename (issue #2570)", () => {
     ).toBe(false);
   });
 
-  it("the migrations array is unchanged history: v1 SearchAgent, v14 tombstone, v15 rename, v17 last (#7385 SessionStore tombstone)", () => {
+  it("the migrations array is unchanged history: v1 SearchAgent, v14 tombstone, v15 rename, v17 last (#7385 SessionQuota tombstone)", () => {
     const tags = wrangler.migrations.map((m) => m.tag);
     expect(tags[tags.length - 1]).toBe("v17");
     const v1 = wrangler.migrations.find((m) => m.tag === "v1");

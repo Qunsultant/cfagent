@@ -403,7 +403,7 @@ describe("#686 R1 — identity stability under the cutover", () => {
   it("the production class extends PortThink; the shadow file is gone", () => {
     const orch = read("src/agents/orchestrator.ts");
     expect(orch).toContain("extends PortThink");
-    expect(orch).toContain('from "../actors/thinkAdapter"');
+    expect(orch).toContain('from "../src/actors/thinkAdapter"');
     expect(orch).toContain('from "agents"');
     expect(orch).not.toContain("@cloudflare/ai-chat");
     // No direct Think import: the class reaches Think only through

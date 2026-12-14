@@ -22,9 +22,9 @@ import {
 import {
   createMemoryMembershipStore,
   type Membership,
-} from "../src/security/authorization";
-import { IAAA_ALIAS_KEY_PREFIX } from "../src/security/iaaaMigration";
-import type { KvLike } from "../src/security/kvResilience";
+} from "@supra/sec";
+import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 
 const EXPORT = "/admin/orchestrator-migration/export";
 const IMPORT = "/admin/orchestrator-migration/import";

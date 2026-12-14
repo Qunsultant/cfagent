@@ -14,7 +14,7 @@ import { describe, it, expect } from "vitest";
 import {
   sanitizeInboundText,
   INBOUND_SANITIZER_MARKERS,
-} from "../src/security/promptInjectionSanitize";
+} from "@supra/sec";
 import { PROMPT_PINS } from "../src/mlsecops/modelPromptRegistry";
 import {
   UNTRUSTED_BEGIN as NLQ_BEGIN,

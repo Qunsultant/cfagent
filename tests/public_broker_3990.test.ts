@@ -43,12 +43,12 @@ import {
 } from "../src/trading";
 import { BROKER_IDS, brokerIdentity } from "../src/services/tenantProviders";
 import { brokerPresentation } from "../src/trading/brokerPresentation";
-import { DEFAULT_PUBLIC_OAUTH_SCOPES } from "../src/security/publicOAuth";
+import { DEFAULT_PUBLIC_OAUTH_SCOPES } from "@supra/sec";
 import { getOutcome } from "../src/outcomes/outcomeAspects";
 import outcomeCatalog from "../src/outcomes/outcomeCatalog.json";
 import { connectStatusEndpoint } from "../src/client/brokerEndpoints";
 import { handleBrokerConnectRoutes as handleConnectRoute } from "../src/server/routes/handlers/brokerConnect";
-import { storePublicPersonalToken } from "../src/security/publicOAuth";
+import { storePublicPersonalToken } from "@supra/sec";
 import type { Env } from "../src/types";
 
 /* ------------------------- fake MCP transport ------------------------- */
@@ -564,7 +564,7 @@ describe("Slice C — catalog, registry, presentation, identities carry public",
 });
 
 describe("Slice C — the neutral Public connect read", () => {
-  function fakeSessionStore() {
+  function fakeSessionQuota() {
     const rows = new Map<string, string>();
     const namespace = {
       idFromName: (name: string) => ({ name }),
@@ -601,7 +601,7 @@ describe("Slice C — the neutral Public connect read", () => {
   });
 
   it("GET /api/broker/connect/public answers configured/signedIn from the stored token set", async () => {
-    const { namespace } = fakeSessionStore();
+    const { namespace } = fakeSessionQuota();
     const env = {
       // #7126 (#6803 Credentials family): the Public token store
       // lives on D1 — fresh MockD1Database plus the
@@ -634,7 +634,7 @@ describe("Slice C — the neutral Public connect read", () => {
   });
 
   it("GET /api/broker/connect/public answers configured:false with no stored token", async () => {
-    const { namespace } = fakeSessionStore();
+    const { namespace } = fakeSessionQuota();
     const env = {
       // #7126 (#6803 Credentials family): the Public token store
       // lives on D1 — the connect read goes through the D1 broker
@@ -661,7 +661,7 @@ describe("Slice C — the neutral Public connect read", () => {
   });
 
   it("separates configured from signedIn for a deployment credential (#4048)", async () => {
-    const { namespace } = fakeSessionStore();
+    const { namespace } = fakeSessionQuota();
     const env = {
       // #7126 (#6803 Credentials family): the Public token store
       // lives on D1 — the connect read goes through the D1 broker

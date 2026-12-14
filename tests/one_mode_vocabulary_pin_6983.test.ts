@@ -111,7 +111,7 @@ describe("one-mode-vocabulary pin (#6983)", () => {
     const offenders: string[] = [];
     for (const file of familyFiles) {
       const text = fs.readFileSync(file, "utf8");
-      if (!text.includes('from "./modeSwitch"')) {
+      if (!text.includes('from "../src/config/modeSwitch"')) {
         offenders.push(path.relative(SRC, file));
       }
     }

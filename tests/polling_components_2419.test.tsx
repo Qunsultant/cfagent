@@ -91,7 +91,7 @@ describe("AutonomousOptionsRuns polling migration (#2419)", () => {
 describe("heavy-hub polling wiring (#2419)", () => {
   it("OptionsFlowsHub polls through usePolling with an externalized cadence", () => {
     const src = readFileSync("src/client/options/flows/OptionsFlowsHub.tsx", "utf8");
-    expect(src).toContain('from "../../usePolling"');
+    expect(src).toContain('from "../src/client/usePolling"');
     expect(src).toContain("usePolling(() => fetchLiveFlows(filterConfig)");
     expect(src).toContain("getPollingConfig().optionsFlowsPollMs");
     expect(src).not.toContain("setInterval(");
@@ -99,7 +99,7 @@ describe("heavy-hub polling wiring (#2419)", () => {
 
   it("ScheduledOptionsManager shares the options-latest poll (#2470 S4, cadence externalized in the shared module)", () => {
     const src = readFileSync("src/client/ScheduledOptionsManager.tsx", "utf8");
-    expect(src).toContain('from "./optionsLatestShared"');
+    expect(src).toContain('from "../src/client/optionsLatestShared"');
     expect(src).toContain("subscribeOptionsLatest(");
     expect(src).not.toContain('fetch("/api/options/latest"');
     expect(src).not.toContain("usePolling(fetchLatestRuns");
@@ -110,7 +110,7 @@ describe("heavy-hub polling wiring (#2419)", () => {
 
   it("Chat auto-refresh uses the shared treatment with an externalized floor", () => {
     const src = readFileSync("src/client/Chat.tsx", "utf8");
-    expect(src).toContain('from "./polling"');
+    expect(src).toContain('from "../src/client/polling"');
     expect(src).toContain("startPolling(handleGlobalRefresh");
     expect(src).toContain("getPollingConfig().chatAutoRefreshFloorS");
     expect(src).not.toContain("Math.max(5, autoRefreshInterval)");

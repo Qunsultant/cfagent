@@ -16,7 +16,7 @@ import { handlePlatformChannelRoutes } from "../src/server/routes/handlers/platf
 import { InMemoryTenantChannelAdapter } from "../src/data/inMemoryTenantChannelAdapter";
 import { InMemoryTenantDirectoryAdapter } from "../src/data/inMemoryTenantDirectoryAdapter";
 import { DEFAULT_TENANT_CHANNELS } from "../src/data/tenantChannelPorts";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
+import { createMemoryAuditStore } from "@supra/sec";
 
 function ctx(overrides: Record<string, unknown> = {}) {
   const channels = new InMemoryTenantChannelAdapter();

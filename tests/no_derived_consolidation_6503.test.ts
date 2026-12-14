@@ -77,7 +77,7 @@ import {
 import {
   createMemoryAuditStore,
   type AuditStore,
-} from "../src/security/iaaaAudit";
+} from "@supra/sec";
 import {
   declareStrategyScanObserveTasks,
   STRATEGY_SCAN_OBSERVE_TASK_ID,

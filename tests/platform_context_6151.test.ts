@@ -55,19 +55,19 @@ import {
   createMemoryMembershipStore,
   createMembership,
   type MembershipStore,
-} from "../src/security/authorization";
-import type { ExecutionContextAuthority } from "../src/security/executionContext";
+} from "@supra/sec";
+import type { ExecutionContextAuthority } from "@supra/sec";
 import {
   parseExecutionContext,
   serializeExecutionContext,
-} from "../src/security/executionContext";
+} from "@supra/sec";
 import {
   invalidatePlatformContextSession,
   PLATFORM_CONTEXT_RE_RESOLUTION_EVENTS,
   resolvePlatformContext,
   type PlatformContextSources,
   type ResolvePlatformContextInput,
-} from "../src/security/platformContext";
+} from "@supra/sec";
 import { PLATFORM_CONTEXT_LIMITS } from "../src/config/platformContext";
 import type { CommercialStore } from "../src/data/commercialPorts";
 import type { SubscriptionStore } from "../src/data/subscriptionPorts";

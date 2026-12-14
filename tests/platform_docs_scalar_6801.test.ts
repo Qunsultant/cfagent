@@ -17,7 +17,7 @@ import {
   platformScalarDocument,
   tagForApiPath,
 } from "../src/api/platformDocsApp";
-import { buildOpenApiSpec } from "../src/security/openapiSpec";
+import { buildOpenApiSpec } from "@supra/sec";
 
 const HTTP_METHODS = ["get", "post", "put", "patch", "delete"] as const;
 

@@ -30,11 +30,11 @@ import {
   createMemoryMembershipStore,
   type Membership,
   type MembershipStore,
-} from "../src/security/authorization";
-import { IAAA_ALIAS_KEY_PREFIX } from "../src/security/iaaaMigration";
+} from "@supra/sec";
+import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec";
 import type { CommercialStore } from "../src/data/commercialPorts";
 import type { SubscriptionStore } from "../src/data/subscriptionPorts";
-import type { KvLike } from "../src/security/kvResilience";
+import type { KvLike } from "@supra/sec";
 import type { SessionData } from "../src/types";
 
 const ME = "/api/admin/platform-users/me";

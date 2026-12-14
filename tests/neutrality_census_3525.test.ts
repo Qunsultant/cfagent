@@ -192,7 +192,7 @@ function measure(): Map<string, number> {
  * a trading-run trace. Provider-brand mentions grow only where naming
  * the provider is the job — the Alpaca connect URLs, the trace's broker
  * field, and the RCA document itself — all dispositioned INTEGRATION:
- * 4 new rows (docs/agents/rca-aapl-bracket-order-3812.md alpaca 16 /
+ * 4 new rows (docs/architecture/survey/rca-aapl-bracket-order-3812.md alpaca 16 /
  * etrade 7, src/services/providerUxLinks.ts alpaca 11,
  * src/services/tradingRunOutcome.ts alpaca 2). Seed pin totals move
  * 1101/8582 -> 1105/8641.
@@ -1106,7 +1106,7 @@ function measure(): Map<string, number> {
  * yahoo 1 (new rows). No other row moves.
  * Baseline totals move 1448/11600 -> 1450/11600 (net zero lines).
  * Baseline update (#7126, 2026-12-03): the Credentials family
- * moves off the SessionStore DO onto D1 (#6803) — the token
+ * moves off the SessionQuota DO onto D1 (#6803) — the token
  * composition root, the new D1 credential adapter, the Drizzle
  * schema and the D1 catalogue now name the brokers whose
  * credentials they store, dispositioned INTEGRATION (naming the
@@ -1268,8 +1268,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/SYSTEM_CONFIG_TIERS_AND_MODELS.md", "yahoo", 2],
   ["docs/THREAT_MODEL.md", "etrade", 5],
   ["docs/agentic-org/platforms.md", "etrade", 2],
-  ["docs/agents/think-conformance.md", "etrade", 1],
-  ["docs/agents/think-roles-decision.md", "etrade", 1],
+  ["docs/architecture/agentic/think-conformance.md", "etrade", 1],
+  ["docs/architecture/agentic/think-roles-decision.md", "etrade", 1],
   ["docs/architecture/UX/consolidated-design-system.md", "etrade", 1],
   ["docs/architecture/survey/supraflo-pipeline-aop-fitgap.md", "etrade", 20],
   ["docs/architecture/survey/supraflo-pipeline-aop-fitgap.md", "nasdaq", 5],
@@ -2022,33 +2022,36 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/outcomes/outcomeCatalog.json", "yahoo", 2],
   ["src/patterns/interfaces.ts", "alpaca", 1],
   ["src/patterns/interfaces.ts", "etrade", 3],
-  ["src/security/apiKeys.ts", "etrade", 2],
-  ["src/security/brokerTokenRejection.ts", "etrade", 9],
+  ["src/supra/suprasec/core/identity/apiKeys.ts", "etrade", 2],
+  ["src/supra/suprasec/core/identity/brokerTokenRejection.ts", "etrade", 9],
   // #3515 S3 batch 8 INTEGRATION: the E*TRADE OAuth adapter's own
   // structured event names (`etradeOAuth.*`) + `component:` lines
   // (124->131) — naming the provider is the adapter's job.
-  ["src/security/etradeOAuth.ts", "etrade", 131],
-  ["src/security/etradeTokenCache.ts", "etrade", 3],
-  ["src/security/githubOAuth.ts", "etrade", 1],
-  ["src/security/grantProposals.ts", "etrade", 1],
-  ["src/security/iaaaAccessRequests.ts", "etrade", 1],
-  ["src/security/iaaaLifecycleWiring.ts", "etrade", 26],
-  ["src/security/iaaaMigration.ts", "etrade", 16],
-  ["src/security/index.ts", "etrade", 2],
-  ["src/security/oauth2Core.ts", "etrade", 2],
-  ["src/security/openapiSpec.ts", "nasdaq", 1],
-  ["src/security/openapiSpec.ts", "yahoo", 4],
-  ["src/security/outboundRateLimiter.ts", "alpaca", 7],
-  ["src/security/outboundRateLimiter.ts", "etrade", 8],
-  ["src/security/pepGateway.ts", "etrade", 8],
-  ["src/security/publicOAuth.ts", "etrade", 4],
-  ["src/security/publicOAuth.ts", "public.com", 3],
-  ["src/security/serviceIdentity.ts", "etrade", 4],
-  ["src/security/serviceTokens.ts", "etrade", 1],
-  ["src/security/sessionStore.ts", "etrade", 5],
-  ["src/security/storeMetrics.ts", "etrade", 1],
-  ["src/security/webhookReplay.ts", "etrade", 5],
-  ["src/security/webhookSecurity.ts", "etrade", 1],
+  ["src/supra/suprasec/core/identity/etradeOAuth.ts", "etrade", 131],
+  ["src/supra/suprasec/core/identity/etradeTokenCache.ts", "etrade", 3],
+  ["src/supra/suprasec/core/identity/githubOAuth.ts", "etrade", 1],
+  ["src/supra/suprasec/core/membership/grantProposals.ts", "etrade", 1],
+  ["src/supra/suprasec/core/membership/iaaaAccessRequests.ts", "etrade", 1],
+  ["src/supra/suprasec/core/membership/iaaaLifecycleWiring.ts", "etrade", 26],
+  ["src/supra/suprasec/core/identity/iaaaMigration.ts", "etrade", 16],
+  ["src/supra/suprasec/index.ts", "etrade", 2],
+  ["src/supra/suprasec/index.ts", "interactive brokers / ibkr", 1],
+  ["src/supra/suprasec/registry.ts", "etrade", 1],
+  ["src/supra/suprasec/registry.ts", "interactive brokers / ibkr", 1],
+  ["src/supra/suprasec/core/identity/oauth2Core.ts", "etrade", 2],
+  ["src/supra/suprasec/doors/openapiSpec.ts", "nasdaq", 1],
+  ["src/supra/suprasec/doors/openapiSpec.ts", "yahoo", 4],
+  ["src/supra/suprasec/core/throttle/outboundRateLimiter.ts", "alpaca", 7],
+  ["src/supra/suprasec/core/throttle/outboundRateLimiter.ts", "etrade", 8],
+  ["src/supra/suprasec/core/authz/pepGateway.ts", "etrade", 8],
+  ["src/supra/suprasec/core/identity/publicOAuth.ts", "etrade", 4],
+  ["src/supra/suprasec/core/identity/publicOAuth.ts", "public.com", 3],
+  ["src/supra/suprasec/core/identity/serviceIdentity.ts", "etrade", 4],
+  ["src/supra/suprasec/core/identity/serviceTokens.ts", "etrade", 1],
+  ["src/supra/suprasec/core/sessions/sessionQuota.ts", "etrade", 5],
+  ["archive/src/security/storeMetrics.ts", "etrade", 1],
+  ["src/supra/suprasec/core/throttle/webhookReplay.ts", "etrade", 5],
+  ["src/supra/suprasec/core/throttle/webhookSecurity.ts", "etrade", 1],
   ["src/server.ts", "etrade", 3],
   ["src/server/routes/auth.ts", "etrade", 36],
   ["src/server/routes/auth.ts", "public.com", 3],
@@ -2379,7 +2382,7 @@ const BASELINE: Array<[string, string, number]> = [
   // Issue #4676 / #3410 INTEGRATION: IBKR Hosted MCP v1 config, OAuth 2.1 + PKCE + DCR seam, and mesh registration.
   ["src/agents/orchestrator/meshMcpClient.ts", "interactive brokers / ibkr", 36],
   ["src/config/ibkr.ts", "interactive brokers / ibkr", 10],
-  ["src/security/ibkrOAuth.ts", "interactive brokers / ibkr", 79],
+  ["src/supra/suprasec/core/identity/ibkrOAuth.ts", "interactive brokers / ibkr", 79],
   ["src/trading/accountBindings.ts", "interactive brokers / ibkr", 4],
   ["src/types.ts", "interactive brokers / ibkr", 1],
   // #3960 INTEGRATION: the broker stage input's residency factory
@@ -2467,22 +2470,22 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/shardExecutors.ts", "alpaca", 3],
   ["src/trading/screenerPipeline.ts", "alpaca", 32],
   ["src/trading/screeningSchemas.ts", "alpaca", 4],
-  ["docs/agents/rca-aapl-bracket-order-3812.md", "alpaca", 20],
-  ["docs/agents/rca-aapl-bracket-order-3812.md", "etrade", 11],
+  ["docs/architecture/survey/rca-aapl-bracket-order-3812.md", "alpaca", 20],
+  ["docs/architecture/survey/rca-aapl-bracket-order-3812.md", "etrade", 11],
   ["src/services/providerUxLinks.ts", "alpaca", 11],
   ["src/services/tradingRunOutcome.ts", "alpaca", 2],
   // Issue #3839: the copilot capability contract and its two wiring
   // files name the providers they integrate; dispositioned INTEGRATION.
-  ["docs/agents/copilot-broker-capability.md", "alpaca", 10],
-  ["docs/agents/copilot-broker-capability.md", "etrade", 4],
-  ["docs/agents/copilot-broker-capability.md", "yahoo", 1],
+  ["docs/architecture/product/copilot-broker-capability.md", "alpaca", 10],
+  ["docs/architecture/product/copilot-broker-capability.md", "etrade", 4],
+  ["docs/architecture/product/copilot-broker-capability.md", "yahoo", 1],
   ["src/agents/orchestrator.ts", "alpaca", 1],
   ["src/config/asyncJobModes.ts", "alpaca", 1],
   // ---- HISTORICAL (240 rows / 1364 lines) ----
   ["docs/Assessment.md", "etrade", 6],
   ["docs/Assessment.md", "yahoo", 2],
-  ["docs/agents/options-report-inventory.md", "etrade", 4],
-  ["docs/agents/options-report-inventory.md", "yahoo", 1],
+  ["docs/architecture/product/options-report-inventory.md", "etrade", 4],
+  ["docs/architecture/product/options-report-inventory.md", "yahoo", 1],
   ["docs/archive/assessment-01.md", "etrade", 3],
   ["docs/architecture/adr/0001-derived-stable-identity.md", "etrade", 2],
   ["docs/architecture/adr/0004-screener-workflows.md", "etrade", 2],
@@ -2841,7 +2844,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/data/providerCapturePorts.ts", "fidelity", 1],
   ["src/data/strategyPolicyPorts.ts", "fidelity", 1],
   ["src/mcps/openaimp/commands.ts", "fidelity", 1],
-  ["src/security/githubOAuth.ts", "polygon", 1],
+  ["src/supra/suprasec/core/identity/githubOAuth.ts", "polygon", 1],
   ["src/services/browserAgent.ts", "fidelity", 1],
   ["src/services/meshGoldenTasks.ts", "fidelity", 1],
   ["src/services/strategyPolicyState.ts", "fidelity", 1],

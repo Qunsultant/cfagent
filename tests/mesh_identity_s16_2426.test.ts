@@ -104,8 +104,8 @@ import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agent
 import type {
   Membership,
   MembershipStore,
-} from "../src/security/authorization";
-import { serviceUserInternalUserId } from "../src/security/serviceIdentity";
+} from "@supra/sec";
+import { serviceUserInternalUserId } from "@supra/sec";
 
 // #5572: the ledger gate requires the service identity to present a
 // provisioned tenant-admin binding. The fixture login must NOT be

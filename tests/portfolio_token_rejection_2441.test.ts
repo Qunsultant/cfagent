@@ -37,9 +37,9 @@ import {
   getValidTokens,
   revokeStoredTokens,
   storeAccessTokens,
-} from "../src/security/etradeOAuth";
-import { propagateBrokerTokenRejection } from "../src/security/brokerTokenRejection";
-import { __resetTokenCache } from "../src/security/etradeTokenCache";
+} from "@supra/sec";
+import { propagateBrokerTokenRejection } from "@supra/sec";
+import { __resetTokenCache } from "@supra/sec";
 import type { Env } from "../src/types";
 
 const SCRUBBED_ENV_KEYS = [

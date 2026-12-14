@@ -92,7 +92,7 @@ import {
   OBS_METRICS_EXPORT_FAILED,
   OBS_TRACES_EXPORT_FAILED,
 } from "../src/observability/otelMessages";
-import { IAAA_AUDIT_POLICY_VERSION } from "../src/security/iaaaAudit";
+import { IAAA_AUDIT_POLICY_VERSION } from "@supra/sec";
 import {
   createOtelLoggerProvider,
   type OtelLoggingConfig,

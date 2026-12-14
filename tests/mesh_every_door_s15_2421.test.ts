@@ -108,7 +108,7 @@ describe("capability × door census (#2421)", () => {
     expect(capabilityDoor("SandboxAgent", "a2a")?.status).toBe("exposed");
     expect(capabilityDoor("TickerAgent", "a2a")?.status).toBe("not-exposed");
     expect(classesExposedOn("agent-as-a-tool")).toEqual(["ResearchAgent"]);
-    expect(classesExposedOn("a2a")).not.toContain("SessionStore");
+    expect(classesExposedOn("a2a")).not.toContain("SessionQuota");
   });
 });
 
@@ -745,11 +745,11 @@ describe("deliberate non-exposures carry their real reasons (#2421)", () => {
     expect(http.gate).toContain("public");
   });
 
-  it("SessionStore is not exposed on any door — the credential boundary", () => {
+  it("SessionQuota is not exposed on any door — the credential boundary", () => {
     // #7385: the agent is deleted outright — no registry entry, no door
     // rows, nothing to expose. Zero inbound callers, zero outbound calls.
     for (const door of DOOR_IDS) {
-      expect(capabilityDoor("SessionStore", door), door).toBeUndefined();
+      expect(capabilityDoor("SessionQuota", door), door).toBeUndefined();
     }
   });
 

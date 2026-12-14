@@ -1004,15 +1004,15 @@ describe("#2337 structural pins", () => {
 
   it("the nine legacy modules are re-export shims naming the data layer (no deletions, §22)", () => {
     const shims: Array<[string, string]> = [
-      ["src/trading/options/scanRunStore.ts", "../../data/scanRunPorts"],
-      ["src/trading/options/discoveryRunStore.ts", "../../data/discoveryRunPorts"],
-      ["src/trading/options/discoverySetupStore.ts", "../../data/discoverySetupPorts"],
-      ["src/trading/options/discoveryAlertStore.ts", "../../data/discoveryAlertPorts"],
-      ["src/trading/options/ivHistoryStore.ts", "../../data/ivHistoryPorts"],
+      ["src/trading/options/scanRunStore.ts", "../src/data/scanRunPorts"],
+      ["src/trading/options/discoveryRunStore.ts", "../src/data/discoveryRunPorts"],
+      ["src/trading/options/discoverySetupStore.ts", "../src/data/discoverySetupPorts"],
+      ["src/trading/options/discoveryAlertStore.ts", "../src/data/discoveryAlertPorts"],
+      ["src/trading/options/ivHistoryStore.ts", "../src/data/ivHistoryPorts"],
       ["src/trading/options/strategyProfileStore.ts", "@supra/res"],
-      ["src/services/feedSnapshotStore.ts", "../data/feedSnapshotPorts"],
-      ["src/services/scheduleManagement.deprecated.ts", "../data/pausedSchedulePorts.deprecated"],
-      ["src/enrichment/enrichmentStore.ts", "../data/doSqliteEnrichmentAdapter"],
+      ["src/services/feedSnapshotStore.ts", "../src/data/feedSnapshotPorts"],
+      ["src/services/scheduleManagement.deprecated.ts", "../src/data/pausedSchedulePorts.deprecated"],
+      ["src/enrichment/enrichmentStore.ts", "../src/data/doSqliteEnrichmentAdapter"],
     ];
     for (const [file, needle] of shims) {
       const text = readFileSync(file, "utf8");

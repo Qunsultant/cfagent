@@ -1,6 +1,6 @@
 /**
  * #1254 PR-A — TDD pins for the confidential-client grant added to
- * the shared OAuth2 core (src/security/oauth2Core.ts).
+ * the shared OAuth2 core (src/supra/suprasec/core/identity/oauth2Core.ts).
  *
  * The core shipped with #1247 knowing only PUBLIC-client grants
  * (PKCE, no secret). The login-provider factory needs the
@@ -18,7 +18,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   exchangeAuthorizationCodeConfidential,
   OAuth2Error,
-} from "../src/security/oauth2Core";
+} from "@supra/sec";
 
 const ENDPOINT = "https://provider.example/oauth/token";
 

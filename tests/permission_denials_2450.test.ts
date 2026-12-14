@@ -20,12 +20,12 @@ import {
   createMemoryMembershipStore,
   getCompiledPolicySnapshot,
   membershipStoreToAttributeProvider,
-} from "../src/security/authorization";
+} from "@supra/sec";
 import {
   MANAGEABLE_DENIED_PERMISSIONS,
   canManagePermissionDenial,
   createMemoryPermissionDenialStore,
-} from "../src/security/permissionDenials";
+} from "@supra/sec";
 
 const NOW = 1_800_000_000_000;
 

@@ -290,7 +290,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // - src/agents/orchestrator/nlqPorts.ts:351
     // One prose mention (1) — a backtick inside a `"..."` OpenAPI
     // description string, not a template and not a mint:
-    // - src/security/openapiSpec.ts:658
+    // - src/supra/suprasec/doors/openapiSpec.ts:658
     // Bare-prefix pattern (not `${`-anchored) so the `chat:`,
     // `scheduled:`, and `manual:` literal segments are counted.
     expect(
