@@ -144,7 +144,7 @@ describe("watchlists route inventory (extraction #375)", () => {
     // passes it through the context.
     // Issue #2482: it now resolves from the persisted selection, never
     // from the request header.
-    expect(dispatchSrc).toContain("resolveBrokerEnvironmentFromSettings((key) => deps.readSettingRaw(key), deps.env)");
+    expect(dispatchSrc).toContain("readBrokerEnvironmentStored(deps)"); // #7577 (f): D1-backed stored env
     expect(dispatchSrc).toContain("requestedEnv,");
   });
 
