@@ -1,7 +1,7 @@
 /**
  * Issue #2062: every stock screener run records a full document set.
  *
- * Pins the CSV leg of the stock document generation (persistRun calls
+ * Pins the CSV leg of the stock document generation (the store stage calls
  * it; since #2911 G4 the leg itself lives in the one generation module,
  * src/services/stockReportArtifacts.ts):
  *  - the run records `csvKey` in the `screener:csv:` family and
@@ -12,7 +12,6 @@
  *    `csvError`) and never throws out of the run.
  */
 import { describe, it, expect } from "vitest";
-import { ScreenerAgent } from "../src/agents/screener-agent";
 import { generateStockReportArtifacts } from "../src/services/stockReportArtifacts";
 import {
   SCREENER_CSV_COLUMNS,
@@ -45,10 +44,6 @@ class XlsxFailingStorage extends FakeStorage {
   }
 }
 
-function makeAgent(storage: FakeStorage): ScreenerAgent {
-  return new ScreenerAgent({ storage } as any, {} as any);
-}
-
 const RUN = {
   timestamp: "2026-10-27T13:05:29.000Z",
   trigger: "manual" as const,
@@ -66,7 +61,7 @@ const RUN = {
   discoveryMessage: "",
 };
 
-describe("ScreenerAgent CSV artifact (#2062)", () => {
+describe("screener run CSV artifact (#2062)", () => {
   it("stores a per-run CSV plus the latest pointer and records the key on the run", async () => {
     const storage = new FakeStorage();
     const run = { ...RUN } as any;
@@ -116,8 +111,6 @@ describe("ScreenerAgent CSV artifact (#2062)", () => {
 
   it("records a blob-store failure on the XLSX leg from the catalog (#2262)", async () => {
     const storage = new XlsxFailingStorage();
-    storage.map.set("screener:owner-login", "owner");
-    const agent = makeAgent(storage);
     // generateScreenerXlsx calls lastPrice/changePercent.toFixed on every
     // row, so the run rows carry those fields (the shared RUN does not).
     const run = {
@@ -128,7 +121,16 @@ describe("ScreenerAgent CSV artifact (#2062)", () => {
       ],
     } as any;
 
-    await expect((agent as any).persistRun(run)).resolves.toBeUndefined();
+    // #5828: persistRun died with the ScreenerAgent DO; the store
+    // stage calls this same generation module directly.
+    const out = await generateStockReportArtifacts({
+      env: {} as any,
+      storage: storage as any,
+      result: run,
+      userLogin: "owner",
+      formats: ["xlsx"],
+    });
+    expect(out.xlsx.status).toBe("failed");
     expect(run.xlsxStatus).toBe("failed");
     expect(run.xlsxKey).toBeUndefined();
     expect(run.xlsxError).toContain("r2 unavailable");

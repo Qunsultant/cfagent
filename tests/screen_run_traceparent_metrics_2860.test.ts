@@ -19,7 +19,7 @@
  *     #1743's Analytics Engine pipeline, a named follow-up).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import {
   funnelTraceIdForRun,
   logScreenRunEvent,
@@ -111,13 +111,18 @@ describe("traceparent threading (#2860 Factor 14)", () => {
     expect(fn).toContain("...(params.traceparent ? { traceparent: params.traceparent as string } : {})");
   });
 
-  it("runScreen derives one funnel trace_id from the request traceparent", () => {
-    const agentSrc = readFileSync("src/agents/screener-agent.ts", "utf8");
-    const start = agentSrc.indexOf("async runScreen(req: ScreenerRunRequest)");
-    const end = agentSrc.indexOf("private async runScreenInner", start);
-    const run = agentSrc.slice(start, end);
-    expect(run).toContain("const traceId = funnelTraceIdForRun(req.traceparent);");
-    expect(run).not.toContain("crypto.randomUUID()");
+  it("runScreen is deleted with the DO; no live home derives a funnel trace_id (#5828)", () => {
+    // #5828: ScreenerAgent.runScreen (the funnelTraceIdForRun
+    // caller) is deleted with the DO. The traceparent still
+    // threads command -> step params -> agent request (pinned
+    // above) and funnelTraceIdForRun's contract is pinned above;
+    // the stage services / doors carry no runScreen derivation.
+    expect(existsSync("src/agents/screener-agent.ts")).toBe(false);
+    const live =
+      readFileSync("src/services/screenerStageServices.ts", "utf8") +
+      readFileSync("src/supra/suprares/doors/screenerDoors.ts", "utf8");
+    expect(live).not.toContain("async runScreen(req: ScreenerRunRequest)");
+    expect(live).not.toContain("const traceId = funnelTraceIdForRun(req.traceparent);");
   });
 });
 

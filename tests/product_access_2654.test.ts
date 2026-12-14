@@ -207,7 +207,7 @@ describe("product access resolution (unlisted products)", () => {
     const access = resolveProductAccess(entry, []);
     expect(access.routable).toBe(false);
     expect(access.nonRoutableReasons.join(" ")).toMatch(
-      /missing serving card/,
+      /missing serving capability/,
     );
     expect(access.chat).toBeNull();
   });

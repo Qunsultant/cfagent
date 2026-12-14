@@ -122,7 +122,7 @@ describe("product catalog derivation (#2640)", () => {
     expect(strategy.priceUSD).toBeNull();
     expect(strategy.listed).toBe(false);
     expect(strategy.unlistedReasons.join(" ")).toMatch(/price/i);
-    expect(strategy.unlistedReasons.join(" ")).toMatch(/serving card/i);
+    expect(strategy.unlistedReasons.join(" ")).toMatch(/serving capability/i);
   });
 
   it("an APPROVED catalogue price lists only with a gate endpoint too", () => {

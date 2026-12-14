@@ -308,7 +308,7 @@ describe("unified-route CSV seam (#1587)", () => {
           key.endsWith(":shapeReport") ? (currentScan as never) : undefined,
       },
     },
-    getScreenerAgent: () => fakeAgent,
+    getScreenerDoors: () => fakeAgent,
     ...over,
   });
 

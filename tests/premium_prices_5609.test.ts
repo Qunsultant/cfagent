@@ -185,7 +185,7 @@ describe("premium prices via getApprovedPrice (#5609, G-7)", () => {
       env: baseEnv(),
       sql: new MockSqlStorage(),
       getOrm: () => orm,
-      getScreenerAgent: () => ({}) as any,
+      getScreenerDoors: () => ({}) as any,
       persistScreenerReportCanonical: vi.fn(),
     } as unknown as PremiumRouteDeps;
     for (const path of ["/premium/options-scan", "/premium/market-research", "/premium/stock-signals"]) {
@@ -204,7 +204,7 @@ describe("premium prices via getApprovedPrice (#5609, G-7)", () => {
       env: baseEnv({ AGENT_DB: await approvedD1() }),
       sql: new MockSqlStorage(),
       getOrm: () => orm,
-      getScreenerAgent: () => ({}) as any,
+      getScreenerDoors: () => ({}) as any,
       persistScreenerReportCanonical: vi.fn(),
     } as unknown as PremiumRouteDeps;
     const res = await handlePremiumRoutes(undefined, undefined, ctx, new Request("https://agent.internal/premium/options-scan", { method: "GET" }), new URL("https://agent.internal/premium/options-scan"), "/premium/options-scan", "premium-5609");

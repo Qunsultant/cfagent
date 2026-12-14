@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { generateScreenerXlsx, parseScreenerXlsx } from "../src/trading/screenerReportXlsx";
 import { DynamicMarketScreener, resolveStockSector } from "../src/trading/screener";
 import type { ScreenedStockItem } from "../src/types";
-import type { ScreenerRunResult } from "../src/agents/screener-agent";
+import type { ScreenerRunResult } from "../src/supra/suprares/ports/screenerPorts";
 import * as XLSX from "@e965/xlsx";
 
 describe("Screener XLSX Report Generator", () => {
