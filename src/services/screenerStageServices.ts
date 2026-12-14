@@ -1,6 +1,6 @@
 /**
  * Issue #6699 — the screener stage services for workflow
- * residency: the ScreenerAgentPort stage bodies (feed, gather,
+ * residency: the ScreenerStagePort stage bodies (feed, gather,
  * analysis, store, serve, deliver, goal quota, goal artifacts)
  * computed in the workflow runtime over D1/R2 ports instead of
  * the ScreenerDoors DO. Stage bodies mirror the agent's
@@ -26,7 +26,7 @@
  *   nodes is the production path (#6072–#6074).
  */
 import type { Env } from "../types";
-import type { ScreenerAgentPort, ScreenerAnalysisStageInput, ScreenerAnalysisStageOutput, ScreenerDeliverStageInput, ScreenerDeliverStageOutput, ScreenerFeedStageInput, ScreenerFeedStageOutput, ScreenerGatherStageInput, ScreenerGatherStageOutput, ScreenerRunRequest, ScreenerRunResult, ScreenerServeStageInput, ScreenerServeStageOutput, ScreenerStoreStageInput, ScreenerStoreStageOutput } from "../supra/suprares/ports/screenerPorts";
+import type { ScreenerStagePort, ScreenerAnalysisStageInput, ScreenerAnalysisStageOutput, ScreenerDeliverStageInput, ScreenerDeliverStageOutput, ScreenerFeedStageInput, ScreenerFeedStageOutput, ScreenerGatherStageInput, ScreenerGatherStageOutput, ScreenerRunRequest, ScreenerRunResult, ScreenerServeStageInput, ScreenerServeStageOutput, ScreenerStoreStageInput, ScreenerStoreStageOutput } from "../supra/suprares/ports/screenerPorts";
 
 import { loadPortfolioBook } from "./portfolioBook";
 import { planStockScreenRun } from "../workflows/stockScreenPlanner";
@@ -192,8 +192,8 @@ function envStrings(env: Env): Record<string, string | undefined> {
   return out;
 }
 
-export function createScreenerStageServices(env: Env): (userLogin: string) => ScreenerAgentPort {
-  return (boundUserLogin: string): ScreenerAgentPort => ({
+export function createScreenerStageServices(env: Env): (userLogin: string) => ScreenerStagePort {
+  return (boundUserLogin: string): ScreenerStagePort => ({
     async screenFeedStage(runId: string, input: ScreenerFeedStageInput): Promise<ScreenerFeedStageOutput> {
       const req = input.request;
       const timestamp = input.timestamp;

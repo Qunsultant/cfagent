@@ -38,7 +38,7 @@ import {
   type ScreenerStepDeps,
 } from "../src/services/screenerPipelineJobs";
 import { createScreenerStageServices } from "../src/services/screenerStageServices";
-import type { ScreenerAgentPort } from "../src/supra/suprares/ports/screenerPorts";
+import type { ScreenerStagePort } from "../src/supra/suprares/ports/screenerPorts";
 import { ScreenerTaskLedger } from "../src/services/screenerTaskLedger";
 import { buildScenario } from "../src/services/goalScenarioEngine";
 import { buildFeedJobRegistry } from "@supra/tap";
@@ -190,7 +190,7 @@ function fakeProvider(id: DataProvider["id"], quoteCalls: string[]): DataProvide
 interface Harness {
   control: JobPipelineControl;
   stores: ReturnType<typeof createInMemoryJobPipelineStores>;
-  stages: ScreenerAgentPort;
+  stages: ScreenerStagePort;
   taskStore: InMemoryScreenerTaskStore;
   stored: unknown[];
   delivered: { payload: unknown; userLogin: string }[];

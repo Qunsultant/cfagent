@@ -76,7 +76,7 @@ import {
 } from "../src/services/screenerPipelineJobs";
 import { screenerStepDepsForScheduledAgent } from "../src/agents/scheduledTasksPipeline";
 import { createScreenerStageServices } from "../src/services/screenerStageServices";
-import type { ScreenerAgentPort } from "../src/supra/suprares/ports/screenerPorts";
+import type { ScreenerStagePort } from "../src/supra/suprares/ports/screenerPorts";
 import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
 import type {
   DataProvider,
@@ -253,7 +253,7 @@ interface Harness {
   control: JobPipelineControl;
   stores: ReturnType<typeof createInMemoryJobPipelineStores>;
   runStore: InMemoryJobRunRecordStore;
-  stagePort: ScreenerAgentPort;
+  stagePort: ScreenerStagePort;
   stored: unknown[];
   delivered: { payload: unknown; userLogin: string }[];
   yahooCalls: string[];

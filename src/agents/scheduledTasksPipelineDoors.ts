@@ -25,7 +25,7 @@ import { createScreenerStageServices } from "../services/screenerStageServices";
 import { SHARED_ORCHESTRATOR_INSTANCE } from "../security/serviceIdentity";
 import type { PipelineDoDoors } from "./scheduledTasksPipeline";
 
-type ScreenerAgentPort = ReturnType<NonNullable<ScreenerStepDeps["agentFor"]>>;
+type ScreenerStagePort = ReturnType<NonNullable<ScreenerStepDeps["agentFor"]>>;
 
 function screenerOrchestratorDoor(env: Env): OrchestratorAgent {
   if (!env.ORCHESTRATOR_AGENT) {

@@ -1,6 +1,6 @@
 /**
  * SupraRes screener ports (#5828) — shared screener types extracted
- * from the deprecated ScreenerAgent DO. One class, one capability:
+ * from the deprecated screener DO. One class, one capability:
  * these contracts live in the owning capability (SupraRes, InvHub);
  * consumers import this port, never the deprecated agent file.
  * Dual-mode: deterministic stage services implement the port; a thin
@@ -144,7 +144,7 @@ export interface ScreenerRunRequest {
 /**
  * Issue #4190 ([One engine] #3550 S1) — the screener substrate's
  * engine-stage surface: the per-stage extractions of
- * runScreenInner's bodies as ScreenerAgent methods, one per
+ * runScreenInner's bodies as agent methods, one per
  * catalog stage, driven by the engine's step handlers (the
  * handlers resolve the live deps per invocation and pass them
  * in — live objects never ride a persisted hand-off). The
@@ -370,7 +370,7 @@ export interface ScreenerDeliverStageOutput extends ScreenerServeStageOutput {
 }
 
 /** The narrow agent surface the engine's screener steps call. */
-export interface ScreenerAgentPort {
+export interface ScreenerStagePort {
   screenFeedStage(runId: string, input: ScreenerFeedStageInput): Promise<ScreenerFeedStageOutput>;
   screenGatherStage(runId: string, input: ScreenerGatherStageInput): Promise<ScreenerGatherStageOutput>;
   screenAnalysisStage(runId: string, input: ScreenerAnalysisStageInput): Promise<ScreenerAnalysisStageOutput>;

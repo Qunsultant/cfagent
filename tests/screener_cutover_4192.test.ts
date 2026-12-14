@@ -58,7 +58,7 @@ import { buildScenario } from "../src/services/goalScenarioEngine";
 import type { SupraDocWriterDeps } from "../src/supra/supradoc/writer";
 import type { CanonicalStoreResult } from "../src/services/scheduledReports";
 import { createScreenerStageServices } from "../src/services/screenerStageServices";
-import type { ScreenerAgentPort } from "../src/supra/suprares/ports/screenerPorts";
+import type { ScreenerStagePort } from "../src/supra/suprares/ports/screenerPorts";
 import {
   runScreenOnGenericHost,
   type ScreenerEngineDispatchDeps,
@@ -315,7 +315,7 @@ interface CutoverHarness {
   stores: ReturnType<typeof createInMemoryJobPipelineStores>;
   runStore: InMemoryJobRunRecordStore;
   shardStore: InMemoryShardJobAdapter;
-  stages: ScreenerAgentPort;
+  stages: ScreenerStagePort;
   taskStore: InMemoryScreenerTaskStore;
   stored: unknown[];
   delivered: { payload: unknown; userLogin: string }[];
