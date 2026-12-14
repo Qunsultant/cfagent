@@ -35,10 +35,10 @@
 | tech-standards.md | docs/technology/ | technology standards |
 | workflow-runs.md | docs/architecture/product/ | product workflow record |
 | operating-plan.md | docs/agentic-org/ | organization operating plan |
-| governance-v2.md | archive/docs/agents/ | superseded by governance-checklist.md |
+| governance-v2.md | merged into governance-checklist.md, original archived | consolidation |
 | gitops-checklist.md | merged into governance-checklist.md, original archived | consolidation |
 | rca-aapl-bracket-order-3812.md | docs/architecture/survey/ | incident survey |
-| options-report-inventory.md | docs/architecture/survey/ | inventory survey |
+| options-report-inventory.md | docs/architecture/product/ | product inventory |
 | product-architecture.md | docs/architecture/product/ | product architecture |
 | think-conformance.md, think-roles-decision.md | docs/architecture/agentic/ | architecture decisions |
 | skills.md | docs/agents/ (stays) | process router |

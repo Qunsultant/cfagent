@@ -2481,8 +2481,8 @@ const BASELINE: Array<[string, string, number]> = [
   // ---- HISTORICAL (240 rows / 1364 lines) ----
   ["docs/Assessment.md", "etrade", 6],
   ["docs/Assessment.md", "yahoo", 2],
-  ["docs/architecture/survey/options-report-inventory.md", "etrade", 4],
-  ["docs/architecture/survey/options-report-inventory.md", "yahoo", 1],
+  ["docs/architecture/product/options-report-inventory.md", "etrade", 4],
+  ["docs/architecture/product/options-report-inventory.md", "yahoo", 1],
   ["docs/archive/assessment-01.md", "etrade", 3],
   ["docs/architecture/adr/0001-derived-stable-identity.md", "etrade", 2],
   ["docs/architecture/adr/0004-screener-workflows.md", "etrade", 2],
