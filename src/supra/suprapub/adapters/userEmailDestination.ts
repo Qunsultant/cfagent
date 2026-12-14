@@ -5,7 +5,7 @@
  * every user's screener mail goes to the same address, or nowhere. This
  * module makes the destination per-user data instead, stored on D1
  * (migration 0113, table `iaaa_user_email_destinations`, #7195 —
- * moved off the SessionStore Durable Object), keyed by the caller's
+ * moved off the SessionQuota Durable Object), keyed by the caller's
  * login.
  *
  * Resolution precedence (the scoped-defaults order run > session > user >
@@ -28,7 +28,7 @@
  * strictly and reject invalid addresses instead of storing them.
  */
 
-import type { KvLike } from "../../../security/kvResilience";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env } from "../../../types";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";

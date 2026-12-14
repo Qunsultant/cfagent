@@ -92,7 +92,7 @@ export interface AlpacaOptionsConfig {
    * the trading/market-data calls; when absent, the calls are
    * unthrottled (direct callers without a provider instance).
    */
-  rateLimiter?: import("../../security/outboundRateLimiter").OutboundRateLimiter;
+  rateLimiter?: import("@supra/sec").OutboundRateLimiter;
 }
 
 export interface AlpacaOptionContractRow {

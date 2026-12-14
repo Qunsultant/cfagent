@@ -14,7 +14,7 @@
  * the record lives in the SAME D1 broker-credential store that holds
  * E*TRADE access tokens (`iaaa_broker_tokens`, AES-GCM encrypted at
  * rest via the field-encryption seam), under its own key family.
- * Zero data migration: pairs stored in the retired SessionStore DO
+ * Zero data migration: pairs stored in the retired SessionQuota DO
  * are abandoned; users re-enter their keys through broker connect.
  *
  * VERIFY-BEFORE-STORE is a named precondition, inherited from
@@ -33,7 +33,7 @@ import {
   createD1BrokerKv,
   createD1CredentialDb,
 } from "../../data/d1CredentialAdapter";
-import { createFieldEncryptionService } from "../../security/fieldEncryption";
+import { createFieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
 
 /** What the user is doing, not what the deployment is set to (#3232). */
 export type AlpacaCredentialSide = "paper" | "live";

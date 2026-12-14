@@ -6,9 +6,9 @@
  * The one canonical definition of the per-user report-run quota
  * values (enabled, daily, weekly, monthly) — the #2842 policy that
  * used to resolve from env vars with code-literal defaults in
- * src/security/userRequestQuota.ts. The policy logic (UTC windows,
+ * src/supra/suprasec/core/throttle/userRequestQuota.ts. The policy logic (UTC windows,
  * the gate, the D1 counter port, the audited admin override) stays
- * in src/security/userRequestQuota.ts; this module owns the VALUES:
+ * in src/supra/suprasec/core/throttle/userRequestQuota.ts; this module owns the VALUES:
  * one key list, one validator, one defaults record, one reader.
  *
  * Resolution precedence (the SupraSet reference pattern, mirroring
@@ -35,7 +35,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 /**
  * Issue #2842 — the initial value set, ALL TIERS, PENDING
  * CBO/owner decision. Moved here from
- * src/security/userRequestQuota.ts (#7322) so the config layer is
+ * src/supra/suprasec/core/throttle/userRequestQuota.ts (#7322) so the config layer is
  * the one canonical definition; that module re-exports this
  * constant so existing importers keep working.
  */

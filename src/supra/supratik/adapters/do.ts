@@ -23,7 +23,7 @@
  */
 import type { Env } from "../../../types";
 import { actorGateway } from "../../../services/cloudflareActorGateway";
-import { SHARED_ORCHESTRATOR_INSTANCE } from "../../../security/serviceIdentity";
+import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 import type { BudgetCheckPort } from "../ports/budget";
 import type { TickDispatchPort } from "../ports/tick";
 import type { DoStubLike } from "../../../services/actorGatewayPorts";

@@ -34,7 +34,7 @@
  * port (no preceding read); tier resolution reads, when they
  * happen, live in the caller's resolver (premium routes: two
  * indexed D1 point reads on session traffic only, zero reads on
- * anonymous traffic) — never in SessionStore, never a scan.
+ * anonymous traffic) — never in SessionQuota, never a scan.
  * This module is pure apart from the caller's port: labeling it
  * costs no per-request store read, exactly like slice 1's
  * x402PaymentPath helper.

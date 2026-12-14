@@ -13,7 +13,7 @@ import type { DatabaseORM } from "../orm";
 import { withBreaker } from "../breakers/breakerDecorator";
 import { defaultBreakerRegistry } from "../breakers/createBreakerPorts";
 import type { BreakerRegistry } from "../breakers/breakerPorts";
-import type { ETradeTokenIdentity } from "../security/etradeOAuth";
+import type { ETradeTokenIdentity } from "@supra/sec/identity/etradeOAuth";
 import type {
   ETradeQuote,
   StockScreenerFilter,
@@ -228,7 +228,7 @@ export class ETradeService {
   }
 
   /**
-   * Async broker status that includes live token validity (SessionStore) & midnight ET expiry check
+   * Async broker status that includes live token validity (SessionQuota) & midnight ET expiry check
    */
   async getStatusAsync(): Promise<ETradeBrokerStatus> {
     return this.platform.getStatus();
