@@ -451,7 +451,7 @@ research dispatch touches it.
   No simulation is invoked anywhere in the dispatch.
 - **SupraAud — NOT USED.** "SupraAud owns performance evaluation and
   alpha-decay auditing: live vs simulated, drift detection. It
-  judges…" (`docs/supra/supraud.md:9-11`). `evaluateRun` above is
+  judges…" (`docs/supra/supraaud.md:9-11`). `evaluateRun` above is
   calibration of one run's ideas, not a live-vs-simulated verdict or
   alpha-decay audit. No SupraAud verdict is produced or consumed by
   this path.

@@ -99,7 +99,7 @@ approved; every name is final; every entry states pattern and enforcement.
 | suprasyn | [suprasyn-supraway.md](supraways/suprasyn-supraway.md) | 2 |
 | supratap | [supratap-supraway.md](supraways/supratap-supraway.md) | 0 |
 | supratik | [supratik-supraway.md](supraways/supratik-supraway.md) | 5 |
-| supraud | [supraud-supraway.md](supraways/supraud-supraway.md) | 1 |
+| supraaud | [supraaud-supraway.md](supraways/supraaud-supraway.md) | 1 |
 | supravia | [supravia-supraway.md](supraways/supravia-supraway.md) | 7 |
 | suprawho | [suprawho-supraway.md](supraways/suprawho-supraway.md) | 0 |
 
@@ -155,7 +155,7 @@ What each word means:
 ### The AOP-by-default way (suprahub-SW-6)
 
 
-Cross-cutting concerns — exception handling, coded messages, logging, externalized configuration, security, and transaction management — are applied by default through the framework at composition boundaries, never hand-rolled per feature. A new surface inherits the aspects; it does not re-implement them, and it does not opt out silently. There are no literal fallbacks: a missing value, an unconfigured channel, or an unresolvable selection fails closed with a coded outcome from the one catalog (supraud-SW-1), named so the caller can act on it. Configuration is read through the one config path (SupraSet), never by direct environment reads in domain code. The way is the operating pattern behind ADR 0028 (AOP by default, owner mandate 2026-11-06, #2363): AOP is the rule for all new work, not a per-slice choice.
+Cross-cutting concerns — exception handling, coded messages, logging, externalized configuration, security, and transaction management — are applied by default through the framework at composition boundaries, never hand-rolled per feature. A new surface inherits the aspects; it does not re-implement them, and it does not opt out silently. There are no literal fallbacks: a missing value, an unconfigured channel, or an unresolvable selection fails closed with a coded outcome from the one catalog (supraaud-SW-1), named so the caller can act on it. Configuration is read through the one config path (SupraSet), never by direct environment reads in domain code. The way is the operating pattern behind ADR 0028 (AOP by default, owner mandate 2026-11-06, #2363): AOP is the rule for all new work, not a per-slice choice.
 
 **Intent:** every cross-cutting concern handled once, uniformly, by default. **Determinism:** deterministic — the same failure yields the same coded outcome on every surface; enforcement is mechanical, not review-only. **Dispatch:** n/a — the way governs how code is written, not how work is dispatched. **Residency:** as the caller's. **Exec mode:** as the caller's. **Attendance:** n/a. **Evidence:** the outcome catalog + single resolver (#2381), the success catalog + audit rendering (#2371), ADD.md Standards conformance naming AOP, and the defined enforcement — Policy Gate check (k) (no new raw throws, no new raw `console.log`, ADD.md conformance line, no new direct env reads) plus conformance pins ratcheting the backlog counts down. The gate check and pins are defined; their build rides the next code PR.
 
@@ -244,7 +244,7 @@ the same change; external citations (issues, PRs) resolve here.
 | SW-51 | supraflo-SW-7 | The deterministic way |
 | SW-52 | suprapay-SW-2 | The metered way |
 | SW-53 | suprasyn-SW-2 | The agentic way |
-| SW-54 | supraud-SW-1 | The coded-failure way |
+| SW-54 | supraaud-SW-1 | The coded-failure way |
 | SW-55 | suprarec-SW-3 | The data-layer way |
 | SW-56 | supraset-SW-1 | The resolution way |
 | SW-57 | suprasec-SW-1 | The identity way |
@@ -274,8 +274,8 @@ the same change; external citations (issues, PRs) resolve here.
 | SupraPay | Money ways: approved-price charge, coverage, budget refusal, replacement credit, saga compensation. |
 | SupraExp | Human ways: GUI, Chat, Voice, Notifications rendering/gathering over the same doors. Conforming-surface way (supraexp-SW-1): every surface renders conforming, verified by the §8 page-touch checklist. |
 | SupraLin | Trace ways: lineage/observability/audit trace over SupraRec records. |
-| SupraAud | Audit ways: coded-failure way (supraud-SW-1) — every failure a coded outcome from the one catalog; the ledger record carrying code, tenant, user, selected broker, run and trace id. |
-| SupraWay | The catalogue itself: One-Way Building way (suprahub-SW-5) — one canonical implementation per slot, enforced by the register; the families and the doctrine (§§6–7); the deterministic way (supraflo-SW-7), the metered way (suprapay-SW-2), the agentic way (suprasyn-SW-2), the coded-failure way (supraud-SW-1), the data-layer way (suprarec-SW-3), the resolution way (supraset-SW-1), the identity way (suprasec-SW-1), the client-to-server communication way (supraexp-SW-2), and the AOP-by-default way (suprahub-SW-6). |
+| SupraAud | Audit ways: coded-failure way (supraaud-SW-1) — every failure a coded outcome from the one catalog; the ledger record carrying code, tenant, user, selected broker, run and trace id. |
+| SupraWay | The catalogue itself: One-Way Building way (suprahub-SW-5) — one canonical implementation per slot, enforced by the register; the families and the doctrine (§§6–7); the deterministic way (supraflo-SW-7), the metered way (suprapay-SW-2), the agentic way (suprasyn-SW-2), the coded-failure way (supraaud-SW-1), the data-layer way (suprarec-SW-3), the resolution way (supraset-SW-1), the identity way (suprasec-SW-1), the client-to-server communication way (supraexp-SW-2), and the AOP-by-default way (suprahub-SW-6). |
 
 ## 4. Approval and implementation state
 
@@ -366,7 +366,7 @@ Families named so far:
   write before work, named refusal on missing coverage. Enforcement:
   the D1 coverage gate and usage-events write in the serving path.
 - **Agentic SecOps** — security operations. Way: the identity way
-  (suprasec-SW-1) with the coded-failure way (supraud-SW-1) — authenticate once,
+  (suprasec-SW-1) with the coded-failure way (supraaud-SW-1) — authenticate once,
   authorize at the door, stamp the actor, every failure a coded outcome.
   Enforcement: door auth modes, SupraWho context, boundary pins.
 - **AgentOps** — operating the agent fleet itself in production. No
@@ -858,7 +858,7 @@ Every decision is recorded here:
 
 - **Agentic FinOps way:** the metered way (suprapay-SW-2), §6.
 - **Agentic SecOps way:** the identity way (suprasec-SW-1) with the coded-failure
-  way (supraud-SW-1), §6.
+  way (supraaud-SW-1), §6.
 - **AgentOps way:** the agentic way (suprasyn-SW-2) operated under the measuring
   way (§11.4), §6.
 - **One-Way Verifying / Releasing / Fixing / Deciding / Measuring:**
@@ -1005,7 +1005,7 @@ that reader's validation, not copied into this document as a second list.
 | Deterministic way (supraflo-SW-7) | D1 authoritative for deterministic work; all sync/async on SupraFlo R2; no DO reads, writes, or fallbacks | the D1 run record + `tests/unidirectional_do_boundary.test.ts` |
 | Metered way (suprapay-SW-2) | Coverage gate before execution; the D1 usage row + SupraRec audit record; refusal names the missing coverage | the D1 usage-events row + SupraRec audit record |
 | Agentic way (suprasyn-SW-2) | Thin reasoning turns reusing existing APIs/services/MCPs, hosting none in DOs; only multi-modal, multi-model, multi-turn, multi-agent concerns | the agent call record naming the reused API/service/MCP |
-| Coded-failure way (supraud-SW-1) | Every failure a coded outcome from the one catalog; the business message to the user, the technical detail to the log; a failed write refuses by name or queues to SupraQue; a genuine empty is explicit; no surface renders another broker's failure under its own name | the SupraRec ledger record carrying code, tenant, user, selected broker, run and trace id + `tests/client_broker_routing_7402.test.ts` |
+| Coded-failure way (supraaud-SW-1) | Every failure a coded outcome from the one catalog; the business message to the user, the technical detail to the log; a failed write refuses by name or queues to SupraQue; a genuine empty is explicit; no surface renders another broker's failure under its own name | the SupraRec ledger record carrying code, tenant, user, selected broker, run and trace id + `tests/client_broker_routing_7402.test.ts` |
 | Data-layer way (suprarec-SW-3) | D1 is the one store — one 3NF Drizzle schema, externalized DDL/DML, reconcile-don't-guess migrations; no DDL in code, no direct D1 use, no application data in a DO | the single Drizzle schema + externalized DDL/DML + migration records |
 | Resolution way (supraset-SW-1) | One platform resolver for env, exec mode, context, and selections; missing config is a named refusal, never a silent default | `resolvePlatformContext` + the resolved context on the run record |
 | Identity way (suprasec-SW-1) | Authenticate once, authorize at the door, stamp the actor on every consequential action | the one identity resolution per request + the actor on run/audit records |
