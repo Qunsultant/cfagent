@@ -40,7 +40,7 @@ services:
   # only — Ollama has no authentication; never expose it beyond
   # this machine. The app reaches it over the compose network.
   ollama:
-    image: ollama/ollama:latest
+    image: ollama/ollama:0.40.22
     container_name: suprahub-ollama
     ports:
       - "127.0.0.1:11434:11434"
@@ -73,7 +73,7 @@ services:
   # read-write; add it in the Gateway UI as a SQLite connection (under
   # .wrangler/state/v3/d1).
   drizzle-gateway:
-    image: ghcr.io/drizzle-team/gateway:latest
+    image: ghcr.io/drizzle-team/gateway:1.8.0
     container_name: drizzle-gateway
     profiles:
       - tools
