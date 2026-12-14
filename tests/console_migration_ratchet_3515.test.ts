@@ -529,7 +529,6 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/supra/suprasec/core/identity/oidcProvider.ts",
   "src/supra/suprasec/core/authz/runRevocationGate.ts",
   "src/supra/suprasec/core/audit/storageRetention.ts",
-  "archive/archive/src/security/storeMetrics.ts",
   "src/supra/suprasec/core/throttle/webhookReplay.ts",
   "src/supra/suprasec/doors/workerErrorBoundary.ts",
   "src/services/adaptationAudit.ts",

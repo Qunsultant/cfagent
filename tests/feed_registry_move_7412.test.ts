@@ -121,30 +121,30 @@ describe("feed registry move (#7412)", () => {
       compilerOptions: { paths: Record<string, string[]> };
     };
     expect(tsconfig.compilerOptions.paths["@supra/tap"]).toEqual([
-      "../src/supra/suprasec/index",
+      "./src/supra/supratap/index.ts",
     ]);
     // #7523: the capability barrel re-exports the client-safe feed
     // surface unchanged; #7553 folds feed/ in behind this same barrel.
     expect(readFileSync("src/supra/supratap/index.ts", "utf8")).toContain(
-      'export * from "@supra/sec";',
+      'export * from "./feed/index";',
     );
     expect(tsconfig.compilerOptions.paths["@supra/tap/commands"]).toEqual([
-      "../src/supra/supratap/feed/commands/feedJobCommands",
+      "./src/supra/supratap/feed/commands/feedJobCommands.ts",
     ]);
     expect(tsconfig.compilerOptions.paths["@supra/tap/registry"]).toEqual([
-      "../src/supra/suprasec/registry",
+      "./src/supra/supratap/feed/registry.ts",
     ]);
     const vite = readFileSync("vite.config.ts", "utf8");
     // Each alias once in resolve.alias (build) and once in test.alias (vitest).
     for (const alias of ["@supra/tap", "@supra/tap/commands", "@supra/tap/registry"]) {
       expect(vite.split(`"${alias}"`).length - 1).toBe(2);
     }
-    expect(vite).toContain('"@supra/tap": configPath("../src/supra/suprasec/index")');
+    expect(vite).toContain('"@supra/tap": configPath("./src/supra/supratap/index.ts")');
     expect(vite).toContain(
-      '"@supra/tap/commands": configPath("../src/supra/supratap/feed/commands/feedJobCommands")',
+      '"@supra/tap/commands": configPath("./src/supra/supratap/feed/commands/feedJobCommands.ts")',
     );
     expect(vite).toContain(
-      '"@supra/tap/registry": configPath("../src/supra/suprasec/registry")',
+      '"@supra/tap/registry": configPath("./src/supra/supratap/feed/registry.ts")',
     );
   });
 

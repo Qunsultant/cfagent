@@ -97,7 +97,6 @@ export * from "./doors/executionContext";
 export * from "./doors/iaaaAdminOverview";
 export * from "./doors/iaaaGithubEndToEnd";
 export * from "./doors/mcpToolContext";
-export * from "./doors/openapiSpec";
 export * from "./doors/platformContext";
 export * from "./doors/platformContextInvalidate";
 export * from "./doors/staticAssets";

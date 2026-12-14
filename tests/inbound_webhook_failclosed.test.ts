@@ -223,7 +223,7 @@ describe("processETradeBrokerWebhook — secret configuration gate (#140)", () =
 
 describe("source pins (#140)", () => {
   it("webhookSecurity.ts has no permissive-when-unconfigured branch", () => {
-    const security = src("security/webhookSecurity.ts");
+    const security = src("supra/suprasec/core/throttle/webhookSecurity.ts");
     expect(security).not.toContain("if (!secret) return true");
     expect(security).not.toContain("accept in permissive");
   });
