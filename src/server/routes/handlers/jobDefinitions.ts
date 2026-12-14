@@ -18,7 +18,7 @@ import { RETRY_BUCKET_NAMES, isRetryBucketName } from "@supra/set";
 import type { JobExecutionMode } from "../../../data/jobPipelinePorts";
 import type { StageRetryBucket } from "../../../workflows/stageRunnerPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 
 export interface JobDefinitionDefineResult {
   jobId: string;

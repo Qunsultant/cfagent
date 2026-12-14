@@ -14,78 +14,78 @@
  * handleAuthLoginRoutes with their branches.
  */
 
-import { SESSION_TTL, listSessionFamilyEntries, wiredMembershipStore, deleteSession, wiredAccessRequestStore, wiredPermissionDenialStore, getUserLoginCounts, d1SessionFamilyPorts } from "../../security/session";
-import { createD1AliasKv } from "../../security/d1AliasKv";
+import { SESSION_TTL, listSessionFamilyEntries, wiredMembershipStore, deleteSession, wiredAccessRequestStore, wiredPermissionDenialStore, getUserLoginCounts, d1SessionFamilyPorts } from "@supra/sec";
+import { createD1AliasKv } from "@supra/sec";
 import { unauthorizedJson } from "./apiRefusals";
-import { createWiredAuditStore } from "../../security/iaaaAuditStore";
-import { listMembershipsFromEntries, grantMembership, readMembershipById, resolveMembershipIndexRepairMode, MEMBERSHIP_INDEX_REPAIR_AUDIT_TYPE } from "../../security/iaaaMembershipStore";
-import { createD1FamilyKvForEnv } from "../../security/d1GenesisMarkerKv";
-import { resolveIaaaTenant, isLegacyPdpGraceExpired, isPdpEnabled, shouldEnforcePdp, parseBootstrapListWithGenesis } from "../../security/iaaaGithubEndToEnd";
-import { evaluateRoutePep, PEP_GATE_INVENTORY } from "../../security/pepGateway";
+import { createWiredAuditStore } from "@supra/sec";
+import { listMembershipsFromEntries, grantMembership, readMembershipById, resolveMembershipIndexRepairMode, MEMBERSHIP_INDEX_REPAIR_AUDIT_TYPE } from "@supra/sec";
+import { createD1FamilyKvForEnv } from "@supra/sec";
+import { resolveIaaaTenant, isLegacyPdpGraceExpired, isPdpEnabled, shouldEnforcePdp, parseBootstrapListWithGenesis } from "@supra/sec";
+import { evaluateRoutePep, PEP_GATE_INVENTORY } from "@supra/sec";
 import { handleLogout, renderLoginPage } from "../../oauth";
-import { AUTH_OUTCOME_PARAM, parseAuthOutcome } from "../../security/authOutcome";
+import { AUTH_OUTCOME_PARAM, parseAuthOutcome } from "@supra/sec";
 import { validateReturnTarget } from "@supra/sec";
-import { disabledLoginResponse, enabledProviders, getProvider, isWiringEnabled, resolveLoginProvider, getProviderByIssuer } from "../../security/providers";
+import { disabledLoginResponse, enabledProviders, getProvider, isWiringEnabled, resolveLoginProvider, getProviderByIssuer } from "@supra/sec";
 import { getETradeRequestToken, exchangeETradeVerifier, renewETradeAccessToken, revokeRemoteAccessToken, getETradeAuthStatus, getStoredTokens, getValidTokens, renewFailureDetail, etradeIdentityFromSession, isTokenExpiredEt, listTokenFamilyEntries } from "../../services/etradeOAuth";
-import { PublicClientRejectedError, completePublicOAuth, connectPublicPersonalToken, disconnectPublic, getPublicConnectionStatus, startPublicOAuth } from "../../security/publicOAuth";
+import { PublicClientRejectedError, completePublicOAuth, connectPublicPersonalToken, disconnectPublic, getPublicConnectionStatus, startPublicOAuth } from "@supra/sec";
 import { ETradeRestClient } from "../../trading";
 import { resolveEnvironmentConfig } from "../../config/environment";
 import { requireAuth } from "../auth";
 import type { Env } from "../../types";
-import { SHARED_ORCHESTRATOR_INSTANCE } from "../../security/serviceIdentity";
-import { buildAdminOverview, computeAdminCounts } from "../../security/iaaaAdminOverview";
-import { checkPlatformPermission } from "../../security/iaaaPdpSeam";
+import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec";
+import { buildAdminOverview, computeAdminCounts } from "@supra/sec";
+import { checkPlatformPermission } from "@supra/sec";
 import { handleSeedGovernanceRoute } from "../../data/seedGovernanceRoute";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import type { GovernedHaltState } from "../../data/governedHalt";
 import { userEmailDestinationStore, normalizeEmailDestination } from "@supra/pub";
 import { clearSessionCookie } from "../../session";
-import { invalidateSessionCache } from "../../security/sessionCache";
-import { resolveIdleTimeoutMs } from "../../security/sessionPolicy";
-import { rotateUserSessionsForEnv, sessionRotationCookie } from "../../security/sessionRotation";
-import { invalidatePlatformContextForPrincipal } from "../../security/platformContextInvalidate";
+import { invalidateSessionCache } from "@supra/sec";
+import { resolveIdleTimeoutMs } from "@supra/sec";
+import { rotateUserSessionsForEnv, sessionRotationCookie } from "@supra/sec";
+import { invalidatePlatformContextForPrincipal } from "@supra/sec";
 import { createD1QuotaPort } from "../../data/d1QuotaAdapter";
 import { createD1McpStore } from "../../data/d1McpStore";
 import { readUserRequestQuotaSettingsFromStore } from "@supra/set";
 import type { UserRequestQuotaAsyncPort } from "../../data/userRequestQuotaPorts";
-import { getUserRequestQuotaUsageAsync, quotaWindowEndForKey, quotaWindowKey, resolveUserRequestQuota, validateQuotaOverrideInput, type QuotaUsageView } from "../../security/userRequestQuota";
+import { getUserRequestQuotaUsageAsync, quotaWindowEndForKey, quotaWindowKey, resolveUserRequestQuota, validateQuotaOverrideInput, type QuotaUsageView } from "@supra/sec";
 import type { UserRequestQuotaOverride } from "../../data/userRequestQuotaPorts";
-import { buildLoggedInUserRows, parseLoggedInSessionEntry } from "../../security/iaaaLoggedInUsers";
-import { SESSION_REVOCATION_CROSS_ISOLATE_BOUND_MS } from "../../security/revocationTargets";
-import { isAdminRoleGrant, listGrantsForReview, resolveGrantDefaultExpiryDays, runGranterRevocationPass, type GranterRevocationPassResult } from "../../security/grantRules";
-import { createGrantProposalStore, resolveAdminGrantProposal } from "../../security/grantProposals";
-import { requiresStepUpForAction, requiresStepUpForMint } from "../../security/iaaaGates";
-import { MANAGEABLE_DENIED_PERMISSIONS, canManagePermissionDenial } from "../../security/permissionDenials";
-import { ALL_ROLES, canGrantRole, membershipStoreToAttributeProvider, PERMISSIONS, type AuthorizationScope, type Role } from "../../security/authorization";
-import { approveBootstrapProposal, bootstrapProposalAuditInput, confirmBootstrapApplied, createBootstrapProposal, createKvBootstrapProposalStore, currentBootstrapEntries, findBootstrapDivergence, parseStoredBootstrapProposal, rejectBootstrapProposal, BOOTSTRAP_PROPOSAL_KEY_PREFIX, type BootstrapProposal, type BootstrapProposalAuditAction } from "../../security/bootstrapProposals";
-import { parseBootstrapAdmins, resolveBootstrapEntries } from "../../security/iaaaBootstrap";
-import { lookupMigratedUserId } from "../../security/iaaaMigration";
+import { buildLoggedInUserRows, parseLoggedInSessionEntry } from "@supra/sec";
+import { SESSION_REVOCATION_CROSS_ISOLATE_BOUND_MS } from "@supra/sec";
+import { isAdminRoleGrant, listGrantsForReview, resolveGrantDefaultExpiryDays, runGranterRevocationPass, type GranterRevocationPassResult } from "@supra/sec";
+import { createGrantProposalStore, resolveAdminGrantProposal } from "@supra/sec";
+import { requiresStepUpForAction, requiresStepUpForMint } from "@supra/sec";
+import { MANAGEABLE_DENIED_PERMISSIONS, canManagePermissionDenial } from "@supra/sec";
+import { ALL_ROLES, canGrantRole, membershipStoreToAttributeProvider, PERMISSIONS, type AuthorizationScope, type Role } from "@supra/sec";
+import { approveBootstrapProposal, bootstrapProposalAuditInput, confirmBootstrapApplied, createBootstrapProposal, createKvBootstrapProposalStore, currentBootstrapEntries, findBootstrapDivergence, parseStoredBootstrapProposal, rejectBootstrapProposal, BOOTSTRAP_PROPOSAL_KEY_PREFIX, type BootstrapProposal, type BootstrapProposalAuditAction } from "@supra/sec";
+import { parseBootstrapAdmins, resolveBootstrapEntries } from "@supra/sec";
+import { lookupMigratedUserId } from "@supra/sec";
 import {
   resolveStaleCleanupMode,
   runStaleIdentityCleanup,
   STALE_CLEANUP_AUDIT_TYPE,
   type StaleCleanupItem,
   type StaleCleanupReport,
-} from "../../security/iaaaStaleCleanup";
-import { createWiredBindingStore } from "../../security/iaaaLogin";
-import { approveProposal, createKvPolicyProposalStore, createProposal, diffPolicySnapshots, parseStoredProposal, policyProposalAuditInput, previewDecisions, promoteProposal, rejectProposal, POLICY_PROPOSAL_ACTIVE_KEY, POLICY_PROPOSAL_KEY_PREFIX, type PolicyProposal, type PolicyProposalAuditAction } from "../../security/policyProposals";
-import { canRevokeRoleGrant, flattenRoleGrants, removeRoleBinding, toRoleGrantView, validateRoleGrantRequest } from "../../security/roleGrants";
-import { isInternalUserId, resolveLogins } from "../../security/identityDisplay";
-import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
-import { evaluateWithObligations, OBLIGATION_POLICY, type ObligationAuditWriter } from "../../security/obligations";
-import { resolvePdpPolicySource } from "../../security/pdpPorts";
-import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent } from "../../security/iaaaAudit";
-import { parseSessionRegistryEntries } from "../../security/iaaaSessionRegistry";
-import { isMailSuppressed, resolveOffboardSessions, runOffboard, setMailSuppression } from "../../security/iaaaLifecycleWiring";
+} from "@supra/sec";
+import { createWiredBindingStore } from "@supra/sec";
+import { approveProposal, createKvPolicyProposalStore, createProposal, diffPolicySnapshots, parseStoredProposal, policyProposalAuditInput, previewDecisions, promoteProposal, rejectProposal, POLICY_PROPOSAL_ACTIVE_KEY, POLICY_PROPOSAL_KEY_PREFIX, type PolicyProposal, type PolicyProposalAuditAction } from "@supra/sec";
+import { canRevokeRoleGrant, flattenRoleGrants, removeRoleBinding, toRoleGrantView, validateRoleGrantRequest } from "@supra/sec";
+import { isInternalUserId, resolveLogins } from "@supra/sec";
+import { lookupInternalUserIdByLogin } from "@supra/sec";
+import { evaluateWithObligations, OBLIGATION_POLICY, type ObligationAuditWriter } from "@supra/sec";
+import { resolvePdpPolicySource } from "@supra/sec";
+import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent } from "@supra/sec";
+import { parseSessionRegistryEntries } from "@supra/sec";
+import { isMailSuppressed, resolveOffboardSessions, runOffboard, setMailSuppression } from "@supra/sec";
 import { createSubscriptionAdapter } from "../../data/createSubscriptionPorts";
 import { hasUnexpiredSubscription } from "../../data/subscriptionPorts";
 import { createLifecycleAdapter } from "../../data/createLifecyclePorts";
 import { createProfileAdapter } from "../../data/createProfilePorts";
-import { scopeLookupRequest } from "../../security/idpProfileAccess";
-import { validateIdpProfileConfig } from "../../security/idpProfileConfig";
+import { scopeLookupRequest } from "@supra/sec";
+import { validateIdpProfileConfig } from "@supra/sec";
 import type { IdpProfileConfigShape } from "../../config/idpProfile";
 import { toUserProfileView } from "../../services/userProfile";
-import { listApiKeys, mintApiKey, revokeApiKey } from "../../security/apiKeys";
+import { listApiKeys, mintApiKey, revokeApiKey } from "@supra/sec";
 import { sendProvisioningWelcome } from "@supra/pub";
 
 import { commercialPath } from "../../data/commercialUrlCatalog";
@@ -403,7 +403,7 @@ export async function handleAuthLoginRoutes(request: Request, env: Env, url: URL
     // --- Public.com OAuth 2.1 Resource-Provider Lifecycle (issue #1247) ---
     // Public is a RESOURCE provider in the E*TRADE shape: tokens are
     // data-API credentials bound to the signed-in user, held in the
-    // SessionStore (src/security/publicOAuth.ts), and never create a
+    // SessionQuota (src/supra/suprasec/core/identity/publicOAuth.ts), and never create a
     // login session. The pasted personal access token is the alternate
     // credential and stores through the same token-set record.
     if (path === "/auth/public/start") {
@@ -536,7 +536,7 @@ export async function handleAuthMeRoutes(request: Request, env: Env, url: URL, p
 
     // Issue Qunsultant/cfagent#488 — per-user email destination as data.
     // GET/POST/DELETE /api/user/email-destination: the caller's OWN
-    // screener email destination, stored in the SessionStore DO keyed by
+    // screener email destination, stored in the SessionQuota DO keyed by
     // the session's githubLogin (never from request input, so a caller
     // can only read or change their own record). Session-gated
     // (unauthenticated -> 401); the stored value outranks the
@@ -1874,7 +1874,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
         // legacy sessions (no tenant attribution) are platform
         // only. Non-admin denials are audited best-effort.
         // Sources are the existing durable records only —
-        // SessionStore sessions, retained auth.login audit
+        // SessionQuota sessions, retained auth.login audit
         // events, iaaa-alias: records, iaaa-binding: records,
         // iaaa-membership: records. No second login record is
         // invented, and no token, secret, or payload is ever
@@ -2858,7 +2858,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
           }
           // The attribute schema is the live AttributeProvider
           // interfaces (Membership, RoleBinding, PermissionDenial
-          // in src/security/authorization.ts), field for field —
+          // in src/supra/suprasec/core/authz/authorization.ts), field for field —
           // a cited description kept next to the interfaces, not
           // a tunable, so it is not a config value (same idiom
           // as the PDP coverage map above).
@@ -3187,7 +3187,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
           // #6236 — stale-identity inventory + cleanup, platform-admin
           // only (same gate as the bootstrap routes above). The
           // builder runs the application-level cleanup pass over the
-          // SessionStore alias / binding / membership families and
+          // SessionQuota alias / binding / membership families and
           // composes it with the bootstrap forward-resolution and a
           // live-grant verification for every resolved bootstrap id,
           // so the response names what was deleted, what was
@@ -4170,7 +4170,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
           // left with which to cancel). Logins come from the principal's
           // own sessions — the same discovery runOffboard uses, never a
           // caller-supplied identity. The gate reads AGENT_DB only (#1819:
-          // zero new SessionStore reads). Nothing is revoked before the
+          // zero new SessionQuota reads). Nothing is revoked before the
           // gate, and a KNOWN active subscription always blocks (409).
           // Deliberate non-fail-closed case: when the subscription store
           // is unavailable (or a login's read throws), deactivation still
@@ -4302,7 +4302,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
     // Session-required, and a session can only ever list, mint, or revoke
     // its OWN keys (the #154 pattern: identity = session login only).
     // Minting returns the plaintext secret exactly once; the server stores
-    // only its SHA-256 hash (src/security/apiKeys.ts).
+    // only its SHA-256 hash (src/supra/suprasec/core/identity/apiKeys.ts).
     if (path === "/api/api-keys") {
       const session = await requireAuth(request, env);
       if (!session) {

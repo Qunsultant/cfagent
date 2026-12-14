@@ -44,30 +44,30 @@
  *   #2454 merges, on top of these routes.
  */
 
-import { checkPlatformPermission } from "../../../security/iaaaPdpSeam";
-import { listMembershipsFromEntries } from "../../../security/iaaaMembershipStore";
+import { checkPlatformPermission } from "@supra/sec";
+import { listMembershipsFromEntries } from "@supra/sec";
 import {
   lookupInternalUserIdByLogin,
   lookupLoginByUserId,
-} from "../../../security/iaaaMigration";
-import { createD1AliasKv } from "../../../security/d1AliasKv";
+} from "@supra/sec";
+import { createD1AliasKv } from "@supra/sec";
 import {
   d1SessionFamilyPorts,
   listSessionFamilyEntries,
   wiredMembershipStore,
-} from "../../../security/session";
-import { isLoginShaped } from "../../../security/serviceIdentity";
-import type { Membership, MembershipStore } from "../../../security/authorization";
-import type { KvLike } from "../../../security/kvResilience";
+} from "@supra/sec";
+import { isLoginShaped } from "@supra/sec";
+import type { Membership, MembershipStore } from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 import type { Env } from "../../../types";
 import {
   isTenantIdShaped,
   listTenantIds,
   resolveTenantLogins,
   tenantMemberIds,
-} from "../../../security/tenantQueueMapping";
+} from "@supra/sec";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 
 export interface AdminTenantQueueDeps {
   /** Worker env (carries the AGENT_DB + ORCHESTRATOR_AGENT bindings). */
@@ -78,9 +78,9 @@ export interface AdminTenantQueueDeps {
     agent: "orchestrator",
     payload: Record<string, unknown>,
   ): void;
-  /** Test seam: use this KV instead of the SessionStore KV for aliases. */
+  /** Test seam: use this KV instead of the SessionQuota KV for aliases. */
   aliasKv?: KvLike;
-  /** Test seam: use this store instead of the SessionStore KV store. */
+  /** Test seam: use this store instead of the SessionQuota KV store. */
   membershipStore?: MembershipStore;
   /** Test seam: membership-namespace listing entries. */
   listMembershipEntries?: () => Promise<Array<{ key: string; value: string }> | null>;
@@ -122,7 +122,7 @@ async function resolveCaller(
     );
   }
   // D18 (#6935 slice 4): memberships live on D1 (#7036) — the caller
-  // check reads the D1 membership store, never the SessionStore DO.
+  // check reads the D1 membership store, never the SessionQuota DO.
   const store = deps.membershipStore ?? wiredMembershipStore(deps.env);
   // GAP-1 (seam A): the PDP platform-scope decision replaces the
   // hand-rolled isPlatformAdmin predicate — behavior-identical

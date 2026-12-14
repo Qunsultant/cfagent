@@ -29,7 +29,7 @@ import type { Env } from "../../../types";
 import type { TradingMode } from "../../../config/modeSwitch";
 import type { SettingsChangeNotifier } from "@supra/pub";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 
 export const BROKER_ENVIRONMENT_SETTING_KEY = "etrade:environment";
 

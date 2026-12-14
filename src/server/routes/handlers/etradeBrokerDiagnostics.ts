@@ -15,7 +15,7 @@
 import type { TradingMode } from "../../../config/modeSwitch";
 import { unauthenticatedResponse } from "./routeIdentity";
 import { resolveEnvironmentConfig } from "../../../config/environment";
-import { getValidTokens, etradeIdentityFromLogin } from "../../../security/etradeOAuth";
+import { getValidTokens, etradeIdentityFromLogin } from "@supra/sec";
 import { ETradeRestClient } from "../../../trading";
 import type { EtradeBrokerRouteDeps } from "./etradeBroker";
 

@@ -59,7 +59,7 @@ import {
 import { levelsFromOutcome } from "../../../config/modeSwitch";
 import { universalModesOf } from "../../../config/universalModes";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 
 /** The subset of OrchestratorAgent surface the alpaca handlers need. */
 export interface AlpacaRouteDeps {

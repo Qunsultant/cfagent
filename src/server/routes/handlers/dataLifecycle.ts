@@ -17,7 +17,7 @@
  * GATES — layered from the existing idioms, widest blast radius
  * first:
  * - Every route: the one store-operator gate (#6180,
- *   src/security/storeOperatorGate.ts) — a live tenant-scoped
+ *   src/supra/suprasec/core/authz/storeOperatorGate.ts) — a live tenant-scoped
  *   store-operator membership allows; the deprecated env
  *   COMMERCIAL_STORE_OPERATORS ∪ store operators list is the
  *   lossless fallback (audited); the bootstrap handlers
@@ -129,13 +129,13 @@ import type { StoreOperators } from "../../../data/storeOperatorsPorts";
 import {
   IAAA_MEMBERSHIP_KEY_PREFIX,
   listMembershipsFromEntries,
-} from "../../../security/iaaaMembershipStore";
+} from "@supra/sec";
 import {
   createMembership,
   type Membership,
   type MembershipStore,
-} from "../../../security/authorization";
-import { provisionBootstrapAdmins } from "../../../security/iaaaBootstrap";
+} from "@supra/sec";
+import { provisionBootstrapAdmins } from "@supra/sec";
 import {
   parseBootstrapListWithGenesis,
   platformGenesisMarkerKey,
@@ -143,37 +143,37 @@ import {
   hasNonLivePlatformAdmin,
   holdsPlatformAdmin,
   resolveIaaaTenant,
-} from "../../../security/iaaaGithubEndToEnd";
+} from "@supra/sec";
 import { GENESIS_CONFIG } from "../../../config/genesisConfig";
 import {
   applyDefaultGrantExpiry,
   resolveGrantDefaultExpiryDays,
-} from "../../../security/grantRules";
+} from "@supra/sec";
 import {
   hasLiveStoreOperatorBinding,
   resolveStoreOperatorAccess,
-} from "../../../security/storeOperatorGate";
-import { migrateStoreOperatorsToMemberships } from "../../../security/storeOperatorMigration";
-import { getInternalUserId } from "../../../security/identityBinding";
+} from "@supra/sec";
+import { migrateStoreOperatorsToMemberships } from "@supra/sec";
+import { getInternalUserId } from "@supra/sec";
 import {
   lookupInternalUserIdByLogin,
   lookupLoginByUserId,
-} from "../../../security/iaaaMigration";
-import { checkPlatformPermission } from "../../../security/iaaaPdpSeam";
-import { isLoginShaped } from "../../../security/serviceIdentity";
+} from "@supra/sec";
+import { checkPlatformPermission } from "@supra/sec";
+import { isLoginShaped } from "@supra/sec";
 import {
   isTenantIdShaped,
   listTenantIds,
   resolveTenantLogins,
   tenantMemberIds,
-} from "../../../security/tenantQueueMapping";
+} from "@supra/sec";
 import {
   IAAA_AUDIT_POLICY_VERSION,
   recordAuditEvent,
   type AuditStore,
-} from "../../../security/iaaaAudit";
-import { createWiredAuditStore } from "../../../security/iaaaAuditStore";
-import type { KvLike } from "../../../security/kvResilience";
+} from "@supra/sec";
+import { createWiredAuditStore } from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 import type { Env } from "../../../types";
 import {
   buildCombinedCatalogue,
@@ -190,7 +190,7 @@ import {
   type RecreateStep,
 } from "../../../data/schemaComponent/recreateRunner.deprecated";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 
 // ---------------------------------------------------------------------------
 // Context + seams
@@ -292,7 +292,7 @@ function jsonError(error: string, status: number): Response {
 
 /**
  * #6180 — the store-operator gate, through the one helper
- * (src/security/storeOperatorGate.ts). The membership is the gate;
+ * (src/supra/suprasec/core/authz/storeOperatorGate.ts). The membership is the gate;
  * the deprecated env/store login list is the lossless fallback
  * (audited, best-effort, below); the founding bypass admits a
  * bootstrap-listed caller to the bootstrap handlers only
@@ -1531,7 +1531,7 @@ async function checkPlatformBootstrap(
 
   // 1. Identity store (D1) — sessions, bindings, aliases,
   // memberships, genesis markers, and the canonical audit
-  // chain live in AGENT_DB (#7385: the SessionStore agent is
+  // chain live in AGENT_DB (#7385: the SessionQuota agent is
   // deleted; nothing deterministic runs in an agent or a
   // Durable Object). The probe is a D1 identity listing; the
   // schema itself is created/applied at deploy time only —
@@ -1620,7 +1620,7 @@ async function checkPlatformBootstrap(
       id: "platform-genesis",
       state: "missing",
       detail: `No platform: bootstrap entry in IAAA_BOOTSTRAP_ADMINS for tenant "${stores.iaaaTenantId}"; a platform-listed identity gains platform-admin on its first wired login.`,
-      source: "src/security/iaaaGithubEndToEnd.ts (platformGenesisMarkerKeyForUser)",
+      source: "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts (platformGenesisMarkerKeyForUser)",
     });
   } else {
     const pending: string[] = [];
@@ -1640,14 +1640,14 @@ async function checkPlatformBootstrap(
         id: "platform-genesis",
         state: "present",
         detail: `Genesis complete for ${platformIds.length} platform-listed identit${platformIds.length === 1 ? "y" : "ies"} in tenant "${stores.iaaaTenantId}" (each holds live platform-admin).`,
-        source: "src/security/iaaaGithubEndToEnd.ts (platformGenesisMarkerKeyForUser)",
+        source: "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts (platformGenesisMarkerKeyForUser)",
       });
     } else {
       elements.push({
         id: "platform-genesis",
         state: "missing",
         detail: `Genesis pending for ${pending.length} of ${platformIds.length} platform-listed identit${platformIds.length === 1 ? "y" : "ies"} in tenant "${stores.iaaaTenantId}"; each gains platform-admin on its first wired login.`,
-        source: "src/security/iaaaGithubEndToEnd.ts (platformGenesisMarkerKeyForUser)",
+        source: "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts (platformGenesisMarkerKeyForUser)",
       });
     }
   }
@@ -1664,14 +1664,14 @@ async function checkPlatformBootstrap(
       id: "bootstrap-admins",
       state: "external",
       detail: `IAAA_BOOTSTRAP_ADMINS has rejected entries (${admins.rejected.map((r) => r.reason).join("; ")}); bootstrap admins are deployment configuration — fix the configuration, there is no in-route action.`,
-      source: "src/security/iaaaGithubEndToEnd.ts (parseBootstrapListWithGenesis); src/security/iaaaBootstrap.ts (parseBootstrapAdmins)",
+      source: "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts (parseBootstrapListWithGenesis); src/supra/suprasec/core/membership/iaaaBootstrap.ts (parseBootstrapAdmins)",
     });
   } else if (admins.entries.length > 0) {
     elements.push({
       id: "bootstrap-admins",
       state: "present",
       detail: `${admins.entries.length} bootstrap admin entr${admins.entries.length === 1 ? "y" : "ies"} configured in IAAA_BOOTSTRAP_ADMINS.`,
-      source: "src/security/iaaaBootstrap.ts (parseBootstrapAdmins)",
+      source: "src/supra/suprasec/core/membership/iaaaBootstrap.ts (parseBootstrapAdmins)",
     });
   } else {
     elements.push({
@@ -1679,7 +1679,7 @@ async function checkPlatformBootstrap(
       state: "external",
       detail:
         "IAAA_BOOTSTRAP_ADMINS is not configured; bootstrap admins are deployment configuration (env), with changes governed by the #3077 proposal flow — there is no in-route action.",
-      source: "src/security/iaaaBootstrap.ts (parseBootstrapAdmins)",
+      source: "src/supra/suprasec/core/membership/iaaaBootstrap.ts (parseBootstrapAdmins)",
     });
   }
 
@@ -1708,21 +1708,21 @@ async function checkPlatformBootstrap(
       state: "present",
       detail:
         "No legacy operator logins configured (env COMMERCIAL_STORE_OPERATORS and the store list are both empty); nothing to migrate.",
-      source: "src/security/storeOperatorMigration.ts (migrateStoreOperatorsToMemberships)",
+      source: "src/supra/suprasec/core/membership/storeOperatorMigration.ts (migrateStoreOperatorsToMemberships)",
     });
   } else if (preview.migrated.length === 0 && preview.unresolved.length === 0) {
     elements.push({
       id: "store-operators",
       state: "present",
       detail: `${preview.alreadyHeld.length} legacy operator login(s) already hold store-operator memberships for this tenant.`,
-      source: "src/security/storeOperatorMigration.ts (migrateStoreOperatorsToMemberships)",
+      source: "src/supra/suprasec/core/membership/storeOperatorMigration.ts (migrateStoreOperatorsToMemberships)",
     });
   } else {
     elements.push({
       id: "store-operators",
       state: "missing",
       detail: `${preview.migrated.length} legacy operator login(s) without a store-operator membership${preview.unresolved.length > 0 ? ` (${preview.unresolved.length} unresolvable — no alias record; they keep access via the deprecated legacy list until they sign in)` : ""}${storeDegraded ? " (store list degraded to env-only)" : ""}; confirming migrates them.`,
-      source: "src/security/storeOperatorMigration.ts (migrateStoreOperatorsToMemberships)",
+      source: "src/supra/suprasec/core/membership/storeOperatorMigration.ts (migrateStoreOperatorsToMemberships)",
     });
   }
 

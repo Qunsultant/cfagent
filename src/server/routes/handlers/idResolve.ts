@@ -26,7 +26,7 @@ import { createRunRegistryPorts } from "../../../data/createRunRegistryPorts";
 import { lookupRunIdInD1 } from "../../../data/d1WorkerApiQueryAdapter";
 import { toIdResolution } from "../../../services/idResolution";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 
 /** The subset of OrchestratorAgent surface the id-resolve handler needs. */
 export interface IdResolveRouteDeps {

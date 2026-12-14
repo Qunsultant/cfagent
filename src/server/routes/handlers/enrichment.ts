@@ -53,7 +53,7 @@ import type { MessageEnvelope } from "../../../messaging/messagingPorts";
 import { MarketDataResearchService } from "../../../services/marketDataResearch";
 import type { Env } from "../../../types";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 
 export interface EnrichmentRouteDeps {
   env: Env;
