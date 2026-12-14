@@ -73,22 +73,22 @@ import {
   type CurrentTenantAuthoritySource,
   type PlatformIdentity,
 } from "../../../services/platformIdentity";
-import { checkPlatformPermission } from "../../../security/iaaaPdpSeam";
-import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
+import { checkPlatformPermission } from "@supra/sec";
+import { lookupInternalUserIdByLogin } from "@supra/sec";
 import { resolveActingSession } from "./serviceUser";
-import { wiredAliasKv, wiredMembershipStore } from "../../../security/session";
-import { isLoginShaped } from "../../../security/serviceIdentity";
+import { wiredAliasKv, wiredMembershipStore } from "@supra/sec";
+import { isLoginShaped } from "@supra/sec";
 import type {
   Membership,
   MembershipStore,
-} from "../../../security/authorization";
-import type { KvLike } from "../../../security/kvResilience";
+} from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 import type { Env, SessionData } from "../../../types";
 import { createEnsuredAuditPolicyAdapter } from "../../../data/createAuditPolicyPorts";
 import type { AuditPolicyPort } from "../../../data/auditPolicyPorts";
 import { appendAuditChainBestEffort } from "../../../services/auditGate";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 
 export interface PlatformUsersRouteDeps {
   /** Worker env (carries the AGENT_DB binding). */

@@ -40,7 +40,7 @@
  *   alongside `confirm: true`); the funnel audit row for the clear is
  *   written AFTER the delete, so it survives the clear as the post-wipe
  *   record, and the IAAA chain record lands BEFORE the delete in the
- *   SessionStore DO audit log (not mas_events), so the wipe cannot
+ *   SessionQuota DO audit log (not mas_events), so the wipe cannot
  *   erase it. The pre-wipe export lives at GET /api/maintenance/
  *   events-export (own-instance, capped, truncated-flagged).
  */
@@ -55,7 +55,7 @@ import {
   auditScheduleControlRefusal,
   resolveScheduleControlCaller,
 } from "./schedules";
-import type { AuditStore } from "../../../security/iaaaAudit";
+import type { AuditStore } from "@supra/sec";
 import type { Env } from "../../../types";
 import type { SqlStorage } from "../../../data/repositoryPorts";
 import { DO_DML_CATALOGUE } from "../../../data/schemaComponent/doDmlCatalogue";
@@ -72,7 +72,7 @@ import {
   verifyRecreate,
 } from "../../../data/schemaComponent/recreateRunner.deprecated";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 
 export interface MaintenanceRouteDeps {
   /** Durable Object agent context (owner: OrchestratorAgent). */
@@ -100,14 +100,14 @@ export interface MaintenanceRouteDeps {
     { userLogin: string; environment?: TradingMode } | undefined
   >;
   /** Injectable alias KV for the login→internal-id lookup (tests). */
-  flagAliasKv?: import("../../../security/kvResilience").KvLike;
+  flagAliasKv?: import("@supra/sec").KvLike;
   /** Injectable membership store for the platform-admin probe (tests). */
-  flagMembershipStore?: import("../../../security/authorization").MembershipStore;
+  flagMembershipStore?: import("@supra/sec").MembershipStore;
   /**
    * Issue #6503 step 9 (G2) — test seam: use this IAAA audit store
    * instead of createWiredAuditStore(env) for the audit-before-write
    * record on gated clears. Absent, the route records through the
-   * wired store (the SessionStore DO audit-append).
+   * wired store (the SessionQuota DO audit-append).
    */
   auditStore?: AuditStore | null;
 }
@@ -590,7 +590,7 @@ export async function handleMaintenanceRoutes(
     // Issue #6503 step 9 (G2) — audit-before-write for gated
     // clears: ONE chain record before the delete runs; a failed
     // audit refuses with the coded 503 and deletes nothing. The
-    // record lands in the SessionStore DO audit log (not
+    // record lands in the SessionQuota DO audit log (not
     // mas_events), so it survives even a mas_events wipe. The
     // ungated mas_async_jobs prune (no gate, no resolved caller)
     // keeps its after-write funnel annotation only.

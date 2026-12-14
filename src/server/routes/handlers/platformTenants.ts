@@ -71,11 +71,11 @@ import { createTenantDirectoryAdapter } from "../../../data/createTenantDirector
 import type { TenantDirectory } from "../../../data/tenantDirectoryPorts";
 import type { StoreOperators } from "../../../data/storeOperatorsPorts";
 import type { Env } from "../../../types";
-import { resolveStoreOperatorAccess } from "../../../security/storeOperatorGate";
-import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
-import { wiredAliasKv, wiredMembershipStore } from "../../../security/session";
-import type { MembershipStore } from "../../../security/authorization";
-import type { KvLike } from "../../../security/kvResilience";
+import { resolveStoreOperatorAccess } from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec";
+import { wiredAliasKv, wiredMembershipStore } from "@supra/sec";
+import type { MembershipStore } from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 import { createEnsuredAuditPolicyAdapter } from "../../../data/createAuditPolicyPorts";
 import type { AuditPolicyPort } from "../../../data/auditPolicyPorts";
 import { appendAuditChainBestEffort } from "../../../services/auditGate";
@@ -104,7 +104,7 @@ import {
   parseSloUptimeTargetRatio,
 } from "../../../config/sloThresholds";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 
 /** Issue #5606 (G-3) — module logger on the structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

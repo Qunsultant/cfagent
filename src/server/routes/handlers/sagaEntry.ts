@@ -27,7 +27,7 @@ import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
 import { createCommercialAdapter } from "../../../data/createCommercialPorts";
 import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
 import { createShardJobAdapter } from "../../../data/createShardJobPorts";
-import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec";
 import {
   isTenantMismatchError,
   resolvePaidScreenAccount,

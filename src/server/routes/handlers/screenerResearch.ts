@@ -47,7 +47,7 @@ import { resolveResearchJobConfig } from "../../../config/researchJobConfig";
 import { getScreenerConfig } from "../../../trading";
 import { auditEventPort } from "../../../data/createAuditEventPorts";
 import { createAuditReportAdapter } from "../../../data/createAuditReportPorts";
-import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec";
 import { screenerRunResultFromReportBody } from "../../../services/runSummaries";
 import { resolveCanonicalReportBody } from "../../../services/scheduledReports";
 import { projectedReportHit } from "../../../services/runLedgerReads";
@@ -91,7 +91,7 @@ import {
   type ResearchStageOp,
 } from "../../../workflows/researchScreenEngine";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

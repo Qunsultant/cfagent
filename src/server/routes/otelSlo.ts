@@ -32,13 +32,13 @@
 
 import type { Env, SessionData } from "../../types";
 import { requireAuth } from "../auth";
-import { requestExecutionContext } from "../../security/apiRequestContext";
+import { requestExecutionContext } from "@supra/sec";
 import { defaultAudit, defaultIsPlatformAdmin } from "./otelArchive";
 import {
   IAAA_AUDIT_POLICY_VERSION,
   type CreateIaaaAuditEventInput,
-} from "../../security/iaaaAudit";
-import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
+} from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec";
 import { createCommercialAdapter } from "../../data/createCommercialPorts";
 import type { CommercialStore } from "../../data/commercialPorts";
 import { serverOtelMetricsRecorder } from "../../observability/serverMetrics";

@@ -14,18 +14,18 @@
 
 import type { Env } from "../../types";
 import { clearSessionCookie } from "../../session";
-import { wiredMembershipStore } from "../../security/session";
-import { createD1FamilyKvForEnv } from "../../security/d1GenesisMarkerKv";
-import type { KvLike } from "../../security/kvResilience";
-import { requiresStepUpForAction } from "../../security/iaaaGates";
+import { wiredMembershipStore } from "@supra/sec";
+import { createD1FamilyKvForEnv } from "@supra/sec";
+import type { KvLike } from "@supra/sec";
+import { requiresStepUpForAction } from "@supra/sec";
 import { handlePrivacyErasureRoute, handlePrivacyExportRoute, handlePrivacyPreferencesRoute, handlePrivacyStatusRoute } from "../../privacy/privacyRoutes";
 import { buildExportPayload, type ErasureLeg, type PrivacyPreferences } from "../../privacy/privacyDsar";
-import { isWiringEnabled } from "../../security/providers";
+import { isWiringEnabled } from "@supra/sec";
 import { requireAuth, authenticateRequest } from "../auth";
-import { SHARED_ORCHESTRATOR_INSTANCE } from "../../security/serviceIdentity";
-import { createWiredAuditStore } from "../../security/iaaaAuditStore";
-import { buildAdminOverview } from "../../security/iaaaAdminOverview";
-import { recordAuditEvent } from "../../security/iaaaAudit";
+import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec";
+import { createWiredAuditStore } from "@supra/sec";
+import { buildAdminOverview } from "@supra/sec";
+import { recordAuditEvent } from "@supra/sec";
 import { handleChainStatusRoute, handleReconcileChainsRoute } from "../../data/chainStatusRoute";
 import { readChainStatus } from "../../data/createChainSchedulePorts";
 import {
@@ -46,11 +46,11 @@ import { buildPurgeAuditEventInput } from "../../data/retention1766";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { createRetentionPurgeStore, runRetentionPurgeForTenant } from "../../data/createRetentionPorts";
 import type { ReconcileShardJobsReport } from "../../data/shardJobProjection";
-import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec";
 import { handleAuditHistoryRoute, handleReportsRoute, handleReconcileUsageEventsRoute, handleSeedReportsRoute } from "../../data/auditReportRoute";
 import { createAuditReportAdapter, readAuditHistory, readReports } from "../../data/createAuditReportPorts";
 import { createUsageEventMirrorAdapter } from "../../data/createUsageEventMirrorPorts";
-import { isLoginShaped } from "../../security/serviceIdentity";
+import { isLoginShaped } from "@supra/sec";
 
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
@@ -96,7 +96,7 @@ export async function handlePrivacyRoutes(request: Request, env: Env, url: URL, 
       const session = await requireAuth(request, env).catch(() => null);
       const subject = typeof session?.internalUserId === "string" ? session.internalUserId : "";
       // Issue #7381 (#7379, #6803): prefs read D1 through the
-      // family kv, never the SessionStore. The kv is built
+      // family kv, never the SessionQuota. The kv is built
       // lazily — on first prefs use, never eagerly — so an
       // unauthenticated caller still gets the handlers' 401
       // when AGENT_DB is unbound (auth-first, #7388); an
@@ -602,7 +602,7 @@ export async function handlePrivacyChainsRoutes(request: Request, env: Env, url:
     // effective") from the subscription adapter and the product
     // list from the product adapter, same binding, same fail-closed
     // direction. Exactly one bounded query per store per request
-    // (price catalogue, plans, products); no SessionStore reads
+    // (price catalogue, plans, products); no SessionQuota reads
     // beyond requireAuth's own session check. The handler answers
     // GET only and writes nothing.
     if (path === "/api/products/catalog") {

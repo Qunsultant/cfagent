@@ -28,7 +28,7 @@ import type { Env } from "../../../types";
 import type { ShardJobRow } from "../../../data/shardJobPorts";
 import type { ShardJobReader } from "../../../data/shardJobPorts";
 import { createShardJobAdapter } from "../../../data/createShardJobPorts";
-import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec";
 import {
   readSagaAuditRowsFromD1,
   sagaWorkflowInstanceId,

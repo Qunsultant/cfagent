@@ -11,7 +11,7 @@
  *
  * This file carries types + the interface ONLY — no provider access.
  * Issue #7385: the namespace/stub shapes live here, their proper
- * home, now that the SessionStore DO client (`src/data/durableKv.ts`)
+ * home, now that the SessionQuota DO client (`src/data/durableKv.ts`)
  * is deleted; `ActorNamespaceLike` extends the namespace shape with
  * the optional `idFromString` that the payments webhook forwarder
  * needs. No new addressing scheme is introduced, and the agents-SDK

@@ -72,7 +72,7 @@ import type {
 } from "../../../agents/aiSearchPaths";
 import type { Env } from "../../../types";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 
 /** The AiSearchAgent service instance (mirrors the #2250 command). */
 const AI_SEARCH_AGENT_SERVICE_INSTANCE = "aisearch";

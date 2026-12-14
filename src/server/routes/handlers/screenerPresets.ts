@@ -38,7 +38,7 @@ import {
   listD1ScreenerPresets,
 } from "../../../data/d1ScreenerPresetsAdapter";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 export interface ScreenerPresetsRouteDeps {
   ensureTables?: () => SqlStorage;
   db?: D1Database;

@@ -33,8 +33,8 @@ import { requireAuth } from "../auth";
 import {
   IAAA_AUDIT_POLICY_VERSION,
   type CreateIaaaAuditEventInput,
-} from "../../security/iaaaAudit";
-import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
+} from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec";
 import { defaultAudit, defaultIsPlatformAdmin } from "./otelArchive";
 import {
   OTEL_DESTINATIONS,

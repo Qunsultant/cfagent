@@ -58,13 +58,13 @@
  */
 import { createTenantChannelAdapter } from "../../../data/createTenantChannelPorts";
 import type { TenantChannelStore } from "../../../data/tenantChannelPorts";
-import { createWiredAuditStore } from "../../../security/iaaaAuditStore";
+import { createWiredAuditStore } from "@supra/sec";
 import {
   IAAA_AUDIT_POLICY_VERSION,
   recordAuditEvent,
   shouldBlockAction,
   type AuditStore,
-} from "../../../security/iaaaAudit";
+} from "@supra/sec";
 import type { Env } from "../../../types";
 import {
   TENANT_CHANNEL_IDS,
@@ -77,11 +77,11 @@ import {
 import { createTenantDirectoryAdapter } from "../../../data/createTenantDirectoryPorts";
 import type { TenantDirectory } from "../../../data/tenantDirectoryPorts";
 import type { StoreOperators } from "../../../data/storeOperatorsPorts";
-import { resolveStoreOperatorAccess } from "../../../security/storeOperatorGate";
-import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
-import { wiredAliasKv, wiredMembershipStore } from "../../../security/session";
-import type { MembershipStore } from "../../../security/authorization";
-import type { KvLike } from "../../../security/kvResilience";
+import { resolveStoreOperatorAccess } from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec";
+import { wiredAliasKv, wiredMembershipStore } from "@supra/sec";
+import type { MembershipStore } from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 import {
   channelPatchBodySchema,
   isTenantIdShaped,
@@ -101,7 +101,7 @@ import {
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 
 /** Issue #5606 (G-3) — module logger on the structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

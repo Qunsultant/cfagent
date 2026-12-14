@@ -35,7 +35,7 @@ import {
 import type { Env } from "../../../types";
 import type { DatabaseORM } from "../../../orm";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 
 /** The subset of OrchestratorAgent surface the E*TRADE watchlists handlers need. */
 export interface WatchlistsRouteDeps {

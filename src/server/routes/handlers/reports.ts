@@ -19,7 +19,7 @@ import {
   createCommercialAdapter,
   ensureCommercialSchema,
 } from "../../../data/createCommercialPorts";
-import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec";
 import { resolveEnvironmentConfig } from "../../../config/environment";
 import type { SqlStorage } from "../../../orm";
 import type { ScreenerAgent } from "../../../agents/screener-agent";
@@ -62,8 +62,8 @@ import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobA
 import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
 import type { SlackDeliveryEnv } from "../../../agents/social/delivery";
 import type { Env } from "../../../types";
-import { resolveActorAttribution } from "../../../security/backgroundAttribution";
-import { getServiceUserLogin } from "../../../security/serviceIdentity";
+import { resolveActorAttribution } from "@supra/sec";
+import { getServiceUserLogin } from "@supra/sec";
 import { unauthenticatedResponse } from "./routeIdentity";
 import {
   POLLING_CONFIG_DEFAULTS,
@@ -72,7 +72,7 @@ import {
   type PollingEnvVars,
 } from "../../../pollingConfig";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 
 /** The subset of OrchestratorAgent surface the reports/HITL handlers need. */
 export interface ReportsRouteDeps {

@@ -30,7 +30,7 @@ import { d1JobRunRecordId, listD1JobRunRecords } from "../../../services/jobRunR
 import type { JobRunRecord } from "../../../services/jobRunRecords";
 import { listScreeningActivity } from "../../../services/screeningActivity";
 import { runSummaryFromReport, scanRunMatchesLedgerRow, type RunSummary } from "../../../services/runSummaries";
-import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec";
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "../../../config/tenantDefaults";
 import type { Env } from "../../../types";
 import { readSagaAuditRowsFromD1 } from "../../../workflows/sagaJourneyGate";
@@ -75,7 +75,7 @@ import { jobStageId } from "../../../workflows/stageRunnerPorts";
 import { isInnerShardScanJobId } from "../../../workflows/optionsScreenEngine";
 import { jobIdForGenerationId } from "../../../services/scheduledReports";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 
 export interface WorkflowRunsSql {
   exec: (query: string, ...args: unknown[]) => Iterable<unknown>;

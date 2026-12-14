@@ -90,7 +90,7 @@ import {
 import type { AgentName, Env, TransactionRecord } from "../../../types";
 import { DatabaseORM, type SqlStorage } from "../../../orm";
 import { checkAuditGate } from "../../../services/auditGate";
-import { recordBlockingAuditAsync } from "../../../security/auditChain";
+import { recordBlockingAuditAsync } from "@supra/sec";
 import { auditEventPort } from "../../../data/createAuditEventPorts";
 import type { AuditPolicyPort } from "../../../data/auditPolicyPorts";
 import { executePlatformCommand } from "../../../services/platformCommandRegistry";
@@ -140,7 +140,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 import { COMMERCIAL_DEFAULTS } from "../../../config/commercialDefaults";
 import { codedMessage } from "../../../outcomes/outcomeAspects";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 /** The subset of OrchestratorAgent surface the payments handlers need. */
 export interface PaymentsRouteDeps {
   /** Worker environment (owner: OrchestratorAgent — was `this.env`). */

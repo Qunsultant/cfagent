@@ -22,8 +22,8 @@
  * and is normalized by the builder; absent it defaults to the
  * 30-minute tick linkage.
  */
-import { resolveActorAttribution } from "../../../security/backgroundAttribution";
-import { getServiceUserLogin } from "../../../security/serviceIdentity";
+import { resolveActorAttribution } from "@supra/sec";
+import { getServiceUserLogin } from "@supra/sec";
 import type { Env } from "../../../types";
 import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobAlert";
 import { auditEventPort } from "../../../data/createAuditEventPorts";
@@ -41,7 +41,7 @@ import {
 } from "../../../observability/scheduledJobOutcomes";
 import type { LedgerLinkage } from "../../../data/jobRunRecordPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 
 export interface ScheduledJobOutcomeRouteDeps {
   /** Audit writer (owner: OrchestratorAgent — funnels to mas_events). */
