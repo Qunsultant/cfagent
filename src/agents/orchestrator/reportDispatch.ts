@@ -38,7 +38,7 @@ import { recordOptionsServeReport } from "../../services/optionsServeRecord";
 import { storeParentScreenReportCanonical } from "../../services/parentScreenReportStore";
 import type { ScreenerRunOutcome } from "../../services/screenerFollowups";
 import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

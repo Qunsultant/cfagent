@@ -27,19 +27,19 @@ import { getPipelineDispatcher } from "../pipelineDispatcher";
 import { createScreenerAgentDoor } from "../scheduledTasksPipelineDoors";
 import { workflowStageId } from "../../services/workflowStageSchedule";
 import { deliverGatedSlack } from "@supra/pub";
-import { recordBlockingAuditAsync } from "../../security/auditChain";
+import { recordBlockingAuditAsync } from "@supra/sec";
 import { auditEventPort } from "../../data/createAuditEventPorts";
 import {
   enforceBrokerDispatch,
   enforceServiceDispatch,
   resolveDispatchCandidate,
   type DispatchDenialReason,
-} from "../../security/serviceDispatch";
-import { getServiceUserLogin } from "../../security/serviceIdentity";
-import type { MembershipStore } from "../../security/authorization";
-import { enforceOwnerDispatch } from "../../security/runRevocationGate";
-import { wiredAliasKv } from "../../security/session";
-import { lookupInternalUserIdByLogin } from "../../security/iaaaMigration";
+} from "@supra/sec";
+import { getServiceUserLogin } from "@supra/sec";
+import type { MembershipStore } from "@supra/sec";
+import { enforceOwnerDispatch } from "@supra/sec";
+import { wiredAliasKv } from "@supra/sec";
+import { lookupInternalUserIdByLogin } from "@supra/sec";
 import type { JobRunOutcome, JobRunTrigger } from "../../data/jobRunRecordPorts";
 import { normalizeJobRunTrigger } from "../../data/jobRunRecordPorts";
 import type { EffectiveModeSource } from "../../services/scheduledEffectiveMode";

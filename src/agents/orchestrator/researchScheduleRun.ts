@@ -24,7 +24,7 @@
  * NOT gated by the flag. The flag needs a shared D1 home (named
  * follow-up) before the steps behave identically on both hosts.
  */
-import type { ExecutionContext } from "../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 import type { UniversalEnvContext } from "../../config/environment";
 import type { DatabaseORM } from "../../orm";
 import type { Env } from "../../types";

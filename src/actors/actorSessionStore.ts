@@ -45,7 +45,7 @@ export function createMapSessionBackend(): SessionStorageBackend {
 const INDEX_KEY = "actor:session:index";
 const messageKey = (id: string): string => `actor:session:message:${id}`;
 
-export class ActorSessionStore implements ActorSessionPort {
+export class ActorSessionQuota implements ActorSessionPort {
   constructor(private readonly backend: SessionStorageBackend) {}
 
   private async readIndex(): Promise<string[]> {

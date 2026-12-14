@@ -139,14 +139,14 @@ import { fetchSlackPost } from "./social/delivery";
 import { postSlackText } from "./resourceGoals";
 import { renderChannelText } from "../outcomes/outcomeAspects";
 import { readResearchConfig, writeResearchConfig } from "./orchestrator/researchConfigDoor";
-import { isLoginShaped } from "../security/serviceIdentity";
-import { wiredMembershipStore } from "../security/session";
-import { establishDoRoutePlatformContext } from "../security/doRoutePlatformContext";
+import { isLoginShaped } from "@supra/sec";
+import { wiredMembershipStore } from "@supra/sec";
+import { establishDoRoutePlatformContext } from "@supra/sec";
 import {
   resolveAttributionEnvelope,
   resolvePlatformId,
   type AttributionEnvelopeOverride,
-} from "../security/attributionEnvelope";
+} from "@supra/sec";
 import { submitAsyncJob, recoverQueuedAsyncJobs, recoverStaleRunningAsyncJobs, getAsyncJob, listAsyncJobs, executeAsyncJob, sweepStaleAsyncJobs, scheduleScreenerFollowups, retryAsyncJob, retryFailedChainJobs, ASYNC_CAPABILITY_HANDLERS, type AsyncJobsDeps } from "../supra/supraflo/index";
 import { type ScheduleWatchdogSweepResult } from "./orchestrator/scheduleWatchdog";
 import { createLazyScheduledAgentStub, retireAsyncJobAlarmsOnStart } from "../supra/supratik/index";
@@ -217,7 +217,7 @@ import {
 import { createAsyncCapabilityStepRegistry } from "../services/asyncCapabilitySteps";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { jobRunRecorderFromEnv } from "../data/createJobRunRecordPorts";
-import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec";
 // Issue #359-01: reports + HITL routes live in src/server/routes/handlers/reports.ts;
 // routeRequest delegates to handleReportsRoutes at the original position.
 import { handleReportsRoutes } from "../server/routes/handlers/reports";

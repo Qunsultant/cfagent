@@ -49,7 +49,7 @@
 import {
   SHARED_ORCHESTRATOR_INSTANCE,
   getServiceUserLogin,
-} from "../security/serviceIdentity";
+} from "@supra/sec";
 import type { Env } from "../types";
 
 export interface A2AResolution {

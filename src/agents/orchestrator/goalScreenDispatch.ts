@@ -31,7 +31,7 @@ import {
   type ScreeningChannel,
 } from "../../services/screeningDelivery";
 import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 import { resolveTenantChannelGate } from "../../services/tenantChannelGate";
 
 /** #6983: the orchestrator-owned deps the goal doors need. Raw env stays

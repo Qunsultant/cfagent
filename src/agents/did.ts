@@ -25,7 +25,7 @@
  *   whose "public key" was derived from a non-cryptographic string
  *   hash — fabricated key material, now removed and relabelled.
  */
-import { timingSafeEqual } from "../security/webhookSecurity";
+import { timingSafeEqual } from "@supra/sec";
 
 /** proofType of an unkeyed attestation: a content label, not a proof. */
 export const UNKEYED_CONTENT_LABEL = "UnkeyedContentLabel2026" as const;
@@ -158,7 +158,7 @@ export function getUserDid(githubLogin: string): string {
 /**
  * Issue #1759 — provider-neutral user DID. The provider segment
  * comes from the session's own provider (see getSessionDid in
- * src/security/iaaaLoginKey.ts), never from a hardcoded default:
+ * src/supra/suprasec/core/identity/iaaaLoginKey.ts), never from a hardcoded default:
  * a Google session renders `did:user:google:<key>`, a GitHub
  * session `did:user:github:<key>`. The legacy getUserDid above is
  * kept unchanged for existing attestation call sites; new

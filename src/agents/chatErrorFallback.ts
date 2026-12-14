@@ -20,7 +20,7 @@ import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import type { NLQExecutionDeps } from "./nlq/types";
 import type { UniversalEnvContext } from "../config/environment";
-import type { ExecutionContext } from "../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
