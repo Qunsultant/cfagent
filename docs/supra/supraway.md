@@ -993,7 +993,7 @@ not resolve.
 - Platforms and gaps: `docs/agentic-org/platforms.md` (investment
   platform: CIO row). Target architecture:
   `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`.
-- Governance gaps: `docs/agents/governance-v2.md` (frameworks invoked ad
+- Governance gaps: `archive/docs/agents/governance-v2.md` (frameworks invoked ad
   hoc; G3/G5/G6 open). Tech stack: `docs/technology/` (libraries first).
 - Framework survey: page "Framework Process Taxonomy — Findings"
   (artifact `framework-process-taxonomy-findings`, kept under the One-Way

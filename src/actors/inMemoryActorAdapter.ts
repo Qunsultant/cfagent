@@ -11,7 +11,7 @@
  * schedule surface, not the SDK's alarm delivery.
  */
 import { AgentChatTurnRunner } from "./actorTurnRunner";
-import { ActorSessionStore, createMapSessionBackend } from "./actorSessionStore";
+import { ActorSessionQuota, createMapSessionBackend } from "./actorSessionStore";
 import type {
   ActorSchedulePort,
   ActorSessionPort,
@@ -88,7 +88,7 @@ export function createInMemoryActorSchedule(): ActorSchedulePort & { rows: Sched
 }
 
 export function createInMemoryActorSession(): ActorSessionPort {
-  return new ActorSessionStore(createMapSessionBackend());
+  return new ActorSessionQuota(createMapSessionBackend());
 }
 
 /** Map-backed per-agent workspace port for tests (#3491 / #3896). */

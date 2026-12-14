@@ -17,7 +17,7 @@
  * maps to it — and is never orphaned or reassigned.
  */
 import type { Env } from "../types";
-import { getServiceUserLogin } from "../security/serviceIdentity";
+import { getServiceUserLogin } from "@supra/sec";
 
 export function screenerAgentName(
   userLogin: string,

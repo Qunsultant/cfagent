@@ -3,7 +3,7 @@
 > Landed with the #1024 Phase 2 contract slice (Qunsultant/cfagent#1024) — one Hono adapter + handler contract. Approved by Venus 2026-12-04; this doc rides with that PR.
 
 Owner lane: CTO-mbshr (`lane:cto-mbshr`). Companion to the fleet operating plan
-(`docs/agents/operating-plan.md`); this doc holds the CTO lane's substance so the
+(`docs/agentic-org/operating-plan.md`); this doc holds the CTO lane's substance so the
 overall plan holds no lane's work.
 
 ## 1. What SupraHub platform this lane owns
@@ -109,7 +109,7 @@ from a convention into a failing build.
 
 ## 6. References
 
-- Fleet operating plan: `docs/agents/operating-plan.md`
+- Fleet operating plan: `docs/agentic-org/operating-plan.md`
 - Platform definition: `docs/supra/suprahub.md`; capability owners: `config/brand.json`
 - Federated model: `docs/agentic-org/platforms.md`
 - All-APIs-on-Scalar programme: #6439 (programme record); #1024 (implementation)

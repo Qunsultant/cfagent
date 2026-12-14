@@ -13,7 +13,7 @@ import {
 } from "./reportAssetDispatch";
 import { createSupraDocReportAssetExecutor } from "../supra/supradoc/reportAssets";
 import { ScreenerAgent } from "../agents/screenerAgent";
-import { getServiceUserLogin } from "../security/serviceIdentity";
+import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
 import {
   formatTraceparent,
