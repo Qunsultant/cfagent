@@ -52,7 +52,7 @@
  *   checkpoint is what `rerunStage` reset). The queue is null: a
  *   control re-run publishes no stage-boundary messages.
  * - The manual route's shapeReport / deliver are NOT rebuildable in
- *   a chat/MCP turn: the delivery builders need `getScreenerAgent`
+ *   a chat/MCP turn: the delivery builders need `getScreenerDoors`
  *   (PDF/XLSX/CSV generation), which no MCP context binds. Those two
  *   stages refuse `stage_port_unavailable` for a manual-shape run
  *   (re-dispatch from the manual route instead); the plain defaults
@@ -403,7 +403,7 @@ export async function controlOptionsStage(
     ) {
       throw new OptionsStageControlError(
         "stage_port_unavailable",
-        `options run ${runId}: stage ${stage} of a manual-shape run needs the manual route's delivery builders (PDF/XLSX/CSV via getScreenerAgent), which a chat/MCP turn cannot bind — re-dispatch the screen from the manual route`,
+        `options run ${runId}: stage ${stage} of a manual-shape run needs the manual route's delivery builders (PDF/XLSX/CSV via getScreenerDoors), which a chat/MCP turn cannot bind — re-dispatch the screen from the manual route`,
       );
     }
     // Issue #4859 — a run carrying a broker stage input resolves

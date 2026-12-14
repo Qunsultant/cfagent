@@ -22,7 +22,7 @@ import {
 import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
 import { resolveEnvironmentConfig } from "../../../config/environment";
 import type { SqlStorage } from "../../../orm";
-import type { ScreenerAgent } from "../../../agents/screener-agent";
+import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
 import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
 import type { RunSummary } from "../../../services/runSummaries";
 import type { JobRunRecord } from "../../../services/jobRunRecords";
@@ -131,12 +131,12 @@ export interface ReportsRouteDeps {
    * (the D1-backed read surface: /runs, /tenant/*); the mount
    * (routeRequest) passes the full set. A route that needs a DO-bound
    * member guards for its absence (503 with a named reason), never a
-   * TypeError. getScreenerAgent / getScreenerExecutionContext are
+   * TypeError. getScreenerDoors / getScreenerExecutionContext are
    * unused by this handler (kept for interface compatibility).
    */
-  /** ScreenerAgent accessor (owner: OrchestratorAgent.getScreenerAgent) —
+  /** ScreenerDoors accessor (owner: OrchestratorAgent.getScreenerDoors) —
    *  the #1057 Runs merge reads the agent's latest/history feed via it. */
-  getScreenerAgent?(userLogin?: string): ScreenerAgent;
+  getScreenerDoors?(userLogin?: string): ScreenerDoors;
   /** Execution-context accessor (owner: OrchestratorAgent.getScreenerExecutionContext). */
   getScreenerExecutionContext?(): Promise<ScreenerExecutionContext | undefined>;
   getReportDispatchHitl?(): boolean;
@@ -1456,7 +1456,7 @@ function runConfirmationToItem(row: {
 
   // Issue #1057 (consolidation S5): the one Runs read surface. Merges
   // run summaries from all five run stores (mas_reports,
-  // mas_opportunity_scans, mas_discovery_runs, the ScreenerAgent
+  // mas_opportunity_scans, mas_discovery_runs, the ScreenerDoors
   // latest/history feed, and the engine's D1 job run records —
   // #3946 Option B) into the single normalized shape defined in
   // src/services/runSummaries.ts — newest first, de-duplicated on the
@@ -1667,7 +1667,7 @@ function runConfirmationToItem(row: {
 
       // #638: surface the generated PDF's download URL when the stored
       // canonical body carries one. The PDF itself stays in
-      // ScreenerAgent storage behind the report.pdf endpoints
+      // ScreenerDoors storage behind the report.pdf endpoints
       // (#269/#361); mas_reports has no URL column (#307).
       return Response.json({
         count: reports.length,
