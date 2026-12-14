@@ -27,8 +27,8 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import { MockD1Database } from "./mock-d1";
-import { createMembership } from "@supra/sec";
-import { wiredMembershipStore } from "@supra/sec";
+import { createMembership } from "@supra/sec/authz/authorization";
+import { wiredMembershipStore } from "@supra/sec/sessions/session";
 
 async function fakeEnv(withServiceIdentity = true) {
   const agentFetchCalls: string[] = [];

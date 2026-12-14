@@ -27,21 +27,7 @@
 import { describe, it, expect } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 
-import {
-  DEFAULT_USER_REQUEST_QUOTA,
-  USER_REQUEST_QUOTA_WINDOWS,
-  quotaConsumptionVerdict,
-  quotaWindowBounds,
-  quotaWindowEndForKey,
-  quotaWindowKey,
-  resolveUserRequestQuota,
-  checkAndChargeUserRequestQuota,
-  getUserRequestQuotaUsage,
-  quotaExceededDetails,
-  UserRequestQuotaExceededError,
-  UserRequestQuotaUnavailableError,
-  type UserRequestQuotaPolicy,
-} from "@supra/sec";
+import { DEFAULT_USER_REQUEST_QUOTA, USER_REQUEST_QUOTA_WINDOWS, quotaConsumptionVerdict, quotaWindowBounds, quotaWindowEndForKey, quotaWindowKey, resolveUserRequestQuota, checkAndChargeUserRequestQuota, getUserRequestQuotaUsage, quotaExceededDetails, UserRequestQuotaExceededError, UserRequestQuotaUnavailableError, type UserRequestQuotaPolicy } from "@supra/sec/throttle/userRequestQuota";
 import {
   createInMemoryUserRequestQuotaPort,
   createUserRequestQuotaPort,

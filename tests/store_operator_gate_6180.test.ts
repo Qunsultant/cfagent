@@ -10,16 +10,13 @@
  * allow — the roles stay separate (the live Google-account case).
  */
 import { describe, it, expect } from "vitest";
-import {
-  resolveStoreOperatorAccess,
-  hasLiveStoreOperatorBinding,
-} from "@supra/sec";
-import { createKvMembershipStore } from "@supra/sec";
-import { createMembership } from "@supra/sec";
-import { recordLoginAlias } from "@supra/sec";
-import { createKvBindingStore } from "@supra/sec";
+import { resolveStoreOperatorAccess, hasLiveStoreOperatorBinding } from "@supra/sec/authz/storeOperatorGate";
+import { createKvMembershipStore } from "@supra/sec/membership/iaaaMembershipStore";
+import { createMembership } from "@supra/sec/authz/authorization";
+import { recordLoginAlias } from "@supra/sec/identity/iaaaMigration";
+import { createKvBindingStore } from "@supra/sec/identity/iaaaLogin";
 import { InMemoryStoreOperatorsAdapter } from "../src/data/inMemoryStoreOperatorsAdapter";
-import type { KvLike } from "@supra/sec";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 
 const NOW = 10_000;
 const TENANT = "tenant-a";

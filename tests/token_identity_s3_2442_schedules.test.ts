@@ -14,7 +14,7 @@ import {
   createD1BrokerKv,
   createD1CredentialDb,
 } from "../src/data/d1CredentialAdapter";
-import { createFieldEncryptionService } from "@supra/sec";
+import { createFieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
 import {
   D1LoginAliasStore,
   createD1SessionDb,

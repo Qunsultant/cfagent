@@ -3,7 +3,7 @@ import {
   getSessionCached,
   invalidateSessionCache,
   __resetSessionCache,
-} from "@supra/sec";
+} from "../src/supra/suprasec/core/sessions/sessionCache";
 import type { SessionData } from "../src/types";
 
 /**
@@ -32,7 +32,7 @@ interface StoreProbe {
 
 const probe: StoreProbe = { getCalls: 0, store: new Map() };
 
-vi.mock("@supra/sec", () => ({
+vi.mock("../src/supra/suprasec/core/sessions/session", () => ({
   getSession: async (_env: unknown, sessionId: string) => {
     probe.getCalls += 1;
     const raw = probe.store.get(sessionId) ?? null;

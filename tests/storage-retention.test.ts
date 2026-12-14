@@ -14,12 +14,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import {
-  STORAGE_RETENTION_DEFAULT_DAYS,
-  resolveRetentionDays,
-  runStorageRetention,
-  type StorageRetentionOptions,
-} from "@supra/sec";
+import { STORAGE_RETENTION_DEFAULT_DAYS, resolveRetentionDays, runStorageRetention, type StorageRetentionOptions } from "@supra/sec/audit/storageRetention";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,

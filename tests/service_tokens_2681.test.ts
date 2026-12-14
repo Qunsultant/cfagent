@@ -10,23 +10,9 @@
  * before that module exists.
  */
 import { describe, it, expect } from "vitest";
-import {
-  ALL_ROLES,
-  createMemoryMembershipStore,
-  type Membership,
-  type MembershipStore,
-} from "@supra/sec";
-import type { KvLike } from "@supra/sec";
-import {
-  authorizeServiceToken,
-  listServiceTokens,
-  mintServiceToken,
-  rotateServiceToken,
-  revokeServiceToken,
-  SERVICE_TOKEN_PREFIX,
-  verifyServiceToken,
-  type ServiceTokenMetadata,
-} from "@supra/sec";
+import { ALL_ROLES, createMemoryMembershipStore, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
+import { authorizeServiceToken, listServiceTokens, mintServiceToken, rotateServiceToken, revokeServiceToken, SERVICE_TOKEN_PREFIX, verifyServiceToken, type ServiceTokenMetadata } from "@supra/sec/identity/serviceTokens";
 
 const SERVICE_LOGIN = "svc-background";
 const SERVICE_ID = "service:svc-background";

@@ -45,7 +45,7 @@ vi.mock("agents", () => ({
 vi.mock("../src/services/scheduledTasks", () => ({
   ScheduledTasksService: vi.fn(),
 }));
-vi.mock("@supra/sec", () => ({
+vi.mock("../src/supra/suprasec/core/audit/storageRetention", () => ({
   runStorageRetention: vi.fn(),
 }));
 vi.mock("../src/services/auditTamperAlert", () => ({
@@ -62,7 +62,7 @@ vi.mock("../src/services/auditTamperAlert", () => ({
     alertRecorded: false,
   })),
 }));
-vi.mock("@supra/sec", () => ({
+vi.mock("../src/supra/suprasec/core/identity/etradeOAuth", () => ({
   getStoredTokens: vi.fn(),
   isTokenExpiredEt: vi.fn(() => false),
   etradeIdentityFromLogin: vi.fn(async () => ({})),

@@ -105,7 +105,7 @@ import {
   confirmSlackLink,
   slackPrincipalLinkStoreFromEnv,
 } from "../src/trading/channels/intake";
-import { gateSlackRequest } from "@supra/sec";
+import { gateSlackRequest } from "@supra/sec/throttle/webhookSecurity";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";

@@ -21,12 +21,9 @@
  */
 import { describe, expect, it } from "vitest";
 import type { SessionData } from "../src/types";
-import {
-  validateAndTouchWiredSession,
-  type WiredSessionQuotaDeps,
-} from "@supra/sec";
-import { IAAA_TOUCH_MIN_INTERVAL_MS } from "@supra/sec";
-import { SESSION_LIMITS } from "@supra/sec";
+import { validateAndTouchWiredSession, type WiredSessionQuotaDeps } from "@supra/sec/sessions/iaaaEnforcement";
+import { IAAA_TOUCH_MIN_INTERVAL_MS } from "@supra/sec/sessions/iaaaSessionActivity";
+import { SESSION_LIMITS } from "@supra/sec/config/sessionLimits";
 
 const NOW = 2_000_000_000;
 // 8h, the config idle window: the timeline's oldest lastActivity gap

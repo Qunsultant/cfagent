@@ -142,13 +142,13 @@ describe("trading-integrations route inventory (extraction #373)", () => {
 
   it("trading access stays behind the src/trading/index.ts boundary (#290)", () => {
     const moduleSrc = src("server/routes/handlers/tradingIntegrations.ts");
-    // From src/server/routes/handlers/, the boundary is "../src/server/routes/trading".
-    expect(moduleSrc).toContain('from "../src/server/routes/trading"');
-    // No direct imports of trading internals (only "../src/server/routes/trading" and types).
+    // From src/server/routes/handlers/, the boundary is "../../../trading".
+    expect(moduleSrc).toContain('from "../../../trading"');
+    // No direct imports of trading internals (only "../../../trading" and types).
     const tradingImports = [...moduleSrc.matchAll(/from\s+"(\.\.\/\.\.\/\.\.\/trading[^"]*)"/g)].map((m) => m[1]);
     expect(tradingImports.length).toBeGreaterThan(0);
     for (const imp of tradingImports) {
-      expect(imp, `trading import must go through the boundary: ${imp}`).toBe("../src/server/routes/trading");
+      expect(imp, `trading import must go through the boundary: ${imp}`).toBe("../../../trading");
     }
     // The boundary still re-exports these three services (the #290 owner).
     expect(moduleSrc).toMatch(/ETradeEmailTradingService[\s\S]*ETradeSlackTradingService[\s\S]*ETradeVoiceTradingService/);

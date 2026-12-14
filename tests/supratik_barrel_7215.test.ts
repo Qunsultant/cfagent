@@ -122,7 +122,7 @@ describe("SupraTik barrel pin (#7215, decision 12)", () => {
       "createD1UnifiedSchedulePorts",
     );
     expect(read("src/supra/supratik/ports/index.ts")).toContain(
-      "../src/supra/supratik/ports/scheduleStore",
+      "./scheduleStore",
     );
   });
 

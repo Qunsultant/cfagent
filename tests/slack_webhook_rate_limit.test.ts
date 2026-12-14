@@ -5,7 +5,7 @@ import {
   ETradeWebhookService,
 } from "@supra/pub";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { resetRateLimits } from "@supra/sec";
+import { resetRateLimits } from "@supra/sec/throttle/rateLimiter";
 import { BrowserService, type TransactionSnapData } from "../src/services/browserAgent";
 
 /**

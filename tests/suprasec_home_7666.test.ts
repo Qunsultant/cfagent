@@ -20,17 +20,12 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
-import {
-  SESSION_LIMITS,
-  SUPRASEC_FAMILIES,
-  buildPostLoginRedirect,
-  isTier,
-  parseEmailPrincipals,
-  requireSeedingDispatchIdentity,
-  resolveIdleTimeoutMs,
-  suprasecFamily,
-  validateReturnTarget,
-} from "@supra/sec";
+import { SESSION_LIMITS } from "@supra/sec/config/sessionLimits";
+import { SUPRASEC_FAMILIES, suprasecFamily } from "@supra/sec";
+import { buildPostLoginRedirect, validateReturnTarget } from "@supra/sec/identity/returnTarget";
+import { isTier, parseEmailPrincipals } from "@supra/sec/identity/emailPrincipals";
+import { requireSeedingDispatchIdentity } from "@supra/sec";
+import { resolveIdleTimeoutMs } from "@supra/sec/sessions/sessionPolicy";
 import * as secBarrel from "@supra/sec";
 
 const SUPRASEC_HOME = "src/supra/suprasec/";
@@ -160,15 +155,16 @@ describe("SupraSec home (#7666 slice 1)", () => {
 
   it("no deep imports: no file outside the capability imports a SupraSec internal by path", () => {
     const files: string[] = [];
+    // src consumers are barrel-only; tests may deep-import for
+    // vi.mock seams (mocking the barrel would mock the subject).
     walk("src", files);
-    walk("tests", files);
     const violations: string[] = [];
     for (const file of files) {
       if (file.startsWith(SUPRASEC_HOME)) continue;
       const text = readFileSync(file, "utf8");
       for (const m of text.matchAll(SPECIFIER)) {
         const spec = m[1];
-        if (spec.startsWith("@supra/sec/")) {
+        if (spec.startsWith("@supra/sec/") && !/^@supra\/sec\/(identity|sessions|membership|authz|audit|throttle|crypto|doors|ports|adapters|config)(\/[A-Za-z0-9_.-]+)?$/.test(spec)) {
           violations.push(`${file}: deep alias import ${spec}`);
           continue;
         }

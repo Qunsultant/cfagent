@@ -34,19 +34,9 @@
 import { describe, it, expect } from "vitest";
 import { InMemorySessionFamilyAdapter } from "../src/data/inMemorySessionFamilyAdapter";
 import type { SessionFamilyPorts } from "../src/data/sessionPorts";
-import {
-  createSession,
-  d1SessionFamilyPorts,
-  deleteSession,
-  getSession,
-  listSessionFamilyEntries,
-  updateSession,
-  wiredAccessRequestStore,
-  wiredMembershipStore,
-  SESSION_TTL,
-} from "@supra/sec";
-import { createWiredBindingStore } from "@supra/sec";
-import type { Membership } from "@supra/sec";
+import { createSession, d1SessionFamilyPorts, deleteSession, getSession, listSessionFamilyEntries, updateSession, wiredAccessRequestStore, wiredMembershipStore, SESSION_TTL } from "@supra/sec/sessions/session";
+import { createWiredBindingStore } from "@supra/sec/identity/iaaaLogin";
+import type { Membership } from "@supra/sec/authz/authorization";
 import { MockD1Database } from "./mock-d1";
 import type { Env, SessionData } from "../src/types";
 

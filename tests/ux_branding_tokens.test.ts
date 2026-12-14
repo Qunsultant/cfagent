@@ -68,34 +68,34 @@ describe("Thematic Branding Token Architecture (Issue #1297)", () => {
     expect(css).not.toContain("--brand-tagline:");
     expect(css).not.toContain("--brand-badge:");
     const designTokens = readFileSync(join(ROOT, "src", "client", "designTokens.ts"), "utf8");
-    expect(designTokens).not.toContain('from "../src/client/branding"');
+    expect(designTokens).not.toContain('from "./branding"');
     expect(designTokens).not.toContain("BRAND");
   });
 
   it("all primary UI components import and consume BRAND from the UX token architecture", () => {
     const navMenuSrc = readFileSync(join(ROOT, "src", "client", "components", "NavigationMenu.tsx"), "utf8");
-    expect(navMenuSrc).toContain('from "../src/client/branding"');
+    expect(navMenuSrc).toContain('from "../branding"');
     expect(navMenuSrc).toContain("BRAND.name");
     expect(navMenuSrc).toContain("BRAND.badge");
 
     const askWidgetSrc = readFileSync(join(ROOT, "src", "client", "components", "AskAgentWidget.tsx"), "utf8");
-    expect(askWidgetSrc).toContain('from "../src/client/branding"');
+    expect(askWidgetSrc).toContain('from "../branding"');
     expect(askWidgetSrc).toContain("BRAND.copilotName");
 
     const searchBarSrc = readFileSync(join(ROOT, "src", "client", "components", "StockSearchBar.tsx"), "utf8");
-    expect(searchBarSrc).toContain('from "../src/client/branding"');
+    expect(searchBarSrc).toContain('from "../branding"');
     expect(searchBarSrc).toContain("BRAND.searchName");
 
     const capabilityNavSrc = readFileSync(join(ROOT, "src", "client", "components", "CapabilityNavBar.tsx"), "utf8");
-    expect(capabilityNavSrc).toContain('from "../src/client/branding"');
+    expect(capabilityNavSrc).toContain('from "../branding"');
     expect(capabilityNavSrc).toContain("BRAND.copilotName");
 
     const autopilotSrc = readFileSync(join(ROOT, "src", "client", "components", "AutopilotControlCenter.tsx"), "utf8");
-    expect(autopilotSrc).toContain('from "../src/client/branding"');
+    expect(autopilotSrc).toContain('from "../branding"');
     expect(autopilotSrc).toContain("BRAND.name");
 
     const chatSrc = readFileSync(join(ROOT, "src", "client", "Chat.tsx"), "utf8");
-    expect(chatSrc).toContain('from "../src/client/branding"');
+    expect(chatSrc).toContain('from "./branding"');
     expect(chatSrc).toContain("BRAND.name");
   });
 
@@ -119,7 +119,7 @@ describe("Thematic Branding Token Architecture (Issue #1297)", () => {
       join(ROOT, "src", "client", "chat", "tabs", "ReferralsTab.tsx"),
       "utf8"
     );
-    expect(referralsSrc).toContain('from "../src/client/branding"');
+    expect(referralsSrc).toContain('from "../../branding"');
     expect(referralsSrc).toContain("BRAND.name");
   });
 });

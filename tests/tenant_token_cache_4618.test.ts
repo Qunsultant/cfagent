@@ -1,12 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import {
-  __resetTokenCache,
-  invalidateTokenCacheFor,
-  readTokenCache,
-  tokenCacheEpoch,
-  tokenCacheKey,
-  writeTokenCache,
-} from "@supra/sec";
+import { __resetTokenCache, invalidateTokenCacheFor, readTokenCache, tokenCacheEpoch, tokenCacheKey, writeTokenCache } from "@supra/sec/identity/etradeTokenCache";
 
 describe("Tenant-keyed provider token cache (#4618)", () => {
   beforeEach(() => {

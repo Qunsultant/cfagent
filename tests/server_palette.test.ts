@@ -37,7 +37,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SERVER_PALETTE, SERVER_PALETTE_TOKEN_SOURCES } from "../src/theme/serverPalette";
-import { renderLoginPage } from "@supra/sec";
+import { renderLoginPage } from "@supra/sec/identity/githubOAuth";
 import { BrowserService } from "../src/services/browserAgent";
 import { ETradeEmailTradingService } from "../src/trading/email/agent";
 import { DatabaseORM } from "../src/orm";

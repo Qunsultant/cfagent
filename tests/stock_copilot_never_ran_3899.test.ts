@@ -137,7 +137,7 @@ import {
 import { introspectStockCopilot } from "../src/services/stockCopilotIntrospection";
 import { handleStockCopilotRoutes } from "../src/server/routes/handlers/stockCopilot";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
-import { resolveIaaaTenant } from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,

@@ -18,15 +18,7 @@ import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { ETradeWebhookService } from "@supra/pub";
-import {
-  WEBHOOK_REPLAY_TTL_MS,
-  deriveTradingViewNonce,
-  deriveETradeNonce,
-  deriveNlqNonce,
-  OrmReplayStore,
-  MemoryReplayStore,
-  validateEmailRecipient,
-} from "@supra/sec";
+import { WEBHOOK_REPLAY_TTL_MS, deriveTradingViewNonce, deriveETradeNonce, deriveNlqNonce, OrmReplayStore, MemoryReplayStore, validateEmailRecipient } from "@supra/sec/throttle/webhookReplay";
 import type { Env } from "../src/types";
 
 const TV_SECRET = "unit-test-tv-secret";

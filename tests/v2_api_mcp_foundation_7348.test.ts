@@ -12,7 +12,7 @@ import { evaluateCronExpression } from "../src/config/cronV2";
 import { createV2ResiliencePolicy } from "../src/data/resilienceV2";
 import { V2_MCP_TOOL_METADATA } from "../src/mcps/v2/server";
 import { startV2NodeServer } from "../src/runtime/nodeServer";
-import { signV2Jwt, verifyV2Jwt } from "@supra/sec";
+import { signV2Jwt, verifyV2Jwt } from "@supra/sec/crypto/tokenService";
 import { addMoneyUsd, multiplyMoneyUsd } from "../src/trading/moneyV2";
 import type { Env } from "../src/types";
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { isStaticAssetRequest, serveStaticAsset } from "@supra/sec";
+import { isStaticAssetRequest, serveStaticAsset } from "@supra/sec/doors/staticAssets";
 import type { Env } from "../src/types";
 
 /**

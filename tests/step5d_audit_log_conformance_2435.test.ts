@@ -5,16 +5,9 @@ import {
   D1AuditStore,
   ensureIaaaAuditSchema,
 } from "../src/data/d1AuditAdapter";
-import { createWiredAuditStore } from "@supra/sec";
-import {
-  createMemoryAuditStore,
-  recordAuditAccess,
-  recordAuditEvent,
-  verifyChain,
-  type AuditStore,
-  type CreateIaaaAuditEventInput,
-  type IaaaAuditEvent,
-} from "@supra/sec";
+import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
+import { createMemoryAuditStore, recordAuditAccess, recordAuditEvent, verifyChain, type CreateIaaaAuditEventInput, type IaaaAuditEvent } from "@supra/sec/audit/iaaaAudit";
+import { type AuditStore } from "@supra/sec/audit/iaaaAudit";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 

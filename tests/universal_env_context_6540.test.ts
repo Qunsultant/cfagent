@@ -24,9 +24,9 @@ import {
   type ResolvedEnvironment,
   type UniversalEnvContext,
 } from "../src/config/environment";
-import type { ExecutionContext } from "@supra/sec";
-import { resolvePlatformId, DEFAULT_PLATFORM_ID } from "@supra/sec";
-import { resolveIaaaTenant } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import { resolvePlatformId, DEFAULT_PLATFORM_ID } from "@supra/sec/audit/attributionEnvelope";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import type { Env } from "../src/types";
 import type { TradingMode } from "../src/config/modeSwitch";
 

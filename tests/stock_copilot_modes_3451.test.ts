@@ -46,7 +46,7 @@ import {
 } from "../src/agents/copilotTradingMode";
 import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/server/routes/handlers/brokerEnvironment";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
-import { resolveIaaaTenant } from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import {
   createInMemoryStockCopilotActivityPort,
   createInMemoryStockCopilotControlPort,

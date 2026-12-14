@@ -35,32 +35,16 @@ import {
   d1ClaimPortFromEnv,
 } from "../src/data/d1ClaimAdapter";
 import type { ClaimPort } from "../src/data/bucketPorts";
-import {
-  listApiKeys,
-  mintApiKey,
-  revokeApiKey,
-  verifyApiKey,
-} from "@supra/sec";
-import {
-  mintServiceToken,
-  serviceTokenStore,
-  verifyServiceToken,
-} from "@supra/sec";
-import {
-  createMemoryMembershipStore,
-  type Membership,
-  type MembershipStore,
-} from "@supra/sec";
+import { listApiKeys, mintApiKey, revokeApiKey, verifyApiKey } from "@supra/sec/identity/apiKeys";
+import { mintServiceToken, serviceTokenStore, verifyServiceToken } from "@supra/sec/identity/serviceTokens";
+import { createMemoryMembershipStore, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
 import {
   registerDraftOwner,
   resolveDraftOwner,
 } from "../src/payments/draftOwners";
 import { slackPrincipalLinkStoreFromEnv } from "../src/trading/channels/intake";
 import { ETradeAgenticPaymentService } from "../src/services/agenticPayments";
-import {
-  renewETradeAccessToken,
-  storeAccessTokens,
-} from "@supra/sec";
+import { renewETradeAccessToken, storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";

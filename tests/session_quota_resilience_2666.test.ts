@@ -16,14 +16,7 @@
  *   sustained traffic), and resets via the test seam.
  */
 import { describe, expect, it, beforeEach } from "vitest";
-import {
-  __resetSessionQuotaBreaker,
-  isSessionQuotaBreakerOpen,
-  isSessionQuotaLimitError,
-  noteSuppressedSessionQuotaRead,
-  sessionQuotaBreakerState,
-  tripSessionQuotaBreaker,
-} from "@supra/sec";
+import { __resetSessionQuotaBreaker, isSessionQuotaBreakerOpen, isSessionQuotaLimitError, noteSuppressedSessionQuotaRead, sessionQuotaBreakerState, tripSessionQuotaBreaker } from "@supra/sec/throttle/sessionQuotaResilience";
 
 const DO_ROWS_READ =
   "Exceeded allowed rows read in Durable Objects free tier.";
