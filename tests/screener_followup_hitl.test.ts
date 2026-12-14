@@ -17,9 +17,9 @@ import {
 import { MockD1Database } from "./mock-d1";
 import {
   createReportConfirmation,
-  getReportDispatchHitl,
   type ReportDispatchDeps,
 } from "../src/agents/orchestrator/reportDispatch";
+import { getReportDispatchHitlD1 } from "@supra/set";
 import type { ScreenerRunOutcome } from "../src/services/screenerFollowups";
 
 /** Stateful fake (same harness as the S2–S5 suites). */
@@ -234,11 +234,14 @@ describe("reportDispatch screener confirmations", () => {
     } as unknown as ReportDispatchDeps;
   }
 
-  it("getReportDispatchHitl reads the setting (default ON since #1144; explicit '0' opts out)", async () => {
-    const inserted: unknown[][] = [];
-    expect(getReportDispatchHitl(undefined, undefined, dispatchCtx([], inserted), "report_dispatch_hitl")).toBe(true);
-    expect(getReportDispatchHitl(undefined, undefined, dispatchCtx([{ key: "report_dispatch_hitl", value: "1" }], inserted), "report_dispatch_hitl")).toBe(true);
-    expect(getReportDispatchHitl(undefined, undefined, dispatchCtx([{ key: "report_dispatch_hitl", value: "0" }], inserted), "report_dispatch_hitl")).toBe(false);
+  it("getReportDispatchHitlD1 reads the D1 setting (default ON since #1144; explicit '0' opts out) — #7577 SupraSet-owned", async () => {
+    const port = (value: string | null) => ({
+      get: async () => value,
+      set: async () => undefined,
+    });
+    expect(await getReportDispatchHitlD1(port(null))).toBe(true);
+    expect(await getReportDispatchHitlD1(port("1"))).toBe(true);
+    expect(await getReportDispatchHitlD1(port("0"))).toBe(false);
   });
 
   it("createReportConfirmation accepts the screener kind and stores the payload as pending", async () => {
