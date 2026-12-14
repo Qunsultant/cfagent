@@ -377,6 +377,7 @@ jobs:
                 echo "deadMethodHandling=$DEAD_HANDLING — logging the dead request only; proceeding to queue enrollment."
               fi
             fi
+
             local enqueue
             enqueue=$(gh api graphql -F id="$node_id" -f query='
               mutation($id: ID!) {
