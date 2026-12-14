@@ -21,7 +21,7 @@
 import type { AgentContext } from "agents";
 import type { Env, AgentName, AsyncJobRecord } from "../../types";
 import { parseTraceparent } from "../../observability/observabilityPorts";
-import { doRoutePlatformContext } from "@supra/sec";
+import { doRoutePlatformContext } from "@supra/sec/doors/doRoutePlatformContext";
 import type { UiChatMessage } from "../../actors/actorPorts";
 import type { ResearchAgent } from "../../agents/research-agent";
 import type { D1ProviderConfigAdapter } from "../../data/d1ProviderConfigAdapter";

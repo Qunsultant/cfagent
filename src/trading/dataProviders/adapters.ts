@@ -78,10 +78,7 @@ import {
   expiryDateFromYmd,
   type PublicToolRead,
 } from "../../services/publicData";
-import {
-  getPublicAccessToken,
-  resolvePublicCredentialRef,
-} from "@supra/sec";
+import { getPublicAccessToken, resolvePublicCredentialRef } from "@supra/sec/identity/publicOAuth";
 import type { IMarketDataProvider } from "../../patterns/interfaces";
 import type {
   Env,
@@ -112,7 +109,7 @@ import {
   buildAlpacaOptionsConfig,
   createAlpacaOptionsChainSource,
 } from "../alpaca/optionsData";
-import type { OutboundRateLimiter } from "@supra/sec";
+import type { OutboundRateLimiter } from "@supra/sec/throttle/outboundRateLimiter";
 import { recordCapture, resolveRunContext } from "./captureStore";
 import { createCaptureFetchOutcomeRecorder } from "./captureStore";
 import {

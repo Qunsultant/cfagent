@@ -29,7 +29,7 @@
 
 import type { Env } from "../../types";
 import { computeHmacSha256Hex } from "../../services/cryptoUtils";
-import { timingSafeEqual } from "@supra/sec";
+import { timingSafeEqual } from "@supra/sec/throttle/webhookSecurity";
 import { parseEmailPrincipals, type ChannelPrincipal } from "./intake";
 
 export interface ApprovalLinkClaims {

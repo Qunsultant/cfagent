@@ -14,7 +14,7 @@
  * logs (a repeated-fallback alert is a follow-up).
  */
 import type { Env } from "../types";
-import { resolveIaaaTenant } from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import {
   resolveScreenerNdGateForHost,
   screenerNdConfigErrorEvent,

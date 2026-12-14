@@ -19,15 +19,9 @@ import {
 } from "../src/data/d1AuditEventAdapter";
 import { OrchestratorAgent } from "../src/agents/orchestrator";
 import type { Env } from "../src/types";
-import { linkAuditRow } from "@supra/sec";
+import { linkAuditRow } from "@supra/sec/audit/auditChain";
 import { ensureAttributionEnvelopeColumns } from "../src/data/ormSchema";
-import {
-  auditEventToEnvelope,
-  resolveAttributionEnvelope,
-  resolvePlatformId,
-  usageEventToEnvelope,
-  type AttributionEnvelope,
-} from "@supra/sec";
+import { auditEventToEnvelope, resolveAttributionEnvelope, resolvePlatformId, usageEventToEnvelope, type AttributionEnvelope } from "@supra/sec/audit/attributionEnvelope";
 import type { AuditEvent } from "../src/types";
 
 function makeOrm() {

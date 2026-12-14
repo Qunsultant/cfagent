@@ -50,8 +50,8 @@ import {
 import { ETradeEmailTradingService } from "../email/agent";
 import { ETradeWebhookService } from "@supra/pub";
 import { BrowserService } from "../../services/browserAgent";
-import { validateEmailRecipient } from "@supra/sec";
-import { sanitizeInboundText } from "@supra/sec";
+import { validateEmailRecipient } from "@supra/sec/throttle/webhookReplay";
+import { sanitizeInboundText } from "@supra/sec/throttle/promptInjectionSanitize";
 import { getCfpayConfig, cfpayPostToSlack } from "../../services/cfpayA2A";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";

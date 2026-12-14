@@ -22,7 +22,7 @@
  */
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
-import { createMemoryAuditStore } from "@supra/sec";
+import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 
 import {
   executeAsyncJob,

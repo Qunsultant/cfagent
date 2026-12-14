@@ -42,7 +42,7 @@ import {
   SLACK_LINK_CODE_TTL_MS,
   SLACK_LINK_STORE_NAMESPACE,
 } from "../../data/d1SlackLinkAdapter";
-import type { KvLike } from "@supra/sec";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { executeNaturalLanguageQuery } from "../../agents/nlq";
 
 /**
@@ -63,12 +63,7 @@ export type ChannelKind = "email" | "slack" | "voice";
 // concern, not trading), so the OTel alerting port can import it
 // without crossing the trading boundary (issue #290). This module
 // re-exports it so its trading callers are unchanged.
-import {
-  isTier,
-  parseEmailPrincipals,
-  type ChannelTier,
-  type EmailPrincipalEntry,
-} from "@supra/sec";
+import { isTier, parseEmailPrincipals, type ChannelTier, type EmailPrincipalEntry } from "@supra/sec/identity/emailPrincipals";
 export { parseEmailPrincipals, type ChannelTier, type EmailPrincipalEntry };
 
 export interface ChannelIntake {

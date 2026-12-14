@@ -36,8 +36,8 @@ import {
 } from "../src/client/components/AutopilotControlCenter";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import { MOCK_TEST_UNIVERSE } from "./fixtures/mockUniverse";
-import { storeAccessTokens } from "@supra/sec";
-import { __resetTokenCache } from "@supra/sec";
+import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import { executeNLQQuery, executeNLQQueryAsync } from "../src/agents/nlq";
 import type { Env } from "../src/types";
 

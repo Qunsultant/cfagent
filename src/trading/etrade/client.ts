@@ -29,9 +29,9 @@ import type {
 import { resolveEnvironmentConfig } from "../../config/environment";
 import { getClientConfig, type EtapiClientConfig } from "../../config/etapiConfig";
 import { generateOAuth1Header } from "../../services/cryptoUtils";
-import { getValidTokens, revokeStoredTokens, revokeRemoteAccessToken, type ETradeTokenIdentity } from "@supra/sec";
-import { propagateBrokerTokenRejection } from "@supra/sec";
-import { createOutboundRateLimiter, type OutboundRateLimiter } from "@supra/sec";
+import { getValidTokens, revokeStoredTokens, revokeRemoteAccessToken, type ETradeTokenIdentity } from "@supra/sec/identity/etradeOAuth";
+import { propagateBrokerTokenRejection } from "@supra/sec/identity/brokerTokenRejection";
+import { createOutboundRateLimiter, type OutboundRateLimiter } from "@supra/sec/throttle/outboundRateLimiter";
 import { assertSandboxUrlSafety } from "../../aspects/loggingAspect";
 import { ETradeError, ETradeErrorCode } from "../../aspects/errorCodes";
 import { AGENT_DIDS, getUserDid } from "../../agents/did";

@@ -110,8 +110,8 @@ describe("Issue #1705 — Approvals surface composes the existing queues", () =>
 
   it("source pin: the panel composes both queues and nothing else decides", () => {
     const panel = readFileSync("src/client/ApprovalsPanel.tsx", "utf8");
-    expect(panel).toContain('from "../src/client/TradingApprovalsQueue"');
-    expect(panel).toContain('from "../src/client/PendingReviewQueue"');
+    expect(panel).toContain('from "./TradingApprovalsQueue"');
+    expect(panel).toContain('from "./PendingReviewQueue"');
     expect(panel).toContain("<TradingApprovalsQueue />");
     expect(panel).toContain("<PendingReviewQueue />");
     expect(panel).not.toContain("/api/etrade/order/execute");

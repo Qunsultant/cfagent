@@ -96,7 +96,7 @@ import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { createJobRunRecordAdapter } from "../src/data/createJobRunRecordPorts";
-import { resolveIaaaTenant } from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { DatabaseORM } from "../src/orm";
 import type { Env } from "../src/types";
 

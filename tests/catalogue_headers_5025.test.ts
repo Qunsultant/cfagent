@@ -11,10 +11,7 @@ import {
   buildDoDmlCatalogue,
   executeDoDml,
 } from "../src/data/schemaComponent";
-import {
-  createKvMembershipStore,
-  createSessionMembershipStore,
-} from "@supra/sec";
+import { createKvMembershipStore, createSessionMembershipStore } from "@supra/sec/membership/iaaaMembershipStore";
 
 describe("#5025 schemaComponent barrel & membership store naming", () => {
   it("exports DO DML modules from schemaComponent barrel", () => {

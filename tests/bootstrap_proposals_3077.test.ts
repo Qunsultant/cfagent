@@ -17,20 +17,8 @@
  * by this module.
  */
 import { describe, expect, it } from "vitest";
-import {
-  approveBootstrapProposal,
-  bootstrapProposalAuditInput,
-  confirmBootstrapApplied,
-  createBootstrapProposal,
-  createMemoryBootstrapProposalStore,
-  currentBootstrapEntries,
-  findBootstrapDivergence,
-  normalizeBootstrapEntry,
-  parseStoredBootstrapProposal,
-  rejectBootstrapProposal,
-  type BootstrapProposal,
-} from "@supra/sec";
-import type { Membership } from "@supra/sec";
+import { approveBootstrapProposal, bootstrapProposalAuditInput, confirmBootstrapApplied, createBootstrapProposal, createMemoryBootstrapProposalStore, currentBootstrapEntries, findBootstrapDivergence, normalizeBootstrapEntry, parseStoredBootstrapProposal, rejectBootstrapProposal, type BootstrapProposal } from "@supra/sec/membership/bootstrapProposals";
+import type { Membership } from "@supra/sec/authz/authorization";
 
 const NOW = 1_790_000_000_000;
 const UUID_A = "11111111-1111-4111-8111-111111111111";

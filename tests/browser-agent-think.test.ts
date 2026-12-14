@@ -48,7 +48,7 @@ const src = fs
 
 describe("BrowserAgent → PortThink (#1959)", () => {
   it("extends PortThink from the actor adapter, not AIChatAgent or raw Think", () => {
-    expect(src).toContain('import { PortThink } from "../src/actors/thinkAdapter"');
+    expect(src).toContain('import { PortThink } from "../actors/thinkAdapter"');
     expect(src).toMatch(/export class BrowserAgent extends PortThink\b/);
     expect(src).not.toContain("@cloudflare/ai-chat");
     expect(src).not.toContain("@cloudflare/think");

@@ -21,10 +21,8 @@ import { handlePlatformChannelRoutes } from "../src/server/routes/handlers/platf
 import { InMemoryTenantChannelAdapter } from "../src/data/inMemoryTenantChannelAdapter";
 import { InMemoryTenantDirectoryAdapter } from "../src/data/inMemoryTenantDirectoryAdapter";
 import { DEFAULT_TENANT_CHANNELS } from "../src/data/tenantChannelPorts";
-import {
-  createMemoryAuditStore,
-  type AuditStore,
-} from "@supra/sec";
+import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
+import { type AuditStore } from "@supra/sec/audit/iaaaAudit";
 import {
   executeBizCopilotChannelIntent,
   runBizCopilotChannelBranch,

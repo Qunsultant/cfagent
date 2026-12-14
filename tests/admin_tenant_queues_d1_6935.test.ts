@@ -26,7 +26,7 @@ import {
   D1SessionQuota,
   ensureIaaaSessionsSchema,
 } from "../src/data/d1SessionAdapter";
-import type { Membership } from "@supra/sec";
+import type { Membership } from "@supra/sec/authz/authorization";
 import type { Env, SessionData } from "../src/types";
 
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */

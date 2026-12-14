@@ -69,7 +69,7 @@ import {
 import { CAPABILITY_CHANNELS } from "../src/actors/capabilityManifest";
 import { MockSqlStorage } from "./mock-sql";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
-import { resolveIaaaTenant } from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/server/routes/handlers/brokerEnvironment";
 
 /* ------------------------------------------------------------------ */

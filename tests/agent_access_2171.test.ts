@@ -11,37 +11,10 @@
  * - audit records carrying agent + grant + delegating principal.
  */
 import { describe, it, expect } from "vitest";
-import {
-  createMemoryMembershipStore,
-  type Membership,
-  type MembershipStore,
-} from "@supra/sec";
-import {
-  createDelegation,
-  createMemoryDelegationStore,
-  revokeDelegation,
-  type Delegation,
-} from "@supra/sec";
-import {
-  agentIdentityId,
-  agentIdForServiceLogin,
-  authorizeAgentInvocation,
-  createAgentGrant,
-  createAgentIdentity,
-  createKvAgentGrantStore,
-  createKvAgentIdentityStore,
-  createMemoryAgentGrantStore,
-  createMemoryAgentIdentityStore,
-  parseAgentIdentityId,
-  resolveAgentAccessMode,
-  revokeAgentGrant,
-  revokeAgentIdentity,
-  revokeGrantsForDelegation,
-  type AgentAccessDeps,
-  type AgentGrant,
-  type AgentIdentity,
-} from "@supra/sec";
-import type { KvLike } from "@supra/sec";
+import { createMemoryMembershipStore, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
+import { createDelegation, createMemoryDelegationStore, revokeDelegation, type Delegation } from "@supra/sec/authz/delegation";
+import { agentIdentityId, agentIdForServiceLogin, authorizeAgentInvocation, createAgentGrant, createAgentIdentity, createKvAgentGrantStore, createKvAgentIdentityStore, createMemoryAgentGrantStore, createMemoryAgentIdentityStore, parseAgentIdentityId, resolveAgentAccessMode, revokeAgentGrant, revokeAgentIdentity, revokeGrantsForDelegation, type AgentAccessDeps, type AgentGrant, type AgentIdentity } from "@supra/sec/authz/agentAccess";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 
 const NOW = 1_800_000_000_000;
 const DAY = 86_400_000;

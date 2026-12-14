@@ -36,7 +36,7 @@ import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import type { DefaultProgress } from "agents/workflows";
 import type { Env } from "../types";
 import { createFormatAssetStore } from "../services/reportBlobStore";
-import { getServiceUserLogin } from "@supra/sec";
+import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import {
   createJobPipelineStoresFromD1,
   type JobPipelineStores,

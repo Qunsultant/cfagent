@@ -37,8 +37,8 @@ import { handleEtradeBrokerActivityRoutes, type EtradeBrokerRouteDeps } from "..
 import { handleWatchlistsRoutes, type WatchlistsRouteDeps } from "../src/server/routes/handlers/watchlists";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import { __resetTokenCache } from "@supra/sec";
-import { storeAccessTokens } from "@supra/sec";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
+import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import type { Env } from "../src/types";
 import { fetchAlerts, fetchTransactions, fetchWatchlists, ACCOUNT_PANEL_FALLBACK_MESSAGE } from "../src/client/accountApi";
 import { AccountPanels } from "../src/client/AccountPanels";

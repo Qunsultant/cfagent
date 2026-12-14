@@ -28,22 +28,12 @@ import {
   D1AuditStore,
   ensureIaaaAuditSchema,
 } from "../src/data/d1AuditAdapter";
-import { createWiredAuditStore } from "@supra/sec";
-import {
-  classifyAuditFailure,
-  isAuditedSuccess,
-  recordAuditEvent,
-  shouldBlockAction,
-  verifyChain,
-  type AuditStore,
-  type CreateIaaaAuditEventInput,
-} from "@supra/sec";
-import { buildAdminOverview } from "@supra/sec";
-import {
-  createMemoryMembershipStore,
-  type Membership,
-} from "@supra/sec";
-import type { KvLike } from "@supra/sec";
+import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
+import { classifyAuditFailure, isAuditedSuccess, recordAuditEvent, shouldBlockAction, verifyChain, type CreateIaaaAuditEventInput } from "@supra/sec/audit/iaaaAudit";
+import { type AuditStore } from "@supra/sec/audit/iaaaAudit";
+import { buildAdminOverview } from "@supra/sec/doors/iaaaAdminOverview";
+import { createMemoryMembershipStore, type Membership } from "@supra/sec/authz/authorization";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 
