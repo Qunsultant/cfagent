@@ -131,3 +131,30 @@ When two pull requests deliver overlapping work:
 3. Evaluate the remaining diff (`git diff origin/main...HEAD --stat`):
    - If the remaining diff contains valuable features or tests, push the rebased branch and allow the secondary PR to merge its additive contribution.
    - If the remaining diff is truly empty, run `scripts/verify-superseded.sh <branch>` and close the PR with the verification output attached.
+
+---
+
+<!-- Moved verbatim from gitops.md under #7724; gitops keeps a pointer. -->
+
+## 24. Anti-work-loss policy: diff-before-close and single-lease claiming (#3437)
+
+Full architecture specification and lifecycle diagrams: [`docs/agents/anti-work-loss.md`](anti-work-loss.md).
+
+Multi-developer and multi-agent execution environments face a structural risk of premature closure and work loss when multiple lanes interact with the same issue or epic:
+
+1. **Diff-Before-Close Rule**:
+   - An open PR or branch must NEVER be closed as "superseded", "duplicate", or "redundant" based purely on issue number, PR title, or verbal intent.
+   - Before any closure command is run, the operator must execute `python3 scripts/ci/verify_pr_closure.py <branch>` (or `scripts/verify-superseded.sh <branch>`).
+   - If the script outputs exit code 1 (indicating non-empty unmerged changes in `src/`, `tests/`, `scripts/`, or `docs/`), closing the PR is strictly prohibited.
+   - The unmerged work must be harvested: either rebase the branch onto `origin/main` to merge the residual contribution, or file a dedicated follow-up issue with the unique commit references before closing the original PR.
+
+2. **Single-Lease Issue Claiming**:
+   - Before an agent cuts a branch or begins work on an issue, it must search for existing branches or pull requests targeting that issue:
+     ```bash
+     gh pr list --search "<issue-number> in:title"
+     ```
+   - If an active branch or PR already exists, the agent must inspect it rather than dispatching a duplicative implementation.
+   - An agent starting work should record an issue claim comment (`## Agent Claim: #<agent>-<id>`) to provide explicit visibility across lanes.
+
+3. **Delta Harvest Protocol**:
+   - When two PRs land overlapping changes for an issue, the second PR is never simply abandoned. The second branch is rebased on `origin/main`, tested against the merged base, and evaluated for its additive delta.
