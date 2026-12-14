@@ -20,7 +20,7 @@
  * #CDO-mha7
  */
 import type { AuditEvent } from "../types";
-import type { AuditChainRow } from "@supra/sec";
+import type { AuditChainRow } from "@supra/sec/audit/auditChain";
 
 /** Equality filters the D1 event-log reads support. */
 export interface AuditEventWhere {

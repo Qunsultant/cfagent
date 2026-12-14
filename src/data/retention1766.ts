@@ -47,8 +47,8 @@
  *   auditOk:false on the report — the purge result is never
  *   reported as audited when it was not.
  */
-import { IAAA_AUDIT_POLICY_VERSION } from "@supra/sec";
-import type { CreateIaaaAuditEventInput } from "@supra/sec";
+import { IAAA_AUDIT_POLICY_VERSION } from "@supra/sec/audit/iaaaAudit";
+import type { CreateIaaaAuditEventInput } from "@supra/sec/audit/iaaaAudit";
 import type { RetentionPurgeReport } from "./retentionPorts";
 
 // ---------------------------------------------------------------- Orphan sweep

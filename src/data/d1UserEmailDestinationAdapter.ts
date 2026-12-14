@@ -25,7 +25,7 @@ import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { eq } from "drizzle-orm";
 import { iaaaUserEmailDestinations } from "./drizzleSchema";
-import type { KvLike } from "@supra/sec";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 
 /**
  * The key prefix for the email destination family. Defined

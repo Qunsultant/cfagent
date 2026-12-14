@@ -23,11 +23,7 @@
  *
  * #CDO-mha7
  */
-import type {
-  AuditResult,
-  CreateIaaaAuditEventInput,
-  IaaaAuditEvent,
-} from "@supra/sec";
+import type { AuditResult, CreateIaaaAuditEventInput, IaaaAuditEvent } from "@supra/sec/audit/iaaaAudit";
 
 /**
  * Append-only in normal operation: deliberately no update or

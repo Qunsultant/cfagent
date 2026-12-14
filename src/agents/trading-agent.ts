@@ -41,13 +41,13 @@ import type {
   TurnInput,
 } from "../actors/actorPorts";
 import { tool, type ToolSet } from "ai";
-import { getServiceUserLogin } from "@supra/sec";
+import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { createApprovalWorkflow } from "../services/cloudflareApprovalWorkflow";
 import type {
   ApprovalWorkflow,
   ApprovalWorkflowHost,
 } from "../services/approvalWorkflowPorts";
-import { recordBlockingAuditAsync } from "@supra/sec";
+import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
 import { auditEventPort } from "../data/createAuditEventPorts";
 import { z } from "zod";
 import { resolveAiModelName } from "./model";

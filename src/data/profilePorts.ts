@@ -63,7 +63,7 @@
  * read (see src/services/userProfile.ts), never materialized
  * twice.
  */
-import type { FieldProvenance } from "@supra/sec";
+import type { FieldProvenance } from "@supra/sec/identity/idpAttributes";
 
 export interface UserProfile {
   userLogin: string;

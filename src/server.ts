@@ -6,15 +6,12 @@ import { createCloudflareWsUpgradePort } from "./supra/supravia/wsUpgradeCloudfl
 import type { Env } from "./types";
 
 import { createIngressApp } from "./api/v2/app";
-import {
-  establishApiRequestContext,
-  requestExecutionContext,
-} from "@supra/sec";
+import { establishApiRequestContext, requestExecutionContext } from "@supra/sec/doors/apiRequestContext";
 
 import { withRequestObservability } from "./observability/aspects";
 
-import { serveStaticAsset } from "@supra/sec";
-import { withErrorBoundary } from "@supra/sec";
+import { serveStaticAsset } from "@supra/sec/doors/staticAssets";
+import { withErrorBoundary } from "@supra/sec/doors/workerErrorBoundary";
 
 import { handleCloudflareEmailMessage } from "./trading";
 import { routeAgentChannelEmail } from "./actors/agentEmailRouting";

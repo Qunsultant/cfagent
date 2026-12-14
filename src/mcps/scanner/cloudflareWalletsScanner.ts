@@ -30,7 +30,7 @@ import { z } from "zod";
 import { optionScreenerFilterFields } from "../../trading";
 import type { Env } from "../../types";
 import { resolveEnvironmentConfig } from "../../config/environment";
-import { getServiceUserLogin } from "@supra/sec";
+import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { AGENT_DIDS } from "../../agents/did";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";

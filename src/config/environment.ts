@@ -1,11 +1,11 @@
 import defaultConfig from "./environment.config.json";
 import type { Env } from "../types";
 import type { TradingMode } from "./modeSwitch";
-import { resolvePlatformId } from "@supra/sec";
+import { resolvePlatformId } from "./platformId";
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "./tenantDefaults";
 import { getBrandPort } from "./brand";
 import type { OtelResolutionSource } from "./otelModes";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import type { UniversalModes } from "./universalModes";
 
 export interface EnvironmentETradeConfig {

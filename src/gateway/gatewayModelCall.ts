@@ -9,7 +9,7 @@
  * the Prompt union requires exactly one defined member.
  */
 import { generateObject, generateText, stepCountIs } from "ai";
-import { getSharedOutboundLimiter } from "@supra/sec";
+import { getSharedOutboundLimiter } from "@supra/sec/throttle/outboundRateLimiter";
 import type { ModelExecutorInput } from "./gatewayPorts";
 
 export async function executeModelCall(

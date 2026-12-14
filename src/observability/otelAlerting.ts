@@ -66,7 +66,7 @@ import {
   refreshOtelRuntimeOverrideCache,
   type OtelRuntimeOverrideRecord,
 } from "../config/otelConfigPort";
-import { parseEmailPrincipals } from "@supra/sec";
+import { parseEmailPrincipals } from "@supra/sec/identity/emailPrincipals";
 import {
   OBS_ALERTING_DESTINATION_MISSING,
   OBS_ALERTING_FREE_TIER_GUARD,

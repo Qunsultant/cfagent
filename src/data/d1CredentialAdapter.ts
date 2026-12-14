@@ -85,8 +85,8 @@ import {
   iaaaBrokerTokens,
   iaaaServiceTokens,
 } from "./drizzleSchema";
-import type { FieldEncryptionService } from "@supra/sec";
-import type { KvLike } from "@supra/sec";
+import type { FieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 
 /** Drizzle D1 database object carrying the Credentials family schema. */
 export type IaaaCredentialsDb = DrizzleD1Database<{

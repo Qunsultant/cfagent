@@ -18,20 +18,13 @@
  *
  * #CDO-mha7
  */
-import { SESSION_LIMITS } from "@supra/sec";
+import { SESSION_LIMITS } from "@supra/sec/config/sessionLimits";
 import type { SessionData } from "../types";
-import type { KvLike } from "@supra/sec";
-import type { IdentityBinding } from "@supra/sec";
-import {
-  createKvMembershipStore,
-  listMembershipsFromEntries,
-  readMembershipById,
-} from "@supra/sec";
-import { createAccessRequestStore } from "@supra/sec";
-import {
-  parseSessionRegistryEntries,
-  type SessionRegistryEntry,
-} from "@supra/sec";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
+import type { IdentityBinding } from "@supra/sec/identity/identityBinding";
+import { createKvMembershipStore, listMembershipsFromEntries, readMembershipById } from "@supra/sec/membership/iaaaMembershipStore";
+import { createAccessRequestStore } from "@supra/sec/membership/iaaaAccessRequests";
+import { parseSessionRegistryEntries, type SessionRegistryEntry } from "@supra/sec/sessions/iaaaSessionRegistry";
 import {
   SESSION_BINDING_KEY_PREFIX,
   SESSION_MEMBERSHIP_KEY_PREFIX,

@@ -69,7 +69,7 @@ import {
 } from "./domainBridge";
 import type { Env } from "../../../types";
 import { createScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
-import { getServiceUserLogin } from "../../../security/serviceIdentity";
+import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 
 /**
  * #5828 — screener latest/history/tasks V2 doors: one Zod schema

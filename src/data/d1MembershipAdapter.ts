@@ -52,12 +52,9 @@ import {
   iaaaGenesisMarkers,
   iaaaMemberships,
 } from "./drizzleSchema";
-import {
-  IAAA_MEMBERSHIP_KEY_PREFIX,
-  listMembershipsFromEntries,
-} from "@supra/sec";
-import type { Membership } from "@supra/sec";
-import type { KvLike } from "@supra/sec";
+import { IAAA_MEMBERSHIP_KEY_PREFIX, listMembershipsFromEntries } from "@supra/sec/membership/iaaaMembershipStore";
+import type { Membership } from "@supra/sec/authz/authorization";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { SessionMembershipPort } from "./sessionPorts";
 
 /** Drizzle D1 database object carrying the Memberships family schema. */

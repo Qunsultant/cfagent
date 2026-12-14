@@ -22,8 +22,7 @@ import {
 } from "../services/screenerPipelineJobs";
 import { actorGateway } from "../services/cloudflareActorGateway";
 import { createScreenerStageServices } from "../services/screenerStageServices";
-import { SHARED_ORCHESTRATOR_INSTANCE } from "../security/serviceIdentity";
-import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec";
+import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 import type { PipelineDoDoors } from "./scheduledTasksPipeline";
 
 type ScreenerStagePort = ReturnType<NonNullable<ScreenerStepDeps["agentFor"]>>;

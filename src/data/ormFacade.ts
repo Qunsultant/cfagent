@@ -81,12 +81,7 @@ import {
 } from "./marketplacePorts";
 import { buildMarketplacePorts } from "./buildMarketplacePorts";
 import { computeRevenueSummaryFromRows } from "./marketplacePorts";
-import {
-  diagnoseAuditChain,
-  linkAuditRow,
-  type AuditChainDiagnosis,
-  type AuditChainRow,
-} from "@supra/sec";
+import { diagnoseAuditChain, linkAuditRow, type AuditChainDiagnosis, type AuditChainRow } from "@supra/sec/audit/auditChain";
 import {
   fingerprintSql,
   type ResourceUsagePort,

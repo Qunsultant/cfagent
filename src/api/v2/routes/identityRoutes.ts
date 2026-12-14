@@ -3,8 +3,8 @@
  * app (#7348 / #7349).
  */
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
-import { getProviderByIssuer } from "@supra/sec";
-import { signV2Jwt, verifyV2Jwt } from "@supra/sec";
+import { getProviderByIssuer } from "@supra/sec/identity/providers";
+import { signV2Jwt, verifyV2Jwt } from "@supra/sec/crypto/tokenService";
 import {
   getV2SigningSecret,
   UNAUTHENTICATED_V2_BODY,

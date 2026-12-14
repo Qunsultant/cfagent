@@ -38,7 +38,7 @@ import { type DrizzleD1Database } from "drizzle-orm/d1";
 import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { masEvents } from "./drizzleSchema";
-import { linkAuditRow } from "@supra/sec";
+import { linkAuditRow } from "@supra/sec/audit/auditChain";
 import { DML_CATALOGUE } from "./schemaComponent/dmlCatalogue";
 import { executeDmlSql } from "./schemaComponent/dmlExecutor";
 import type {

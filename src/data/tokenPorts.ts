@@ -102,15 +102,8 @@
  *
  * #CDO-mha7
  */
-import type {
-  ETradeTokenIdentity,
-  ETradeTokenScopePresence,
-  ETradeTokenSet,
-} from "@supra/sec";
-import type {
-  PublicOAuthPending,
-  PublicTokenSet,
-} from "@supra/sec";
+import type { ETradeTokenIdentity, ETradeTokenScopePresence, ETradeTokenSet } from "@supra/sec/identity/etradeOAuth";
+import type { PublicOAuthPending, PublicTokenSet } from "@supra/sec/identity/publicOAuth";
 
 export type {
   ETradeTokenIdentity,

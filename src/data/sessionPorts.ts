@@ -70,19 +70,11 @@
  * #CDO-mha7
  */
 import type { SessionData } from "../types";
-import type {
-  IdentityBinding,
-  IdentityBindingStore,
-} from "@supra/sec";
-import type {
-  Membership,
-  MembershipStore,
-} from "@supra/sec";
-import type {
-  AccessRequestStore,
-} from "@supra/sec";
-import type { SessionRegistryEntry } from "@supra/sec";
-import type { KvLike } from "@supra/sec";
+import type { IdentityBinding, IdentityBindingStore } from "@supra/sec/identity/identityBinding";
+import type { Membership, MembershipStore } from "@supra/sec/authz/authorization";
+import type { AccessRequestStore } from "@supra/sec/membership/iaaaAccessRequests";
+import type { SessionRegistryEntry } from "@supra/sec/sessions/iaaaSessionRegistry";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 
 export type { SessionRegistryEntry };
 

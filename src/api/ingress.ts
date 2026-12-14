@@ -24,7 +24,7 @@
  *   it unifies which header carries the signature to them.
  */
 
-import { checkRateLimit, type RateLimitResult } from "@supra/sec";
+import { checkRateLimit, type RateLimitResult } from "@supra/sec/throttle/rateLimiter";
 import type { ApiIngressMode } from "../config/apiIngressModes";
 
 /** Identity carriers a caller must never be able to assert. */

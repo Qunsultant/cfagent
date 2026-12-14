@@ -32,7 +32,7 @@
 
 import type { BudgetGuardState } from "./budget-guard";
 import type { Env, TransactionRecord } from "../types";
-import { getServiceUserLogin, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec";
+import { getServiceUserLogin, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 
 /** The PaymentsAgent ledger record shape (its RPC surface, unchanged). */
 export interface PaymentRecord {

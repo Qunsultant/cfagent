@@ -91,7 +91,7 @@ import {
   D1UserRequestQuota,
   createD1UserRequestQuotaDb,
 } from "./d1UserRequestQuotaAdapter";
-import { quotaWindowBounds } from "@supra/sec";
+import { quotaWindowBounds } from "@supra/sec/throttle/userRequestQuota";
 import type {
   UserRequestQuotaAsyncPort,
   UserRequestQuotaChargeInput,

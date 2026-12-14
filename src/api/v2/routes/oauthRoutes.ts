@@ -2,7 +2,7 @@
  * OAuth 2.0 / OIDC PKCE start route backed by `oauth4webapi` + `jose` (#7348 / #7349).
  */
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
-import { buildOAuthPkceStart } from "@supra/sec";
+import { buildOAuthPkceStart } from "@supra/sec/identity/oauthClient";
 import { getV2SigningSecret, type V2HonoEnv } from "../authMiddleware";
 import {
   V2ErrorSchema,

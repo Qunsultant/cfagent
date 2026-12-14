@@ -11,7 +11,7 @@
  * `{ status, body, headers }` instead of a `Response`.
  * No framework import lives here — the handler is framework-free.
  */
-import { getProviderByIssuer } from "@supra/sec";
+import { getProviderByIssuer } from "@supra/sec/identity/providers";
 import type { ApiHandler, ApiResponse } from "../handlerContract";
 
 export const handleMe: ApiHandler = async (req): Promise<ApiResponse> => {

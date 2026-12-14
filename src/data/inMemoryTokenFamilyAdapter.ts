@@ -21,7 +21,7 @@
  *
  * #CDO-mha7
  */
-import type { KvLike } from "@supra/sec";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import {
   createKvBackedTokenFamily,
   type TokenFamilyBackend,

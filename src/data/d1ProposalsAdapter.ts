@@ -78,7 +78,7 @@ import {
   iaaaPermissionDenials,
   iaaaPolicyProposals,
 } from "./drizzleSchema";
-import type { KvLike } from "@supra/sec";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 
 /** Drizzle D1 database object carrying the Proposals family schema. */
 export type IaaaProposalsDb = DrizzleD1Database<{

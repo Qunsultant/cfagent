@@ -16,7 +16,7 @@
  * operator disable is an explicit act, and configuring nothing
  * changes nothing (existing dispatch behavior is preserved).
  */
-import { assertSafeOutboundWebhookUrl } from "@supra/sec";
+import { assertSafeOutboundWebhookUrl } from "@supra/sec/throttle/webhookSecurity";
 
 export type TenantChannelId = "email" | "slack" | "webhook" | "copilot" | "docs";
 

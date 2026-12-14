@@ -47,7 +47,7 @@ import {
   type DeadLetterRecord,
   type DeadLetterSink,
 } from "./deadLetter";
-import { isLoginShaped } from "@supra/sec";
+import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";
 
 /**
  * Report §3.2 — the screener-events consumer config, pinned

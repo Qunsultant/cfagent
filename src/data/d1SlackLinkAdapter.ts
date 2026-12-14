@@ -28,7 +28,7 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { iaaaSlackPrincipalLinks } from "./drizzleSchema";
 import { createD1ClaimDb, createD1ClaimPort } from "./d1ClaimAdapter";
 import type { Env } from "../types";
-import { isTier } from "@supra/sec";
+import { isTier } from "@supra/sec/identity/emailPrincipals";
 import type {
   SlackLinkCodeRecord,
   SlackPrincipalLink,

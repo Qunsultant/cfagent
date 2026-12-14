@@ -54,7 +54,7 @@ import {
   iaaaSessions,
   iaaaUserLoginCounts,
 } from "./drizzleSchema";
-import { SESSION_LIMITS } from "@supra/sec";
+import { SESSION_LIMITS } from "@supra/sec/config/sessionLimits";
 import {
   createD1MembershipDb,
   D1GenesisMarkerStore,
@@ -65,17 +65,14 @@ import {
   createD1ProposalsDb,
   type IaaaProposalsDb,
 } from "./d1ProposalsAdapter";
-import { createAccessRequestStore } from "@supra/sec";
+import { createAccessRequestStore } from "@supra/sec/membership/iaaaAccessRequests";
 import type { Env, SessionData } from "../types";
 import type {
   ResourceAttribution,
   ResourceUsagePort,
 } from "../telemetry/resourceUsagePorts";
-import type {
-  IdentityBinding,
-  IdentityBindingStore,
-} from "@supra/sec";
-import type { SessionRegistryEntry } from "@supra/sec";
+import type { IdentityBinding, IdentityBindingStore } from "@supra/sec/identity/identityBinding";
+import type { SessionRegistryEntry } from "@supra/sec/sessions/iaaaSessionRegistry";
 import type {
   SessionFamilyPorts,
   SessionRecordPort,
