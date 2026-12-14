@@ -159,8 +159,6 @@
       { "name": "PAYMENTS_AGENT", "class_name": "PaymentsAgent" },
       // PR #4 — ScheduledAgent DO (autonomous cron-driven goals)
       { "name": "SCHEDULED_AGENT", "class_name": "ScheduledAgent" },
-      // Issue #261 — ScreenerAgent DO (one agent, one UI, E*TRADE-only)
-      { "name": "SCREENER_AGENT", "class_name": "ScreenerAgent" },
       // Issue #319 — ResearchAgent DO (autonomous options research)
       { "name": "RESEARCH_AGENT", "class_name": "ResearchAgent" },
       // Issue #7385 — SessionStore deleted: sessions, identity,
@@ -266,7 +264,12 @@
     // deterministic family it owned now lives on D1; zero data
     // migration, stored DO rows are abandoned. Tag v6 above stays:
     // migration tags are append-only history.
-    { "tag": "v17", "deleted_classes": ["SessionStore"] }
+    { "tag": "v17", "deleted_classes": ["SessionStore"] },
+    // Issue #5828 — ScreenerAgent deprecation: the DO class is retired
+    // (thin Worker A2A shell over SupraRes stage services; no data
+    // migration, DO tables deleted with the class). Historical v4
+    // new_sqlite_classes entry above stays.
+    { "tag": "v18", "deleted_classes": ["ScreenerAgent"] }
   ],
   // Issue #606 (phase 4 of #415): no KV binding is declared — sessions and
   // broker credentials live on D1 (#7385), report PDFs

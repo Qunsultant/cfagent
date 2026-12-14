@@ -142,7 +142,7 @@ describe("unified-route default UI response csvUrl (#1635)", () => {
           key.endsWith(":shapeReport") ? (currentScan as never) : undefined,
       },
     },
-    getScreenerAgent: () => fakeAgent,
+    getScreenerDoors: () => fakeAgent,
   });
 
   afterEach(() => {
