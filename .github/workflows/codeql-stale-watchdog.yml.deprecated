@@ -1,3 +1,4 @@
+# DEPRECATED (#7712): superseded by .github/workflows/watchdog.yml (codeql-stale target). Inert — GitHub runs only .yml/.yaml files. Retained per gitops §22 (deprecate, never delete).
 # CodeQL stale-check watchdog — issue #7096.
 #
 # WHAT: GitHub's code-scanning backend (github-advanced-security) owns a
