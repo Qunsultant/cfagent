@@ -1,3 +1,4 @@
+# DEPRECATED (#7712): superseded by .github/workflows/pr-closed.yml (close-merged job). Inert — GitHub runs only .yml/.yaml files. Retained per gitops §22 (deprecate, never delete).
 name: Close merged issues
 
 # Issue #4565 — a merged PR closes the issues its closing keywords name,
