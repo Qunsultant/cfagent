@@ -29,6 +29,8 @@ import {
   readSupraSetSettings,
   writeSupraSetSettings,
 } from "@supra/set";
+import { registerSupraSetMcpTools } from "@supra/set";
+import { registerSupraSecMcpTools } from "../../supra/suprasec/mcp/securitySettingsTools";
 
 export interface V2McpToolMeta {
   name: string;
@@ -79,6 +81,108 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
     scope: "mcp:write",
     executionMode: "sync",
     description: "Write a SupraSet settings family batch (validated by name; refused batch writes nothing).",
+  },
+  {
+    name: "set_door_catalogue",
+    scope: "mcp:read",
+    executionMode: "sync",
+    description: "SupraSet door catalogue (settings estate, API + MCP surfaces).",
+  },
+  {
+    name: "set_get_setting",
+    scope: "mcp:read",
+    executionMode: "sync",
+    description: "Read one global managed setting from D1 mas_settings (null when absent).",
+  },
+  {
+    name: "set_write_setting",
+    scope: "mcp:write",
+    executionMode: "sync",
+    description: "Write one global managed setting (platform-admin only).",
+  },
+  {
+    name: "set_get_copilot_setting",
+    scope: "mcp:read",
+    executionMode: "sync",
+    description: "Read one per-login stock-copilot setting (own login, or platform admin).",
+  },
+  {
+    name: "set_write_copilot_setting",
+    scope: "mcp:write",
+    executionMode: "sync",
+    description: "Write one per-login stock-copilot setting (own login, or platform admin).",
+  },
+  {
+    name: "set_get_report_dispatch_hitl",
+    scope: "mcp:read",
+    executionMode: "sync",
+    description: "Read the report-dispatch HITL flag (default ON).",
+  },
+  {
+    name: "set_write_report_dispatch_hitl",
+    scope: "mcp:write",
+    executionMode: "sync",
+    description: "Set the report-dispatch HITL flag (platform-admin only).",
+  },
+  {
+    name: "set_get_report_confirmation_ttl",
+    scope: "mcp:read",
+    executionMode: "sync",
+    description: "Read the report-confirmation TTL in ms (default 24h).",
+  },
+  {
+    name: "set_write_report_confirmation_ttl",
+    scope: "mcp:write",
+    executionMode: "sync",
+    description: "Set the report-confirmation TTL in ms (platform-admin only).",
+  },
+  {
+    name: "set_get_research_config",
+    scope: "mcp:read",
+    executionMode: "sync",
+    description: "Read the effective research config (stored overrides over defaults).",
+  },
+  {
+    name: "set_write_research_config",
+    scope: "mcp:write",
+    executionMode: "sync",
+    description: "Write a research-config patch (platform-admin only).",
+  },
+  {
+    name: "set_notify_settings_changed",
+    scope: "mcp:write",
+    executionMode: "sync",
+    description: "Deliver a settings-change notification (fact only — the subscriber re-resolves the selection).",
+  },
+  {
+    name: "sec_door_catalogue",
+    scope: "mcp:read",
+    executionMode: "sync",
+    description: "SupraSec door catalogue (security settings estate, API + MCP surfaces).",
+  },
+  {
+    name: "sec_get_idp_profile_config",
+    scope: "mcp:read",
+    executionMode: "sync",
+    description: "Read the effective IdP profile config (defaults, then D1 overrides).",
+  },
+  {
+    name: "sec_write_idp_profile_config",
+    scope: "mcp:write",
+    executionMode: "sync",
+    description: "Write the IdP profile config (platform-admin only).",
+  },
+  {
+    name: "sec_get_governed_halt",
+    scope: "mcp:read",
+    executionMode: "sync",
+    description: "Read the governed-halt mirror state for the tenant.",
+  },
+  {
+    name: "sec_write_governed_halt",
+    scope: "mcp:write",
+    executionMode: "sync",
+    description: "Set the governed halt — D1 mirror only, single leg (platform-admin only).",
   },
   {
     name: "v2_whoami",
@@ -302,6 +406,11 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
       return jsonToolResult({ ok: true, ...out });
     },
   );
+
+  // #7577 (Thin Orchestrator slice 3) — SupraSet + SupraSec tools
+  // (same zod schemas as the v2 Hono API — one schema, two surfaces).
+  registerSupraSetMcpTools(server, env, caller);
+  registerSupraSecMcpTools(server, env, caller);
 
   return server;
 }
