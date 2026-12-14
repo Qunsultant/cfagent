@@ -894,6 +894,12 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/supraflo/config/jobPipelineConfig.ts", "resolveInstanceScope", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/config/jobPipelineConfig.ts", "resolveJobDefinition", "standalone", 1, "CANONICAL"],
   ["src/supra/supraset/core/seedingConfig.ts", "resolveSeedingCadenceMinutes", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraset/core/settings/settingsPort.ts", "resolveSupraSetSettings", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraset/service/settingsService.ts", "resolveSupraSet", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraset/service/settingsService.ts", "resolveSupraSetResearchPorts", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprasec/service/securitySettingsService.ts", "resolveSupraSec", "standalone", 1, "CANONICAL"],
+  ["src/data/d1RetentionAdapters.ts", "resolveSettingsD1", "standalone", 1, "CANONICAL"],
+  ["src/server/routes/handlers/brokerEnvironment.ts", "resolveSharedTradingEnvironmentAsync", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/config/jobPipelineConfig.ts", "resolveNode", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/config/jobPipelineConfig.ts", "resolveSchedule", "standalone", 1, "CANONICAL"],
   ["src/services/jobPipelineControlFactory.ts", "JobPipelineControlOtelResolver", "resolver-type", 1, "CANONICAL"],
@@ -1583,9 +1589,9 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  in place, DUPLICATE-NAME) and #7523 adds FOUR new rows:
     //  651 → 656. #7627 adds ONE row (`resolveSettingFamily`):
     //  656 → 657. #7385 net +2 (3 extracted, 2 deleted, 1 renamed):
-    //  657 → 659. Implied copies: 659 − 318 = 341 … 659 − 283 = 376.
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(341);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(376);
+    //  657 → 659. #7577 adds SIX rows: 659 → 665. Implied copies: 665 − 318 = 347 … 665 − 283 = 382.
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(347);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(382);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1646,12 +1652,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(659); // #7543 +1, #7523 +4 (651 → 656), #7627 +1 (656 → 657), #7385 net +2 (657 → 659).
+    expect(baselineTotal).toBe(665); // #7543 +1, #7523 +4 (651 → 656), #7627 +1 (656 → 657), #7385 net +2 (657 → 659).
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(625); // prior rows + #7543 1 + #7523 4 + #7627 1 + #7385 net 2 standalone rows
+    expect(byKind.get("standalone")).toBe(631); // prior rows + #7543 1 + #7523 4 + #7627 1 + #7385 net 2 standalone rows
     expect(byKind.get("class-method")).toBe(20);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);
