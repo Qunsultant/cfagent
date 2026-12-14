@@ -9,7 +9,7 @@ import { ETradeEmailTradingService } from "../trading";
 import { deliverGatedSlack } from "@supra/pub";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import type { UniversalEnvContext } from "../config/environment";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

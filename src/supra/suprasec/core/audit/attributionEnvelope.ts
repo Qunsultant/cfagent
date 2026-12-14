@@ -48,8 +48,8 @@
 import type { UsageEventRow } from "../../../../data/canonicalReportStorePorts";
 import type { AuditEvent } from "../../../../types";
 
-/** The platform's own identity when no PLATFORM_ID is configured. */
-export const DEFAULT_PLATFORM_ID = "cfagent";
+export { DEFAULT_PLATFORM_ID, resolvePlatformId } from "../../../../config/platformId";
+import { DEFAULT_PLATFORM_ID } from "../../../../config/platformId";
 
 /**
  * The one attribution envelope. action is always present (it is
@@ -88,11 +88,6 @@ export type AttributionEnvelopeOverride = Partial<
   Pick<AttributionEnvelope, "tenantId" | "principalId" | "traceId" | "correlationId">
 >;
 
-/** Resolve the deployment platform id: the configured value, else the platform's own name. */
-export function resolvePlatformId(envValue?: string | null): string {
-  const trimmed = typeof envValue === "string" ? envValue.trim() : "";
-  return trimmed.length > 0 ? trimmed : DEFAULT_PLATFORM_ID;
-}
 
 function clean(value: string | null | undefined): string | null {
   if (typeof value !== "string") return null;

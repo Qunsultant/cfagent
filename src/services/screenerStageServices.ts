@@ -70,10 +70,7 @@ import { generateAndStoreGoalScreenArtifacts } from "./goalScreenReports";
 import { getReportPdf } from "./reportBlobStore";
 import { ETradeService } from "./etrade";
 import { createD1McpStore } from "../data/d1McpStore";
-import {
-  checkAndChargeUserRequestQuotaAsync,
-  resolveUserRequestQuota,
-} from "@supra/sec";
+import { checkAndChargeUserRequestQuotaAsync, resolveUserRequestQuota } from "@supra/sec/throttle/userRequestQuota";
 import { readUserRequestQuotaSettingsFromStore } from "@supra/set";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";

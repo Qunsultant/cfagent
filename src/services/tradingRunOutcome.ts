@@ -19,8 +19,8 @@ import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import type { Env } from "../types";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
-import { resolveIaaaTenant } from "@supra/sec";
-import { resolvePlatformId } from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 import type { SqlStorage } from "../orm";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */

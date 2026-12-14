@@ -1,6 +1,6 @@
 /**
  * Issue #577 — durable research task ledger (transformation mandate §6;
- * design: docs/architecture/agentic/agentic-architecture.md §5, §7).
+ * design: docs/agents/agentic-architecture.md §5, §7).
  *
  * One record per delegated research run, owned by the ResearchAgent's
  * Durable Object store, tracking the run independently of conversation

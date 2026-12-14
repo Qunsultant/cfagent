@@ -12,8 +12,8 @@
  * #1278 (R5) failure contract, applied to goal-screen artifacts.
  */
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
-import { resolveIaaaTenant } from "@supra/sec";
-import { resolvePlatformId } from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 
 
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";

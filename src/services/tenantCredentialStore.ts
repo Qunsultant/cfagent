@@ -7,7 +7,7 @@
  * migrated credential stamps `provenanceProviderId`.
  */
 
-import { resolveIaaaTenant } from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 
 export type CredentialKind = "provider" | "broker";
 

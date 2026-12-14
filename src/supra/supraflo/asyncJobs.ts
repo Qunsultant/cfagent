@@ -49,8 +49,8 @@ import {
 } from "@supra/tap";
 import type { AsyncJobRecoveryResult } from "@supra/tik";
 import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
-import { resolveIaaaTenant } from "@supra/sec";
-import { resolvePlatformId } from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 import {
   buildLedgerLinkage,
   recoveryProvenance,
@@ -60,18 +60,15 @@ import {
 } from "../../services/consolidatedScheduling";
 import type { NLQSchedulingPort, NLQStockScreenPort } from "../../agents/nlq";
 import { BusinessError, codedMessage, resolveOutcome } from "../../outcomes/outcomeAspects";
-import { recordBlockingAuditAsync } from "@supra/sec";
+import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
 import { auditEventPort } from "../../data/createAuditEventPorts";
-import type { AttributionEnvelopeOverride } from "@supra/sec";
-import {
-  enforceServiceDispatch,
-  resolveAsyncJobIdentity,
-} from "@supra/sec";
-import { getServiceUserLogin } from "@supra/sec";
-import type { MembershipStore } from "@supra/sec";
-import { enforceOwnerDispatch } from "@supra/sec";
-import { wiredAliasKv } from "@supra/sec";
-import { lookupInternalUserIdByLogin } from "@supra/sec";
+import type { AttributionEnvelopeOverride } from "@supra/sec/audit/attributionEnvelope";
+import { enforceServiceDispatch, resolveAsyncJobIdentity } from "@supra/sec/authz/serviceDispatch";
+import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
+import type { MembershipStore } from "@supra/sec/authz/authorization";
+import { enforceOwnerDispatch } from "@supra/sec/authz/runRevocationGate";
+import { wiredAliasKv } from "@supra/sec/sessions/session";
+import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
 import { executePlatformCommand } from "../../services/platformCommandRegistry";
 import "../../services/platformDomainCommands";
 import { recordTraceHopBestEffort } from "../../data/createMeshTracePorts";
@@ -163,7 +160,7 @@ import {
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

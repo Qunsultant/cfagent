@@ -9,7 +9,7 @@
 
 import type { AgentName, AsyncJobSubmission } from "../../types";
 import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /**
  * Ports the HTTP-entry helper functions receive from the class.

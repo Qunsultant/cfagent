@@ -36,11 +36,8 @@ import { codedMessage } from "../../../outcomes/outcomeAspects";
 import { createD1ScreenerTaskStore } from "../../../data/d1ScreenerTaskStoreAdapter";
 import { createD1McpStore } from "../../../data/d1McpStore";
 import { createD1QuotaPort } from "../../../data/d1QuotaAdapter";
-import { getServiceUserLogin } from "../../../security/serviceIdentity";
-import {
-  checkAndChargeUserRequestQuotaAsync,
-  resolveUserRequestQuota,
-} from "../../../security/userRequestQuota";
+import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
+import { checkAndChargeUserRequestQuotaAsync, resolveUserRequestQuota } from "@supra/sec/throttle/userRequestQuota";
 import { readUserRequestQuotaSettingsFromStore } from "../../supraset/core/quotaPolicy";
 import {
   listScheduledReports,

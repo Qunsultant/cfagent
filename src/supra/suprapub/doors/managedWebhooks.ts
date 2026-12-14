@@ -16,7 +16,7 @@ import {
 } from "../core/config";
 import { auditEventPort } from "../../../data/createAuditEventPorts";
 import { createJobPipelineMessaging } from "../../../messaging/createJobPipelineMessaging";
-import { sharedMemoryReplayStore, type ReplayStore } from "@supra/sec";
+import { sharedMemoryReplayStore, type ReplayStore } from "@supra/sec/throttle/webhookReplay";
 import {
   handleManagedWebhookIngress,
   type WebhookReceiptRecorder,

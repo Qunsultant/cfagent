@@ -1,6 +1,6 @@
 /**
  * Issue #607 — durable task records for screener runs (phase-2 P2-3.1;
- * transformation mandate §6; design: docs/architecture/agentic/agentic-architecture.md
+ * transformation mandate §6; design: docs/agents/agentic-architecture.md
  * §5/§7). Mirrors the research task ledger (#577) for the screener's
  * storage world: ScreenerAgent persists via the Durable Object
  * storage API (ctx.storage get/put/list) — not Cloudflare KV, and not

@@ -22,8 +22,8 @@
  * fails — one record landing beats neither.
  */
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
-import { resolveIaaaTenant } from "@supra/sec";
-import { resolvePlatformId } from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 
 
 import { recordOptionsRun } from "../agents/optionsRuns";

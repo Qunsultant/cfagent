@@ -17,8 +17,8 @@ import {
   normalizeJobRunTrigger,
   type JobRunRecord,
 } from "../data/jobRunRecordPorts";
-import { resolveIaaaTenant } from "@supra/sec";
-import { resolvePlatformId } from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 import {
   DISCRETE_JOB_IDS,
   isDiscreteJobId,

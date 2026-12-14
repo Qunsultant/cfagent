@@ -96,9 +96,9 @@ import type {
   CanonicalReportRow,
 } from "../data/auditReportPorts";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
-import { resolveIaaaTenant } from "@supra/sec";
-import { lookupInternalUserIdByLogin } from "@supra/sec";
-import { wiredAliasKv } from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
+import { wiredAliasKv } from "@supra/sec/sessions/session";
 import { d1JobRunRecordId } from "./jobRunRecordReads";
 import type { JobRunRecord } from "./jobRunRecords";
 import {

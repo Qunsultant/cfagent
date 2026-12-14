@@ -42,9 +42,9 @@ import {
   runResourceRollup,
 } from "../agents/resourceGoals";
 import type { SlackDeliveryEnv } from "../agents/social/delivery";
-import { resolveIaaaTenant } from "@supra/sec";
-import { resolvePlatformId } from "@supra/sec";
-import { getServiceUserLogin } from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
+import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import {
   createJobRunRecordAdapter,
   jobRunRecorderFromEnv,

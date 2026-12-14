@@ -25,18 +25,10 @@
  * login is the partition, and an unattributable payer is charged under the
  * explicit `unattributed` segment rather than turned away.
  */
-import {
-  checkAndChargeUserRequestQuota,
-  checkAndChargeUserRequestQuotaAsync,
-  quotaExceededDetails,
-  resolveUserRequestQuota,
-  UserRequestQuotaExceededError,
-  type QuotaExceededDetails,
-  type UserRequestQuotaPolicy,
-} from "@supra/sec";
+import { checkAndChargeUserRequestQuota, checkAndChargeUserRequestQuotaAsync, quotaExceededDetails, resolveUserRequestQuota, UserRequestQuotaExceededError, type QuotaExceededDetails, type UserRequestQuotaPolicy } from "@supra/sec/throttle/userRequestQuota";
 import { createD1QuotaPort } from "../data/d1QuotaAdapter";
 import { createD1McpStore } from "../data/d1McpStore";
-import { deriveInternalUserId } from "@supra/sec";
+import { deriveInternalUserId } from "@supra/sec/identity/identityBinding";
 import { readUserRequestQuotaSettingsFromStore } from "@supra/set";
 import { createOtelMetrics } from "../observability/otelMetricsProvider";
 import type { OtelMetricsHandle } from "../observability/otelMetricsProvider";

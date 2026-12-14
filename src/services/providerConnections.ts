@@ -49,14 +49,10 @@
 
 import { createCommercialAdapter } from "../data/createCommercialPorts";
 import type { CommercialStore } from "../data/commercialPorts";
-import { resolveIaaaTenant } from "@supra/sec";
-import { wiredMembershipStore } from "@supra/sec";
-import {
-  resolveExecutionContext,
-  type ExecutionContextAuthority,
-  type ResolveExecutionContextResult,
-} from "@supra/sec";
-import { getStoredTokens } from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { wiredMembershipStore } from "@supra/sec/sessions/session";
+import { resolveExecutionContext, type ExecutionContextAuthority, type ResolveExecutionContextResult } from "@supra/sec/doors/executionContext";
+import { getStoredTokens } from "@supra/sec/identity/etradeOAuth";
 import {
   // Issue #4348 (S6) — credential presence follows the adapter's own
   // precedence (a login's pair first, then the deployment's pair for the

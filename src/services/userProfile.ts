@@ -44,12 +44,7 @@
 import type { UserProfile } from "../data/profilePorts";
 import { PROFILE_LIMITS } from "../config/profileLimits";
 import { profileInputSchema, validateRequestShape } from "../api/requestValidation";
-import {
-  effectiveProfileValue,
-  idpFieldValue,
-  type FieldProvenance,
-  type ProfileFieldName,
-} from "@supra/sec";
+import { effectiveProfileValue, idpFieldValue, type FieldProvenance, type ProfileFieldName } from "@supra/sec/identity/idpAttributes";
 
 /** A validated partial update: only keys the client sent. */
 export type ValidatedProfileInput = {

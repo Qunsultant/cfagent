@@ -28,12 +28,7 @@
 
 import type { Env } from "../types";
 import { resolveEnvironmentConfig } from "../config/environment";
-import {
-  getStoredTokens,
-  isTokenExpiredEt,
-  renewETradeAccessToken,
-  type ETradeTokenIdentity,
-} from "@supra/sec";
+import { getStoredTokens, isTokenExpiredEt, renewETradeAccessToken, type ETradeTokenIdentity } from "@supra/sec/identity/etradeOAuth";
 import { codedMessage } from "../outcomes/outcomeAspects";
 import { deliverGatedSlack } from "@supra/pub";
 import type { ScreenerRunOutcome } from "./screenerFollowups";

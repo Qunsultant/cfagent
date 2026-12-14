@@ -13,7 +13,7 @@ import type { DatabaseORM } from "../orm";
 import { withBreaker } from "../breakers/breakerDecorator";
 import { defaultBreakerRegistry } from "../breakers/createBreakerPorts";
 import type { BreakerRegistry } from "../breakers/breakerPorts";
-import type { ETradeTokenIdentity } from "@supra/sec";
+import type { ETradeTokenIdentity } from "@supra/sec/identity/etradeOAuth";
 import type {
   ETradeQuote,
   StockScreenerFilter,
