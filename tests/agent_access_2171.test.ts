@@ -1,7 +1,7 @@
 /**
  * Issue #2171 (parent #1717) — access management for agents.
  *
- * RED FIRST: written against src/security/agentAccess.ts before that
+ * RED FIRST: written against src/supra/suprasec/core/authz/agentAccess.ts before that
  * module exists. The slice covers, in one coherent unit:
  * - agent identities (stable `agent:<kind>:<slug>` ids, distinct from
  *   user ids; delegation from a principal is bounded and recorded),
@@ -15,13 +15,13 @@ import {
   createMemoryMembershipStore,
   type Membership,
   type MembershipStore,
-} from "../src/security/authorization";
+} from "@supra/sec";
 import {
   createDelegation,
   createMemoryDelegationStore,
   revokeDelegation,
   type Delegation,
-} from "../src/security/delegation";
+} from "@supra/sec";
 import {
   agentIdentityId,
   agentIdForServiceLogin,
@@ -40,8 +40,8 @@ import {
   type AgentAccessDeps,
   type AgentGrant,
   type AgentIdentity,
-} from "../src/security/agentAccess";
-import type { KvLike } from "../src/security/kvResilience";
+} from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 
 const NOW = 1_800_000_000_000;
 const DAY = 86_400_000;

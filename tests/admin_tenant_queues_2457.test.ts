@@ -8,7 +8,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { handleAdminTenantQueueRoutes } from "../src/server/routes/handlers/adminTenantQueues";
-import type { Membership } from "../src/security/authorization";
+import type { Membership } from "@supra/sec";
 
 function membership(
   membershipId: string,

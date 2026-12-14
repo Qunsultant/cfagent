@@ -35,7 +35,7 @@ import {
 import {
   fetchStaticAsset,
   serveStaticAsset,
-} from "../src/security/staticAssets";
+} from "@supra/sec";
 import type { Env } from "../src/types";
 
 const mockedExecuteModelCall = vi.mocked(executeModelCall);

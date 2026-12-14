@@ -313,7 +313,7 @@ export interface Env {
   // to the repo or to wrangler.jsonc. APPLE_CLIENT_ID is the Service
   // ID; APPLE_PRIVATE_KEY is the .p8 private-key PEM — the client
   // secret JWT is minted per exchange from these (see
-  // src/security/appleClientSecret.ts), so there is no stored
+  // src/supra/suprasec/core/identity/appleClientSecret.ts), so there is no stored
   // secret to expire. Enablement (adding "apple" to
   // IAAA_ENABLED_PROVIDERS) is a separate owner step after these exist.
   // #6720 unread (kept for reference): APPLE_CLIENT_ID?: string;
@@ -388,7 +388,7 @@ export interface Env {
   // and never touches the G1 1.0 scores.
   KNOWLEDGE_SERVING_ENABLED?: string;
   // #7385 (#6803) — The session-store binding and the SESSION/TOKEN/BUCKET
-  // port flags were removed here with the SessionStore agent:
+  // port flags were removed here with the SessionQuota agent:
   // deterministic state lives on D1 unconditionally, with no
   // Durable Object fallback and no rollback flag to a deleted
   // store.
@@ -471,7 +471,7 @@ export interface Env {
   // the logout audit hook was DORMANT. In the GitHub end-to-end
   // slice, the call sites resolve the tenant as IAAA_TENANT_ID when
   // set, else the documented single-tenant default "primary" (see
-  // src/security/iaaaGithubEndToEnd.ts and
+  // src/supra/suprasec/doors/iaaaGithubEndToEnd.ts and
   // docs/iaaa-github-end-to-end-defaults.md). A multi-tenant
   // deployment must set this explicitly; "primary" is the
   // single-tenant assumption, not a multi-tenant answer.
@@ -493,29 +493,29 @@ export interface Env {
   // to a GitHub login. Parsed by parseBootstrapAdmins, provisioned
   // only from an admin-only setup path (never from a route or a
   // login path), and granting tenant-admin only — never
-  // platform-admin. See src/security/iaaaBootstrap.ts.
+  // platform-admin. See src/supra/suprasec/core/membership/iaaaBootstrap.ts.
   // #6720 unread (kept for reference): IAAA_BOOTSTRAP_ADMINS?: string;
   // Issue #6236 — stale-identity cleanup mode: "execute" deletes
   // provably-stale alias rows / reverse-index entries; anything
   // else (including unset or invalid) fails closed to "dry-run"
   // (inventory only, deletes nothing). See
-  // src/security/iaaaStaleCleanup.ts.
+  // src/supra/suprasec/core/identity/iaaaStaleCleanup.ts.
   // #6720 unread (kept for reference): IAAA_STALE_CLEANUP_MODE?: string;
   // Issue #6238 — membership-index repair mode: "execute" rewrites
   // per-user membership indexes from the full record scan;
   // anything else (including unset or invalid) fails closed to
   // "dry-run" (report only, writes nothing). See
-  // src/security/iaaaMembershipStore.ts.
+  // src/supra/suprasec/core/membership/iaaaMembershipStore.ts.
   // #6720 unread (kept for reference): IAAA_MEMBERSHIP_INDEX_REPAIR_MODE?: string;
   // #1185 / #1066 — explicit service identity for unattended work
   // (worker scheduled()/queue() and session-less entry points).
   // Optional, owner-set, and NON-secret: a login id the owner authorizes
   // once through the normal E*TRADE linking flow, so its token is a
-  // stored per-identity token in the SessionStore with the same expiry /
+  // stored per-identity token in the SessionQuota with the same expiry /
   // renewal / revocation lifecycle as any user token. When unset, blank,
   // or not login-shaped there is NO unattended identity: background
   // dispatch fails closed (logged skip), never a hardcoded fallback.
-  // Resolved in src/security/serviceIdentity.ts (getServiceUserLogin).
+  // Resolved in src/supra/suprasec/core/identity/serviceIdentity.ts (getServiceUserLogin).
   SERVICE_USER_LOGIN?: string;
   // #6720 unread (kept for reference): MAS_MAX_STEPS?: string;
   // #6720 unread (kept for reference): AI_MODEL?: string;
@@ -543,7 +543,7 @@ export interface Env {
   // #3515 S1 — outgoing rate limiting (plain vars, owner-set, non-secret).
   // ETRADE_OUTBOUND_RPM / ALPACA_OUTBOUND_RPM / LLM_OUTBOUND_RPM:
   // outbound requests per minute per connector (optional; default 120
-  // each — see src/security/outboundRateLimiter.ts for the grounding).
+  // each — see src/supra/suprasec/core/throttle/outboundRateLimiter.ts for the grounding).
   // OUTBOUND_RATE_LIMIT_MAX_WAIT_MS: bounded wait for a token per
   // acquire in ms (optional; default 10000; 0 = fail fast with a typed
   // OutboundRateLimitError instead of waiting).
@@ -732,7 +732,7 @@ export interface Env {
   // Issue #6172 (slice 2 of the universal execution context):
   // EXECUTION_CONTEXT_MODE: "observe" | "enforce" (built-in
   // default "observe"; anything but "enforce" observes).
-  // Resolution lives in src/security/executionContext.ts
+  // Resolution lives in src/supra/suprasec/doors/executionContext.ts
   // (executionContextMode). The enforce flip is a separate,
   // separately reviewed step; this slice never sets it.
   EXECUTION_CONTEXT_MODE?: string;
@@ -901,7 +901,7 @@ export interface Env {
   ETRADE_CONSUMER_SECRET?: string;
   // #1185 Phase B (#1066): ETRADE_OAUTH_TOKEN(_SECRET) removed — the
   // process-wide static pair is deleted and the vars are unread. Access
-  // tokens are per-user, stored in the SessionStore.
+  // tokens are per-user, stored in the SessionQuota.
   ETRADE_ACCOUNT_ID_KEY?: string;
   ETRADE_ENVIRONMENT?: "sandbox" | "paper" | "live";
   ETRADE_MCP_SERVER_URL?: string;

@@ -276,7 +276,7 @@ describe("#658 R3 — session format: legacy rows transform mechanically", () =>
     // R6).
     const ports = read("src/actors/actorPorts.ts");
     expect(ports).toContain("legacyRowToSessionMessage");
-    const store = read("src/actors/actorSessionStore.ts");
+    const store = read("src/actors/actorSessionQuota.ts");
     expect(store).toContain("migrateLegacyRows");
     const orch = read("src/agents/orchestrator.ts");
     expect(orch).toContain("liftLegacyChatMessages");

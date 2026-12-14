@@ -11,8 +11,8 @@
  */
 import { createFeedDatasetAdapter } from "../ports/createFeedDatasetPorts";
 import { createJobRunRecordAdapter } from "../../../../data/createJobRunRecordPorts";
-import { resolveIaaaTenant } from "../../../../security/iaaaGithubEndToEnd";
-import { resolvePlatformId } from "../../../../security/attributionEnvelope";
+import { resolveIaaaTenant } from "@supra/sec";
+import { resolvePlatformId } from "@supra/sec";
 import type { Env } from "../../../../types";
 import { createFeedRunSettledObserver } from "./feedJobOutcomes";
 import { buildFeedJobRegistry, buildFeedStatus } from "./feedJobs";

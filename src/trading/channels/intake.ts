@@ -42,7 +42,7 @@ import {
   SLACK_LINK_CODE_TTL_MS,
   SLACK_LINK_STORE_NAMESPACE,
 } from "../../data/d1SlackLinkAdapter";
-import type { KvLike } from "../../security/kvResilience";
+import type { KvLike } from "@supra/sec";
 import type { executeNaturalLanguageQuery } from "../../agents/nlq";
 
 /**

@@ -32,7 +32,7 @@ import {
   buildOpenApiSpec,
   contractPaths,
   CONTRACT_SPEC_PATHS,
-} from "../src/security/openapiSpec";
+} from "@supra/sec";
 import { handleCoreLateRoutes } from "../src/server/routes/core";
 import { ApiError } from "../src/api/handlerContract";
 

@@ -197,7 +197,7 @@ describe("Approvals consolidation (issue #4538)", () => {
     // standalone page retires onto the sub-tab, so the pin becomes "one
     // COMPONENT, one home" — the sub-tab — and every link to the retired
     // address re-points to it (the sub-tab's own self-link is gone).
-    expect(ticket).toContain('import { TradingApprovalsQueue } from "./TradingApprovalsQueue";');
+    expect(ticket).toContain('import { TradingApprovalsQueue } from "../src/client/TradingApprovalsQueue";');
     expect(ticket).toContain("<TradingApprovalsQueue />");
     expect(ticket).not.toContain("function TradingApprovalsQueue");
     expect(ticket).toContain("queueRail=");

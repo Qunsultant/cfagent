@@ -97,7 +97,7 @@ import {
   checkAndChargeUserRequestQuotaAsync,
   resolveUserRequestQuota,
   UserRequestQuotaUnavailableError,
-} from "../security/userRequestQuota";
+} from "@supra/sec";
 import { createOtelMetrics } from "../observability/otelMetricsProvider";
 import { screenerRunResultFromReportBody } from "../services/runSummaries";
 import { resolveScreenProviderForRun } from "../services/tenantProviders";

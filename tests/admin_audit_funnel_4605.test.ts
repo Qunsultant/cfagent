@@ -6,9 +6,9 @@ import { handlePlatformUsersRoutes } from "../src/server/routes/handlers/platfor
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
 import { InMemoryAuditPolicyAdapter } from "../src/data/inMemoryAuditPolicyAdapter";
-import { createMemoryMembershipStore, type Membership } from "../src/security/authorization";
-import { IAAA_ALIAS_KEY_PREFIX } from "../src/security/iaaaMigration";
-import type { KvLike } from "../src/security/kvResilience";
+import { createMemoryMembershipStore, type Membership } from "@supra/sec";
+import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 import type { Env } from "../src/types";
 
 function makeAliasKv(map: Record<string, string>): KvLike {

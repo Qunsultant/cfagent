@@ -59,7 +59,7 @@ import {
   type WorkflowJobCommand,
 } from "./workflowPorts";
 import { createWorkerAuditFn } from "../server/routes/workerApiDispatch";
-import { SHARED_ORCHESTRATOR_INSTANCE } from "../security/serviceIdentity";
+import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */

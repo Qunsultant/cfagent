@@ -15,8 +15,8 @@
  * written/day, 100k DO requests/day. Alert threshold: 70% of each.
  *
  * Scope honesty (also stated in the goal handlers and the doc): the
- * projection sees SessionStore ops only, so alert totals are a LOWER
- * BOUND on account-wide usage. A SessionStore-only breach at 70% implies
+ * projection sees SessionQuota ops only, so alert totals are a LOWER
+ * BOUND on account-wide usage. A SessionQuota-only breach at 70% implies
  * the account is at >=70%; no breach does NOT prove account safety,
  * because other DO namespaces are uncounted. The DO-requests figure
  * counts store ops (one stub.fetch per op) as the request proxy, under
@@ -76,14 +76,14 @@ export interface CapBreach {
  * 90% is the escalate tier (a second, distinct alert, because
  * the day's watch alert already fired and must not swallow it);
  * 100% is the critical tier (the provider limit itself: the
- * next SessionStore op throws, and the #2666 degradation —
+ * next SessionQuota op throws, and the #2666 degradation —
  * breaker + cached-session serve + typed 503 for fresh logins
  * — is what the user actually experiences).
  *
  * Boundaries are AT the threshold, like the 70% rule: 90%
  * fires at exactly 90%, 100% at exactly 100%. Tiers are per
  * budget: rowsRead can be critical while rowsWritten is
- * still watch. The totals remain the SessionStore-only lower
+ * still watch. The totals remain the SessionQuota-only lower
  * bound, so every tier inherits #1819's caveat (a tier breach
  * proves the account is at least there; no breach proves
  * nothing about the uncounted namespaces).
@@ -162,13 +162,13 @@ export function buildTierAlertText(
   );
   if (tier === "critical") {
     return [
-      `CRITICAL: SessionStore free-tier quota at 100% for ${day} (SessionStore-only lower bound).`,
+      `CRITICAL: SessionQuota free-tier quota at 100% for ${day} (SessionQuota-only lower bound).`,
       ...lines,
-      "The provider limit is hit: further SessionStore ops throw. Degradation in force: the session-store breaker suppresses store reads, cached sessions keep serving degraded, and fresh logins without a cached session answer a typed 503. No work is shed automatically; act on this alert.",
+      "The provider limit is hit: further SessionQuota ops throw. Degradation in force: the session-store breaker suppresses store reads, cached sessions keep serving degraded, and fresh logins without a cached session answer a typed 503. No work is shed automatically; act on this alert.",
     ].join("\n");
   }
   return [
-    `ESCALATION: SessionStore free-tier quota at 90% for ${day} (SessionStore-only lower bound).`,
+    `ESCALATION: SessionQuota free-tier quota at 90% for ${day} (SessionQuota-only lower bound).`,
     ...lines,
     "Act on this alert: at 100% the provider limit throws and the #2666 degradation (breaker + cached serve + typed 503 for fresh logins) takes over. Nothing sheds automatically before then.",
   ].join("\n");
@@ -243,10 +243,10 @@ export interface ComparisonReport {
 }
 
 const SCOPE_NOTE =
-  "SessionStore projection only: these totals are a lower bound on account-wide usage. " +
-  "A SessionStore-only breach at 70% implies the account is at >=70%; no breach does not " +
+  "SessionQuota projection only: these totals are a lower bound on account-wide usage. " +
+  "A SessionQuota-only breach at 70% implies the account is at >=70%; no breach does not " +
   "prove account safety, because other DO namespaces are uncounted. DO requests are " +
-  "counted as SessionStore store ops (one stub.fetch per op).";
+  "counted as SessionQuota store ops (one stub.fetch per op).";
 
 /** Stable report shape: scheduled and forced evaluations produce identical JSON. */
 export function buildComparisonReport(input: {
@@ -303,10 +303,10 @@ function aggregateRows(
       "Cloudflare Dashboard → Durable Objects → Metrics, requests per DO namespace, hourly",
     ],
     agreementCriteria: [
-      "same order of magnitude between instrumented SessionStore rows and the dashboard SessionStore-namespace rows",
+      "same order of magnitude between instrumented SessionQuota rows and the dashboard SessionQuota-namespace rows",
       "same top caller (by rows) on both sides",
       "same hourly shape: steady burn vs spike at a specific job",
-      "dashboard >> instrumented means the burner is outside SessionStore or in unattributed callers — do not fix a caller on that evidence",
+      "dashboard >> instrumented means the burner is outside SessionQuota or in unattributed callers — do not fix a caller on that evidence",
       "instrumented >> dashboard means an emitter bug — do not fix a caller on that evidence",
     ],
   };

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { resetRateLimits } from "../src/security/rateLimiter";
+import { resetRateLimits } from "@supra/sec";
 import {
   API_INGRESS_MODE_VALUES,
   levelsForApiIngressMode,
@@ -24,7 +24,7 @@ import {
   checkIngressRoutesInSpec,
   validateOpenApiDocument,
 } from "../src/api/openApiDrift";
-import { buildOpenApiSpec } from "../src/security/openapiSpec";
+import { buildOpenApiSpec } from "@supra/sec";
 import {
   WS_QUOTE_PATHS,
   WS_VOICE_PATHS,

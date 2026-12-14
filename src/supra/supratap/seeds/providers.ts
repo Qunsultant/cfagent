@@ -33,7 +33,7 @@ export const DEFAULT_PROVIDER_SEEDS: readonly ProviderConfigInput[] = [
     lifecycleState: "configured",
     enabled: false,
     precedence: 1,
-    // Per-user OAuth tokens live in the SessionStore "etrade" namespace
+    // Per-user OAuth tokens live in the SessionQuota "etrade" namespace
     // (etrade:token:<ENV>:<login>, #1066) — a reference, never a value.
     credentialRef: "sessionstore:etrade:token",
     config: { tokenNamespace: "etrade", environments: ["TEST", "PROD"] },

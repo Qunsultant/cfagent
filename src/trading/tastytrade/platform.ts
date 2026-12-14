@@ -148,7 +148,7 @@ export class TastytradeTradingPlatform implements ITradingPlatform {
     const creds = await resolveTastytradeCredentials(this.env, this.userLogin, this.overrideEnv);
     if (!creds) {
       throw new Error(
-        "Tastytrade credentials are not configured. Set TASTYTRADE_CLIENT_SECRET and TASTYTRADE_REFRESH_TOKEN or connect via SessionStore.",
+        "Tastytrade credentials are not configured. Set TASTYTRADE_CLIENT_SECRET and TASTYTRADE_REFRESH_TOKEN or connect via SessionQuota.",
       );
     }
     this.session = new TastytradeOAuthSession({

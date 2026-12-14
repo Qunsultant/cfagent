@@ -4,7 +4,7 @@
  * API layer carries the one validated ExecutionContext.
  *
  * The resolution happens once per request at the fetch boundary
- * (src/security/apiRequestContext.ts), is carried unchanged through
+ * (src/supra/suprasec/doors/apiRequestContext.ts), is carried unchanged through
  * the request on the request object, and is read by the
  * request-observability wrapper (http.request event scope + fields)
  * and the SLO recorder (dimensioned samples) — no null identity
@@ -74,7 +74,7 @@ import {
   requestExecutionContext,
   setRequestExecutionContext,
   type ApiRequestContextOutcome,
-} from "../src/security/apiRequestContext";
+} from "@supra/sec";
 import {
   withRequestObservability,
   type ApiRequestObservation,
@@ -93,15 +93,15 @@ import {
   type OtelSloRouteDeps,
 } from "../src/server/routes/otelSlo";
 import type { CommercialStore } from "../src/data/commercialPorts";
-import type { ExecutionContext } from "../src/security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 import type { SessionData } from "../src/types";
 import type { Env } from "../src/types";
-import type { PlatformContextResult } from "../src/security/platformContext";
+import type { PlatformContextResult } from "@supra/sec";
 import {
   resolveUniversalContext,
   type UniversalEnvContext,
 } from "../src/config/environment";
-import { wiredMembershipStore } from "../src/security/session";
+import { wiredMembershipStore } from "@supra/sec";
 import worker from "../src/server";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";

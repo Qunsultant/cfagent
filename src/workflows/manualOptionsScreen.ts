@@ -31,8 +31,8 @@ import {
   type DeliverySuppressor,
 } from "@supra/pub";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
-import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
-import { resolvePlatformId } from "../security/attributionEnvelope";
+import { resolveIaaaTenant } from "@supra/sec";
+import { resolvePlatformId } from "@supra/sec";
 import { screenerOutcomeFromRunResult } from "../services/screenerFollowups";
 import {
   recordUnifiedOptionsRun,

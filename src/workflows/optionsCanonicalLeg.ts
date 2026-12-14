@@ -27,7 +27,7 @@ import {
   createTenantAwareCanonicalReportStore,
   type CanonicalReportStoreSeam,
 } from "../services/canonicalReportLeg";
-import { getServiceUserLogin } from "../security/serviceIdentity";
+import { getServiceUserLogin } from "@supra/sec";
 import {
   unifiedOptionsRunRecordToStoreInput,
   type UnifiedOptionsRunRecord,
