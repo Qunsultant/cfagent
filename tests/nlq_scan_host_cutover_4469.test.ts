@@ -43,7 +43,7 @@ import {
   type OptionsWorkflowStepDeps,
 } from "../src/services/optionsPipelineJobs";
 import { discoveryBrokerStageInput } from "../src/services/discoveryService";
-import { __resetTokenCache } from "@supra/sec";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import {
   nlqScanDispatchRoute,
   runNlqScanViaHost,

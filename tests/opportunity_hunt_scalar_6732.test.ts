@@ -44,7 +44,7 @@ import {
   huntScalarDocument,
 } from "../src/api/huntHonoApp";
 import { handleCoreLateRoutes } from "../src/server/routes/core";
-import { buildOpenApiSpec, HUNT_SPEC_PATHS } from "@supra/sec";
+import { buildOpenApiSpec, HUNT_SPEC_PATHS } from "@supra/sec/doors/openapiSpec";
 
 const CALLER = { userLogin: "test-user", principalKind: "session" as const, session: null };
 const HUNT_ENV = { AGENT_DB: {} } as never;

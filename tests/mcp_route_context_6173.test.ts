@@ -8,7 +8,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const establishMock = vi.hoisted(() => vi.fn());
-vi.mock("@supra/sec", () => ({
+vi.mock("../src/supra/suprasec/doors/mcpToolContext", () => ({
   establishMcpToolContext: establishMock,
 }));
 
@@ -18,7 +18,7 @@ vi.mock("../src/mcps/openaimp/handler", () => ({
 }));
 
 import { handleWorkerOpenaimpMcpRequest } from "../src/mcps/openaimp/workerHandler";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "../src/supra/suprasec/doors/executionContext";
 import type { Env } from "../src/types";
 
 function fakeMcpContext(): ExecutionContext {

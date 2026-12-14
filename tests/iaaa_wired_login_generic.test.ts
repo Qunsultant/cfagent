@@ -12,16 +12,10 @@
  */
 import { describe, expect, it } from "vitest";
 import { MockD1Database } from "./mock-d1";
-import {
-  d1SessionFamilyPorts,
-  listSessionFamilyEntries,
-} from "@supra/sec";
-import { createMemoryIdentityBindingStore } from "@supra/sec";
-import { createMemoryAuditStore } from "@supra/sec";
-import {
-  completeWiredLogin,
-  type NormalizedLoginProfile,
-} from "@supra/sec";
+import { d1SessionFamilyPorts, listSessionFamilyEntries } from "@supra/sec/sessions/session";
+import { createMemoryIdentityBindingStore } from "@supra/sec/identity/identityBinding";
+import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
+import { completeWiredLogin, type NormalizedLoginProfile } from "@supra/sec/identity/iaaaLogin";
 import type { Env } from "../src/types";
 
 function makeEnv() {

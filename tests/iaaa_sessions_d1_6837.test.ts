@@ -59,32 +59,12 @@ import {
   iaaaSessions,
   iaaaUserLoginCounts,
 } from "../src/data/drizzleSchema";
-import {
-  activeSessionsForUser,
-  enforceSessionCap,
-} from "@supra/sec";
-import {
-  buildLoggedInUserRows,
-} from "@supra/sec";
-import {
-  createSession,
-  deleteSession,
-  getSession,
-  getUserLoginCounts,
-  listSessionFamilyEntries,
-  recordLoginCount,
-  renewSession,
-  updateSession,
-} from "@supra/sec";
-import { createAliasRoutingKv, createD1AliasKv } from "@supra/sec";
-import {
-  lookupInternalUserIdByLogin,
-  lookupLoginByUserId,
-  lookupMigratedUserId,
-  recordIdMigration,
-  recordLoginAlias,
-} from "@supra/sec";
-import type { KvLike } from "@supra/sec";
+import { activeSessionsForUser, enforceSessionCap } from "@supra/sec/sessions/sessionCap";
+import { buildLoggedInUserRows } from "@supra/sec/sessions/iaaaLoggedInUsers";
+import { createSession, deleteSession, getSession, getUserLoginCounts, listSessionFamilyEntries, recordLoginCount, renewSession, updateSession } from "@supra/sec/sessions/session";
+import { createAliasRoutingKv, createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
+import { lookupInternalUserIdByLogin, lookupLoginByUserId, lookupMigratedUserId, recordIdMigration, recordLoginAlias } from "@supra/sec/identity/iaaaMigration";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env, SessionData } from "../src/types";
 
 /** In-memory KvLike for the routing test (same shape as the other suites' helper). */

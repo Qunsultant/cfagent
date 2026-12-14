@@ -23,28 +23,13 @@
  *   so only the logout event builder is covered here.
  */
 import { describe, expect, it } from "vitest";
-import {
-  createMemoryAuditStore,
-  verifyChain,
-  type AuditStore,
-} from "@supra/sec";
-import {
-  buildLoginFailureAuditEventInput,
-  buildLoginSuccessAuditEventInput,
-  buildLogoutAuditEventInput,
-  recordWiredAuthAudit,
-} from "@supra/sec";
-import {
-  buildExtendedSessionData,
-  getValidatedSession,
-} from "@supra/sec";
-import {
-  IAAA_TOUCH_MIN_INTERVAL_MS,
-  sessionRequiresStepUp,
-  touchSession,
-} from "@supra/sec";
-import { SESSION_TTL, updateSessionWithStore } from "@supra/sec";
-import { DEFAULT_IDLE_TIMEOUT_MS } from "@supra/sec";
+import { createMemoryAuditStore, verifyChain } from "@supra/sec/audit/iaaaAudit";
+import { type AuditStore } from "@supra/sec/audit/iaaaAudit";
+import { buildLoginFailureAuditEventInput, buildLoginSuccessAuditEventInput, buildLogoutAuditEventInput, recordWiredAuthAudit } from "@supra/sec/audit/iaaaAuthAudit";
+import { buildExtendedSessionData, getValidatedSession } from "@supra/sec/identity/iaaaLogin";
+import { IAAA_TOUCH_MIN_INTERVAL_MS, sessionRequiresStepUp, touchSession } from "@supra/sec/sessions/iaaaSessionActivity";
+import { SESSION_TTL, updateSessionWithStore } from "@supra/sec/sessions/session";
+import { DEFAULT_IDLE_TIMEOUT_MS } from "@supra/sec/sessions";
 import type { SessionData } from "../src/types";
 
 const NOW = 10_000_000;

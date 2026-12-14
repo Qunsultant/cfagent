@@ -1,14 +1,7 @@
 import { describe, it, expect } from "vitest";
-import {
-  DEFAULT_IDLE_TIMEOUT_MS,
-  DEFAULT_SESSION_POLICY,
-  SESSION_ABSOLUTE_TTL_MS,
-  createMemoryRevocationStore,
-  rotateSession,
-  sessionIsUsable,
-  sessionExpiryReason,
-} from "@supra/sec";
-import type { SessionState } from "@supra/sec";
+import { DEFAULT_IDLE_TIMEOUT_MS } from "@supra/sec/sessions";
+import { DEFAULT_SESSION_POLICY, SESSION_ABSOLUTE_TTL_MS, createMemoryRevocationStore, rotateSession, sessionIsUsable, sessionExpiryReason } from "@supra/sec/sessions/sessionPolicy";
+import type { SessionState } from "@supra/sec/sessions/sessionPolicy";
 
 /**
  * Issue #945, Slice 2 — session expiry, rotation, revocation.

@@ -39,10 +39,7 @@ vi.mock("agents/x402", () => {
   return { withX402: (cls: any) => cls };
 });
 
-import {
-  establishMcpToolContext,
-  type McpToolContextOutcome,
-} from "@supra/sec";
+import { establishMcpToolContext, type McpToolContextOutcome } from "@supra/sec/doors/mcpToolContext";
 import {
   authorizeMcpToolCall,
   createProductionMcpPermissionPort,
@@ -50,8 +47,8 @@ import {
 } from "../src/mcps/openaimp/mcpPermissionPorts";
 import { withRequestObservability } from "../src/observability/aspects";
 import { sessionRefFor } from "../src/observability/observabilityPorts";
-import type { ExecutionContext } from "@supra/sec";
-import type { Membership, Role } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { Membership, Role } from "@supra/sec/authz/authorization";
 import type { McpPrincipal } from "../src/mcps/openaimp/mcpPermissionPorts";
 import type { Env } from "../src/types";
 import {

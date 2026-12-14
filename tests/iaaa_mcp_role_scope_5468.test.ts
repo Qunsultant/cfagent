@@ -8,7 +8,7 @@
  * that bare ports behave exactly as before.
  */
 import { describe, it, expect, vi } from "vitest";
-import { getCompiledPolicySnapshot, type Role } from "@supra/sec";
+import { getCompiledPolicySnapshot, type Role } from "@supra/sec/authz/authorization";
 import {
   MCP_PERMISSION_DENIED_CODE,
   MCP_SCOPES,

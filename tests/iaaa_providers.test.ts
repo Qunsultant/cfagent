@@ -6,16 +6,7 @@
  * tests/iaaa_wiring_phase1.test.ts at the binding/session layer.
  */
 import { describe, expect, it } from "vitest";
-import {
-  createProviderRegistry,
-  enabledProviders,
-  getProvider,
-  isProviderEnabled,
-  isWiringEnabled,
-  listProviders,
-  resolveLoginProvider,
-  type LoginProvider,
-} from "@supra/sec";
+import { createProviderRegistry, enabledProviders, getProvider, isProviderEnabled, isWiringEnabled, listProviders, resolveLoginProvider, type LoginProvider } from "@supra/sec/identity/providers";
 
 function fakeProvider(id: string): LoginProvider {
   return {

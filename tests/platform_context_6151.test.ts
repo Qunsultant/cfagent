@@ -50,24 +50,10 @@
  * cached facts leak into the next test's counts.
  */
 import { describe, expect, it, vi } from "vitest";
-import {
-  AUTHORIZATION_POLICY_VERSION,
-  createMemoryMembershipStore,
-  createMembership,
-  type MembershipStore,
-} from "@supra/sec";
-import type { ExecutionContextAuthority } from "@supra/sec";
-import {
-  parseExecutionContext,
-  serializeExecutionContext,
-} from "@supra/sec";
-import {
-  invalidatePlatformContextSession,
-  PLATFORM_CONTEXT_RE_RESOLUTION_EVENTS,
-  resolvePlatformContext,
-  type PlatformContextSources,
-  type ResolvePlatformContextInput,
-} from "@supra/sec";
+import { AUTHORIZATION_POLICY_VERSION, createMemoryMembershipStore, createMembership, type MembershipStore } from "@supra/sec/authz/authorization";
+import type { ExecutionContextAuthority } from "@supra/sec/doors/executionContext";
+import { parseExecutionContext, serializeExecutionContext } from "@supra/sec/doors/executionContext";
+import { invalidatePlatformContextSession, PLATFORM_CONTEXT_RE_RESOLUTION_EVENTS, resolvePlatformContext, type PlatformContextSources, type ResolvePlatformContextInput } from "@supra/sec/doors/platformContext";
 import { PLATFORM_CONTEXT_LIMITS } from "../src/config/platformContext";
 import type { CommercialStore } from "../src/data/commercialPorts";
 import type { SubscriptionStore } from "../src/data/subscriptionPorts";

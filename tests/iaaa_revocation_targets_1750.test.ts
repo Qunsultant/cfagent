@@ -39,38 +39,21 @@
  */
 import { describe, expect, it } from "vitest";
 import { MockD1Database } from "./mock-d1";
-import {
-  REVOCATION_TARGETS,
-  REVOCATION_TARGET_BY_TRIGGER,
-  SESSION_REVOCATION_SAME_ISOLATE_BOUND_MS,
-  type RevocationTrigger,
-} from "@supra/sec";
-import { SESSION_TTL } from "@supra/sec";
-import { SESSION_CACHE_POSITIVE_TTL_MS } from "@supra/sec";
-import {
-  DEFAULT_IDLE_TIMEOUT_MS,
-  googleOidcProviderDescriptor,
-  validateOidcClaims,
-} from "@supra/sec";
-import {
-  createMembership,
-  type MembershipStore,
-} from "@supra/sec";
-import { createKvMembershipStore } from "@supra/sec";
-import type { KvLike } from "@supra/sec";
-import { checkRoutePermission } from "@supra/sec";
-import {
-  buildAdminOverview,
-} from "@supra/sec";
-import { createMemoryAuditStore } from "@supra/sec";
-import { getValidatedSession } from "@supra/sec";
-import { validateAndTouchWiredSession } from "@supra/sec";
+import { REVOCATION_TARGETS, REVOCATION_TARGET_BY_TRIGGER, SESSION_REVOCATION_SAME_ISOLATE_BOUND_MS, type RevocationTrigger } from "@supra/sec/authz/revocationTargets";
+import { SESSION_TTL } from "@supra/sec/sessions/session";
+import { SESSION_CACHE_POSITIVE_TTL_MS } from "@supra/sec/sessions/sessionCache";
+import { DEFAULT_IDLE_TIMEOUT_MS } from "@supra/sec/sessions";
+import { googleOidcProviderDescriptor, validateOidcClaims } from "@supra/sec/sessions/sessionPolicy";
+import { createMembership, type MembershipStore } from "@supra/sec/authz/authorization";
+import { createKvMembershipStore } from "@supra/sec/membership/iaaaMembershipStore";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
+import { checkRoutePermission } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { buildAdminOverview } from "@supra/sec/doors/iaaaAdminOverview";
+import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
+import { getValidatedSession } from "@supra/sec/identity/iaaaLogin";
+import { validateAndTouchWiredSession } from "@supra/sec/sessions/iaaaEnforcement";
 import type { Env, SessionData } from "../src/types";
-import {
-  mintApiKey,
-  revokeApiKey,
-  verifyApiKey,
-} from "@supra/sec";
+import { mintApiKey, revokeApiKey, verifyApiKey } from "@supra/sec/identity/apiKeys";
 
 const NOW = 1_800_000_000_000;
 const USER = "user-1750";

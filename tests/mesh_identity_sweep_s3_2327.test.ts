@@ -94,11 +94,8 @@ import { compileGoal } from "../src/orchestrate";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agenticPayments";
-import type {
-  Membership,
-  MembershipStore,
-} from "@supra/sec";
-import { serviceUserInternalUserId } from "@supra/sec";
+import type { Membership, MembershipStore } from "@supra/sec/authz/authorization";
+import { serviceUserInternalUserId } from "@supra/sec/identity/serviceIdentity";
 
 // #5572: the ledger gate requires the service identity to present a
 // provisioned tenant-admin binding. The fixture login must NOT be

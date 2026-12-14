@@ -1,9 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  DEFAULT_SESSION_POLICY,
-  requiresStepUp,
-  type SessionState,
-} from "@supra/sec";
+import { DEFAULT_SESSION_POLICY, requiresStepUp, type SessionState } from "@supra/sec/sessions/sessionPolicy";
 
 /**
  * Issue #945, Slice 2 — step-up (authentication freshness).

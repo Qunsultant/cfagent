@@ -54,21 +54,10 @@ vi.mock("agents/x402", () => {
 });
 
 import worker from "../src/server";
-import {
-  authorize,
-  createMembership,
-  createMemoryMembershipStore,
-  type Membership,
-} from "@supra/sec";
-import { wiredMembershipStore } from "@supra/sec";
+import { authorize, createMembership, createMemoryMembershipStore, type Membership } from "@supra/sec/authz/authorization";
+import { wiredMembershipStore } from "@supra/sec/sessions/session";
 import type { Env } from "../src/types";
-import {
-  canRevokeRoleGrant,
-  flattenRoleGrants,
-  removeRoleBinding,
-  ROLE_GRANT_ROLES,
-  validateRoleGrantRequest,
-} from "@supra/sec";
+import { canRevokeRoleGrant, flattenRoleGrants, removeRoleBinding, ROLE_GRANT_ROLES, validateRoleGrantRequest } from "@supra/sec/membership/roleGrants";
 
 const NOW = 1_800_000_000_000;
 

@@ -1,27 +1,11 @@
 import { describe, it, expect } from "vitest";
-import {
-  createMemoryMembershipStore,
-  createMembership,
-  type Membership,
-} from "@supra/sec";
-import {
-  createMemoryIdentityBindingStore,
-  deriveInternalUserId,
-  type IdentityBindingStore,
-} from "@supra/sec";
-import {
-  recordIdMigration,
-  STRANDED_PLATFORM_ADMIN_ID,
-} from "@supra/sec";
-import type { KvLike } from "@supra/sec";
-import {
-  cleanupStrandedIdReferences,
-  resolveStaleCleanupMode,
-  runStaleIdentityCleanup,
-  type StaleCleanupItem,
-} from "@supra/sec";
-import { currentBootstrapEntries } from "@supra/sec";
-import { isPlatformBootstrapListed } from "@supra/sec";
+import { createMemoryMembershipStore, createMembership, type Membership } from "@supra/sec/authz/authorization";
+import { createMemoryIdentityBindingStore, deriveInternalUserId, type IdentityBindingStore } from "@supra/sec/identity/identityBinding";
+import { recordIdMigration, STRANDED_PLATFORM_ADMIN_ID } from "@supra/sec/identity/iaaaMigration";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
+import { cleanupStrandedIdReferences, resolveStaleCleanupMode, runStaleIdentityCleanup, type StaleCleanupItem } from "@supra/sec/identity/iaaaStaleCleanup";
+import { currentBootstrapEntries } from "@supra/sec/membership/bootstrapProposals";
+import { isPlatformBootstrapListed } from "@supra/sec/identity/iaaaLogin";
 
 /**
  * #6236 (subsumes #6240) — remove all stranded / stale ids and

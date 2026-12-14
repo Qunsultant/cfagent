@@ -57,16 +57,13 @@ import {
   iaaaUserQuotas,
   users,
 } from "../src/data/drizzleSchema";
-import { quotaWindowBounds } from "@supra/sec";
-import { deriveInternalUserId } from "@supra/sec";
+import { quotaWindowBounds } from "@supra/sec/throttle/userRequestQuota";
+import { deriveInternalUserId } from "@supra/sec/identity/identityBinding";
 import {
   chargePremiumQuota,
   premiumQuotaGateAsync,
 } from "../src/services/premiumQuota";
-import {
-  DEFAULT_MAX_CONCURRENT_SESSIONS_PER_USER,
-  enforceSessionCap,
-} from "@supra/sec";
+import { DEFAULT_MAX_CONCURRENT_SESSIONS_PER_USER, enforceSessionCap } from "@supra/sec/sessions/sessionCap";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 

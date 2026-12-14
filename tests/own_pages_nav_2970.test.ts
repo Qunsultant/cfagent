@@ -64,10 +64,10 @@ describe("own pages (#2970)", () => {
       expect(tradingHubSrc).toContain(`<${panel}`);
     }
     // Issue #3121 S2: schedules renders from the shell, not the hub.
-    expect(tradingHubSrc).not.toContain('import { SchedulesPanel } from "../src/client/SchedulesPanel"');
+    expect(tradingHubSrc).not.toContain('import { SchedulesPanel } from "./SchedulesPanel"');
     expect(tradingHubSrc).not.toContain("<SchedulesPanel");
     const chatSrc = readFileSync(join(here, "..", "src", "client", "Chat.tsx"), "utf8");
-    expect(chatSrc).toContain('import { SchedulesHome } from "../src/client/SchedulesHome";');
+    expect(chatSrc).toContain('import { SchedulesHome } from "./SchedulesHome";');
     // Issue #4247 class: match the entry regardless of line endings (a CRLF
     // checkout would never satisfy an exact "\n" literal — the assertion is
     // about Chat.tsx routing the schedules tab to SchedulesHome, not spacing).

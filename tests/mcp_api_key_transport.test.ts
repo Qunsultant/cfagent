@@ -58,12 +58,7 @@ vi.mock("agents/x402", () => {
 import worker from "../src/server";
 import type { Env } from "../src/types";
 import { seedD1Session } from "./d1-session-seed";
-import {
-  listApiKeys,
-  mintApiKey,
-  revokeApiKey,
-  verifyApiKey,
-} from "@supra/sec";
+import { listApiKeys, mintApiKey, revokeApiKey, verifyApiKey } from "@supra/sec/identity/apiKeys";
 
 const ALICE = "alice-180";
 const BOB = "bob-180";

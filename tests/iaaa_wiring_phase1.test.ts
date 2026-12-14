@@ -10,19 +10,9 @@
  * resolveLoginProvider tests in tests/iaaa_providers.test.ts.
  */
 import { describe, expect, it } from "vitest";
-import {
-  createMemoryIdentityBindingStore,
-  type IdentityBindingStore,
-} from "@supra/sec";
-import {
-  buildExtendedSessionData,
-  createKvBindingStore,
-  getValidatedSession,
-  resolveGithubBinding,
-  type GithubProfile,
-  type ValidatedSessionResult,
-} from "@supra/sec";
-import { SESSION_TTL } from "@supra/sec";
+import { createMemoryIdentityBindingStore, type IdentityBindingStore } from "@supra/sec/identity/identityBinding";
+import { buildExtendedSessionData, createKvBindingStore, getValidatedSession, resolveGithubBinding, type GithubProfile, type ValidatedSessionResult } from "@supra/sec/identity/iaaaLogin";
+import { SESSION_TTL } from "@supra/sec/sessions/session";
 import type { SessionData } from "../src/types";
 
 function baseSession(): SessionData {

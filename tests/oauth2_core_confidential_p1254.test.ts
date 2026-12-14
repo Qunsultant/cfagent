@@ -15,10 +15,7 @@
  * not re-pinned here.
  */
 import { describe, expect, it, vi } from "vitest";
-import {
-  exchangeAuthorizationCodeConfidential,
-  OAuth2Error,
-} from "@supra/sec";
+import { exchangeAuthorizationCodeConfidential, OAuth2Error } from "@supra/sec/identity/oauth2Core";
 
 const ENDPOINT = "https://provider.example/oauth/token";
 

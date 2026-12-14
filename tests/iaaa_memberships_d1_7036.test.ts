@@ -77,22 +77,11 @@ import {
   iaaaGenesisMarkers,
   iaaaMemberships,
 } from "../src/data/drizzleSchema";
-import {
-  createD1AliasKv,
-} from "@supra/sec";
-import {
-  createD1FamilyKv,
-  createD1FamilyKvForEnv,
-  createD1GenesisMarkerKv,
-} from "@supra/sec";
-import {
-  buildLoggedInUserRows,
-} from "@supra/sec";
-import {
-  listSessionFamilyEntries,
-  wiredMembershipStore,
-} from "@supra/sec";
-import type { Membership } from "@supra/sec";
+import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
+import { createD1FamilyKv, createD1FamilyKvForEnv, createD1GenesisMarkerKv } from "@supra/sec/adapters/d1GenesisMarkerKv";
+import { buildLoggedInUserRows } from "@supra/sec/sessions/iaaaLoggedInUsers";
+import { listSessionFamilyEntries, wiredMembershipStore } from "@supra/sec/sessions/session";
+import type { Membership } from "@supra/sec/authz/authorization";
 import type { Env, SessionData } from "../src/types";
 
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */

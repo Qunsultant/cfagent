@@ -53,32 +53,15 @@ import type {
   UserProfile,
   UserProfileStore,
 } from "../src/data/profilePorts";
-import {
-  IDP_ATTRIBUTE_MAX_BYTES,
-  effectiveProfileValue,
-  idpFieldValue,
-  mergeIdpAttributes,
-  normalizeLookupValue,
-  sanitizeIdpAttributes,
-} from "@supra/sec";
-import {
-  DEFAULT_IDP_PROFILE_CONFIG,
-  loadIdpProfileConfig,
-  validateIdpProfileConfig,
-} from "@supra/sec";
+import { IDP_ATTRIBUTE_MAX_BYTES, effectiveProfileValue, idpFieldValue, mergeIdpAttributes, normalizeLookupValue, sanitizeIdpAttributes } from "@supra/sec/identity/idpAttributes";
+import { DEFAULT_IDP_PROFILE_CONFIG, loadIdpProfileConfig, validateIdpProfileConfig } from "@supra/sec/config/idpProfileConfig";
 import type { SettingsPort } from "../src/data/settingsReadPorts";
-import { createMemoryAuditStore } from "@supra/sec";
-import {
-  createMemoryIdentityBindingStore,
-  deriveInternalUserId,
-} from "@supra/sec";
-import {
-  createMemoryMembershipStore,
-  createMembership,
-} from "@supra/sec";
-import { runWiredPostLogin } from "@supra/sec";
-import { recordLoginAlias } from "@supra/sec";
-import type { KvLike } from "@supra/sec";
+import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
+import { createMemoryIdentityBindingStore, deriveInternalUserId } from "@supra/sec/identity/identityBinding";
+import { createMemoryMembershipStore, createMembership } from "@supra/sec/authz/authorization";
+import { runWiredPostLogin } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { recordLoginAlias } from "@supra/sec/identity/iaaaMigration";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import { MockD1Database } from "./mock-d1";
 import { toUserProfileView } from "../src/services/userProfile";
 import { getOutcome } from "../src/outcomes/outcomeAspects";

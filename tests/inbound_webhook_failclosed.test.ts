@@ -23,10 +23,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import {
-  verifyHmacSha256Signature,
-  verifySlackSignature,
-} from "@supra/sec";
+import { verifyHmacSha256Signature, verifySlackSignature } from "@supra/sec/throttle/webhookSecurity";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { ETradeWebhookService } from "@supra/pub";
 import type { Env } from "../src/types";

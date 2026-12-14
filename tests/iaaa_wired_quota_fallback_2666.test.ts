@@ -25,14 +25,8 @@
  */
 import { describe, expect, it, beforeEach } from "vitest";
 import type { SessionData } from "../src/types";
-import {
-  validateAndTouchWiredSession,
-  type WiredSessionQuotaDeps,
-} from "@supra/sec";
-import {
-  __resetSessionQuotaBreaker,
-  isSessionQuotaBreakerOpen,
-} from "@supra/sec";
+import { validateAndTouchWiredSession, type WiredSessionQuotaDeps } from "@supra/sec/sessions/iaaaEnforcement";
+import { __resetSessionQuotaBreaker, isSessionQuotaBreakerOpen } from "@supra/sec/throttle/sessionQuotaResilience";
 
 const NOW_MS = 1_060_000;
 const WINDOW_MS = 30_000;

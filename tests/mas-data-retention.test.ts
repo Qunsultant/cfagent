@@ -21,12 +21,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import {
-  MAS_EVENTS_RETENTION_DEFAULT_DAYS,
-  MAS_MEMORY_RETENTION_DEFAULT_DAYS,
-  runStorageRetention,
-  type StorageRetentionOptions,
-} from "@supra/sec";
+import { MAS_EVENTS_RETENTION_DEFAULT_DAYS, MAS_MEMORY_RETENTION_DEFAULT_DAYS, runStorageRetention, type StorageRetentionOptions } from "@supra/sec/audit/storageRetention";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,

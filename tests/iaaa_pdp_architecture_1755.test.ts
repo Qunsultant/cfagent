@@ -1,26 +1,8 @@
 import { describe, it, expect } from "vitest";
-import {
-  AUTHORIZATION_POLICY_VERSION,
-  authorize,
-  authorizeWithPolicy,
-  canGrantRole,
-  createMemoryMembershipStore,
-  createMembership,
-  getCompiledPolicySnapshot,
-  membershipStoreToAttributeProvider,
-  type AttributeProvider,
-  type Membership,
-} from "@supra/sec";
-import {
-  compiledPolicyProvider,
-  createInProcessPdp,
-  exportPolicySnapshot,
-  parsePolicySnapshot,
-  resolvePdpPolicySource,
-  snapshotPolicyProvider,
-  type PolicySnapshot,
-} from "@supra/sec";
-import { evaluateRoutePep } from "@supra/sec";
+import { AUTHORIZATION_POLICY_VERSION, authorize, authorizeWithPolicy, canGrantRole, createMemoryMembershipStore, createMembership, getCompiledPolicySnapshot, membershipStoreToAttributeProvider, type AttributeProvider, type Membership } from "@supra/sec/authz/authorization";
+import { compiledPolicyProvider, createInProcessPdp, exportPolicySnapshot, parsePolicySnapshot, resolvePdpPolicySource, snapshotPolicyProvider } from "@supra/sec/ports/pdpPorts";
+import { type PolicySnapshot } from "@supra/sec/authz/authorization";
+import { evaluateRoutePep } from "@supra/sec/authz/pepGateway";
 
 /**
  * #1755 (parent #1717): IAAA PDP architecture — policy store,

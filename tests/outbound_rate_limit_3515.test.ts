@@ -2,20 +2,14 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
 import type { Env } from "../src/types";
-import { storeAccessTokens } from "@supra/sec";
+import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { AlpacaMarketDataProvider } from "../src/services/marketDataResearch";
 import {
   fetchAlpacaOptionContracts,
   type AlpacaOptionsConfig,
 } from "../src/trading/alpaca/optionsData";
-import {
-  createOutboundRateLimiter,
-  getSharedOutboundLimiter,
-  resetSharedOutboundLimiters,
-  resolveOutboundRateLimitConfig,
-  OutboundRateLimitError,
-} from "@supra/sec";
+import { createOutboundRateLimiter, getSharedOutboundLimiter, resetSharedOutboundLimiters, resolveOutboundRateLimitConfig, OutboundRateLimitError } from "@supra/sec/throttle/outboundRateLimiter";
 
 /**
  * Issue #3515 S1 — outgoing rate limiting (§7.2).

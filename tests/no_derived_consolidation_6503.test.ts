@@ -74,10 +74,8 @@ import {
   handleMaintenanceRoutes,
   type MaintenanceRouteDeps,
 } from "../src/server/routes/handlers/maintenance";
-import {
-  createMemoryAuditStore,
-  type AuditStore,
-} from "@supra/sec";
+import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
+import { type AuditStore } from "@supra/sec/audit/iaaaAudit";
 import {
   declareStrategyScanObserveTasks,
   STRATEGY_SCAN_OBSERVE_TASK_ID,

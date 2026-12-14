@@ -50,21 +50,10 @@
  * slice.
  */
 import { describe, expect, it } from "vitest";
-import {
-  createMemoryMembershipStore,
-  createMembership,
-  type MembershipStore,
-} from "@supra/sec";
-import { checkPermission } from "@supra/sec";
-import {
-  adviceFor,
-  evaluateWithObligations,
-  OBLIGATION_POLICY,
-  OBLIGATION_POLICY_BY_PERMISSION,
-  obligationsFor,
-  type ObligationAuditEvent,
-} from "@supra/sec";
-import { DEFAULT_STEP_UP_FRESHNESS_MS } from "@supra/sec";
+import { createMemoryMembershipStore, createMembership, type MembershipStore } from "@supra/sec/authz/authorization";
+import { checkPermission } from "@supra/sec/authz/iaaaPdpSeam";
+import { adviceFor, evaluateWithObligations, OBLIGATION_POLICY, OBLIGATION_POLICY_BY_PERMISSION, obligationsFor, type ObligationAuditEvent } from "@supra/sec/authz/obligations";
+import { DEFAULT_STEP_UP_FRESHNESS_MS } from "@supra/sec/sessions/sessionPolicy";
 
 const NOW = 1_800_000_000_000;
 const TENANT = "primary";

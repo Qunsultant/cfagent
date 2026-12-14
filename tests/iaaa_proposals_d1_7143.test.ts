@@ -73,40 +73,19 @@ import {
   iaaaPolicyProposals,
 } from "../src/data/drizzleSchema";
 import { createD1AuditDb, ensureIaaaAuditSchema } from "../src/data/d1AuditAdapter";
-import { createWiredAuditStore } from "@supra/sec";
-import {
-  recordAuditEvent,
-  type CreateIaaaAuditEventInput,
-} from "@supra/sec";
-import {
-  createGrantProposalStore,
-  resolveAdminGrantProposal,
-} from "@supra/sec";
-import {
-  createAccessRequestStore,
-} from "@supra/sec";
-import {
-  approveBootstrapProposal,
-  createBootstrapProposal,
-  createKvBootstrapProposalStore,
-  rejectBootstrapProposal,
-} from "@supra/sec";
-import {
-  approveProposal,
-  createKvPolicyProposalStore,
-  createProposal,
-  promoteProposal,
-  type PolicySnapshot,
-} from "@supra/sec";
-import { getCompiledPolicySnapshot as compiledSnapshot } from "@supra/sec";
-import { createKvPermissionDenialStore } from "@supra/sec";
-import {
-  wiredAccessRequestStore,
-  wiredPermissionDenialStore,
-} from "@supra/sec";
-import { createD1FamilyKvForEnv } from "@supra/sec";
+import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
+import { recordAuditEvent, type CreateIaaaAuditEventInput } from "@supra/sec/audit/iaaaAudit";
+import { createGrantProposalStore, resolveAdminGrantProposal } from "@supra/sec/membership/grantProposals";
+import { createAccessRequestStore } from "@supra/sec/membership/iaaaAccessRequests";
+import { approveBootstrapProposal, createBootstrapProposal, createKvBootstrapProposalStore, rejectBootstrapProposal } from "@supra/sec/membership/bootstrapProposals";
+import { approveProposal, createKvPolicyProposalStore, createProposal, promoteProposal } from "@supra/sec/authz/policyProposals";
+import { type PolicySnapshot } from "@supra/sec/authz/authorization";
+import { getCompiledPolicySnapshot as compiledSnapshot } from "@supra/sec/authz/authorization";
+import { createKvPermissionDenialStore } from "@supra/sec/authz/iaaaPermissionDenialStore";
+import { wiredAccessRequestStore, wiredPermissionDenialStore } from "@supra/sec/sessions/session";
+import { createD1FamilyKvForEnv } from "@supra/sec/adapters/d1GenesisMarkerKv";
 import type { Env } from "../src/types";
-import type { PermissionDenial } from "@supra/sec";
+import type { PermissionDenial } from "@supra/sec/authz/authorization";
 import { MockD1Database } from "./mock-d1";
 
 const TENANT = "primary";

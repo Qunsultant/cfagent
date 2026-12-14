@@ -26,13 +26,13 @@ import {
   resolveWiredFreshnessMs,
   validateAndTouchWiredSession,
   type WiredSessionQuotaDeps,
-} from "@supra/sec";
+} from "../src/supra/suprasec/core/sessions/iaaaEnforcement";
 import {
   __resetSessionCache,
   getSessionCached,
   getSessionCachedFetchedAt,
   invalidateSessionCache,
-} from "@supra/sec";
+} from "../src/supra/suprasec/core/sessions/sessionCache";
 
 const NOW_MS = 1_060_000;
 const WINDOW_MS = 30_000;
@@ -258,9 +258,9 @@ describe("resolveWiredFreshnessMs (#2444)", () => {
  * a live SessionQuota. importOriginal keeps the session module's other
  * exports (SESSION_TTL and friends, needed by iaaaLogin) intact.
  */
-vi.mock("@supra/sec", async (importOriginal) => {
+vi.mock("../src/supra/suprasec/core/sessions/session", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("@supra/sec")>();
+    await importOriginal<typeof import("../src/supra/suprasec/core/sessions/session")>();
   return {
     ...actual,
     getSession: async (_env: unknown, sessionId: string) => {

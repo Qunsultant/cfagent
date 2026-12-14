@@ -30,7 +30,7 @@ import {
 } from "../src/server/routes/otelConfig";
 import { createOtelConfigPort, resetOtelRuntimeOverrideCache } from "../src/config/otelConfigPort";
 import type { Env, SessionData } from "../src/types";
-import type { CreateIaaaAuditEventInput } from "@supra/sec";
+import type { CreateIaaaAuditEventInput } from "@supra/sec/audit/iaaaAudit";
 
 interface OverrideRow {
   config_key: string;

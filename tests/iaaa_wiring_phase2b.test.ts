@@ -17,20 +17,10 @@
  */
 import { describe, expect, it } from "vitest";
 import type { SessionData } from "../src/types";
-import {
-  validateAndTouchWiredSession,
-  type WiredSessionQuotaDeps,
-} from "@supra/sec";
-import { DEFAULT_IDLE_TIMEOUT_MS } from "@supra/sec";
-import {
-  logoutAuditTenant,
-  requiresStepUpForMint,
-} from "@supra/sec";
-import {
-  createMemoryAuditStore,
-  recordAuditEvent,
-  verifyChain,
-} from "@supra/sec";
+import { validateAndTouchWiredSession, type WiredSessionQuotaDeps } from "@supra/sec/sessions/iaaaEnforcement";
+import { DEFAULT_IDLE_TIMEOUT_MS } from "@supra/sec/sessions";
+import { logoutAuditTenant, requiresStepUpForMint } from "@supra/sec/authz/iaaaGates";
+import { createMemoryAuditStore, recordAuditEvent, verifyChain } from "@supra/sec/audit/iaaaAudit";
 
 function baseSession(overrides: Partial<SessionData> = {}): SessionData {
   return {

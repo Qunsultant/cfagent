@@ -78,8 +78,8 @@ import {
   agentNavPresets,
   agentNavPresetState,
 } from "../src/data/drizzleSchema";
-import { createMembership, type MembershipStore } from "@supra/sec";
-import { wiredMembershipStore, createSession } from "@supra/sec";
+import { createMembership, type MembershipStore } from "@supra/sec/authz/authorization";
+import { wiredMembershipStore, createSession } from "@supra/sec/sessions/session";
 import type { Env } from "../src/types";
 
 function makeMemoryDoNamespace() {
