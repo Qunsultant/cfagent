@@ -42,7 +42,7 @@
  * documented default, NOT a settled CISO threshold (spec §8).
  */
 
-import { SESSION_LIMITS } from "../config/sessionLimits";
+import { SESSION_LIMITS } from "@supra/sec";
 import {
   DEFAULT_IDLE_TIMEOUT_MS,
   DEFAULT_SESSION_POLICY,

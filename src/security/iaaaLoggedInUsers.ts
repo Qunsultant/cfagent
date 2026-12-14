@@ -54,7 +54,7 @@
  * returned in any row.
  */
 
-import { SESSION_LIMITS } from "../config/sessionLimits";
+import { SESSION_LIMITS } from "@supra/sec";
 
 const SESSION_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

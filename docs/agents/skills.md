@@ -97,3 +97,28 @@ Not pointers: the ~500 survey/RCA/plan/completion-report files under `docs/` —
 
 - 2026-12-05: created (issue #7200). Placement: `docs/agents/skills.md`, ruled by the user 2026-12-05.
 - 2026-12-13: synced to AGENTS.md/suprahub.md inside the #7385 PR (owner directive): SupraTik COO/OpsHub-owned with TekHub runtime stewardship, SupraRSI under RSIHub, capability counts no longer restated, `src/supra/<capability>/` home stated as done, stale #7201 item removed.
+
+- **Composable Platform Program (#7665)** — SupraHub as a composable suite of
+  independently deployable sub-platforms; 31 capability programs, daily duty
+  chain of three in availability order, daily products. Plan:
+  `docs/plans/composable-platform-program.md`. Governance summary:
+  `docs/agentic-org/agentic-roles.md`.
+- **Deprecation process** — how code is retired: extract deterministic
+  ownership, prove zero callers both ways, deprecate in place
+  (`.deprecated.ts` + successor marker), move to repo-root `archive/`
+  path-mirrored. `docs/agents/deprecation-process.md` (gitops.md §22 points
+  here).
+- **Documentation promotion** — any documentation created is promoted to
+  GitHub the same day (issue filing or committed file in the next code PR);
+  local-only document older than a day = failure class "unpromoted
+  document". `docs/agents/documentation-promotion.md`.
+- **SupraRSI (#7698, RSIHub, owner CAIO-quns)** — the agentic lifecycle
+  capability: lifecycle, model port, Agentic-Tools/Skills/Channels, one MCP
+  client. Capability document: `docs/supra/suprarsi.md`. RSIHub: SupraSyn +
+  SupraRSI (CAIO ownership), alongside SupraVia.
+- **The leverage way (suprahub-SW-10, proposed)** — before building or
+  customizing, leverage in order: existing Supra capability → tech-stack
+  library/framework → proven third-party/open-source platform behind our
+  port (e.g. Zitadel/Logto-class IdP) → custom only on named grounds.
+  Catalogue entry in `docs/supra/supraway.md` once merged; until then the
+  staged entry rides the documentation PR package.

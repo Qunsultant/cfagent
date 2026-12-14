@@ -452,7 +452,7 @@ const MISC_CONFIG: Array<[string, string]> = [
   // stored monthly schedules now), so the name no longer exists.
   ["src/config/lifecycleDefaults.ts", "LifecycleDefaults"],
   ["src/config/profileLimits.ts", "ProfileLimits"],
-  ["src/config/sessionLimits.ts", "SessionLimits"],
+  ["src/supra/suprasec/config/sessionLimits.ts", "SessionLimits"], // #7666 slice 1: moved from src/config/ into the SupraSec home
   ["src/config/vocabulary.ts", "Vocabulary"],
   ["src/config/channelBrokers.ts", "ChannelBrokersConfig"],
   ["src/config/idpProfile.ts", "IdpProfileConfigShape"],

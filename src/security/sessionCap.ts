@@ -52,7 +52,7 @@
  * read or returned — session ids, times, and counts only.
  */
 
-import { SESSION_LIMITS } from "../config/sessionLimits";
+import { SESSION_LIMITS } from "@supra/sec";
 import {
   parseLoggedInSessionEntry,
   type LoggedInSession,

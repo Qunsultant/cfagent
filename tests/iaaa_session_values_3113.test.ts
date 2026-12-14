@@ -8,7 +8,7 @@
  * lifetimes and are deliberately not asserted here.
  */
 import { describe, it, expect } from "vitest";
-import { SESSION_LIMITS, resolveIdleTimeoutMs } from "../src/config/sessionLimits";
+import { SESSION_LIMITS, resolveIdleTimeoutMs } from "@supra/sec";
 import {
   COOKIE_NAME,
   MAX_SESSION_COOKIE_CANDIDATES,

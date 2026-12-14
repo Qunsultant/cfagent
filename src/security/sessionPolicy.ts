@@ -46,7 +46,7 @@
  * at the boundary.
  */
 
-import { SESSION_LIMITS } from "../config/sessionLimits";
+import { SESSION_LIMITS } from "@supra/sec";
 
 // ---------------------------------------------------------------------------
 // Provider boundary
@@ -232,7 +232,7 @@ export interface SessionPolicy {
  * session's own lifetime.
  */
 /** Re-exported from the config module; kept here for existing callers/tests. */
-export { resolveIdleTimeoutMs } from "../config/sessionLimits";
+export { resolveIdleTimeoutMs } from "@supra/sec";
 export const MIN_IDLE_TIMEOUT_MS = SESSION_LIMITS.minIdleTimeoutMs;
 
 export const DEFAULT_SESSION_POLICY: SessionPolicy = {

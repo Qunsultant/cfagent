@@ -24,7 +24,7 @@
  *
  * #CDO-mha7
  */
-import { SESSION_LIMITS } from "../config/sessionLimits";
+import { SESSION_LIMITS } from "@supra/sec";
 import type { KvLike } from "../security/kvResilience";
 import {
   invalidateTokenCacheFor,
