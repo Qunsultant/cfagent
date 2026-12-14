@@ -4410,7 +4410,9 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            [key: string]: unknown;
+                            /** @enum {boolean} */
+                            ok: true;
+                            result?: unknown;
                         };
                     };
                 };
@@ -4484,7 +4486,9 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            [key: string]: unknown;
+                            /** @enum {boolean} */
+                            ok: true;
+                            result?: unknown;
                         };
                     };
                 };
@@ -4558,7 +4562,9 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            [key: string]: unknown;
+                            /** @enum {boolean} */
+                            ok: true;
+                            result?: unknown;
                         };
                     };
                 };

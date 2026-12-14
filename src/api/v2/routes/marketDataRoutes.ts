@@ -57,6 +57,7 @@ import {
   RunsListResponseSchema,
   SeedCanonicalTombstoneResponseSchema,
   SemanticSearchQuerySchema,
+  ScreenerDoorResponseSchema,
   SemanticSearchResponseSchema,
 } from "../domainSchemas";
 import {
@@ -72,7 +73,7 @@ import { getServiceUserLogin } from "../../../security/serviceIdentity";
 
 /**
  * #5828 — screener latest/history/tasks V2 doors: one Zod schema
- * per operation (Passthrough response), delegating to SupraRes
+ * per operation (strict envelope response), delegating to SupraRes
  * doors over D1 run records. The same operations are the A2A/MCP
  * surface; anything the thin agent can do is doable here without it.
  */
@@ -413,21 +414,21 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       path: "/api/screener/latest",
       summary: "Read latest screener run (SupraRes door, D1 run record)",
       handler: screenerDoorHandler("latest"),
-      responseSchema: PassthroughResponseSchema,
+      responseSchema: ScreenerDoorResponseSchema,
     },
     {
       method: "get",
       path: "/api/screener/history",
       summary: "Read screener run history (SupraRes door, D1 run records)",
       handler: screenerDoorHandler("history"),
-      responseSchema: PassthroughResponseSchema,
+      responseSchema: ScreenerDoorResponseSchema,
     },
     {
       method: "get",
       path: "/api/screener/tasks",
       summary: "List screener tasks (SupraRes door, D1 task ledger)",
       handler: screenerDoorHandler("tasks"),
-      responseSchema: PassthroughResponseSchema,
+      responseSchema: ScreenerDoorResponseSchema,
     },
     // POST /api/retrieval/populate-market-graph reads no body, so no
     // requestBody is declared — platform-admin gating runs first
