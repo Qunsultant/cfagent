@@ -8,7 +8,7 @@
  *   stays in server logs / audit, never in the message.
  * - The login page renders a notice only for failure codes; the
  *   success code is consumed by the app boot, never by /login.
- * - The failure-message path performs no SessionStore read: the
+ * - The failure-message path performs no SessionQuota read: the
  *   session_unreadable redirect is pure URL logic in the / handler
  *   (covered by the worker-level route tests), and the notice HTML
  *   here is static string building.
@@ -20,7 +20,7 @@ import {
   authOutcomeNoticeHtml,
   parseAuthOutcome,
   type AuthOutcomeCode,
-} from "../src/security/authOutcome";
+} from "@supra/sec";
 import { renderLoginPage } from "../src/oauth";
 import { signedInMessage, stripAuthOutcomeParam } from "../src/client/authOutcome";
 
@@ -37,7 +37,7 @@ const FORBIDDEN_SUBSTRINGS = [
   "quota",
   "rows read",
   "Durable Object",
-  "SessionStore",
+  "SessionQuota",
   "token",
   "5M",
   "5.14",

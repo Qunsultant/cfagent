@@ -280,7 +280,7 @@ describe("Billing sub-tabs render as a tab, not a page (#4691)", () => {
     expect(chat).toContain("PageChromeContext.Provider");
     expect(chat).toContain('value="tab"');
     expect(chat).toContain("BillingServicingPanel");
-    expect(chat).toContain('import { PageChromeContext } from "./components/ui/PageShell"');
+    expect(chat).toContain('import { PageChromeContext } from "../src/client/components/ui/PageShell"');
     // The panel keeps its shell (title + scope note + section) and never
     // branches on its host; the servicing description is the shell's
     // scope note now, not a PageSection description above the tabs.

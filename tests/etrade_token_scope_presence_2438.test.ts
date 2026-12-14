@@ -10,7 +10,7 @@
  * additive tokenScopes field (existing fields unchanged).
  *
  * Harness mirrors tests/etradeTokenResolution2386.test.ts: the
- * SessionStore fake speaks the store protocol over an in-memory map.
+ * SessionQuota fake speaks the store protocol over an in-memory map.
  * This fake additionally exposes the map so a legacy unscoped key can
  * be placed directly (no current writer writes it).
  */
@@ -29,17 +29,17 @@ import {
   createD1BrokerKv,
   createD1CredentialDb,
 } from "../src/data/d1CredentialAdapter";
-import { createFieldEncryptionService } from "../src/security/fieldEncryption";
+import { createFieldEncryptionService } from "@supra/sec";
 import {
   createD1SessionDb,
   D1LoginAliasStore,
 } from "../src/data/d1SessionAdapter";
 import type { Env } from "../src/types";
-import { __resetTokenCache } from "../src/security/etradeTokenCache";
+import { __resetTokenCache } from "@supra/sec";
 
 /**
  * #7126 (#6803 Credentials family): the alias the token read
- * resolves now lives in the D1 alias store, not the SessionStore
+ * resolves now lives in the D1 alias store, not the SessionQuota
  * DO — record both rows (login-kind + user-kind) the D1 alias
  * kv reconstructs the LoginAlias from.
  */
@@ -71,7 +71,7 @@ describe("E*TRADE token scope presence (#2438)", () => {
   const INTERNAL_ID = "v1:0123456789abcdef";
   const PROD = "PROD";
 
-  function makeSessionStore() {
+  function makeSessionQuota() {
     store = new Map<string, string>();
     return {
       idFromName: (name: string) => name,

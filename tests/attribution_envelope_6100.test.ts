@@ -3,7 +3,7 @@
  * per tenant / user / session / action.
  *
  * TDD: written before the implementation. The envelope is defined once
- * (src/security/attributionEnvelope.ts), stamped at the boundary
+ * (src/supra/suprasec/core/audit/attributionEnvelope.ts), stamped at the boundary
  * (OrchestratorAgent.recordAudit), and carried into mas_events as
  * first-class columns (decision: columns, not a payload envelope —
  * the four read questions must be queries, and the repository
@@ -19,7 +19,7 @@ import {
 } from "../src/data/d1AuditEventAdapter";
 import { OrchestratorAgent } from "../src/agents/orchestrator";
 import type { Env } from "../src/types";
-import { linkAuditRow } from "../src/security/auditChain";
+import { linkAuditRow } from "@supra/sec";
 import { ensureAttributionEnvelopeColumns } from "../src/data/ormSchema";
 import {
   auditEventToEnvelope,
@@ -27,7 +27,7 @@ import {
   resolvePlatformId,
   usageEventToEnvelope,
   type AttributionEnvelope,
-} from "../src/security/attributionEnvelope";
+} from "@supra/sec";
 import type { AuditEvent } from "../src/types";
 
 function makeOrm() {

@@ -9,7 +9,7 @@ import {
   sha256HexSync,
   verifyAuditChain,
   type AuditChainRow,
-} from "../src/security/auditChain";
+} from "@supra/sec";
 
 function row(overrides: Partial<AuditChainRow> = {}): AuditChainRow {
   return {

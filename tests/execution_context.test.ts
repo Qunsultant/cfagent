@@ -3,17 +3,17 @@ import {
   AUTHORIZATION_POLICY_VERSION,
   createMemoryMembershipStore,
   createMembership,
-} from "../src/security/authorization";
-import type { MembershipStore } from "../src/security/authorization";
+} from "@supra/sec";
+import type { MembershipStore } from "@supra/sec";
 import {
   authorizeDelegatedAction,
   createDelegation,
   createMemoryDelegationStore,
-} from "../src/security/delegation";
+} from "@supra/sec";
 import {
   createMemoryAuditStore,
   verifyChain,
-} from "../src/security/iaaaAudit";
+} from "@supra/sec";
 import {
   evaluateExecutionContext,
   executionContextMode,
@@ -23,12 +23,12 @@ import {
   resolveExecutionContext,
   revalidateExecutionContext,
   serializeExecutionContext,
-} from "../src/security/executionContext";
+} from "@supra/sec";
 import type {
   ExecutionContext,
   ExecutionContextAuthority,
   ResolveExecutionContextInput,
-} from "../src/security/executionContext";
+} from "@supra/sec";
 
 /**
  * Issue #1078 (epic #1070, Phase S1) — validated ExecutionContext

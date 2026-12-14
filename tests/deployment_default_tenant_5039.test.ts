@@ -26,7 +26,7 @@ import {
 import {
   IAAA_DEFAULT_TENANT_ID,
   resolveIaaaTenant,
-} from "../src/security/iaaaGithubEndToEnd";
+} from "@supra/sec";
 import {
   resolveCaptureUserLogin,
   resolveRunContext,

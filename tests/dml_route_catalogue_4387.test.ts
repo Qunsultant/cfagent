@@ -59,7 +59,7 @@ import {
   handleMaintenanceRoutes,
   type MaintenanceRouteDeps,
 } from "../src/server/routes/handlers/maintenance";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
+import { createMemoryAuditStore } from "@supra/sec";
 import {
   handleOrchestratorMigrationRoutes,
   migrationInsertSql,
@@ -68,9 +68,9 @@ import {
 import {
   createMemoryMembershipStore,
   type Membership,
-} from "../src/security/authorization";
-import { IAAA_ALIAS_KEY_PREFIX } from "../src/security/iaaaMigration";
-import type { KvLike } from "../src/security/kvResilience";
+} from "@supra/sec";
+import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 import type { SqlStorage } from "../src/data/repositoryPorts";
 import {
   DO_DML_CATALOGUE,

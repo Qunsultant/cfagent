@@ -1,19 +1,19 @@
 import { describe, it, expect } from "vitest";
-import { handleLogout } from "../src/security/githubOAuth";
+import { handleLogout } from "@supra/sec";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 import {
   createMemoryAuditStore,
   type IaaaAuditEvent,
-} from "../src/security/iaaaAudit";
-import type { KvLike } from "../src/security/kvResilience";
+} from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 import {
   createMemoryIdentityBindingStore,
-} from "../src/security/identityBinding";
+} from "@supra/sec";
 import {
   createMemoryMembershipStore,
-} from "../src/security/authorization";
-import { runWiredPostLogin } from "../src/security/iaaaGithubEndToEnd";
+} from "@supra/sec";
+import { runWiredPostLogin } from "@supra/sec";
 import type { Env } from "../src/types";
 
 /**

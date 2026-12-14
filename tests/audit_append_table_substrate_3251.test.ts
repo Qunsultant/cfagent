@@ -11,8 +11,8 @@ import {
   type AuditStore,
   type CreateIaaaAuditEventInput,
   type IaaaAuditEvent,
-} from "../src/security/iaaaAudit";
-import { createWiredAuditStore } from "../src/security/iaaaAuditStore";
+} from "@supra/sec";
+import { createWiredAuditStore } from "@supra/sec";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 

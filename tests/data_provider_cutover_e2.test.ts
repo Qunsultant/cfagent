@@ -58,7 +58,7 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
 import { MockSqlStorage } from "./mock-sql";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { ETradeService } from "../src/services/etrade";
-import { storeAccessTokens } from "../src/security/etradeOAuth";
+import { storeAccessTokens } from "@supra/sec";
 import { createETradeDataProvider } from "../src/trading/dataProviders/adapters";
 import { bindEtradeQuoteDeps } from "../src/trading/screenerPipeline";
 import { bootstrapDataProviders } from "../src/trading/dataProviders/providerConfigStore";

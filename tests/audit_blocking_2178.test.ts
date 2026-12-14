@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 import {
   recordBlockingAudit,
   type BlockingAuditEvents,
-} from "../src/security/auditChain";
+} from "@supra/sec";
 import type { AuditEvent } from "../src/types";
 
 function input(overrides: Partial<AuditEvent> = {}): AuditEvent {

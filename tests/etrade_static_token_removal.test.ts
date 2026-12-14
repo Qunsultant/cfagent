@@ -19,12 +19,12 @@ import {
   getValidTokens,
   getETradeAuthStatus,
   storeAccessTokens,
-} from "../src/security/etradeOAuth";
-import { __resetTokenCache } from "../src/security/etradeTokenCache";
+} from "@supra/sec";
+import { __resetTokenCache } from "@supra/sec";
 import type { Env } from "../src/types";
 
-/** Same SessionStore fake protocol as tests/etrade_oauth.test.ts (#604). */
-function makeSessionStore() {
+/** Same SessionQuota fake protocol as tests/etrade_oauth.test.ts (#604). */
+function makeSessionQuota() {
   const store = new Map<string, string>();
   return {
     idFromName: (name: string) => name,

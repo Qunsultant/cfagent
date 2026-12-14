@@ -43,9 +43,9 @@ import {
   doRoutePlatformContext,
   setDoRoutePlatformContext,
   type DoRoutePlatformContextOutcome,
-} from "../src/security/doRoutePlatformContext";
-import type { ExecutionContext } from "../src/security/executionContext";
-import type { PlatformContextResult } from "../src/security/platformContext";
+} from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec";
+import type { PlatformContextResult } from "@supra/sec";
 import {
   resolveUniversalContext,
   type UniversalEnvContext,

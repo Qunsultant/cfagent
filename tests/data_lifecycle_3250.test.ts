@@ -54,18 +54,18 @@ import {
   type DataLifecycleKvStores,
 } from "../src/server/routes/handlers/dataLifecycle";
 import { handleMaintenanceRoutes } from "../src/server/routes/handlers/maintenance";
-import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
+import { createKvMembershipStore } from "@supra/sec";
 import {
   createMembership,
   type MembershipStore,
-} from "../src/security/authorization";
-import { recordLoginAlias } from "../src/security/iaaaMigration";
+} from "@supra/sec";
+import { recordLoginAlias } from "@supra/sec";
 import {
   createMemoryAuditStore,
   recordAuditEvent,
   type AuditStore,
-} from "../src/security/iaaaAudit";
-import { createWiredAuditStore } from "../src/security/iaaaAuditStore";
+} from "@supra/sec";
+import { createWiredAuditStore } from "@supra/sec";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
@@ -74,8 +74,8 @@ import { InMemoryTenantChannelAdapter } from "../src/data/inMemoryTenantChannelA
 import {
   platformGenesisMarkerKey,
   platformGenesisMarkerKeyForUser,
-} from "../src/security/iaaaGithubEndToEnd";
-import type { KvLike } from "../src/security/kvResilience";
+} from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 import type { SqlStorage } from "../src/orm";
 
 // ---------------------------------------------------------------------------

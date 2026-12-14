@@ -57,7 +57,7 @@ import {
   discoveryPanelDispatchRoute,
   runDiscoveryPanelViaHost,
 } from "../src/services/discoveryService";
-import { __resetTokenCache } from "../src/security/etradeTokenCache";
+import { __resetTokenCache } from "@supra/sec";
 import { platformChainSource, type ITradingPlatform, type StrategyRequest } from "../src/trading";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { ETradeOptionChain, ETradeOptionExpireDate, Env } from "../src/types";

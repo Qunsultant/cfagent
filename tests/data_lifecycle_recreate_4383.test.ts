@@ -40,17 +40,17 @@ import {
   type DataLifecycleKvStores,
 } from "../src/server/routes/handlers/dataLifecycle";
 import { handleMaintenanceRoutes } from "../src/server/routes/handlers/maintenance";
-import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
+import { createKvMembershipStore } from "@supra/sec";
 import {
   createMembership,
   type MembershipStore,
-} from "../src/security/authorization";
-import { recordLoginAlias } from "../src/security/iaaaMigration";
+} from "@supra/sec";
+import { recordLoginAlias } from "@supra/sec";
 import {
   createMemoryAuditStore,
   type AuditStore,
-} from "../src/security/iaaaAudit";
-import type { KvLike } from "../src/security/kvResilience";
+} from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 import type { SqlStorage } from "../src/orm";
 import {
   planForLeg,

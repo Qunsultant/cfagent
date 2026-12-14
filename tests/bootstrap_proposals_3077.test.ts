@@ -29,8 +29,8 @@ import {
   parseStoredBootstrapProposal,
   rejectBootstrapProposal,
   type BootstrapProposal,
-} from "../src/security/bootstrapProposals";
-import type { Membership } from "../src/security/authorization";
+} from "@supra/sec";
+import type { Membership } from "@supra/sec";
 
 const NOW = 1_790_000_000_000;
 const UUID_A = "11111111-1111-4111-8111-111111111111";

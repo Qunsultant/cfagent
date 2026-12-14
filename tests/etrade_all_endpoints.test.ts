@@ -10,7 +10,7 @@ import {
   renewETradeAccessToken,
   revokeRemoteAccessToken,
   storeAccessTokens,
-} from "../src/security/etradeOAuth";
+} from "@supra/sec";
 
 describe("E*TRADE All Official Endpoints Suite (Full 23-Endpoint Validation)", () => {
   let env: Env;

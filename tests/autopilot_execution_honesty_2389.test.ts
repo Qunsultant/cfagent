@@ -36,8 +36,8 @@ import {
 } from "../src/client/components/AutopilotControlCenter";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import { MOCK_TEST_UNIVERSE } from "./fixtures/mockUniverse";
-import { storeAccessTokens } from "../src/security/etradeOAuth";
-import { __resetTokenCache } from "../src/security/etradeTokenCache";
+import { storeAccessTokens } from "@supra/sec";
+import { __resetTokenCache } from "@supra/sec";
 import { executeNLQQuery, executeNLQQueryAsync } from "../src/agents/nlq";
 import type { Env } from "../src/types";
 
@@ -86,7 +86,7 @@ function seedPreviewedTrade(orm: DatabaseORM, overrides: Record<string, unknown>
 }
 
 /** In-memory session-store stand-in (same shape as the BAC preview test). */
-function makeSessionStore() {
+function makeSessionQuota() {
   const tokenStore = new Map<string, string>();
   return {
     idFromName: (name: string) => name,

@@ -107,7 +107,7 @@ import {
   mergeRunSummaries,
   runSummaryFromReport,
 } from "../src/services/runSummaries";
-import { RUN_STORE_RETENTION_CONTRACT } from "../src/security/storageRetention";
+import { RUN_STORE_RETENTION_CONTRACT } from "@supra/sec";
 import { buildSchedulePayload } from "../src/trading/screeningSchemas";
 import {
   planDeliveryFollowups,

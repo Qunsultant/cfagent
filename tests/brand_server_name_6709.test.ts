@@ -47,7 +47,7 @@ describe("server app name reads the BrandPort (issue #6709)", () => {
   it("no NextGenTP literal remains in the server name path (comments included)", () => {
     for (const file of [
       "src/config/environment.ts",
-      "src/security/githubOAuth.ts",
+      "src/supra/suprasec/core/identity/githubOAuth.ts",
       "src/server/routes/core.ts",
       "src/config/environment.config.json",
     ]) {

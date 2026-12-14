@@ -27,8 +27,8 @@ import { MockD1Database } from "./mock-d1";
 
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { ETradeService } from "../src/services/etrade";
-import { storeAccessTokens } from "../src/security/etradeOAuth";
-import { __resetTokenCache } from "../src/security/etradeTokenCache";
+import { storeAccessTokens } from "@supra/sec";
+import { __resetTokenCache } from "@supra/sec";
 import type { Env } from "../src/types";
 
 // CI hermeticity (fix for the #466 main-CI break): ci.yml injects the real

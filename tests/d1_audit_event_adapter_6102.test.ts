@@ -18,7 +18,7 @@ import { executeDmlSql } from "../src/data/schemaComponent/dmlExecutor";
 import {
   diagnoseAuditChain,
   recordBlockingAuditAsync,
-} from "../src/security/auditChain";
+} from "@supra/sec";
 import type { AuditEvent } from "../src/types";
 
 function newStore(): D1AuditEventStore {

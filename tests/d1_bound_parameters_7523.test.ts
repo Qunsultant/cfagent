@@ -242,7 +242,7 @@ describe("#7523 census — no unbounded bound-parameter shapes in src/data", () 
 
   it("every inArray/notInArray is a subquery, a literal, or verified bounded", () => {
     // Verified 2026-12-11: lookupCandidates returns at most 4
-    // phone variants (src/security/idpAttributes.ts:275).
+    // phone variants (src/supra/suprasec/core/identity/idpAttributes.ts:275).
     const BOUNDED = new Set(["candidates"]);
     const offenders: string[] = [];
     for (const file of dataFiles(DATA_DIR)) {

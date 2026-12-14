@@ -181,7 +181,7 @@
  * `completeWiredLogin`, the five `etradeOAuth` functions, the OIDC
  * `startLogin`/`handleCallback`) build their logger per function from
  * that env, and `completeWiredLogin` passes the env-constructed sink
- * into `runWiredPostLogin`; the SessionStore Durable Object builds its
+ * into `runWiredPostLogin`; the SessionQuota Durable Object builds its
  * logger from `this.env` (test instances built via `Object.create`
  * fall back to the console sink); every other file takes an optional
  * `sink?: ObservabilitySink` (the `d1QueryLogger` precedent) and falls
@@ -519,19 +519,19 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/server/routes/messaging.ts",
   "src/server/routes/privacy.ts",
   "src/server/routes/queue.ts",
-  "src/security/brokerTokenRejection.ts",
-  "src/security/etradeOAuth.ts",
-  "src/security/githubOAuth.ts",
-  "src/security/iaaaEnforcement.ts",
-  "src/security/iaaaGithubEndToEnd.ts",
-  "src/security/iaaaLogin.ts",
-  "src/security/kvResilience.ts",
-  "src/security/oidcProvider.ts",
-  "src/security/runRevocationGate.ts",
-  "src/security/storageRetention.ts",
-  "src/security/storeMetrics.ts",
-  "src/security/webhookReplay.ts",
-  "src/security/workerErrorBoundary.ts",
+  "src/supra/suprasec/core/identity/brokerTokenRejection.ts",
+  "src/supra/suprasec/core/identity/etradeOAuth.ts",
+  "src/supra/suprasec/core/identity/githubOAuth.ts",
+  "src/supra/suprasec/core/sessions/iaaaEnforcement.ts",
+  "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts",
+  "src/supra/suprasec/core/identity/iaaaLogin.ts",
+  "src/supra/suprasec/ports/kvResilience.ts",
+  "src/supra/suprasec/core/identity/oidcProvider.ts",
+  "src/supra/suprasec/core/authz/runRevocationGate.ts",
+  "src/supra/suprasec/core/audit/storageRetention.ts",
+  "archive/archive/src/security/storeMetrics.ts",
+  "src/supra/suprasec/core/throttle/webhookReplay.ts",
+  "src/supra/suprasec/doors/workerErrorBoundary.ts",
   "src/services/adaptationAudit.ts",
   "src/services/agenticPayments.ts",
   "src/services/aiSearch.ts",

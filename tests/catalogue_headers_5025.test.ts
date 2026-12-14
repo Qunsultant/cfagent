@@ -14,7 +14,7 @@ import {
 import {
   createKvMembershipStore,
   createSessionMembershipStore,
-} from "../src/security/iaaaMembershipStore";
+} from "@supra/sec";
 
 describe("#5025 schemaComponent barrel & membership store naming", () => {
   it("exports DO DML modules from schemaComponent barrel", () => {

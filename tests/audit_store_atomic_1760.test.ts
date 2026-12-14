@@ -10,7 +10,7 @@ import {
   verifyChain,
   type CreateIaaaAuditEventInput,
   type IaaaAuditEvent,
-} from "../src/security/iaaaAudit";
+} from "@supra/sec";
 import { MockD1Database } from "./mock-d1";
 
 /**
