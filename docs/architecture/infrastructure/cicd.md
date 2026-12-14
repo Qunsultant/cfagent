@@ -84,9 +84,9 @@ The single source for both merge-pipeline halves (`auto-merge-trusted.yml`,
 | `_excludedAuthors_comment` | free text | (rationale note) | Documents why `excludedAuthors` exists; no behavioral effect |
 | `excludedAuthors` | array of author logins | `app/dependabot`, `dependabot[bot]` | PRs by these authors are never labelled, flipped ready, or enrolled (Dependabot updates need a human decision) |
 | `gatingWorkflows` | array of workflow names | Continuous Integration & Test Verification, Policy Gate, CodeQL, Secret Scanning, Auto-merge trusted PRs | The gating set that must be green on the head SHA before ready-flip/enrollment |
-| `mergeMethod` | `REBASE` \| `SQUASH` \| `MERGE` | `REBASE` (flips to `SQUASH` in the post-#7712 window — see below) | The one merge method. An auto-merge request whose method differs from this value is a dead request (see `deadMethodHandling`). Must match the protectmain ruleset's queue method |
+| `mergeMethod` | `REBASE` \| `SQUASH` \| `MERGE` | `SQUASH` (flipped 2026-12-13 in the #7712 window — see below) | The one merge method. An auto-merge request whose method differs from this value is a dead request (see `deadMethodHandling`). Must match the protectmain ruleset's queue method |
 | `deadMethodHandling` | `disable-and-enroll` \| `ignore` | `disable-and-enroll` | What to do with a dead auto-merge request: disable it, then enroll the PR via `enqueuePullRequest` (the queue entry is the enrollment; see Merge method + queue behavior) |
-| `branchUpdateMode` | `queue` \| `update-branch` \| `rebase-required` | `rebase-required` (flips to `queue` with `mergeMethod`) | Who absorbs main movement. `queue`: the queue's `merge_group` rebuild on the latest base is the integration proof; `rebase-required`: the branch head must sit on current main before merge (today's strict `verify-before-merge.sh` gate) |
+| `branchUpdateMode` | `queue` \| `update-branch` \| `rebase-required` | `queue` (flipped with `mergeMethod` 2026-12-13) | Who absorbs main movement. `queue`: the queue's `merge_group` rebuild on the latest base is the integration proof; `rebase-required`: the branch head must sit on current main before merge (today's strict `verify-before-merge.sh` gate) |
 | `conflictLabelMode` | `confirmed` \| `immediate` | `confirmed` | `confirmed`: label `has-conflicts` only on a confirmed `CONFLICTING` mergeable state (guards against phantom `dirty` flags); `immediate`: label on `mergeable_state == dirty` |
 | `squashMessage` | `title-and-body` \| `default` | `title-and-body` | Mirror of the repo squash-commit-message setting, for script/workflow messaging. `title-and-body` preserves the §9 Policy Gate lines and `Fixes #N` in main history |
 | `_mergeMethod_comment`, `_deadMethodHandling_comment`, `_branchUpdateMode_comment`, `_conflictLabelMode_comment`, `_squashMessage_comment` | free text | (per-field rationale notes) | Each documents its sibling field above; no behavioral effect |
@@ -148,7 +148,7 @@ failure files the deduped issue and fails the job).
   `merge_group`, so the exact tree that lands is the tree CI proved.
 - **Bypass.** Organization admin is on the protectmain bypass list
   (emergency path). A bypass merge uses the ruleset's allowed method.
-- **Flip procedure (REBASE → SQUASH), after #7712 merges.** In one
+- **Flip procedure (REBASE → SQUASH) — executed 2026-12-13 (#7712).** In one
   coordinated window with the queue drained: (1) owner flips repo/ruleset
   settings — allow squash merging on, squash commit message = pull request
   title and description, queue merge method → Squash and merge, allowed
