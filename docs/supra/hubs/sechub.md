@@ -27,7 +27,7 @@ the capabilities.
 | Capability | Document | Owns |
 |---|---|---|
 | SupraSec | [`suprasec.md`](suprasec.md) | Identity, sessions, membership, authorization (RBAC+FGA PDP), throttle, crypto, broker-credential custody. Deterministic only: no agent classes, no Durable Objects, no chat/turn logic. |
-| SupraAud | [`supraud.md`](supraud.md) | Audit store, hash-chain integrity, vault, audit reporting. Separated from SupraSec because retention, integrity, and read patterns differ from live security operations. |
+| SupraAud | [`supraaud.md`](supraaud.md) | Audit store, hash-chain integrity, vault, audit reporting. Separated from SupraSec because retention, integrity, and read patterns differ from live security operations. |
 
 Capability detail lives in those documents and is not repeated here.
 
