@@ -1,3 +1,4 @@
+# DEPRECATED (#7712): superseded by .github/workflows/ops-dispatch.yml (probe-public-mcp-schema operation). Inert — GitHub runs only .yml/.yaml files. Retained per gitops §22 (deprecate, never delete).
 name: Probe Public MCP Schema
 
 on:
