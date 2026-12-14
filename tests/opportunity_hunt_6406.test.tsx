@@ -54,6 +54,9 @@ vi.mock("../src/trading", () => ({
 
 vi.mock("../src/server/routes/handlers/brokerEnvironment", () => ({
   resolveBrokerEnvironmentFromSettings: vi.fn(() => "paper"),
+  // #7577: loadHuntHoldings reads the stored env via the D1-aware reader.
+  readBrokerEnvironmentStored: vi.fn(async () => null),
+  BROKER_ENVIRONMENT_SETTING_KEY: "etrade:environment",
 }));
 
 vi.mock("../src/server/routes/handlers/brokerReads", () => ({

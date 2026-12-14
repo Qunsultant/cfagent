@@ -468,7 +468,11 @@ const ORCH = "agents/orchestrator.ts";
  *  steps — projector hooks, outcome folds, and (step 8) the
  *  seedCanonicalReports delegating wrapper + its import, the seed
  *  retired — measured 4,039 lines / 186,885 B on the rebased tree;
- *  budget keeps 4198 and 194_600 (a shrink needs no budget change). */
+ *  budget keeps 4198 and 194_600 (a shrink needs no budget change).
+ *  #7577 (g) deletes the settings RPC wrappers (seedGovernanceHalt,
+ *  get/setIdpProfileConfig, get/setReportDispatchHitl) — measured
+ *  4,127 lines / 194,387 B; budget unchanged. readSettingRaw/
+ *  writeSetting stay for the named-exception families only. */
 const BUDGET_LINES = 4198;
 const BUDGET_BYTES = 194_600;
 
@@ -515,8 +519,6 @@ const DELEGATED_METHODS = [
   // reportDispatch
   "readSettingRaw",
   "writeSetting",
-  "getReportDispatchHitl",
-  "setReportDispatchHitl",
   "createReportConfirmation",
   "getReportConfirmation",
   "decideReportConfirmation",
@@ -683,5 +685,25 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     expect(src("supra/supradoc/writer.ts")).toContain(
       "storeReport(storeInput, deps.env)",
     );
+  });
+});
+
+describe("orchestrator settings wrappers deleted (#7577 (g))", () => {
+  it("settings RPC wrappers and moved modules are gone", () => {
+    const text = src(ORCH);
+    for (const marker of [
+      "seedGovernanceHalt",
+      "getIdpProfileConfig",
+      "setIdpProfileConfig",
+      "setReportDispatchHitl",
+      "orchestrator/researchConfigDoor",
+      "orchestrator/idpProfileConfig",
+      "orchestrator/governanceSeed",
+    ]) {
+      expect(count(text, marker), marker).toBe(0);
+    }
+    // The named-exception pair stays (screening/ND/NLQ families).
+    expect(text).toContain("private readSettingRaw(");
+    expect(text).toContain("private writeSetting(");
   });
 });
