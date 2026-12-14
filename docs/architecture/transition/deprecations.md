@@ -1279,3 +1279,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: D1 adapters `src/data/d1SessionAdapter.ts`, `src/data/d1SocialAdapter.ts`, `src/data/d1SlackLinkAdapter.ts`, `src/data/d1ClaimAdapter.ts`, `src/data/d1AuditAdapter.ts`; D1 tables `social_briefs`, `social_drafts`, `social_pending_approvals`, `social_pipeline_runs`, `iaaa_slack_principal_links`, `data_lifecycle_recreate_reports` (migration 20261213172223_sessionstore_exit_7385), `iaaa_claims`, `iaaa_broker_tokens`, `iaaa_audit_events`; genesis config `config/genesis.json`.
 - Consumers at deprecation: none — grep for the binding across `src/` and `wrangler.jsonc` is empty; `SESSION_STORE` references remain only inside the archived `.deprecated` files.
 - Deletion condition: `archive/` is the end state (gitops §22 deprecation lifecycle); deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-12 — #7577 moves the config/settings estate out of the Orchestrator
+
+- Files deprecated by rename: `src/agents/orchestrator/settingsWebhook.ts` → `src/agents/orchestrator/settingsWebhook.deprecated.ts`; `src/agents/orchestrator/researchConfigDoor.ts` → `src/agents/orchestrator/researchConfigDoor.deprecated.ts`; `src/agents/orchestrator/idpProfileConfig.ts` → `src/agents/orchestrator/idpProfileConfig.deprecated.ts`; `src/agents/orchestrator/governanceSeed.ts` → `src/agents/orchestrator/governanceSeed.deprecated.ts`
+- Date: 2026-12-12
+- Reason: Issue #7577 (slice 3 of #7456) moves deterministic settings ownership out of the Orchestrator agent into SupraSet/SupraSec services with API+MCP doors; the agent keeps only delegation.
+- Replacement: `src/supra/supraset/core/webhook/settingsWebhook.ts`, `src/supra/supraset/core/researchConfig/researchConfigDoor.ts`, `src/supra/suprasec/core/idpProfile/idpProfileConfig.ts`, `src/supra/suprasec/core/governance/governedHalt.ts`.
+- Consumers at deprecation: none — all consumers serve through the SupraSet/SupraSec doors.
+- Deletion condition: zero consumers (already met) plus an owner deletion decision and Policy Gate `(i)` amendment; deletion is never part of this slice.
