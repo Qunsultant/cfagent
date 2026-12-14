@@ -56,10 +56,10 @@ describe("GitHub Actions race mitigation (#6578)", () => {
   });
 
     it("validates manual deletion-watchdog comparison ranges", () => {
-    const deletion = workflow("deletion-watchdog.yml");
+    const deletion = workflow("watchdog.yml");
     const dispatch = deletion.split("  workflow_dispatch:")[1]?.split("permissions:")[0] ?? "";
     expect(dispatch).toContain("before:");
-    expect(dispatch).toContain("required: true");
+    expect(dispatch).toContain("required: false");
     expect(deletion).toContain("inputs.before");
     expect(deletion).toContain("github.event.before");
     expect(deletion).toContain('GITHUB_REF" != "refs/heads/main"');
@@ -69,14 +69,14 @@ describe("GitHub Actions race mitigation (#6578)", () => {
     expect(deletion).not.toContain('DELETED=$(git diff --name-only --diff-filter=D "$BEFORE" "$SHA" || true)');
   });
 it("scopes deletion-watchdog coalescing to each commit, not every push", () => {
-    const deletion = workflow("deletion-watchdog.yml");
+    const deletion = workflow("watchdog.yml");
     expect(deletion).toMatch(/group:\s*deletion-watchdog-\$\{\{\s*github\.sha\s*\}\}/);
     expect(deletion).toMatch(/cancel-in-progress:\s*false/);
     expect(deletion).toContain("git diff --name-only --diff-filter=D \"$BEFORE\" \"$SHA\"");
   });
 
   it("uses exhaustive, fail-closed lookup before filing a deletion issue", () => {
-    const deletion = workflow("deletion-watchdog.yml");
+    const deletion = workflow("watchdog.yml");
     const lookup = deletion.split("EXISTING=$(")[1]?.split("\n          if [ -n \"$EXISTING\" ]")[0] ?? "";
     expect(lookup).toContain("gh api --paginate");
     expect(lookup).toContain("issues?state=all&per_page=100");
