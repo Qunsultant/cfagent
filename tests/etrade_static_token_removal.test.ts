@@ -15,12 +15,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
-import {
-  getValidTokens,
-  getETradeAuthStatus,
-  storeAccessTokens,
-} from "@supra/sec";
-import { __resetTokenCache } from "@supra/sec";
+import { getValidTokens, getETradeAuthStatus, storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import type { Env } from "../src/types";
 
 /** Same SessionQuota fake protocol as tests/etrade_oauth.test.ts (#604). */

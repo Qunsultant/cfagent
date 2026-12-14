@@ -29,13 +29,13 @@ import {
   createD1BrokerKv,
   createD1CredentialDb,
 } from "../src/data/d1CredentialAdapter";
-import { createFieldEncryptionService } from "@supra/sec";
+import { createFieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
 import {
   createD1SessionDb,
   D1LoginAliasStore,
 } from "../src/data/d1SessionAdapter";
 import type { Env } from "../src/types";
-import { __resetTokenCache } from "@supra/sec";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 
 /**
  * #7126 (#6803 Credentials family): the alias the token read

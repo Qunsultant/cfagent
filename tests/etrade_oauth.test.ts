@@ -14,7 +14,7 @@ import {
 import { ETradeService } from "../src/services/etrade";
 import { claimPortFromEnv } from "../src/data/d1ClaimAdapter";
 import type { Env } from "../src/types";
-import { __resetTokenCache } from "@supra/sec";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 
 describe("E*TRADE OAuth 1.0a Full Token Lifecycle & Account Discovery", () => {
   let env: Env;

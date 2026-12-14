@@ -1,13 +1,6 @@
 import { describe, it, expect } from "vitest";
-import {
-  AUTHORIZATION_POLICY_VERSION,
-  PERMISSIONS,
-  authorize,
-  createMemoryMembershipStore,
-  createMembership,
-  getCompiledPolicySnapshot,
-} from "@supra/sec";
-import { parsePolicySnapshot } from "@supra/sec";
+import { AUTHORIZATION_POLICY_VERSION, PERMISSIONS, authorize, createMemoryMembershipStore, createMembership, getCompiledPolicySnapshot } from "@supra/sec/authz/authorization";
+import { parsePolicySnapshot } from "@supra/sec/ports/pdpPorts";
 
 /**
  * GAP-2 (#5450, CISO coordination #5348) — the money/ledger permission.

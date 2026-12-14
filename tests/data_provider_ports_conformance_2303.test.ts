@@ -690,17 +690,17 @@ describe("#2303 structural pins", () => {
       "src/trading/dataProviders/providerConfigStore.ts",
       "utf8"
     );
-    expect(configShim).toContain('from "../src/data/providerConfigPorts"');
+    expect(configShim).toContain('from "../../data/providerConfigPorts"');
     expect(configShim).toContain(
-      'from "../src/data/doSqliteProviderConfigAdapter.deprecated"'
+      'from "../../data/doSqliteProviderConfigAdapter.deprecated"'
     );
     const captureShim = readFileSync(
       "src/trading/dataProviders/captureStore.ts",
       "utf8"
     );
-    expect(captureShim).toContain('from "../src/data/providerCapturePorts"');
+    expect(captureShim).toContain('from "../../data/providerCapturePorts"');
     expect(captureShim).toContain(
-      'from "../src/data/doSqliteProviderCaptureAdapter.deprecated"'
+      'from "../../data/doSqliteProviderCaptureAdapter.deprecated"'
     );
   });
 });

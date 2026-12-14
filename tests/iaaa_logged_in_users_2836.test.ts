@@ -25,12 +25,7 @@
  *   recorded activity), not merely "listed by the store".
  */
 import { describe, it, expect } from "vitest";
-import {
-  buildLoggedInUserRows,
-  parseLoggedInSessionEntry,
-  type LoginAuditEventInput,
-  type MembershipInput,
-} from "@supra/sec";
+import { buildLoggedInUserRows, parseLoggedInSessionEntry, type LoginAuditEventInput, type MembershipInput } from "@supra/sec/sessions/iaaaLoggedInUsers";
 
 const NOW = 1_800_000_000_000;
 const IDLE = 28_800_000; // 8h, SESSION_LIMITS.idleTimeoutMs

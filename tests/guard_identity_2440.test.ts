@@ -20,16 +20,13 @@ import {
   preflightETradeAuth,
   type ETradeAuthPreflightDeps,
 } from "../src/services/etradeAuthPreflight";
-import type { ETradeTokenIdentity } from "@supra/sec";
-import {
-  revokeStoredTokens,
-  storeAccessTokens,
-} from "@supra/sec";
+import type { ETradeTokenIdentity } from "@supra/sec/identity/etradeOAuth";
+import { revokeStoredTokens, storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import {
   createD1BrokerKv,
   createD1CredentialDb,
 } from "../src/data/d1CredentialAdapter";
-import { createFieldEncryptionService } from "@supra/sec";
+import { createFieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
 import {
   createD1SessionDb,
   D1LoginAliasStore,

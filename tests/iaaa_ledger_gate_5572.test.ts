@@ -1,21 +1,7 @@
 import { describe, it, expect } from "vitest";
-import {
-  AUTHORIZATION_POLICY_VERSION,
-  createMemoryMembershipStore,
-  type AuthorizationScope,
-  type Membership,
-  type MembershipStore,
-  type Role,
-} from "@supra/sec";
-import {
-  authorizeLedgerWrite,
-  type LedgerWriteGateResult,
-} from "@supra/sec";
-import {
-  LEGACY_SHARED_ORCHESTRATOR_INSTANCE,
-  SHARED_ORCHESTRATOR_INSTANCE,
-  serviceUserInternalUserId,
-} from "@supra/sec";
+import { AUTHORIZATION_POLICY_VERSION, createMemoryMembershipStore, type AuthorizationScope, type Membership, type MembershipStore, type Role } from "@supra/sec/authz/authorization";
+import { authorizeLedgerWrite, type LedgerWriteGateResult } from "@supra/sec/authz/serviceDispatch";
+import { LEGACY_SHARED_ORCHESTRATOR_INSTANCE, SHARED_ORCHESTRATOR_INSTANCE, serviceUserInternalUserId } from "@supra/sec/identity/serviceIdentity";
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteDeps,

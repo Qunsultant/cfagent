@@ -12,18 +12,11 @@
  * integrations — and must NOT use or manage integrations.
  */
 import { describe, expect, it } from "vitest";
-import {
-  authorize,
-  createMemoryMembershipStore,
-  createMembership,
-} from "@supra/sec";
-import type { KvLike } from "@supra/sec";
-import { ensureTenantMember } from "@supra/sec";
-import {
-  createAccessRequestStore,
-  type AccessRequestStore,
-} from "@supra/sec";
-import { getProviderByIssuer } from "@supra/sec";
+import { authorize, createMemoryMembershipStore, createMembership } from "@supra/sec/authz/authorization";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
+import { ensureTenantMember } from "@supra/sec/membership/iaaaAutoProvision";
+import { createAccessRequestStore, type AccessRequestStore } from "@supra/sec/membership/iaaaAccessRequests";
+import { getProviderByIssuer } from "@supra/sec/identity/providers";
 
 const NOW = 1_790_000_000_000;
 const TENANT = "primary";

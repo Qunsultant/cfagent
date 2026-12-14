@@ -25,19 +25,10 @@
  * followed by a failed grant releases the marker so a retry can win.
  */
 import { describe, expect, it } from "vitest";
-import {
-  createMemoryIdentityBindingStore,
-} from "@supra/sec";
-import {
-  createMemoryMembershipStore,
-  type MembershipStore,
-} from "@supra/sec";
-import type { KvLike } from "@supra/sec";
-import {
-  platformGenesisMarkerKey,
-  platformGenesisMarkerKeyForUser,
-  runWiredPostLogin,
-} from "@supra/sec";
+import { createMemoryIdentityBindingStore } from "@supra/sec/identity/identityBinding";
+import { createMemoryMembershipStore, type MembershipStore } from "@supra/sec/authz/authorization";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
+import { platformGenesisMarkerKey, platformGenesisMarkerKeyForUser, runWiredPostLogin } from "@supra/sec/doors/iaaaGithubEndToEnd";
 
 const UUID_A = "11111111-1111-4111-8111-111111111111";
 const UUID_B = "22222222-2222-4222-8222-222222222222";

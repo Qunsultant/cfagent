@@ -1,19 +1,7 @@
 import { describe, it, expect } from "vitest";
-import {
-  createMemoryAuditStore,
-  recordAuditEvent,
-  recordAuditAccess,
-  createAuditAccessEvent,
-  classifyAuditFailure,
-  shouldBlockAction,
-  isAuditedSuccess,
-  verifyChain,
-} from "@supra/sec";
-import type {
-  AuditStore,
-  CreateIaaaAuditEventInput,
-  IaaaAuditEvent,
-} from "@supra/sec";
+import { createMemoryAuditStore, recordAuditEvent, recordAuditAccess, createAuditAccessEvent, classifyAuditFailure, shouldBlockAction, isAuditedSuccess, verifyChain } from "@supra/sec/audit/iaaaAudit";
+import type { AuditStore } from "@supra/sec/audit/iaaaAudit";
+import type { CreateIaaaAuditEventInput, IaaaAuditEvent } from "@supra/sec/audit/iaaaAudit";
 
 /**
  * Issue #945, Slice 5 — IAAA accountability (pure policy/evidence model).

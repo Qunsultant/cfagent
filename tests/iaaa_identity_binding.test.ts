@@ -1,10 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  createMemoryIdentityBindingStore,
-  getInternalUserId,
-  linkProviderToUser,
-  resolveOrCreateBinding,
-} from "@supra/sec";
+import { createMemoryIdentityBindingStore, getInternalUserId, linkProviderToUser, resolveOrCreateBinding } from "@supra/sec/identity/identityBinding";
 
 /**
  * Issue #945, Slice 1 — stable internal identities + provider binding.

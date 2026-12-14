@@ -38,14 +38,9 @@
  */
 import { describe, it, expect, vi } from "vitest";
 
-import {
-  establishDoRoutePlatformContext,
-  doRoutePlatformContext,
-  setDoRoutePlatformContext,
-  type DoRoutePlatformContextOutcome,
-} from "@supra/sec";
-import type { ExecutionContext } from "@supra/sec";
-import type { PlatformContextResult } from "@supra/sec";
+import { establishDoRoutePlatformContext, doRoutePlatformContext, setDoRoutePlatformContext, type DoRoutePlatformContextOutcome } from "@supra/sec/doors/doRoutePlatformContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { PlatformContextResult } from "@supra/sec/doors/platformContext";
 import {
   resolveUniversalContext,
   type UniversalEnvContext,

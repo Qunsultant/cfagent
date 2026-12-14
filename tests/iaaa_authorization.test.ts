@@ -1,12 +1,6 @@
 import { describe, it, expect } from "vitest";
-import {
-  PERMISSIONS,
-  authorize,
-  canGrantRole,
-  createMemoryMembershipStore,
-  createMembership,
-} from "@supra/sec";
-import type { Membership } from "@supra/sec";
+import { PERMISSIONS, authorize, canGrantRole, createMemoryMembershipStore, createMembership } from "@supra/sec/authz/authorization";
+import type { Membership } from "@supra/sec/authz/authorization";
 
 /**
  * Issue #945, Slice 3 — membership + scoped authorization PDP (pure policy).

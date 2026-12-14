@@ -58,30 +58,19 @@ import {
   iaaaIdentityAliases,
   iaaaMailSuppressions,
 } from "../src/data/drizzleSchema";
-import { createD1AliasKv } from "@supra/sec";
-import {
-  createD1FamilyKv,
-  createD1FamilyKvForEnv,
-  createD1GenesisMarkerKv,
-} from "@supra/sec";
-import { platformGenesisMarkerKey } from "@supra/sec";
-import {
-  isMailSuppressed,
-  mailSuppressionKey,
-  setMailSuppression,
-} from "@supra/sec";
-import { lookupInternalUserIdByLogin } from "@supra/sec";
-import {
-  wiredAliasKv,
-  wiredMembershipStore,
-} from "@supra/sec";
-import type { Membership } from "@supra/sec";
+import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
+import { createD1FamilyKv, createD1FamilyKvForEnv, createD1GenesisMarkerKv } from "@supra/sec/adapters/d1GenesisMarkerKv";
+import { platformGenesisMarkerKey } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { isMailSuppressed, mailSuppressionKey, setMailSuppression } from "@supra/sec/membership/iaaaLifecycleWiring";
+import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
+import { wiredAliasKv, wiredMembershipStore } from "@supra/sec/sessions/session";
+import type { Membership } from "@supra/sec/authz/authorization";
 import type { Env } from "../src/types";
 import {
   handlePlatformUsersRoutes,
   type PlatformUsersRouteDeps,
 } from "../src/server/routes/handlers/platformUsers";
-import type { KvLike } from "@supra/sec";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 
 const CALLER_LOGIN = "operator-user-7380";
 const CALLER_ID = "v1:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";

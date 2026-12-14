@@ -33,7 +33,7 @@ import { MockSqlStorage } from "./mock-sql";
 import { DatabaseORM } from "../src/orm";
 import { ETradeService } from "../src/services/etrade";
 import { ETradeRestClient } from "../src/trading/etrade/client";
-import { storeAccessTokens } from "@supra/sec";
+import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import { createETradeDataProvider } from "../src/trading/dataProviders/adapters";
 import {
   DATA_CAPTURE_TABLE,

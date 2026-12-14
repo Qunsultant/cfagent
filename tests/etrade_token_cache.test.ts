@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
-import { getValidTokens, revokeStoredTokens, storeAccessTokens } from "@supra/sec";
-import { __resetTokenCache } from "@supra/sec";
+import { getValidTokens, revokeStoredTokens, storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import type { Env } from "../src/types";
 
 /**

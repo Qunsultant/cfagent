@@ -25,36 +25,11 @@
  * (unchanged by this slice), and A2A dispatch (unchanged).
  */
 import { describe, it, expect } from "vitest";
-import {
-  createMemoryMembershipStore,
-  type Membership,
-  type MembershipStore,
-} from "@supra/sec";
-import {
-  createDelegation,
-  createMemoryDelegationStore,
-  revokeDelegation,
-  type Delegation,
-} from "@supra/sec";
-import {
-  createApproval,
-  type Approval,
-  type ApprovalStore,
-} from "@supra/sec";
-import {
-  agentIdentityId,
-  authorizeAgentInvocation,
-  createAgentGrant,
-  createAgentIdentity,
-  createKvApprovalStore,
-  createKvDelegationStore,
-  createMemoryAgentGrantStore,
-  createMemoryAgentIdentityStore,
-  type AgentAccessDeps,
-  type AgentGrant,
-  type AgentIdentity,
-} from "@supra/sec";
-import type { KvLike } from "@supra/sec";
+import { createMemoryMembershipStore, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
+import { createDelegation, createMemoryDelegationStore, revokeDelegation, type Delegation } from "@supra/sec/authz/delegation";
+import { createApproval, type Approval, type ApprovalStore } from "@supra/sec/membership/lifecycle";
+import { agentIdentityId, authorizeAgentInvocation, createAgentGrant, createAgentIdentity, createKvApprovalStore, createKvDelegationStore, createMemoryAgentGrantStore, createMemoryAgentIdentityStore, type AgentAccessDeps, type AgentGrant, type AgentIdentity } from "@supra/sec/authz/agentAccess";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 
 const NOW = 1_800_000_000_000;
 const DAY = 86_400_000;

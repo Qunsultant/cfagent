@@ -215,7 +215,7 @@ describe("client-build pin: no aspect value-import in client-reachable adapters 
       "src/data/d1ProductAdapter.ts",
     ]) {
       const src = readFileSync(join(process.cwd(), file), "utf8");
-      expect(src).not.toContain('from "../src/aspects/transactionAspect"');
+      expect(src).not.toContain('from "../aspects/transactionAspect"');
       expect(src).toContain("bufferD1Statement");
     }
   });

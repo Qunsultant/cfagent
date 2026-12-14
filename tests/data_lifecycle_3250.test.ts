@@ -54,28 +54,19 @@ import {
   type DataLifecycleKvStores,
 } from "../src/server/routes/handlers/dataLifecycle";
 import { handleMaintenanceRoutes } from "../src/server/routes/handlers/maintenance";
-import { createKvMembershipStore } from "@supra/sec";
-import {
-  createMembership,
-  type MembershipStore,
-} from "@supra/sec";
-import { recordLoginAlias } from "@supra/sec";
-import {
-  createMemoryAuditStore,
-  recordAuditEvent,
-  type AuditStore,
-} from "@supra/sec";
-import { createWiredAuditStore } from "@supra/sec";
+import { createKvMembershipStore } from "@supra/sec/membership/iaaaMembershipStore";
+import { createMembership, type MembershipStore } from "@supra/sec/authz/authorization";
+import { recordLoginAlias } from "@supra/sec/identity/iaaaMigration";
+import { createMemoryAuditStore, recordAuditEvent } from "@supra/sec/audit/iaaaAudit";
+import { type AuditStore } from "@supra/sec/audit/iaaaAudit";
+import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import type { TenantDirectory } from "../src/data/tenantDirectoryPorts";
 import { InMemoryTenantChannelAdapter } from "../src/data/inMemoryTenantChannelAdapter";
-import {
-  platformGenesisMarkerKey,
-  platformGenesisMarkerKeyForUser,
-} from "@supra/sec";
-import type { KvLike } from "@supra/sec";
+import { platformGenesisMarkerKey, platformGenesisMarkerKeyForUser } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { SqlStorage } from "../src/orm";
 
 // ---------------------------------------------------------------------------

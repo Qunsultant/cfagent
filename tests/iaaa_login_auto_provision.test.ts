@@ -9,16 +9,10 @@
  * breaks the login (still 302, session still created).
  */
 import { describe, expect, it } from "vitest";
-import {
-  createMemoryMembershipStore,
-  type MembershipStore,
-} from "@supra/sec";
-import { createMemoryIdentityBindingStore } from "@supra/sec";
-import {
-  completeWiredLogin,
-  type MigrationDeps,
-} from "@supra/sec";
-import type { KvLike } from "@supra/sec";
+import { createMemoryMembershipStore, type MembershipStore } from "@supra/sec/authz/authorization";
+import { createMemoryIdentityBindingStore } from "@supra/sec/identity/identityBinding";
+import { completeWiredLogin, type MigrationDeps } from "@supra/sec/identity/iaaaLogin";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 

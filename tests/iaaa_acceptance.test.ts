@@ -1,35 +1,11 @@
 import { describe, it, expect } from "vitest";
-import {
-  createMemoryIdentityBindingStore,
-  resolveOrCreateBinding,
-} from "@supra/sec";
-import {
-  createMemoryRevocationStore,
-  sessionIsUsable,
-  DEFAULT_SESSION_POLICY,
-} from "@supra/sec";
-import type { SessionState } from "@supra/sec";
-import {
-  createMemoryMembershipStore,
-  createMembership,
-  authorize,
-  AUTHORIZATION_POLICY_VERSION,
-} from "@supra/sec";
-import {
-  createMemoryDelegationStore,
-  createDelegation,
-  authorizeDelegatedAction,
-} from "@supra/sec";
-import {
-  createMemoryAuditStore,
-  recordAuditEvent,
-  verifyChain,
-} from "@supra/sec";
-import {
-  createApproval,
-  validateApproval,
-  revokePrincipal,
-} from "@supra/sec";
+import { createMemoryIdentityBindingStore, resolveOrCreateBinding } from "@supra/sec/identity/identityBinding";
+import { createMemoryRevocationStore, sessionIsUsable, DEFAULT_SESSION_POLICY } from "@supra/sec/sessions/sessionPolicy";
+import type { SessionState } from "@supra/sec/sessions/sessionPolicy";
+import { createMemoryMembershipStore, createMembership, authorize, AUTHORIZATION_POLICY_VERSION } from "@supra/sec/authz/authorization";
+import { createMemoryDelegationStore, createDelegation, authorizeDelegatedAction } from "@supra/sec/authz/delegation";
+import { createMemoryAuditStore, recordAuditEvent, verifyChain } from "@supra/sec/audit/iaaaAudit";
+import { createApproval, validateApproval, revokePrincipal } from "@supra/sec/membership/lifecycle";
 
 /**
  * Issue #945, Slice 6 — lifecycle verification: the §8 acceptance

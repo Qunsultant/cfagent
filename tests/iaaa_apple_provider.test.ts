@@ -15,24 +15,11 @@
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { MockD1Database } from "./mock-d1";
-import { createState, listSessionFamilyEntries } from "@supra/sec";
-import { createMemoryAuditStore } from "@supra/sec";
-import {
-  getAppleClientSecretExpiry,
-  mintAppleClientSecret,
-} from "@supra/sec";
-import {
-  createOidcProvider,
-  type OidcProviderOptions,
-} from "@supra/sec";
-import {
-  enabledProviders,
-  getProvider,
-  getProviderByIssuer,
-  isProviderEnabled,
-  listProviders,
-  resolveLoginProvider,
-} from "@supra/sec";
+import { createState, listSessionFamilyEntries } from "@supra/sec/sessions/session";
+import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
+import { getAppleClientSecretExpiry, mintAppleClientSecret } from "@supra/sec/identity/appleClientSecret";
+import { createOidcProvider, type OidcProviderOptions } from "@supra/sec/identity/oidcProvider";
+import { enabledProviders, getProvider, getProviderByIssuer, isProviderEnabled, listProviders, resolveLoginProvider } from "@supra/sec/identity/providers";
 import type { Env } from "../src/types";
 
 function base64Url(bytes: Uint8Array): string {

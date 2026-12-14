@@ -48,18 +48,12 @@ import {
 } from "../src/data/migrationRunner.deprecated";
 import { externalTableSql } from "../src/data/externalDdl";
 import { iaaaAuditEvents } from "../src/data/drizzleSchema";
-import {
-  computeEventHash,
-  recordAuditEvent,
-  verifyChain,
-  type CreateIaaaAuditEventInput,
-  type IaaaAuditEvent,
-} from "@supra/sec";
-import { createWiredAuditStore } from "@supra/sec";
-import { buildAdminOverview } from "@supra/sec";
-import { createMemoryMembershipStore } from "@supra/sec";
-import type { Membership } from "@supra/sec";
-import type { KvLike } from "@supra/sec";
+import { computeEventHash, recordAuditEvent, verifyChain, type CreateIaaaAuditEventInput, type IaaaAuditEvent } from "@supra/sec/audit/iaaaAudit";
+import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
+import { buildAdminOverview } from "@supra/sec/doors/iaaaAdminOverview";
+import { createMemoryMembershipStore } from "@supra/sec/authz/authorization";
+import type { Membership } from "@supra/sec/authz/authorization";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 

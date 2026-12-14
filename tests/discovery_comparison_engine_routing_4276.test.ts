@@ -34,7 +34,7 @@ import {
   type DiscoveryRunRequest,
   type DiscoveryServiceDeps,
 } from "../src/services/discoveryService";
-import { __resetTokenCache } from "@supra/sec";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import {
   comparisonJobId,
   optionsEngineStoresFromD1,

@@ -30,18 +30,10 @@
  * conditions can never hold again.
  */
 import { describe, expect, it } from "vitest";
-import {
-  createMemoryIdentityBindingStore,
-  resolveOrCreateBinding,
-} from "@supra/sec";
-import {
-  createMemoryMembershipStore,
-} from "@supra/sec";
-import type { KvLike } from "@supra/sec";
-import {
-  platformGenesisMarkerKey,
-  runWiredPostLogin,
-} from "@supra/sec";
+import { createMemoryIdentityBindingStore, resolveOrCreateBinding } from "@supra/sec/identity/identityBinding";
+import { createMemoryMembershipStore } from "@supra/sec/authz/authorization";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
+import { platformGenesisMarkerKey, runWiredPostLogin } from "@supra/sec/doors/iaaaGithubEndToEnd";
 
 /** In-memory KvLike with key inspection. */
 function memoryKv(): KvLike & { keys(): string[] } {

@@ -43,8 +43,8 @@ vi.mock("agents/x402", () => {
 });
 
 import worker from "../src/server";
-import { createMembership } from "@supra/sec";
-import { wiredMembershipStore } from "@supra/sec";
+import { createMembership } from "@supra/sec/authz/authorization";
+import { wiredMembershipStore } from "@supra/sec/sessions/session";
 import type { Env } from "../src/types";
 
 const NOW = 1_790_000_000_000;

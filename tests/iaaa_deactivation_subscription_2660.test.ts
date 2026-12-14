@@ -44,14 +44,14 @@ vi.mock("agents/x402", () => {
 });
 
 import worker from "../src/server";
-import { createMembership } from "@supra/sec";
+import { createMembership } from "@supra/sec/authz/authorization";
 import { createD1MembershipDb, D1MembershipStore } from "../src/data/d1MembershipAdapter";
 import {
   createD1ApiKeyKv,
   createD1BrokerKv,
   createD1CredentialDb,
 } from "../src/data/d1CredentialAdapter";
-import { createFieldEncryptionService } from "@supra/sec";
+import { createFieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
 import type { Env } from "../src/types";
 import { createD1LifecycleDb, D1LifecycleAdapter, ensureLifecycleSchema } from "../src/data/d1LifecycleAdapter";
 import { createD1SubscriptionDb, D1SubscriptionAdapter, ensureSubscriptionSchema } from "../src/data/d1SubscriptionAdapter";

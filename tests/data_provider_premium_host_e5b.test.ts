@@ -73,7 +73,7 @@ vi.mock("../src/data/createPriceCataloguePorts", async (importOriginal) => {
       approvedPremiumCatalogue.getApprovedPrice(family),
   };
 });
-import { storeAccessTokens } from "@supra/sec";
+import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import {
   handlePremiumRoutes,
   type PremiumRouteDeps,

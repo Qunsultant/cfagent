@@ -15,10 +15,7 @@ import {
 } from "../src/data/d1AuditEventAdapter";
 import { DML_CATALOGUE } from "../src/data/schemaComponent/dmlCatalogue";
 import { executeDmlSql } from "../src/data/schemaComponent/dmlExecutor";
-import {
-  diagnoseAuditChain,
-  recordBlockingAuditAsync,
-} from "@supra/sec";
+import { diagnoseAuditChain, recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
 import type { AuditEvent } from "../src/types";
 
 function newStore(): D1AuditEventStore {

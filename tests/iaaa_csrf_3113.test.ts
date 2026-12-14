@@ -11,12 +11,7 @@
  * signature-verified Slack events) pass the gate.
  */
 import { describe, it, expect } from "vitest";
-import {
-  CSRF_COOKIE_NAME,
-  CSRF_HEADER_NAME,
-  csrfGateResult,
-  setCsrfCookie,
-} from "@supra/sec";
+import { CSRF_COOKIE_NAME, CSRF_HEADER_NAME, csrfGateResult, setCsrfCookie } from "@supra/sec/throttle/csrf.deprecated";
 
 function req(
   method: string,

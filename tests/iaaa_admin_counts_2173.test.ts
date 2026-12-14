@@ -1,9 +1,6 @@
 import { describe, it, expect } from "vitest";
-import {
-  computeAdminCounts,
-  type AdminCounts,
-} from "@supra/sec";
-import type { Membership, RoleBinding } from "@supra/sec";
+import { computeAdminCounts, type AdminCounts } from "@supra/sec/doors/iaaaAdminOverview";
+import type { Membership, RoleBinding } from "@supra/sec/authz/authorization";
 
 /**
  * #2173 admin-counts slice — pure counting over membership records.

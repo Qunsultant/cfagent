@@ -1,25 +1,8 @@
 import { describe, it, expect } from "vitest";
-import {
-  AUTHORIZATION_POLICY_VERSION,
-  createMembership,
-  createMemoryMembershipStore,
-  type MembershipStore,
-} from "@supra/sec";
-import {
-  EXECUTION_CONTEXT_HEADER,
-  LEDGER_WRITE_SERVICE_ID,
-  ledgerWriteApprovalReference,
-  ledgerWriteAuthority,
-  observeLedgerWriteContext,
-  resolveLedgerWriteContext,
-  resolveLedgerWriteContextHeader,
-  revalidateLedgerWriteContext,
-} from "@supra/sec";
-import {
-  parseExecutionContext,
-  serializeExecutionContext,
-} from "@supra/sec";
-import { serviceUserInternalUserId } from "@supra/sec";
+import { AUTHORIZATION_POLICY_VERSION, createMembership, createMemoryMembershipStore, type MembershipStore } from "@supra/sec/authz/authorization";
+import { EXECUTION_CONTEXT_HEADER, LEDGER_WRITE_SERVICE_ID, ledgerWriteApprovalReference, ledgerWriteAuthority, observeLedgerWriteContext, resolveLedgerWriteContext, resolveLedgerWriteContextHeader, revalidateLedgerWriteContext } from "@supra/sec/doors/commercialExecutionContext";
+import { parseExecutionContext, serializeExecutionContext } from "@supra/sec/doors/executionContext";
+import { serviceUserInternalUserId } from "@supra/sec/identity/serviceIdentity";
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteDeps,

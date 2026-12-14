@@ -314,7 +314,7 @@ describe("C2 source pins", () => {
     expect(tradingHub).toContain("<ReportsPanel");
     expect(tradingHub).not.toContain("<SchedulesPanel");
     const chat = readSrc("client/Chat.tsx");
-    expect(chat).toContain('import { SchedulesHome } from "../src/client/SchedulesHome";');
+    expect(chat).toContain('import { SchedulesHome } from "./SchedulesHome";');
     expect(chat).toContain("schedules: (\n      <SchedulesHome");
   });
 
@@ -378,7 +378,7 @@ describe("C2 source pins", () => {
     expect(runExport).toContain("export async function downloadBothOptionsData");
     const dropdown = readSrc("client/options/OptionsDataDownloadDropdown.tsx");
     expect(dropdown).toContain("OptionsDataDownloadDropdown");
-    expect(dropdown).toContain('from "../src/client/runExport"');
+    expect(dropdown).toContain('from "../runExport"');
     for (const importer of [
       "client/BrokerDynamicMenu.tsx",
       "client/options/OptionsResearchPanel.tsx",
