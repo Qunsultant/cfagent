@@ -37,7 +37,7 @@ import {
 import {
   diagnoseAuditChain,
   type AuditChainRow,
-} from "../security/auditChain";
+} from "@supra/sec";
 import {
   verifyAuditChain as verifyPolicyChain,
   type AuditPolicyPort,
@@ -48,7 +48,7 @@ import {
   recordBlockingAuditAsync,
   type AsyncBlockingAuditEvents,
   type BlockingAuditEvents,
-} from "../security/auditChain";
+} from "@supra/sec";
 import type { AsyncEventLogPort } from "../data/asyncEventLogPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";

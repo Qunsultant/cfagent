@@ -82,8 +82,8 @@ import {
   recordToGoal,
   requireScheduleSource,
 } from "./unifiedScheduleManagement";
-import { resolvePlatformId } from "../security/attributionEnvelope";
-import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
+import { resolvePlatformId } from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec";
 
 /** The writer identity recorded when a mutation carries no actor. */
 const GOAL_SERVICE_AUDIT_SESSION_ID = "goal-schedule-service";

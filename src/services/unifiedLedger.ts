@@ -37,7 +37,7 @@
  * (`D1JobRunRecordStore`, workflow residency has no DO sql handle)
  * stays in D1: filed as #4124, a sub-issue of #3123.
  */
-import { backgroundDispatchHeaders } from "../security/backgroundAttribution";
+import { backgroundDispatchHeaders } from "@supra/sec";
 import type { JobRunRecordStore } from "../data/jobRunRecordPorts";
 import {
   buildJobRunRecord,

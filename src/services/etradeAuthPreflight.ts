@@ -33,7 +33,7 @@ import {
   isTokenExpiredEt,
   renewETradeAccessToken,
   type ETradeTokenIdentity,
-} from "../security/etradeOAuth";
+} from "@supra/sec";
 import { codedMessage } from "../outcomes/outcomeAspects";
 import { deliverGatedSlack } from "@supra/pub";
 import type { ScreenerRunOutcome } from "./screenerFollowups";

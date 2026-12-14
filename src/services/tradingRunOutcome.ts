@@ -6,7 +6,7 @@
  * Workflow Runs tab could show the quote job, but the draft/refusal itself
  * was invisible, so an RCA ("why didn't the agent place the order?") had to
  * be reconstructed from prose. The ledger already renders an outcome with
- * no job twin as its own run (docs/agents/workflow-runs.md), so one row
+ * no job twin as its own run (docs/architecture/product/workflow-runs.md), so one row
  * with id `order:<orderId>` is enough — no new writer, no second copy.
  *
  * Recording is best-effort: a ledger write failure must never turn a valid
@@ -19,8 +19,8 @@ import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import type { Env } from "../types";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
-import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
-import { resolvePlatformId } from "../security/attributionEnvelope";
+import { resolveIaaaTenant } from "@supra/sec";
+import { resolvePlatformId } from "@supra/sec";
 import type { SqlStorage } from "../orm";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */

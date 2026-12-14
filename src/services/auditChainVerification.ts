@@ -40,7 +40,7 @@ import {
   diagnoseAuditChainWindow,
   type AuditChainDiagnosis,
   type AuditChainRow,
-} from "../security/auditChain";
+} from "@supra/sec";
 import {
   recordTamperAlert,
   recordTamperAlertAsync,

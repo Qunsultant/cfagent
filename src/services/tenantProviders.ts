@@ -113,7 +113,7 @@ export async function resolveTenantProviders(env: unknown): Promise<TenantProvid
     const { createCommercialAdapter } = await import("../data/createCommercialPorts");
     const adapter = createCommercialAdapter(env as { AGENT_DB?: unknown });
     if (!adapter) return { ...DEFAULT_TENANT_PROVIDERS };
-    const { resolveIaaaTenant } = await import("../security/iaaaGithubEndToEnd");
+    const { resolveIaaaTenant } = await import("@supra/sec");
     const tenantId = resolveIaaaTenant(env as never);
     return await adapter.getTenantProviders(tenantId);
   } catch {
@@ -138,7 +138,7 @@ export async function resolveTenantBrokerSelection(env: unknown): Promise<Broker
     const { createCommercialAdapter } = await import("../data/createCommercialPorts");
     const adapter = createCommercialAdapter(env as { AGENT_DB?: unknown });
     if (!adapter) return null;
-    const { resolveIaaaTenant } = await import("../security/iaaaGithubEndToEnd");
+    const { resolveIaaaTenant } = await import("@supra/sec");
     const stored = await adapter.getTenantBrokerSelection(resolveIaaaTenant(env as never));
     return isBrokerId(stored) ? stored : null;
   } catch {
@@ -195,7 +195,7 @@ export async function resolveTenantDataProviderSelection(env: unknown): Promise<
     const { createCommercialAdapter } = await import("../data/createCommercialPorts");
     const adapter = createCommercialAdapter(env as { AGENT_DB?: unknown });
     if (!adapter) return null;
-    const { resolveIaaaTenant } = await import("../security/iaaaGithubEndToEnd");
+    const { resolveIaaaTenant } = await import("@supra/sec");
     const stored = await adapter.getTenantDataProviderSelection(resolveIaaaTenant(env as never));
     return isDataProviderId(stored) ? stored : null;
   } catch {

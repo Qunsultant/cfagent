@@ -21,9 +21,9 @@ import type { AsyncJobChannel } from "../types";
 import { createD1DeliveryClaims } from "../data/d1DeliveryClaimsAdapter";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { auditEventPort } from "../data/createAuditEventPorts";
-import { recordBlockingAuditAsync } from "../security/auditChain";
-import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
-import { resolvePlatformId } from "../security/attributionEnvelope";
+import { recordBlockingAuditAsync } from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec";
+import { resolvePlatformId } from "@supra/sec";
 import { newAsyncJobId } from "./executionTreeIds";
 import {
   persistScreenerReportCanonicalFromEnv,

@@ -33,7 +33,7 @@ import {
 } from "@supra/pub";
 import type { DatabaseORM } from "../orm";
 import { ETradeEmailTradingService } from "../trading";
-import { validateEmailRecipient } from "../security/webhookReplay";
+import { validateEmailRecipient } from "@supra/sec";
 import { cfpaySendEmail, getCfpayConfig } from "./cfpayA2A";
 import { codedMessage } from "../outcomes/outcomeAspects";
 import {

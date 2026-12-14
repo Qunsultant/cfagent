@@ -24,7 +24,7 @@
  * `pipeline:social-daily` and `autopilot.evaluate` have no Worker-side
  * domain-service door — the chain leg executor needs a DO/SQL runtime
  * (src/agentic/chainExecutor.ts, never constructed in production), the
- * social pipeline's stores are SessionStore DO-backed
+ * social pipeline's stores are SessionQuota DO-backed
  * (src/agents/social/pipeline.ts), and the autopilot evaluate path is
  * an OrchestratorAgent method over DO SQLite state + verdicts
  * (src/agents/orchestrator/autopilot.ts). Those three are open
@@ -42,9 +42,9 @@ import {
   runResourceRollup,
 } from "../agents/resourceGoals";
 import type { SlackDeliveryEnv } from "../agents/social/delivery";
-import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
-import { resolvePlatformId } from "../security/attributionEnvelope";
-import { getServiceUserLogin } from "../security/serviceIdentity";
+import { resolveIaaaTenant } from "@supra/sec";
+import { resolvePlatformId } from "@supra/sec";
+import { getServiceUserLogin } from "@supra/sec";
 import {
   createJobRunRecordAdapter,
   jobRunRecorderFromEnv,

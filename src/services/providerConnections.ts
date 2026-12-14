@@ -32,7 +32,7 @@
  *   The read side keeps #2482's setting resolution (stored value
  *   wins; unset resolves from the deployment) — see Q3 on #3460.
  * - The §8 context is consumed, not rebuilt: `ExecutionContext`
- *   from `src/security/executionContext.ts` (#1078 S1, OPEN) is the
+ *   from `src/supra/suprasec/doors/executionContext.ts` (#1078 S1, OPEN) is the
  *   contract. This module supplies the missing connection-binding
  *   authority over the configured connections; it does NOT build
  *   #1078 (no reference-path propagation, no observe→enforce flip,
@@ -49,14 +49,14 @@
 
 import { createCommercialAdapter } from "../data/createCommercialPorts";
 import type { CommercialStore } from "../data/commercialPorts";
-import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
-import { wiredMembershipStore } from "../security/session";
+import { resolveIaaaTenant } from "@supra/sec";
+import { wiredMembershipStore } from "@supra/sec";
 import {
   resolveExecutionContext,
   type ExecutionContextAuthority,
   type ResolveExecutionContextResult,
-} from "../security/executionContext";
-import { getStoredTokens } from "../security/etradeOAuth";
+} from "@supra/sec";
+import { getStoredTokens } from "@supra/sec";
 import {
   // Issue #4348 (S6) — credential presence follows the adapter's own
   // precedence (a login's pair first, then the deployment's pair for the

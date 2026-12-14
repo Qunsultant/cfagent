@@ -78,7 +78,7 @@ import type { Env } from "../types";
 import {
   etradeIdentityFromLogin,
   type ETradeTokenIdentity,
-} from "../security/etradeOAuth";
+} from "@supra/sec";
 import {
   bindETradeAuthPreflightDeps,
   preflightETradeAuth,

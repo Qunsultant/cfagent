@@ -9,7 +9,7 @@ import { ETradeEmailTradingService } from "../trading";
 import { deliverGatedSlack } from "@supra/pub";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
-import type { ExecutionContext } from "../security/executionContext";
+import type { ExecutionContext } from "@supra/sec";
 import type { UniversalEnvContext } from "../config/environment";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -193,7 +193,7 @@ export async function deliverResearchReport(
     } else if (!cfg.emailTo) {
       result.reasons = { ...result.reasons, email: "no recipient configured" };
     } else {
-      const { validateEmailRecipient } = await import("../security/webhookReplay");
+      const { validateEmailRecipient } = await import("@supra/sec");
       const check = validateEmailRecipient(cfg.emailTo, deps.env.EMAIL_TO_ALLOWED_DOMAINS);
       if (!check.ok) {
         result.reasons = { ...result.reasons, email: check.reason ?? "recipient rejected" };

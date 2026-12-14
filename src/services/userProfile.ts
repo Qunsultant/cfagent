@@ -49,7 +49,7 @@ import {
   idpFieldValue,
   type FieldProvenance,
   type ProfileFieldName,
-} from "../security/idpAttributes";
+} from "@supra/sec";
 
 /** A validated partial update: only keys the client sent. */
 export type ValidatedProfileInput = {

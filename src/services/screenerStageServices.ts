@@ -88,7 +88,7 @@ import { createD1McpStore } from "../data/d1McpStore";
 import {
   checkAndChargeUserRequestQuotaAsync,
   resolveUserRequestQuota,
-} from "../security/userRequestQuota";
+} from "@supra/sec";
 import { readUserRequestQuotaSettingsFromStore } from "@supra/set";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";

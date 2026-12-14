@@ -122,7 +122,7 @@ import {
 import { buildGenerateJobRegistry } from "./generateJobs";
 import { cfpaySendEmail, cfpaySendEmailWithAttachments, getCfpayConfig } from "./cfpayA2A";
 import { createEmailSender } from "@supra/pub";
-import { validateEmailRecipient } from "../security/webhookReplay";
+import { validateEmailRecipient } from "@supra/sec";
 import type { Env } from "../types";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
