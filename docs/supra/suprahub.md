@@ -40,7 +40,9 @@ TekHub, 2026-12-03 — the 29th.) **Addition 2026-12-02:** new §12 Extensibilit
 | FinHub | CFO | Finance and capital | SupraPay, SupraRev, SupraSub | — |
 | GRCHub | CLO | Legal and obligation | SupraPre | Compliance, risk, gov |
 | InvHub | CIO | Investment and portfolio | SupraCap, SupraRes, SupraSim, SupraBox | Research |
-| SecHub | CISO | Security and trust | SupraSec (substrate steward), SupraAud | Quality/assurance |
+| SecHub | CISO | Security and trust | SupraSec (substrate steward), SupraAud | Quality/assurance | [hubs/sechub.md](hubs/sechub.md) |
+
+> **Hub documents:** each hub is defined once in its own document (`docs/supra/hubs/<hub>.md`) — hub, capabilities owned, doors, deployment, ownership — indexed from this table. Capability detail stays in capability documents; nothing duplicated. First: [SecHub](hubs/sechub.md) (2026-12-13, consolidating platforms-ciso.md). Remaining hubs follow as their programs reach slice 1.
 
 Notes on ownership:
 

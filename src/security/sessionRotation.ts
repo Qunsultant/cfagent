@@ -39,7 +39,7 @@
  * the Q5 doc). Nothing in this module invents such a route.
  */
 
-import { SESSION_LIMITS } from "../config/sessionLimits";
+import { SESSION_LIMITS } from "@supra/sec";
 import type { Env, SessionData } from "../types";
 import {
   createSession,

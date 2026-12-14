@@ -63,7 +63,7 @@
  *   stated — not hidden inside a looser gate bound.
  */
 
-import { SESSION_LIMITS } from "../config/sessionLimits";
+import { SESSION_LIMITS } from "@supra/sec";
 
 export type RevocationTrigger =
   | "membership-revocation"

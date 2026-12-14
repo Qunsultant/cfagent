@@ -16,7 +16,7 @@
  * default landing, unchanged.
  *
  * TDD Red: this file is written before the implementation. The
- * modules it imports (src/security/returnTarget.ts, the state
+ * modules it imports (src/supra/suprasec/core/identity/returnTarget.ts, the state
  * helpers in src/security/session.ts, the isDefaultLandingUrl
  * helper in src/client/authOutcome.ts) do not exist yet.
  */
@@ -32,7 +32,7 @@ import {
 import {
   validateReturnTarget,
   buildPostLoginRedirect,
-} from "../src/security/returnTarget";
+} from "@supra/sec";
 import { isDefaultLandingUrl, bootReturnTarget } from "../src/client/authOutcome";
 import { renderLoginPage } from "../src/oauth";
 import { renderLandingPage } from "../src/client/landing";

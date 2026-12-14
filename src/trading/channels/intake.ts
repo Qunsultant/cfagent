@@ -59,7 +59,7 @@ export type ChannelNlqDeps = NonNullable<Parameters<typeof executeNaturalLanguag
 export type ChannelKind = "email" | "slack" | "voice";
 
 // Issue #5083 (S4) — the email principal map (CHANNEL_EMAIL_PRINCIPALS)
-// lives in src/security/emailPrincipals.ts (a cross-cutting identity
+// lives in src/supra/suprasec/core/identity/emailPrincipals.ts (a cross-cutting identity
 // concern, not trading), so the OTel alerting port can import it
 // without crossing the trading boundary (issue #290). This module
 // re-exports it so its trading callers are unchanged.
@@ -68,7 +68,7 @@ import {
   parseEmailPrincipals,
   type ChannelTier,
   type EmailPrincipalEntry,
-} from "../../security/emailPrincipals";
+} from "@supra/sec";
 export { parseEmailPrincipals, type ChannelTier, type EmailPrincipalEntry };
 
 export interface ChannelIntake {
@@ -100,7 +100,7 @@ export function tierAtLeast(tier: ChannelTier, minimum: ChannelTier): boolean {
 }
 
 // The email principal map (CHANNEL_EMAIL_PRINCIPALS) lives in
-// src/security/emailPrincipals.ts (see the re-export above); this
+// src/supra/suprasec/core/identity/emailPrincipals.ts (see the re-export above); this
 // module keeps only the channel-intake contract here.
 
 /**

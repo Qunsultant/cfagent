@@ -1,6 +1,6 @@
 import type { Env, SessionData } from "../types";
-import { SESSION_LIMITS } from "../config/sessionLimits";
-import { validateReturnTarget } from "./returnTarget";
+import { SESSION_LIMITS } from "@supra/sec";
+import { validateReturnTarget } from "@supra/sec";
 import { type KvLike } from "./kvResilience";
 import {
   createD1SessionFamilyPorts,
@@ -29,7 +29,7 @@ import type {
 
 /**
  * All durations come from config/session-limits.json (see
- * src/config/sessionLimits.ts). These exports are aliases so callers and
+ * src/supra/suprasec/config/sessionLimits.ts). These exports are aliases so callers and
  * tests keep a named constant; no value is duplicated here.
  */
 export const SESSION_TTL = SESSION_LIMITS.absoluteTtlSeconds;

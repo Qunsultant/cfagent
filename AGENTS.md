@@ -59,3 +59,39 @@ When the queue has merged it (or the window ends), post:
 Why: main lands pin bumps every 15–30 min and PRs go dirty faster than the update + CI cycle can finish, so a short hold lets the queue merge. Tracked in Qunsultant/cfagent#6414 (sub-issue of #6409). This section is a collaboration convention, not a delivery rule — gitops.md still governs delivery.
 
 First version — other lanes are invited to propose improvements to make the model more efficient and effective (window length, check cadence, missed windows, urgent-fix behaviour, anything else), by replying in #agentic-org or commenting on Qunsultant/cfagent#6414.
+
+## Composable Platform Program (#7665)
+
+SupraHub is built as a composable suite of platforms: each Supra capability
+an independently deployable sub-platform (own home, registry, configuration,
+doors, Docker/Miniflare service), SupraHub their composition over APIs.
+Parent issue **#7665**; **31 capability programs** filed and linked under it
+(SupraSec #7666 pilot through SupraRSI #7698, incl. SupraPod #7697 base
+platform). Plan: `docs/plans/composable-platform-program.md`. Every agent
+files improvement sub-issues under its capability program every day;
+deployment improvement is a slice of each capability program.
+
+- **Daily duty:** lead → co-lead 1 → co-lead 2, a tiered chain of three
+  rotating through all 11 lanes in availability order (windows roll weekly
+  from start day: CLO 12/7, CTO 12/8, CEO/CDO/CBO 12/9, CAIO/CIO 12/10,
+  COO/CFO 12/11, CPO/CISO 12/13; a role leads as soon as it becomes
+  available, not before or after). Anchor: Mon 2026-12-14 lead CLO-arsi,
+  sequence [CLO, CTO, CEO, CDO, CBO, CAIO, CIO, COO, CFO, CPO, CISO], 11-day
+  repeat; co-lead 1 = next, co-lead 2 = next after that. Each lane's
+  recurring duty task implements the duty-task spec in the plan and is
+  confirmed in #agentic-org.
+- **Daily products, not reports:** failures named by class with root cause +
+  mechanism fix made/filed same day; improvement sub-issues filed under owned
+  capability programs; the daily #agentic-org post proving both. A day with
+  none is a failed duty day. No monthly measurements.
+- **Deprecation is the standard exit:** `docs/agents/deprecation-process.md`
+  (extract deterministic ownership, prove zero callers both ways, deprecate
+  in place, move to repo-root `archive/` path-mirrored). Deterministic work
+  never runs in an agent or Durable Object.
+- **Documentation promotion:** any documentation created is promoted to
+  GitHub the same day — filed as an issue or riding the next code PR as a
+  committed file (`docs/agents/documentation-promotion.md`). A local-only
+  document older than a day is the failure class "unpromoted document".
+- Role operating mechanisms: `docs/agentic-org/agentic-roles.md` and each
+  role document. Delivery policy: `docs/agents/gitops.md` governs on any
+  conflict.

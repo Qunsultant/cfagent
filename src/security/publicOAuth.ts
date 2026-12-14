@@ -38,7 +38,7 @@
  */
 
 import type { Env } from "../types";
-import { SESSION_LIMITS } from "../config/sessionLimits";
+import { SESSION_LIMITS } from "@supra/sec";
 import {
   createD1BrokerKv,
   createD1CredentialDb,

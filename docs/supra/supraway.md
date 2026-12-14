@@ -1020,3 +1020,39 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+### The leverage way (suprahub-SW-10)
+
+Before building or customizing anything, leverage what already exists, in
+this order: (1) an existing Supra capability consumed through its door
+(suprahub-SW-3); (2) a library/framework already in the tech stack
+(`docs/supra/tech-stack.md`); (3) a proven third-party or open-source
+platform/library adopted as a Docker service or dependency, wrapped behind
+our port so it stays replaceable; (4) custom build only when the first three
+fail on named grounds — capability gap, licensing, security posture,
+operability, or total cost — recorded in the issue. Customizing a leveraged
+platform into a fork is a custom build and needs the same named grounds;
+configuration and adapters are leverage, forks are not. What we build custom
+is only our differentiating layer; commodity capability is leveraged.
+Worked example: identity — a proven IdP (Zitadel leading, Logto the spike
+comparator, evaluated 2026-12-13) adopted as a Docker service behind our
+identity port, rather than a custom-built IdP; membership, authorization,
+agent delegation, and audit remain ours.
+
+**Intent:** every capability obtained at the highest leverage level
+available, so engineering effort goes to differentiation, not reinvention.
+**Determinism:** deterministic — the reuse check is a recorded checklist with
+named evidence per level, not a judgment call left implicit. **Dispatch:**
+n/a (build rule). **Residency:** as the leveraged component's (Docker service
+for platforms, in-process for libraries). **Exec mode:** n/a. **Attendance:**
+n/a. **Evidence:** PR body `Reuse class:` line naming the level chosen and,
+for custom, the named grounds each higher level failed; issue record of
+candidates evaluated.
+
+**Enforcement (defined):** Policy Gate check on the PR body `Reuse class:`
+evidence — a custom-build PR without named grounds per higher level fails;
+daily governance failure class "unjustified custom build" — the day's lead
+names custom builds merged without leverage evidence and files the mechanism
+fix under the owning capability program or SupraPod. Steward: SupraPod,
+CEO-aimp lane; each capability owner applies it to their slices. Added
+2026-12-13 (owner direction).

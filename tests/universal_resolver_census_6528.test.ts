@@ -667,7 +667,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/screenerModes.ts", "resolveScreenerNdGate", "standalone", 1, "CANONICAL"],
   ["src/config/screenerModes.ts", "resolveScreenerNdGateForHost", "standalone", 1, "CANONICAL"],
   ["src/config/screenerModes.ts", "resolveScreenerNdGateResolved", "standalone", 1, "CANONICAL"],
-  ["src/config/sessionLimits.ts", "resolveIdleTimeoutMs", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprasec/config/sessionLimits.ts", "resolveIdleTimeoutMs", "standalone", 1, "CANONICAL"], // #7666 slice 1: moved from src/config/ into the SupraSec home
   ["src/config/genesisConfig.ts", "resolveGenesisConfig", "standalone", 1, "CANONICAL"], // #7385: replaces resolveSessionStoreConfig (deleted)
   ["src/config/shardPacing.ts", "resolveShardPacing", "standalone", 1, "CANONICAL"],
   ["src/config/sloThresholds.ts", "resolveSloThresholds", "standalone", 1, "CANONICAL"],

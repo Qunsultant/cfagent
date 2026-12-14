@@ -54,7 +54,7 @@ import {
   iaaaSessions,
   iaaaUserLoginCounts,
 } from "./drizzleSchema";
-import { SESSION_LIMITS } from "../config/sessionLimits";
+import { SESSION_LIMITS } from "@supra/sec";
 import {
   createD1MembershipDb,
   D1GenesisMarkerStore,
