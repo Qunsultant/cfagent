@@ -583,7 +583,7 @@ export const MESH_CHANNELS: MeshChannelEntry[] = [
     identity:
       "Connect-code link store (#1262): Slack team+user → session login at tier trade, confirmed in an authenticated web session (POST /api/trading/slack/link); an unlinked Slack user gets an explicit refusal and can run the `link` DM command — workspace membership alone grants no tier. The session-authenticated simulator (/api/trading/slack/test) asserts the verified session login instead.",
     gate:
-      "gateSlackRequest (src/security/webhookSecurity.ts) at the worker routes AND inside SlackAgent.onRequest — the Slack signing secret is mandatory (unconfigured → loud 503, bad signature → 401, 5-minute timestamp replay window); event deliveries are deduped on event_id in the shared handler (#2412); trade executions run through the shared approval engine.",
+      "gateSlackRequest (src/supra/suprasec/core/throttle/webhookSecurity.ts) at the worker routes AND inside SlackAgent.onRequest — the Slack signing secret is mandatory (unconfigured → loud 503, bad signature → 401, 5-minute timestamp replay window); event deliveries are deduped on event_id in the shared handler (#2412); trade executions run through the shared approval engine.",
     parity:
       "Full: the channel runs the shared NLQ dependency set and the shared approval engine (#1262); channel NLQ is flagged untrustedContent unconditionally (#880).",
     adapter:
@@ -994,7 +994,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     status: "live",
     commands: [],
     notes:
-      "Outbound MCP consumption: AiSearchAgent's instance-MCP path (src/agents/aiSearchPaths.ts) and the payment strategies call remote MCP servers through RemoteMcpClient. A second client, PublicMcpClient, serves Public.com's hosted MCP (PUBLIC_MCP_URL) for src/services/publicData.ts and src/security/publicOAuth.ts under a recorded tool allowlist (PUBLIC_DATA_TOOL_ALLOWLIST); it was unrecorded before S14 (#2417) completed this family.",
+      "Outbound MCP consumption: AiSearchAgent's instance-MCP path (src/agents/aiSearchPaths.ts) and the payment strategies call remote MCP servers through RemoteMcpClient. A second client, PublicMcpClient, serves Public.com's hosted MCP (PUBLIC_MCP_URL) for src/services/publicData.ts and src/supra/suprasec/core/identity/publicOAuth.ts under a recorded tool allowlist (PUBLIC_DATA_TOOL_ALLOWLIST); it was unrecorded before S14 (#2417) completed this family.",
   },
   {
     id: "sandbox-tools",

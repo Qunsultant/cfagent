@@ -32,7 +32,7 @@
  *   crash mid-run resumes exactly like a stage failure.
  *
  * The executor is store-agnostic: it takes a PipelineLedger. The
- * durable SessionStore-backed ledger lives with the social pipeline
+ * durable SessionQuota-backed ledger lives with the social pipeline
  * (src/agents/social/pipeline.ts); MemoryPipelineLedger is the
  * in-memory implementation (tests).
  *

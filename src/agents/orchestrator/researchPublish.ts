@@ -35,7 +35,7 @@ import {
 } from "../../services/researchTriggers";
 import type { ResearchEnrichStageOutput } from "../../services/researchEnrichHandoff";
 import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import {
   failedPublication,
   publicationFromGenerateStageOutput,
@@ -305,7 +305,7 @@ export async function runResearchAndPublish(
   const { ResearchAgent } = await import("../research-agent");
   const previousRunId = (await agent.getLatest())?.runId;
   // Issue #577: durable task record for this delegated run (mandate §6;
-  // design in docs/agents/agentic-architecture.md §5/§7). The ledger
+  // design in docs/architecture/agentic/agentic-architecture.md §5/§7). The ledger
   // dedups the *record* for duplicate dispatches after the same
   // predecessor report; execution suppression is deliberately not
   // implied. Ledger failures never break research — warn, continue.
@@ -632,7 +632,7 @@ export async function sendResearchSummaryEmail(
 ): Promise<boolean> {
   void execution;
   void universal;
-  const { validateEmailRecipient } = await import("../../security/webhookReplay");
+  const { validateEmailRecipient } = await import("@supra/sec");
   const check = validateEmailRecipient(recipient, deps.env.EMAIL_TO_ALLOWED_DOMAINS);
   if (!check.ok) return false;
   try {

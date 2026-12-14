@@ -1395,7 +1395,7 @@ export class ResearchAgent extends PortThink {
           const { createTelemetryAdapter, ensureTelemetryTables } =
             await import("../telemetry/createTelemetryPorts");
           const { resolveIaaaTenant } = await import(
-            "../security/iaaaGithubEndToEnd"
+            "@supra/sec"
           );
           const adapter = createTelemetryAdapter({ AGENT_DB: agentDb });
           if (adapter) {
