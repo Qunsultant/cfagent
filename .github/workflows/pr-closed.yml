@@ -143,7 +143,7 @@ jobs:
 
           echo "⚠️ Unmerged functional differences detected in closed PR #$PR_NUMBER!"
 
-          FILES_LIST=$(echo "$JSON_OUT" | jq -r '.changed_files[]? | "- \`\(.status)\` \`\(.path)\`"' || echo "See commit diff")
+          FILES_LIST=$(echo "$JSON_OUT" | jq -r '.changed_files[]? | "- `\(.status)` `\(.path)`"' || echo "See commit diff")
 
           COMMENT_BODY=$(cat <<EOF
           ## ⚠️ Anti-Work-Loss Guardrail Alert (gitops §11, §24, #3437)
