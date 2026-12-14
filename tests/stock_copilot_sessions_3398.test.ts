@@ -201,57 +201,57 @@ describe("session setting — parse and resolve (AOP precedence)", () => {
     expect(parseCopilotSessionList(undefined)).toBeNull();
   });
 
-  it("defaults to all four sessions (#3541): 24/7 autonomous trading", () => {
-    expect(resolveCopilotSessions({})).toEqual(ALL_SESSIONS);
-    expect(resolveCopilotSessions({ env: {} })).toEqual(ALL_SESSIONS);
-    expect(resolveCopilotSessions({ readSettingRaw: () => null, env: {} })).toEqual(
+  it("defaults to all four sessions (#3541): 24/7 autonomous trading", async () => {
+    expect(await resolveCopilotSessions({})).toEqual(ALL_SESSIONS);
+    expect(await resolveCopilotSessions({ env: {} })).toEqual(ALL_SESSIONS);
+    expect(await resolveCopilotSessions({ readSettingRaw: () => null, env: {} })).toEqual(
       ALL_SESSIONS,
     );
   });
 
-  it("supports 'all' or '*' session aliases", () => {
+  it("supports 'all' or '*' session aliases", async () => {
     expect(parseCopilotSessionList("all")).toEqual(ALL_SESSIONS);
     expect(parseCopilotSessionList("*")).toEqual(ALL_SESSIONS);
   });
 
-  it("supports STOCK_COPILOT_IGNORE_SESSIONS and STOCK_COPILOT_FORCE_ALL_SESSIONS", () => {
+  it("supports STOCK_COPILOT_IGNORE_SESSIONS and STOCK_COPILOT_FORCE_ALL_SESSIONS", async () => {
     expect(
-      resolveCopilotSessions({
+      await resolveCopilotSessions({
         env: { STOCK_COPILOT_IGNORE_SESSIONS: "true" },
         readSettingRaw: () => "none",
       }),
     ).toEqual(ALL_SESSIONS);
     expect(
-      resolveCopilotSessions({
+      await resolveCopilotSessions({
         env: { STOCK_COPILOT_FORCE_ALL_SESSIONS: "true" },
         readSettingRaw: () => "none",
       }),
     ).toEqual(ALL_SESSIONS);
   });
 
-  it("env is the deployment default; the stored per-login setting wins over it", () => {
+  it("env is the deployment default; the stored per-login setting wins over it", async () => {
     const env = { STOCK_COPILOT_SESSIONS: "regular,exto" };
-    expect(resolveCopilotSessions({ env })).toEqual(["regular", "exto"]);
+    expect(await resolveCopilotSessions({ env })).toEqual(["regular", "exto"]);
     expect(
-      resolveCopilotSessions({
+      await resolveCopilotSessions({
         env,
         readSettingRaw: (key) => (key === COPILOT_SESSION_SETTING_KEY ? "pre_market" : null),
       }),
     ).toEqual(["pre_market"]);
   });
 
-  it("an explicit stored 'none' is honored — the env does not override the user's decision", () => {
+  it("an explicit stored 'none' is honored — the env does not override the user's decision", async () => {
     expect(
-      resolveCopilotSessions({
+      await resolveCopilotSessions({
         env: { STOCK_COPILOT_SESSIONS: "regular,exto" },
         readSettingRaw: () => "none",
       }),
     ).toEqual([]);
   });
 
-  it("an unusable stored value falls through to the env, then the default", () => {
+  it("an unusable stored value falls through to the env, then the default", async () => {
     expect(
-      resolveCopilotSessions({
+      await resolveCopilotSessions({
         env: { STOCK_COPILOT_SESSIONS: "exto" },
         readSettingRaw: () => "garbage",
       }),
