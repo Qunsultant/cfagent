@@ -603,7 +603,7 @@ describe("evaluate wiring (#4856)", () => {
         agentCtx: { storage: undefined },
         ensureTables: () => undefined as never,
         requestedEnv: "TEST" as const,
-        getScreenerAgent: () => undefined as never,
+        getScreenerDoors: () => undefined as never,
       } as never,
       orm: {} as never,
       etrade: etrade as never,

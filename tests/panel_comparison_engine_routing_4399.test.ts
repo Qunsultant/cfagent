@@ -178,8 +178,8 @@ function makeRouteCtx(sql: SqliteTestStorage | null, d1?: MockD1Database) {
     agentCtx: { storage } as never,
     ensureTables: () => (sql ?? new SqliteTestStorage()) as unknown as SqlStorage,
     requestedEnv: "TEST" as const,
-    getScreenerAgent: () => {
-      throw new Error("getScreenerAgent unused by the comparison route");
+    getScreenerDoors: () => {
+      throw new Error("getScreenerDoors unused by the comparison route");
     },
   } as never;
 }
