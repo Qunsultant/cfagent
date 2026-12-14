@@ -365,7 +365,7 @@ export function ScheduleRunLedgerPanel({
         }
       } catch {
         // The workflow-runs read is additive: a failed store must not empty
-        // the ledger (docs/agents/workflow-runs.md, honesty rules).
+        // the ledger (docs/architecture/product/workflow-runs.md, honesty rules).
         attached = [];
       }
       let reports: ReportLedgerEntry[] = [];

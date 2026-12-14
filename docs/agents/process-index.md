@@ -28,18 +28,18 @@
 | Document | Proper home | Reason |
 |---|---|---|
 | cloudflare.md | docs/technology/ | technology reference, not process |
-| adaptive-RSI.md, agentic-RSI.md, agentic-transformation.md | docs/agentic-org/ | RSI organization design |
+| adaptive-RSI.md, agentic-RSI.md, agentic-transformation.md | docs/architecture/agentic/ | RSI architecture |
 | agentic-architecture.md | docs/architecture/agentic/ | architecture |
 | anti-work-loss.md | docs/agents/ (stays) | process definition, indexed |
-| copilot-broker-capability.md | archive/docs/agents/ | Copilot out; frozen record |
+| copilot-broker-capability.md | docs/architecture/product/ | Stock Copilot product document |
 | tech-standards.md | docs/technology/ | technology standards |
-| workflow-runs.md | archive/docs/agents/ | superseded run record |
-| operating-plan.md | docs/plans/ | plan |
+| workflow-runs.md | docs/architecture/product/ | product workflow record |
+| operating-plan.md | docs/agentic-org/ | organization operating plan |
 | governance-v2.md | archive/docs/agents/ | superseded by governance-checklist.md |
 | gitops-checklist.md | merged into governance-checklist.md, original archived | consolidation |
 | rca-aapl-bracket-order-3812.md | docs/architecture/survey/ | incident survey |
 | options-report-inventory.md | docs/architecture/survey/ | inventory survey |
-| product-architecture.md | docs/architecture/ | architecture |
+| product-architecture.md | docs/architecture/product/ | product architecture |
 | think-conformance.md, think-roles-decision.md | docs/architecture/agentic/ | architecture decisions |
 | skills.md | docs/agents/ (stays) | process router |
 

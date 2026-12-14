@@ -1596,7 +1596,7 @@ run's effective inputs are not journaled.
 ### 4.7 Operability, dashboarding, visualization — partial
 
 Built: the Workflow Runs read surface — the run ledger and its read
-surface, documented in `archive/docs/agents/workflow-runs.md` (what a run is,
+surface, documented in `docs/architecture/product/workflow-runs.md` (what a run is,
 what the tab shows, trigger classification, honesty rules, the read
 surface, the code map, known limits). The stage tree is projected by
 `projectStageViews` (`src/services/jobPipelineEngine.ts:629`) and

@@ -1,7 +1,7 @@
 # Operations platform — COO lane
 
 Owner lane: COO-spr9 (`lane:coo-spr9`). Companion to the fleet operating plan
-(`docs/plans/operating-plan.md`); this doc holds the COO lane's substance so the
+(`docs/agentic-org/operating-plan.md`); this doc holds the COO lane's substance so the
 overall plan holds no lane's work.
 
 ## 1. What SupraHub platform this lane owns
@@ -88,7 +88,7 @@ from a convention into a failing build.
 
 ## 6. References
 
-- Fleet operating plan: `docs/plans/operating-plan.md`
+- Fleet operating plan: `docs/agentic-org/operating-plan.md`
 - SupraFlo R2 parity program: #6783 (slices #6796–#6800)
 - One-Way process: #7048 (CPO)
 - Platform definition: `docs/supra/suprahub.md`; capability owners: `config/brand.json`

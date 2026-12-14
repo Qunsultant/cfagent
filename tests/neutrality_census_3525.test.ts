@@ -2473,9 +2473,9 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/tradingRunOutcome.ts", "alpaca", 2],
   // Issue #3839: the copilot capability contract and its two wiring
   // files name the providers they integrate; dispositioned INTEGRATION.
-  ["archive/docs/agents/copilot-broker-capability.md", "alpaca", 10],
-  ["archive/docs/agents/copilot-broker-capability.md", "etrade", 4],
-  ["archive/docs/agents/copilot-broker-capability.md", "yahoo", 1],
+  ["docs/architecture/product/copilot-broker-capability.md", "alpaca", 10],
+  ["docs/architecture/product/copilot-broker-capability.md", "etrade", 4],
+  ["docs/architecture/product/copilot-broker-capability.md", "yahoo", 1],
   ["src/agents/orchestrator.ts", "alpaca", 1],
   ["src/config/asyncJobModes.ts", "alpaca", 1],
   // ---- HISTORICAL (240 rows / 1364 lines) ----

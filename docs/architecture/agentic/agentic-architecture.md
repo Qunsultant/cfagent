@@ -1,7 +1,7 @@
 # Agentic Target Architecture — Phase 2, Phase 1 Deliverable
 
 Implements the architecture stage of
-[`docs/agentic-org/agentic-transformation.md`](./agentic-transformation.md)
+[`docs/architecture/agentic/agentic-transformation.md`](./agentic-transformation.md)
 (mandate sections cited as §n). Tracked by #571; this document is
 issue #576. It builds on the phase-1 conformance work (#539,
 [`think-conformance.md`](./think-conformance.md),
