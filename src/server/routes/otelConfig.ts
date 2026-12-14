@@ -30,11 +30,8 @@
 
 import type { Env, SessionData } from "../../types";
 import { requireAuth } from "../auth";
-import {
-  IAAA_AUDIT_POLICY_VERSION,
-  type CreateIaaaAuditEventInput,
-} from "@supra/sec";
-import { resolveIaaaTenant } from "@supra/sec";
+import { IAAA_AUDIT_POLICY_VERSION, type CreateIaaaAuditEventInput } from "@supra/sec/audit/iaaaAudit";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { defaultAudit, defaultIsPlatformAdmin } from "./otelArchive";
 import {
   OTEL_DESTINATIONS,

@@ -27,17 +27,17 @@
  */
 
 import type { Env } from "../../types";
-import { getServiceUserLogin, isLoginShaped, isSharedOrchestratorAddress, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec";
-import { backgroundDispatchHeaders } from "@supra/sec";
+import { getServiceUserLogin, isLoginShaped, isSharedOrchestratorAddress, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
+import { backgroundDispatchHeaders } from "@supra/sec/identity/backgroundAttribution";
 import { createDeadLetterRecord, logDeadLetter, type DeadLetterRecord } from "../../messaging/deadLetter";
 import { isAnalysisDoneStageMessage, isStageBoundaryMessage } from "../../workflows/stageQueueTransport";
 import { consumeAnalysisDoneMessage } from "../../workflows/stageReportProduction";
 import { refreshCanonicalReportPdfFields } from "../../services/scheduledReports";
 import { ScheduledTasksService } from "../../services/scheduledTasks";
 import { buildSchedulePayload } from "../../trading";
-import { wiredMembershipStore } from "@supra/sec";
+import { wiredMembershipStore } from "@supra/sec/sessions/session";
 import type { DoStubLike } from "../../services/actorGatewayPorts";
-import { isPlatformServiceProvisioned } from "@supra/sec";
+import { isPlatformServiceProvisioned } from "@supra/sec/authz/serviceDispatch";
 import { consumeCfBatch, dispatchSubscriberBatch } from "../../messaging/cfQueueMessagingAdapter";
 import { createMessagingPorts } from "../../messaging/createMessagingPorts";
 import { createJobPipelineEventsHandler } from "../../messaging/jobPipelineEventsConsumer";

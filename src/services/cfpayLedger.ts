@@ -44,10 +44,10 @@
  */
 import type { Env, TransactionRecord } from "../types";
 import { AGENT_DIDS } from "../agents/did";
-import type { MembershipStore } from "@supra/sec";
-import { resolveLedgerWriteContextHeader } from "@supra/sec";
-import { getServiceUserLogin, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec";
-import { wiredMembershipStore } from "@supra/sec";
+import type { MembershipStore } from "@supra/sec/authz/authorization";
+import { resolveLedgerWriteContextHeader } from "@supra/sec/doors/commercialExecutionContext";
+import { getServiceUserLogin, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
+import { wiredMembershipStore } from "@supra/sec/sessions/session";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 

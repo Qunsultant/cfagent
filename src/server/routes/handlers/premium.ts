@@ -93,18 +93,15 @@ import { meteredGateRefusal } from "../../../services/meteredPaymentGate";
 import { getApprovedPremiumPrice } from "../../../data/createPriceCataloguePorts";
 import type { PremiumPriceFamily } from "../../../data/priceCataloguePorts";
 import { screenAlreadyRunningDetails } from "../../../services/screenInFlight";
-import { quotaExceededDetails } from "@supra/sec";
+import { quotaExceededDetails } from "@supra/sec/throttle/userRequestQuota";
 import { generationId, newRunId } from "../../../services/executionTreeIds";
 import { PREMIUM_QUOTA_KINDS, chargePremiumQuota, premiumQuotaRefusalBody } from "../../../services/premiumQuota";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import {
-  resolvePayerWalletIdentity,
-  type WalletLoginResolver,
-} from "@supra/sec";
+import { resolvePayerWalletIdentity, type WalletLoginResolver } from "@supra/sec/identity/payerWalletIdentity";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import type { TradingMode } from "../../../config/modeSwitch";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */

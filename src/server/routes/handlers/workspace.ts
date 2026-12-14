@@ -15,7 +15,7 @@ import { resolveThinkWorkspacePath, thinkWorkspaceEndpointFromPath } from "../..
 import type { ActorWorkspaceFileEntry } from "../../../actors/actorPorts";
 import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 export type WorkspaceHostEntry = WorkspaceHostEntryLike;
 export type WorkspaceRouteHost = WorkspaceHostLike;

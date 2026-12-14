@@ -34,21 +34,13 @@ import {
   diagnoseStoredAuditChain,
   type DatabaseORM,
 } from "../data/ormFacade";
-import {
-  diagnoseAuditChain,
-  type AuditChainRow,
-} from "@supra/sec";
+import { diagnoseAuditChain, type AuditChainRow } from "@supra/sec/audit/auditChain";
 import {
   verifyAuditChain as verifyPolicyChain,
   type AuditPolicyPort,
 } from "../data/auditPolicyPorts";
 import type { AuditEvent } from "../types";
-import {
-  recordBlockingAudit,
-  recordBlockingAuditAsync,
-  type AsyncBlockingAuditEvents,
-  type BlockingAuditEvents,
-} from "@supra/sec";
+import { recordBlockingAudit, recordBlockingAuditAsync, type AsyncBlockingAuditEvents, type BlockingAuditEvents } from "@supra/sec/audit/auditChain";
 import type { AsyncEventLogPort } from "../data/asyncEventLogPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";

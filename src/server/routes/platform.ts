@@ -15,12 +15,12 @@
  * the routes/ relative path by the extractor.
  */
 
-import { wiredMembershipStore, d1SessionFamilyPorts } from "@supra/sec";
-import { createD1AliasKv } from "@supra/sec";
-import { createD1FamilyKvForEnv } from "@supra/sec";
+import { wiredMembershipStore, d1SessionFamilyPorts } from "@supra/sec/sessions/session";
+import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
+import { createD1FamilyKvForEnv } from "@supra/sec/adapters/d1GenesisMarkerKv";
 import type { ActorNamespaceLike } from "../../services/actorGatewayPorts";
-import { createWiredAuditStore } from "@supra/sec";
-import { buildAdminOverview } from "@supra/sec";
+import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
+import { buildAdminOverview } from "@supra/sec/doors/iaaaAdminOverview";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { handlePaymentsWorkerRoutes } from "./paymentsWorkerApi";
 import { handleAgenticPaymentsRoutes } from "./handlers/agenticPayments";
@@ -36,12 +36,12 @@ import { createTelemetryAdapter, ensureTelemetryTables } from "../../telemetry/c
 import { defaultBreakerRegistry } from "../../breakers/createBreakerPorts";
 import { gatewayStatsSnapshot } from "../../gateway/createGatewayPorts";
 import { retrievalStatsSnapshot } from "../../telemetry/retrievalStats";
-import { resolveIaaaTenant } from "@supra/sec";
-import { resolveDoNameForUser } from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolveDoNameForUser } from "@supra/sec/identity/iaaaMigration";
 import { requireAuth } from "../auth";
 import { unauthorizedJson } from "./apiRefusals";
 import type { Env, TransactionSnapData } from "../../types";
-import { bearerKeyFromRequest, verifyApiKey } from "@supra/sec";
+import { bearerKeyFromRequest, verifyApiKey } from "@supra/sec/identity/apiKeys";
 import { buildMcpCatalog } from "../../mcps/openaimp/catalog";
 import { BrowserService } from "../../services/browserAgent";
 import { resolveSnapIdentity } from "../../config/restTwinsModes";

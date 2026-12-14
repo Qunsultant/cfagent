@@ -53,7 +53,7 @@ import {
   type ChannelNlqDeps,
   type ChannelPrincipal,
 } from "../../../trading";
-import { OrmReplayStore } from "@supra/sec";
+import { OrmReplayStore } from "@supra/sec/throttle/webhookReplay";
 import { createOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import { createDiscoveryService } from "../../../services/discoveryService";
 import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
@@ -64,7 +64,7 @@ import type { DatabaseORM } from "../../../orm";
 import type { AgentName } from "../../../types";
 import type { NLQSchedulingPort } from "../../../agents/nlq";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** The subset of OrchestratorAgent surface the trading-integrations handlers need. */
 export interface TradingIntegrationsRouteDeps {

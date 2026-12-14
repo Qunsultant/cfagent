@@ -58,13 +58,9 @@
  */
 import { createTenantChannelAdapter } from "../../../data/createTenantChannelPorts";
 import type { TenantChannelStore } from "../../../data/tenantChannelPorts";
-import { createWiredAuditStore } from "@supra/sec";
-import {
-  IAAA_AUDIT_POLICY_VERSION,
-  recordAuditEvent,
-  shouldBlockAction,
-  type AuditStore,
-} from "@supra/sec";
+import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
+import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent, shouldBlockAction } from "@supra/sec/audit/iaaaAudit";
+import { type AuditStore } from "@supra/sec/audit/iaaaAudit";
 import type { Env } from "../../../types";
 import {
   TENANT_CHANNEL_IDS,
@@ -77,11 +73,11 @@ import {
 import { createTenantDirectoryAdapter } from "../../../data/createTenantDirectoryPorts";
 import type { TenantDirectory } from "../../../data/tenantDirectoryPorts";
 import type { StoreOperators } from "../../../data/storeOperatorsPorts";
-import { resolveStoreOperatorAccess } from "@supra/sec";
-import { resolveIaaaTenant } from "@supra/sec";
-import { wiredAliasKv, wiredMembershipStore } from "@supra/sec";
-import type { MembershipStore } from "@supra/sec";
-import type { KvLike } from "@supra/sec";
+import { resolveStoreOperatorAccess } from "@supra/sec/authz/storeOperatorGate";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { wiredAliasKv, wiredMembershipStore } from "@supra/sec/sessions/session";
+import type { MembershipStore } from "@supra/sec/authz/authorization";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import {
   channelPatchBodySchema,
   isTenantIdShaped,
@@ -101,7 +97,7 @@ import {
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** Issue #5606 (G-3) — module logger on the structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

@@ -16,10 +16,10 @@
 
 import type { Env } from "../../types";
 import { unauthorizedJson } from "./apiRefusals";
-import { resolveIaaaTenant } from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { routeAgentRequest } from "agents";
 import { isFeatureEnabled, createFeatureDisabledResponse, matchFeatureForRoute } from "../../config/featureFlags";
-import { timingSafeEqual, gateSlackRequest } from "@supra/sec";
+import { timingSafeEqual, gateSlackRequest } from "@supra/sec/throttle/webhookSecurity";
 import { createIngressThrottle, pickWebhookSignature } from "../../api/ingress";
 import { handleCoreHealthRoutes } from "../../server/routes/core";
 import { handleAuthLoginRoutes } from "../../server/routes/auth";
@@ -38,9 +38,9 @@ import { checkAllTokenHealth } from "../../agents/social/tokenHealth";
 import { handleSocialSlackInteraction, parseSocialAction } from "../../agents/social/interactions";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { ETradeSlackTradingService, resolvePrincipal, slackPrincipalLinkStoreFromEnv, ETradeEmailTradingService } from "../../trading";
-import { sanitizeInboundText } from "@supra/sec";
+import { sanitizeInboundText } from "@supra/sec/throttle/promptInjectionSanitize";
 import { nlqWebhookBodySchema } from "../../api/ingressSchemas";
-import { deriveNlqNonce, sharedMemoryReplayStore, validateEmailRecipient } from "@supra/sec";
+import { deriveNlqNonce, sharedMemoryReplayStore, validateEmailRecipient } from "@supra/sec/throttle/webhookReplay";
 import { ETradeWebhookService } from "@supra/pub";
 
 import { createStructuredLogger } from "../../observability/structuredLogger";

@@ -35,12 +35,7 @@
 import {
   type DatabaseORM,
 } from "../data/ormFacade";
-import {
-  diagnoseAuditChain,
-  diagnoseAuditChainWindow,
-  type AuditChainDiagnosis,
-  type AuditChainRow,
-} from "@supra/sec";
+import { diagnoseAuditChain, diagnoseAuditChainWindow, type AuditChainDiagnosis, type AuditChainRow } from "@supra/sec/audit/auditChain";
 import {
   recordTamperAlert,
   recordTamperAlertAsync,

@@ -74,48 +74,29 @@
  *   privilege survives offboarding.
  */
 
-import { grantMembership } from "@supra/sec";
-import { resolveGrantDefaultExpiryDays } from "@supra/sec";
+import { grantMembership } from "@supra/sec/membership/iaaaMembershipStore";
+import { resolveGrantDefaultExpiryDays } from "@supra/sec/membership/grantRules";
 import { resolveEnvironmentConfig } from "../../../config/environment";
-import {
-  exchangeETradeVerifier,
-  getETradeRequestToken,
-  getStoredTokens,
-  revokeRemoteAccessToken,
-} from "@supra/sec";
-import { checkPlatformPermission } from "@supra/sec";
-import { requiresStepUpForAction } from "@supra/sec";
-import { evaluateRoutePep } from "@supra/sec";
-import { isWiringEnabled } from "@supra/sec";
-import { lookupInternalUserIdByLogin } from "@supra/sec";
-import { resolveLogins } from "@supra/sec";
-import {
-  getServiceUserLogin,
-  isLoginShaped,
-  serviceUserInternalUserId,
-} from "@supra/sec";
-import { resolveIaaaTenant } from "@supra/sec";
-import { getSession, getSessionId, wiredMembershipStore, wiredPermissionDenialStore } from "@supra/sec";
-import {
-  IAAA_AUDIT_POLICY_VERSION,
-  recordAuditEvent,
-} from "@supra/sec";
-import { createWiredAuditStore } from "@supra/sec";
-import { createD1AliasKv } from "@supra/sec";
+import { exchangeETradeVerifier, getETradeRequestToken, getStoredTokens, revokeRemoteAccessToken } from "@supra/sec/identity/etradeOAuth";
+import { checkPlatformPermission } from "@supra/sec/authz/iaaaPdpSeam";
+import { requiresStepUpForAction } from "@supra/sec/authz/iaaaGates";
+import { evaluateRoutePep } from "@supra/sec/authz/pepGateway";
+import { isWiringEnabled } from "@supra/sec/identity/providers";
+import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
+import { resolveLogins } from "@supra/sec/identity/identityDisplay";
+import { getServiceUserLogin, isLoginShaped, serviceUserInternalUserId } from "@supra/sec/identity/serviceIdentity";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { getSession, getSessionId, wiredMembershipStore, wiredPermissionDenialStore } from "@supra/sec/sessions/session";
+import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent } from "@supra/sec/audit/iaaaAudit";
+import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
+import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
 import { createD1SessionFamilyPorts } from "../../../data/d1SessionAdapter";
-import {
-  listServiceTokens,
-  mintServiceToken,
-  rotateServiceToken,
-  revokeServiceToken,
-  serviceTokenStore,
-  type ServiceTokenTier,
-} from "@supra/sec";
-import type { MembershipStore, PermissionDenialReader } from "@supra/sec";
-import type { KvLike } from "@supra/sec";
+import { listServiceTokens, mintServiceToken, rotateServiceToken, revokeServiceToken, serviceTokenStore, type ServiceTokenTier } from "@supra/sec/identity/serviceTokens";
+import type { MembershipStore, PermissionDenialReader } from "@supra/sec/authz/authorization";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env, SessionData } from "../../../types";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 export interface ServiceUserRouteDeps {
   /** Worker env (carries the AGENT_DB binding). */
