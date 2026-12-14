@@ -3,7 +3,7 @@
  * (Domain #4 of docs/architecture/application/api-domains.md; #7347 / #7352 Wave 3B).
  */
 import { OpenAPIHono, z } from "@hono/zod-openapi";
-import { publicClientMetadataDocument } from "../../../security/publicOAuth";
+import { publicClientMetadataDocument } from "@supra/sec";
 import { handleAuthLoginRoutes } from "../../../server/routes/auth";
 import type { Env } from "../../../types";
 import {

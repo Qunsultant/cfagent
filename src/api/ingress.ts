@@ -20,11 +20,11 @@
  * - it does not add client-to-edge mTLS (F-42, P2/minor: Cloudflare
  *   edge TLS termination stands; recorded, not built);
  * - it does not replace the signature verifiers themselves
- *   (src/security/webhookSecurity.ts HMAC-SHA256 + Slack gate stand);
+ *   (src/supra/suprasec/core/throttle/webhookSecurity.ts HMAC-SHA256 + Slack gate stand);
  *   it unifies which header carries the signature to them.
  */
 
-import { checkRateLimit, type RateLimitResult } from "../security/rateLimiter";
+import { checkRateLimit, type RateLimitResult } from "@supra/sec";
 import type { ApiIngressMode } from "../config/apiIngressModes";
 
 /** Identity carriers a caller must never be able to assert. */

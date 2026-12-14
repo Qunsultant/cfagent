@@ -32,7 +32,7 @@
  * the dispatch fails honestly when no executor is configured.
  */
 import { AGENT_ERROR_CATALOG, AgentErrorCode } from "../aspects/errorCodes";
-import { getServiceUserLogin } from "../security/serviceIdentity";
+import { getServiceUserLogin } from "@supra/sec";
 import type { Env } from "../types";
 import type {
   ResearchDiscoveryRunRequest,

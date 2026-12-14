@@ -4,7 +4,7 @@
  * ONE registry keyed by (catalog id, method), covering every operation in
  * the two catalogs (`src/data/commercialUrlCatalog.ts` +
  * `src/data/platformUrlCatalog.ts`): 82 commercial entries (99 operations)
- * + 14 platform entries (21 operations). The ONE OpenAPI spec (`src/security/openapiSpec.ts`) generates
+ * + 14 platform entries (21 operations). The ONE OpenAPI spec (`src/supra/suprasec/doors/openapiSpec.ts`) generates
  * its CBO path items from this registry — never a hand-written second spec.
  *
  * Contract (the #5604 shape-only rule): a request schema states field

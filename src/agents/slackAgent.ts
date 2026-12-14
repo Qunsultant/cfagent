@@ -73,7 +73,7 @@ import {
   ETradeSlackTradingService,
   verifySlackSignature,
 } from "../trading";
-import { gateSlackRequest } from "../security/webhookSecurity";
+import { gateSlackRequest } from "@supra/sec";
 import { BrowserAgent } from "./browserAgent";
 import {
   handleTradingIntegrationsRoutes,

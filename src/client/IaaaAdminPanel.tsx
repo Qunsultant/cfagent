@@ -767,7 +767,7 @@ export function IaaaAdminPanel() {
         <CardHeader title="Recent audit events" />
         {/* Issue #4839 G12: scope, legend, and the taxonomy link. The window is
         the overview cap (IAAA_ADMIN_OVERVIEW_LIMIT = 100, newest first, this
-        tenant only) — verified in src/security/iaaaAdminOverview.ts. Decision
+        tenant only) — verified in src/supra/suprasec/doors/iaaaAdminOverview.ts. Decision
         and Outcome values are the catalog's own (allow/deny; succeeded/failed/
         unknown). The "Audit events are read-only" sentence moved here from
         Access requests (G9). A Notice, not a new bespoke note paragraph
@@ -885,7 +885,7 @@ export function IaaaAdminPanel() {
           </p>
         )}
         {/* Issue #4839 G7: what each role and scope can do — verified against
-        the role catalog in src/security/authorization.ts (ROLE_GRANTS).
+        the role catalog in src/supra/suprasec/core/authz/authorization.ts (ROLE_GRANTS).
         A Notice, not a new bespoke note paragraph (interior ceiling, see G1). */}
         <Notice tone="info">
           Roles: member — uses the platform (tasks, artifacts, proposals, and their own
