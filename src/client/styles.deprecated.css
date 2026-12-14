@@ -2358,7 +2358,7 @@ body {
   border-radius: 14px;
   padding: 0.85rem 1.25rem;
   margin: 1.25rem 0;
-  box-shadow: var(--shadow-card));
+  box-shadow: var(--shadow-card);
   position: relative;
   overflow: hidden;
   transition: all 0.2s ease;
@@ -4705,7 +4705,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--space-3, 0.75rem);
-  box-shadow: var(--shadow-card));
+  box-shadow: var(--shadow-card);
 }
 
 .order-side-info .info-card h5,
@@ -5134,7 +5134,7 @@ body {
   align-items: center;
   flex-wrap: wrap;
   gap: 1rem;
-  box-shadow: var(--shadow-sm));
+  box-shadow: var(--shadow-sm);
   backdrop-filter: blur(12px);
 }
 
@@ -7036,7 +7036,7 @@ body {
   border: 1px solid var(--color-border-medium);
   border-radius: var(--radius-lg, 12px);
   padding: 1.15rem;
-  box-shadow: var(--shadow-lg));
+  box-shadow: var(--shadow-lg);
   z-index: 999999 !important;
   display: flex;
   flex-direction: column;
