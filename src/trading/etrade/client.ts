@@ -29,9 +29,9 @@ import type {
 import { resolveEnvironmentConfig } from "../../config/environment";
 import { getClientConfig, type EtapiClientConfig } from "../../config/etapiConfig";
 import { generateOAuth1Header } from "../../services/cryptoUtils";
-import { getValidTokens, revokeStoredTokens, revokeRemoteAccessToken, type ETradeTokenIdentity } from "../../security/etradeOAuth";
-import { propagateBrokerTokenRejection } from "../../security/brokerTokenRejection";
-import { createOutboundRateLimiter, type OutboundRateLimiter } from "../../security/outboundRateLimiter";
+import { getValidTokens, revokeStoredTokens, revokeRemoteAccessToken, type ETradeTokenIdentity } from "@supra/sec/identity/etradeOAuth";
+import { propagateBrokerTokenRejection } from "@supra/sec/identity/brokerTokenRejection";
+import { createOutboundRateLimiter, type OutboundRateLimiter } from "@supra/sec/throttle/outboundRateLimiter";
 import { assertSandboxUrlSafety } from "../../aspects/loggingAspect";
 import { ETradeError, ETradeErrorCode } from "../../aspects/errorCodes";
 import { AGENT_DIDS, getUserDid } from "../../agents/did";
@@ -103,7 +103,7 @@ export class ETradeRestClient {
    * Issue #3515 S1: this client's outbound token bucket (120 req/min
    * by default, env-overridable). One bucket per client instance, so a
    * run reusing one client is throttled as a whole; see
-   * src/security/outboundRateLimiter.ts for the scope note.
+   * src/supra/suprasec/core/throttle/outboundRateLimiter.ts for the scope note.
    */
   private readonly outboundLimiter: OutboundRateLimiter;
 

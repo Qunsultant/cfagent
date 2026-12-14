@@ -11,10 +11,7 @@
  * for non-consequential writes per #1999 D1.
  */
 import { describe, expect, it } from "vitest";
-import {
-  recordBlockingAudit,
-  type BlockingAuditEvents,
-} from "../src/security/auditChain";
+import { recordBlockingAudit, type BlockingAuditEvents } from "@supra/sec/audit/auditChain";
 import type { AuditEvent } from "../src/types";
 
 function input(overrides: Partial<AuditEvent> = {}): AuditEvent {

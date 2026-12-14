@@ -4,8 +4,8 @@
  *
  * The canonical audit store is the IAAA audit store: the contract in
  * src/data/auditLogPorts.ts, the pure model + single write path
- * recordAuditEvent in src/security/iaaaAudit.ts, the wiring
- * createWiredAuditStore in src/security/iaaaAuditStore.ts, backed by
+ * recordAuditEvent in src/supra/suprasec/core/audit/iaaaAudit.ts, the wiring
+ * createWiredAuditStore in src/supra/suprasec/core/audit/iaaaAuditStore.ts, backed by
  * the D1 `iaaa_audit_events` table (migration 0104) — one store, one
  * substrate, one chain. The DO compositions (flag-OFF atomic client,
  * flag-ON composition root) and the AUDIT_PORTS_ENABLED flag are
@@ -28,22 +28,12 @@ import {
   D1AuditStore,
   ensureIaaaAuditSchema,
 } from "../src/data/d1AuditAdapter";
-import { createWiredAuditStore } from "../src/security/iaaaAuditStore";
-import {
-  classifyAuditFailure,
-  isAuditedSuccess,
-  recordAuditEvent,
-  shouldBlockAction,
-  verifyChain,
-  type AuditStore,
-  type CreateIaaaAuditEventInput,
-} from "../src/security/iaaaAudit";
-import { buildAdminOverview } from "../src/security/iaaaAdminOverview";
-import {
-  createMemoryMembershipStore,
-  type Membership,
-} from "../src/security/authorization";
-import type { KvLike } from "../src/security/kvResilience";
+import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
+import { classifyAuditFailure, isAuditedSuccess, recordAuditEvent, shouldBlockAction, verifyChain, type CreateIaaaAuditEventInput } from "@supra/sec/audit/iaaaAudit";
+import { type AuditStore } from "@supra/sec/audit/iaaaAudit";
+import { buildAdminOverview } from "@supra/sec/doors/iaaaAdminOverview";
+import { createMemoryMembershipStore, type Membership } from "@supra/sec/authz/authorization";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 
@@ -108,7 +98,7 @@ async function freshD1() {
 
 describe("S5 single-sourcing (structural pin, D1 — #7080)", () => {
   const iaaaStoreSrc = readFileSync(
-    new URL("../src/security/iaaaAuditStore.ts", import.meta.url),
+    new URL("../src/supra/suprasec/core/audit/iaaaAuditStore.ts", import.meta.url),
     "utf8",
   );
   const d1AdapterSrc = readFileSync(

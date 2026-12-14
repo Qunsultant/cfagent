@@ -94,11 +94,7 @@ import { projectedReportHit } from "../services/runLedgerReads";
 import { createD1QuotaPort } from "../data/d1QuotaAdapter";
 import { createD1McpStore } from "../data/d1McpStore";
 import { readUserRequestQuotaSettingsFromStore } from "@supra/set";
-import {
-  checkAndChargeUserRequestQuotaAsync,
-  resolveUserRequestQuota,
-  UserRequestQuotaUnavailableError,
-} from "../security/userRequestQuota";
+import { checkAndChargeUserRequestQuotaAsync, resolveUserRequestQuota, UserRequestQuotaUnavailableError } from "@supra/sec/throttle/userRequestQuota";
 import { createOtelMetrics } from "../observability/otelMetricsProvider";
 import { screenerRunResultFromReportBody } from "../services/runSummaries";
 import { resolveScreenProviderForRun } from "../services/tenantProviders";

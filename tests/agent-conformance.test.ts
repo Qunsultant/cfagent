@@ -373,7 +373,7 @@ describe("Agent conformance (issue #1738)", () => {
     // Source-derived enumeration — NOT a hardcoded list, so the
     // NEXT agent is caught too: every exported class under src/
     // whose base is PortThink (the fleet's agent base), McpAgent
-    // (the MCP server), or DurableObject (SessionStore's plain
+    // (the MCP server), or DurableObject (SessionQuota's plain
     // DO base).
     const agentClasses = new Set<string>();
     for (const file of listTsFiles(path.join(ROOT, "src"))) {

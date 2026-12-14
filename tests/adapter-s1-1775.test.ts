@@ -32,10 +32,7 @@ import {
   indexReport,
   semanticSearchReports,
 } from "../src/services/reportSemanticIndex";
-import {
-  fetchStaticAsset,
-  serveStaticAsset,
-} from "../src/security/staticAssets";
+import { fetchStaticAsset, serveStaticAsset } from "@supra/sec/doors/staticAssets";
 import type { Env } from "../src/types";
 
 const mockedExecuteModelCall = vi.mocked(executeModelCall);

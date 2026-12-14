@@ -27,7 +27,7 @@ import {
   resolveA2AInstanceName,
 } from "../src/a2a/resolution";
 import { handleA2A } from "../src/a2a/index";
-import { SHARED_ORCHESTRATOR_INSTANCE } from "../src/security/serviceIdentity";
+import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 

@@ -69,7 +69,7 @@ import type { PlatformStepContext } from "../supra/supraflo/config/stepExecution
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import type { DefaultProgress } from "agents/workflows";
 import type { Env } from "../types";
-import { getServiceUserLogin, SHARED_ORCHESTRATOR_INSTANCE } from "../security/serviceIdentity";
+import { getServiceUserLogin, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 import { recordCfpayLedgerRow } from "../services/cfpayLedger";
 import {
   createCommercialAdapter,

@@ -34,7 +34,7 @@
  *
  * Harnesses: transport tests reuse the tests/fallback_identity_session_gate
  * pattern (real worker fetch + recording ORCHESTRATOR_AGENT stub + fake
- * SessionStore); service/route tests reuse the
+ * SessionQuota); service/route tests reuse the
  * tests/agentic_payments.test.ts pattern (MockSqlStorage ORM + stubbed
  * on-chain claim verifier).
  */
@@ -134,7 +134,7 @@ vi.mock("../src/services/marketDataResearch", () => ({
 
 import worker from "../src/server";
 import { PREMIUM_GATEWAY_INSTANCE } from "../src/server";
-import { createSession } from "../src/security/session";
+import { createSession } from "@supra/sec/sessions/session";
 import type { Env, X402PaymentProof } from "../src/types";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";

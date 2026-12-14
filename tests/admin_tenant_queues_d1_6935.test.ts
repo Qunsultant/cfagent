@@ -7,7 +7,7 @@
  * and the caller check via wiredMembershipStore.
  *
  * The env carries a poisoned session-store binding: any touch of the
- * SessionStore DO throws, so a green run proves the defaults never
+ * SessionQuota DO throws, so a green run proves the defaults never
  * read the DO. The MockD1Database harness is the one from
  * tests/iaaa_memberships_d1_7036.test.ts.
  */
@@ -23,10 +23,10 @@ import {
 import {
   createD1SessionDb,
   D1LoginAliasStore,
-  D1SessionStore,
+  D1SessionQuota,
   ensureIaaaSessionsSchema,
 } from "../src/data/d1SessionAdapter";
-import type { Membership } from "../src/security/authorization";
+import type { Membership } from "@supra/sec/authz/authorization";
 import type { Env, SessionData } from "../src/types";
 
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */
@@ -123,7 +123,7 @@ async function seedD1() {
   await ensureIaaaMembershipsSchema(membershipDb);
   await ensureIaaaSessionsSchema(sessionDb);
   const memberships = new D1MembershipStore(membershipDb);
-  const sessions = new D1SessionStore(sessionDb);
+  const sessions = new D1SessionQuota(sessionDb);
   const aliases = new D1LoginAliasStore(sessionDb);
 
   // Caller: platform admin (primary). Members: alice + ghost in
@@ -305,7 +305,7 @@ describe("admin tenant queues read D1 by default (#6935 slice 4, D18)", () => {
         "tenant",
       ),
     );
-    await new D1SessionStore(sessionDb).create(
+    await new D1SessionQuota(sessionDb).create(
       sessionData("carol", "user-carol"),
     );
     const res = await call(ctx, "/api/admin/tenants/tenant-b/queues/resolve", {

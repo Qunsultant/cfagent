@@ -22,7 +22,7 @@ import {
   createD1BrokerKv,
   createD1CredentialDb,
 } from "../../data/d1CredentialAdapter";
-import { createFieldEncryptionService } from "../../security/fieldEncryption";
+import { createFieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
 
 export type TastytradeSide = "paper" | "live";
 

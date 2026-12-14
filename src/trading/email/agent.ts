@@ -13,7 +13,7 @@
  */
 
 import type { Env, InboundEmailPayload, EmailTradingResult, ETradeOrderDraft } from "../../types";
-import { getServiceUserLogin, SHARED_ORCHESTRATOR_INSTANCE } from "../../security/serviceIdentity";
+import { getServiceUserLogin, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 import { DatabaseORM, requireOrm } from "../../orm";
 import { ETradeService } from "../../services/etrade";
 import { executeNaturalLanguageQuery, planNLQ } from "../../agents/nlq";

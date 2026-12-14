@@ -10,7 +10,7 @@ import { MockSqlStorage } from "./mock-sql";
 import { handleAutopilotRoutes } from "../src/server/routes/handlers/autopilot";
 import { MockD1Database } from "./mock-d1";
 import { createJobRunRecordAdapter } from "../src/data/createJobRunRecordPorts";
-import { resolveIaaaTenant } from "../src/security/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 
 describe("GET /autopilot/jobs (#1333)", () => {
   // #6101: seed through the D1 fold — the route reads D1, and the

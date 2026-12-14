@@ -135,7 +135,7 @@ describe("Issue #5110 (Sub-issue 1 of #5094) — Account binding model & persist
     ).toBe(false);
   });
 
-  it("persists, updates, resolves, and deletes bindings in SessionStore DO", async () => {
+  it("persists, updates, resolves, and deletes bindings in SessionQuota DO", async () => {
     const env = { AGENT_DB: new MockD1Database() } as unknown as Env;
 
     const first = await upsertAccountBinding(env, "trader@example.com", {

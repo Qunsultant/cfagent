@@ -26,7 +26,7 @@
  *            contract shapes at this boundary (fields the payloads do
  *            not carry stay absent; see publicData.ts). Its credential
  *            is the signed-in user's Public token set
- *            (src/security/publicOAuth.ts), never an app-level secret.
+ *            (src/supra/suprasec/core/identity/publicOAuth.ts), never an app-level secret.
  *
  * E1 (issue #1133): the E*TRADE adapter optionally takes capture deps;
  * wired with them, every fetch through it writes a capture
@@ -78,10 +78,7 @@ import {
   expiryDateFromYmd,
   type PublicToolRead,
 } from "../../services/publicData";
-import {
-  getPublicAccessToken,
-  resolvePublicCredentialRef,
-} from "../../security/publicOAuth";
+import { getPublicAccessToken, resolvePublicCredentialRef } from "@supra/sec/identity/publicOAuth";
 import type { IMarketDataProvider } from "../../patterns/interfaces";
 import type {
   Env,
@@ -112,7 +109,7 @@ import {
   buildAlpacaOptionsConfig,
   createAlpacaOptionsChainSource,
 } from "../alpaca/optionsData";
-import type { OutboundRateLimiter } from "../../security/outboundRateLimiter";
+import type { OutboundRateLimiter } from "@supra/sec/throttle/outboundRateLimiter";
 import { recordCapture, resolveRunContext } from "./captureStore";
 import { createCaptureFetchOutcomeRecorder } from "./captureStore";
 import {
@@ -1472,7 +1469,7 @@ export interface PublicDataProviderOptions {
  * audit posture as the E*TRADE adapter.
  *
  * isConfigured reports construction wiring only: the credential lives
- * behind the async SessionStore, so the REAL configuration check is
+ * behind the async SessionQuota, so the REAL configuration check is
  * verifyPublicDataProvider (token resolution + tools/list +
  * conformance), which the lifecycle's verify action binds.
  */
@@ -1749,7 +1746,7 @@ export function createPublicDataProvider(
  * Construct the Public adapter straight from an environment + login —
  * the from-env factory the platform surfaces share, mirroring
  * createETradeDataProviderFromEnv. The token source is the user's
- * stored Public token set (src/security/publicOAuth.ts), read for
+ * stored Public token set (src/supra/suprasec/core/identity/publicOAuth.ts), read for
  * EXACTLY this login: a missing login resolves to no token (an honest
  * refusal downstream), never to another identity's credential.
  */
