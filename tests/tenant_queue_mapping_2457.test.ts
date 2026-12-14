@@ -8,13 +8,8 @@
  * an instance name.
  */
 import { describe, it, expect } from "vitest";
-import {
-  isTenantIdShaped,
-  listTenantIds,
-  resolveTenantLogins,
-  tenantMemberIds,
-} from "../src/security/tenantQueueMapping";
-import type { Membership } from "../src/security/authorization";
+import { isTenantIdShaped, listTenantIds, resolveTenantLogins, tenantMemberIds } from "@supra/sec/membership/tenantQueueMapping";
+import type { Membership } from "@supra/sec/authz/authorization";
 
 function membership(
   membershipId: string,

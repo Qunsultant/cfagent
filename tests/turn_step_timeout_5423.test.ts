@@ -40,7 +40,7 @@ import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter
 import { tenantSettingsBodySchema } from "../src/api/requestValidation";
 import { externalTableSql } from "../src/data/externalDdl";
 import { DRIZZLE_MIGRATIONS } from "../src/data/migrationRunner.deprecated";
-import { resetSharedOutboundLimiters } from "../src/security/outboundRateLimiter";
+import { resetSharedOutboundLimiters } from "@supra/sec/throttle/outboundRateLimiter";
 import { TEST_TIMEOUTS } from "../config/timeouts";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

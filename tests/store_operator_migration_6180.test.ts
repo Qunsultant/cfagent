@@ -8,14 +8,11 @@
  * Every minted binding carries the Q9 default expiry.
  */
 import { describe, it, expect } from "vitest";
-import {
-  migrateStoreOperatorsToMemberships,
-  STORE_OPERATOR_MIGRATION_GRANTOR,
-} from "../src/security/storeOperatorMigration";
-import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
-import { createMembership } from "../src/security/authorization";
-import { recordLoginAlias } from "../src/security/iaaaMigration";
-import type { KvLike } from "../src/security/kvResilience";
+import { migrateStoreOperatorsToMemberships, STORE_OPERATOR_MIGRATION_GRANTOR } from "@supra/sec/membership/storeOperatorMigration";
+import { createKvMembershipStore } from "@supra/sec/membership/iaaaMembershipStore";
+import { createMembership } from "@supra/sec/authz/authorization";
+import { recordLoginAlias } from "@supra/sec/identity/iaaaMigration";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 
 const NOW = 10_000;
 const TENANT = "tenant-a";

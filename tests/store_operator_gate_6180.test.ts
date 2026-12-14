@@ -1,7 +1,7 @@
 /**
  * Issue #6180 — store-operator is a second admin gate outside IAAA.
  *
- * The one gate helper (src/security/storeOperatorGate.ts): a live
+ * The one gate helper (src/supra/suprasec/core/authz/storeOperatorGate.ts): a live
  * tenant-scoped `store-operator` membership allows; revoked / expired /
  * wrong-scope / wrong-tenant bindings do not; a login in the deprecated
  * env/store lists still allows (lossless migration, via "legacy-list");
@@ -10,16 +10,13 @@
  * allow — the roles stay separate (the live Google-account case).
  */
 import { describe, it, expect } from "vitest";
-import {
-  resolveStoreOperatorAccess,
-  hasLiveStoreOperatorBinding,
-} from "../src/security/storeOperatorGate";
-import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
-import { createMembership } from "../src/security/authorization";
-import { recordLoginAlias } from "../src/security/iaaaMigration";
-import { createKvBindingStore } from "../src/security/iaaaLogin";
+import { resolveStoreOperatorAccess, hasLiveStoreOperatorBinding } from "@supra/sec/authz/storeOperatorGate";
+import { createKvMembershipStore } from "@supra/sec/membership/iaaaMembershipStore";
+import { createMembership } from "@supra/sec/authz/authorization";
+import { recordLoginAlias } from "@supra/sec/identity/iaaaMigration";
+import { createKvBindingStore } from "@supra/sec/identity/iaaaLogin";
 import { InMemoryStoreOperatorsAdapter } from "../src/data/inMemoryStoreOperatorsAdapter";
-import type { KvLike } from "../src/security/kvResilience";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 
 const NOW = 10_000;
 const TENANT = "tenant-a";

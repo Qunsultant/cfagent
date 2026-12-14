@@ -4,7 +4,7 @@
  * Red-first tests for src/supra/suprapub/adapters/userEmailDestination.ts:
  * - normalization/validation of a stored destination,
  * - resolution precedence run > user (stored) > global env,
- * - the KvLike-backed per-user store (SessionStore DO in production).
+ * - the KvLike-backed per-user store (SessionQuota DO in production).
  */
 import { describe, expect, it } from "vitest";
 import {

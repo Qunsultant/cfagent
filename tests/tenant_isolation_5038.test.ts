@@ -40,7 +40,7 @@ describe("#5038 tenant isolation boundaries", () => {
     expect("tenantId" in agentAsyncJobs).toBe(true);
   });
 
-  it("H-7: SessionStore kv-wipe route enforces server-side platform-admin gate", () => {
+  it("H-7: SessionQuota kv-wipe route enforces server-side platform-admin gate", () => {
     const kvWipeSrc = readFileSync(
       resolve(process.cwd(), "src/server/routes/handlers/kvWipe.ts"),
       "utf8",

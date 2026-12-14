@@ -17,7 +17,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   InMemoryTenantChannelAdapter,
 } from "../src/data/inMemoryTenantChannelAdapter";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
+import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 import {
   normalizeTenantWebhookUrl,
   DEFAULT_TENANT_CHANNELS,

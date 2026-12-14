@@ -50,7 +50,7 @@ vi.mock("agents", () => ({
 vi.mock("../src/services/scheduledTasks", () => ({
   ScheduledTasksService: vi.fn(),
 }));
-vi.mock("../src/security/storageRetention", () => ({
+vi.mock("../src/supra/suprasec/core/audit/storageRetention", () => ({
   runStorageRetention: vi.fn(),
 }));
 vi.mock("../src/services/auditTamperAlert", () => ({
@@ -67,7 +67,7 @@ vi.mock("../src/services/auditTamperAlert", () => ({
     alertRecorded: false,
   })),
 }));
-vi.mock("../src/security/etradeOAuth", () => ({
+vi.mock("../src/supra/suprasec/core/identity/etradeOAuth", () => ({
   getStoredTokens: vi.fn(),
   isTokenExpiredEt: vi.fn(() => false),
   etradeIdentityFromLogin: vi.fn(async () => ({})),
@@ -106,7 +106,7 @@ vi.mock("@supra/tik", async (importOriginal) => {
 });
 // The retention provisioning gate is mocked on: the dispatch tests
 // pin the entry-point call, not the membership check.
-vi.mock("../src/security/serviceDispatch", () => ({
+vi.mock("../src/supra/suprasec/core/authz/serviceDispatch", () => ({
   isPlatformServiceProvisioned: vi.fn(async () => true),
 }));
 
