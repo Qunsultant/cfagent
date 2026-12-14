@@ -113,6 +113,17 @@ export const ScheduleMutationBodySchema = z.object({
  */
 export const PassthroughResponseSchema = z.object({}).catchall(z.unknown());
 
+/**
+ * #5828 screener door envelope: GET /api/screener/latest|history|tasks
+ * answer `{ ok: true, result }` where result is the SupraRes door's
+ * D1 run-record / task-ledger payload. The envelope is strict; the
+ * payload is the door's own record shape.
+ */
+export const ScreenerDoorResponseSchema = z.object({
+  ok: z.literal(true),
+  result: z.unknown(),
+});
+
 // --- Saga (#2041 handlers: src/server/routes/handlers/saga*.ts) ---
 
 export const SagaRiskLimitsSchema = z.object({

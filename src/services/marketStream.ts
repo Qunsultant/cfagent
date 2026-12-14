@@ -9,6 +9,7 @@
  * - Batch HTTP snapshot fallback for non-WebSocket clients
  */
 
+import { createCloudflareWsUpgradePort } from "../supra/supravia/wsUpgradeCloudflareAdapter";
 import type { Env } from "../types";
 import { resolveMarketDataQuotes } from "./marketDataService";
 import {
@@ -742,9 +743,8 @@ export async function acceptMarketQuotesWebSocket(
   request: Request,
   env: Env,
 ): Promise<Response> {
-  const pair = new WebSocketPair();
-  const [clientWs, serverWs] = Object.values(pair);
-  serverWs.accept();
+  const wsPort = createCloudflareWsUpgradePort();
+  const { client: clientWs, server: serverWs } = wsPort.acceptPair();
   try {
     await handleMarketQuotesWebSocket(serverWs, env, {
       expiryMode: request.headers.get("x-quote-expiry-mode") ?? undefined,
@@ -764,5 +764,5 @@ export async function acceptMarketQuotesWebSocket(
       { status: 500 },
     );
   }
-  return new Response(null, { status: 101, webSocket: clientWs });
+  return wsPort.upgradeResponse(clientWs);
 }

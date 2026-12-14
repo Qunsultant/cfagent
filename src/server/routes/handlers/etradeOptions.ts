@@ -67,7 +67,7 @@ import { getEtapiConfig, setRuntimeEtapiConfigOverrides } from "../../../config/
 import { resolveAiModelName } from "../../../agents/model";
 import type { Env, ETradeOptionChain, ETradeOptionExpireDate } from "../../../types";
 import type { DatabaseORM, SqlStorage } from "../../../orm";
-import type { ScreenerAgent } from "../../../agents/screener-agent";
+import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
 import { deliverGatedSlack } from "@supra/pub";
 import { screenerOutcomeFromRunResult } from "../../../services/screenerFollowups";
 import { type PanelDiscoveryResult } from "../../../services/recommendationKernel";
@@ -145,8 +145,8 @@ export interface EtradeOptionsRouteDeps {
   /** Requested E*TRADE environment (owner: routeRequest local - stays inline,
    * shared with the watchlists module (#359-12); passed through here). */
   requestedEnv?: TradingMode | undefined;
-  /** Screener agent (owner: OrchestratorAgent - was `this.getScreenerAgent()`). */
-  getScreenerAgent(userLogin?: string): ScreenerAgent;
+  /** Screener agent (owner: OrchestratorAgent - was `this.getScreenerDoors()`). */
+  getScreenerDoors(userLogin?: string): ScreenerDoors;
 }
 
 /**
@@ -732,7 +732,7 @@ export async function handleEtradeOptionsRoutes(
           generatedAt: new Date().toISOString(),
         });
         const t1 = Date.now();
-        const strategyArtifacts = await deps.getScreenerAgent?.(userLogin).generateAndStoreStrategyReport(strategyReportInput);
+        const strategyArtifacts = await deps.getScreenerDoors?.(userLogin).generateAndStoreStrategyReport(strategyReportInput);
         const artifactLinks = strategyReportArtifactLinks(strategyArtifacts);
         // Slice 1: stamp tenant provider/broker into provenance (fail-open etrade/etrade).
         await recordStrategyScreenRun(deps.getOrm?.() as DatabaseORM, {

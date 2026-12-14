@@ -44,7 +44,7 @@ import { admitScreenModeSelection } from "../../../workflows/screenerWorkflowRou
 import { buildStockScreenRunSpec } from "../../../workflows/stockScreenRunSpec";
 import type { AgentName, Env } from "../../../types";
 import type { DatabaseORM } from "../../../orm";
-import type { ScreenerAgent } from "../../../agents/screener-agent";
+import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
 import { handleEtradeDiagnostics } from "./etradeBrokerDiagnostics";
 import type { CandidateGreekContribution } from "../../../services/portfolioRisk";
 import type { SizingCandidate } from "../../../services/positionSizing";
@@ -111,8 +111,8 @@ export interface EtradeBrokerRouteDeps {
     payload: Record<string, unknown>
   ): void;
   traceId?: string | null;
-  /** Screener agent (owner: OrchestratorAgent - was `this.getScreenerAgent()`). */
-  getScreenerAgent(userLogin?: string): ScreenerAgent;
+  /** Screener agent (owner: OrchestratorAgent - was `this.getScreenerDoors()`). */
+  getScreenerDoors(userLogin?: string): ScreenerDoors;
   /**
    * Issue #4278: the one engine seam (runStockScreenViaEngine)
    * this route's sync screen runs through. Optional: absent in
@@ -246,7 +246,7 @@ export async function handleEtradeBrokerRoutes(
     }
   }
 
-  // Market Screener & Scanning — delegated to ScreenerAgent (#261).
+  // Market Screener & Scanning — delegated to ScreenerDoors (#261).
   // (issue #4431, S5/N3), honest failure when unavailable. (The
   // Nasdaq-listings screenLive path is kept in the repo, unwired.)
   if (path.endsWith("/etrade/screen") && (request.method === "POST" || request.method === "GET")) {
@@ -351,7 +351,7 @@ export async function handleEtradeBrokerRoutes(
         audit: deps.audit,
       });
       if (paid) return paid;
-      const agent = deps.getScreenerAgent?.(userLogin);
+      const agent = deps.getScreenerDoors?.(userLogin);
       return await executeEtradeScreen({ ctx: deps, sessionId, requestedEnv, userLogin, agent, spec: specResult.spec });
     } catch (err) {
       return Response.json({ error: err instanceof Error ? err.message : "Failed to screen equities" }, { status: 500 });
