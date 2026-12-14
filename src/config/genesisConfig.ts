@@ -1,11 +1,11 @@
 /**
  * Platform-genesis mode — the single source of truth (#7385).
  *
- * Genesis configuration used to live inside the SessionStore
+ * Genesis configuration used to live inside the SessionQuota
  * config because the marker claim was reached through that
  * Durable Object. The marker itself is deterministic SupraSec
  * state on D1 (`iaaa_genesis_markers`); it has no agent, no
- * Durable Object, and no SessionStore dependency. Its one
+ * Durable Object, and no SessionQuota dependency. Its one
  * operator setting therefore lives here:
  *
  * - `oneTime` (false): per-identity genesis. Each

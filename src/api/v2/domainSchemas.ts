@@ -222,7 +222,7 @@ export const SagaStatusResponseSchema = z.object({
 }).catchall(z.unknown());
 
 // --- Auth & public OAuth (src/server/routes/auth.ts,
-// src/security/etradeOAuth.ts, src/security/publicOAuth.ts) ---
+// src/supra/suprasec/core/identity/etradeOAuth.ts, src/supra/suprasec/core/identity/publicOAuth.ts) ---
 
 export const PublicClientMetadataResponseSchema = z.object({
   iss: z.string(),
@@ -4656,7 +4656,7 @@ export const IaaaRoleBindingInputSchema = z.object({
   expiresAtMs: z.number().optional(),
 });
 
-/** The granter-revocation pass report (src/security/grantRules.ts). */
+/** The granter-revocation pass report (src/supra/suprasec/core/membership/grantRules.ts). */
 export const IaaaGranterRevocationPassSchema = z.object({
   reviewed: z.number(),
   revokedBindings: z.number(),
@@ -4867,7 +4867,7 @@ export const IaaaRoleGrantSchema = z.object({
   expiresAtMs: z.number().optional(),
 }).catchall(z.unknown());
 
-/** One granter-review queue item (src/security/grantRules.ts listGrantsForReview). */
+/** One granter-review queue item (src/supra/suprasec/core/membership/grantRules.ts listGrantsForReview). */
 export const IaaaReviewQueueItemSchema = z.object({
   membershipId: z.string(),
   internalUserId: z.string(),
@@ -5251,7 +5251,7 @@ export const IaaaBootstrapProposalResponseSchema = z.object({
 
 // --- Stale identities + membership-index repair (handler: src/server/routes/auth.ts) ---
 
-/** One stale-cleanup item (src/security/iaaaStaleCleanup.ts). */
+/** One stale-cleanup item (src/supra/suprasec/core/identity/iaaaStaleCleanup.ts). */
 export const IaaaStaleCleanupItemSchema = z.object({
   kind: z.enum([
     "stale-alias-row",
@@ -5413,7 +5413,7 @@ export const IaaaDeactivateBodySchema = z.object({
   confirm: z.string().describe('"deactivate"').optional(),
 });
 
-/** One offboard step (src/security/iaaaLifecycleWiring.ts OffboardReport). */
+/** One offboard step (src/supra/suprasec/core/membership/iaaaLifecycleWiring.ts OffboardReport). */
 export const IaaaOffboardStepSchema = z.object({
   action: z.string(),
   status: z.enum(["done", "failed", "not-applicable"]),
@@ -5551,7 +5551,7 @@ export const IaaaPipResponseSchema = z.object({
 
 // --- Delegations (handler: src/server/routes/handlers/delegations.ts) ---
 
-/** One delegation, field-for-field the store record (src/security/delegation.ts). */
+/** One delegation, field-for-field the store record (src/supra/suprasec/core/authz/delegation.ts). */
 export const IaaaDelegationSchema = z.object({
   id: z.string(),
   delegatorInternalUserId: z.string(),

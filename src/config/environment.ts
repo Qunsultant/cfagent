@@ -1,11 +1,11 @@
 import defaultConfig from "./environment.config.json";
 import type { Env } from "../types";
 import type { TradingMode } from "./modeSwitch";
-import { resolvePlatformId } from "../security/attributionEnvelope";
+import { resolvePlatformId } from "./platformId";
 import { DEPLOYMENT_DEFAULT_TENANT_ID } from "./tenantDefaults";
 import { getBrandPort } from "./brand";
 import type { OtelResolutionSource } from "./otelModes";
-import type { ExecutionContext } from "../security/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import type { UniversalModes } from "./universalModes";
 
 export interface EnvironmentETradeConfig {
@@ -15,7 +15,7 @@ export interface EnvironmentETradeConfig {
   apiSecret?: string;
   // #1185 Phase B (#1066): no oauthToken/oauthTokenSecret fields — the
   // process-wide static pair was deleted so no consumer can reintroduce
-  // it. Access tokens are per-user, stored in the SessionStore.
+  // it. Access tokens are per-user, stored in the SessionQuota.
 }
 
 export interface EnvironmentPaymentsConfig {
@@ -844,7 +844,7 @@ export function resolveEnvironmentConfig(env?: Partial<Env>, overrideEnv?: strin
   // #1185 / #1066 — explicit service identity for unattended work. A
   // non-secret login id, owner-set via SERVICE_USER_LOGIN; undefined when
   // unset so unattended dispatch fails closed (see
-  // src/security/serviceIdentity.ts). Phase 3 (#6550): the file value
+  // src/supra/suprasec/core/identity/serviceIdentity.ts). Phase 3 (#6550): the file value
   // is the fallback now that the var moved — an unset env reads
   // `defaults.service.userLogin` ("svc-background"), never undefined
   // in production; the env value still wins when set.

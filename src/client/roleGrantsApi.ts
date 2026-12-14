@@ -12,7 +12,7 @@
  * (#6165 entry).
  *
  * The grantable roles here are the admin subset of the single
- * role catalog (ALL_ROLES in src/security/authorization.ts):
+ * role catalog (ALL_ROLES in src/supra/suprasec/core/authz/authorization.ts):
  * platform-admin and tenant-admin only. This list is a display
  * list, not a second role system — the server validates every
  * request against ALL_ROLES and refuses anything ungrantable.

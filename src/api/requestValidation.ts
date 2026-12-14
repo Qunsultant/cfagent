@@ -116,7 +116,7 @@ export function requestInvalidResponse(error: string): Response {
  * Verbatim moves of the duplicated predicates the platform route
  * files each defined locally (platformTenants.ts /
  * platformChannels.ts): one implementation of the rule now. The
- * `tenantQueueMapping` copy (`src/security/tenantQueueMapping.ts`)
+ * `tenantQueueMapping` copy (`src/supra/suprasec/core/membership/tenantQueueMapping.ts`)
  * is untouched — outside the converted families; consolidating it
  * is follow-up work, not this slice.
  */

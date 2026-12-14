@@ -38,10 +38,10 @@ import {
   type D1BrokerTokenKvStore,
 } from "./d1CredentialAdapter";
 import { createD1SessionFamilyPorts } from "./d1SessionAdapter";
-import { lookupLoginByUserId } from "../security/iaaaMigration";
-import { createD1AliasKv } from "../security/d1AliasKv";
-import { createFieldEncryptionService } from "../security/fieldEncryption";
-import type { KvLike } from "../security/kvResilience";
+import { lookupLoginByUserId } from "@supra/sec/identity/iaaaMigration";
+import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
+import { createFieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env } from "../types";
 import { InMemoryTokenFamilyAdapter } from "./inMemoryTokenFamilyAdapter";
 import type { TokenFamilyBackend } from "./tokenFamilyKvImpl";

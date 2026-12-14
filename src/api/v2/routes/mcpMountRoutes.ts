@@ -12,7 +12,7 @@ import type { Env } from "../../../types";
 import { buildMcpCatalog } from "../../../mcps/openaimp/catalog";
 import { handleWorkerOpenaimpMcpRequest } from "../../../mcps/openaimp/workerHandler";
 import { handleWorkerScannerMcpRequest } from "../../../mcps/scanner/workerScannerHandler";
-import { bearerKeyFromRequest, verifyApiKey } from "../../../security/apiKeys";
+import { bearerKeyFromRequest, verifyApiKey } from "@supra/sec/identity/apiKeys";
 import { requireAuth } from "../../../server/auth";
 import {
   createDomainOpenApiApp,

@@ -1,6 +1,6 @@
 /**
  * Issue #7036 (#6803 Memberships family) — the Memberships state
- * family on D1, out of the SessionStore DO.
+ * family on D1, out of the SessionQuota DO.
  *
  * Built on the foundation's drizzle D1 pattern (the
  * d1SessionAdapter family): the tables are the foundation's
@@ -42,7 +42,7 @@
  * Zero data migration: the tables start empty. Memberships are
  * re-created through bootstrap (genesis re-provisions the
  * listed identities on first login) and the IAAA Admin grant
- * form; the SessionStore DO's membership rows are never read
+ * form; the SessionQuota DO's membership rows are never read
  * again.
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
@@ -52,12 +52,9 @@ import {
   iaaaGenesisMarkers,
   iaaaMemberships,
 } from "./drizzleSchema";
-import {
-  IAAA_MEMBERSHIP_KEY_PREFIX,
-  listMembershipsFromEntries,
-} from "../security/iaaaMembershipStore";
-import type { Membership } from "../security/authorization";
-import type { KvLike } from "../security/kvResilience";
+import { IAAA_MEMBERSHIP_KEY_PREFIX, listMembershipsFromEntries } from "@supra/sec/membership/iaaaMembershipStore";
+import type { Membership } from "@supra/sec/authz/authorization";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { SessionMembershipPort } from "./sessionPorts";
 
 /** Drizzle D1 database object carrying the Memberships family schema. */

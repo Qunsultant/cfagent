@@ -1,6 +1,6 @@
 /**
  * Issue #7080 (#6803 Audit family) — the canonical IAAA audit
- * events on D1, out of the SessionStore DO.
+ * events on D1, out of the SessionQuota DO.
  *
  * Built on the foundation's drizzle D1 pattern (the
  * d1SessionAdapter / d1MembershipAdapter family): the table is
@@ -53,12 +53,7 @@ import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { desc, gte } from "drizzle-orm";
 import { iaaaAuditEvents } from "./drizzleSchema";
-import {
-  computeEventHash,
-  type AuditResult,
-  type CreateIaaaAuditEventInput,
-  type IaaaAuditEvent,
-} from "../security/iaaaAudit";
+import { computeEventHash, type AuditResult, type CreateIaaaAuditEventInput, type IaaaAuditEvent } from "@supra/sec/audit/iaaaAudit";
 import type { AuditStore } from "./auditLogPorts";
 
 /** Drizzle D1 database object carrying the Audit family schema. */

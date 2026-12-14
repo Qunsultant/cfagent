@@ -3,7 +3,7 @@
  * recreate reports on D1.
  *
  * The last recreate report per scope used to be written as a
- * generic key in the SessionStore Durable Object
+ * generic key in the SessionQuota Durable Object
  * (`data-lifecycle:recreate:last:<scope>:<tenantId>`). It is
  * deterministic operator state, so it now has its own D1
  * table (`data_lifecycle_recreate_reports`, one row per

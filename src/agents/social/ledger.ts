@@ -25,7 +25,7 @@ export interface SocialLedger {
   /**
    * Methods return T | Promise<T>: a synchronous implementation (the
    * in-memory ledger) satisfies this with plain values, and an async
-   * implementation (the SessionStore-backed ledger) with promises.
+   * implementation (the SessionQuota-backed ledger) with promises.
    * Callers MUST await every call — awaiting a plain value is
    * transparent, so sync and async stores share one call path.
    */

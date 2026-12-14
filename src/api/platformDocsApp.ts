@@ -22,7 +22,7 @@
  * operations that already carry a tag keep it.
  */
 import type { Env } from "../types";
-import { buildOpenApiSpec } from "../security/openapiSpec";
+import { buildOpenApiSpec } from "@supra/sec/doors/openapiSpec";
 import { platformRouteById } from "../data/platformUrlCatalog";
 import { createUnifiedOpenApiHono, mountUnifiedScalarDocs } from "./v2/openApiFactory";
 

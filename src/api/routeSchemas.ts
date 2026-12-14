@@ -8,7 +8,7 @@
  * (StockScreenRequest … RegenerateReportResponse). The served spec's
  * components.schemas for these names are generated from this registry
  * by routeComponentSchemas() — no hand-written JSON Schema literal
- * for them remains in src/security/openapiSpec.ts.
+ * for them remains in src/supra/suprasec/doors/openapiSpec.ts.
  *
  * Conversion: the shared `zodSchemaToJsonSchema` converter (zod v4
  * native `z.toJSONSchema`, plus drop-$schema and
