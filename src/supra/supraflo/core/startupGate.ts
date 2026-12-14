@@ -25,9 +25,10 @@ export function ensureStartupGate(
   const existing = gateByEnv.get(env);
   if (existing) return existing;
   const gate = (async (): Promise<StartupGateResult> => {
-    if (!env.AGENT_DB) return { state: "skipped-unbound" };
+    const { AGENT_DB: agentDb } = env;
+    if (!agentDb) return { state: "skipped-unbound" };
     const migration = await runMigrationJob(env);
-    const stores = createJobPipelineStoresFromD1(env.AGENT_DB as never);
+    const stores = createJobPipelineStoresFromD1(agentDb as never);
     const envStrings = Object.fromEntries(
       Object.entries(env).filter(([, v]) => typeof v === "string"),
     ) as Record<string, string | undefined>;

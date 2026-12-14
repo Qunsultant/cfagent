@@ -27,6 +27,7 @@
  * DB-first; before that, the trigger endpoint runs it through
  * the file-first control.
  */
+import { BusinessError } from "../../../../outcomes/outcomeAspects";
 import { RETIRED_FEED_JOB_SEEDS } from "../../../supratap/seeds/feedJobs";
 import {
   buildAllFeedPipelineJobDefinitions,
@@ -182,16 +183,14 @@ export function seedingStepDepsForHost(
 ): SeedingStepDeps {
   const providerConfigStore = createProviderConfigAdapter(env);
   if (!providerConfigStore) {
-    throw new Error(
-      "Seeding step requires the AGENT_DB binding: the provider-config store is unbound.",
-    );
+    throw new BusinessError("SEEDING_AGENT_DB_UNBOUND");
   }
   return {
     providerConfigStore,
     definitionsStore,
-    agentDb: env.AGENT_DB,
+    agentDb: (env as { AGENT_DB?: unknown }).AGENT_DB,
     seedRowStore: createD1SeedRowStore(
-      env.AGENT_DB as Parameters<typeof createD1SeedRowStore>[0],
+      (env as { AGENT_DB?: unknown }).AGENT_DB as Parameters<typeof createD1SeedRowStore>[0],
     ),
     env: envStrings,
     ...(feedJobConfig ? { feedJobConfig } : {}),

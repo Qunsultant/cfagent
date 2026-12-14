@@ -10,15 +10,14 @@ import {
   type SeedRowStore,
   type SpineSeedArea,
 } from "../supra/suprareg/core/seedRows";
+import { BusinessError } from "../outcomes/outcomeAspects";
 
 const ALLOWED = new Map(SPINE_SEED_AREAS.map((a) => [a.table, new Set(a.columns)]));
 
 function assertAllowed(area: SpineSeedArea): void {
   const columns = ALLOWED.get(area.table);
   if (!columns || area.columns.some((c) => !columns.has(c))) {
-    throw new Error(
-      `SEED_TABLE_NOT_ALLOWLISTED: "${area.table}" (${area.columns.join(",")}) is not a registered seed area — refusing.`,
-    );
+    throw new BusinessError("SEED_TABLE_NOT_ALLOWLISTED");
   }
 }
 
@@ -35,7 +34,7 @@ export function createD1SeedRowStore(db: D1Like): SeedRowStore {
   return {
     async count(table) {
       if (!ALLOWED.has(table)) {
-        throw new Error(`SEED_TABLE_NOT_ALLOWLISTED: "${table}" is not a registered seed area — refusing.`);
+        throw new BusinessError("SEED_TABLE_NOT_ALLOWLISTED");
       }
       const row = await db
         .prepare(`SELECT COUNT(*) AS n FROM "${table}"`)
