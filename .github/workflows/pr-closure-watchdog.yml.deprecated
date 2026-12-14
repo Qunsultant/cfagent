@@ -1,3 +1,4 @@
+# DEPRECATED (#7712): superseded by .github/workflows/pr-closed.yml (closure-watchdog job). Inert — GitHub runs only .yml/.yaml files. Retained per gitops §22 (deprecate, never delete).
 # PR Closure Watchdog — issue #3437, #3444 (anti-work-loss backstop).
 #
 # WHAT: When any pull request is closed without being merged, this workflow
