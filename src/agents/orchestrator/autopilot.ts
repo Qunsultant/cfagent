@@ -14,7 +14,7 @@ import { createOrchestratorTablePorts, type OrchestratorTablePorts } from "../..
 import { createAutopilotPorts, type AutopilotPorts } from "../../data/createAutopilotPorts";
 import type { DatabaseORM } from "../../orm";
 import type { AgentName, Env } from "../../types";
-import { getValidTokens, etradeIdentityFromLogin } from "@supra/sec";
+import { getValidTokens, etradeIdentityFromLogin } from "@supra/sec/identity/etradeOAuth";
 import { ETradeRestClient } from "../../trading";
 import { maskAccountId } from "../../config/accountBindings";
 import type { ExecutionAccountContext } from "../../services/accountBindings";
@@ -33,7 +33,7 @@ import {
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

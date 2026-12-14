@@ -46,10 +46,7 @@
  * there changes planner behavior (SURVEY §2). This map is A2A's
  * own; the anti-drift pins tie the cards to what is served.
  */
-import {
-  SHARED_ORCHESTRATOR_INSTANCE,
-  getServiceUserLogin,
-} from "@supra/sec";
+import { SHARED_ORCHESTRATOR_INSTANCE, getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import type { Env } from "../types";
 
 export interface A2AResolution {

@@ -10,7 +10,7 @@
  */
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import { isLoginShaped } from "@supra/sec";
+import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";
 import {
   reconcileUsageEventsProjection,
   type ReconcileUsageEventsResult,
@@ -25,7 +25,7 @@ import {
 } from "../../data/createUsageEventMirrorPorts";
 import type { Env } from "../../types";
 import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "agents/orchestrator/usageEventsDoors",

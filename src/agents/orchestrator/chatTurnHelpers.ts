@@ -29,7 +29,7 @@ import { createAgentMcpTools } from "../mcpAdapter";
 import { createPlatformCatalogTurnTools } from "../../services/platformTurnTools";
 import { synthesizeToolTurnSummary } from "./replyCompleteness";
 import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

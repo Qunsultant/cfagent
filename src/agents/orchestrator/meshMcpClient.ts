@@ -128,7 +128,7 @@ import {
   type CapabilityState,
 } from "../../actors/capabilityManifest";
 import { IBKR_CONFIG } from "../../config/ibkr";
-import { checkIbkrRegionAvailability, isIbkrToolAllowedV1 } from "@supra/sec";
+import { checkIbkrRegionAvailability, isIbkrToolAllowedV1 } from "@supra/sec/identity/ibkrOAuth";
 import type { CopilotRegistrationId } from "../../services/copilotChannels";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";

@@ -113,7 +113,7 @@ import {
 import type { JobStatusRouteDeps } from "../../server/routes/handlers/jobStatus";
 import { tradingAgentName } from "../trading-agent";
 import { getUserDid } from "../did";
-import { getServiceUserLogin } from "@supra/sec";
+import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import {
   getSupraDocReportAsset,
   listSupraDocReportAssets,

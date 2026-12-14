@@ -18,15 +18,9 @@
  * attribute storage or delete profiles).
  */
 import { createOrmPorts } from "../../data/createOrmPorts";
-import {
-  IDP_PROFILE_ATTRIBUTE_SET_KEY,
-  IDP_PROFILE_RETENTION_DAYS_KEY,
-  loadIdpProfileConfig,
-  validateIdpProfileConfig,
-  type IdpProfileConfig,
-} from "@supra/sec";
+import { IDP_PROFILE_ATTRIBUTE_SET_KEY, IDP_PROFILE_RETENTION_DAYS_KEY, loadIdpProfileConfig, validateIdpProfileConfig, type IdpProfileConfig } from "@supra/sec/config/idpProfileConfig";
 import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** #6983: the subset of OrchestratorAgent surface the IDP profile config needs. */
 export interface IdpProfileConfigDeps {

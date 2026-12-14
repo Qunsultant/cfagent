@@ -91,7 +91,7 @@ import {
   zonedDateParts,
   type GoalScheduleAuditEvent,
 } from "../services/consolidatedScheduling";
-import { SHARED_ORCHESTRATOR_INSTANCE, getServiceUserLogin, isLoginShaped } from "@supra/sec";
+import { SHARED_ORCHESTRATOR_INSTANCE, getServiceUserLogin, isLoginShaped } from "@supra/sec/identity/serviceIdentity";
 import { createResourceUsagePort } from "../telemetry/createResourceUsagePorts";
 import { DatabaseORM } from "../orm";
 import { createSettingsPort } from "../data/createSettingsPorts";
@@ -146,7 +146,7 @@ import {
   submitAsyncJob as submitAsyncJobModule,
   type AsyncJobsDeps,
 } from "../supra/supraflo/index";
-import { backgroundDispatchHeaders } from "@supra/sec";
+import { backgroundDispatchHeaders } from "@supra/sec/identity/backgroundAttribution";
 import { retentionPassSummary } from "../services/consolidatedCronEntries";
 import type {
   AutonomousOptionsAnalysisOptions,
@@ -163,8 +163,8 @@ import {
   type ScheduleMaintenanceDeps,
   type ScreenerExecutionContext,
 } from "./orchestrator/scheduleMaintenance";
-import { isPlatformServiceProvisioned } from "@supra/sec";
-import { wiredMembershipStore } from "@supra/sec";
+import { isPlatformServiceProvisioned } from "@supra/sec/authz/serviceDispatch";
+import { wiredMembershipStore } from "@supra/sec/sessions/session";
 import { armHeartbeatAlarm, isHeartbeatAlarmTick } from "../services/heartbeatClock";
 import { dispatchTickRiders } from "../services/tickRiders";
 // Issue #7215 — the monthly Autopilot evaluation runs directly now
@@ -219,7 +219,7 @@ import {
 import { resolveAgentConfigAsync } from "../services/agentConfigResolver";
 import { createD1AgentScheduleLoopSettingsAdapter } from "../data/d1AgentScheduleLoopSettingsAdapter";
 import { reconcileChainSchedulesFromSource } from "../services/privacyReconcileService";
-import { resolveIaaaTenant } from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import {
   DEPLOYMENT_DEFAULT_TENANT_ID,
 } from "../config/tenantDefaults";

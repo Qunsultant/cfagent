@@ -40,7 +40,7 @@ import { resolveChainSourceForRequest } from "../../workflows/brokerChainSourceR
 import { MeshDoorError, requireActingLogin } from "./meshDoors";
 import type { McpToolContext } from "../../patterns/interfaces";
 import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 export type OptionsStageControlDoorOperation = OptionsStageControlOperation;
 

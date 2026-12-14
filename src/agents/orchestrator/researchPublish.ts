@@ -35,7 +35,7 @@ import {
 } from "../../services/researchTriggers";
 import type { ResearchEnrichStageOutput } from "../../services/researchEnrichHandoff";
 import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import {
   failedPublication,
   publicationFromGenerateStageOutput,

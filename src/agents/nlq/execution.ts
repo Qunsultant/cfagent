@@ -51,7 +51,7 @@ import {
   type AgentScheduleExecutorDeps,
   type AgentSdkTiming,
 } from "../../services/agentScheduleCapability";
-import { resolveIaaaTenant } from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { createFeatureFlagPort } from "../../features/createFeatureFlagPort";
 import { authorizeScheduleChannel } from "../../features/scheduleChannelFlags";
 import { NLQExecutionDeps, NLQQueryResult, NLQSchedulingPort, type NLQSocialBriefPort, type NLQStockScreenPort, type NLQStockScreenRunResult } from "./types";

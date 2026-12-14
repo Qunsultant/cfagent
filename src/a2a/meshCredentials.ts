@@ -49,7 +49,7 @@
  * produced (auth result first, resolution second).
  */
 import { A2A_RESOLUTIONS } from "./resolution";
-import { timingSafeEqual } from "@supra/sec";
+import { timingSafeEqual } from "@supra/sec/throttle/webhookSecurity";
 
 /** The shared transitional token's env var name. */
 export const A2A_SHARED_TOKEN_ENV = "A2A_API_TOKEN";

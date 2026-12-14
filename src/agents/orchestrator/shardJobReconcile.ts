@@ -27,7 +27,7 @@ import {
   type ReconcileShardJobsReport,
 } from "../../data/shardJobProjection";
 import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 export type { ReconcileShardJobsReport };
 

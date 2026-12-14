@@ -25,7 +25,7 @@
  *   whose "public key" was derived from a non-cryptographic string
  *   hash — fabricated key material, now removed and relabelled.
  */
-import { timingSafeEqual } from "@supra/sec";
+import { timingSafeEqual } from "@supra/sec/throttle/webhookSecurity";
 
 /** proofType of an unkeyed attestation: a content label, not a proof. */
 export const UNKEYED_CONTENT_LABEL = "UnkeyedContentLabel2026" as const;

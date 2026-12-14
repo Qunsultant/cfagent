@@ -23,14 +23,11 @@ import {
   strategyScanBaselineToRecord,
 } from "../../services/unifiedScheduleManagement";
 import { buildSchedulePayload } from "../../trading";
-import {
-  isLoginShaped,
-  isSharedOrchestratorAddress,
-} from "@supra/sec";
+import { isLoginShaped, isSharedOrchestratorAddress } from "@supra/sec/identity/serviceIdentity";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "@supra/sec";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
