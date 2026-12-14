@@ -1466,7 +1466,7 @@ describe("definition builder (#4192)", () => {
     expect(paramsByKind.get("feed")).toEqual(
       // No universe here: the 4192 command carries explicit
       // symbols shards, which name no universe (6b0).
-      expect.objectContaining({ feedJobId: "yahoo-nasdaq100-quotes" }),
+      expect.objectContaining({ feedJobId: "yahoo-quotes" }),
     );
     expect(paramsByKind.get("analyze")).toEqual(
       expect.objectContaining({ ruleSets: ["screen", "factors"], inputMode: "handOff" }),

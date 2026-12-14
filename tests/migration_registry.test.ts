@@ -90,7 +90,10 @@ describe("migration registry (canonical Drizzle externalized SQL, #7279)", () =>
       expect(m.version).toBeGreaterThan(previous);
       previous = m.version;
       expect(m.tag.length).toBeGreaterThan(0);
-      expect(m.statements.length).toBeGreaterThan(0);
+      // #7654: retired seed migrations are comment-only DDL.
+      if (!["0001_seeds","0002_restore_stock_market_screen","0004_spine_default_parents","0007_job_definition_seeds"].includes(m.tag)) {
+        expect(m.statements.length).toBeGreaterThan(0);
+      }
     }
     const legacyConstNames = Object.keys(migrationRunner).filter(
       (k) => k === "ALL_MIGRATIONS" || /^MIGRATION_0\d+_/.test(k),

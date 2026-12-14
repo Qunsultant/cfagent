@@ -56,7 +56,7 @@ vi.mock("@supra/tap", () => ({
   createFeedDatasetAdapter: vi.fn(),
   buildFeedJobRegistry: vi.fn(),
   readPersistedTechnicalsBars: vi.fn(),
-  YAHOO_NASDAQ100_TECHNICALS_JOB_ID: "yahoo-nasdaq100-technicals",
+  YAHOO_TECHNICALS_JOB_ID: "yahoo-technicals",
   FEED_PIPELINE_CATALOG: [],
 }));
 

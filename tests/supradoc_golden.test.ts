@@ -34,10 +34,10 @@ const FINISHED_AT = "2026-11-07T12:00:00.000Z";
 
 function def(): GenerateJobDefinition {
   return {
-    id: "yahoo-nasdaq100-quotes-enrich-analyze-generate",
-    analyzeJobId: "yahoo-nasdaq100-quotes-enrich-analyze",
-    enrichJobId: "yahoo-nasdaq100-quotes-enrich",
-    feedJobId: "yahoo-nasdaq100-quotes",
+    id: "yahoo-quotes-enrich-analyze-generate",
+    analyzeJobId: "yahoo-quotes-enrich-analyze",
+    enrichJobId: "yahoo-quotes-enrich",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo" as DataProviderId,
     dataset: "quotes",
     universe: { kind: "index", index: "nasdaq100" as IndexId, label: "Nasdaq-100" },
@@ -51,9 +51,9 @@ function def(): GenerateJobDefinition {
 function analyzedArtifact(): AnalyzedDatasetArtifact {
   return {
     id: "analyzed-1",
-    jobId: "yahoo-nasdaq100-quotes-enrich-analyze",
-    enrichJobId: "yahoo-nasdaq100-quotes-enrich",
-    feedJobId: "yahoo-nasdaq100-quotes",
+    jobId: "yahoo-quotes-enrich-analyze",
+    enrichJobId: "yahoo-quotes-enrich",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo",
     dataset: "quotes",
     universe: {
