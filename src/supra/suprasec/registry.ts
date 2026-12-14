@@ -6,7 +6,7 @@
  * SupraSec is deterministic only (owner directive 2026-12-13): no
  * agent classes, no Durable Objects, no SessionStore, no chat/turn
  * logic ever lands here. Anything agentic is thinned to nothing and
- * deprecated in place, never moved in. The census pin
+ * retired in place, superseded by deterministic SupraSec operations, never moved in. The census pin
  * (tests/suprasec_home_7666.test.ts) proves this registry against
  * the folders on disk and greps the home for agentic remnants.
  *
