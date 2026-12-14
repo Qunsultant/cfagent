@@ -24,12 +24,7 @@ import type {
   UserProfile,
   UserProfileStore,
 } from "./profilePorts";
-import {
-  lookupCandidates,
-  normalizeLookupValue,
-  refreshStoredProfile,
-  type FieldProvenance,
-} from "../security/idpAttributes";
+import { lookupCandidates, normalizeLookupValue, refreshStoredProfile, type FieldProvenance } from "@supra/sec/identity/idpAttributes";
 
 const PROFILE_FIELDS = ["displayName", "phone", "email"] as const;
 type ProfileField = (typeof PROFILE_FIELDS)[number];

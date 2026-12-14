@@ -15,7 +15,7 @@
  * KvPort with an `ns` string (step-5 audit §6).
  *
  * FLAG REMOVED (#7385): `TOKEN_PORTS_ENABLED` is gone. Its
- * rollback target was the SessionStore DO composition; with
+ * rollback target was the SessionQuota DO composition; with
  * that agent deleted, broker tokens compose from D1
  * `iaaa_broker_tokens` unconditionally (encrypted at rest).
  * Stored-key formulas below are unchanged, so a token stored
@@ -102,15 +102,8 @@
  *
  * #CDO-mha7
  */
-import type {
-  ETradeTokenIdentity,
-  ETradeTokenScopePresence,
-  ETradeTokenSet,
-} from "../security/etradeOAuth";
-import type {
-  PublicOAuthPending,
-  PublicTokenSet,
-} from "../security/publicOAuth";
+import type { ETradeTokenIdentity, ETradeTokenScopePresence, ETradeTokenSet } from "@supra/sec/identity/etradeOAuth";
+import type { PublicOAuthPending, PublicTokenSet } from "@supra/sec/identity/publicOAuth";
 
 export type {
   ETradeTokenIdentity,

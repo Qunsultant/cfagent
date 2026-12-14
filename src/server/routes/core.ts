@@ -14,12 +14,12 @@
  */
 
 import type { Env } from "../../types";
-import { publicClientMetadataDocument } from "../../security/publicOAuth";
+import { publicClientMetadataDocument } from "@supra/sec/identity/publicOAuth";
 import { getAllFeatureFlags } from "../../config/featureFlags";
 import { requireAuth, authenticateRequest } from "../auth";
 import { unauthorizedJson } from "./apiRefusals";
 import { renewSession, setSessionCookie } from "../../session";
-import { invalidateSessionCache } from "../../security/sessionCache";
+import { invalidateSessionCache } from "@supra/sec/sessions/sessionCache";
 import { resolveApiCaller } from "../resolveApiCaller";
 import { handleHuntApiRoutes } from "../../api/huntHonoApp";
 import { handleContractApiRoutes } from "../../api/honoAdapter";
@@ -39,12 +39,12 @@ import { handleQuotaPolicyWorkerRoutes } from "./quotaPolicyWorkerApi";
 import { handleBrokerOrderWorkerRoutes } from "./brokerOrdersWorkerApi";
 import { handleEnrichmentWorkerRoutes } from "./enrichmentWorkerApi";
 import { actorGateway } from "../../services/cloudflareActorGateway";
-import { buildOpenApiSpec } from "../../security/openapiSpec";
+import { buildOpenApiSpec } from "@supra/sec/doors/openapiSpec";
 import { handlePlatformDocsRoutes } from "../../api/platformDocsApp";
-import { fetchStaticAsset } from "../../security/staticAssets";
-import { AUTH_OUTCOME_PARAM, authOutcomeLoginUrl, parseAuthOutcome } from "../../security/authOutcome";
-import { validateReturnTarget } from "@supra/sec";
-import { getProviderByIssuer } from "../../security/providers";
+import { fetchStaticAsset } from "@supra/sec/doors/staticAssets";
+import { AUTH_OUTCOME_PARAM, authOutcomeLoginUrl, parseAuthOutcome } from "@supra/sec/identity/authOutcome";
+import { validateReturnTarget } from "@supra/sec/identity/returnTarget";
+import { getProviderByIssuer } from "@supra/sec/identity/providers";
 import { renderLandingPage } from "../../landing";
 import { resolvePollingConfigFromEnv } from "../../pollingConfig";
 import { resolveEnvironmentConfig } from "../../config/environment";
@@ -76,7 +76,7 @@ export async function handleCoreEarlyRoutes(request: Request, env: Env, url: URL
 
     // Issue #1247: Public.com Client ID Metadata Document — the
     // OAuth client_id for the Public resource provider IS this URL
-    // (no RFC 7591 registration exists; see src/security/publicOAuth.ts).
+    // (no RFC 7591 registration exists; see src/supra/suprasec/core/identity/publicOAuth.ts).
     // Served ahead of the A2A well-known branch, which would otherwise
     // claim every /.well-known/* path. Public by design: the
     // authorization server fetches it unauthenticated.
@@ -495,7 +495,7 @@ export async function handleCoreLateRoutes(
         // #2402: a just-created session that cannot be read back is
         // the #2280 loop — never render the landing page and let the
         // boot redirect silently again. This redirect is pure URL
-        // logic (no SessionStore read), so the message renders even
+        // logic (no SessionQuota read), so the message renders even
         // under quota exhaustion. Any other no-session visit (never
         // signed in, expired) keeps the landing page unchanged.
         if (

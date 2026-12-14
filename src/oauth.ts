@@ -5,5 +5,5 @@
  * is greppable. New code should import from
  * ./security/githubOAuth directly.
  */
-export { handleLogout, renderLoginPage } from "./security/githubOAuth";
-export type { LoginPageProvider, LogoutAuditOptions } from "./security/githubOAuth";
+export { handleLogout, renderLoginPage } from "@supra/sec";
+export type { LoginPageProvider, LogoutAuditOptions } from "@supra/sec";

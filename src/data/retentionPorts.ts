@@ -10,7 +10,7 @@
  * these ports; domain code never sees the adapter.
  *
  * Allowlist (R8): the purge may touch exactly the AgentDB
- * tables declared BOUNDED in src/security/storageRetention.ts.
+ * tables declared BOUNDED in src/supra/suprasec/core/audit/storageRetention.ts.
  * Today that is one table, agent_shard_jobs. KEEP tables
  * (chains, schedules, audit, reports, governance) are
  * unreachable from the purge path by construction — the

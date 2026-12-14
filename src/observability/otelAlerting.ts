@@ -49,7 +49,7 @@
  * exactly one OBS-1016 per day.
  *
  * The three first consumers (owner decision: ALL wired first):
- * sweep alerts (#3784), the 70% SessionStore cap alert
+ * sweep alerts (#3784), the 70% SessionQuota cap alert
  * (#1819), and CI failure alerts. Each routes through this
  * port; what triggers them does not change, only the delivery
  * path. #3765 S2 alerting is a consumer of this port, not a
@@ -66,7 +66,7 @@ import {
   refreshOtelRuntimeOverrideCache,
   type OtelRuntimeOverrideRecord,
 } from "../config/otelConfigPort";
-import { parseEmailPrincipals } from "@supra/sec";
+import { parseEmailPrincipals } from "@supra/sec/identity/emailPrincipals";
 import {
   OBS_ALERTING_DESTINATION_MISSING,
   OBS_ALERTING_FREE_TIER_GUARD,

@@ -360,10 +360,10 @@ export async function registerLegacyMcpToolsOnV2Server(
   ] = await Promise.all([
     import("../openaimp/commands"),
     import("../openaimp/index"),
-    import("../../security/mcpToolContext"),
+    import("@supra/sec"),
     import("../openaimp/mcpPermissionPorts"),
     import("../../observability/createObservabilityPorts"),
-    import("../../security/iaaaGithubEndToEnd"),
+    import("@supra/sec"),
     import("../../services/executionTreeIds"),
     import("../../services/supraFloJobs"),
     import("../../config/asyncJobModes"),

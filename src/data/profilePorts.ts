@@ -32,7 +32,7 @@
  * The three emails stay distinct: the IDP email (a provider-
  * verified identifying attribute, in idpAttributes.email), the
  * contact email (user-typed, unverified, the `email` column), and
- * the mail delivery address (#488, in the SessionStore DO — a
+ * the mail delivery address (#488, in the SessionQuota DO — a
  * delivery preference, not identity).
  *
  * ADR 0002 port-first: domain code depends only on this interface.
@@ -63,7 +63,7 @@
  * read (see src/services/userProfile.ts), never materialized
  * twice.
  */
-import type { FieldProvenance } from "../security/idpAttributes";
+import type { FieldProvenance } from "@supra/sec/identity/idpAttributes";
 
 export interface UserProfile {
   userLogin: string;

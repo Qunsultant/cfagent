@@ -17,11 +17,11 @@
  *  - No per-subject delete exists on any DO class (grep for
  *    deleteUser/erase/purgeUser across src/agents: zero hits).
  *  - Session deletion exists (deleteSession in
- *    src/security/session.ts); the cascade's session leg is the
+ *    src/supra/suprasec/core/sessions/session.ts); the cascade's session leg is the
  *    one leg with a verified production mechanism, and it deletes
  *    the subject's privacy record + clears the session cookie —
  *    it cannot enumerate the subject's OTHER sessions, because
- *    KvLike has no list operation (src/security/kvResilience.ts).
+ *    KvLike has no list operation (src/supra/suprasec/ports/kvResilience.ts).
  *    That enumeration gap is recorded in the §15 report, not
  *    papered over.
  *  - Vectorize has no per-subject vector key on current main:
@@ -296,7 +296,7 @@ export function buildExportPayload(input: {
  * #1766 (parent #1717, F-37 / F-41 / F-58) — the SHARED
  * retention registry, extended from #1765's three tables to
  * every table in the recorded decision inventory
- * (src/security/storageRetention.ts header, the #635 task
+ * (src/supra/suprasec/core/audit/storageRetention.ts header, the #635 task
  * ledgers, the #1701 AgentDB purge, the #2294 outcome
  * feed, and the research/screener stores).
  *

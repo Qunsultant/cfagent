@@ -87,20 +87,10 @@ import {
   type ObservabilityEvent,
   type ObservabilitySink,
 } from "../../observability/observabilityPorts";
-import {
-  authorizeAgentInvocation,
-  type AgentAccessDeps,
-  type AgentAccessMode,
-  type AgentInvocationRequest,
-} from "../../security/agentAccess";
-import {
-  getCompiledPolicySnapshot,
-  type Permission,
-  type PolicySnapshot,
-  type Role,
-} from "../../security/authorization";
-import type { ExecutionContext } from "../../security/executionContext";
-import type { ObligationAuditWriter } from "../../security/obligations";
+import { authorizeAgentInvocation, type AgentAccessDeps, type AgentAccessMode, type AgentInvocationRequest } from "@supra/sec/authz/agentAccess";
+import { getCompiledPolicySnapshot, type Permission, type PolicySnapshot, type Role } from "@supra/sec/authz/authorization";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ObligationAuditWriter } from "@supra/sec/authz/obligations";
 import { createExecutionStore, type ExecutionRecord, type ExecutionSeal } from "./executionStore";
 
 /** Stable business-error code for a refused tool call (see outcomeCatalog.json). */

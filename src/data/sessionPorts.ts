@@ -4,7 +4,7 @@
  * bindings, membership, and access requests.
  *
  * WHY ONE FAMILY PORT WITH NAMED SUB-CONTRACTS (Q-6 ruling):
- * the four aggregates share ONE backend (the SessionStore DO,
+ * the four aggregates share ONE backend (the SessionQuota DO,
  * bucket "sessions"), ONE funnel client, ONE flag, and ONE
  * composition root, and their key families are deliberately
  * non-colliding prefixes inside that bucket (bare UUID session
@@ -31,7 +31,7 @@
  * wrangler.jsonc; rollback is unsetting it. Flag-off
  * composition is today's funnel, byte-identical; flag-on
  * composition is the adapters in this family over the SAME
- * SessionStore DO and the SAME kv_store table — the flag
+ * SessionQuota DO and the SAME kv_store table — the flag
  * switches the serving code path only. No data migration,
  * no dual-write.
  *
@@ -70,19 +70,11 @@
  * #CDO-mha7
  */
 import type { SessionData } from "../types";
-import type {
-  IdentityBinding,
-  IdentityBindingStore,
-} from "../security/identityBinding";
-import type {
-  Membership,
-  MembershipStore,
-} from "../security/authorization";
-import type {
-  AccessRequestStore,
-} from "../security/iaaaAccessRequests";
-import type { SessionRegistryEntry } from "../security/iaaaSessionRegistry";
-import type { KvLike } from "../security/kvResilience";
+import type { IdentityBinding, IdentityBindingStore } from "@supra/sec/identity/identityBinding";
+import type { Membership, MembershipStore } from "@supra/sec/authz/authorization";
+import type { AccessRequestStore } from "@supra/sec/membership/iaaaAccessRequests";
+import type { SessionRegistryEntry } from "@supra/sec/sessions/iaaaSessionRegistry";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 
 export type { SessionRegistryEntry };
 
@@ -174,10 +166,10 @@ export type SessionAccessRequestPort = AccessRequestStore;
 /**
  * The family aggregate. Issue #7385: the sessions-bucket
  * KvLike handle and the SESSION_PORTS_ENABLED flag are gone
- * with the SessionStore DO — every sub-contract is D1-backed
+ * with the SessionQuota DO — every sub-contract is D1-backed
  * in production (d1SessionAdapter.ts); legacy-shaped KvLike
  * consumers compose the D1 family kv
- * (src/security/d1GenesisMarkerKv.ts).
+ * (src/supra/suprasec/adapters/d1GenesisMarkerKv.ts).
  */
 export interface SessionFamilyPorts {
   sessions: SessionRecordPort;
