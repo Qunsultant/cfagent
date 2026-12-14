@@ -1479,7 +1479,7 @@ export class ScreenerAgent extends PortThink {
     let expectedCount = 0;
 
     // Issue #607: durable task record for this run (mandate §6; design
-    // in docs/agents/agentic-architecture.md §5/§7). Scheduled runs key
+    // in docs/architecture/agentic/agentic-architecture.md §5/§7). Scheduled runs key
     // on their minute slot — the same identity claimScheduledExecution
     // dedups on — so duplicate deliveries share one record; manual
     // runs key on their own timestamp. Ledger failures never break a

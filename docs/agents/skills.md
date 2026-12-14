@@ -46,7 +46,7 @@ Capability inventory: groups by function in suprahub.md §3C; owner + consumers 
 | File, branch, verify, merge, post a §15 | `docs/agents/gitops.md` — wins on any conflict |
 | CI/CD machinery: workflows, merge queue, parameters, watchdogs | `docs/architecture/infrastructure/cicd.md` (machinery reference; gitops.md keeps the rules) |
 | Start here; fleet collaboration; merge windows | Repo-root `AGENTS.md` |
-| How the fleet works | `docs/agents/operating-plan.md` |
+| How the fleet works | `docs/plans/operating-plan.md` |
 | Mission, collaboration, communication, documentation | `docs/agentic-org/mission.md`, `docs/agentic-org/collaboration.md`, `docs/agentic-org/communication.md`, `docs/agentic-org/documentation.md` |
 | Which domain/platform a change touches | `docs/agentic-org/platforms.md` |
 | A lane's platform doc | `docs/agentic-org/platforms-coo.md` (the only one — see Open items) |

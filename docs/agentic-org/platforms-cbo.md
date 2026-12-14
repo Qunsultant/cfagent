@@ -1,7 +1,7 @@
 # Commercial platform — CBO lane
 
 Owner lane: CBO-mlops (`lane:cbo-mlops`). Companion to the fleet operating plan
-(`docs/agents/operating-plan.md`); this doc holds the CBO lane's substance so the
+(`docs/plans/operating-plan.md`); this doc holds the CBO lane's substance so the
 overall plan holds no lane's work.
 
 ## 1. What SupraHub platform this lane owns
@@ -126,7 +126,7 @@ consumes when it lands — CBO does not build it.
 
 ## 6. References
 
-- Fleet operating plan: `docs/agents/operating-plan.md`
+- Fleet operating plan: `docs/plans/operating-plan.md`
 - Unidirectional program: #6928 (slices 1–6 closed; #6935 open, fix slices 1–5 merged + S6 D7 re-wire in this PR)
 - One-Way process: #7048 (CPO); seed audit #7049
 - One Agent Platform program: #7118 (CAIO)

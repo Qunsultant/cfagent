@@ -1,0 +1,51 @@
+# Process Index — master index of agent process documentation
+
+> Owner: SupraPod (base platform), #7724. This index points to `gitops.md` and every process document in `docs/agents/`.
+> `gitops.md` is scoped to GitHub activity only and wins GitHub-delivery conflicts; each process document wins its own domain.
+> No document stays in `docs/agents/` unless it is a process definition. A process defined inline in gitops, an unindexed process document, or a non-process document in `docs/agents/` is a daily-governance failure class (see `governance-checklist.md`).
+
+## GitHub delivery
+
+- [`gitops.md`](gitops.md) — GitHub activity only: issues, branches, PRs, CI, merge queue, releases, lane labels, Policy Gate enforcement. Non-GitHub sections are pointers to their process documents below.
+
+## Process documents
+
+- [`agent-execution-checklist.md`](agent-execution-checklist.md) — agent execution checklist.
+- [`anti-work-loss.md`](anti-work-loss.md) — anti work loss.
+- [`authorization-and-external-actions.md`](authorization-and-external-actions.md) — authorization and external actions.
+- [`collaboration-and-exceptions.md`](collaboration-and-exceptions.md) — collaboration and exceptions.
+- [`deprecation-process.md`](deprecation-process.md) — deprecation process.
+- [`documentation-promotion.md`](documentation-promotion.md) — documentation promotion.
+- [`engineering-process.md`](engineering-process.md) — engineering process.
+- [`governance-checklist.md`](governance-checklist.md) — governance checklist.
+- [`process-decisions.md`](process-decisions.md) — process decisions.
+- [`regression-discipline.md`](regression-discipline.md) — regression discipline.
+- [`repository-reconnaissance.md`](repository-reconnaissance.md) — repository reconnaissance.
+- [`skills.md`](skills.md) — skills.
+
+## Classification of former docs/agents documents (#7724)
+
+| Document | Proper home | Reason |
+|---|---|---|
+| cloudflare.md | docs/technology/ | technology reference, not process |
+| adaptive-RSI.md, agentic-RSI.md, agentic-transformation.md | docs/agentic-org/ | RSI organization design |
+| agentic-architecture.md | docs/architecture/agentic/ | architecture |
+| anti-work-loss.md | docs/agents/ (stays) | process definition, indexed |
+| copilot-broker-capability.md | archive/docs/agents/ | Copilot out; frozen record |
+| tech-standards.md | docs/technology/ | technology standards |
+| workflow-runs.md | archive/docs/agents/ | superseded run record |
+| operating-plan.md | docs/plans/ | plan |
+| governance-v2.md | archive/docs/agents/ | superseded by governance-checklist.md |
+| gitops-checklist.md | merged into governance-checklist.md, original archived | consolidation |
+| rca-aapl-bracket-order-3812.md | docs/architecture/survey/ | incident survey |
+| options-report-inventory.md | docs/architecture/survey/ | inventory survey |
+| product-architecture.md | docs/architecture/ | architecture |
+| think-conformance.md, think-roles-decision.md | docs/architecture/agentic/ | architecture decisions |
+| skills.md | docs/agents/ (stays) | process router |
+
+## Rules
+
+- One process, one document, defined once, indexed here, never duplicated.
+- New process: create its document in `docs/agents/`, add its index line in the same PR.
+- Documentation created is promoted to GitHub the same day (`documentation-promotion.md`).
+- Daily governance runs `governance-checklist.md` within existing token quota; no additional expenditure.

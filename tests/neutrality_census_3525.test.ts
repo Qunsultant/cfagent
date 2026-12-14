@@ -192,7 +192,7 @@ function measure(): Map<string, number> {
  * a trading-run trace. Provider-brand mentions grow only where naming
  * the provider is the job — the Alpaca connect URLs, the trace's broker
  * field, and the RCA document itself — all dispositioned INTEGRATION:
- * 4 new rows (docs/agents/rca-aapl-bracket-order-3812.md alpaca 16 /
+ * 4 new rows (docs/architecture/survey/rca-aapl-bracket-order-3812.md alpaca 16 /
  * etrade 7, src/services/providerUxLinks.ts alpaca 11,
  * src/services/tradingRunOutcome.ts alpaca 2). Seed pin totals move
  * 1101/8582 -> 1105/8641.
@@ -1268,8 +1268,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/SYSTEM_CONFIG_TIERS_AND_MODELS.md", "yahoo", 2],
   ["docs/THREAT_MODEL.md", "etrade", 5],
   ["docs/agentic-org/platforms.md", "etrade", 2],
-  ["docs/agents/think-conformance.md", "etrade", 1],
-  ["docs/agents/think-roles-decision.md", "etrade", 1],
+  ["docs/architecture/agentic/think-conformance.md", "etrade", 1],
+  ["docs/architecture/agentic/think-roles-decision.md", "etrade", 1],
   ["docs/architecture/UX/consolidated-design-system.md", "etrade", 1],
   ["docs/architecture/survey/supraflo-pipeline-aop-fitgap.md", "etrade", 20],
   ["docs/architecture/survey/supraflo-pipeline-aop-fitgap.md", "nasdaq", 5],
@@ -2467,22 +2467,22 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/shardExecutors.ts", "alpaca", 3],
   ["src/trading/screenerPipeline.ts", "alpaca", 32],
   ["src/trading/screeningSchemas.ts", "alpaca", 4],
-  ["docs/agents/rca-aapl-bracket-order-3812.md", "alpaca", 20],
-  ["docs/agents/rca-aapl-bracket-order-3812.md", "etrade", 11],
+  ["docs/architecture/survey/rca-aapl-bracket-order-3812.md", "alpaca", 20],
+  ["docs/architecture/survey/rca-aapl-bracket-order-3812.md", "etrade", 11],
   ["src/services/providerUxLinks.ts", "alpaca", 11],
   ["src/services/tradingRunOutcome.ts", "alpaca", 2],
   // Issue #3839: the copilot capability contract and its two wiring
   // files name the providers they integrate; dispositioned INTEGRATION.
-  ["docs/agents/copilot-broker-capability.md", "alpaca", 10],
-  ["docs/agents/copilot-broker-capability.md", "etrade", 4],
-  ["docs/agents/copilot-broker-capability.md", "yahoo", 1],
+  ["archive/docs/agents/copilot-broker-capability.md", "alpaca", 10],
+  ["archive/docs/agents/copilot-broker-capability.md", "etrade", 4],
+  ["archive/docs/agents/copilot-broker-capability.md", "yahoo", 1],
   ["src/agents/orchestrator.ts", "alpaca", 1],
   ["src/config/asyncJobModes.ts", "alpaca", 1],
   // ---- HISTORICAL (240 rows / 1364 lines) ----
   ["docs/Assessment.md", "etrade", 6],
   ["docs/Assessment.md", "yahoo", 2],
-  ["docs/agents/options-report-inventory.md", "etrade", 4],
-  ["docs/agents/options-report-inventory.md", "yahoo", 1],
+  ["docs/architecture/survey/options-report-inventory.md", "etrade", 4],
+  ["docs/architecture/survey/options-report-inventory.md", "yahoo", 1],
   ["docs/archive/assessment-01.md", "etrade", 3],
   ["docs/architecture/adr/0001-derived-stable-identity.md", "etrade", 2],
   ["docs/architecture/adr/0004-screener-workflows.md", "etrade", 2],
