@@ -851,23 +851,23 @@ resolve; nothing may cite it as a live mechanism.
 | This doc | Consolidates |
 |---|---|
 | §0 rule of three | Owner directive 2026-11-03 (new; no prior doc states it) |
-| §1 page template | `docs/archive/design-system-01.md` §2–§3 (shell, route table, retained views, tabbed browsing, composition); `docs/architecture/UX/ux-architecture.md` §5 (information architecture), §16 (frontend–backend contracts); code: `routes.ts`, `navConfig.ts`, `deepLinks.ts`, `router.ts`, `useUrlSyncedTabs.ts`, `Chat.tsx` outlets, `LeftNavBar.tsx`, `featureFlags.tsx` |
-| §2.1 layers | `../archive/design-system-01.md` §1; `docs/architecture/UX/ux-token-architecture-plan.md` (phases, 3 layers, one vocabulary); `branding.ts` (#1297); `designTokens.ts`; `tokens.css` |
+| §1 page template | `archive/docs/archive/design-system-01.md` §2–§3 (shell, route table, retained views, tabbed browsing, composition); `docs/architecture/UX/ux-architecture.md` §5 (information architecture), §16 (frontend–backend contracts); code: `routes.ts`, `navConfig.ts`, `deepLinks.ts`, `router.ts`, `useUrlSyncedTabs.ts`, `Chat.tsx` outlets, `LeftNavBar.tsx`, `featureFlags.tsx` |
+| §2.1 layers | `../../../archive/docs/archive/design-system-01.md` §1; `docs/architecture/UX/ux-token-architecture-plan.md` (phases, 3 layers, one vocabulary); `branding.ts` (#1297); `designTokens.ts`; `tokens.css` |
 | §2.2 tokens | `ux-architecture.md` §6 (design tokens); plan doc (one vocabulary, shim deletion, 3 themes one mechanism); `tokens.css` header; `designTokens.ts` |
-| §2.3 primitives | `../archive/design-system-01.md` §1; `src/client/components/ui/index.ts` inventory; `composable_ui_primitives.test.ts` |
-| §2.4 composition | `ux-architecture.md` §8–§11, §13–§16; `../archive/design-system-01.md` §2; `gitops.md` §7 (pin rule) |
+| §2.3 primitives | `../../../archive/docs/archive/design-system-01.md` §1; `src/client/components/ui/index.ts` inventory; `composable_ui_primitives.test.ts` |
+| §2.4 composition | `ux-architecture.md` §8–§11, §13–§16; `../../../archive/docs/archive/design-system-01.md` §2; `gitops.md` §7 (pin rule) |
 | §2.5 Toast vs Notice | `ux-architecture.md` §6 (Toasts; global toast standard, #2283 decision: transient → Toast, persistent → Notice, no `alert()`/`confirm()`) |
 | §2.6 ADR-0004 | `docs/architecture/adr/0004-ux-token-architecture-no-exemptions.md` verbatim in substance |
-| §2.7 gates | `../archive/design-system-01.md` §1 (gates); `gitops.md` §7, §22; the ratchet/freeze/inventory/contrast/ceiling test files |
+| §2.7 gates | `../../../archive/docs/archive/design-system-01.md` §1 (gates); `gitops.md` §7, §22; the ratchet/freeze/inventory/contrast/ceiling test files |
 | §2.8 DoD | `ux-architecture.md` §19–§21 |
 | §3 themes | Plan doc (three themes one mechanism, theme axes); `theme.ts`; `tokens.css` theme maps; `landing.ts` theme code |
 | §3.2–§3.4 audit | New work for this draft: JSX-tag scan of `src/client` at `00778ba` + the `ui/` prop types |
-| Not consolidated (out of scope) | `docs/architecture/UX/schedule-surface-01.md` (schedules surface, not the system); `docs/archive/assessment-01.md` and `../archive/exceptions-01.md` (point-in-time audits — see C5, C6, treated as historical, not as rules); `docs/agents/gitops.md` delivery policy (governs process, cited, not absorbed) |
+| Not consolidated (out of scope) | `docs/architecture/UX/schedule-surface-01.md` (schedules surface, not the system); `archive/docs/archive/assessment-01.md` and `../../../archive/docs/archive/exceptions-01.md` (point-in-time audits — see C5, C6, treated as historical, not as rules); `docs/agents/gitops.md` delivery policy (governs process, cited, not absorbed) |
 
 ### 4.2 Contradictions — both sides, unresolved
 
 **C1. Route and nav-entry counts.**
-`../archive/design-system-01.md` §3 says "26 historical tab ids" and "20
+`../../../archive/docs/archive/design-system-01.md` §3 says "26 historical tab ids" and "20
 entries that render in the nav". The tree at `00778ba` has **41
 route ids and 31 nav entries** (`navOrder` 0–30). The doc is
 stale by 15 routes and 11 nav entries (deep-links sequence,
@@ -876,7 +876,7 @@ follows the tree. The old doc needs a counts refresh, not a
 correction of the architecture.
 
 **Resolved (D2, 2026-11-15).** The old doc stays stale in
-`docs/archive/` (historical — not edited). The draft's counts
+`archive/docs/archive/` (historical — not edited). The draft's counts
 are refreshed to main `cd14a57`: **44 route ids, 29 nav
 entries** (`navOrder` 0–28), `TRADING_TABS` 17 ids, and the
 surface-tab catalog **28 surfaces** (§1.1–§1.2). The S1
@@ -884,7 +884,7 @@ retirements removed two nav entries while new routes landed;
 no architecture changed.
 
 **C2. Shell conformance frozen at S4.**
-`../archive/design-system-01.md` §1/§4 says the shell list is "complete at
+`../../../archive/docs/archive/design-system-01.md` §1/§4 says the shell list is "complete at
 25 of 26 after S4" with `chat` deferred (ADR-0021). The
 conformance JSON lists **25** migrated ids, but the route table
 has 44 — 19 newer routes (goal-screen, review, track-record,
@@ -907,7 +907,7 @@ and the #3047 gate map, which is the list that grows. The
 above; nothing else in C2 changes.
 
 **C3. "Exactly one tab mechanism" vs the ScreenersHub tablist.**
-`../archive/design-system-01.md` §2 says S2 "reconciles [the screener
+`../../../archive/docs/archive/design-system-01.md` §2 says S2 "reconciles [the screener
 hub's bespoke tablist] into the `Tabs` primitive… leaving
 exactly one tab mechanism", with system-wide rollout beginning
 from the hub as exemplar. The tree still has the hub on
@@ -944,7 +944,7 @@ this as a recorded exception, is superseded by Q6; §3.6 is
 VOID.
 
 **C4. Inner-view deep-linking "still open" vs landed.**
-`../archive/design-system-01.md` §2–§3 says generic inner-tab (`view`)
+`../../../archive/docs/archive/design-system-01.md` §2–§3 says generic inner-tab (`view`)
 deep-linking "is S2, still open". The tree has
 `SURFACE_TAB_DEFS` (14 surfaces) and the `view` param wired
 through `useUrlSyncedTabs` and the deep-link catalog. The S2
@@ -964,7 +964,7 @@ that inner-view deep-linking landed while hub tab chrome
 migration is fix work (C3, Q6).
 
 **C5. Exceptions-01 vs ADR-0004.**
-`../archive/exceptions-01.md` (2026-10-25) audits 85 TSX files and finds
+`../../../archive/docs/archive/exceptions-01.md` (2026-10-25) audits 85 TSX files and finds
 28 non-compliant (zero primitive imports + raw controls) and 16
 bypassing (imports primitives but still renders raw controls),
 with a remediation roadmap. ADR-0004 (2026-10-26) then made
@@ -984,11 +984,11 @@ measurement: the freeze allowlist
 raw controls, and the freeze test fails any unlisted file with
 any raw control. The pre-ADR-0004 snapshot's 28 are remediated
 as a class; the report itself stays historical in
-`docs/archive/` and is not edited. ADR-0004's "rework until
+`archive/docs/archive/` and is not edited. ADR-0004's "rework until
 compliant" rule is the live rule (§2.6).
 
 **C6. Assessment-01 vs the one-dialog / Toast systems.**
-`../archive/assessment-01.md` (2026-10-25) finds modal focus-trapping gaps,
+`../../../archive/docs/archive/assessment-01.md` (2026-10-25) finds modal focus-trapping gaps,
 live-announcement gaps during streaming, and 24px/44px target
 gaps. The Modal primitive (portal, Escape, focus trap +
 restore, scroll lock) and the Toast live-region rules
@@ -999,7 +999,7 @@ anywhere. This draft treats the assessment as historical and
 the primitives as current.
 
 **Resolved (D2, 2026-11-15).** The assessment stays
-historical in `docs/archive/` (not edited). The three named
+historical in `archive/docs/archive/` (not edited). The three named
 findings each have a current-mechanism answer on main
 `cd14a57`: modal focus-trapping — the Modal primitive
 (portals, Escape, focus trap with initial focus and restore,
@@ -1063,7 +1063,7 @@ the same pass: legacy-mapping 647 → **650** classes, 109 →
 
 **C9. "Every left-nav page renders inside PageShell" vs the
 hub outlet.**
-`../archive/design-system-01.md` §2 states the shell rule absolutely.
+`../../../archive/docs/archive/design-system-01.md` §2 states the shell rule absolutely.
 Hub pages render through the trading-hub outlet (§1.4), and
 `chat` is deferred (ADR-0021). The shell rule is therefore
 "every left-nav page renders inside PageShell, except pages
@@ -1075,7 +1075,7 @@ overstates it. This draft states the qualified rule.
 §1.5: every left-nav page renders inside `PageShell`, except
 pages whose outlet is a retained hub by architecture (§1.4)
 and except `chat`, deferred by product decision (ADR-0021).
-The old doc's absolute phrasing stays in `docs/archive/`
+The old doc's absolute phrasing stays in `archive/docs/archive/`
 (historical — not edited); the draft is the governing
 reading.
 
@@ -1110,7 +1110,7 @@ inline script, plus the storage-key decision (`theme` vs
 recorded exception, is superseded by Q6; §3.6 is VOID.
 
 **Reconciled, not contradictions (for the record):**
-`../archive/design-system-01.md` says the contrast gate is "25 semantic
+`../../../archive/docs/archive/design-system-01.md` says the contrast gate is "25 semantic
 pairs × 3 themes" and the plan doc says "75 pairs, 0 below AA"
 — the same 75 checks, counted per theme vs total. The plan
 doc's "93 `--color-*` tokens" vs the 36 typed color roles in
@@ -1141,7 +1141,7 @@ question anymore:
 - **Decision 5 (placement) — RESOLVED 2026-11-04.** This document
   was placed at `docs/architecture/UX/consolidated-design-system.md`
   via issue #3096 / PR #3097 (merged 3a51d91), with
-  `../archive/design-system-01.md` pointing here as its consolidated
+  `../../../archive/docs/archive/design-system-01.md` pointing here as its consolidated
   successor. No replacement of `ux-architecture.md` was made: it
   remains the live contract.
 - **Decision 6 (C2) — RESOLVED as historical.** The S4

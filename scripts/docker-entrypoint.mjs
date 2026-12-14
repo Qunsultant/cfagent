@@ -74,7 +74,7 @@ export function loadContainerDevConfig(configPath = DEFAULT_CONFIG_PATH, env = p
   };
 }
 
-/** Parse declared variable names from `.dev.vars.example` without failing if absent. */
+/** Parse declared variable names from the master env template (`.env.master.example`) without failing if absent. */
 export function parseEnvTemplateKeys(templatePath) {
   if (!templatePath || !existsSync(templatePath)) return [];
   const keys = [];

@@ -26,9 +26,9 @@ decision is in [Packaging and deployment](#packaging-and-deployment).
 
 - [UX architecture](../UX/ux-architecture.md) — user journeys,
   components, and the token architecture (CPO lane).
-- Related assessments: [assessment-01](../../archive/assessment-01.md),
-  [design-system-01](../../archive/design-system-01.md),
-  [exceptions-01](../../archive/exceptions-01.md).
+- Related assessments: [assessment-01](../../../../archive/docs/archive/assessment-01.md),
+  [design-system-01](../../../../archive/docs/archive/design-system-01.md),
+  [exceptions-01](../../../../archive/docs/archive/exceptions-01.md).
 
 ## Application architecture
 

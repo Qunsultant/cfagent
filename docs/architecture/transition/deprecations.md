@@ -865,13 +865,13 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: none — the sole importer was migrated in the same slice.
 - Deletion condition: zero consumers (already met) plus an owner decision plus a gate amendment; deletion is never part of a program slice.
 
-## 2026-11-15 — UX docs consolidation D0 retires three stale UX docs to docs/archive/ (#4632)
+## 2026-11-15 — UX docs consolidation D0 retires three stale UX docs to archive/docs/archive/ (#4632)
 
-- File: `docs/architecture/UX/design-system-01.md` → `docs/archive/design-system-01.md`
-- File: `docs/architecture/UX/assessment-01.md` → `docs/archive/assessment-01.md`
-- File: `docs/architecture/UX/exceptions-01.md` → `docs/archive/exceptions-01.md`
+- File: `docs/architecture/UX/design-system-01.md` → `archive/docs/archive/design-system-01.md`
+- File: `docs/architecture/UX/assessment-01.md` → `archive/docs/archive/assessment-01.md`
+- File: `docs/architecture/UX/exceptions-01.md` → `archive/docs/archive/exceptions-01.md`
 - Date: 2026-11-15
-- Reason: Issue #4632 (sub of #3695, W6 docs consolidation) makes `docs/architecture/UX/` the one home for UX docs. These three are stale: design-system-01 is superseded in substance by the consolidated-design-system draft (#3096) and carries stale counts (C1, C2, C4) plus a self-contradictory header; assessment-01 and exceptions-01 are 2026-10-25 point-in-time snapshots, partially addressed or superseded since (C5, C6). They move to `docs/archive/` (Ceos decision Q4) so the folder holds only live, draft, and pattern docs, indexed by its new README.
+- Reason: Issue #4632 (sub of #3695, W6 docs consolidation) makes `docs/architecture/UX/` the one home for UX docs. These three are stale: design-system-01 is superseded in substance by the consolidated-design-system draft (#3096) and carries stale counts (C1, C2, C4) plus a self-contradictory header; assessment-01 and exceptions-01 are 2026-10-25 point-in-time snapshots, partially addressed or superseded since (C5, C6). They move to `archive/docs/archive/` (Ceos decision Q4) so the folder holds only live, draft, and pattern docs, indexed by its new README.
 - Replacement: `docs/architecture/UX/consolidated-design-system.md` (DRAFT, #3096) for design-system-01; no successor for the two snapshots — their live state is the gates (`tests/ux_primitive_usage_freeze_1580.test.ts`, token ratchet, contrast gate) and `docs/architecture/security/ux-primitives-1772-verification.md` (44/44 converted).
 - Consumers at deprecation: `docs/architecture/UX/consolidated-design-system.md` §4 source map and C1–C10 analysis (citations updated to the archive paths in this slice); `docs/architecture/ADD.md` (three links updated); `docs/compliance/anti-drift.md` (assessment-01 path updated); `docs/architecture/security/ux-primitives-1772-verification.md` (exceptions-01 audit-source path updated); `docs/architecture/standards/standards.md` §9.1, `docs/architecture/standards/stock-programme-evidence.md`, `docs/architecture/blueprint/blueprint-01.md`, `docs/architecture/code/component-taxonomy-01.md`, `docs/architecture/evolution/evolution-01.md`, `docs/architecture/plan/plan-01.md`, `docs/compliance/facts-n-findings-01.md`, `docs/compliance/system-duplicates-scan-1717-appendix-p-docs-architecture.md` (paths updated in this slice); the neutrality census baseline rows (updated to the archive paths); `tests/ux_primitives_exceptions_1772.test.ts` (comment cite updated). Historical records left as-is: `docs/architecture/adr/0003-messaging-port.md`, `CHANGELOG.md`, `changelog.d/2860-standards-evidence.md`, and bare-name comment cites in code and tests (the filename is unchanged).
 - Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
@@ -963,7 +963,7 @@ unbound, rather than silently dropping bytes to legacy DO storage.
   stale un-headered original at `docs/compliance/anti-drift-controls.md`
   (the ship script created the `.deprecated.md` copy but never removed the
   old path). On the user's direction it was moved, unchanged, to
-  `docs/archive/anti-drift-controls.md` as a true rename, so the old
+  `archive/docs/archive/anti-drift-controls.md` as a true rename, so the old
   compliance path no longer resolves as a live document. This entry's
   retirement record is unchanged: the frozen retirement copy remains
   `docs/compliance/anti-drift-controls.deprecated.md`.
@@ -1279,3 +1279,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: D1 adapters `src/data/d1SessionAdapter.ts`, `src/data/d1SocialAdapter.ts`, `src/data/d1SlackLinkAdapter.ts`, `src/data/d1ClaimAdapter.ts`, `src/data/d1AuditAdapter.ts`; D1 tables `social_briefs`, `social_drafts`, `social_pending_approvals`, `social_pipeline_runs`, `iaaa_slack_principal_links`, `data_lifecycle_recreate_reports` (migration 20261213172223_sessionstore_exit_7385), `iaaa_claims`, `iaaa_broker_tokens`, `iaaa_audit_events`; genesis config `config/genesis.json`.
 - Consumers at deprecation: none — grep for the binding across `src/` and `wrangler.jsonc` is empty; `SESSION_STORE` references remain only inside the archived `.deprecated` files.
 - Deletion condition: `archive/` is the end state (gitops §22 deprecation lifecycle); deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-12 — #5828 deprecates the ScreenerAgent class
+
+- Files deprecated by rename: `src/agents/screener-agent.ts` → `archive/src/agents/screener-agent.deprecated.ts` (class `ScreenerAgent`); `src/agents/screenerAgentName.ts` → `archive/src/agents/screenerAgentName.deprecated.ts` (instance naming). Both carry a "Superseded by …" header naming the successor and a deliberate `@deprecated` marker.
+- Date: 2026-12-12
+- Reason: Issue #5828 (owner rulings 2026-12-11/12): deprecate ScreenerAgent completely in one PR, no slices, no dependency left. The stage logic already lives in the SupraRes stage services (`createScreenerStageServices`) executing as JobPipelineWorkflow steps; the DO held only bindings, artifact/latest/history reads, and the A2A host. No data migration: the DO tables are deleted with the class (Wrangler migration v17 `deleted_classes: ["ScreenerAgent"]`, binding removed; historical v4 entry stays).
+- Replacement: SupraRes stage services on SupraFlo/JobPipelineWorkflow (execution); SupraRes doors over D1 run records and the D1 task ledger (latest/history/list_tasks); SupraDoc fetch/writer over SupraFlo/R2 (reports); the thin Worker A2A shell (`dispatchScreenerA2A` over `createScreenerDoors`, operations unchanged: `screener.run_screen` / `run_goal_screen` / `latest` / `history` / `list_tasks`) — no logic, data, schema, or state of its own, and everything it does is doable without it through the same doors. Catalogue listing reads registry/SupraSku data (no agent card, no class name); PayPerUse charging is deterministic in D1 (SupraPay), decoupled from A2A. Identity is SupraWho context (service login for A2A), replacing instance naming.
+- Consumers at deprecation: zero production consumers after this PR — every binding site re-points to stage services/doors/engine seams, the `SCREENER_AGENT` binding and Env field are removed, the registry entry is a retired tombstone with empty bindings, and the capability-manifest entry is deleted. The frozen files keep their bodies per gitops §22; deprecated tests keep running until deletion.
+- Deletion condition: zero consumers (reached in this PR for the class surface) plus an owner decision plus a gate amendment; deletion is never part of a program slice. The DO namespace deletion itself ships in this PR as migration v17 per the owner ruling (no data migration, DO tables deleted).
