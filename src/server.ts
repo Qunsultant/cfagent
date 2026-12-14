@@ -76,7 +76,7 @@ import { handleScheduledEvent, handleQueueBatch } from "./server/routes/queue";
 import { createStructuredLogger } from "./observability/structuredLogger";
 import { createObservabilitySink } from "./observability/createObservabilityPorts";
 import { recordServerApiRequest } from "./observability/serverMetrics";
-import { ensureStartupGate, isStartupGatePath } from "./supra/supraflo/core/startupGate";
+import { startupGateResponse } from "./supra/supraflo/core/startupGate";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -116,19 +116,9 @@ async function handleFetch(request: Request, env: Env, ctx?: ExecutionContext): 
     ensureBreakerDurability(env);
     const url = new URL(request.url);
     const path = url.pathname;
-    // Issue #7654 — startup gate: migration (DDL-only) -> seeding
-    // (empty->insert) -> serve. Health/catalogue never answer
-    // before the gate passes; failure is a named 503.
-    if (isStartupGatePath(path)) {
-      try {
-        await ensureStartupGate(env as unknown as Record<string, unknown>);
-      } catch (err) {
-        return Response.json(
-          { error: `STARTUP_GATE_FAILED: ${err instanceof Error ? err.message : String(err)}` },
-          { status: 503 },
-        );
-      }
-    }
+    // #7654 startup gate (migration -> seeding -> serve; named 503).
+    const gateResponse = await startupGateResponse(path, env as unknown as Record<string, unknown>);
+    if (gateResponse) return gateResponse;
 
     // Issue #329: static assets never need a session, but `run_worker_first`
     // routes them through this handler anyway — so serve them from the ASSETS

@@ -678,6 +678,7 @@ describe("3123-P10 before/after counts", () => {
       "src/data/unifiedSchedulePorts.ts",
       "src/privacy/privacyDsar.ts",
       "src/server/routes/handlers/maintenance.ts",
+      "src/supra/suprareg/core/seedRows.ts",
     ]);
     expect(source("src/data/doSqliteUnifiedScheduleAdapter.ts")).toContain(
       "UNIFIED_SCHEDULES_TABLE",

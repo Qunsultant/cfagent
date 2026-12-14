@@ -3272,13 +3272,9 @@ export async function executeAsyncJob(
       // generic FAILURE_ASYNC_JOB_FAILED the bare message would
       // resolve to. A deadline-fired leg lands as
       // FAILURE_ASYNC_JOB_TIMEOUT, exactly as before F1.
-      throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", 
-        unit.errorCode
-          ? codedMessage(
-              unit.errorCode,
-              unit.error ?? `Async capability ${job.capability} failed.`,
-            )
-          : (unit.error ?? `Async capability ${job.capability} failed.`),
+      throw asyncJobError(
+        unit.errorCode ?? resolveJobFailureCode(new Error(unit.error ?? "")),
+        unit.error ?? `Async capability ${job.capability} failed.`,
       );
     }
     const stepOutput = unit.output as

@@ -173,6 +173,8 @@ class MockD1Database {
 /** Issue #6101 — the D1 run ledger over a fresh in-memory mock binding. */
 function ledgerD1() {
   const d1 = new MockD1Database();
+  // #7654: system schedules seed paused; a firing test activates its row.
+  d1.sqlite.prepare("UPDATE unified_schedules SET state = 'active' WHERE kind = 'internal'").run();
   const store = new D1JobRunRecordStore(
     createD1JobRunRecordDb(d1 as unknown as D1Database),
   );

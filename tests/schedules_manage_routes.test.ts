@@ -207,7 +207,7 @@ describe(" pause / resume (#273)", () => {
     expect(rearmed?.payload).toEqual({ symbols: ["AAPL"], userLogin: "venus" });
 
     const list = await (await call("GET", "/api/schedules"))!.json();
-    expect(list.schedules.some((s: any) => s.paused)).toBe(false);
+    expect(list.schedules.find((s: any) => s.id === "job-interval")?.paused ?? false).toBe(false); // system seeds stay paused (#7654)
   });
 
   it("pause of an unknown id is a 404; resume of a non-paused id is a 404", async () => {

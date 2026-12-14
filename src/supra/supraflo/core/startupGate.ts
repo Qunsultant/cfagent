@@ -52,3 +52,10 @@ export function ensureStartupGate(
 export function isStartupGatePath(path: string): boolean {
   return path === "/api/v2/health" || path === "/api/workflow-runs/catalogue";
 }
+
+/** Gate response for a gated path, or null to serve (#7654). */
+export async function startupGateResponse(path: string, env: Record<string, unknown>): Promise<Response | null> {
+  if (!isStartupGatePath(path)) return null;
+  try { await ensureStartupGate(env); return null; }
+  catch (err) { return Response.json({ error: `STARTUP_GATE_FAILED: ${err instanceof Error ? err.message : String(err)}` }, { status: 503 }); }
+}
