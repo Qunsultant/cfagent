@@ -90,7 +90,7 @@ import {
   type JobRunOutcome,
   type JobRunRecord,
 } from "./jobRunRecords";
-import { backgroundDispatchHeaders } from "../security/backgroundAttribution";
+import { backgroundDispatchHeaders } from "@supra/sec/identity/backgroundAttribution";
 import type { ObservabilitySink } from "../observability/observabilityPorts";
 
 /** The four named cron entry points: the three S5 duty crons plus the #4234 watchdog. */

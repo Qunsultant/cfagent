@@ -1,6 +1,6 @@
 /**
  * D1-backed persistence seam for `{ broker, mode, accountType, accountId }`
- * bindings (issues #5094, #5110; moved from the SessionStore DO to D1
+ * bindings (issues #5094, #5110; moved from the SessionQuota DO to D1
  * by #6874).
  *
  * All reads/writes go through the data layer — the D1 account-binding
@@ -11,7 +11,7 @@
  *
  * Clean-slate cutover (#6874, Ceos 2026-11-29): the D1 tables start
  * from defaults — the default registry and empty bindings — and the
- * SessionStore DO `account_bindings` namespace is never read again.
+ * SessionQuota DO `account_bindings` namespace is never read again.
  * No data migration exists; bound accounts are unbound until re-bound
  * once in Settings.
  */

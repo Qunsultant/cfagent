@@ -11,16 +11,16 @@
  * Handler signatures take the handleFetch locals the branches used
  * (request, env, url, path); shared auth comes from ../auth. The
  * telemetry handler's enrichment-quality read uses the inline
- * import("./enrichment/enrichmentPorts") type reference, rewritten to
+ * import("../../enrichment/enrichmentPorts") type reference, rewritten to
  * the routes/ relative path by the extractor.
  */
 
-import { wiredMembershipStore, d1SessionFamilyPorts } from "../../security/session";
-import { createD1AliasKv } from "../../security/d1AliasKv";
-import { createD1FamilyKvForEnv } from "../../security/d1GenesisMarkerKv";
+import { wiredMembershipStore, d1SessionFamilyPorts } from "@supra/sec/sessions/session";
+import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
+import { createD1FamilyKvForEnv } from "@supra/sec/adapters/d1GenesisMarkerKv";
 import type { ActorNamespaceLike } from "../../services/actorGatewayPorts";
-import { createWiredAuditStore } from "../../security/iaaaAuditStore";
-import { buildAdminOverview } from "../../security/iaaaAdminOverview";
+import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
+import { buildAdminOverview } from "@supra/sec/doors/iaaaAdminOverview";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { handlePaymentsWorkerRoutes } from "./paymentsWorkerApi";
 import { handleAgenticPaymentsRoutes } from "./handlers/agenticPayments";
@@ -36,12 +36,12 @@ import { createTelemetryAdapter, ensureTelemetryTables } from "../../telemetry/c
 import { defaultBreakerRegistry } from "../../breakers/createBreakerPorts";
 import { gatewayStatsSnapshot } from "../../gateway/createGatewayPorts";
 import { retrievalStatsSnapshot } from "../../telemetry/retrievalStats";
-import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
-import { resolveDoNameForUser } from "../../security/iaaaMigration";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { resolveDoNameForUser } from "@supra/sec/identity/iaaaMigration";
 import { requireAuth } from "../auth";
 import { unauthorizedJson } from "./apiRefusals";
 import type { Env, TransactionSnapData } from "../../types";
-import { bearerKeyFromRequest, verifyApiKey } from "../../security/apiKeys";
+import { bearerKeyFromRequest, verifyApiKey } from "@supra/sec/identity/apiKeys";
 import { buildMcpCatalog } from "../../mcps/openaimp/catalog";
 import { BrowserService } from "../../services/browserAgent";
 import { resolveSnapIdentity } from "../../config/restTwinsModes";
@@ -378,7 +378,7 @@ export async function handlePlatformMcpRoutes(
 
     // --- Model Context Protocol (MCP) JSON-RPC 2.0 & Discovery Endpoint ---
     // Issue #180: transport identity is the app session OR a per-user API
-    // key (Authorization: Bearer cfk_…, see src/security/apiKeys.ts) bound
+    // key (Authorization: Bearer cfk_…, see src/supra/suprasec/core/identity/apiKeys.ts) bound
     // to the login that minted it. The caller-asserted `x-user-id` header
     // no longer asserts anything — it previously SELECTED the agent DO
     // instance, so asserting a victim's login ran the full tool registry

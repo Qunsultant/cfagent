@@ -47,15 +47,12 @@ import {
   type ScheduleProvenance,
 } from "../schedule";
 import type { AgentScheduleLoopSettings } from "./agentScheduleLoopSettings";
-import type { Permission } from "../security/authorization";
-import {
-  authorize,
-  type AuthorizationDecision,
-} from "../security/authorization";
-import { isPdpEnabled, resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
-import { lookupInternalUserIdByLogin } from "../security/iaaaMigration";
-import { wiredMembershipStore, wiredPermissionDenialStore } from "../security/session";
-import { createD1AliasKv } from "../security/d1AliasKv";
+import type { Permission } from "@supra/sec/authz/authorization";
+import { authorize, type AuthorizationDecision } from "@supra/sec/authz/authorization";
+import { isPdpEnabled, resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
+import { wiredMembershipStore, wiredPermissionDenialStore } from "@supra/sec/sessions/session";
+import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
 import { createD1SessionFamilyPorts } from "../data/d1SessionAdapter";
 import { buildJobRunRecord, type JobRunRecord } from "./jobRunRecords";
 import {
@@ -482,7 +479,7 @@ export async function evaluateAgentSchedulePdp(
 /** Production PDP deps from the Worker env (alias record + D1 membership store). */
 export function createAgentSchedulePdpDeps(env: Env): AgentSchedulePdpDeps {
   // #7195 (#6803 DO-exit): the principal lookup reads the D1 alias
-  // store (#6989), never the SessionStore DO. An unbound AGENT_DB
+  // store (#6989), never the SessionQuota DO. An unbound AGENT_DB
   // is a configuration error, not a DO fallback — but the store is
   // built LAZILY: createAgentSchedulePdpDeps runs on every schedule
   // route, including PDP-off paths that never resolve a principal

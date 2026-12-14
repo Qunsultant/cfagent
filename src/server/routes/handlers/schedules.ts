@@ -50,7 +50,7 @@ import type { AgentContext, Schedule, ScheduleCriteria } from "agents";
 import { defaultAccountTypeForCallback } from "../../../config/accountBindings";
 import { resolveEnvironmentConfig } from "../../../config/environment";
 import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
-import { getStoredTokens, isTokenExpiredEt, etradeIdentityFromLogin } from "../../../security/etradeOAuth";
+import { getStoredTokens, isTokenExpiredEt, etradeIdentityFromLogin } from "@supra/sec/identity/etradeOAuth";
 import {
   BROKER_DISPLAY_NAMES,
   isBrokerId,
@@ -73,7 +73,7 @@ import type { BrokerAccount } from "../../../types";
 // concern only — defaultBrokerId()/defaultTradingMode() are called
 // at request time, after all modules have initialized.
 import { defaultBrokerId, defaultTradingMode } from "../../../trading";
-import { isLoginShaped, getServiceUserLogin } from "../../../security/serviceIdentity";
+import { isLoginShaped, getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
 import { findDuplicateSchedule } from "../../../services/scheduleDedupe";
 
@@ -95,7 +95,7 @@ import {
   isValidCron,
   stampScheduleProvenance,
 } from "../../../services/consolidatedScheduling";
-import { runStorageRetention } from "../../../security/storageRetention";
+import { runStorageRetention } from "@supra/sec/audit/storageRetention";
 import { createAuditPolicyAdapter } from "../../../data/createAuditPolicyPorts";
 import { auditEventPort } from "../../../data/createAuditEventPorts";
 // #7216: the D1 retention bundle (messages/memory/settings ports,
@@ -111,10 +111,7 @@ import {
 import { pruneAuditChainForTenant } from "../../../data/auditPolicyPorts";
 import { createProfileAdapter } from "../../../data/createProfilePorts";
 import { createOrmPorts } from "../../../data/createOrmPorts";
-import {
-  loadIdpProfileConfig,
-  loadIdpProfileConfigAsync,
-} from "../../../security/idpProfileConfig";
+import { loadIdpProfileConfig, loadIdpProfileConfigAsync } from "@supra/sec/config/idpProfileConfig";
 import { verifyStoredAuditChainAndAlertD1, type TamperAlertResult } from "../../../services/auditTamperAlert";
 import { BusinessError, resolveOutcome } from "../../../outcomes/outcomeAspects";
 import {
@@ -144,10 +141,10 @@ import {
   resolveEffectiveScheduleStartPaused,
   resolveScheduleControlsView,
 } from "../../../services/scheduleControls";
-import { checkPlatformPermission } from "../../../security/iaaaPdpSeam";
+import { checkPlatformPermission } from "@supra/sec/authz/iaaaPdpSeam";
 import { isTenantAdminForTenant } from "../../../data/referralCodePorts";
-import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
-import { wiredAliasKv, wiredMembershipStore } from "../../../security/session";
+import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
+import { wiredAliasKv, wiredMembershipStore } from "@supra/sec/sessions/session";
 
 import { nameLedgerWriteFailure, recordScheduleCallbackRun } from "../../../agents/orchestrator/scheduleCallbackRunRecords";
 import {
@@ -227,7 +224,7 @@ import {
 } from "../../../data/createJobRunRecordPorts";
 import { buildJobRunRecord, scheduleIdToLedgerJobId, type JobRunRecordInput } from "../../../services/jobRunRecords";
 import { RENEWAL_DISPATCH_CRON, RETENTION_DISPATCH_CRON } from "../../../services/heartbeatDueChecks";
-import { resolveActorAttribution } from "../../../security/backgroundAttribution";
+import { resolveActorAttribution } from "@supra/sec/identity/backgroundAttribution";
 import type { DatabaseORM } from "../../../orm";
 import type { AgentName, AgentScheduleItem, Env } from "../../../types";
 import {
@@ -251,27 +248,17 @@ import {
   type WorkflowStageRegistry,
 } from "../../../services/workflowStageSchedule";
 import { getPipelineDispatcher } from "../../../agents/pipelineDispatcher";
-import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
-import {
-  IAAA_AUDIT_POLICY_VERSION,
-  recordAuditEvent,
-  shouldBlockAction,
-  type AuditStore,
-} from "../../../security/iaaaAudit";
-import { createWiredAuditStore } from "../../../security/iaaaAuditStore";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent, shouldBlockAction } from "@supra/sec/audit/iaaaAudit";
+import { type AuditStore } from "@supra/sec/audit/iaaaAudit";
+import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
 import { scheduleWebhookFollowupBodySchema } from "../../../api/ingressSchemas";
 import {
   buildScheduleWebhookFollowupSubmission,
   buildScheduleWebhookMintRecord,
   SCHEDULE_WEBHOOK_AUDIT_EVENTS,
 } from "../../../services/scheduleWebhookFollowup";
-import {
-  deriveScheduleWebhookIdempotencyKey,
-  OrmReplayStore,
-  resolveScheduleWebhookIdempotencyTtlMs,
-  sharedMemoryReplayStore,
-  type ReplayStore,
-} from "../../../security/webhookReplay";
+import { deriveScheduleWebhookIdempotencyKey, OrmReplayStore, resolveScheduleWebhookIdempotencyTtlMs, sharedMemoryReplayStore, type ReplayStore } from "@supra/sec/throttle/webhookReplay";
 import { createD1PendingScheduleApprovalPort } from "../../../data/d1PendingScheduleApprovalsAdapter";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
@@ -279,7 +266,7 @@ import { createObservabilitySink } from "../../../observability/createObservabil
 import { handleCronDispatchRecordRoute } from "./cronDispatchRecord";
 import { RECORDED_SCHEDULE_CALLBACKS } from "../../../agents/orchestrator/scheduleCallbacks";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -307,7 +294,7 @@ export interface SchedulesRouteDeps {
    * Issue #6503 step 9 (G2) — test seam: use this IAAA audit store
    * instead of createWiredAuditStore(env) for the audit-before-write
    * record. Absent, the route records through the wired store (the
-   * SessionStore DO audit-append); a store that cannot append
+   * SessionQuota DO audit-append); a store that cannot append
    * blocks the control op with the coded 503, never a silent
    * unaudited write.
    */
@@ -390,13 +377,13 @@ export interface SchedulesRouteDeps {
    * probe behind the schedules/flags toggle (tests). Absent, the
    * probe builds it from the session store, as AdminTenantQueues does.
    */
-  flagMembershipStore?: import("../../../security/authorization").MembershipStore;
+  flagMembershipStore?: import("@supra/sec").MembershipStore;
   /**
    * Issue #4260 — injectable alias KV for the login→internal-id
    * lookup behind the schedules/flags toggle (tests). Absent, the
    * probe uses the session store.
    */
-  flagAliasKv?: import("../../../security/kvResilience").KvLike;
+  flagAliasKv?: import("@supra/sec").KvLike;
   /**
    * Issue #3121 (SupraTik phase 1, completion sweep) — when true,
    * this host serves only the delegated execution triggers (POST +

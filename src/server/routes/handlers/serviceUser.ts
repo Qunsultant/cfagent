@@ -74,48 +74,29 @@
  *   privilege survives offboarding.
  */
 
-import { grantMembership } from "../../../security/iaaaMembershipStore";
-import { resolveGrantDefaultExpiryDays } from "../../../security/grantRules";
+import { grantMembership } from "@supra/sec/membership/iaaaMembershipStore";
+import { resolveGrantDefaultExpiryDays } from "@supra/sec/membership/grantRules";
 import { resolveEnvironmentConfig } from "../../../config/environment";
-import {
-  exchangeETradeVerifier,
-  getETradeRequestToken,
-  getStoredTokens,
-  revokeRemoteAccessToken,
-} from "../../../security/etradeOAuth";
-import { checkPlatformPermission } from "../../../security/iaaaPdpSeam";
-import { requiresStepUpForAction } from "../../../security/iaaaGates";
-import { evaluateRoutePep } from "../../../security/pepGateway";
-import { isWiringEnabled } from "../../../security/providers";
-import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
-import { resolveLogins } from "../../../security/identityDisplay";
-import {
-  getServiceUserLogin,
-  isLoginShaped,
-  serviceUserInternalUserId,
-} from "../../../security/serviceIdentity";
-import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
-import { getSession, getSessionId, wiredMembershipStore, wiredPermissionDenialStore } from "../../../security/session";
-import {
-  IAAA_AUDIT_POLICY_VERSION,
-  recordAuditEvent,
-} from "../../../security/iaaaAudit";
-import { createWiredAuditStore } from "../../../security/iaaaAuditStore";
-import { createD1AliasKv } from "../../../security/d1AliasKv";
+import { exchangeETradeVerifier, getETradeRequestToken, getStoredTokens, revokeRemoteAccessToken } from "@supra/sec/identity/etradeOAuth";
+import { checkPlatformPermission } from "@supra/sec/authz/iaaaPdpSeam";
+import { requiresStepUpForAction } from "@supra/sec/authz/iaaaGates";
+import { evaluateRoutePep } from "@supra/sec/authz/pepGateway";
+import { isWiringEnabled } from "@supra/sec/identity/providers";
+import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
+import { resolveLogins } from "@supra/sec/identity/identityDisplay";
+import { getServiceUserLogin, isLoginShaped, serviceUserInternalUserId } from "@supra/sec/identity/serviceIdentity";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { getSession, getSessionId, wiredMembershipStore, wiredPermissionDenialStore } from "@supra/sec/sessions/session";
+import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent } from "@supra/sec/audit/iaaaAudit";
+import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
+import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
 import { createD1SessionFamilyPorts } from "../../../data/d1SessionAdapter";
-import {
-  listServiceTokens,
-  mintServiceToken,
-  rotateServiceToken,
-  revokeServiceToken,
-  serviceTokenStore,
-  type ServiceTokenTier,
-} from "../../../security/serviceTokens";
-import type { MembershipStore, PermissionDenialReader } from "../../../security/authorization";
-import type { KvLike } from "../../../security/kvResilience";
+import { listServiceTokens, mintServiceToken, rotateServiceToken, revokeServiceToken, serviceTokenStore, type ServiceTokenTier } from "@supra/sec/identity/serviceTokens";
+import type { MembershipStore, PermissionDenialReader } from "@supra/sec/authz/authorization";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env, SessionData } from "../../../types";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 export interface ServiceUserRouteDeps {
   /** Worker env (carries the AGENT_DB binding). */
@@ -142,7 +123,7 @@ export interface ServiceUserRouteDeps {
    * never reported as "absent" or "present".
    */
   brokerageTokenPresent?: (serviceLogin: string) => Promise<boolean | null>;
-  /** Issue #2681 — test seam: use this store instead of the SessionStore service_tokens bucket. */
+  /** Issue #2681 — test seam: use this store instead of the SessionQuota service_tokens bucket. */
   tokenStore?: KvLike;
   /**
    * Issue #4988 — test seam: the acting session for the step-up +
@@ -155,7 +136,7 @@ export interface ServiceUserRouteDeps {
   /**
    * Issue #4988 — test seam: per-user permission-denial store for the
    * PEP check. When absent, the route builds the KV denial store over
-   * the SessionStore; a build failure falls back to a denial-unaware
+   * the SessionQuota; a build failure falls back to a denial-unaware
    * decision, exactly as evaluateRoutePep documents.
    */
   permissionDenialStore?: PermissionDenialReader;
