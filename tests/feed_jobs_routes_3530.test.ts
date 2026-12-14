@@ -85,7 +85,7 @@ import type { Env } from "../src/types";
 
 const ACTOR = "octocat";
 const T0 = Date.parse("2026-11-06T12:00:00.000Z");
-const YAHOO_JOB_ID = "yahoo-nasdaq100-quotes";
+const YAHOO_JOB_ID = "yahoo-quotes";
 
 function quote(symbol: string): MarketDataResearchQuote {
   return {
@@ -289,7 +289,7 @@ describe("feed routes (#3530 S1)", () => {
     const body = (await res.json()) as any;
     const yahoo = body.providers.find((p: any) => p.id === "yahoo");
     expect(yahoo.feed).toMatchObject({
-      jobId: "yahoo-nasdaq100-quotes",
+      jobId: "yahoo-quotes",
       state: "never-run",
       lastRun: null,
       snapshot: null,
@@ -302,7 +302,7 @@ describe("feed routes (#3530 S1)", () => {
     // #3535 registered an E*TRADE feed job too, so its feed block
     // is a never-run view now, not null.
     expect(etrade.feed).toMatchObject({
-      jobId: "etrade-nasdaq100-quotes",
+      jobId: "etrade-quotes",
       state: "never-run",
       lastRun: null,
       snapshot: null,

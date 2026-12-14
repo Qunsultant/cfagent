@@ -65,7 +65,7 @@ describe("Feed dispatch settle bound (#6710)", () => {
     expect(res!.status).toBe(409);
     const body = (await res!.json()) as any;
     expect(body.code).toBe("FEED_DEADLINE_EXCEEDED");
-    expect(body.error).toContain("alpaca-nasdaq100-quotes");
+    expect(body.error).toContain("alpaca-quotes");
   });
 
   it("dispatchFeedJobWorkflow refuses by name when a status read never settles", async () => {
@@ -75,7 +75,7 @@ describe("Feed dispatch settle bound (#6710)", () => {
       workflowStatus: () => new Promise<never>(() => {}),
     } as any;
     const outcome = await Promise.race([
-      dispatchFeedJobWorkflow(undefined, undefined, ctx, "alpaca-nasdaq100-quotes", {}).then(
+      dispatchFeedJobWorkflow(undefined, undefined, ctx, "alpaca-quotes", {}).then(
         () => ({ settled: "resolved" as const }),
         (error: unknown) => ({
           settled: "rejected" as const,
@@ -96,7 +96,7 @@ describe("Feed dispatch settle bound (#6710)", () => {
       workflowStatus: async () => ({ status: "running" }),
     } as any;
     const outcome = await Promise.race([
-      dispatchFeedJobWorkflow(undefined, undefined, ctx, "alpaca-nasdaq100-quotes", {}).then(
+      dispatchFeedJobWorkflow(undefined, undefined, ctx, "alpaca-quotes", {}).then(
         () => ({ settled: "resolved" as const }),
         (error: unknown) => ({
           settled: "rejected" as const,

@@ -4,8 +4,8 @@
  *
  * Scope pinned here:
  * - Registry: the built-in registry now carries three jobs on the
- *   ONE S1 contract — yahoo (unchanged), etrade-nasdaq100-quotes,
- *   alpaca-nasdaq100-quotes — and still none for nasdaq (contract
+ *   ONE S1 contract — yahoo (unchanged), etrade-quotes,
+ *   alpaca-quotes — and still none for nasdaq (contract
  *   misfit, see the S2 design addendum) or public (out of scope).
  * - E*TRADE end-to-end through the REAL capture-wired adapter:
  *   success persists ETradeQuote rows verbatim + the run record,
@@ -281,24 +281,24 @@ describe("feed job registry (#3530 S2)", () => {
     // the S2 jobs below are asserted unchanged within the composed list.
     // #7523: the 15 fixed-universe Yahoo quotes jobs are retired.
     expect(registry.list().map((j) => j.id).sort()).toEqual([
-      "alpaca-nasdaq100-quotes",
       // #4065: one options-chains job per optionsChains-serving
       // source (one definition each, parameterized by universe).
       "alpaca-options-chains",
-      "etrade-nasdaq100-quotes",
+      "alpaca-quotes",
       "etrade-options-chains",
-      "public-nasdaq100-quotes",
+      "etrade-quotes",
       "public-options-chains",
-      "yahoo-nasdaq100-fundamentals",
-      "yahoo-nasdaq100-quotes",
+      "public-quotes",
+      "yahoo-fundamentals",
+      "yahoo-quotes",
       // #3932: one parameterized sentiment job (one definition,
       // parameterized by universe — no per-universe copies).
-      "yahoo-nasdaq100-sentiment",
-      "yahoo-nasdaq100-technicals",
+      "yahoo-sentiment",
+      "yahoo-technicals",
     ]);
     for (const [id, sourceId] of [
-      ["etrade-nasdaq100-quotes", "etrade"],
-      ["alpaca-nasdaq100-quotes", "alpaca"],
+      ["etrade-quotes", "etrade"],
+      ["alpaca-quotes", "alpaca"],
     ] as const) {
       const job = registry.get(id)!;
       expect(job.sourceId).toBe(sourceId);
@@ -315,18 +315,18 @@ describe("feed job registry (#3530 S2)", () => {
     const registry = buildFeedJobRegistry({});
     expect(registry.forSource("nasdaq")).toBeUndefined();
     // #3535 (pipeline J2, epic #3533) scopes Public in: its quotes legs allow it.
-    expect(registry.forSource("public")?.id).toBe("public-nasdaq100-quotes");
+    expect(registry.forSource("public")?.id).toBe("public-quotes");
   });
 
   it("the new jobs' cadence/staleness knobs resolve through the same env scheme", () => {
     const registry = buildFeedJobRegistry({
-      FEED_JOB_ETRADE_NASDAQ100_QUOTES_CADENCE_MINUTES: "240",
-      FEED_JOB_ALPACA_NASDAQ100_QUOTES_STALE_MINUTES: "720",
+      FEED_JOB_ETRADE_QUOTES_CADENCE_MINUTES: "240",
+      FEED_JOB_ALPACA_QUOTES_STALE_MINUTES: "720",
     });
-    expect(registry.get("etrade-nasdaq100-quotes")?.cadenceMinutes).toBe(240);
-    expect(registry.get("etrade-nasdaq100-quotes")?.staleAfterMinutes).toBe(44640);
-    expect(registry.get("alpaca-nasdaq100-quotes")?.cadenceMinutes).toBe(43200);
-    expect(registry.get("alpaca-nasdaq100-quotes")?.staleAfterMinutes).toBe(720);
+    expect(registry.get("etrade-quotes")?.cadenceMinutes).toBe(240);
+    expect(registry.get("etrade-quotes")?.staleAfterMinutes).toBe(44640);
+    expect(registry.get("alpaca-quotes")?.cadenceMinutes).toBe(43200);
+    expect(registry.get("alpaca-quotes")?.staleAfterMinutes).toBe(720);
   });
 });
 
@@ -352,7 +352,7 @@ describe("runFeedJob — etrade (#3530 S2)", () => {
     const result = await runFeedJob(
       registry,
       { provider, universeStore: await universeStore(), datasetStore },
-      "etrade-nasdaq100-quotes",
+      "etrade-quotes",
       { runId: "feed-run-etrade-ok", now: () => new Date(T0) },
     );
     expect(result.status).toBe("completed");
@@ -360,7 +360,7 @@ describe("runFeedJob — etrade (#3530 S2)", () => {
     expect(result.received).toBe(3);
     const artifact = await datasetStore.latest("etrade", "quotes");
     expect(artifact?.providerId).toBe("etrade");
-    expect(artifact?.jobId).toBe("etrade-nasdaq100-quotes");
+    expect(artifact?.jobId).toBe("etrade-quotes");
     expect(artifact?.quotes.map((q) => (q as ETradeQuote).symbol)).toEqual(SYMBOLS);
     expect(artifact?.quotes[0]).toMatchObject({ lastPrice: 232.5 });
 
@@ -394,7 +394,7 @@ describe("runFeedJob — etrade (#3530 S2)", () => {
     const result = await runFeedJob(
       registry,
       { provider, universeStore: await universeStore(), datasetStore },
-      "etrade-nasdaq100-quotes",
+      "etrade-quotes",
       { runId: "feed-run-etrade-notoken", now: () => new Date(T0) },
     );
     expect(result.status).toBe("failed");
@@ -416,7 +416,7 @@ describe("runFeedJob — etrade (#3530 S2)", () => {
     const result = await runFeedJob(
       registry,
       { provider, universeStore: await universeStore(), datasetStore },
-      "etrade-nasdaq100-quotes",
+      "etrade-quotes",
       { runId: "feed-run-etrade-throws", now: () => new Date(T0) },
     );
     expect(result.status).toBe("failed");
@@ -432,7 +432,7 @@ describe("runFeedJob — etrade (#3530 S2)", () => {
     await runFeedJob(
       registry,
       { provider, universeStore: await universeStore(), datasetStore },
-      "etrade-nasdaq100-quotes",
+      "etrade-quotes",
       { runId: "feed-run-etrade-read", now: () => new Date(T0) },
     );
     const read = await readFeedQuotes(datasetStore, {
@@ -445,12 +445,12 @@ describe("runFeedJob — etrade (#3530 S2)", () => {
     if (read.status !== "hit") throw new Error("unreachable");
     expect(read.provenance).toMatchObject({
       providerId: "etrade",
-      jobId: "etrade-nasdaq100-quotes",
+      jobId: "etrade-quotes",
       runId: "feed-run-etrade-read",
     });
     const status = await buildFeedStatus(
       datasetStore,
-      registry.get("etrade-nasdaq100-quotes")!,
+      registry.get("etrade-quotes")!,
       T0 + 60_000,
     );
     expect(status.state).toBe("ready");
@@ -540,7 +540,7 @@ describe("runFeedJob — alpaca (#3530 S2)", () => {
     const result = await runFeedJob(
       registry,
       { provider, universeStore: await universeStore(), datasetStore },
-      "alpaca-nasdaq100-quotes",
+      "alpaca-quotes",
       { runId: "feed-run-alpaca-ok", now: () => new Date(T0) },
     );
     expect(result.status).toBe("completed");
@@ -570,7 +570,7 @@ describe("runFeedJob — alpaca (#3530 S2)", () => {
     const result = await runFeedJob(
       registry,
       { provider, universeStore: await universeStore(), datasetStore },
-      "alpaca-nasdaq100-quotes",
+      "alpaca-quotes",
       { runId: "feed-run-alpaca-partial", now: () => new Date(T0) },
     );
     expect(result.status).toBe("partial");
@@ -587,7 +587,7 @@ describe("runFeedJob — alpaca (#3530 S2)", () => {
     const result = await runFeedJob(
       registry,
       { provider, universeStore: await universeStore(), datasetStore },
-      "alpaca-nasdaq100-quotes",
+      "alpaca-quotes",
       { runId: "feed-run-alpaca-nocreds", now: () => new Date(T0) },
     );
     expect(result.status).toBe("failed");
@@ -600,7 +600,7 @@ describe("runFeedJob — alpaca (#3530 S2)", () => {
 
     const status = await buildFeedStatus(
       datasetStore,
-      registry.get("alpaca-nasdaq100-quotes")!,
+      registry.get("alpaca-quotes")!,
       T0,
     );
     expect(status.state).toBe("ready"); // a run exists…
@@ -776,8 +776,8 @@ describe("feed routes (#3530 S2)", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
     for (const [id, jobId] of [
-      ["etrade", "etrade-nasdaq100-quotes"],
-      ["alpaca", "alpaca-nasdaq100-quotes"],
+      ["etrade", "etrade-quotes"],
+      ["alpaca", "alpaca-quotes"],
     ] as const) {
       const view = body.providers.find((p: any) => p.id === id);
       expect(view.feed).toMatchObject({ jobId, state: "never-run", lastRun: null, snapshot: null });
@@ -807,7 +807,7 @@ describe("feed routes (#3530 S2)", () => {
       ),
     ).toBe(true);
     // #3578: the audited run is the pipeline run the door settled.
-    const view = await control.getJob("etrade-nasdaq100-quotes");
+    const view = await control.getJob("etrade-quotes");
     expect(view.instance?.currentRunId).toBe(body.run.runId);
     const audit = auditRows.find((r) => r.type === "data_provider.feed_run");
     expect(audit?.payload.runId).toBe(body.run.runId);

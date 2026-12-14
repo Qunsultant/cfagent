@@ -42,7 +42,7 @@ import {
 import type { JobDefinition } from "../src/data/jobPipelinePorts";
 
 const T0 = Date.parse("2026-11-08T12:00:00.000Z");
-const JOB = "yahoo-nasdaq100-quotes";
+const JOB = "yahoo-quotes";
 
 // Agents SDK 30-day interval cap, in seconds (see the header
 // comment for the source citation). The platform refuses any
@@ -110,8 +110,8 @@ describe("FEED_JOB_DEFAULTS is monthly (#4306 S1)", () => {
       optionsChainsContractPageCap: 5,
       optionsChainsContractLimit: 10000,
       optionsChainsSnapshotSymbolLimit: 100,
-      // #7422 — the definitions switch file default: OFF.
-      useStoredDefinitions: false,
+      // #7654 — stored definitions mandatory.
+      useStoredDefinitions: true,
     });
     const registry = buildFeedJobRegistry({});
     for (const job of registry.list()) {
@@ -122,12 +122,12 @@ describe("FEED_JOB_DEFAULTS is monthly (#4306 S1)", () => {
 
   it("the env knobs still override the monthly defaults per job", () => {
     const registry = buildFeedJobRegistry({
-      FEED_JOB_YAHOO_NASDAQ100_QUOTES_CADENCE_MINUTES: "10080",
-      FEED_JOB_YAHOO_NASDAQ100_QUOTES_STALE_MINUTES: "11520",
+      FEED_JOB_YAHOO_QUOTES_CADENCE_MINUTES: "10080",
+      FEED_JOB_YAHOO_QUOTES_STALE_MINUTES: "11520",
     });
     expect(registry.get(JOB)?.cadenceMinutes).toBe(10080);
     expect(registry.get(JOB)?.staleAfterMinutes).toBe(11520);
-    expect(registry.get("alpaca-nasdaq100-quotes")?.cadenceMinutes).toBe(43200);
+    expect(registry.get("alpaca-quotes")?.cadenceMinutes).toBe(43200);
   });
 });
 
@@ -176,11 +176,11 @@ describe("monthly interval at the platform boundary (#4306 S1)", () => {
 
   it("44640 minutes (31 days) exceeds the cap and must never be emitted", () => {
     const registry = buildFeedJobRegistry({
-      FEED_JOB_YAHOO_NASDAQ100_QUOTES_CADENCE_MINUTES: "44640",
+      FEED_JOB_YAHOO_QUOTES_CADENCE_MINUTES: "44640",
     });
     expect(registry.get(JOB)?.cadenceMinutes).toBe(44640);
     const raws = buildAllFeedPipelineJobDefinitions({
-      FEED_JOB_YAHOO_NASDAQ100_QUOTES_CADENCE_MINUTES: "44640",
+      FEED_JOB_YAHOO_QUOTES_CADENCE_MINUTES: "44640",
     });
     const yahoo = raws.find(
       (raw) => (raw as { jobId?: unknown }).jobId === JOB,
