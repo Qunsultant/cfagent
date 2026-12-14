@@ -75,7 +75,7 @@ describe("Stock Copilot RSI: Capability Gap Diagnosis & Self-Improvement Proposa
     expect(await resolveStockCopilotRsiMode({ readSettingRaw: () => "invalid_mode" })).toBe("governed");
     // #5056: `self` parses, but the §7 pipeline is specified-only, so the mode
     // in effect is governed and the request is reported separately.
-    expect(await resolveStockCopilotRsiModeState({ readSettingRaw: () => "self" }).requested).toBe("self");
+    expect((await resolveStockCopilotRsiModeState({ readSettingRaw: () => "self" })).requested).toBe("self");
     expect(await resolveStockCopilotRsiMode({ readSettingRaw: () => "self" })).toBe("governed");
     expect(await resolveStockCopilotRsiMode({ readSettingRaw: () => "governed" })).toBe("governed");
     expect(await resolveStockCopilotRsiMode({ env: { STOCK_COPILOT_RSI_MODE: "self" } as any })).toBe("governed");
