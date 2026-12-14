@@ -11,7 +11,8 @@ import type { AgentContext, ScheduleOptions } from "agents";
 import { defaultUniverseId } from "../../config/defaultUniverse";
 import type { AgentScheduleItem, Env, StockScreenerFilter } from "../../types";
 import type { NLQSchedulingPort, NLQSocialBriefPort, NLQStockScreenPort, NLQStockScreenRunResult } from "../nlq";
-import type { ScreenerAgent, ScreenerRunRequest } from "../screener-agent";
+import type { ScreenerRunRequest } from "../../supra/suprares/ports/screenerPorts";
+import type { ScreenerDoors } from "../../supra/suprares/doors/screenerDoors";
 import type { SocialBriefStore } from "../social/briefStore";
 import type { SchedulesRouteDeps } from "../../server/routes/handlers/schedules";
 import {
@@ -104,7 +105,7 @@ export interface NlqPortsDeps {
   scheduleEvery: (intervalSeconds: number, callback: string, payload?: unknown) => Promise<unknown>;
   cancelSchedule: (id: string) => Promise<boolean>;
   listSchedules: () => Promise<unknown[]>;
-  getScreenerAgent: (userLogin?: string) => ScreenerAgent;
+  getScreenerDoors: (userLogin?: string) => ScreenerDoors;
   getSocialBriefStore: () => SocialBriefStore | null;
   /**
    * Issue #2369: the worker env — the workflow composition
@@ -269,7 +270,7 @@ export function nlqSchedulingPort(
  * dedupes onto the same screener:<timestamp> generation row
  * the workflow store wrote. When the workflow port is
  * unavailable (binding/projection unbound) or the start
- * fails, the port falls back to the direct ScreenerAgent
+ * fails, the port falls back to the direct ScreenerDoors
  * call below — the route precedent (tryStartScreenerWorkflow:
  * an adoption must never fail a screen the direct path can
  * serve) — with the failure logged, never silent.

@@ -65,23 +65,33 @@ import {
 export const SCREENER_ND_MODE_SWITCH = "SCREENER_ND_MODE" as const;
 
 /**
- * The agent class the ND gate governs (the screener workflow's
- * owning class) — the class scope the one resolver keys this
- * choice by (#3741).
+ * The capability identity the ND gate governs (#5828): the
+ * screener workflow's owning capability, SupraRes — the identity
+ * scope the one resolver keys this choice by (#3741). The retired
+ * agent class name no longer scopes config; the stored key is
+ * per-capability (`screener_nd_mode:SupraRes`, bare key fallback).
  */
-export const SCREENER_ND_AGENT_CLASS = "ScreenerAgent" as const;
+export const SCREENER_ND_CAPABILITY_IDENTITY = "SupraRes" as const;
+
+/**
+ * @deprecated #5828 — superseded by SCREENER_ND_CAPABILITY_IDENTITY in this file; the gate is scoped by capability identity,
+ * not agent class. Kept as an alias so existing hosts keep
+ * compiling; new code uses SCREENER_ND_CAPABILITY_IDENTITY.
+ */
+export const SCREENER_ND_AGENT_CLASS = SCREENER_ND_CAPABILITY_IDENTITY;
 
 /**
  * Issue #3741 — the gate's STORED layer (the tenant layer of
  * the one resolver): mas_settings keys, most granular first —
- * `screener_nd_mode:<class>`, then the bare tenant key. Hosts
+ * `screener_nd_mode:<capability>` (#5828; was per-class), then
+ * the bare tenant key. Hosts
  * that supply a settings reader resolve through it; the
  * env-only hosts (the workflow seams) are unchanged.
  */
 export const SCREENER_ND_MODE_SETTING_KEY = "screener_nd_mode" as const;
 
-export function screenerNdModeSettingKey(className: string): string {
-  return `${SCREENER_ND_MODE_SETTING_KEY}:${className}`;
+export function screenerNdModeSettingKey(capabilityIdentity: string): string {
+  return `${SCREENER_ND_MODE_SETTING_KEY}:${capabilityIdentity}`;
 }
 
 /** The gate's two states, as the one resolver's value domain. */
@@ -94,7 +104,7 @@ function normalizeScreenerNdValue(raw: unknown): ScreenerNdMode | "invalid" | nu
 /**
  * Issue #3741 — the screener mode choice is an entry of the
  * ONE resolver (src/services/agentConfigResolver.ts), resolved
- * per agent class: stored (`screener_nd_mode:<class>`, then
+ * per capability identity: stored (`screener_nd_mode:<capability>`, then
  * the bare key) > runtime (no production supplier yet) > env
  * (SCREENER_ND_MODE, the deployment default; a file-backed
  * value reports source "file") > built-in "off". The env layer
@@ -110,6 +120,9 @@ registerAgentConfigEntry<ScreenerNdMode>({
   storedKeys: (identity) => {
     const keys: string[] = [];
     if (identity.className) keys.push(screenerNdModeSettingKey(identity.className));
+    // #5828 legacy stored key: settings written under the retired
+    // agent class name keep serving until rewritten per-capability.
+    keys.push(screenerNdModeSettingKey("ScreenerAgent"));
     keys.push(SCREENER_ND_MODE_SETTING_KEY);
     return [...new Set(keys)];
   },
@@ -194,7 +207,7 @@ export function resolveScreenerNdGate(envValue: unknown): ResolvedScreenerNdGate
   return toResolvedScreenerNdGate(
     resolveAgentConfig(
       "screenerNdMode",
-      { className: SCREENER_ND_AGENT_CLASS },
+      { className: SCREENER_ND_CAPABILITY_IDENTITY },
       { env: { [SCREENER_ND_MODE_SWITCH]: envValue } },
     ),
   );
@@ -204,7 +217,7 @@ export function resolveScreenerNdGate(envValue: unknown): ResolvedScreenerNdGate
  * Issue #3741 — the gate's FULL resolution through the one
  * resolver, for hosts that can supply the stored layer (a
  * settings reader) and want the named source: stored > runtime >
- * env > built-in off, per agent class. The env-only seams keep
+ * env > built-in off, per capability identity. The env-only seams keep
  * using resolveScreenerNdGate, whose behavior is unchanged.
  */
 export function resolveScreenerNdGateResolved(deps: {
@@ -214,7 +227,7 @@ export function resolveScreenerNdGateResolved(deps: {
 }): AgentConfigResolution {
   return resolveAgentConfig(
     "screenerNdMode",
-    { className: deps.className ?? SCREENER_ND_AGENT_CLASS },
+    { className: deps.className ?? SCREENER_ND_CAPABILITY_IDENTITY },
     {
       env: (deps.env ?? undefined) as Record<string, unknown> | undefined,
       readSettingRaw: deps.readSettingRaw,

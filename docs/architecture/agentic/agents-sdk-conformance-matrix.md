@@ -111,7 +111,7 @@ recovery column reads as it does.
 | Aspect | IMPLEMENTED | NOT-APPLICABLE | GAP |
 |---|---|---|---|
 | `identity` | 11 | 2 | 0 |
-| `state` | 9 | 4 | 0 |
+| `state` | 8 | 5 | 0 |
 | `connections` | 2 | 11 | 0 |
 | `scheduling` | 2 | 11 | 0 |
 | `recovery` | 6 | 7 | 0 |
@@ -122,7 +122,7 @@ recovery column reads as it does.
 | `sdk-scheduling` | 2 | 11 | 0 |
 | `fibers` | 0 | 1 | 12 |
 | `skills` | 1 | 1 | 11 |
-| Total | 57 | 75 | 24 |
+| Total | 56 | 76 | 24 |
 
 156 cells (13 roster entries × 12 aspects), zero unclassified. The
 two honest headlines: **recovery has its first IMPLEMENTED cells** —
@@ -253,7 +253,7 @@ is recorded) — dispositions in their cells.
 | Aspect | State | Evidence |
 |---|---|---|
 | `identity` | IMPLEMENTED | Recorded-owner identity: userLogin() returns the owner recorded at first run (OWNER_STORAGE_KEY, screener-agent.ts:407-436), else the login in a screener:-prefixed instance name, else the service identity for instance "default" only — otherwise it throws ("ScreenerAgent has no owner identity recorded for this instance"). Name resolution also fails closed (src/agents/screenerAgentName.ts:28-38). Residual: S16 (#2426) retired the tenantId literal this cell recorded: both goal-gather paths (the gather run context and the enrichment) thread the run owner's login as tenantId — the owner is guaranteed present, since userLogin() throws without one (count pinned: zero "default" literals remain, both sites thread userLogin). Transition note: goal-gather captures written before S16 sit under the retired "default" partition and are not visible to reads keyed by the owner's login; captures are run-scoped reproducible provider snapshots, not records of account. |
-| `state` | IMPLEMENTED | Instance-local ctx.storage plus SQLite: the task ledger, run history, latest results, and provider config tables. |
+| `state` | NOT-APPLICABLE | Thin agent (#5828): no ctx.storage, no state; task ledger/run history/latest in D1 capability homes, reports in R2. |
 | `connections` | NOT-APPLICABLE | RPC-only in practice; no client, no connection surface. |
 | `scheduling` | NOT-APPLICABLE | None of its own; fired by the orchestrator, server routes, ScheduledAgent goal chains, and workflow shards. |
 | `recovery` | IMPLEMENTED | onStart (screener-agent.ts:494) runs start-up recovery over the class's own task ledger: a fresh incarnation has executed nothing, so every active record (queued / claimed / running) it finds belongs to a dead incarnation and is terminally marked interrupted — failed → escalated with the interruption recorded in the record's history — by recoverInterruptedScreenerTasks (:604) over ScreenerTaskLedger.markInterrupted / recoverInterrupted (screenerTaskLedger.ts:427 / :444). The disposition is the #615 doctrine (never auto-rerun; a human reviews the escalation); the #618 orchestrator stale sweep remains the backstop for records that go stale inside a live incarnation. The concurrent-run lock is deliberately untouched (its rows expire by the #1993 stale rule; the recovered record is terminal, so a takeover can neither resurrect nor double-execute it). Behavioral pins: tests/screener_recovery_a9_2733.test.ts drives the REAL class over one durable store with instance replacement — a prior incarnation's running task (fresh heartbeat: incarnation-keyed, not heartbeat-keyed) is escalated on start, queued records recover, terminal records are byte-identical, a second pass is a no-op, the idempotency slot is freed for a genuinely new run, a fresh lock row still refuses a new run while the post-window takeover leaves the recovered record terminal, and onStart never throws when the recovery write fails. The workflow layer above the agent was already proven by S12 (#2409). Residual: Simulation scope: instance replacement at the module seam over the surviving store, not live workerd eviction (the fleet-wide S12 residual). Recovery is terminal marking, not resume: the ledger carries lifecycle state only (no request payload, no checkpoint), so an interrupted screen is never resumed at the agent level — retry as a NEW run belongs to the workflow layer (#2409). |
