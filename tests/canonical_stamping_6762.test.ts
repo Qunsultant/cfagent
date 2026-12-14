@@ -213,7 +213,7 @@ describe("6762-P03 binder + carrier defaultsApplied", () => {
 
   it("the run-input carrier surfaces defaultsApplied on the ephemeral definition", () => {
     const def = buildFeedRunInputDefinition(
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { symbols: ["aapl"] },
       "owner",
     );
