@@ -29,12 +29,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
 import { readFileSync } from "node:fs";
-import {
-  getPublicAccessToken,
-  getPublicConnectionStatus,
-  getPublicCredentialSource,
-  storePublicPersonalToken,
-} from "@supra/sec";
+import { getPublicAccessToken, getPublicConnectionStatus, getPublicCredentialSource, storePublicPersonalToken } from "@supra/sec/identity/publicOAuth";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
 import { MESH_TOOL_FAMILIES } from "../src/agents/registry";

@@ -23,8 +23,8 @@ import {
   type AgenticPaymentsRouteDeps,
 } from "../src/server/routes/handlers/agenticPayments";
 import type { DatabaseORM } from "../src/orm";
-import { createMemoryMembershipStore } from "@supra/sec";
-import type { KvLike } from "@supra/sec";
+import { createMemoryMembershipStore } from "@supra/sec/authz/authorization";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import { createD1ReferralCodeDb } from "../src/data/d1ReferralCodeAdapter";
 import { agentUserProfiles } from "../src/data/drizzleSchema";
 import {

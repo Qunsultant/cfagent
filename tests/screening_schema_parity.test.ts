@@ -27,7 +27,7 @@ import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { MockSqlStorage } from "./mock-sql";
 import { upsertAccountBinding } from "../src/services/accountBindings";
-import { storeAccessTokens } from "@supra/sec";
+import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 
 // The orchestrator extends AIChatAgent from @cloudflare/ai-chat, whose real
 // module graph pulls in `cloudflare:` protocol imports the node test loader

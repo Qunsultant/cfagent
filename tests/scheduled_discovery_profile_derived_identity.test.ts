@@ -64,7 +64,7 @@ import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { InMemoryDiscoveryRunStore } from "../src/trading/options/discoveryRunStore";
 import { InMemoryStrategyProfileStore } from "../src/trading/options/strategyProfileStore";
-import { __resetTokenCache } from "@supra/sec";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import type { Env, ETradeOptionChain } from "../src/types";
 
 /**

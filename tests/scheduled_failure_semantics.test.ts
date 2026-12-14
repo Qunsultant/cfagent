@@ -70,7 +70,7 @@ vi.mock("../src/workflows/runStockScreenViaEngine", async (importOriginal) => {
 });
 
 
-import { storeAccessTokens } from "@supra/sec";
+import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 
 // The orchestrator extends AIChatAgent from @cloudflare/ai-chat, whose real
 // module graph pulls in `cloudflare:` protocol imports the node test loader
@@ -134,7 +134,7 @@ vi.mock("agents", () => {
 });
 import { OrchestratorAgent } from "../src/agents/orchestrator";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
-import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec";
+import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 import {

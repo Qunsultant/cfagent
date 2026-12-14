@@ -34,7 +34,7 @@ import {
   autoRenewETradeTokens,
   type ScheduledCallbacksDeps,
 } from "../src/agents/orchestrator/scheduledCallbacks";
-import type { Membership, MembershipStore } from "@supra/sec";
+import type { Membership, MembershipStore } from "@supra/sec/authz/authorization";
 
 type Row = Record<string, unknown>;
 

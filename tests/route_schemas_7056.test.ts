@@ -37,7 +37,7 @@ import {
   routeComponentSchemas,
 } from "../src/api/routeSchemas";
 import { screenerUniverseSpellings } from "../src/config/vocabulary";
-import { buildOpenApiSpec } from "@supra/sec";
+import { buildOpenApiSpec } from "@supra/sec/doors/openapiSpec";
 
 const EXPECTED_NAMES = Object.keys(expected).sort();
 

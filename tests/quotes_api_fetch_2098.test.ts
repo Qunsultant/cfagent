@@ -31,7 +31,7 @@ const consumers = [
 describe("single quotes feed through the typed client (#2098, #2100)", () => {
   it("the service binds its REST fallback to the typed-client import", () => {
     const src = readFileSync(join(here, "..", service), "utf8");
-    expect(src).toContain('import { platformApiClient } from "../src/client/v2/apiClient"');
+    expect(src).toContain('import { platformApiClient } from "../v2/apiClient"');
     expect(src).toContain('platformApiClient.GET("/api/market/quotes"');
     expect(src).not.toContain("globalThis.fetch");
     expect(src).not.toContain("window.fetch");
@@ -39,7 +39,7 @@ describe("single quotes feed through the typed client (#2098, #2100)", () => {
 
   it.each(consumers)("%s renders via useMarketQuotes", (file) => {
     const src = readFileSync(join(here, "..", file), "utf8");
-    expect(src).toContain('useMarketQuotes } from "../src/client/quotes/useMarketQuotes"');
+    expect(src).toContain('useMarketQuotes } from "../quotes/useMarketQuotes"');
   });
 
   it.each(consumers)("%s owns no socket, poller, or feed fetch", (file) => {

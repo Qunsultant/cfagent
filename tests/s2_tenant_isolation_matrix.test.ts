@@ -1,43 +1,12 @@
 ﻿import { describe, it, expect } from "vitest";
-import {
-  authorize,
-  createMemoryMembershipStore,
-  createMembership,
-} from "@supra/sec";
-import type {
-  MembershipStore,
-  Permission,
-} from "@supra/sec";
-import {
-  authorizeDelegatedAction,
-  createDelegation,
-  createMemoryDelegationStore,
-  recheckDelegation,
-} from "@supra/sec";
-import type {
-  DelegatedActionDecision,
-  Delegation,
-  DelegationStore,
-} from "@supra/sec";
-import {
-  createMemoryAuditStore,
-  recordAuditEvent,
-  verifyChain,
-} from "@supra/sec";
-import type { AuditStore } from "@supra/sec";
-import {
-  narrowExecutionContext,
-  parseExecutionContext,
-  recordContextDecision,
-  resolveExecutionContext,
-  revalidateExecutionContext,
-  serializeExecutionContext,
-} from "@supra/sec";
-import type {
-  ExecutionContext,
-  ExecutionContextAuthority,
-  ResolveExecutionContextInput,
-} from "@supra/sec";
+import { authorize, createMemoryMembershipStore, createMembership } from "@supra/sec/authz/authorization";
+import type { MembershipStore, Permission } from "@supra/sec/authz/authorization";
+import { authorizeDelegatedAction, createDelegation, createMemoryDelegationStore, recheckDelegation } from "@supra/sec/authz/delegation";
+import type { DelegatedActionDecision, Delegation, DelegationStore } from "@supra/sec/authz/delegation";
+import { createMemoryAuditStore, recordAuditEvent, verifyChain } from "@supra/sec/audit/iaaaAudit";
+import type { AuditStore } from "@supra/sec/audit/iaaaAudit";
+import { narrowExecutionContext, parseExecutionContext, recordContextDecision, resolveExecutionContext, revalidateExecutionContext, serializeExecutionContext } from "@supra/sec/doors/executionContext";
+import type { ExecutionContext, ExecutionContextAuthority, ResolveExecutionContextInput } from "@supra/sec/doors/executionContext";
 
 /**
  * Issue #1422 (epic #1070, Phase S2) â€” the #1069 Â§10 combination

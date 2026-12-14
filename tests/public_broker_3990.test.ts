@@ -43,12 +43,12 @@ import {
 } from "../src/trading";
 import { BROKER_IDS, brokerIdentity } from "../src/services/tenantProviders";
 import { brokerPresentation } from "../src/trading/brokerPresentation";
-import { DEFAULT_PUBLIC_OAUTH_SCOPES } from "@supra/sec";
+import { DEFAULT_PUBLIC_OAUTH_SCOPES } from "@supra/sec/identity/publicOAuth";
 import { getOutcome } from "../src/outcomes/outcomeAspects";
 import outcomeCatalog from "../src/outcomes/outcomeCatalog.json";
 import { connectStatusEndpoint } from "../src/client/brokerEndpoints";
 import { handleBrokerConnectRoutes as handleConnectRoute } from "../src/server/routes/handlers/brokerConnect";
-import { storePublicPersonalToken } from "@supra/sec";
+import { storePublicPersonalToken } from "@supra/sec/identity/publicOAuth";
 import type { Env } from "../src/types";
 
 /* ------------------------- fake MCP transport ------------------------- */

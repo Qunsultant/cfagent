@@ -312,7 +312,7 @@ describe("REST foss routes", () => {
 import {
   resolveMarketDataSwitch,
   levelsForMarketDataSwitch,
-} from "../src/config/marketDataModes";
+} from "../src/marketDataModes";
 
 // Shared neutral helpers: identical in both files by design.
 const NEUTRAL_TABLE = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -375,7 +375,7 @@ describe("REST market-data routes", () => {
 import {
   resolveMarketDataSwitch,
   levelsForMarketDataSwitch,
-} from "../src/config/marketDataModes";
+} from "../src/marketDataModes";
 
 // Shared neutral helpers: identical in both files by design.
 const NEUTRAL_TABLE = [1, 2, 3, 4, 5, 6, 7, 8];

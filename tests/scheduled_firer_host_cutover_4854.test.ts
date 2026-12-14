@@ -82,7 +82,7 @@ import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { platformChainSource, type ITradingPlatform, type StrategyRequest } from "../src/trading";
 import { runOptionsPanelViaEngine } from "../src/workflows/optionsScreenEngine";
 import { resolveChainSourceForRequest } from "../src/workflows/brokerChainSourceResidency";
-import { __resetTokenCache } from "@supra/sec";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import type { Env, ETradeOptionChain, ETradeOptionExpireDate } from "../src/types";
 import type { NasdaqStockListing } from "../src/services/nasdaqListings";
 import {

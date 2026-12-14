@@ -130,6 +130,6 @@ describe("route-table-derived content switch (#2077)", () => {
 
   it("the docs tab wires its existing panel (it rendered blank before)", () => {
     expect(tabContentKeys(chatSrc)).toContain("docs");
-    expect(chatSrc).toContain('from "../src/client/DocsAndReportsPanel"');
+    expect(chatSrc).toContain('from "./DocsAndReportsPanel"');
   });
 });

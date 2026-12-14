@@ -11,10 +11,7 @@
  * (untrustedContent) is the defense, not keyword censorship.
  */
 import { describe, it, expect } from "vitest";
-import {
-  sanitizeInboundText,
-  INBOUND_SANITIZER_MARKERS,
-} from "@supra/sec";
+import { sanitizeInboundText, INBOUND_SANITIZER_MARKERS } from "@supra/sec/throttle/promptInjectionSanitize";
 import { PROMPT_PINS } from "../src/mlsecops/modelPromptRegistry";
 import {
   UNTRUSTED_BEGIN as NLQ_BEGIN,

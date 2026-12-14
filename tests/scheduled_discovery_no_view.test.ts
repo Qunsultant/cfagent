@@ -55,11 +55,11 @@ import {
   type DiscoverySqlExecutor,
 } from "../src/trading/options/discoveryRunStore";
 import type { NoViewStrategyRequest } from "../src/trading/options/strategyEngine";
-import { __resetTokenCache } from "@supra/sec";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { createD1DiscoveryRunDb, D1DiscoveryRunStore } from "../src/data/d1DiscoveryRunAdapter";
-import { storeAccessTokens } from "@supra/sec";
+import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,

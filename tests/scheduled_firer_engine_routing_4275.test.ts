@@ -27,7 +27,7 @@ import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { InMemoryDiscoveryRunStore } from "../src/trading/options/discoveryRunStore";
 import { SqlFeedSnapshotStore } from "../src/services/feedSnapshotStore";
 import { produceFeedSnapshot } from "../src/services/feedSnapshotProducer";
-import { __resetTokenCache } from "@supra/sec";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import type { Env } from "../src/types";
 import type { StrategyRequest } from "../src/trading/options/strategyEngine";
 import {

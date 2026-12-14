@@ -66,8 +66,8 @@ vi.mock("../src/data/d1CredentialAdapter", () => ({
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
-vi.mock("@supra/sec", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@supra/sec")>();
+vi.mock("../src/supra/suprasec/core/identity/publicOAuth", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/supra/suprasec/core/identity/publicOAuth")>();
   return { ...actual, getPublicAccessToken: async () => "fake-public-token" };
 });
 

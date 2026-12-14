@@ -53,10 +53,10 @@ import {
 vi.mock("../src/services/scheduledTasks", () => ({
   ScheduledTasksService: vi.fn(),
 }));
-vi.mock("@supra/sec", () => ({
+vi.mock("../src/supra/suprasec/core/audit/storageRetention", () => ({
   runStorageRetention: vi.fn(),
 }));
-vi.mock("@supra/sec", () => ({
+vi.mock("../src/supra/suprasec/core/identity/etradeOAuth", () => ({
   getStoredTokens: vi.fn(),
   isTokenExpiredEt: vi.fn(() => false),
   etradeIdentityFromLogin: vi.fn(async () => ({})),
@@ -71,12 +71,12 @@ vi.mock("../src/services/accountBindings", async (importOriginal) => {
 });
 
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
-import { runStorageRetention } from "@supra/sec";
-import { getStoredTokens } from "@supra/sec";
+import { runStorageRetention } from "../src/supra/suprasec/core/audit/storageRetention";
+import { getStoredTokens } from "../src/supra/suprasec/core/identity/etradeOAuth";
 import { resolveValidatedExecutionAccountContext } from "../src/services/accountBindings";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
-import { createMemoryAuditStore } from "@supra/sec";
+import { createMemoryAuditStore } from "../src/supra/suprasec/core/audit/iaaaAudit";
 import {
   handleSchedulesRoutes,
   type SchedulesRouteDeps,

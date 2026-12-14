@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { checkRateLimit, resetRateLimits } from "@supra/sec";
+import { checkRateLimit, resetRateLimits } from "@supra/sec/throttle/rateLimiter";
 
 /**
  * Issue #241 — in-worker token-bucket rate limiter for expensive ingress

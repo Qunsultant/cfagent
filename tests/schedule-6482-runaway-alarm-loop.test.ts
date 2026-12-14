@@ -137,7 +137,7 @@ function ledgerD1() {
   const store = new D1JobRunRecordStore(createD1JobRunRecordDb(d1));
   return { mock, store, env: { AGENT_DB: d1 } };
 }
-import { storeAccessTokens } from "@supra/sec";
+import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import { makeScheduleAlarmsPort } from "../src/server/routes/handlers/schedules";
 import {
   agentScheduleProvenance,
@@ -161,7 +161,7 @@ import { createD1UnifiedSchedulePorts, createUnifiedSchedulePorts } from "../src
 import { buildScheduleProvenance } from "../src/services/consolidatedScheduling";
 import { createCommercialAdapter } from "../src/data/createCommercialPorts";
 import { DEFAULT_TENANT_PROVIDERS } from "../src/data/commercialPorts";
-import { resolveIaaaTenant } from "@supra/sec";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 
 /** node:sqlite double for the SqlStorage seam (same shape as #2337). */
 class SqliteTestStorage {

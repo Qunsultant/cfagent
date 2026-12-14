@@ -26,15 +26,11 @@ import {
   handlePlatformUsersRoutes,
   type PlatformUsersRouteDeps,
 } from "../src/server/routes/handlers/platformUsers";
-import {
-  createMemoryMembershipStore,
-  type Membership,
-  type MembershipStore,
-} from "@supra/sec";
-import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec";
+import { createMemoryMembershipStore, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
+import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec/identity/iaaaMigration";
 import type { CommercialStore } from "../src/data/commercialPorts";
 import type { SubscriptionStore } from "../src/data/subscriptionPorts";
-import type { KvLike } from "@supra/sec";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { SessionData } from "../src/types";
 
 const ME = "/api/admin/platform-users/me";

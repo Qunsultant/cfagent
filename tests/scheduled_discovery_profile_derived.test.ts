@@ -48,7 +48,7 @@ import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { handleSchedulesRoutes, type SchedulesRouteDeps } from "../src/server/routes/handlers/schedules";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { upsertAccountBinding } from "../src/services/accountBindings";
-import { storeAccessTokens } from "@supra/sec";
+import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import {
   estimateExpectedMove,
@@ -68,7 +68,7 @@ import {
   type StrategyProfile,
 } from "../src/trading/options/strategyProfileStore";
 import type { OptionsDataSnapshot } from "../src/trading/options/optionsDataAgent";
-import { __resetTokenCache } from "@supra/sec";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { createD1DiscoveryRunDb, D1DiscoveryRunStore } from "../src/data/d1DiscoveryRunAdapter";

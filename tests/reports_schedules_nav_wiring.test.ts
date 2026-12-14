@@ -59,11 +59,11 @@ describe("reports/schedules nav wiring (#388)", () => {
     expect(getRoute("schedules")).not.toMatchObject({ retain: true });
     expect(chatTypesSrc).not.toContain('case "schedules":');
     expect(hubSrc).not.toContain('effectiveSubTab === "schedules"');
-    expect(hubSrc).not.toContain('from "../src/client/SchedulesPanel"');
+    expect(hubSrc).not.toContain('from "./SchedulesPanel"');
   });
 
   it("schedules renders from the shell (TAB_CONTENT → SchedulesHome)", () => {
     expect(chatSrc).toContain("schedules: (\n      <SchedulesHome");
-    expect(chatSrc).toContain('import { SchedulesHome } from "../src/client/SchedulesHome";');
+    expect(chatSrc).toContain('import { SchedulesHome } from "./SchedulesHome";');
   });
 });

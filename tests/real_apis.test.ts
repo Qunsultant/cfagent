@@ -22,7 +22,7 @@ import {
 } from "../src/patterns/paymentStrategies";
 import { PaymentGatewayService } from "../src/services/payments";
 import { ETradeService } from "../src/services/etrade";
-import { storeAccessTokens } from "@supra/sec";
+import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import { YahooFinanceProvider, AlpacaMarketDataProvider, MarketDataResearchService } from "../src/services/marketDataResearch";
 import { generateOAuth1Header, computeHmacSha256Hex, computeHmacSha1Base64 } from "../src/services/cryptoUtils";
 import { createDidAttestationSync, AGENT_DIDS } from "../src/agents/did";

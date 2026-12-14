@@ -303,7 +303,7 @@ describe("4658 move: the panel mounts exactly once, on the PAP tab (#4658)", () 
   it("IAAA Admin Overview no longer mounts PolicyProposalsPanel", () => {
     const overview = read("src/client/IaaaAdminPanel.tsx");
     expect(overview).not.toContain("<PolicyProposalsPanel");
-    expect(overview).not.toContain('from "../src/client/PolicyProposalsPanel"');
+    expect(overview).not.toContain('from "./PolicyProposalsPanel"');
   });
 
   it("SecurityHubHome mounts PolicyProposalsPanel exactly once, on the pap TabPanel", () => {

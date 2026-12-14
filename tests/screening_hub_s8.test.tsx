@@ -258,7 +258,7 @@ describe("S8 hub inventory coverage (source pins)", () => {
     expect(tradingHub).toContain("<ReportsPanel");
     expect(tradingHub).not.toContain("<SchedulesPanel");
     const chat = read("src/client/Chat.tsx");
-    expect(chat).toContain('import { SchedulesHome } from "../src/client/SchedulesHome";');
+    expect(chat).toContain('import { SchedulesHome } from "./SchedulesHome";');
   });
 
   it("the Trading Hub's non-screening subtabs are intact", () => {

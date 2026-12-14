@@ -48,7 +48,7 @@ import {
   type ReferralCodeRuleStore,
   type ReferralCodeStore,
 } from "../src/data/referralCodePorts";
-import type { Membership } from "@supra/sec";
+import type { Membership } from "@supra/sec/authz/authorization";
 import {
   issueReferralCode,
   publicCodeView,

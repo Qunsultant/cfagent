@@ -1,6 +1,6 @@
 /**
  * Issue #577 — durable research task ledger (transformation mandate §6;
- * design: docs/architecture/agentic/agentic-architecture.md §5/§7).
+ * design: docs/agents/agentic-architecture.md §5/§7).
  *
  * Unit tests run the real ResearchTaskLedger over an in-memory store
  * (the ResearchConfigService test idiom). The wiring tests pin the

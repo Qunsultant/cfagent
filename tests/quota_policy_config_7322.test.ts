@@ -13,12 +13,7 @@ import {
   readUserRequestQuotaSettings,
   validateUserRequestQuotaSetting,
 } from "@supra/set";
-import {
-  checkAndChargeUserRequestQuota,
-  quotaExceededDetails,
-  resolveUserRequestQuota,
-  UserRequestQuotaExceededError,
-} from "@supra/sec";
+import { checkAndChargeUserRequestQuota, quotaExceededDetails, resolveUserRequestQuota, UserRequestQuotaExceededError } from "@supra/sec/throttle/userRequestQuota";
 import { createInMemoryUserRequestQuotaPort } from "../src/data/createUserRequestQuotaPorts";
 
 describe("#7322 quota policy config layer", () => {

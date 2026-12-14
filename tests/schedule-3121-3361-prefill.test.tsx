@@ -285,8 +285,8 @@ describe("3361-P03 the shell handoff wiring (#3361)", () => {
     expect(chat).toContain("schedules: (");
     expect(chat).toContain("<SchedulesHome");
     const hub = read("src/client/TradeHub.tsx");
-    expect(hub).not.toContain('from "../src/client/SchedulesHome"');
-    expect(hub).not.toContain('from "../src/client/SchedulesPanel"');
+    expect(hub).not.toContain('from "./SchedulesHome"');
+    expect(hub).not.toContain('from "./SchedulesPanel"');
     expect(hub).not.toContain("<SchedulesHome");
     expect(hub).not.toContain("<SchedulesPanel");
   });

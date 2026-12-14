@@ -37,15 +37,10 @@
  *    wiring is the named follow-up (money paths, CTO+CISO review).
  */
 import { describe, expect, it } from "vitest";
-import {
-  enforceOwnerDispatch,
-  recheckRunAuthority,
-  validateWorkflowApprovalViaLifecycle,
-  type RunAuthorityDecision,
-} from "@supra/sec";
-import { validateApproval } from "@supra/sec";
-import type { Membership } from "@supra/sec";
-import type { Delegation } from "@supra/sec";
+import { enforceOwnerDispatch, recheckRunAuthority, validateWorkflowApprovalViaLifecycle, type RunAuthorityDecision } from "@supra/sec/authz/runRevocationGate";
+import { validateApproval } from "@supra/sec/membership/lifecycle";
+import type { Membership } from "@supra/sec/authz/authorization";
+import type { Delegation } from "@supra/sec/authz/delegation";
 
 const NOW = 1_000_000;
 
