@@ -25,12 +25,12 @@
  *
  * Final slice (this change) — the six remaining agents:
  *
- * - screener lands on the service instance "default" ONLY when a
- *   service identity is configured: the bare name would start a
- *   virgin instance whose identity resolution throws, and a
- *   "default" instance with no service identity behind it has no
- *   legitimate owner (SURVEY §1.3). No identity → null → the
- *   dispatcher fails honestly instead of starting a wrong instance.
+ * - screener (#5828) is a THIN SHELL: Worker service dispatch, no
+ *   Durable Object. The entry carries no binding; the dispatcher
+ *   calls dispatchScreenerA2A in-process with injected SupraRes
+ *   doors, attributed to the configured service identity and
+ *   failing closed without one. The class, its binding, and its
+ *   instance naming are retired (migration v17 deleted_classes).
  * - research lands on research:<service-login>: instances are
  *   per-login and the run methods' literal "default" login fallback
  *   is a legacy value, not the service identity (SURVEY §1.5). No
@@ -53,8 +53,19 @@ import {
 import type { Env } from "../types";
 
 export interface A2AResolution {
-  /** Durable Object namespace binding name in wrangler.jsonc. */
-  binding: string;
+  /**
+   * Durable Object namespace binding name in wrangler.jsonc.
+   * Absent only for a Worker-dispatch surface (workerHandler set):
+   * no DO instance is resolved for it.
+   */
+  binding?: string;
+  /**
+   * In-process Worker handler for a thin-shell surface (#5828):
+   * the dispatcher calls the named handler directly instead of
+   * resolving a DO stub. The shell holds no logic, data, schema,
+   * or state of its own — it delegates to the capability's doors.
+   */
+  workerHandler?: "screener";
   /**
    * Durable Object instance name. A string pins the instance; a
    * function computes it from env and may return null when the
@@ -75,10 +86,9 @@ export const A2A_RESOLUTIONS: Readonly<Record<string, A2AResolution>> = {
   payments: { binding: "PAYMENTS_AGENT" },
   scheduled: { binding: "SCHEDULED_AGENT", instanceName: "default" },
   aisearch: { binding: "AI_SEARCH_AGENT" },
-  screener: {
-    binding: "SCREENER_AGENT",
-    instanceName: (env) => (getServiceUserLogin(env) ? "default" : null),
-  },
+  // #5828 thin shell: no binding, no instance — Worker dispatch to
+  // dispatchScreenerA2A over SupraRes doors (src/a2a/index.ts).
+  screener: { workerHandler: "screener" },
   research: {
     binding: "RESEARCH_AGENT",
     instanceName: (env) => {
