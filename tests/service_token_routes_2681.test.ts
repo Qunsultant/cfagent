@@ -15,13 +15,9 @@ import {
   handleServiceUserRoutes,
   type ServiceUserRouteDeps,
 } from "../src/server/routes/handlers/serviceUser";
-import {
-  createMemoryMembershipStore,
-  type Membership,
-  type MembershipStore,
-} from "../src/security/authorization";
-import { IAAA_ALIAS_KEY_PREFIX } from "../src/security/iaaaMigration";
-import type { KvLike } from "../src/security/kvResilience";
+import { createMemoryMembershipStore, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
+import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec/identity/iaaaMigration";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 
 const MINT = "/api/admin/service-user/tokens";
 const LIST = "/api/admin/service-user/tokens";

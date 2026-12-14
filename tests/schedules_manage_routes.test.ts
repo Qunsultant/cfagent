@@ -12,7 +12,7 @@ import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
+import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 
 const NOW = "2026-11-12T00:00:00.000Z";
 

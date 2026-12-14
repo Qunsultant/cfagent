@@ -8,7 +8,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { InMemoryTenantChannelAdapter } from "../src/data/inMemoryTenantChannelAdapter";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
+import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 import { InMemoryTenantDirectoryAdapter } from "../src/data/inMemoryTenantDirectoryAdapter";
 import {
   DEFAULT_TENANT_CHANNELS,

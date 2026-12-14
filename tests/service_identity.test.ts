@@ -48,14 +48,11 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
-import {
-  getServiceUserLogin,
-  SHARED_ORCHESTRATOR_INSTANCE,
-} from "../src/security/serviceIdentity";
+import { getServiceUserLogin, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
-import { createMembership } from "../src/security/authorization";
-import { wiredMembershipStore } from "../src/security/session";
+import { createMembership } from "@supra/sec/authz/authorization";
+import { wiredMembershipStore } from "@supra/sec/sessions/session";
 
 const SERVICE_LOGIN = "svc-background";
 

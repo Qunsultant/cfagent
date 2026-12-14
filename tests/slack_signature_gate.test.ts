@@ -19,7 +19,7 @@
  * - answer Slack's url_verification handshake for an arbitrary app.
  *
  * The fix makes verification MANDATORY at every ingress layer via the
- * shared `gateSlackRequest` (src/security/webhookSecurity.ts):
+ * shared `gateSlackRequest` (src/supra/suprasec/core/throttle/webhookSecurity.ts):
  * unconfigured → honest 503 naming SLACK_SIGNING_SECRET, before any
  * processing (the /nlq/webhook precedent from #140); configured +
  * missing/invalid signature → 401; configured + valid → processed
@@ -105,7 +105,7 @@ import {
   confirmSlackLink,
   slackPrincipalLinkStoreFromEnv,
 } from "../src/trading/channels/intake";
-import { gateSlackRequest } from "../src/security/webhookSecurity";
+import { gateSlackRequest } from "@supra/sec/throttle/webhookSecurity";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";

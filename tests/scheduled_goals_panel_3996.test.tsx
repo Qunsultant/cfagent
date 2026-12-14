@@ -18,9 +18,9 @@ const OPERATIONS = [
   { operation: "qa.run_sweep", agent: "qa", blurb: "Daily QA sweep." },
   { operation: "search.opportunity_hunt", agent: "search", blurb: "Opportunity hunt." },
   { operation: "social.publish", agent: "social", blurb: "Daily social post." },
-  { operation: "resource.rollup_daily", agent: "resource", blurb: "SessionStore resource rollup." },
-  { operation: "resource.cap_alert", agent: "resource", blurb: "SessionStore cap alert." },
-  { operation: "resource.dashboard_comparison", agent: "resource", blurb: "SessionStore dashboard comparison." },
+  { operation: "resource.rollup_daily", agent: "resource", blurb: "SessionQuota resource rollup." },
+  { operation: "resource.cap_alert", agent: "resource", blurb: "SessionQuota cap alert." },
+  { operation: "resource.dashboard_comparison", agent: "resource", blurb: "SessionQuota dashboard comparison." },
   { operation: "index.refresh_wikipedia", agent: "index", blurb: "Index-list refresh (Wikipedia)." },
   { operation: "index.refresh_holdings", agent: "index", blurb: "Index-list refresh (ETF holdings)." },
 ];
@@ -32,9 +32,9 @@ const BUILTINS = [
   { id: "daily-qa-sweep", name: "Daily QA sweep", cron: "0 6 * * *", operation: "qa.run_sweep", budgetCents: 500, enabled: true },
   { id: "opportunity-hunt", name: "Opportunity hunt", cron: "0 */6 * * *", operation: "search.opportunity_hunt", budgetCents: 1000, enabled: true },
   { id: "daily-social-post", name: "Daily social post", cron: "0 9 * * 1-5", operation: "social.publish", budgetCents: 1, enabled: false, timeZone: "America/New_York" },
-  { id: "resource-daily-rollup", name: "SessionStore daily resource rollup", cron: "30 1 * * *", operation: "resource.rollup_daily", budgetCents: 1, enabled: true, timeZone: "UTC" },
-  { id: "resource-cap-alert", name: "SessionStore 70% cap alert", cron: "0 * * * *", operation: "resource.cap_alert", budgetCents: 1, enabled: true, timeZone: "UTC" },
-  { id: "resource-dashboard-comparison", name: "SessionStore dashboard comparison", cron: "0 2 * * *", operation: "resource.dashboard_comparison", budgetCents: 1, enabled: true, timeZone: "UTC" },
+  { id: "resource-daily-rollup", name: "SessionQuota daily resource rollup", cron: "30 1 * * *", operation: "resource.rollup_daily", budgetCents: 1, enabled: true, timeZone: "UTC" },
+  { id: "resource-cap-alert", name: "SessionQuota 70% cap alert", cron: "0 * * * *", operation: "resource.cap_alert", budgetCents: 1, enabled: true, timeZone: "UTC" },
+  { id: "resource-dashboard-comparison", name: "SessionQuota dashboard comparison", cron: "0 2 * * *", operation: "resource.dashboard_comparison", budgetCents: 1, enabled: true, timeZone: "UTC" },
   // Issue #6799 — the index-refresh goals are retired (the
   // refresh rides the feed job); they no longer seed.
   // Issue #4411: the monthly Autopilot evaluation.
@@ -157,7 +157,7 @@ describe("ScheduledGoalsPanel built-in goals (#3996)", () => {
       expect(options.some((t) => t.includes(goal.name) && t.includes(goal.id))).toBe(true);
     }
     expect(options.map((t) => t)).toEqual(
-      expect.arrayContaining(["Daily QA sweep (daily-qa-sweep)", "SessionStore 70% cap alert (resource-cap-alert)"]),
+      expect.arrayContaining(["Daily QA sweep (daily-qa-sweep)", "SessionQuota 70% cap alert (resource-cap-alert)"]),
     );
   });
 
@@ -167,14 +167,14 @@ describe("ScheduledGoalsPanel built-in goals (#3996)", () => {
       setInput(builtinSelect(), "resource-cap-alert");
     });
     expect(inputByPlaceholder("id (e.g. weekly-report)").value).toBe("resource-cap-alert");
-    expect(inputByPlaceholder("name").value).toBe("SessionStore 70% cap alert");
+    expect(inputByPlaceholder("name").value).toBe("SessionQuota 70% cap alert");
     expect(inputByPlaceholder('cron (e.g. "0 6 * * *")').value).toBe("0 * * * *");
     expect((container.querySelector('select[aria-label="operation"]') as HTMLSelectElement).value).toBe("resource.cap_alert");
     expect(inputByPlaceholder("budget in cents (e.g. 500)").value).toBe("1");
     expect(inputByPlaceholder("timeZone (IANA, e.g. UTC)").value).toBe("UTC");
     expect(enabledCheckbox().checked).toBe(true);
     // The Delegation Contract preview reflects the filled form.
-    expect(container.textContent).toMatch(/Create scheduled goal "SessionStore 70% cap alert" \(id "resource-cap-alert"\)/);
+    expect(container.textContent).toMatch(/Create scheduled goal "SessionQuota 70% cap alert" \(id "resource-cap-alert"\)/);
     expect(container.textContent).toMatch(/Run operation "resource\.cap_alert" on schedule "0 \* \* \* \*" \(UTC\)/);
   });
 
@@ -209,7 +209,7 @@ describe("ScheduledGoalsPanel built-in goals (#3996)", () => {
 
   it("an already-present goal is marked in the dropdown and selecting it surfaces that it exists", async () => {
     existingGoals = [
-      { id: "resource-cap-alert", name: "SessionStore 70% cap alert", cron: "0 * * * *", operation: "resource.cap_alert", budgetCents: 1, enabled: true, timeZone: "UTC" },
+      { id: "resource-cap-alert", name: "SessionQuota 70% cap alert", cron: "0 * * * *", operation: "resource.cap_alert", budgetCents: 1, enabled: true, timeZone: "UTC" },
     ];
     await renderPanel();
     const options = Array.from(builtinSelect().options).map((o) => o.textContent ?? "");
@@ -225,7 +225,7 @@ describe("ScheduledGoalsPanel built-in goals (#3996)", () => {
 
   it("seed-all adds only the missing goals in order, skips existing ones, and reports per-goal results", async () => {
     existingGoals = [
-      { id: "resource-cap-alert", name: "SessionStore 70% cap alert", cron: "0 * * * *", operation: "resource.cap_alert", budgetCents: 1, enabled: true, timeZone: "UTC" },
+      { id: "resource-cap-alert", name: "SessionQuota 70% cap alert", cron: "0 * * * *", operation: "resource.cap_alert", budgetCents: 1, enabled: true, timeZone: "UTC" },
     ];
     await renderPanel();
     await act(async () => {

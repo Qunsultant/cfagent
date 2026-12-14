@@ -5,24 +5,12 @@ import {
   handleServiceUserRoutes,
   type ServiceUserRouteDeps,
 } from "../src/server/routes/handlers/serviceUser";
-import {
-  createMemoryMembershipStore,
-  type Membership,
-  type MembershipStore,
-} from "../src/security/authorization";
-import { IAAA_ALIAS_KEY_PREFIX } from "../src/security/iaaaMigration";
-import type { KvLike } from "../src/security/kvResilience";
+import { createMemoryMembershipStore, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
+import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec/identity/iaaaMigration";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env, SessionData } from "../src/types";
-import {
-  etradeIdentityFromLogin,
-  getRequestTokenSecret,
-  getStoredTokens,
-  getValidTokens,
-  renewAllStoredETradeTokens,
-  storeAccessTokens,
-  storeRequestTokenSecret,
-} from "../src/security/etradeOAuth";
-import { __resetTokenCache } from "../src/security/etradeTokenCache";
+import { etradeIdentityFromLogin, getRequestTokenSecret, getStoredTokens, getValidTokens, renewAllStoredETradeTokens, storeAccessTokens, storeRequestTokenSecret } from "@supra/sec/identity/etradeOAuth";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 
 /** #7126: broker rows live in D1 — read row existence straight from the test's MockD1Database (node:sqlite). */
 function brokerRowExists(env: Env, key: string): boolean {

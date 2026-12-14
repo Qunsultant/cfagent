@@ -175,7 +175,7 @@ describe("schema equality — all planes (#4282 P4)", () => {
     // 2 tables, D1-only — no new overlap): tables 227 → 229,
     // indexes unchanged at 192. S4 (#6118) then adds the three join
     // tables + three reverse indexes: 232 tables / 195 indexes.
-    expect(Object.keys(model.tables).length).toBe(238); // #7385: +6 SessionStore-exit tables
+    expect(Object.keys(model.tables).length).toBe(238); // #7385: +6 SessionQuota-exit tables
     expect(Object.keys(model.indexes).length).toBe(195);
     expect(fixtureSha256("schema_component_combined_expected_model.json")).toBe(
       COMBINED_FIXTURE_SHA256,
@@ -272,7 +272,7 @@ describe("schema equality — all planes (#4282 P4)", () => {
       // #6118 (S4 join tables) re-seeds it: d1 tables 228 → 231 and
       // d1 indexes 156 → 159 (three join tables + three reverse
       // indexes; the three JSON FK columns leave the parent tables).
-      d1: [237, 159], // #7385: +6 SessionStore-exit tables, no new indexes
+      d1: [237, 159], // #7385: +6 SessionQuota-exit tables, no new indexes
       do: [70, 40],
       orm: [13, 14],
       remainder: [19, 15],

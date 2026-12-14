@@ -21,12 +21,9 @@
  */
 import { describe, expect, it } from "vitest";
 import type { SessionData } from "../src/types";
-import {
-  validateAndTouchWiredSession,
-  type WiredSessionStoreDeps,
-} from "../src/security/iaaaEnforcement";
-import { IAAA_TOUCH_MIN_INTERVAL_MS } from "../src/security/iaaaSessionActivity";
-import { SESSION_LIMITS } from "@supra/sec";
+import { validateAndTouchWiredSession, type WiredSessionQuotaDeps } from "@supra/sec/sessions/iaaaEnforcement";
+import { IAAA_TOUCH_MIN_INTERVAL_MS } from "@supra/sec/sessions/iaaaSessionActivity";
+import { SESSION_LIMITS } from "@supra/sec/config/sessionLimits";
 
 const NOW = 2_000_000_000;
 // 8h, the config idle window: the timeline's oldest lastActivity gap
@@ -53,7 +50,7 @@ function wiredSession(overrides: Partial<SessionData> = {}): SessionData {
 /** Counting fake deps over a mutable stored record (persist updates it). */
 function countingDeps(store: { current: SessionData | null }) {
   const counts = { freshReads: 0, persists: 0 };
-  const deps: WiredSessionStoreDeps = {
+  const deps: WiredSessionQuotaDeps = {
     async freshRead() {
       counts.freshReads += 1;
       return store.current;

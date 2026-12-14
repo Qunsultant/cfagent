@@ -20,7 +20,7 @@ import {
   type KvWipeStores,
 } from "../src/server/routes/handlers/kvWipe";
 import type { SqlStorage } from "../src/orm";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
+import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 
 // Issue #6503 step 8b — the clear-table rows this file pins are all
 // platform-admin only, so the fixture carries the platform-admin

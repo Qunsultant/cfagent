@@ -3,7 +3,7 @@ import { initTestD1Sqlite } from "./mock-d1";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { storeAccessTokens } from "../src/security/etradeOAuth";
+import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
 
@@ -164,7 +164,7 @@ describe("POST /api/schedules/create (#111)", () => {
     // the create route's credential check reads the D1 broker
     // store, so the test token is seeded through the E*TRADE
     // façade (TEST environment, the authenticated login), not
-    // the old DO seed below. The SessionStore namespace stays
+    // the old DO seed below. The SessionQuota namespace stays
     // as the env's binding (the renewal claim still uses it).
     agent.env = {
       APP_ENV: "TEST",
@@ -196,7 +196,7 @@ describe("POST /api/schedules/create (#111)", () => {
       )
       .run(Date.now());
     if (bound) {
-      // #6874: bindings moved from the SessionStore DO to D1 — the
+      // #6874: bindings moved from the SessionQuota DO to D1 — the
       // create route reads D1 now, so seed the bound E*TRADE paper
       // account there (same stock + options pair as the old DO seed).
       for (const binding of [

@@ -137,7 +137,7 @@ function ledgerD1() {
   const store = new D1JobRunRecordStore(createD1JobRunRecordDb(d1));
   return { mock, store, env: { AGENT_DB: d1 } };
 }
-import { storeAccessTokens } from "../src/security/etradeOAuth";
+import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import { makeScheduleAlarmsPort } from "../src/server/routes/handlers/schedules";
 import {
   agentScheduleProvenance,
@@ -161,7 +161,7 @@ import { createD1UnifiedSchedulePorts, createUnifiedSchedulePorts } from "../src
 import { buildScheduleProvenance } from "../src/services/consolidatedScheduling";
 import { createCommercialAdapter } from "../src/data/createCommercialPorts";
 import { DEFAULT_TENANT_PROVIDERS } from "../src/data/commercialPorts";
-import { resolveIaaaTenant } from "../src/security/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 
 /** node:sqlite double for the SqlStorage seam (same shape as #2337). */
 class SqliteTestStorage {
@@ -1254,7 +1254,7 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
       brokerId: "etrade",
       dataProviderId: DEFAULT_TENANT_PROVIDERS.dataProviderId,
     });
-    // #6874: bindings moved from the SessionStore DO to D1 — the
+    // #6874: bindings moved from the SessionQuota DO to D1 — the
     // create route reads D1 now, so seed the bound E*TRADE paper
     // account there (same stock + options pair as the old DO seed).
     const env = { AGENT_DB: mockD1 } as never;

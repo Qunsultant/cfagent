@@ -134,7 +134,7 @@
  * - Cleanup: the agent/DO/workflow exports move to
  *   src/server/exports.ts (per-class justifications travel with
  *   them); server.ts re-exports them per line from
- *   "./server/exports" (same names, same order; Q3 answered YES —
+ *   "../src/server/exports" (same names, same order; Q3 answered YES —
  *   wrangler requires the entrypoint exports, contract §8.3).
  *   PREMIUM_GATEWAY_INSTANCE keeps its own re-export line after
  *   handleFetch, so the handleFetch end marker above still matches.
@@ -812,7 +812,7 @@ describe("server route inventory pin (#2902)", () => {
     // (a 7-line comment + the 2-line establish + refusal return),
     // +3 for the wrapper hook (a 2-line comment + the
     // contextForRequest option), and +2 blank lines (357 → 375).
-    // The resolution lives in src/security/apiRequestContext.ts,
+    // The resolution lives in src/supra/suprasec/doors/apiRequestContext.ts,
     // not here; no new route or responsibility is added.
     // #6151 S1 records a tenth deliberate growth: +6 lines for the
     // nav-availability delegation (1 import line + a 3-line comment

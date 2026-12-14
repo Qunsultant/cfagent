@@ -1,19 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  createMemoryMembershipStore,
-  type AuthorizationScope,
-  type Membership,
-  type MembershipStore,
-  type Role,
-} from "../src/security/authorization";
-import {
-  enforceBrokerDispatch,
-  enforceServiceDispatch,
-  isPlatformServiceProvisioned,
-  resolveAsyncJobIdentity,
-  resolveDispatchCandidate,
-  type DispatchDecision,
-} from "../src/security/serviceDispatch";
+import { createMemoryMembershipStore, type AuthorizationScope, type Membership, type MembershipStore, type Role } from "@supra/sec/authz/authorization";
+import { enforceBrokerDispatch, enforceServiceDispatch, isPlatformServiceProvisioned, resolveAsyncJobIdentity, resolveDispatchCandidate, type DispatchDecision } from "@supra/sec/authz/serviceDispatch";
 
 const SERVICE_LOGIN = "svc-background";
 const SERVICE_ID = `service:${SERVICE_LOGIN}`;
