@@ -79,7 +79,7 @@ describe("Decoupled Worker MCP services (#6769)", () => {
     const paymentsSrc = readFileSync("src/server/routes/handlers/payments.ts", "utf8");
 
     expect(scheduledSrc).not.toContain("mcps/");
-    expect(scheduledSrc).not.toContain("./mcpAdapter");
+    expect(scheduledSrc).not.toContain("../src/agents/mcpAdapter");
     expect(bridgeSrc).not.toContain("mcps/");
     expect(paymentsSrc).not.toContain("mcps/");
   });

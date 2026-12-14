@@ -3,7 +3,7 @@
  *
  * The scheduled() handler's nightly cron triggers
  * runStorageRetention() against the Orchestrator agent's DatabaseORM
- * (see src/security/storageRetention.ts). Rows older than the window go
+ * (see src/supra/suprasec/core/audit/storageRetention.ts). Rows older than the window go
  * away oldest-first in bounded batches with a per-run cap, and one
  * mas_events row records each run.
  *
@@ -19,7 +19,7 @@ import {
   resolveRetentionDays,
   runStorageRetention,
   type StorageRetentionOptions,
-} from "../src/security/storageRetention";
+} from "@supra/sec";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,

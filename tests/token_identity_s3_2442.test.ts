@@ -23,7 +23,7 @@ import {
   createD1BrokerKv,
   createD1CredentialDb,
 } from "../src/data/d1CredentialAdapter";
-import { createFieldEncryptionService } from "../src/security/fieldEncryption";
+import { createFieldEncryptionService } from "@supra/sec";
 import {
   D1LoginAliasStore,
   createD1SessionDb,
@@ -35,7 +35,7 @@ import {
   renewAllStoredETradeTokens,
   getStoredTokens,
   getMidnightEtUtcMs,
-} from "../src/security/etradeOAuth";
+} from "@supra/sec";
 import { ETradeRestClient } from "../src/trading";
 import type { Env } from "../src/types";
 

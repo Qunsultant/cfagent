@@ -12,7 +12,7 @@ import {
 import {
   createMemoryMembershipStore,
   type MembershipStore,
-} from "../src/security/authorization";
+} from "@supra/sec";
 
 const SERVICE_LOGIN = "svc-background";
 

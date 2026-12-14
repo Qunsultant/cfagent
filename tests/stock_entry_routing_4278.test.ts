@@ -41,7 +41,7 @@ import {
 } from "../src/workflows/runStockScreenViaEngine";
 import type { ScreenerRunResult } from "../src/agents/screener-agent";
 import { ScreenAlreadyRunningError } from "../src/services/screenInFlight";
-import { UserRequestQuotaExceededError } from "../src/security/userRequestQuota";
+import { UserRequestQuotaExceededError } from "@supra/sec";
 import { WorkflowError, type WorkflowCollation, type WorkflowJobCommand } from "../src/workflows/workflowPorts";
 import { shardableUniverses } from "../src/trading";
 

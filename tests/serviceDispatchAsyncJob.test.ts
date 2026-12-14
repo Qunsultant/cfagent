@@ -10,7 +10,7 @@ import { DatabaseORM } from "../src/orm";
 import {
   createMemoryMembershipStore,
   type MembershipStore,
-} from "../src/security/authorization";
+} from "@supra/sec";
 import { MockSqlStorage } from "./mock-sql";
 
 // In-memory mas_async_jobs fake, same pattern as the async_job_graph /

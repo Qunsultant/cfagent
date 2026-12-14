@@ -11,11 +11,11 @@ import { describe, it, expect } from "vitest";
 import {
   migrateStoreOperatorsToMemberships,
   STORE_OPERATOR_MIGRATION_GRANTOR,
-} from "../src/security/storeOperatorMigration";
-import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
-import { createMembership } from "../src/security/authorization";
-import { recordLoginAlias } from "../src/security/iaaaMigration";
-import type { KvLike } from "../src/security/kvResilience";
+} from "@supra/sec";
+import { createKvMembershipStore } from "@supra/sec";
+import { createMembership } from "@supra/sec";
+import { recordLoginAlias } from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 
 const NOW = 10_000;
 const TENANT = "tenant-a";

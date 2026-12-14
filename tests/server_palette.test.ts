@@ -37,7 +37,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SERVER_PALETTE, SERVER_PALETTE_TOKEN_SOURCES } from "../src/theme/serverPalette";
-import { renderLoginPage } from "../src/security/githubOAuth";
+import { renderLoginPage } from "@supra/sec";
 import { BrowserService } from "../src/services/browserAgent";
 import { ETradeEmailTradingService } from "../src/trading/email/agent";
 import { DatabaseORM } from "../src/orm";
@@ -50,7 +50,7 @@ const FIVE_FILES = [
   "src/trading/email/agent.ts",
   "src/trading/options/unifiedOptionsService.ts",
   "src/services/browserAgent.ts",
-  "src/security/githubOAuth.ts",
+  "src/supra/suprasec/core/identity/githubOAuth.ts",
   // #2902 Slice 2: the /checkout/sandbox page moved from src/server.ts
   // to src/server/routes/core.ts (moves only); the palette pin follows it.
   "src/server/routes/core.ts",

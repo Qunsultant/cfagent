@@ -23,9 +23,9 @@ import { describe, expect, it } from "vitest";
 import type { SessionData } from "../src/types";
 import {
   validateAndTouchWiredSession,
-  type WiredSessionStoreDeps,
-} from "../src/security/iaaaEnforcement";
-import { IAAA_TOUCH_MIN_INTERVAL_MS } from "../src/security/iaaaSessionActivity";
+  type WiredSessionQuotaDeps,
+} from "@supra/sec";
+import { IAAA_TOUCH_MIN_INTERVAL_MS } from "@supra/sec";
 import { SESSION_LIMITS } from "@supra/sec";
 
 const NOW = 2_000_000_000;
@@ -53,7 +53,7 @@ function wiredSession(overrides: Partial<SessionData> = {}): SessionData {
 /** Counting fake deps over a mutable stored record (persist updates it). */
 function countingDeps(store: { current: SessionData | null }) {
   const counts = { freshReads: 0, persists: 0 };
-  const deps: WiredSessionStoreDeps = {
+  const deps: WiredSessionQuotaDeps = {
     async freshRead() {
       counts.freshReads += 1;
       return store.current;

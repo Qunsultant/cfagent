@@ -5,7 +5,7 @@ import {
   getSessionIdCandidates,
   getSessionIds,
   isSessionIdFormat,
-} from "../src/security/session";
+} from "@supra/sec";
 
 /**
  * Issue #329: `requireAuth` used to hand any `session_id` cookie value straight

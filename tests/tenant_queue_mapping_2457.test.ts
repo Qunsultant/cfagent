@@ -13,8 +13,8 @@ import {
   listTenantIds,
   resolveTenantLogins,
   tenantMemberIds,
-} from "../src/security/tenantQueueMapping";
-import type { Membership } from "../src/security/authorization";
+} from "@supra/sec";
+import type { Membership } from "@supra/sec";
 
 function membership(
   membershipId: string,

@@ -2,7 +2,7 @@
  * #7385 — genesis mode externalized into config/genesis.json,
  * resolved by src/config/genesisConfig.ts.
  *
- * The SessionStore config died with the agent: audit caps and
+ * The SessionQuota config died with the agent: audit caps and
  * schema version were DO-internal policy with no D1 successor
  * (the canonical audit chain is uncapped; schema is applied at
  * deploy time). The one surviving operator setting is genesis

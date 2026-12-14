@@ -6,7 +6,7 @@ import {
   tokenCacheEpoch,
   tokenCacheKey,
   writeTokenCache,
-} from "../src/security/etradeTokenCache";
+} from "@supra/sec";
 
 describe("Tenant-keyed provider token cache (#4618)", () => {
   beforeEach(() => {

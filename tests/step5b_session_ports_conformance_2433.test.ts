@@ -5,7 +5,7 @@
  * SESSION_PORTS_ENABLED flag are deleted with the DO; the
  * family's one production composition is D1
  * (d1SessionFamilyPorts / listSessionFamilyEntries in
- * src/security/session.ts).
+ * src/supra/suprasec/core/sessions/session.ts).
  *
  * The SAME suite runs against (a) the D1 adapter over a fresh
  * MockD1Database and (b) the in-memory adapter (the remaining
@@ -17,7 +17,7 @@
  *
  * One named divergence between the compositions: binding
  * removal. The IdentityBindingStore contract
- * (src/security/identityBinding.ts) describes
+ * (src/supra/suprasec/core/identity/identityBinding.ts) describes
  * removeByUserAndIssuer as removing only the reverse
  * (user, issuer) index entry, and the in-memory double does
  * exactly that (the provider lookup survives). The D1 store
@@ -44,9 +44,9 @@ import {
   wiredAccessRequestStore,
   wiredMembershipStore,
   SESSION_TTL,
-} from "../src/security/session";
-import { createWiredBindingStore } from "../src/security/iaaaLogin";
-import type { Membership } from "../src/security/authorization";
+} from "@supra/sec";
+import { createWiredBindingStore } from "@supra/sec";
+import type { Membership } from "@supra/sec";
 import { MockD1Database } from "./mock-d1";
 import type { Env, SessionData } from "../src/types";
 

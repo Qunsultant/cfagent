@@ -21,7 +21,7 @@ const src = fs.readFileSync(
 
 describe("SlackAgent PortThink migration (#1960)", () => {
   it("extends PortThink via the adapter, not AIChatAgent or raw Think", () => {
-    expect(src).toContain('import { PortThink } from "../actors/thinkAdapter"');
+    expect(src).toContain('import { PortThink } from "../src/actors/thinkAdapter"');
     expect(src).toMatch(/export class SlackAgent extends PortThink\b/);
     expect(src).not.toContain("@cloudflare/ai-chat");
     expect(src).not.toContain('from "@cloudflare/think"');

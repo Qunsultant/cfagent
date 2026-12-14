@@ -9,9 +9,9 @@ import {
   createMemoryMembershipStore,
   type Membership,
   type MembershipStore,
-} from "../src/security/authorization";
-import { IAAA_ALIAS_KEY_PREFIX } from "../src/security/iaaaMigration";
-import type { KvLike } from "../src/security/kvResilience";
+} from "@supra/sec";
+import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 import type { Env, SessionData } from "../src/types";
 import {
   etradeIdentityFromLogin,
@@ -21,8 +21,8 @@ import {
   renewAllStoredETradeTokens,
   storeAccessTokens,
   storeRequestTokenSecret,
-} from "../src/security/etradeOAuth";
-import { __resetTokenCache } from "../src/security/etradeTokenCache";
+} from "@supra/sec";
+import { __resetTokenCache } from "@supra/sec";
 
 /** #7126: broker rows live in D1 — read row existence straight from the test's MockD1Database (node:sqlite). */
 function brokerRowExists(env: Env, key: string): boolean {

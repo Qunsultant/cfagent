@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { resolvePayerWalletIdentity } from "../src/security/payerWalletIdentity";
+import { resolvePayerWalletIdentity } from "@supra/sec";
 
 describe("x402 payer-wallet fallback identity policy (#4621)", () => {
   it("uses session-login with broker token access when x-user-login is present", async () => {

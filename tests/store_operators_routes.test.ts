@@ -23,10 +23,10 @@ import {
   type AgenticPaymentsRouteDeps,
 } from "../src/server/routes/handlers/agenticPayments";
 import type { DatabaseORM } from "../src/orm";
-import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
-import { createMembership } from "../src/security/authorization";
-import { recordLoginAlias } from "../src/security/iaaaMigration";
-import type { KvLike } from "../src/security/kvResilience";
+import { createKvMembershipStore } from "@supra/sec";
+import { createMembership } from "@supra/sec";
+import { recordLoginAlias } from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 
 /** Minimal D1Database stand-in over node:sqlite (test-only, mirrors slice0). */
 class MockD1Database {

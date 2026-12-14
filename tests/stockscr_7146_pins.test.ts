@@ -136,7 +136,7 @@ describe("stockscr #7146 pins", () => {
     );
     const seam = read("src/server/routes/handlers/paidStockScreenSeam.ts");
     expect(seam).toContain(
-      'import { probePaidScreenCoverage } from "../../../services/paidScreenCoverageProbe";',
+      'import { probePaidScreenCoverage } from "../src/services/paidScreenCoverageProbe";',
     );
     expect(stripComments(seam)).not.toContain("async function probePaidScreenCoverage(");
     // The quota-exhausted code exists on the door error type.

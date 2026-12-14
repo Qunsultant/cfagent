@@ -20,9 +20,9 @@ import {
   SESSION_TTL,
   renewSessionWithStore,
   sessionRenewalDue,
-} from "../src/security/session";
-import { getValidatedSession } from "../src/security/iaaaLogin";
-import { DEFAULT_IDLE_TIMEOUT_MS, resolveIdleTimeoutMs } from "../src/security/sessionPolicy";
+} from "@supra/sec";
+import { getValidatedSession } from "@supra/sec";
+import { DEFAULT_IDLE_TIMEOUT_MS, resolveIdleTimeoutMs } from "@supra/sec";
 import type { SessionData } from "../src/types";
 
 const NOW = 1_800_000_000_000;

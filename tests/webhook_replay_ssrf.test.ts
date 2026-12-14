@@ -26,7 +26,7 @@ import {
   OrmReplayStore,
   MemoryReplayStore,
   validateEmailRecipient,
-} from "../src/security/webhookReplay";
+} from "@supra/sec";
 import type { Env } from "../src/types";
 
 const TV_SECRET = "unit-test-tv-secret";

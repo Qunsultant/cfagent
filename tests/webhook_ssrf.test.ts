@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   isBlockedWebhookHost,
   assertSafeOutboundWebhookUrl,
-} from "../src/security/webhookSecurity";
+} from "@supra/sec";
 
 /**
  * Issue #240 — SSRF guard on outbound webhook dispatch.

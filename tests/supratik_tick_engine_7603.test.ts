@@ -432,6 +432,6 @@ describe("SupraTik goal-tick engine (#7603)", () => {
       path.resolve(__dirname, "..", "src/supra/supratik/index.ts"),
       "utf8",
     );
-    expect(barrel).toContain('export * from "./core/tickEngine"');
+    expect(barrel).toContain('export * from "../src/supra/supratik/core/tickEngine"');
   });
 });

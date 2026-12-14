@@ -168,7 +168,7 @@ describe("watchlists route inventory (extraction #375)", () => {
     const moduleSrc = src("server/routes/handlers/watchlists.ts");
     expect(moduleSrc).toContain("ETradeService");
     expect(orchSrc, "ETradeService import must have moved with the block").not.toContain(
-      'import { ETradeService } from "../services/etrade"'
+      'import { ETradeService } from "../src/services/etrade"'
     );
   });
 });

@@ -40,17 +40,17 @@ import {
   mintApiKey,
   revokeApiKey,
   verifyApiKey,
-} from "../src/security/apiKeys";
+} from "@supra/sec";
 import {
   mintServiceToken,
   serviceTokenStore,
   verifyServiceToken,
-} from "../src/security/serviceTokens";
+} from "@supra/sec";
 import {
   createMemoryMembershipStore,
   type Membership,
   type MembershipStore,
-} from "../src/security/authorization";
+} from "@supra/sec";
 import {
   registerDraftOwner,
   resolveDraftOwner,
@@ -60,7 +60,7 @@ import { ETradeAgenticPaymentService } from "../src/services/agenticPayments";
 import {
   renewETradeAccessToken,
   storeAccessTokens,
-} from "../src/security/etradeOAuth";
+} from "@supra/sec";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";

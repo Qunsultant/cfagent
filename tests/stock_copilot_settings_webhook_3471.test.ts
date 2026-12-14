@@ -69,7 +69,7 @@ import {
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { createInMemoryStockCopilotActivityPort } from "../src/data/createStockCopilotStorePorts";
 import type { StockCopilotActivityPort } from "../src/data/stockCopilotStorePorts";
-import { resolveIaaaTenant } from "../src/security/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec";
 
 const SECRET = "test-webhook-secret-3471";
 const LOGIN = "alice";

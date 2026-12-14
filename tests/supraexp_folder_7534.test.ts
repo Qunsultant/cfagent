@@ -54,13 +54,13 @@ describe("SupraExp folder (#7534)", () => {
       compilerOptions: { paths: Record<string, string[]> };
     };
     expect(tsconfig.compilerOptions.paths["@supra/exp"]).toEqual([
-      "./src/supra/supraexp/index.ts",
+      "../src/supra/suprasec/index",
     ]);
     const vite = readFileSync("vite.config.ts", "utf8");
     // The alias once in resolve.alias (build) and once in test.alias (vitest).
     expect(vite.split('"@supra/exp"').length - 1).toBe(2);
     expect(vite).toContain(
-      '"@supra/exp": configPath("./src/supra/supraexp/index.ts")',
+      '"@supra/exp": configPath("../src/supra/suprasec/index")',
     );
   });
 

@@ -28,7 +28,7 @@ describe("supravia door (#7469)", () => {
     expect(existsSync("src/agents/orchestrator/routeRequest.ts")).toBe(false);
     expect(existsSync("src/agents/orchestrator/httpEntry.ts")).toBe(false);
     const orch = readFileSync("src/agents/orchestrator.ts", "utf8");
-    expect(orch).toContain('from "../supra/supravia/index"');
+    expect(orch).toContain('from "@supra/sec"');
     expect(orch).not.toContain("orchestrator/routeRequest");
   });
   it("both surfaces registered", () => {

@@ -54,10 +54,10 @@ vi.mock("../src/orchestrate", () => ({
 vi.mock("../src/services/scheduledTasks", () => ({
   ScheduledTasksService: vi.fn(),
 }));
-vi.mock("../src/security/storageRetention", () => ({
+vi.mock("@supra/sec", () => ({
   runStorageRetention: vi.fn(),
 }));
-vi.mock("../src/security/etradeOAuth", () => ({
+vi.mock("@supra/sec", () => ({
   getStoredTokens: vi.fn(),
   isTokenExpiredEt: vi.fn(() => false),
   etradeIdentityFromLogin: vi.fn(async () => ({})),
@@ -75,7 +75,7 @@ import {
   resolveSessionCap,
   selectSessionEvictions,
   SessionCapError,
-} from "../src/security/sessionCap";
+} from "@supra/sec";
 import {
   screenRunIdFor,
   screenInFlightFromProbe,
@@ -100,18 +100,18 @@ import { createInMemoryScreenRunLockPort } from "../src/data/createScreenRunLock
 import { createInMemoryAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 import { startWorkflowInstance } from "../src/workflows/cfWorkflowAdapter";
 import { makeLedgerStub } from "./ledger-stub";
-import { createMemoryIdentityBindingStore } from "../src/security/identityBinding";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
+import { createMemoryIdentityBindingStore } from "@supra/sec";
+import { createMemoryAuditStore } from "@supra/sec";
 import {
   completeWiredLogin,
   type MigrationDeps,
-} from "../src/security/iaaaLogin";
-import { createMemoryMembershipStore } from "../src/security/authorization";
-import type { KvLike } from "../src/security/kvResilience";
+} from "@supra/sec";
+import { createMemoryMembershipStore } from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 import {
   getSession,
   listSessionFamilyEntries,
-} from "../src/security/session";
+} from "@supra/sec";
 import { seedD1Session } from "./d1-session-seed";
 import type { Env } from "../src/types";
 

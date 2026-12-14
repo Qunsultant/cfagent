@@ -14,7 +14,7 @@
  *
  * SupraSec is deterministic only (owner directive 2026-12-13): this
  * pin also proves the home carries no agentic remnant — no agent
- * class, no Durable Object, no SessionStore reference, no
+ * class, no Durable Object, no SessionQuota reference, no
  * cloudflare:workers import.
  */
 import { describe, expect, it } from "vitest";

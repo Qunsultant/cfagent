@@ -41,7 +41,7 @@ import {
   UserRequestQuotaExceededError,
   UserRequestQuotaUnavailableError,
   type UserRequestQuotaPolicy,
-} from "../src/security/userRequestQuota";
+} from "@supra/sec";
 import {
   createInMemoryUserRequestQuotaPort,
   createUserRequestQuotaPort,

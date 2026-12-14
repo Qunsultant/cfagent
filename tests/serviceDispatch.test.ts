@@ -5,7 +5,7 @@ import {
   type Membership,
   type MembershipStore,
   type Role,
-} from "../src/security/authorization";
+} from "@supra/sec";
 import {
   enforceBrokerDispatch,
   enforceServiceDispatch,
@@ -13,7 +13,7 @@ import {
   resolveAsyncJobIdentity,
   resolveDispatchCandidate,
   type DispatchDecision,
-} from "../src/security/serviceDispatch";
+} from "@supra/sec";
 
 const SERVICE_LOGIN = "svc-background";
 const SERVICE_ID = `service:${SERVICE_LOGIN}`;

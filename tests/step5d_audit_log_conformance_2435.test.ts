@@ -5,7 +5,7 @@ import {
   D1AuditStore,
   ensureIaaaAuditSchema,
 } from "../src/data/d1AuditAdapter";
-import { createWiredAuditStore } from "../src/security/iaaaAuditStore";
+import { createWiredAuditStore } from "@supra/sec";
 import {
   createMemoryAuditStore,
   recordAuditAccess,
@@ -14,7 +14,7 @@ import {
   type AuditStore,
   type CreateIaaaAuditEventInput,
   type IaaaAuditEvent,
-} from "../src/security/iaaaAudit";
+} from "@supra/sec";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 

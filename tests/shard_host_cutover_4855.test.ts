@@ -82,7 +82,7 @@ import {
 import { OPTIONS_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { resolveChainSourceForRequest } from "../src/workflows/brokerChainSourceResidency";
-import { __resetTokenCache } from "../src/security/etradeTokenCache";
+import { __resetTokenCache } from "@supra/sec";
 import type { Env, ETradeOptionChain, ETradeOptionExpireDate, ShardChainContext } from "../src/types";
 import { DatabaseORM } from "../src/orm";
 import {
