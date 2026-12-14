@@ -19,7 +19,7 @@
  * NOT registered here (no Worker-side domain-service door exists —
  * open decisions on #7218, not exceptions): `chain.execute` (the leg
  * executor needs a DO/SQL runtime, never constructed in production),
- * `pipeline:social-daily` (all pipeline stores are SessionStore
+ * `pipeline:social-daily` (all pipeline stores are SessionQuota
  * DO-backed), `autopilot.evaluate` (the evaluate path is an
  * OrchestratorAgent method over DO SQLite state + verdicts). The
  * registry refuses each by name until its door exists.

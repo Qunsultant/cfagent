@@ -20,7 +20,7 @@ import {
   sessionToRow,
 } from "../src/data/d1SessionAdapter";
 import { iaaaSessions } from "../src/data/drizzleSchema";
-import { deriveInternalUserId } from "../src/security/identityBinding";
+import { deriveInternalUserId } from "@supra/sec/identity/identityBinding";
 import type { SessionData } from "../src/types";
 
 export async function seedD1LoginAlias(d1: D1Database, login: string): Promise<void> {

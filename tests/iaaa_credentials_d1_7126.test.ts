@@ -76,46 +76,14 @@ import {
   D1LoginAliasStore,
 } from "../src/data/d1SessionAdapter";
 import { createD1AuditDb, ensureIaaaAuditSchema } from "../src/data/d1AuditAdapter";
-import {
-  CREDENTIAL_DECRYPT_FAILED,
-  CREDENTIAL_ENCRYPTION_KEY_MISSING,
-  createFieldEncryptionService,
-} from "../src/security/fieldEncryption";
-import {
-  mintServiceToken,
-  rotateServiceToken,
-  revokeServiceToken,
-  serviceTokenStore,
-  verifyServiceToken,
-} from "../src/security/serviceTokens";
-import {
-  apiKeyStore,
-  listApiKeys,
-  mintApiKey,
-  revokeApiKey,
-  verifyApiKey,
-} from "../src/security/apiKeys";
-import {
-  etradeIdentityFromLogin,
-  getStoredTokens,
-  revokeStoredTokens,
-  storeAccessTokens,
-} from "../src/security/etradeOAuth";
-import {
-  getStoredPublicTokens,
-  storePublicTokens,
-} from "../src/security/publicOAuth";
-import {
-  createKvAgentGrantStore,
-  createKvDelegationStore,
-  type AgentGrant,
-} from "../src/security/agentAccess";
-import type { Delegation } from "../src/security/delegation";
-import {
-  createMemoryMembershipStore,
-  type Membership,
-  type MembershipStore,
-} from "../src/security/authorization";
+import { CREDENTIAL_DECRYPT_FAILED, CREDENTIAL_ENCRYPTION_KEY_MISSING, createFieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
+import { mintServiceToken, rotateServiceToken, revokeServiceToken, serviceTokenStore, verifyServiceToken } from "@supra/sec/identity/serviceTokens";
+import { apiKeyStore, listApiKeys, mintApiKey, revokeApiKey, verifyApiKey } from "@supra/sec/identity/apiKeys";
+import { etradeIdentityFromLogin, getStoredTokens, revokeStoredTokens, storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
+import { getStoredPublicTokens, storePublicTokens } from "@supra/sec/identity/publicOAuth";
+import { createKvAgentGrantStore, createKvDelegationStore, type AgentGrant } from "@supra/sec/authz/agentAccess";
+import type { Delegation } from "@supra/sec/authz/delegation";
+import { createMemoryMembershipStore, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 

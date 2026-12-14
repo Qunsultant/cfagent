@@ -4,7 +4,7 @@
  *
  * Before #2681 the literal "default_trader" survived in exactly one
  * place in src/ — the SHARED_ORCHESTRATOR_INSTANCE address in
- * src/security/serviceIdentity.ts. After #2681 the live address is
+ * src/supra/suprasec/core/identity/serviceIdentity.ts. After #2681 the live address is
  * "shared_orchestrator" and the literal survives ONLY as the
  * LEGACY_SHARED_ORCHESTRATOR_INSTANCE constant in the same file:
  * in-flight queued messages naming the legacy address must still be

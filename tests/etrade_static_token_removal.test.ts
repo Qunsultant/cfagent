@@ -15,16 +15,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
-import {
-  getValidTokens,
-  getETradeAuthStatus,
-  storeAccessTokens,
-} from "../src/security/etradeOAuth";
-import { __resetTokenCache } from "../src/security/etradeTokenCache";
+import { getValidTokens, getETradeAuthStatus, storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import type { Env } from "../src/types";
 
-/** Same SessionStore fake protocol as tests/etrade_oauth.test.ts (#604). */
-function makeSessionStore() {
+/** Same SessionQuota fake protocol as tests/etrade_oauth.test.ts (#604). */
+function makeSessionQuota() {
   const store = new Map<string, string>();
   return {
     idFromName: (name: string) => name,

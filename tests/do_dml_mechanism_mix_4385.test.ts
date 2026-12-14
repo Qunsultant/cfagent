@@ -25,7 +25,7 @@
  *    doSqliteUsageEventAdapter.ts, the tenant-filtered meter read
  *    for the stamped tenantId — plus the 4 templates #3251
  *    added: the STMT_AUDIT_TABLE_* templates in
- *    doSessionStoreAdapter.ts, the parameterized path for the
+ *    doSessionQuotaAdapter.ts, the parameterized path for the
  *    iaaa_audit_events append-only table) — plus the 4 statements
  *    #5175 slice 2 adds: the run-registry adapter's 2 INSERT + 2
  *    SELECT literals (doSqliteRunRegistryAdapter.ts) — a later
@@ -196,7 +196,7 @@ describe("DO mechanism mix (#4385)", () => {
     ]);
   });
 
-  it("the remaining inline count is 235 (246 − 4 write − 7 read: #7385 deleted the SessionStore kv_store funnel)", () => {
+  it("the remaining inline count is 235 (246 − 4 write − 7 read: #7385 deleted the SessionQuota kv_store funnel)", () => {
     let write = 0;
     let read = 0;
     for (const file of doFiles()) {
@@ -218,7 +218,7 @@ describe("DO mechanism mix (#4385)", () => {
       expect(read, `${exemption.file} read`).toBe(exemption.read);
       exemptTotal += write + read;
     }
-    expect(exemptTotal).toBe(5); // #7385: kv_store funnel exemption deleted with SessionStore
+    expect(exemptTotal).toBe(5); // #7385: kv_store funnel exemption deleted with SessionQuota
   });
 
   it("the P6c boundary is closed: doSqliteOrmAdapters.ts holds zero inline statements", () => {

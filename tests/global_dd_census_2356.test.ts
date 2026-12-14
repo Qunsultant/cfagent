@@ -351,7 +351,7 @@ describe("global D-D census: surface 1 — storage-shaped sites above the layer"
     // same DO-internal class) → 21; issue #1776 (#1717
     // Adapter S2) retires orchestrator.ts's 3 (ai-chat lift →
     // SqlLegacyChatStore) → 18; step 5e (#2436) retires
-    // sessionStore's 2 (the SessionStore DO's statements move
+    // sessionQuota's 2 (the SessionQuota DO's statements move
     // to its data-layer adapter) → 16; issue #1257 adds the
     // live-check route's 2 (DO-internal SELECT-only read, same
     // class) → 18; issue #2437 adds the checkpointed audit-chain
@@ -752,13 +752,13 @@ describe("global D-D census: G-7 — mas_settings (port-owned since #2390)", () 
 });
 
 // ---------------------------------------------------------------------------
-// Step 5 (#2432, slice 5a) — the SessionStore funnel census
+// Step 5 (#2432, slice 5a) — the SessionQuota funnel census
 // ---------------------------------------------------------------------------
 //
 // Step 5's population is invisible to the three surfaces above:
 // the client funnel (src/data/durableKv.ts — moved inside
 // the data layer by step 5e, #2436) speaks an HTTP
-// protocol to the SessionStore DO, so no storage-shaped exec or
+// protocol to the SessionQuota DO, so no storage-shaped exec or
 // prepare() site exists above the DO itself (audit §1.2, R-2).
 // This section pins that population in the step-4 style:
 //
@@ -769,7 +769,7 @@ describe("global D-D census: G-7 — mas_settings (port-owned since #2390)", () 
 //    anywhere in src/, a removed one, or a bucket change fails
 //    (shrink-only: entries retire only in their owning step-5
 //    slice, 5b–5e, which edits this list in its own PR);
-//  - kv_store's writer set: the SessionStore DO is the table's
+//  - kv_store's writer set: the SessionQuota DO is the table's
 //    only writer and only DDL ensurer (the by-table rule,
 //    G-7 style).
 //
@@ -917,10 +917,10 @@ function funnelCallSites(): Array<[string, string, string]> {
  *  composition, not the credential lifecycle family's (a
  *  follow-up, not this slice). */
 const STEP5_FUNNEL_SITES: Array<[string, string, string]> = [
-  // #7385: the SessionStore agent is deleted; the funnel has zero sites.
+  // #7385: the SessionQuota agent is deleted; the funnel has zero sites.
 ];
 
-describe("global D-D census: step 5 — SessionStore funnel composition sites (#2432)", () => {
+describe("global D-D census: step 5 — SessionQuota funnel composition sites (#2432)", () => {
   it("the funnel's composition sites are exactly the pinned set", () => {
     expect(funnelCallSites()).toEqual(
       [...STEP5_FUNNEL_SITES].sort((a, b) => a.join("|").localeCompare(b.join("|"))),
@@ -931,14 +931,14 @@ describe("global D-D census: step 5 — SessionStore funnel composition sites (#
 describe("global D-D census: step 5 — kv_store writer set (#2432)", () => {
   it("no kv_store value writer remains (#7385)", () => {
     // Step 5e (#2436): the kv_store statements moved from the
-    // SessionStore class into its data-layer adapter; the
+    // SessionQuota class into its data-layer adapter; the
     // class itself no longer names a kv_store write.
     const re = /(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|UPDATE|DELETE\s+FROM)\s+kv_store(?![\w])/gi;
     const actual = SRC_FILES.filter((f) => re.test(STRIPPED.get(f)!)).sort();
     expect(actual).toEqual([]); // #7385: kv_store writer deleted with the agent
   });
 
-  it("the only DDL ensurer is the SessionStore DO's statement adapter", () => {
+  it("the only DDL ensurer is the SessionQuota DO's statement adapter", () => {
     // #7279: zero inline CREATE TABLE literals in TypeScript source (externalized to src/data/migrations/*.sql).
     const re = /CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+kv_store(?![\w])/gi;
     const actual = SRC_FILES.filter((f) => re.test(STRIPPED.get(f)!)).sort();
@@ -987,12 +987,9 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // (1), and trading (1) wire authorization; queue (3) gates service work;
   // and the three service sites authorize schedules, ledger context, and
   // provider connections. None adds a store implementation or direct KV path.
-  ["src/agents/orchestrator.ts", "wiredMembershipStore", 2],
-  ["src/agents/orchestrator/scheduledCallbacks.ts", "wiredAliasKv", 1],
   // #7215: the direct-callbacks deps builder checks the service is
   // provisioned through the same membership factory — same factory,
   // no new funnel, no bypass. 1 -> 2 with this site.
-  ["src/agents/scheduled-agent.ts", "wiredMembershipStore", 2],
   // Added for issue #6180: the /operators list route and the
   // /operators/remove guard each list the sessions-bucket membership
   // keys via the same listSessionFamilyEntries factory — no new
@@ -1011,14 +1008,10 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // cleanup in the same login tail lists the reverse-index
   // entries for the stranded id via the same factory — no new
   // funnel, no bypass.
-  ["src/security/iaaaLogin.ts", "listSessionFamilyEntries", 2],
-  ["src/security/iaaaLogin.ts", "wiredMembershipStore", 2],
   // Added for #6151 S1: the platform-context invalidate helper
   // lists the principal's sessions via the same
   // listSessionFamilyEntries factory — no new funnel, no bypass
   // (the login and principal variants share the one listing call).
-  ["src/security/platformContextInvalidate.ts", "listSessionFamilyEntries", 1],
-  ["src/security/session.ts", "listSessionFamilyEntries", 1],
   // #7036: memberships now route to D1 unconditionally, leaving
   // four sessionFamilyPorts sites in session.ts for the remaining
   // DO-backed access-request and generic-family paths. iaaaLogin.ts drops
@@ -1027,19 +1020,14 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // #7143: access requests now route to D1 unconditionally too
   // (wiredAccessRequestStore returns the D1 store, no longer
   // composing sessionFamilyPorts), leaving three sites: the
-  // sessionStore funnel, the definition, and the generic-family
+  // sessionQuota funnel, the definition, and the generic-family
   // listing fallback.
-  ["src/security/session.ts", "wiredAccessRequestStore", 1],
   // #7380: the wiredAliasKv definition site itself (the scanner
   // counts the definition).
-  ["src/security/session.ts", "wiredAliasKv", 1],
-  ["src/security/session.ts", "wiredMembershipStore", 1],
   // Added for issue #3113 (#945 Q5): the rotation env adapter lists
   // the user's sessions via the same listSessionFamilyEntries
   // factory — no new funnel, no bypass (rotation reuses the
   // existing family listing).
-  ["src/security/sessionRotation.ts", "listSessionFamilyEntries", 1],
-  ["src/server/resolveApiCaller.ts", "wiredMembershipStore", 1],
   // Bumped 3 -> 5 for issue #2688: the role-grants list route adds
   // two list sites in server.ts (membership listing for the grant
   // rows, binding listing for issuer:subject enrichment), using
@@ -1095,37 +1083,62 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // "src/server/routes/otelArchive.ts" sorts before
   // "src/server/routes/platform.ts" sorts before
   // "src/server/routes/privacy.ts".)
-  ["src/server/routes/auth.ts", "listSessionFamilyEntries", 24],
-  ["src/server/routes/auth.ts", "wiredAccessRequestStore", 1],
-  ["src/server/routes/auth.ts", "wiredMembershipStore", 8],
   // #6935 slice 4 (D18, 2026-12-03): the admin tenant-queues
   // handler reads memberships + sessions from D1 — one
   // listSessionFamilyEntries site (sessions) + one
   // wiredMembershipStore site (caller check), same factories as
   // the other admin routes — no new funnel, no bypass.
-  ["src/server/routes/handlers/adminTenantQueues.ts", "listSessionFamilyEntries", 1],
-  ["src/server/routes/handlers/adminTenantQueues.ts", "wiredMembershipStore", 1],
-  ["src/server/routes/handlers/agenticPayments.ts", "listSessionFamilyEntries", 2],
   // #7380 (#7379, #6803): alias + membership resolution off the
-  // SessionStore DO and onto D1 — the payments gates (referral-code
+  // SessionQuota DO and onto D1 — the payments gates (referral-code
   // tenant-admin, store-operator add/remove/list, ExecutionContext
   // observe), the schedule flag gates, the platform-admin routes,
   // the owner resolver, and the IDP-profile prune read the D1 alias
   // kv (wiredAliasKv) and the D1 membership store
   // (wiredMembershipStore). Same factories as the other routes —
   // no new funnel, no bypass.
-  ["src/server/routes/handlers/agenticPayments.ts", "wiredAliasKv", 5],
-  ["src/server/routes/handlers/agenticPayments.ts", "wiredMembershipStore", 7],
   // #7385 split-on-touch: dataLifecycle store composition extracted;
   // kvWipe now lists/wipes the D1 system of record via the same factories.
-  ["src/server/routes/handlers/dataLifecycleStores.ts", "listSessionFamilyEntries", 1],
-  ["src/server/routes/handlers/dataLifecycleStores.ts", "wiredMembershipStore", 1],
-  ["src/server/routes/handlers/dataProviders.ts", "wiredAliasKv", 1],
-  ["src/server/routes/handlers/dataProviders.ts", "wiredMembershipStore", 1],
   // #7195 (#6803 DO-exit): the delegations handler builds its
   // membership store from the D1 membership store
   // (wiredMembershipStore) instead of the DO membership store —
   // same factory as the other routes, no new funnel, no bypass.
+  // #6151 S4 (2026-11-23): the nav-admin config read composes
+  // listSessionFamilyEntries once (membership listing for the
+  // allow-list target picker, same factory as auth.ts's
+  // membership-listing site — no new funnel, no bypass).
+  // #5169 (2026-11-17): the OTel archive routes compose
+  // wiredMembershipStore once, following the IAAA admin pattern.
+  // #4116 (2026-11-12): the /api/ops/run-ledger-reconcile route composes
+  // wiredMembershipStore once, following the IAAA admin pattern; 4 -> 5.
+  // #3185 bridge (2026-11-20): the /api/ops/usage-events-reconcile
+  // route composes wiredMembershipStore once, same pattern; 5 -> 6.
+  // #6101 (step 5, 2026-11-26): the run-ledger-reconcile route died
+  // with the projector — its site goes with it; 6 -> 5.
+  // #7146 (one fix): the canonical-report writer resolves the report
+  // owner's current internal id through the D1 alias kv — same
+  // factory as the async-job owner resolver, no new funnel, no bypass.
+  // #7380: the async-job / scheduled-callback owner resolver
+  // looks the owner login up through the D1 alias kv — same
+  // factory as the admin routes, no new funnel, no bypass.
+  // #7215: the SupraTik direct-callbacks module builds its deps
+  // through the same membership factory — same factory, no new
+  // funnel, no bypass.
+  ["src/agents/orchestrator.ts", "wiredMembershipStore", 2],
+  ["src/agents/orchestrator/scheduledCallbacks.ts", "wiredAliasKv", 1],
+  ["src/agents/scheduled-agent.ts", "wiredMembershipStore", 2],
+  ["src/server/resolveApiCaller.ts", "wiredMembershipStore", 1],
+  ["src/server/routes/auth.ts", "listSessionFamilyEntries", 24],
+  ["src/server/routes/auth.ts", "wiredAccessRequestStore", 1],
+  ["src/server/routes/auth.ts", "wiredMembershipStore", 8],
+  ["src/server/routes/handlers/adminTenantQueues.ts", "listSessionFamilyEntries", 1],
+  ["src/server/routes/handlers/adminTenantQueues.ts", "wiredMembershipStore", 1],
+  ["src/server/routes/handlers/agenticPayments.ts", "listSessionFamilyEntries", 2],
+  ["src/server/routes/handlers/agenticPayments.ts", "wiredAliasKv", 5],
+  ["src/server/routes/handlers/agenticPayments.ts", "wiredMembershipStore", 7],
+  ["src/server/routes/handlers/dataLifecycleStores.ts", "listSessionFamilyEntries", 1],
+  ["src/server/routes/handlers/dataLifecycleStores.ts", "wiredMembershipStore", 1],
+  ["src/server/routes/handlers/dataProviders.ts", "wiredAliasKv", 1],
+  ["src/server/routes/handlers/dataProviders.ts", "wiredMembershipStore", 1],
   ["src/server/routes/handlers/delegations.ts", "wiredMembershipStore", 1],
   ["src/server/routes/handlers/dlq.ts", "wiredAliasKv", 1],
   ["src/server/routes/handlers/dlq.ts", "wiredMembershipStore", 1],
@@ -1144,39 +1157,26 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   ["src/server/routes/handlers/schedules.ts", "wiredAliasKv", 2],
   ["src/server/routes/handlers/schedules.ts", "wiredMembershipStore", 3],
   ["src/server/routes/handlers/serviceUser.ts", "wiredMembershipStore", 1],
-  // #6151 S4 (2026-11-23): the nav-admin config read composes
-  // listSessionFamilyEntries once (membership listing for the
-  // allow-list target picker, same factory as auth.ts's
-  // membership-listing site — no new funnel, no bypass).
   ["src/server/routes/nav.ts", "listSessionFamilyEntries", 1],
   ["src/server/routes/nav.ts", "wiredMembershipStore", 1],
-  // #5169 (2026-11-17): the OTel archive routes compose
-  // wiredMembershipStore once, following the IAAA admin pattern.
   ["src/server/routes/otelArchive.ts", "wiredMembershipStore", 1],
   ["src/server/routes/platform.ts", "wiredMembershipStore", 2],
-  // #4116 (2026-11-12): the /api/ops/run-ledger-reconcile route composes
-  // wiredMembershipStore once, following the IAAA admin pattern; 4 -> 5.
-  // #3185 bridge (2026-11-20): the /api/ops/usage-events-reconcile
-  // route composes wiredMembershipStore once, same pattern; 5 -> 6.
-  // #6101 (step 5, 2026-11-26): the run-ledger-reconcile route died
-  // with the projector — its site goes with it; 6 -> 5.
   ["src/server/routes/privacy.ts", "wiredMembershipStore", 5],
   ["src/server/routes/queue.ts", "wiredMembershipStore", 3],
   ["src/server/routes/trading.ts", "wiredMembershipStore", 1],
   ["src/services/agentScheduleCapability.ts", "wiredMembershipStore", 1],
   ["src/services/cfpayLedger.ts", "wiredMembershipStore", 1],
   ["src/services/providerConnections.ts", "wiredMembershipStore", 1],
-  // #7146 (one fix): the canonical-report writer resolves the report
-  // owner's current internal id through the D1 alias kv — same
-  // factory as the async-job owner resolver, no new funnel, no bypass.
   ["src/services/scheduledReports.ts", "wiredAliasKv", 1],
-  // #7380: the async-job / scheduled-callback owner resolver
-  // looks the owner login up through the D1 alias kv — same
-  // factory as the admin routes, no new funnel, no bypass.
   ["src/supra/supraflo/asyncJobs.ts", "wiredAliasKv", 1],
-  // #7215: the SupraTik direct-callbacks module builds its deps
-  // through the same membership factory — same factory, no new
-  // funnel, no bypass.
+  ["src/supra/suprasec/core/identity/iaaaLogin.ts", "listSessionFamilyEntries", 2],
+  ["src/supra/suprasec/core/identity/iaaaLogin.ts", "wiredMembershipStore", 2],
+  ["src/supra/suprasec/core/sessions/session.ts", "listSessionFamilyEntries", 1],
+  ["src/supra/suprasec/core/sessions/session.ts", "wiredAccessRequestStore", 1],
+  ["src/supra/suprasec/core/sessions/session.ts", "wiredAliasKv", 1],
+  ["src/supra/suprasec/core/sessions/session.ts", "wiredMembershipStore", 1],
+  ["src/supra/suprasec/core/sessions/sessionRotation.ts", "listSessionFamilyEntries", 1],
+  ["src/supra/suprasec/doors/platformContextInvalidate.ts", "listSessionFamilyEntries", 1],
   ["src/supra/supratik/core/callbacks.ts", "wiredMembershipStore", 1],
 ];
 
@@ -1195,7 +1195,7 @@ describe("global D-D census: step 5b — session family port composition sites (
     // Any NEW outside-factory consumer for this family's bucket
     // fails here.
     const factories = new Set([
-      "src/security/session.ts",
+      "src/supra/suprasec/core/sessions/session.ts",
       "src/data/createSessionPorts.ts",
     ]);
     const rest = funnelCallSites().filter(
@@ -1239,15 +1239,15 @@ function step5cPortSites(): Array<[string, string, number]> {
 }
 
 const STEP5C_PORT_SITES: Array<[string, string, number]> = [
-  ["src/data/createTokenPorts.ts", "createTokenPorts", 1],
-  ["src/security/etradeOAuth.ts", "createTokenPorts", 1],
-  ["src/security/etradeOAuth.ts", "listTokenFamilyEntries", 2],
-  ["src/security/etradeOAuth.ts", "tokenFamilyPorts", 2], // #7385 flag branches stripped
   // Slice 3 of Qunsultant/cfagent#2902 (2026-11-05): the single
   // listTokenFamilyEntries site moves verbatim from src/server.ts
   // to src/server/routes/auth.ts with the E*TRADE OAuth family;
   // the count is unchanged, only the file.
+  ["src/data/createTokenPorts.ts", "createTokenPorts", 1],
   ["src/server/routes/auth.ts", "listTokenFamilyEntries", 1],
+  ["src/supra/suprasec/core/identity/etradeOAuth.ts", "createTokenPorts", 1],
+  ["src/supra/suprasec/core/identity/etradeOAuth.ts", "listTokenFamilyEntries", 2],
+  ["src/supra/suprasec/core/identity/etradeOAuth.ts", "tokenFamilyPorts", 2], // #7385 flag branches stripped
 ];
 
 describe("global D-D census: step 5c — token family port composition sites (#2434)", () => {
@@ -1264,8 +1264,8 @@ describe("global D-D census: step 5c — token family port composition sites (#2
     // surface, not the token lifecycle). Any NEW
     // outside-factory consumer for these buckets fails here.
     const factories = new Set([
-      "src/security/etradeOAuth.ts",
-      "src/security/publicOAuth.ts",
+      "src/supra/suprasec/core/identity/etradeOAuth.ts",
+      "src/supra/suprasec/core/identity/publicOAuth.ts",
       "src/data/createTokenPorts.ts",
     ]);
     const rest = funnelCallSites().filter(
@@ -1327,7 +1327,7 @@ describe("global D-D census: step 5d — audit log family port composition sites
     // would fail here. This is the remainder 5e inherits for
     // this bucket. Any NEW outside-factory consumer fails here.
     const factories = new Set([
-      "src/security/session.ts",
+      "src/supra/suprasec/core/sessions/session.ts",
       "src/data/createSessionPorts.ts",
     ]);
     const rest = funnelCallSites().filter(
@@ -1450,11 +1450,11 @@ describe("global D-D census: step 5e — residual bucket family port composition
     expect(pairs).toEqual([]); // #7385: durableKv deleted, zero importers
   });
 
-  it("the SessionStore class and its adapter are deleted (#7385)", () => {
+  it("the SessionQuota class and its adapter are deleted (#7385)", () => {
     // The constructor DDL site and the execCounted site that
-    // were surface 1's sessionStore entry now live in the
+    // were surface 1's sessionQuota entry now live in the
     // adapter (its ensureSchema DDL + its exec funnel).
-    expect(SRC_FILES).not.toContain("src/security/sessionStore.ts");
-    expect(SRC_FILES).not.toContain("src/data/doSessionStoreAdapter.ts");
+    expect(SRC_FILES).not.toContain("src/supra/suprasec/core/sessions/sessionQuota.ts");
+    expect(SRC_FILES).not.toContain("src/data/doSessionQuotaAdapter.ts");
   });
 });

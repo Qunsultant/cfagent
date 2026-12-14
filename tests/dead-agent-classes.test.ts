@@ -48,7 +48,7 @@ describe("removed standalone agent classes (F5)", () => {
       "PaymentsAgent",
       "ScheduledAgent",
       "ResearchAgent",
-      "SessionStore",
+      "SessionQuota",
     ]) {
       expect(server).toMatch(name);
     }

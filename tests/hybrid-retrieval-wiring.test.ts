@@ -176,7 +176,7 @@ describe("wiring source pins + retention decision (R8)", () => {
   });
 
   it("new tables are KEEP in the retention record; purge allowlist untouched", () => {
-    const retention = src("security/storageRetention.ts");
+    const retention = src("supra/suprasec/core/audit/storageRetention.ts");
     expect(retention).toMatch(/agent_market_nodes.*KEEP/s);
     expect(retention).toMatch(/agent_market_edges.*KEEP/s);
     expect(RETENTION_PURGE_TABLES).toEqual(["agent_shard_jobs"]);

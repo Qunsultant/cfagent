@@ -15,7 +15,7 @@
  *   upstream rejection (token kept);
  * - renew failure reasons map to existing catalog codes.
  *
- * Harness mirrors tests/etrade_oauth.test.ts: the SessionStore fake
+ * Harness mirrors tests/etrade_oauth.test.ts: the SessionQuota fake
  * speaks the store protocol over an in-memory map (namespaces collapse
  * in the fake, keys stay distinct strings).
  */
@@ -36,11 +36,11 @@ import {
 import { createD1SessionDb, D1LoginAliasStore } from "../src/data/d1SessionAdapter";
 import { ETradeTradingPlatform } from "../src/trading/etrade/platform";
 import type { Env } from "../src/types";
-import { __resetTokenCache } from "../src/security/etradeTokenCache";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 
 /**
  * #7126 (#6803 Credentials family): the alias the token read
- * resolves now lives in the D1 alias store, not the SessionStore
+ * resolves now lives in the D1 alias store, not the SessionQuota
  * DO — record both rows (login-kind + user-kind) the D1 alias
  * kv reconstructs the LoginAlias from.
  */
@@ -70,7 +70,7 @@ describe("E*TRADE unified token resolution (#2386)", () => {
   const ALIAS = "old-login";
   const INTERNAL_ID = "v1:0123456789abcdef";
 
-  function makeSessionStore() {
+  function makeSessionQuota() {
     const store = new Map<string, string>();
     const claims = new Map<string, number>();
     return {

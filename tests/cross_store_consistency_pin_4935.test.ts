@@ -35,7 +35,7 @@
  *   takes that shape. The ambiguous name `recordAuditEvent`
  *   exists twice in the tree (the D1 projection in
  *   `auditReportProjection.ts` and the IAAA audit log in
- *   `src/security/iaaaAudit.ts`): a call counts as a projection
+ *   `src/supra/suprasec/core/audit/iaaaAudit.ts`): a call counts as a projection
  *   call only when the file imports it from the projection module
  *   (or IS the projection module); IAAA callers are ignored and
  *   listed, never silently counted.
@@ -343,7 +343,7 @@ export interface CensusScanResult {
  * Does this file's `recordAuditEvent` mean the D1 projection?
  * True when the file IS a projection module, or imports the name
  * from one. Otherwise it is the IAAA audit log's same-named
- * function (`src/security/iaaaAudit.ts`) and is out of this pin.
+ * function (`src/supra/suprasec/core/audit/iaaaAudit.ts`) and is out of this pin.
  */
 export function isProjectionAuditEventCall(
   relPath: string,
@@ -856,14 +856,14 @@ describe("cross-store pin scanners (#4935)", () => {
     // Issue #6101 — the run-ledger callees are deleted, so the
     // synthetic snippet uses surviving callees instead.
     const lines = stripComments([
-      "import { projectTransition } from './chainScheduleProjection';",
+      "import { projectTransition } from '../src/data/chainScheduleProjection';",
       "await projectTransition({ store, record });",
       "await projectLegOutcomes({ store, legs });",
       "export async function projectTransition(args: {}) {}",
       "async projectLegOutcomes(input: {}) {}",
     ]);
     const raw = [
-      "import { projectTransition } from './chainScheduleProjection';",
+      "import { projectTransition } from '../src/data/chainScheduleProjection';",
       "await projectTransition({ store, record });",
       "await projectLegOutcomes({ store, legs });",
       "export async function projectTransition(args: {}) {}",
@@ -886,11 +886,11 @@ describe("cross-store pin scanners (#4935)", () => {
 
   it("P-A resolves recordAuditEvent by import source (projection vs IAAA)", () => {
     const projectionRaw = [
-      "import { recordAuditEvent } from './auditReportProjection';",
+      "import { recordAuditEvent } from '../src/data/auditReportProjection';",
       "await recordAuditEvent(store, draft, eventId, nowMs);",
     ];
     const iaaaRaw = [
-      "import { recordAuditEvent } from '../../security/iaaaAudit';",
+      "import { recordAuditEvent } from '@supra/sec';",
       "await recordAuditEvent(stores.auditStore, { action });",
     ];
     const projection = scanFileForProjectionCalls(

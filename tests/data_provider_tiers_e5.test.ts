@@ -93,8 +93,8 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MockSqlStorage } from "./mock-sql";
-import { storeAccessTokens } from "../src/security/etradeOAuth";
-import { __resetTokenCache } from "../src/security/etradeTokenCache";
+import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import type {
   DataProvider,
   DataProviderCapability,

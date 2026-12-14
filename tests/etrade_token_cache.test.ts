@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
-import { getValidTokens, revokeStoredTokens, storeAccessTokens } from "../src/security/etradeOAuth";
-import { __resetTokenCache } from "../src/security/etradeTokenCache";
+import { getValidTokens, revokeStoredTokens, storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import type { Env } from "../src/types";
 
 /**
@@ -48,7 +48,7 @@ function makeEnv() {
   // never counted writes — so the read count is SELECTs minus
   // INSERTs (one existence-check SELECT per put). The legacy
   // `kv` above stays only for the dead ETRADE_KV binding shape,
-  // and the SessionStore namespace stays as the binding the
+  // and the SessionQuota namespace stays as the binding the
   // renewal claim still uses.
   const d1 = new MockD1Database();
   let brokerSelects = 0;
@@ -173,7 +173,7 @@ describe("E*TRADE credential read cache (#329)", () => {
 
   it("#1218: a stale-epoch write after invalidation does not resurrect (null case)", async () => {
     const { readTokenCache, writeTokenCache, tokenCacheEpoch, tokenCacheKey, invalidateTokenCacheFor } =
-      await import("../src/security/etradeTokenCache");
+      await import("@supra/sec");
     __resetTokenCache();
     const key = tokenCacheKey("PROD", USER);
     const epochAtReadStart = tokenCacheEpoch(key);
@@ -186,7 +186,7 @@ describe("E*TRADE credential read cache (#329)", () => {
 
   it("#1218: a stale-epoch write after invalidation does not resurrect revoked tokens", async () => {
     const { readTokenCache, writeTokenCache, tokenCacheEpoch, tokenCacheKey, invalidateTokenCacheFor } =
-      await import("../src/security/etradeTokenCache");
+      await import("@supra/sec");
     __resetTokenCache();
     const key = tokenCacheKey("PROD", USER);
     const epochAtReadStart = tokenCacheEpoch(key);
@@ -203,7 +203,7 @@ describe("E*TRADE credential read cache (#329)", () => {
 
   it("#1218: a current-epoch write still caches normally", async () => {
     const { readTokenCache, writeTokenCache, tokenCacheEpoch, tokenCacheKey } =
-      await import("../src/security/etradeTokenCache");
+      await import("@supra/sec");
     __resetTokenCache();
     const key = tokenCacheKey("PROD", USER);
     writeTokenCache(key, null, tokenCacheEpoch(key));
@@ -212,7 +212,7 @@ describe("E*TRADE credential read cache (#329)", () => {
 
   it("#1218: invalidation bumps the epoch even with no entry cached", async () => {
     const { tokenCacheEpoch, tokenCacheKey, invalidateTokenCacheFor } =
-      await import("../src/security/etradeTokenCache");
+      await import("@supra/sec");
     __resetTokenCache();
     const key = tokenCacheKey("PROD", USER);
     const before = tokenCacheEpoch(key);

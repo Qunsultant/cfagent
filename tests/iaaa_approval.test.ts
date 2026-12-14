@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { createApproval, validateApproval } from "../src/security/lifecycle";
-import type { Approval } from "../src/security/lifecycle";
+import { createApproval, validateApproval } from "@supra/sec/membership/lifecycle";
+import type { Approval } from "@supra/sec/membership/lifecycle";
 
 /**
  * Issue #945, Slice 6 — lifecycle verification: approvals.

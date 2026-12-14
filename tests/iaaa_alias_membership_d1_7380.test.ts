@@ -1,10 +1,10 @@
 // @vitest-environment node
 /**
  * Issue #7380 (#7379, #6803) — alias + membership resolution off
- * the SessionStore DO and onto D1: the platform-admin routes,
+ * the SessionQuota DO and onto D1: the platform-admin routes,
  * payments gates, schedule flag gates, async-job / scheduled-
  * callback owner resolution, the admin overview, and the post-
- * login kv no longer read `sessionStore(env)`.
+ * login kv no longer read `sessionQuota(env)`.
  *
  * Contract under test (the re-point, not the D1 stores
  * themselves — those are pinned by #6989 / #7036 / #7195):
@@ -58,30 +58,19 @@ import {
   iaaaIdentityAliases,
   iaaaMailSuppressions,
 } from "../src/data/drizzleSchema";
-import { createD1AliasKv } from "../src/security/d1AliasKv";
-import {
-  createD1FamilyKv,
-  createD1FamilyKvForEnv,
-  createD1GenesisMarkerKv,
-} from "../src/security/d1GenesisMarkerKv";
-import { platformGenesisMarkerKey } from "../src/security/iaaaGithubEndToEnd";
-import {
-  isMailSuppressed,
-  mailSuppressionKey,
-  setMailSuppression,
-} from "../src/security/iaaaLifecycleWiring";
-import { lookupInternalUserIdByLogin } from "../src/security/iaaaMigration";
-import {
-  wiredAliasKv,
-  wiredMembershipStore,
-} from "../src/security/session";
-import type { Membership } from "../src/security/authorization";
+import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
+import { createD1FamilyKv, createD1FamilyKvForEnv, createD1GenesisMarkerKv } from "@supra/sec/adapters/d1GenesisMarkerKv";
+import { platformGenesisMarkerKey } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { isMailSuppressed, mailSuppressionKey, setMailSuppression } from "@supra/sec/membership/iaaaLifecycleWiring";
+import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
+import { wiredAliasKv, wiredMembershipStore } from "@supra/sec/sessions/session";
+import type { Membership } from "@supra/sec/authz/authorization";
 import type { Env } from "../src/types";
 import {
   handlePlatformUsersRoutes,
   type PlatformUsersRouteDeps,
 } from "../src/server/routes/handlers/platformUsers";
-import type { KvLike } from "../src/security/kvResilience";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 
 const CALLER_LOGIN = "operator-user-7380";
 const CALLER_ID = "v1:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";

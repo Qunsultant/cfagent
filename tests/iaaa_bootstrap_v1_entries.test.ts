@@ -11,11 +11,8 @@
  * (which delegates its remainder to the same parser) are unchanged.
  */
 import { describe, expect, it } from "vitest";
-import {
-  parseBootstrapAdmins,
-  resolveBootstrapEntries,
-} from "../src/security/iaaaBootstrap";
-import { createMemoryIdentityBindingStore } from "../src/security/identityBinding";
+import { parseBootstrapAdmins, resolveBootstrapEntries } from "@supra/sec/membership/iaaaBootstrap";
+import { createMemoryIdentityBindingStore } from "@supra/sec/identity/identityBinding";
 
 // Golden vector from #1182 (SHA-256 of "https://github.com\0" + "42").
 const V1_ID =

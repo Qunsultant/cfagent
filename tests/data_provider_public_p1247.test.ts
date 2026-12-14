@@ -13,11 +13,11 @@
  *
  * Auth fits cfagent's existing OAuth model (steering 2026-10-23):
  * Public is a RESOURCE provider in the E*TRADE shape — per-provider
- * module src/security/publicOAuth.ts, tokens in the SessionStore DO
+ * module src/supra/suprasec/core/identity/publicOAuth.ts, tokens in the SessionQuota DO
  * under public:token:<login>, CSRF state via session.ts
  * createState/verifyState, routes /auth/public/start|callback — and
  * the OAuth2 mechanics it needs (PKCE S256, RFC 8414 discovery, code
- * exchange, refresh) live in the SHARED src/security/oauth2Core.ts.
+ * exchange, refresh) live in the SHARED src/supra/suprasec/core/identity/oauth2Core.ts.
  * Public is never a login provider: its callback must not create or
  * replace a login session (pinned below).
  *
@@ -51,35 +51,9 @@ import {
   mapPublicQuoteRow,
   PublicDataError,
 } from "../src/services/publicData";
-import {
-  createPkcePair,
-  pkceChallengeFor,
-  discoverAuthorizationServerFromResource,
-  fetchAuthorizationServerMetadata,
-  buildAuthorizationUrl,
-  exchangeAuthorizationCode,
-  refreshAccessToken,
-  OAuth2Error,
-} from "../src/security/oauth2Core";
-import {
-  DEFAULT_PUBLIC_OAUTH_SCOPES,
-  PublicClientRejectedError,
-  publicClientId,
-  publicClientMetadataDocument,
-  publicTokenKey,
-  suggestedPublicCredentialRef,
-  storePublicTokens,
-  getStoredPublicTokens,
-  revokeStoredPublicTokens,
-  storePublicPersonalToken,
-  getPublicOAuthPending,
-  startPublicOAuth,
-  completePublicOAuth,
-  getPublicAccessToken,
-  resolvePublicCredentialRef,
-  type PublicTokenSet,
-} from "../src/security/publicOAuth";
-import { verifyState } from "../src/security/session";
+import { createPkcePair, pkceChallengeFor, discoverAuthorizationServerFromResource, fetchAuthorizationServerMetadata, buildAuthorizationUrl, exchangeAuthorizationCode, refreshAccessToken, OAuth2Error } from "@supra/sec/identity/oauth2Core";
+import { DEFAULT_PUBLIC_OAUTH_SCOPES, PublicClientRejectedError, publicClientId, publicClientMetadataDocument, publicTokenKey, suggestedPublicCredentialRef, storePublicTokens, getStoredPublicTokens, revokeStoredPublicTokens, storePublicPersonalToken, getPublicOAuthPending, startPublicOAuth, completePublicOAuth, getPublicAccessToken, resolvePublicCredentialRef, type PublicTokenSet } from "@supra/sec/identity/publicOAuth";
+import { verifyState } from "@supra/sec/sessions/session";
 import {
   createPublicDataProvider,
   createPublicDataProviderFromEnv,
@@ -392,8 +366,8 @@ function makeFakeNetwork(overrides: {
   return { fetchImpl: fetchImpl as unknown as typeof fetch, calls };
 }
 
-/** In-memory SessionStore DO namespace speaking the store protocol (etrade_oauth.test.ts idiom), recording every op. */
-function makeFakeSessionStore() {
+/** In-memory SessionQuota DO namespace speaking the store protocol (etrade_oauth.test.ts idiom), recording every op. */
+function makeFakeSessionQuota() {
   const data = new Map<string, string>();
   const ops: Array<{ ns: string; op: string; key: string }> = [];
   const namespace = {
@@ -419,7 +393,7 @@ function makeFakeSessionStore() {
   return { namespace, data, ops };
 }
 
-function makeEnv(store: ReturnType<typeof makeFakeSessionStore>, extra: Record<string, unknown> = {}): Env {
+function makeEnv(store: ReturnType<typeof makeFakeSessionQuota>, extra: Record<string, unknown> = {}): Env {
   return {
     // #7126 (#6803 Credentials family): the Public token store
     // lives on D1 — fresh MockD1Database plus the
@@ -721,7 +695,7 @@ describe("public data reads and mapping", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Shared OAuth2 core (src/security/oauth2Core.ts)
+// Shared OAuth2 core (src/supra/suprasec/core/identity/oauth2Core.ts)
 // ---------------------------------------------------------------------------
 
 describe("oauth2 core", () => {
@@ -843,12 +817,12 @@ describe("oauth2 core", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Public provider module (src/security/publicOAuth.ts) — etradeOAuth idiom
+// Public provider module (src/supra/suprasec/core/identity/publicOAuth.ts) — etradeOAuth idiom
 // ---------------------------------------------------------------------------
 
 describe("public token store", () => {
   it("token-set round-trip under public:token:<login> in the public namespace, then revoke", async () => {
-    const store = makeFakeSessionStore();
+    const store = makeFakeSessionQuota();
     const env = makeEnv(store);
     const set: PublicTokenSet = {
       kind: "oauth",
@@ -881,7 +855,7 @@ describe("public token store", () => {
   });
 
   it("a pasted personal token stores through the SAME record, marked kind=personal", async () => {
-    const store = makeFakeSessionStore();
+    const store = makeFakeSessionQuota();
     const env = makeEnv(store);
     await storePublicPersonalToken(env, LOGIN, PERSONAL_TOKEN);
     const read = await getStoredPublicTokens(env, LOGIN);
@@ -898,7 +872,7 @@ describe("public token store", () => {
 
 describe("public token source (adapter-facing)", () => {
   it("unexpired OAuth token is returned as stored; no token ⇒ null", async () => {
-    const store = makeFakeSessionStore();
+    const store = makeFakeSessionQuota();
     const env = makeEnv(store);
     expect(await getPublicAccessToken(env, LOGIN)).toBeNull();
     await storePublicTokens(env, {
@@ -918,7 +892,7 @@ describe("public token source (adapter-facing)", () => {
   });
 
   it("an expired OAuth token is refreshed via the token endpoint and the new set persisted", async () => {
-    const store = makeFakeSessionStore();
+    const store = makeFakeSessionQuota();
     const env = makeEnv(store);
     await storePublicTokens(env, {
       kind: "oauth",
@@ -940,7 +914,7 @@ describe("public token source (adapter-facing)", () => {
   });
 
   it("an expired OAuth token with no refresh token yields null (reconnect is the remedy)", async () => {
-    const store = makeFakeSessionStore();
+    const store = makeFakeSessionQuota();
     const env = makeEnv(store);
     await storePublicTokens(env, {
       kind: "oauth",
@@ -955,7 +929,7 @@ describe("public token source (adapter-facing)", () => {
 
 describe("public OAuth connect flow", () => {
   it("start: discovery + session.ts state + PKCE pending stored under the state", async () => {
-    const store = makeFakeSessionStore();
+    const store = makeFakeSessionQuota();
     const env = makeEnv(store);
     const net = makeFakeNetwork();
     const { authorizeUrl } = await startPublicOAuth(env, LOGIN, ORIGIN, net.fetchImpl);
@@ -976,7 +950,7 @@ describe("public OAuth connect flow", () => {
   });
 
   it("start: when Public rejects the client_id, the flow fails with the honest explanation (cfpay production finding)", async () => {
-    const store = makeFakeSessionStore();
+    const store = makeFakeSessionQuota();
     const env = makeEnv(store);
     const net = makeFakeNetwork({ authorizeProbe: "client-rejected" });
     const err = await startPublicOAuth(env, LOGIN, ORIGIN, net.fetchImpl).catch((e) => e);
@@ -985,7 +959,7 @@ describe("public OAuth connect flow", () => {
   });
 
   it("callback: a bad state is refused BEFORE any exchange, and nothing is stored", async () => {
-    const store = makeFakeSessionStore();
+    const store = makeFakeSessionQuota();
     const env = makeEnv(store);
     const net = makeFakeNetwork();
     await expect(completePublicOAuth(env, "forged.state.value", "auth-code-1", LOGIN, net.fetchImpl)).rejects.toThrow(
@@ -996,7 +970,7 @@ describe("public OAuth connect flow", () => {
   });
 
   it("callback: happy path exchanges, verifies via tools/list, stores the token set — and creates NO login session", async () => {
-    const store = makeFakeSessionStore();
+    const store = makeFakeSessionQuota();
     const env = makeEnv(store);
     const net = makeFakeNetwork();
     const { authorizeUrl } = await startPublicOAuth(env, LOGIN, ORIGIN, net.fetchImpl);
@@ -1019,7 +993,7 @@ describe("public OAuth connect flow", () => {
   });
 
   it("callback: a session login that does not match the pending's login is refused", async () => {
-    const store = makeFakeSessionStore();
+    const store = makeFakeSessionQuota();
     const env = makeEnv(store);
     const net = makeFakeNetwork();
     const { authorizeUrl } = await startPublicOAuth(env, LOGIN, ORIGIN, net.fetchImpl);
@@ -1030,7 +1004,7 @@ describe("public OAuth connect flow", () => {
   });
 
   it("the provider module never imports the login-session machinery (source pin)", () => {
-    const src = readFileSync("src/security/publicOAuth.ts", "utf8");
+    const src = readFileSync("src/supra/suprasec/core/identity/publicOAuth.ts", "utf8");
     expect(src).not.toMatch(/createSession\s*\(|completeWiredLogin|from\s+["'][^"']*iaaaLogin/);
     // It DOES use the shared state primitives and the shared OAuth2 core.
     expect(src).toMatch(/createState/);
@@ -1051,7 +1025,7 @@ describe("public OAuth connect flow", () => {
 
 describe("public credential-reference resolution (lifecycle verifier seam)", () => {
   it("no reference ⇒ honest failure naming the missing reference and the suggested default", async () => {
-    const store = makeFakeSessionStore();
+    const store = makeFakeSessionQuota();
     const env = makeEnv(store);
     const res = await resolvePublicCredentialRef(env, LOGIN, null);
     expect(res.ok).toBe(false);
@@ -1062,7 +1036,7 @@ describe("public credential-reference resolution (lifecycle verifier seam)", () 
   });
 
   it("sessionstore reference to the canonical key resolves the stored token", async () => {
-    const store = makeFakeSessionStore();
+    const store = makeFakeSessionQuota();
     const env = makeEnv(store);
     await storePublicPersonalToken(env, LOGIN, PERSONAL_TOKEN);
     const res = await resolvePublicCredentialRef(env, LOGIN, suggestedPublicCredentialRef(LOGIN));
@@ -1070,7 +1044,7 @@ describe("public credential-reference resolution (lifecycle verifier seam)", () 
   });
 
   it("sessionstore reference to an empty key fails honestly", async () => {
-    const store = makeFakeSessionStore();
+    const store = makeFakeSessionQuota();
     const env = makeEnv(store);
     const res = await resolvePublicCredentialRef(env, LOGIN, suggestedPublicCredentialRef(LOGIN));
     expect(res.ok).toBe(false);
@@ -1078,7 +1052,7 @@ describe("public credential-reference resolution (lifecycle verifier seam)", () 
   });
 
   it("env reference resolves the named env var as a personal token", async () => {
-    const store = makeFakeSessionStore();
+    const store = makeFakeSessionQuota();
     const env = makeEnv(store, { PUBLIC_PERSONAL_TOKEN: PERSONAL_TOKEN });
     const res = await resolvePublicCredentialRef(env, LOGIN, "env:PUBLIC_PERSONAL_TOKEN");
     expect(res).toEqual({ ok: true, accessToken: PERSONAL_TOKEN });
@@ -1153,8 +1127,8 @@ describe("public adapter", () => {
     await expect(provider.getQuote!("AAPL")).rejects.toThrow(PublicMcpError);
   });
 
-  it("the env factory wires the SessionStore token source for the exact login", async () => {
-    const store = makeFakeSessionStore();
+  it("the env factory wires the SessionQuota token source for the exact login", async () => {
+    const store = makeFakeSessionQuota();
     const env = makeEnv(store);
     await storePublicPersonalToken(env, LOGIN, PERSONAL_TOKEN);
     const net = makeFakeNetwork();
@@ -1220,7 +1194,7 @@ describe("public registration and lifecycle", () => {
   }
 
   it("GET /data-providers: the public adapter is registered-available with its capabilities; nothing resolves while seeded", async () => {
-    const store = makeFakeSessionStore();
+    const store = makeFakeSessionQuota();
     const env = makeEnv(store);
     const sql = new MockSqlStorage();
     seedProviderConfigs(sql);
@@ -1235,7 +1209,7 @@ describe("public registration and lifecycle", () => {
   });
 
   it("registry: public refuses while not enabled, and serves after the lifecycle path + operator routing", async () => {
-    const store = makeFakeSessionStore();
+    const store = makeFakeSessionQuota();
     const env = makeEnv(store);
     const sql = new MockSqlStorage();
     seedProviderConfigs(sql);
@@ -1299,7 +1273,7 @@ describe("public registration and lifecycle", () => {
 
 describe("public verifier", () => {
   it("buildDataProviderVerifier binds public (and binds yahoo, nasdaq, and alpaca; unknown ids stay unbound)", () => {
-    const store = makeFakeSessionStore();
+    const store = makeFakeSessionQuota();
     const env = makeEnv(store);
     expect(buildDataProviderVerifier(env, LOGIN, "public", null)).toBeDefined();
     // #1317 binds the yahoo verifier (market-data isConfigured + conformance);
@@ -1316,7 +1290,7 @@ describe("public verifier", () => {
   });
 
   it("no credential reference ⇒ honest failure naming the missing reference", async () => {
-    const store = makeFakeSessionStore();
+    const store = makeFakeSessionQuota();
     const env = makeEnv(store);
     const result = await verifyPublicDataProvider(env, LOGIN, null);
     expect(result.ok).toBe(false);
@@ -1325,7 +1299,7 @@ describe("public verifier", () => {
   });
 
   it("reference configured but no token stored ⇒ honest failure", async () => {
-    const store = makeFakeSessionStore();
+    const store = makeFakeSessionQuota();
     const env = makeEnv(store);
     const result = await verifyPublicDataProvider(env, LOGIN, suggestedPublicCredentialRef(LOGIN));
     expect(result.ok).toBe(false);
@@ -1333,7 +1307,7 @@ describe("public verifier", () => {
   });
 
   it("stored token + live seam ⇒ verified evidence (tools/list + conformance probe)", async () => {
-    const store = makeFakeSessionStore();
+    const store = makeFakeSessionQuota();
     const env = makeEnv(store);
     await storePublicPersonalToken(env, LOGIN, PERSONAL_TOKEN);
     const net = makeFakeNetwork();
@@ -1345,7 +1319,7 @@ describe("public verifier", () => {
   });
 
   it("a rejected token fails verification with the reason, never a rubber stamp", async () => {
-    const store = makeFakeSessionStore();
+    const store = makeFakeSessionQuota();
     const env = makeEnv(store);
     await storePublicPersonalToken(env, LOGIN, "bad-token");
     const net = makeFakeNetwork();

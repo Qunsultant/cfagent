@@ -85,7 +85,7 @@ import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { createAuditReportAdapter } from "../src/data/createAuditReportPorts";
 import { ensureAuditReportSchema } from "../src/data/d1AuditReportAdapter";
-import { resolveIaaaTenant } from "../src/security/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import {
   handleScreenerResearchRoutes,
   type ScreenerResearchRouteDeps,

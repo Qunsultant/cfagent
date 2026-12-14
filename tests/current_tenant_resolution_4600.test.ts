@@ -11,8 +11,8 @@ import {
 import { handlePlatformUsersRoutes, type PlatformUsersRouteDeps } from "../src/server/routes/handlers/platformUsers";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
-import { IAAA_ALIAS_KEY_PREFIX } from "../src/security/iaaaMigration";
-import type { Membership, MembershipStore } from "../src/security/authorization";
+import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec/identity/iaaaMigration";
+import type { Membership, MembershipStore } from "@supra/sec/authz/authorization";
 import type { Env } from "../src/types";
 
 function makeMembership(

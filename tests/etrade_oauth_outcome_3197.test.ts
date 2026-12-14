@@ -16,7 +16,7 @@ import {
   renewFailureDetail,
 } from "../src/services/etradeOAuth";
 import type { Env } from "../src/types";
-import { __resetTokenCache } from "../src/security/etradeTokenCache";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 
 const UPSTREAM_HTML =
   "<!doctype html><html><head><title>HTTP Status 401 – Unauthorized</title></head>" +

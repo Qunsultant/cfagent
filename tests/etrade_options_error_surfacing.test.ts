@@ -83,7 +83,7 @@ vi.mock("agents/x402", () => {
 
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { ETradeService } from "../src/services/etrade";
-import { storeAccessTokens } from "../src/security/etradeOAuth";
+import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import { OrchestratorAgent } from "../src/agents/orchestrator";
 import { MockSqlStorage } from "./mock-sql";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";

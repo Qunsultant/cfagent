@@ -23,10 +23,7 @@ import {
   DEPLOYMENT_DEFAULT_TENANT_ID,
   DEPLOYMENT_DEFAULT_WORKSPACE_ID,
 } from "../src/config/tenantDefaults";
-import {
-  IAAA_DEFAULT_TENANT_ID,
-  resolveIaaaTenant,
-} from "../src/security/iaaaGithubEndToEnd";
+import { IAAA_DEFAULT_TENANT_ID, resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import {
   resolveCaptureUserLogin,
   resolveRunContext,
