@@ -30,7 +30,12 @@ import type { DatabaseORM } from "../../../orm";
 import { TradingPlatformRegistry, brokerSupports } from "../../../trading";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
 import { isFeatureEnabled } from "../../../config/featureFlags";
-import { resolveBrokerEnvironmentFromSettings } from "./brokerEnvironment";
+import {
+  BROKER_ENVIRONMENT_SETTING_KEY,
+  readBrokerEnvironmentStored,
+  resolveBrokerEnvironmentFromSettings,
+} from "./brokerEnvironment";
+import type { SettingsReader } from "../../../data/settingsReadPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "../../../security/executionContext";
 
@@ -41,6 +46,8 @@ export interface BrokerReadsRouteDeps {
   env: Env;
   getOrm: () => DatabaseORM | undefined;
   readSettingRaw: (key: string) => string | null | undefined;
+  /** #7577 (f) — the D1 reader for the broker-environment key, supplied by the host. */
+  readSettingRawD1?: SettingsReader;
 }
 
 const UNSUPPORTED_CODE = "provider_unsupported";
@@ -169,8 +176,13 @@ export async function handleBrokerReadsRoutes(
 
   const broker = await resolveTenantBroker(deps.env);
   const userLogin = request.headers.get("x-user-login") || "";
-  const readSetting = (key: string) => deps.readSettingRaw(key) ?? null;
-  const environment = resolveBrokerEnvironmentFromSettings(readSetting, deps.env);
+  // #7577 (f): the stored env comes from D1 when the host supplies the
+  // D1 reader; the sync resolver is fed the awaited value.
+  const storedEnv = await readBrokerEnvironmentStored(deps);
+  const environment = resolveBrokerEnvironmentFromSettings(
+    (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
+    deps.env,
+  );
 
   // Status and quote do not share the accounts/positions capability gate.
   if (wantsAccounts || wantsPositions) {

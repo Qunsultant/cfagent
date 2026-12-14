@@ -35,7 +35,11 @@ import { handleTradingIntegrationsRoutes } from "./handlers/tradingIntegrations"
 import { handleEtradeBrokerRoutes } from "./handlers/etradeBroker";
 import { handleEtradeOptionsRoutes } from "./handlers/etradeOptions";
 import { loadWorkerSettingsMap } from "./tradingBrokerApi";
-import { resolveBrokerEnvironmentFromSettings } from "./handlers/brokerEnvironment";
+import {
+  BROKER_ENVIRONMENT_SETTING_KEY,
+  readBrokerEnvironmentForLogin,
+  resolveBrokerEnvironmentFromSettings,
+} from "./handlers/brokerEnvironment";
 import { createGoalScheduleService, type AddGoalInput, type GoalScheduleService } from "../../services/goalScheduleService";
 import { createWorkerAuditFn } from "./workerApiDispatch";
 import { requireAuth } from "../auth";
@@ -548,9 +552,11 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       const session = await requireAuth(request, env);
       if (!session) return unauthorizedJson();
       const userLogin = session.githubLogin;
-      const settingsMap = await loadWorkerSettingsMap(env, userLogin);
+      // #7577 (f): the stored env comes from D1 mas_settings (the switch's
+      // home); the sync resolver is fed the awaited value.
+      const storedEnv = await readBrokerEnvironmentForLogin(env, userLogin);
       const requestedEnv = resolveBrokerEnvironmentFromSettings(
-        (key: string) => settingsMap.get(key) ?? null,
+        (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
         env,
       );
       const subPath = path.replace(/^\/api/, "");

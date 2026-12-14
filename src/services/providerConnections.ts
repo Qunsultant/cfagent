@@ -78,6 +78,8 @@ import {
   type BrokerId,
 } from "./tenantProviders";
 import {
+  BROKER_ENVIRONMENT_SETTING_KEY,
+  readBrokerEnvironmentForLogin,
   resolveBrokerEnvironmentFromSettings,
   type BrokerEnvironment,
 } from "../server/routes/handlers/brokerEnvironment";
@@ -329,8 +331,17 @@ export async function resolveScreenSelection(
     environment = defaultEnvironment;
   } else {
     brokerId = brokerRead.brokerId;
-    environment = resolveBrokerEnvironmentFromSettings(
+    // #7577 (f): the stored env comes from D1 (the readers already carry
+    // env + userLogin, so the seam reads D1 directly instead of threading
+    // a reader through its four callers); the sync resolver is fed the
+    // awaited value.
+    const storedEnv = await readBrokerEnvironmentForLogin(
+      readers.env,
+      readers.userLogin,
       readers.readSettingRaw,
+    );
+    environment = resolveBrokerEnvironmentFromSettings(
+      (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
       readers.env,
     );
     mode = tradingTypeFor(brokerId, environment);
