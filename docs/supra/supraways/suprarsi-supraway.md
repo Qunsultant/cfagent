@@ -8,7 +8,7 @@ Catalogue: [`docs/supra/supraway.md`](../supraway.md).
 Numbering is capability-scoped (`suprarsi-SW-<n>`), per the settled
 catalogue (owner direction 2026-12-11), so lanes updating concurrently
 cannot collide. SupraRSI's ways are suprarsi-SW-1, suprarsi-SW-2,
-suprarsi-SW-3.
+suprarsi-SW-3, suprarsi-SW-4.
 
 ## The build way (suprarsi-SW-1)
 
@@ -120,3 +120,20 @@ human approval where the consuming journey requires it, never inside the
 reasoning turn. **Evidence:** the lifecycle record naming agent, goal,
 channel, budget, and outcome; per-turn model/tool records; pin tests
 proving no consumer imports runtime internals outside the barrel.
+
+## Thin agent, deterministic delegation (suprarsi-SW-4)
+
+An agent is a thin Think wrapper, tens of lines, agentic code
+only. It owns nothing deterministic — no data, logic, config,
+or doors — and nothing depends on it owning anything. All
+deterministic capability lives in the owning capability
+(ports/adapters/doors/services) and is reached only by
+delegation through API/MCP/A2A doors. Model proposes,
+deterministic code decides. Anything an agent can do must be
+doable without it. The agent file thins with every slice and
+never gains deterministic code, whether the work is building,
+thinning, deprecating, or optimizing. Deprecate means move
+needed code out first; dead remainder archived out of src/.
+Design: `docs/architecture/design/suprarsi-design.md`.
+Conformance: line count + zero deterministic imports in every
+agent PR; census ratchets down.
