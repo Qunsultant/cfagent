@@ -62,7 +62,7 @@ function ctx(): BrokerScreenRouteDeps {
     env: { APP_ENV: "TEST" } as any,
     getOrm: () => undefined,
     readSettingRaw: () => null,
-    getScreenerAgent: () => fakeAgent() as any,
+    getScreenerDoors: () => fakeAgent() as any,
     runStockScreenViaEngine: seam as any,
   };
 }

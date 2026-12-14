@@ -26,10 +26,15 @@ import {
   type CanonicalStoreResult,
   type ScheduledReportInput,
 } from "../../services/scheduledReports";
-import type {
-  SupraDocFormatOutcome,
-  SupraDocGenerateRequest,
-  SupraDocGenerateResult,
+import { computeSupraDocSha256 } from "./fetch";
+import {
+  SUPRADOC_NOT_CONFIGURED,
+  SupraDocError,
+  type SupraDocFormat,
+  type SupraDocFormatOutcome,
+  type SupraDocGenerateRequest,
+  type SupraDocGenerateResult,
+  type SupraDocReportType,
 } from "./types";
 
 /**
@@ -142,4 +147,110 @@ export async function writeSupraDocReport(
   };
   const canonical = await storeReport(storeInput, deps.env);
   return { canonical, outcomes };
+}
+
+/**
+ * Issue #5828 — the single-artifact writer door: store one rendered
+ * artifact (options xlsx/csv, strategy pdf/xlsx/csv, …) in R2
+ * through the same format-asset store writeSupraDocReport puts
+ * through, under the caller's recorded key, with an optional
+ * latest-pointer copy. No DO meta is written: the key + fileName
+ * ride R2 customMetadata and the caller's D1 run record.
+ *
+ * Unlike writeSupraDocReport's per-format leg (where no blob store
+ * means the canonical row's inline body remains the copy), a
+ * single-artifact store has no inline copy — an unbound bucket
+ * fails closed by name instead of silently dropping the bytes.
+ */
+export interface SupraDocArtifactStoreInput {
+  key: string;
+  fileName: string;
+  bytes: Uint8Array;
+  contentType: string;
+  /** Latest-pointer key to copy the same bytes under, when the family keeps one. */
+  latestKey?: string;
+}
+
+export interface SupraDocArtifactStoreResult {
+  key: string;
+  fileName: string;
+  sha256: string;
+}
+
+export async function storeSupraDocArtifact(
+  deps: SupraDocWriterDeps,
+  input: SupraDocArtifactStoreInput,
+): Promise<SupraDocArtifactStoreResult> {
+  const putFormat =
+    deps.putFormat !== undefined
+      ? deps.putFormat
+      : (deps.env
+          ? createFormatAssetStore(deps.env)?.put ?? null
+          : null);
+  if (putFormat === null) {
+    throw new SupraDocError(
+      SUPRADOC_NOT_CONFIGURED,
+      `cannot store artifact "${input.key}": the REPORTS_BUCKET R2 binding is not bound — refusing to drop the bytes with no R2 home.`,
+    );
+  }
+  const meta = { contentType: input.contentType, fileName: input.fileName };
+  await putFormat(input.key, input.bytes, meta);
+  if (input.latestKey && input.latestKey !== input.key) {
+    await putFormat(input.latestKey, input.bytes, meta);
+  }
+  return {
+    key: input.key,
+    fileName: input.fileName,
+    sha256: await computeSupraDocSha256(input.bytes),
+  };
+}
+
+/**
+ * Issue #5828 — record an already-stored artifact's key on the
+ * canonical D1 row through writeSupraDocReport, when the caller
+ * knows the generation identity and owner. The outcome carries no
+ * body, so the writer records key/fileName/sha256 on the row
+ * without a second blob put; the bytes already live in R2 under
+ * that key (storeSupraDocArtifact above).
+ */
+export async function recordSupraDocArtifactKey(
+  deps: SupraDocWriterDeps,
+  input: {
+    generationId: string;
+    userLogin: string;
+    type: SupraDocReportType;
+    format: SupraDocFormat;
+    title: string;
+    summary: string;
+    key: string;
+    fileName: string;
+    sha256: string;
+    contentType: string;
+  },
+): Promise<SupraDocWriteResult> {
+  return writeSupraDocReport(deps, {
+    request: {
+      type: input.type,
+      formats: [input.format],
+      analyzedArtifact: null,
+      generationId: input.generationId,
+      userLogin: input.userLogin,
+    },
+    result: {
+      generationId: input.generationId,
+      type: input.type,
+      title: input.title,
+      summary: input.summary,
+      outcomes: [
+        {
+          format: input.format,
+          status: "generated",
+          key: input.key,
+          fileName: input.fileName,
+          sha256: input.sha256,
+          contentType: input.contentType,
+        },
+      ],
+    },
+  });
 }

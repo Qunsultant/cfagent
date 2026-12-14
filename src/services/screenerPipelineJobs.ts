@@ -23,7 +23,7 @@
  *
  * Step handlers resolve the live deps per invocation (agent
  * stub, quote/history deps, store/deliver doors) and delegate
- * to the ScreenerAgent stage methods, which own the per-run
+ * to the ScreenerDoors stage methods, which own the per-run
  * state keyed by run id. A scheduled duplicate is passed
  * through untouched from feed to deliver (never persisted,
  * never delivered — runScreenInner's dup rule).
@@ -41,19 +41,8 @@ import {
   JobStepRegistry,
   type JobStepContext,
 } from "./jobPipelineSteps";
-import type {
-  ScreenerAgentPort,
-  ScreenerAnalysisStageOutput,
-  ScreenerDeliverStageOutput,
-  ScreenerFeedStageOutput,
-  ScreenerGatherStageOutput,
-  ScreenerGoalRunner,
-  ScreenerQuoteDepsBundle,
-  ScreenerRunRequest,
-  ScreenerRunResult,
-  ScreenerServeStageOutput,
-  ScreenerStoreStageOutput,
-} from "../agents/screener-agent";
+import type { ScreenerAgentPort, ScreenerAnalysisStageOutput, ScreenerDeliverStageOutput, ScreenerFeedStageOutput, ScreenerGatherStageOutput, ScreenerGoalRunner, ScreenerQuoteDepsBundle, ScreenerRunRequest, ScreenerRunResult, ScreenerServeStageOutput, ScreenerStoreStageOutput } from "../supra/suprares/ports/screenerPorts";
+
 import type { ScreeningResult, YahooHistoryDeps, DataProvider } from "../trading";
 import {
   bindAlpacaQuoteDeps,
@@ -219,7 +208,7 @@ export const SCREENER_NODE_STEPS: Record<(typeof SCREENER_NODE_KINDS)[number], s
  * flow keeps its own bind until slice 7 retires it).
  */
 export interface ScreenerStepDeps {
-  /** The ScreenerAgent port for one owner login (a DO stub in production). */
+  /** The ScreenerDoors port for one owner login (a DO stub in production). */
   agentFor?: (userLogin: string) => ScreenerAgentPort;
   /**
    * Issue #6699 — the workflow-resident stage services: the same

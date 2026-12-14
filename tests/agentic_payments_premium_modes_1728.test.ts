@@ -637,7 +637,7 @@ describe("#1728 P-6 premium gating: tiers, envelopes, and the boundaries that do
       env: { ...mockEnv, AGENT_DB: new MockD1Database() },
       sql: new MockSqlStorage(),
       getOrm: () => orm,
-      getScreenerAgent: () => ({}) as any,
+      getScreenerDoors: () => ({}) as any,
       persistScreenerReportCanonical: vi.fn(),
     };
     let n = 0;
