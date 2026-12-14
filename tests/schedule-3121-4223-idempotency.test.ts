@@ -32,7 +32,7 @@ import {
   resolveScheduleWebhookIdempotencyTtlMs,
   OrmReplayStore,
   MemoryReplayStore,
-} from "../src/security/webhookReplay";
+} from "@supra/sec";
 import {
   scheduleWebhookFollowupBodySchema,
   type ScheduleWebhookFollowupBody,

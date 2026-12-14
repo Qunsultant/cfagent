@@ -48,7 +48,7 @@ import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { handleSchedulesRoutes, type SchedulesRouteDeps } from "../src/server/routes/handlers/schedules";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { upsertAccountBinding } from "../src/services/accountBindings";
-import { storeAccessTokens } from "../src/security/etradeOAuth";
+import { storeAccessTokens } from "@supra/sec";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import {
   estimateExpectedMove,
@@ -68,7 +68,7 @@ import {
   type StrategyProfile,
 } from "../src/trading/options/strategyProfileStore";
 import type { OptionsDataSnapshot } from "../src/trading/options/optionsDataAgent";
-import { __resetTokenCache } from "../src/security/etradeTokenCache";
+import { __resetTokenCache } from "@supra/sec";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { createD1DiscoveryRunDb, D1DiscoveryRunStore } from "../src/data/d1DiscoveryRunAdapter";
@@ -1247,7 +1247,7 @@ describe("POST /api/schedules/create with a profile-derived discovery payload (#
         "INSERT OR REPLACE INTO agent_tenant_settings (tenant_id, ads_enabled, updated_at_ms, broker_id) VALUES ('primary', 0, ?, 'etrade')",
       )
       .run(Date.now());
-    // #6874: bindings moved from the SessionStore DO to D1 — the
+    // #6874: bindings moved from the SessionQuota DO to D1 — the
     // create route reads D1 now, so seed the bound E*TRADE paper
     // account there (same stock + options pair as the old DO seed).
     for (const binding of [

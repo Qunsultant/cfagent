@@ -256,7 +256,7 @@ describe("S2-P03 de-hub — the home renders from the shell, not the hub (#3121)
     expect(getRoute("schedules")).not.toMatchObject({ retain: true });
     expect(TRADING_TABS.has("schedules")).toBe(false);
     const chat = read("src/client/Chat.tsx");
-    expect(chat).toContain('import { SchedulesHome } from "./SchedulesHome";');
+    expect(chat).toContain('import { SchedulesHome } from "../src/client/SchedulesHome";');
     expect(chat).toContain("schedules: (\n      <SchedulesHome");
     expect(chat).toContain("de-hubbed (#3121 S2)");
   });
@@ -267,7 +267,7 @@ describe("S2-P03 de-hub — the home renders from the shell, not the hub (#3121)
     expect(types).toContain("de-hubbed");
     const hub = read("src/client/TradeHub.tsx");
     expect(hub).not.toContain('effectiveSubTab === "schedules"');
-    expect(hub).not.toContain('from "./SchedulesPanel"');
+    expect(hub).not.toContain('from "../src/client/SchedulesPanel"');
     expect(hub).toContain("#3121 S2: the schedules branch is gone");
   });
 
@@ -688,7 +688,7 @@ describe("S2-P12 schedule deep link — focus opens the detail, a missing id rep
 describe("S2-P13 one of everything — one UX, one ledger read path, pure core (#3121)", () => {
   it("the ledger view reuses the JobsPanel reads instead of a second read path", () => {
     const ledger = read("src/client/ScheduleRunLedgerPanel.deprecated.tsx");
-    expect(ledger).toContain('from "./jobsApi"');
+    expect(ledger).toContain('from "../src/client/jobsApi"');
     // Issue #3121 Phase 2 (#3123) — the one merged ledger read.
     expect(ledger).toContain("listAllRuns");
     expect(ledger).not.toContain("listScheduleRuns");

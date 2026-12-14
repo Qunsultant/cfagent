@@ -209,7 +209,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
  *  D1 plane; the three JSON FK columns leave the parent tables.
  *  D1 tables 228 → 231, D1 indexes 156 → 159; combined 229 → 232
  *  tables, 192 → 195 indexes. Re-seeded via computeCombinedUnion.
- *  #7385 (SessionStore exit, timestamp migration) re-seeds it: six
+ *  #7385 (SessionQuota exit, timestamp migration) re-seeds it: six
  *  D1 tables (social_briefs, social_drafts, social_pending_approvals,
  *  social_pipeline_runs, iaaa_slack_principal_links,
  *  data_lifecycle_recreate_reports), no new indexes. D1 tables

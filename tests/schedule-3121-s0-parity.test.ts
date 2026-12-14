@@ -47,7 +47,7 @@ import {
   STORAGE_RETENTION_DEFAULT_BATCH_SIZE,
   STORAGE_RETENTION_DEFAULT_DAYS,
   STORAGE_RETENTION_DEFAULT_MAX_PER_RUN,
-} from "../src/security/storageRetention";
+} from "@supra/sec";
 import { GOAL_FIRING_STALE_MS } from "../src/services/goalFiringClaims";
 import { TICKER_PUSH_CALLBACK } from "../src/agents/ticker-agent";
 import { SCHEDULED_JOB_OUTCOME_TYPE } from "../src/observability/scheduledJobOutcomes";
@@ -772,7 +772,7 @@ describe("U-P04 URL inventory (§8 U-01): Chat.tsx renders schedules from the sh
     expect(chat.replace(/\r\n/g, "\n")).toContain(
       "schedules: (\n      <SchedulesHome",
     );
-    expect(chat).toContain('import { SchedulesHome } from "./SchedulesHome";');
+    expect(chat).toContain('import { SchedulesHome } from "../src/client/SchedulesHome";');
     const hub = read("src/client/TradeHub.tsx");
     expect(hub).not.toContain('{effectiveSubTab === "schedules" && (');
     expect(hub).not.toContain("<SchedulesPanel");

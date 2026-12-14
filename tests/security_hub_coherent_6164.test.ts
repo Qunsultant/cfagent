@@ -11,20 +11,20 @@
  * logged-in-users membership-id threading (F9).
  */
 import { describe, it, expect } from "vitest";
-import { resolveLogins } from "../src/security/identityDisplay";
+import { resolveLogins } from "@supra/sec";
 import {
   buildAdminOverview,
   type AdminOverviewDeps,
-} from "../src/security/iaaaAdminOverview";
-import { createMemoryMembershipStore } from "../src/security/authorization";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
-import type { IaaaAuditEvent, AuditStore } from "../src/security/iaaaAudit";
-import type { Membership } from "../src/security/authorization";
-import type { KvLike } from "../src/security/kvResilience";
+} from "@supra/sec";
+import { createMemoryMembershipStore } from "@supra/sec";
+import { createMemoryAuditStore } from "@supra/sec";
+import type { IaaaAuditEvent, AuditStore } from "@supra/sec";
+import type { Membership } from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 import {
   buildLoggedInUserRows,
   type MembershipInput,
-} from "../src/security/iaaaLoggedInUsers";
+} from "@supra/sec";
 
 const NOW = 1792660000000;
 const ADMIN_ID = "11111111-1111-4111-8111-111111111111";

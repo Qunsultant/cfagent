@@ -419,7 +419,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
       "src/data/strategyProfilePorts.deprecated.ts",
       "src/errors/errorAspects.deprecated.ts",
       "src/errors/errorCatalog.deprecated.json",
-      "src/security/csrf.deprecated.ts",
+      "src/supra/suprasec/core/throttle/csrf.deprecated.ts",
       "src/server/catalog.deprecated.ts",
       "src/server/routes/handlers/catalog.deprecated.ts",
       "src/services/researchStructureArms.deprecated.ts",

@@ -23,7 +23,7 @@ import {
   BACKGROUND_ACTOR_HEADER,
   backgroundDispatchHeaders,
   resolveActorAttribution,
-} from "../src/security/backgroundAttribution";
+} from "@supra/sec";
 import {
   createDeadLetterRecord,
   deadLetterLogLine,
@@ -42,9 +42,9 @@ import {
   createMemoryMembershipStore,
   type Membership,
   type MembershipStore,
-} from "../src/security/authorization";
-import { IAAA_ALIAS_KEY_PREFIX } from "../src/security/iaaaMigration";
-import type { KvLike } from "../src/security/kvResilience";
+} from "@supra/sec";
+import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 
 const SERVICE_LOGIN = "svc-background";
 const USER_LOGIN = "some-user";

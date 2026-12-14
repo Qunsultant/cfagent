@@ -695,7 +695,7 @@ describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires
 
   it("the delegated adapters execute the expected statement counts and externalized SQL", async () => {
     const base = baseCaptures();
-    expect(base.length).toBe(56); // #7385: DoSessionStoreAdapter capture deleted
+    expect(base.length).toBe(56); // #7385: DoSessionQuotaAdapter capture deleted
     const actual = await driveAll();
     expect(actual.length).toBe(56);
     const actualByKey = new Map(

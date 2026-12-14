@@ -3,7 +3,7 @@
  *
  * The pilot + stock OpenAPI component schemas are generated from the
  * single zod registry in src/api/routeSchemas.ts, not hand-written in
- * src/security/openapiSpec.ts. This pin freezes the served shapes:
+ * src/supra/suprasec/doors/openapiSpec.ts. This pin freezes the served shapes:
  * the registry output must equal the pre-G2 served components
  * (tests/fixtures/route_schemas_7056.expected.json, dumped from the
  * served spec before the cutover) for all 29 component names, so the
@@ -37,7 +37,7 @@ import {
   routeComponentSchemas,
 } from "../src/api/routeSchemas";
 import { screenerUniverseSpellings } from "../src/config/vocabulary";
-import { buildOpenApiSpec } from "../src/security/openapiSpec";
+import { buildOpenApiSpec } from "@supra/sec";
 
 const EXPECTED_NAMES = Object.keys(expected).sort();
 
@@ -136,7 +136,7 @@ describe("route schemas generated from zod (#7056)", () => {
   });
 
   it("no hand-written pilot/stock component literal remains in openapiSpec.ts", () => {
-    const source = readFileSync("src/security/openapiSpec.ts", "utf8");
+    const source = readFileSync("src/supra/suprasec/doors/openapiSpec.ts", "utf8");
     expect(source).not.toContain("export function stockSchemas");
     for (const name of EXPECTED_NAMES) {
       // The hand-written literals were 8-space-indented object keys

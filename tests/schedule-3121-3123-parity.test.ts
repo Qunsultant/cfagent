@@ -72,10 +72,10 @@ vi.mock("../src/orchestrate", () => ({
 vi.mock("../src/services/scheduledTasks", () => ({
   ScheduledTasksService: vi.fn(),
 }));
-vi.mock("../src/security/storageRetention", () => ({
+vi.mock("@supra/sec", () => ({
   runStorageRetention: vi.fn(),
 }));
-vi.mock("../src/security/etradeOAuth", () => ({
+vi.mock("@supra/sec", () => ({
   getStoredTokens: vi.fn(),
   isTokenExpiredEt: vi.fn(() => false),
 }));

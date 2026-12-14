@@ -22,7 +22,7 @@ import {
 } from "../src/patterns/paymentStrategies";
 import { PaymentGatewayService } from "../src/services/payments";
 import { ETradeService } from "../src/services/etrade";
-import { storeAccessTokens } from "../src/security/etradeOAuth";
+import { storeAccessTokens } from "@supra/sec";
 import { YahooFinanceProvider, AlpacaMarketDataProvider, MarketDataResearchService } from "../src/services/marketDataResearch";
 import { generateOAuth1Header, computeHmacSha256Hex, computeHmacSha1Base64 } from "../src/services/cryptoUtils";
 import { createDidAttestationSync, AGENT_DIDS } from "../src/agents/did";
@@ -347,9 +347,9 @@ describe("Real Payment & Trading APIs (No Simulation, No Mockups)", () => {
     it("calls real E*TRADE market quote REST endpoint with OAuth 1.0a header", async () => {
       // #1185 Phase B: tokens are per-user and stored — the env static
       // pair no longer exists. This test stores its token for an explicit
-      // login in a fake SessionStore, the way a linked user would.
+      // login in a fake SessionQuota, the way a linked user would.
       const store = new Map<string, string>();
-      const sessionStore = {
+      const sessionQuota = {
         idFromName: (name: string) => name,
         get: (_id: unknown) => ({
           fetch: async (req: Request) => {

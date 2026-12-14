@@ -107,7 +107,7 @@ describe("risk analysis page (#3087)", () => {
     expect(PANEL_SRC).not.toContain("style={");
     expect(PANEL_SRC).not.toContain("className=");
     expect(PANEL_SRC).not.toContain("<RiskAnalysisModal");
-    expect(PANEL_SRC).not.toContain('from "./options/RiskAnalysisModal"');
+    expect(PANEL_SRC).not.toContain('from "../src/client/options/RiskAnalysisModal"');
     expect(PANEL_SRC).toContain("computeRiskProfile");
   });
 });

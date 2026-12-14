@@ -35,7 +35,7 @@ vi.mock("agents/x402", () => {
 vi.mock("../src/services/scheduledTasks", () => ({
   ScheduledTasksService: vi.fn(),
 }));
-vi.mock("../src/security/storageRetention", () => ({
+vi.mock("@supra/sec", () => ({
   runStorageRetention: vi.fn(),
 }));
 vi.mock("../src/services/auditTamperAlert", () => ({
@@ -53,7 +53,7 @@ vi.mock("../src/services/auditTamperAlert", () => ({
     alertRecorded: false,
   })),
 }));
-vi.mock("../src/security/etradeOAuth", () => ({
+vi.mock("@supra/sec", () => ({
   getStoredTokens: vi.fn(),
   isTokenExpiredEt: vi.fn(() => false),
   etradeIdentityFromLogin: vi.fn(async () => ({})),
@@ -91,7 +91,7 @@ import {
   SCHEDULE_WEBHOOK_IDEMPOTENCY_TTL_MS,
   deriveScheduleWebhookIdempotencyKey,
   OrmReplayStore,
-} from "../src/security/webhookReplay";
+} from "@supra/sec";
 import type { Env } from "../src/types";
 
 const SECRET = "unit-test-schedule-webhook-secret";

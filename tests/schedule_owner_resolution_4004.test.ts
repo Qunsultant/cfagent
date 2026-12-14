@@ -11,11 +11,11 @@
  */
 import { describe, it, expect } from "vitest";
 import { resolveScheduledLogin } from "../src/agents/orchestrator/scheduleMaintenance";
-import { resolveDispatchCandidate } from "../src/security/serviceDispatch";
+import { resolveDispatchCandidate } from "@supra/sec";
 import {
   LEGACY_SHARED_ORCHESTRATOR_INSTANCE,
   SHARED_ORCHESTRATOR_INSTANCE,
-} from "../src/security/serviceIdentity";
+} from "@supra/sec";
 
 describe("Issue #4004 — scheduled login resolution prefers a usable principal", () => {
   it("falls back to the authenticated context when the payload is an instance address", () => {

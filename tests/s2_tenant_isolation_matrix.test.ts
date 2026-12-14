@@ -3,28 +3,28 @@ import {
   authorize,
   createMemoryMembershipStore,
   createMembership,
-} from "../src/security/authorization";
+} from "@supra/sec";
 import type {
   MembershipStore,
   Permission,
-} from "../src/security/authorization";
+} from "@supra/sec";
 import {
   authorizeDelegatedAction,
   createDelegation,
   createMemoryDelegationStore,
   recheckDelegation,
-} from "../src/security/delegation";
+} from "@supra/sec";
 import type {
   DelegatedActionDecision,
   Delegation,
   DelegationStore,
-} from "../src/security/delegation";
+} from "@supra/sec";
 import {
   createMemoryAuditStore,
   recordAuditEvent,
   verifyChain,
-} from "../src/security/iaaaAudit";
-import type { AuditStore } from "../src/security/iaaaAudit";
+} from "@supra/sec";
+import type { AuditStore } from "@supra/sec";
 import {
   narrowExecutionContext,
   parseExecutionContext,
@@ -32,12 +32,12 @@ import {
   resolveExecutionContext,
   revalidateExecutionContext,
   serializeExecutionContext,
-} from "../src/security/executionContext";
+} from "@supra/sec";
 import type {
   ExecutionContext,
   ExecutionContextAuthority,
   ResolveExecutionContextInput,
-} from "../src/security/executionContext";
+} from "@supra/sec";
 
 /**
  * Issue #1422 (epic #1070, Phase S2) â€” the #1069 Â§10 combination

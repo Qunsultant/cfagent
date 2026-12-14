@@ -21,8 +21,8 @@ import {
   createMemoryMembershipStore,
   createMembership,
   authorize,
-} from "../src/security/authorization";
-import { grantMembership } from "../src/security/iaaaMembershipStore";
+} from "@supra/sec";
+import { grantMembership } from "@supra/sec";
 import { InMemoryLifecycleAdapter } from "../src/data/inMemoryLifecycleAdapter";
 import { isFirstRunComplete, markFirstRunComplete } from "../src/client/firstRunApi";
 

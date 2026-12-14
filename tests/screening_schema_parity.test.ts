@@ -27,7 +27,7 @@ import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { MockSqlStorage } from "./mock-sql";
 import { upsertAccountBinding } from "../src/services/accountBindings";
-import { storeAccessTokens } from "../src/security/etradeOAuth";
+import { storeAccessTokens } from "@supra/sec";
 
 // The orchestrator extends AIChatAgent from @cloudflare/ai-chat, whose real
 // module graph pulls in `cloudflare:` protocol imports the node test loader
@@ -654,7 +654,7 @@ describe("#959 cross-entry schedule parity (REST route / NLQ / builder)", () => 
     // is OFF — unconfigured NLQ scheduling refuses FEATURE_DISABLED).
     FEATURE_SCHEDULE_NLQ: "1",
     // Issue #5100 (F3 of #5094): the binding store for the NLQ arm.
-    // #6874: bindings moved from the SessionStore DO to D1.
+    // #6874: bindings moved from the SessionQuota DO to D1.
     AGENT_DB: new MockD1Database(),
   } as any;
 

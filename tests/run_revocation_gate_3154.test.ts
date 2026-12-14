@@ -2,7 +2,7 @@
  * Issue #3154 (parent #945, Q6) — revocation-mid-run consumer + user
  * dispatch re-check proof + approval-consumer validation proof.
  *
- * RED first: this file imports src/security/runRevocationGate.ts,
+ * RED first: this file imports src/supra/suprasec/core/authz/runRevocationGate.ts,
  * which does not exist yet. It must fail on import until the slice
  * lands, then go green without edits.
  *
@@ -42,10 +42,10 @@ import {
   recheckRunAuthority,
   validateWorkflowApprovalViaLifecycle,
   type RunAuthorityDecision,
-} from "../src/security/runRevocationGate";
-import { validateApproval } from "../src/security/lifecycle";
-import type { Membership } from "../src/security/authorization";
-import type { Delegation } from "../src/security/delegation";
+} from "@supra/sec";
+import { validateApproval } from "@supra/sec";
+import type { Membership } from "@supra/sec";
+import type { Delegation } from "@supra/sec";
 
 const NOW = 1_000_000;
 

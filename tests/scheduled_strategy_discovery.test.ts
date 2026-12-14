@@ -50,7 +50,7 @@ import { handleSchedulesRoutes, type SchedulesRouteDeps } from "../src/server/ro
 import { handleEtradeOptionsRoutes } from "../src/server/routes/handlers/etradeOptions";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { upsertAccountBinding } from "../src/services/accountBindings";
-import { storeAccessTokens } from "../src/security/etradeOAuth";
+import { storeAccessTokens } from "@supra/sec";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import {
   InMemoryDiscoveryRunStore,
@@ -58,7 +58,7 @@ import {
   type DiscoveryRunInput,
   type DiscoverySqlExecutor,
 } from "../src/trading/options/discoveryRunStore";
-import { __resetTokenCache } from "../src/security/etradeTokenCache";
+import { __resetTokenCache } from "@supra/sec";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import {
@@ -815,7 +815,7 @@ describe("POST /api/schedules/create with autonomousStrategyDiscovery (#126)", (
         "INSERT OR REPLACE INTO agent_tenant_settings (tenant_id, ads_enabled, updated_at_ms, broker_id) VALUES ('primary', 0, ?, 'etrade')",
       )
       .run(Date.now());
-    // #6874: bindings moved from the SessionStore DO to D1 — the
+    // #6874: bindings moved from the SessionQuota DO to D1 — the
     // create route reads D1 now, so seed the bound E*TRADE paper
     // account there (same stock + options pair as the old DO seed).
     for (const binding of [

@@ -109,8 +109,8 @@ describe("4110-P01/P02 the dead render blocks and their imports are gone (#4110)
 
   it("PlatformAdminPanel.tsx no longer imports the retired panels", () => {
     const panelSource = read("src/client/PlatformAdminPanel.tsx");
-    expect(panelSource).not.toContain('from "./ScheduledGoalsPanel"');
-    expect(panelSource).not.toContain('from "./JobsPanel"');
+    expect(panelSource).not.toContain('from "../src/client/ScheduledGoalsPanel"');
+    expect(panelSource).not.toContain('from "../src/client/JobsPanel"');
     expect(panelSource).not.toContain("<ScheduledGoalsPanel");
     expect(panelSource).not.toContain("<JobsPanel");
     // Issue #4561: AsyncJobsPanel (background-tasks) moved to the

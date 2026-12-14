@@ -17,18 +17,18 @@
  *
  * TDD Red: this file is written before the implementation. The
  * modules it imports (src/supra/suprasec/core/identity/returnTarget.ts, the state
- * helpers in src/security/session.ts, the isDefaultLandingUrl
+ * helpers in src/supra/suprasec/core/sessions/session.ts, the isDefaultLandingUrl
  * helper in src/client/authOutcome.ts) do not exist yet.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MockD1Database } from "./mock-d1";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
+import { createMemoryAuditStore } from "@supra/sec";
 import {
   createState,
   verifyState,
   createStateWithReturnTarget,
   extractStateReturnTarget,
-} from "../src/security/session";
+} from "@supra/sec";
 import {
   validateReturnTarget,
   buildPostLoginRedirect,
@@ -39,7 +39,7 @@ import { renderLandingPage } from "../src/client/landing";
 import {
   createOidcProvider,
   type OidcProviderOptions,
-} from "../src/security/oidcProvider";
+} from "@supra/sec";
 import type { Env } from "../src/types";
 
 function b64url(text: string): string {

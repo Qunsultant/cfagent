@@ -34,7 +34,7 @@ import {
   getPublicConnectionStatus,
   getPublicCredentialSource,
   storePublicPersonalToken,
-} from "../src/security/publicOAuth";
+} from "@supra/sec";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
 import { MESH_TOOL_FAMILIES } from "../src/agents/registry";

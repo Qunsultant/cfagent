@@ -18,7 +18,7 @@ import {
   quotaExceededDetails,
   resolveUserRequestQuota,
   UserRequestQuotaExceededError,
-} from "../src/security/userRequestQuota";
+} from "@supra/sec";
 import { createInMemoryUserRequestQuotaPort } from "../src/data/createUserRequestQuotaPorts";
 
 describe("#7322 quota policy config layer", () => {

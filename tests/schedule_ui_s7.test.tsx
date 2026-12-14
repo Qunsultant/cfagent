@@ -332,7 +332,7 @@ describe("S7 one surface / one builder (source pins)", () => {
   const panelSrc = read("src/client/SchedulesPanel.tsx");
 
   it("the section builds submissions only through the builders module", () => {
-    expect(sectionSrc).toContain('from "./scheduledOptionsManager/payloadBuilders"');
+    expect(sectionSrc).toContain('from "../src/client/scheduledOptionsManager/payloadBuilders"');
     expect(sectionSrc).toContain("buildScheduleSubmission(");
     expect(sectionSrc).toContain("buildOptionsRunNowPayload(");
   });
@@ -360,7 +360,7 @@ describe("S7 one surface / one builder (source pins)", () => {
   });
 
   it("SchedulesPanel hosts the screening section", () => {
-    expect(panelSrc).toContain('import { ScheduledOptionsManager } from "./ScheduledOptionsManager"');
+    expect(panelSrc).toContain('import { ScheduledOptionsManager } from "../src/client/ScheduledOptionsManager"');
     expect(panelSrc).toContain("<ScheduledOptionsManager");
   });
 

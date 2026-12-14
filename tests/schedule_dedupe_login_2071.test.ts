@@ -14,7 +14,7 @@
  *     rendered both.
  */
 import { describe, it, expect } from "vitest";
-import { isLoginShaped } from "../src/security/serviceIdentity";
+import { isLoginShaped } from "@supra/sec";
 import { canonicalJson, findDuplicateSchedule } from "../src/services/scheduleDedupe";
 
 describe("login shape (#2071)", () => {

@@ -37,9 +37,9 @@ vi.mock("agents/x402", () => {
 });
 
 import worker from "../src/server";
-import { createMembership } from "../src/security/authorization";
-import { wiredMembershipStore } from "../src/security/session";
-import { exportPolicySnapshot } from "../src/security/pdpPorts";
+import { createMembership } from "@supra/sec";
+import { wiredMembershipStore } from "@supra/sec";
+import { exportPolicySnapshot } from "@supra/sec";
 import type { Env } from "../src/types";
 
 const PLATFORM_SESSION = "0d9a3120-1c2b-4e3f-8a5b-3120000000d1";
