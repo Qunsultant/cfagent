@@ -1,3 +1,10 @@
+# DEPRECATED — DO NOT RE-ENABLE. This workflow was consolidated into
+# .github/workflows/watchdog.yml (the `watch-deletions` job; issue #1894,
+# #6578). The fixed deletion-watch logic now runs from watchdog.yml on push
+# to main and on manual dispatch with a `before` comparison SHA. This file
+# is kept as .deprecated (not deleted) per the repo no-deletion rule. The
+# original workflow is preserved below for reference.
+#
 # Deletion watchdog — issue #1894 (backstop, not prevention).
 #
 # WHAT: on every push to main or explicit manual comparison range, lists
