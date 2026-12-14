@@ -13,10 +13,10 @@
  * in Settings → API Keys), bound to the GitHub login that minted it.
  * `x-user-id` is ignored entirely; no credential → 401 before any DO
  * access. Keys are stored hash-only (SHA-256) in D1
- * (src/security/apiKeys.ts); the plaintext secret is shown once at mint.
+ * (src/supra/suprasec/core/identity/apiKeys.ts); the plaintext secret is shown once at mint.
  *
  * Harnesses:
- * - apiKeys unit tests drive src/security/apiKeys.ts against
+ * - apiKeys unit tests drive src/supra/suprasec/core/identity/apiKeys.ts against
  *   MockD1Database (tests/mock-d1.ts).
  * - Worker tests follow tests/fallback_identity_session_gate.test.ts
  *   (#154): the REAL worker fetch dispatch with a recording ORCHESTRATOR_AGENT
@@ -63,7 +63,7 @@ import {
   mintApiKey,
   revokeApiKey,
   verifyApiKey,
-} from "../src/security/apiKeys";
+} from "@supra/sec";
 
 const ALICE = "alice-180";
 const BOB = "bob-180";

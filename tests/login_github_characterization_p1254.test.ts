@@ -58,11 +58,11 @@ vi.mock("agents/x402", () => {
 });
 
 import worker from "../src/server";
-import { createSession, createState, getSession, listSessionFamilyEntries, verifyState } from "../src/security/session";
-import { createWiredBindingStore } from "../src/security/iaaaLogin";
-import { createWiredAuditStore } from "../src/security/iaaaAuditStore";
+import { createSession, createState, getSession, listSessionFamilyEntries, verifyState } from "@supra/sec";
+import { createWiredBindingStore } from "@supra/sec";
+import { createWiredAuditStore } from "@supra/sec";
 import { MockD1Database } from "./mock-d1";
-import { getProvider } from "../src/security/providers";
+import { getProvider } from "@supra/sec";
 import type { Env } from "../src/types";
 
 const GH_ID = "fake-github-client-id";

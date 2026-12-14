@@ -2,7 +2,7 @@
 /**
  * Issue #6837 (#6803 Sessions family) — the Sessions state family
  * on D1: session records, identity bindings, migration aliases,
- * and per-user login/session counts, out of the SessionStore DO.
+ * and per-user login/session counts, out of the SessionQuota DO.
  *
  * TDD Red: this suite names the D1 contract before the
  * implementation exists. It runs against an in-memory SQLite
@@ -43,7 +43,7 @@ import {
   createD1SessionDb,
   D1IdentityBindingStore,
   D1LoginAliasStore,
-  D1SessionStore,
+  D1SessionQuota,
   D1UserLoginCountsStore,
   ensureIaaaSessionsSchema,
 } from "../src/data/d1SessionAdapter";
@@ -62,10 +62,10 @@ import {
 import {
   activeSessionsForUser,
   enforceSessionCap,
-} from "../src/security/sessionCap";
+} from "@supra/sec";
 import {
   buildLoggedInUserRows,
-} from "../src/security/iaaaLoggedInUsers";
+} from "@supra/sec";
 import {
   createSession,
   deleteSession,
@@ -75,16 +75,16 @@ import {
   recordLoginCount,
   renewSession,
   updateSession,
-} from "../src/security/session";
-import { createAliasRoutingKv, createD1AliasKv } from "../src/security/d1AliasKv";
+} from "@supra/sec";
+import { createAliasRoutingKv, createD1AliasKv } from "@supra/sec";
 import {
   lookupInternalUserIdByLogin,
   lookupLoginByUserId,
   lookupMigratedUserId,
   recordIdMigration,
   recordLoginAlias,
-} from "../src/security/iaaaMigration";
-import type { KvLike } from "../src/security/kvResilience";
+} from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 import type { Env, SessionData } from "../src/types";
 
 /** In-memory KvLike for the routing test (same shape as the other suites' helper). */
@@ -229,7 +229,7 @@ describe("sessions family on D1 (#6837)", () => {
 
   it("session create/get/update/renew/delete round-trips over D1", async () => {
     const { db } = await freshDb();
-    const store = new D1SessionStore(db);
+    const store = new D1SessionQuota(db);
     const data = sessionData();
     const id = await store.create(data);
     expect(id).toMatch(
@@ -263,7 +263,7 @@ describe("sessions family on D1 (#6837)", () => {
 
   it("listSessionsForRevocation lists UUID sessions only; listRawEntries feeds the cap parsers", async () => {
     const { db } = await freshDb();
-    const store = new D1SessionStore(db);
+    const store = new D1SessionQuota(db);
     const id1 = await store.create(sessionData());
     const id2 = await store.create(sessionData({ githubLogin: "second-login" }));
     const listed = await store.listSessionsForRevocation();
@@ -326,7 +326,7 @@ describe("sessions family on D1 (#6837)", () => {
   it("login counts (#6812): login increments total_logins and total_sessions; active_sessions is the live count", async () => {
     const { db } = await freshDb();
     const counts = new D1UserLoginCountsStore(db);
-    const sessions = new D1SessionStore(db);
+    const sessions = new D1SessionQuota(db);
     expect(await counts.get(USER)).toBeNull();
 
     // First login: one login event, one session.
@@ -362,7 +362,7 @@ describe("sessions family on D1 (#6837)", () => {
 
   it("the per-user session cap reads its live count from D1", async () => {
     const { db } = await freshDb();
-    const store = new D1SessionStore(db);
+    const store = new D1SessionQuota(db);
     // 10 active sessions: the cap must see all 10 and evict the oldest.
     const ids: string[] = [];
     for (let i = 0; i < 10; i++) {
@@ -476,7 +476,7 @@ describe("sessions family on D1 (#6837)", () => {
     await expect(getUserLoginCounts(noDbEnv, USER)).rejects.toThrow(
       /AGENT_DB is not bound/,
     );
-    // And with AGENT_DB bound but NO SessionStore at all, the
+    // And with AGENT_DB bound but NO SessionQuota at all, the
     // factories serve sessions from D1 (the DO is never
     // consulted for the session family).
     const { d1 } = await freshDb();
@@ -569,7 +569,7 @@ describe("sessions family on D1 (#6837)", () => {
 
   it("logged-in users rows surface the D1 lifetime counts (#6812) when supplied", async () => {
     const { db } = await freshDb();
-    const store = new D1SessionStore(db);
+    const store = new D1SessionQuota(db);
     const counts = new D1UserLoginCountsStore(db);
     // Two logins, one live session: the counts row is the
     // lifetime total; the row surfaces it alongside the
@@ -615,7 +615,7 @@ describe("sessions family on D1 (#6837)", () => {
 
   it("logged-in users rows keep null D1 counts when none are supplied", async () => {
     const { db } = await freshDb();
-    const store = new D1SessionStore(db);
+    const store = new D1SessionQuota(db);
     await store.create(sessionData());
     const sessionEntries = await store.listRawEntries("");
     const rows = buildLoggedInUserRows({

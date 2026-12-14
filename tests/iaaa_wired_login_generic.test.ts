@@ -1,7 +1,7 @@
 /**
  * #945 Google-as-plugin — the generic wired login tail.
  *
- * completeWiredLogin (src/security/iaaaLogin.ts) parameterizes the
+ * completeWiredLogin (src/supra/suprasec/core/identity/iaaaLogin.ts) parameterizes the
  * binding/session/audit/post-login flow over a normalized profile
  * { subject, loginKey, displayName, avatarUrl } + issuer. GitHub's
  * factory-built adapter delegates to it (the GitHub-specific wired
@@ -15,13 +15,13 @@ import { MockD1Database } from "./mock-d1";
 import {
   d1SessionFamilyPorts,
   listSessionFamilyEntries,
-} from "../src/security/session";
-import { createMemoryIdentityBindingStore } from "../src/security/identityBinding";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
+} from "@supra/sec";
+import { createMemoryIdentityBindingStore } from "@supra/sec";
+import { createMemoryAuditStore } from "@supra/sec";
 import {
   completeWiredLogin,
   type NormalizedLoginProfile,
-} from "../src/security/iaaaLogin";
+} from "@supra/sec";
 import type { Env } from "../src/types";
 
 function makeEnv() {

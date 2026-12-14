@@ -26,7 +26,7 @@ import { MockSqlStorage } from "./mock-sql";
 import {
   verifyHmacSha256Signature,
   verifySlackSignature,
-} from "../src/security/webhookSecurity";
+} from "@supra/sec";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { ETradeWebhookService } from "@supra/pub";
 import type { Env } from "../src/types";

@@ -29,7 +29,7 @@ import {
   createMemoryAgentIdentityStore,
   revokeAgentGrant,
   type AgentAccessDeps,
-} from "../src/security/agentAccess";
+} from "@supra/sec";
 
 const NOW = 1_800_000_000_000;
 const TENANT = "tenant-1";

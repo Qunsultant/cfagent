@@ -7,12 +7,12 @@ import {
   recheckDelegation,
   revokeDelegation,
   revokeAllForUser,
-} from "../src/security/delegation";
-import type { Delegation } from "../src/security/delegation";
+} from "@supra/sec";
+import type { Delegation } from "@supra/sec";
 import {
   createMemoryMembershipStore,
   createMembership,
-} from "../src/security/authorization";
+} from "@supra/sec";
 
 /**
  * Issue #945, Slice 4 — bounded, revocable agent delegation (pure policy).

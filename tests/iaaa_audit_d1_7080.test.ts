@@ -54,12 +54,12 @@ import {
   verifyChain,
   type CreateIaaaAuditEventInput,
   type IaaaAuditEvent,
-} from "../src/security/iaaaAudit";
-import { createWiredAuditStore } from "../src/security/iaaaAuditStore";
-import { buildAdminOverview } from "../src/security/iaaaAdminOverview";
-import { createMemoryMembershipStore } from "../src/security/authorization";
-import type { Membership } from "../src/security/authorization";
-import type { KvLike } from "../src/security/kvResilience";
+} from "@supra/sec";
+import { createWiredAuditStore } from "@supra/sec";
+import { buildAdminOverview } from "@supra/sec";
+import { createMemoryMembershipStore } from "@supra/sec";
+import type { Membership } from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 

@@ -15,7 +15,7 @@ import {
   listProviders,
   resolveLoginProvider,
   type LoginProvider,
-} from "../src/security/providers";
+} from "@supra/sec";
 
 function fakeProvider(id: string): LoginProvider {
   return {

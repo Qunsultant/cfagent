@@ -14,14 +14,14 @@ import {
   isAdminRoleGrant,
   listGrantsForReview,
   resolveGrantDefaultExpiryDays,
-} from "../src/security/grantRules";
+} from "@supra/sec";
 import {
   createGrantProposalStore,
   resolveAdminGrantProposal,
-} from "../src/security/grantProposals";
-import { createAccessRequestStore } from "../src/security/iaaaAccessRequests";
-import type { KvLike } from "../src/security/kvResilience";
-import type { Membership, RoleBinding } from "../src/security/authorization";
+} from "@supra/sec";
+import { createAccessRequestStore } from "@supra/sec";
+import type { KvLike } from "@supra/sec";
+import type { Membership, RoleBinding } from "@supra/sec";
 
 function memoryKv(): KvLike {
   const map = new Map<string, string>();

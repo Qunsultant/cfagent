@@ -5,7 +5,7 @@
  * Before this slice, authz.md §9 stated revocation propagation as an
  * observed property only ("wired sessions re-validate on fresh reads,
  * bounded by a 60-second isolate cache") with NO numeric target. This
- * file pins the replacement targets (src/security/revocationTargets.ts)
+ * file pins the replacement targets (src/supra/suprasec/core/authz/revocationTargets.ts)
  * AND proves each one against the real gate mechanism — revoke, then
  * check the gate at the bound, with no weaker substitute:
  *
@@ -35,7 +35,7 @@
  * their own enforcement). The table is frozen; the test asserts it.
  *
  * Written FIRST (TDD Red): these tests fail on the pre-change tree,
- * which has no src/security/revocationTargets.ts module at all.
+ * which has no src/supra/suprasec/core/authz/revocationTargets.ts module at all.
  */
 import { describe, expect, it } from "vitest";
 import { MockD1Database } from "./mock-d1";
@@ -44,33 +44,33 @@ import {
   REVOCATION_TARGET_BY_TRIGGER,
   SESSION_REVOCATION_SAME_ISOLATE_BOUND_MS,
   type RevocationTrigger,
-} from "../src/security/revocationTargets";
-import { SESSION_TTL } from "../src/security/session";
-import { SESSION_CACHE_POSITIVE_TTL_MS } from "../src/security/sessionCache";
+} from "@supra/sec";
+import { SESSION_TTL } from "@supra/sec";
+import { SESSION_CACHE_POSITIVE_TTL_MS } from "@supra/sec";
 import {
   DEFAULT_IDLE_TIMEOUT_MS,
   googleOidcProviderDescriptor,
   validateOidcClaims,
-} from "../src/security/sessionPolicy";
+} from "@supra/sec";
 import {
   createMembership,
   type MembershipStore,
-} from "../src/security/authorization";
-import { createKvMembershipStore } from "../src/security/iaaaMembershipStore";
-import type { KvLike } from "../src/security/kvResilience";
-import { checkRoutePermission } from "../src/security/iaaaGithubEndToEnd";
+} from "@supra/sec";
+import { createKvMembershipStore } from "@supra/sec";
+import type { KvLike } from "@supra/sec";
+import { checkRoutePermission } from "@supra/sec";
 import {
   buildAdminOverview,
-} from "../src/security/iaaaAdminOverview";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
-import { getValidatedSession } from "../src/security/iaaaLogin";
-import { validateAndTouchWiredSession } from "../src/security/iaaaEnforcement";
+} from "@supra/sec";
+import { createMemoryAuditStore } from "@supra/sec";
+import { getValidatedSession } from "@supra/sec";
+import { validateAndTouchWiredSession } from "@supra/sec";
 import type { Env, SessionData } from "../src/types";
 import {
   mintApiKey,
   revokeApiKey,
   verifyApiKey,
-} from "../src/security/apiKeys";
+} from "@supra/sec";
 
 const NOW = 1_800_000_000_000;
 const USER = "user-1750";

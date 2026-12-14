@@ -9,7 +9,7 @@ import type { SqlStorage } from "../src/orm";
 import { MockD1Database } from "./mock-d1";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
+import { createMemoryAuditStore } from "@supra/sec";
 
 const PATH = "/api/maintenance/clear-table";
 

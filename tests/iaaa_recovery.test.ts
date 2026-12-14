@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { reconcileInterruptedExecution } from "../src/security/lifecycle";
+import { reconcileInterruptedExecution } from "@supra/sec";
 
 /**
  * Issue #945, Slice 6 — lifecycle verification: interrupted-execution

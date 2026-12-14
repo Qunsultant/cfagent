@@ -3,7 +3,7 @@ import {
   authorize,
   createMemoryMembershipStore,
   createMembership,
-} from "../src/security/authorization";
+} from "@supra/sec";
 
 /**
  * Issue #945, Slice 3 / spec §6 — tenant isolation.

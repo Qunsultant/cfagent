@@ -12,7 +12,7 @@ import {
   isProviderEnabled,
   listProviders,
   resolveLoginProvider,
-} from "../src/security/providers";
+} from "@supra/sec";
 
 describe("google provider registration", () => {
   it("ships registered with the Google issuer, OIDC protocol, and display name", () => {

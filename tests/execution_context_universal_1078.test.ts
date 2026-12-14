@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   createMemoryMembershipStore,
   createMembership,
-} from "../src/security/authorization";
-import type { MembershipStore } from "../src/security/authorization";
+} from "@supra/sec";
+import type { MembershipStore } from "@supra/sec";
 import { JOB_RUN_TRIGGERS } from "../src/data/jobRunRecordPorts";
 import {
   narrowExecutionContext,
@@ -11,12 +11,12 @@ import {
   revalidateExecutionContext,
   resolveExecutionContext,
   serializeExecutionContext,
-} from "../src/security/executionContext";
+} from "@supra/sec";
 import type {
   ExecutionContext,
   ExecutionContextAuthority,
   ResolveExecutionContextInput,
-} from "../src/security/executionContext";
+} from "@supra/sec";
 
 /**
  * Issue #1078 — universal field list (Venus direction 2026-11-22):

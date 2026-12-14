@@ -13,7 +13,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("../src/security/session", () => ({
+vi.mock("@supra/sec", () => ({
   createSession: vi.fn(),
   deleteSession: vi.fn(),
   getSessionIdCandidates: vi.fn(),
@@ -24,14 +24,14 @@ vi.mock("../src/security/session", () => ({
 import {
   rotateUserSessionsForEnv,
   sessionRotationCookie,
-} from "../src/security/sessionRotation";
+} from "@supra/sec";
 import {
   createSession,
   deleteSession,
   getSessionIdCandidates,
   listSessionFamilyEntries,
   setSessionCookie,
-} from "../src/security/session";
+} from "@supra/sec";
 
 const NOW = Date.now();
 const HOUR = 60 * 60 * 1000;

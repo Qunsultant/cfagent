@@ -22,17 +22,17 @@ import {
   createMemoryMembershipStore,
   type Membership,
   type MembershipStore,
-} from "../src/security/authorization";
+} from "@supra/sec";
 import {
   createMemoryIdentityBindingStore,
   type IdentityBindingStore,
-} from "../src/security/identityBinding";
-import { isPlatformBootstrapListed } from "../src/security/iaaaLogin";
+} from "@supra/sec";
+import { isPlatformBootstrapListed } from "@supra/sec";
 import {
   repairStrandedPlatformAdmin,
   STRANDED_PLATFORM_ADMIN_ID,
   type RepairStrandedPlatformAdminResult,
-} from "../src/security/iaaaMigration";
+} from "@supra/sec";
 
 // Golden vector from #1182 (SHA-256 of "https://github.com\0" + "42"),
 // used here purely as a synthetic derived target id.

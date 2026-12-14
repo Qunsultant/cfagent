@@ -29,18 +29,18 @@ import {
   createMemoryMembershipStore,
   type Membership,
   type MembershipStore,
-} from "../src/security/authorization";
+} from "@supra/sec";
 import {
   createDelegation,
   createMemoryDelegationStore,
   revokeDelegation,
   type Delegation,
-} from "../src/security/delegation";
+} from "@supra/sec";
 import {
   createApproval,
   type Approval,
   type ApprovalStore,
-} from "../src/security/lifecycle";
+} from "@supra/sec";
 import {
   agentIdentityId,
   authorizeAgentInvocation,
@@ -53,8 +53,8 @@ import {
   type AgentAccessDeps,
   type AgentGrant,
   type AgentIdentity,
-} from "../src/security/agentAccess";
-import type { KvLike } from "../src/security/kvResilience";
+} from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 
 const NOW = 1_800_000_000_000;
 const DAY = 86_400_000;

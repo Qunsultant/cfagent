@@ -35,17 +35,17 @@ import {
   createMembership,
   createMemoryMembershipStore,
   type MembershipStore,
-} from "../src/security/authorization";
+} from "@supra/sec";
 import {
   createKvMembershipStore,
   grantMembership,
   IAAA_MEMBERSHIP_KEY_PREFIX,
-} from "../src/security/iaaaMembershipStore";
+} from "@supra/sec";
 import {
   parseBootstrapAdmins,
   provisionBootstrapAdmins,
   resolveBootstrapEntries,
-} from "../src/security/iaaaBootstrap";
+} from "@supra/sec";
 import {
   IAAA_ALIAS_KEY_PREFIX,
   lookupInternalUserIdByLogin,
@@ -53,11 +53,11 @@ import {
   readWithFallback,
   recordLoginAlias,
   resolveDoNameInput,
-} from "../src/security/iaaaMigration";
-import { checkPermission } from "../src/security/iaaaPdpSeam";
-import { createMemoryIdentityBindingStore } from "../src/security/identityBinding";
+} from "@supra/sec";
+import { checkPermission } from "@supra/sec";
+import { createMemoryIdentityBindingStore } from "@supra/sec";
 import { getUserDid } from "../src/agents/did";
-import type { KvLike } from "../src/security/kvResilience";
+import type { KvLike } from "@supra/sec";
 
 /** In-memory KvLike with key inspection. */
 function memoryKv(): KvLike & { keys(): string[] } {

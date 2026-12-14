@@ -2,7 +2,7 @@
 /**
  * Issue #7036 (#6803 Memberships family) — the Memberships
  * state family on D1: membership records + genesis markers,
- * out of the SessionStore DO, plus the active-sessions count
+ * out of the SessionQuota DO, plus the active-sessions count
  * fix (the panel count and the row listing must agree).
  *
  * TDD Red: this suite names the D1 contract before the
@@ -63,7 +63,7 @@ import {
   createD1SessionDb,
   createD1SessionFamilyPorts,
   D1LoginAliasStore,
-  D1SessionStore,
+  D1SessionQuota,
   D1UserLoginCountsStore,
   ensureIaaaSessionsSchema,
 } from "../src/data/d1SessionAdapter";
@@ -79,20 +79,20 @@ import {
 } from "../src/data/drizzleSchema";
 import {
   createD1AliasKv,
-} from "../src/security/d1AliasKv";
+} from "@supra/sec";
 import {
   createD1FamilyKv,
   createD1FamilyKvForEnv,
   createD1GenesisMarkerKv,
-} from "../src/security/d1GenesisMarkerKv";
+} from "@supra/sec";
 import {
   buildLoggedInUserRows,
-} from "../src/security/iaaaLoggedInUsers";
+} from "@supra/sec";
 import {
   listSessionFamilyEntries,
   wiredMembershipStore,
-} from "../src/security/session";
-import type { Membership } from "../src/security/authorization";
+} from "@supra/sec";
+import type { Membership } from "@supra/sec";
 import type { Env, SessionData } from "../src/types";
 
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */
@@ -507,7 +507,7 @@ describe("memberships family on D1 (#7036)", () => {
 
   it("activeSessionCount applies the same expiry rules as the row listing (#7036)", async () => {
     const { sessionDb } = await freshDb();
-    const store = new D1SessionStore(sessionDb);
+    const store = new D1SessionQuota(sessionDb);
     const counts = new D1UserLoginCountsStore(sessionDb);
     const nowMs = T0 + 9 * 3600_000;
     // A: idle-expired (last activity 9h ago; idle timeout is 8h).
@@ -587,7 +587,7 @@ describe("memberships family on D1 (#7036)", () => {
       listSessionFamilyEntries(noDbEnv, "iaaa-membership:"),
     ).rejects.toThrow(/AGENT_DB is not bound/);
 
-    // With AGENT_DB bound but NO SessionStore at all, the
+    // With AGENT_DB bound but NO SessionQuota at all, the
     // membership factory serves from D1 (the DO is never
     // consulted for the membership family).
     const { d1 } = await freshDb();

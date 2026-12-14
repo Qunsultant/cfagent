@@ -17,11 +17,11 @@ import {
   SESSION_TTL,
   SESSION_MAX_TTL,
   SESSION_RENEW_WINDOW,
-} from "../src/security/session";
+} from "@supra/sec";
 import {
   DEFAULT_SESSION_POLICY,
   SESSION_ABSOLUTE_TTL_MS,
-} from "../src/security/sessionPolicy";
+} from "@supra/sec";
 
 describe("settled session values (Q5)", () => {
   it("absolute TTL is 7 days, sliding; renew window is 2 days", () => {

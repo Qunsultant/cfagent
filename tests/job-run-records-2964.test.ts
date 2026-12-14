@@ -52,10 +52,10 @@ vi.mock("../src/orchestrate", () => ({
 vi.mock("../src/services/scheduledTasks", () => ({
   ScheduledTasksService: vi.fn(),
 }));
-vi.mock("../src/security/storageRetention", () => ({
+vi.mock("@supra/sec", () => ({
   runStorageRetention: vi.fn(),
 }));
-vi.mock("../src/security/etradeOAuth", () => ({
+vi.mock("@supra/sec", () => ({
   getStoredTokens: vi.fn(),
   isTokenExpiredEt: vi.fn(() => false),
   etradeIdentityFromLogin: vi.fn(async () => ({})),
@@ -67,7 +67,7 @@ import { MockD1Database } from "./mock-d1";
 import { makeLedgerStub } from "./ledger-stub";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
+import { createMemoryAuditStore } from "@supra/sec";
 import {
   buildJobRunRecord,
   pruneJobRuns,

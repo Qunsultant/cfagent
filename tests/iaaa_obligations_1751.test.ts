@@ -8,7 +8,7 @@
  * declared as an obligation attached to a policy. The PDP returned
  * allow/deny and everything else was the caller's job.
  *
- * This file pins the replacement channel (src/security/obligations.ts)
+ * This file pins the replacement channel (src/supra/suprasec/core/authz/obligations.ts)
  * AND proves it against the real PDP — declare, then enforce — with
  * no weaker substitute:
  *
@@ -42,7 +42,7 @@
  * default, settled as a CISO value by #1757 (values unchanged).
  *
  * Written FIRST (TDD Red): these tests fail on the pre-change tree,
- * which has no src/security/obligations.ts module at all. Live route
+ * which has no src/supra/suprasec/core/authz/obligations.ts module at all. Live route
  * adoption is a separate CTO-lane #945 wiring step (see authz.md
  * §10): this module is the PEP-side enforcement function, proved
  * here against the real PDP seam; routes keep their current gates
@@ -54,8 +54,8 @@ import {
   createMemoryMembershipStore,
   createMembership,
   type MembershipStore,
-} from "../src/security/authorization";
-import { checkPermission } from "../src/security/iaaaPdpSeam";
+} from "@supra/sec";
+import { checkPermission } from "@supra/sec";
 import {
   adviceFor,
   evaluateWithObligations,
@@ -63,8 +63,8 @@ import {
   OBLIGATION_POLICY_BY_PERMISSION,
   obligationsFor,
   type ObligationAuditEvent,
-} from "../src/security/obligations";
-import { DEFAULT_STEP_UP_FRESHNESS_MS } from "../src/security/sessionPolicy";
+} from "@supra/sec";
+import { DEFAULT_STEP_UP_FRESHNESS_MS } from "@supra/sec";
 
 const NOW = 1_800_000_000_000;
 const TENANT = "primary";

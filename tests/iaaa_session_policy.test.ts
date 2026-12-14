@@ -7,14 +7,14 @@ import {
   rotateSession,
   sessionIsUsable,
   sessionExpiryReason,
-} from "../src/security/sessionPolicy";
-import type { SessionState } from "../src/security/sessionPolicy";
+} from "@supra/sec";
+import type { SessionState } from "@supra/sec";
 
 /**
  * Issue #945, Slice 2 — session expiry, rotation, revocation.
  *
  * Absolute TTL mirrors the existing SESSION_TTL in
- * src/security/session.ts (7 days); the idle timeout comes from
+ * src/supra/suprasec/core/sessions/session.ts (7 days); the idle timeout comes from
  * config/session-limits.json (8 hours, overridable) — this pure
  * module does not touch the live session flow.
  *

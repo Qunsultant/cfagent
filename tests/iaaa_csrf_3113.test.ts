@@ -16,7 +16,7 @@ import {
   CSRF_HEADER_NAME,
   csrfGateResult,
   setCsrfCookie,
-} from "../src/security/csrf.deprecated";
+} from "@supra/sec";
 
 function req(
   method: string,

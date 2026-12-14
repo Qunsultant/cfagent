@@ -17,7 +17,7 @@ import {
   createD1BrokerKv,
   createD1CredentialDb,
 } from "../src/data/d1CredentialAdapter";
-import { createFieldEncryptionService } from "../src/security/fieldEncryption";
+import { createFieldEncryptionService } from "@supra/sec";
 import { seedD1Session } from "./d1-session-seed";
 import { createD1MembershipDb, D1MembershipStore } from "../src/data/d1MembershipAdapter";
 
@@ -44,9 +44,9 @@ vi.mock("agents/x402", () => {
 });
 
 import worker from "../src/server";
-import { createMembership } from "../src/security/authorization";
-import { getSession } from "../src/security/session";
-import { createWiredAuditStore } from "../src/security/iaaaAuditStore";
+import { createMembership } from "@supra/sec";
+import { getSession } from "@supra/sec";
+import { createWiredAuditStore } from "@supra/sec";
 import type { Env } from "../src/types";
 
 const ADMIN_SESSION = "0d9a3120-1c2b-4e3f-8a5b-3120000000a1";

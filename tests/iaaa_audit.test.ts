@@ -8,12 +8,12 @@ import {
   shouldBlockAction,
   isAuditedSuccess,
   verifyChain,
-} from "../src/security/iaaaAudit";
+} from "@supra/sec";
 import type {
   AuditStore,
   CreateIaaaAuditEventInput,
   IaaaAuditEvent,
-} from "../src/security/iaaaAudit";
+} from "@supra/sec";
 
 /**
  * Issue #945, Slice 5 — IAAA accountability (pure policy/evidence model).

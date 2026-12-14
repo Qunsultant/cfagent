@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 import {
   createMemoryIdentityBindingStore,
   type IdentityBindingStore,
-} from "../src/security/identityBinding";
+} from "@supra/sec";
 import {
   buildExtendedSessionData,
   createKvBindingStore,
@@ -21,8 +21,8 @@ import {
   resolveGithubBinding,
   type GithubProfile,
   type ValidatedSessionResult,
-} from "../src/security/iaaaLogin";
-import { SESSION_TTL } from "../src/security/session";
+} from "@supra/sec";
+import { SESSION_TTL } from "@supra/sec";
 import type { SessionData } from "../src/types";
 
 function baseSession(): SessionData {

@@ -2,7 +2,7 @@
  * Issue #2836 — admin surface for logged-in users: active
  * sessions, login counts, login times, session history.
  *
- * Pure-module tests for src/security/iaaaLoggedInUsers.ts. The
+ * Pure-module tests for src/supra/suprasec/core/sessions/iaaaLoggedInUsers.ts. The
  * module reads nothing: callers supply already-listed session
  * entries, audit events, alias records, and memberships, and the
  * module parses, filters, and aggregates them. Privacy by
@@ -30,7 +30,7 @@ import {
   parseLoggedInSessionEntry,
   type LoginAuditEventInput,
   type MembershipInput,
-} from "../src/security/iaaaLoggedInUsers";
+} from "@supra/sec";
 
 const NOW = 1_800_000_000_000;
 const IDLE = 28_800_000; // 8h, SESSION_LIMITS.idleTimeoutMs

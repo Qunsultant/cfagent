@@ -23,7 +23,7 @@ import { describe, expect, it, vi } from "vitest";
 import { InMemoryDeadLetterStoreAdapter } from "../src/data/inMemoryDeadLetterStoreAdapter";
 import { createJobPipelineEventsHandler } from "../src/messaging/jobPipelineEventsConsumer";
 import type { MessageEnvelope, MessageProducer } from "../src/messaging/messagingPorts";
-import { MemoryReplayStore } from "../src/security/webhookReplay";
+import { MemoryReplayStore } from "@supra/sec";
 import { handleDlqRoutes } from "../src/server/routes/handlers/dlq";
 import {
   handleManagedWebhookIngress,

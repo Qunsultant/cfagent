@@ -43,9 +43,9 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import type { Env } from "../src/types";
-import { wiredMembershipStore } from "../src/security/session";
-import { createKvBootstrapProposalStore } from "../src/security/bootstrapProposals";
-import { createBootstrapProposal } from "../src/security/bootstrapProposals";
+import { wiredMembershipStore } from "@supra/sec";
+import { createKvBootstrapProposalStore } from "@supra/sec";
+import { createBootstrapProposal } from "@supra/sec";
 import {
   createD1BootstrapProposalKv,
   createD1ProposalsDb,

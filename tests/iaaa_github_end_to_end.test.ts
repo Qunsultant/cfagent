@@ -27,26 +27,26 @@
 import { describe, expect, it } from "vitest";
 import {
   checkPermission,
-} from "../src/security/iaaaPdpSeam";
+} from "@supra/sec";
 import {
   authorize,
   createMembership,
   createMemoryMembershipStore,
-} from "../src/security/authorization";
+} from "@supra/sec";
 import {
   createMemoryIdentityBindingStore,
   resolveOrCreateBinding,
-} from "../src/security/identityBinding";
+} from "@supra/sec";
 import {
   lookupInternalUserIdByLogin,
   lookupLoginByUserId,
-} from "../src/security/iaaaMigration";
+} from "@supra/sec";
 import {
   buildLoginSuccessAuditEventInput,
   recordWiredAuthAudit,
-} from "../src/security/iaaaAuthAudit";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
-import type { KvLike } from "../src/security/kvResilience";
+} from "@supra/sec";
+import { createMemoryAuditStore } from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 import {
   IAAA_DEFAULT_TENANT_ID,
   checkRoutePermission,
@@ -57,7 +57,7 @@ import {
   resolveIaaaTenant,
   runWiredPostLogin,
   shouldEnforcePdp,
-} from "../src/security/iaaaGithubEndToEnd";
+} from "@supra/sec";
 
 /** In-memory KvLike with key inspection. */
 function memoryKv(): KvLike & { keys(): string[] } {
@@ -472,7 +472,7 @@ describe("PDP route permission helper", () => {
   it("allows a tenant-admin, denies without membership, denies legacy safely", async () => {
     const store = createMemoryMembershipStore();
     const { provisionBootstrapAdmins } = await import(
-      "../src/security/iaaaBootstrap"
+      "@supra/sec"
     );
     await provisionBootstrapAdmins(store, {
       tenantId: "primary",

@@ -3,7 +3,7 @@ import {
   DEFAULT_SESSION_POLICY,
   requiresStepUp,
   type SessionState,
-} from "../src/security/sessionPolicy";
+} from "@supra/sec";
 
 /**
  * Issue #945, Slice 2 — step-up (authentication freshness).

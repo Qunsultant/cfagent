@@ -71,8 +71,8 @@ import {
   iaaaUserEmailDestinations,
 } from "../src/data/drizzleSchema";
 import { createD1SessionDb, createD1SessionFamilyPorts } from "../src/data/d1SessionAdapter";
-import { createD1AliasKv } from "../src/security/d1AliasKv";
-import { lookupInternalUserIdByLogin } from "../src/security/iaaaMigration";
+import { createD1AliasKv } from "@supra/sec";
+import { lookupInternalUserIdByLogin } from "@supra/sec";
 import {
   userEmailDestinationStore,
 } from "@supra/pub";

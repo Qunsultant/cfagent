@@ -14,34 +14,34 @@ import {
   createMembership,
   createMemoryMembershipStore,
   type MembershipStore,
-} from "../src/security/authorization";
+} from "@supra/sec";
 import {
   createMemoryIdentityBindingStore,
   deriveInternalUserId,
   type IdentityBindingStore,
-} from "../src/security/identityBinding";
+} from "@supra/sec";
 import {
   completeWiredLogin,
   resolveProviderBinding,
   type MigrationDeps,
-} from "../src/security/iaaaLogin";
+} from "@supra/sec";
 import {
   lookupInternalUserIdByLogin,
   lookupMigratedUserId,
   recordIdMigration,
   recordLoginAlias,
-} from "../src/security/iaaaMigration";
-import { runWiredPostLogin } from "../src/security/iaaaGithubEndToEnd";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
+} from "@supra/sec";
+import { runWiredPostLogin } from "@supra/sec";
+import { createMemoryAuditStore } from "@supra/sec";
 import {
   handlePlatformUsersRoutes,
   type PlatformUsersRouteDeps,
 } from "../src/server/routes/handlers/platformUsers";
 import type { CommercialStore } from "../src/data/commercialPorts";
 import type { SubscriptionStore } from "../src/data/subscriptionPorts";
-import type { KvLike } from "../src/security/kvResilience";
+import type { KvLike } from "@supra/sec";
 import type { Env } from "../src/types";
-import { listSessionFamilyEntries, wiredMembershipStore } from "../src/security/session";
+import { listSessionFamilyEntries, wiredMembershipStore } from "@supra/sec";
 import { MockD1Database } from "./mock-d1";
 
 const GITHUB_ISSUER = "https://github.com";

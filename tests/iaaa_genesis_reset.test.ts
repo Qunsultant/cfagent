@@ -33,15 +33,15 @@ import { describe, expect, it } from "vitest";
 import {
   createMemoryIdentityBindingStore,
   resolveOrCreateBinding,
-} from "../src/security/identityBinding";
+} from "@supra/sec";
 import {
   createMemoryMembershipStore,
-} from "../src/security/authorization";
-import type { KvLike } from "../src/security/kvResilience";
+} from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 import {
   platformGenesisMarkerKey,
   runWiredPostLogin,
-} from "../src/security/iaaaGithubEndToEnd";
+} from "@supra/sec";
 
 /** In-memory KvLike with key inspection. */
 function memoryKv(): KvLike & { keys(): string[] } {

@@ -4,7 +4,7 @@
  * The genesis marker was check-then-set: two concurrent first-logins
  * could both observe an absent marker and both win platform-admin.
  * The fix claims the marker atomically (KvLike.putIfAbsent, backed
- * in production by the SessionStore DO's atomic consume op): the
+ * in production by the SessionQuota DO's atomic consume op): the
  * claim winner grants platform-admin, the loser falls through to
  * the existing genesis-closed tenant-admin path and never writes
  * the marker. No enforcement decision changes — only which caller
@@ -27,17 +27,17 @@
 import { describe, expect, it } from "vitest";
 import {
   createMemoryIdentityBindingStore,
-} from "../src/security/identityBinding";
+} from "@supra/sec";
 import {
   createMemoryMembershipStore,
   type MembershipStore,
-} from "../src/security/authorization";
-import type { KvLike } from "../src/security/kvResilience";
+} from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 import {
   platformGenesisMarkerKey,
   platformGenesisMarkerKeyForUser,
   runWiredPostLogin,
-} from "../src/security/iaaaGithubEndToEnd";
+} from "@supra/sec";
 
 const UUID_A = "11111111-1111-4111-8111-111111111111";
 const UUID_B = "22222222-2222-4222-8222-222222222222";

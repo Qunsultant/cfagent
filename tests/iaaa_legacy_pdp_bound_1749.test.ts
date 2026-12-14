@@ -8,7 +8,7 @@
  *
  * - The exemption is BOUNDED by the session's own absolute lifetime
  *   (createdAt + SESSION_TTL, 7 days — the same deadline the
- *   SessionStore record already expires at, and the same exclusive
+ *   SessionQuota record already expires at, and the same exclusive
  *   boundary getValidatedSession enforces).
  * - Inside the bound, a legacy session still takes the pre-change
  *   path (no PDP check) — no lockout cliff for pre-wiring users.
@@ -35,11 +35,11 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SESSION_TTL } from "../src/security/session";
+import { SESSION_TTL } from "@supra/sec";
 import {
   isLegacyPdpGraceExpired,
   shouldEnforcePdp,
-} from "../src/security/iaaaGithubEndToEnd";
+} from "@supra/sec";
 
 const UUID_A = "11111111-1111-4111-8111-111111111111";
 const NOW = 1780000000000;
@@ -145,7 +145,7 @@ describe("server.ts gate wiring (#1749)", () => {
     // #1755: the four gated routes (E*TRADE start, E*TRADE verifier,
     // Public start, Public connect) now call the shared gateway
     // helper instead of shouldEnforcePdp directly — the gate logic
-    // moved into src/security/pepGateway.ts, it was not removed.
+    // moved into src/supra/suprasec/core/authz/pepGateway.ts, it was not removed.
     // The pin's intent is preserved in the new shape: an explicit
     // clock at every gated route, and the grace-expired denial
     // named at every gated route.
@@ -154,7 +154,7 @@ describe("server.ts gate wiring (#1749)", () => {
     // enforced at the same four gates.
     // #7143: the denial store is now the wired D1 helper
     // (wiredPermissionDenialStore) — denials live on D1, and the
-    // DO-backed createKvPermissionDenialStore(sessionStore(env))
+    // DO-backed createKvPermissionDenialStore(sessionQuota(env))
     // composition is gone. The pin's intent is unchanged: each
     // gate still carries the per-user denial store + its own
     // explicit clock.
@@ -167,7 +167,7 @@ describe("server.ts gate wiring (#1749)", () => {
     expect(clocked.length).toBe(4);
     const denials = server.match(/legacy_pdp_grace_expired/g) ?? [];
     expect(denials.length).toBeGreaterThanOrEqual(4);
-    const gateway = readFileSync("src/security/pepGateway.ts", "utf8");
+    const gateway = readFileSync("src/supra/suprasec/core/authz/pepGateway.ts", "utf8");
     expect(gateway).toContain("shouldEnforcePdp");
     expect(gateway).toContain("isLegacyPdpGraceExpired");
   });

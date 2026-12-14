@@ -5,8 +5,8 @@ import {
   canGrantRole,
   createMemoryMembershipStore,
   createMembership,
-} from "../src/security/authorization";
-import type { Membership } from "../src/security/authorization";
+} from "@supra/sec";
+import type { Membership } from "@supra/sec";
 
 /**
  * Issue #945, Slice 3 — membership + scoped authorization PDP (pure policy).

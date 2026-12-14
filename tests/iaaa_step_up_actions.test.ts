@@ -23,11 +23,11 @@ import {
   stepUpWindowForAction,
   sessionRequiresStepUpForAction,
   type StepUpAction,
-} from "../src/security/stepUpActions";
+} from "@supra/sec";
 import {
   requiresStepUpForAction,
   requiresStepUpForMint,
-} from "../src/security/iaaaGates";
+} from "@supra/sec";
 import type { SessionData } from "../src/types";
 
 const NOW = 10_000_000;

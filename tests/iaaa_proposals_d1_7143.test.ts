@@ -73,40 +73,40 @@ import {
   iaaaPolicyProposals,
 } from "../src/data/drizzleSchema";
 import { createD1AuditDb, ensureIaaaAuditSchema } from "../src/data/d1AuditAdapter";
-import { createWiredAuditStore } from "../src/security/iaaaAuditStore";
+import { createWiredAuditStore } from "@supra/sec";
 import {
   recordAuditEvent,
   type CreateIaaaAuditEventInput,
-} from "../src/security/iaaaAudit";
+} from "@supra/sec";
 import {
   createGrantProposalStore,
   resolveAdminGrantProposal,
-} from "../src/security/grantProposals";
+} from "@supra/sec";
 import {
   createAccessRequestStore,
-} from "../src/security/iaaaAccessRequests";
+} from "@supra/sec";
 import {
   approveBootstrapProposal,
   createBootstrapProposal,
   createKvBootstrapProposalStore,
   rejectBootstrapProposal,
-} from "../src/security/bootstrapProposals";
+} from "@supra/sec";
 import {
   approveProposal,
   createKvPolicyProposalStore,
   createProposal,
   promoteProposal,
   type PolicySnapshot,
-} from "../src/security/policyProposals";
-import { getCompiledPolicySnapshot as compiledSnapshot } from "../src/security/authorization";
-import { createKvPermissionDenialStore } from "../src/security/iaaaPermissionDenialStore";
+} from "@supra/sec";
+import { getCompiledPolicySnapshot as compiledSnapshot } from "@supra/sec";
+import { createKvPermissionDenialStore } from "@supra/sec";
 import {
   wiredAccessRequestStore,
   wiredPermissionDenialStore,
-} from "../src/security/session";
-import { createD1FamilyKvForEnv } from "../src/security/d1GenesisMarkerKv";
+} from "@supra/sec";
+import { createD1FamilyKvForEnv } from "@supra/sec";
 import type { Env } from "../src/types";
-import type { PermissionDenial } from "../src/security/authorization";
+import type { PermissionDenial } from "@supra/sec";
 import { MockD1Database } from "./mock-d1";
 
 const TENANT = "primary";

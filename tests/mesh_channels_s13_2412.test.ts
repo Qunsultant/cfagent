@@ -40,7 +40,7 @@ import {
 } from "../src/trading/channels/intake";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { DatabaseORM } from "../src/orm";
-import { resetRateLimits } from "../src/security/rateLimiter";
+import { resetRateLimits } from "@supra/sec";
 import { MockSqlStorage } from "./mock-sql";
 import { AGENT_DIDS } from "../src/agents/did";
 import { ETradeRestClient } from "../src/trading/etrade/client";

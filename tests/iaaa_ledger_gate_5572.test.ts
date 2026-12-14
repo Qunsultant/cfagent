@@ -6,16 +6,16 @@ import {
   type Membership,
   type MembershipStore,
   type Role,
-} from "../src/security/authorization";
+} from "@supra/sec";
 import {
   authorizeLedgerWrite,
   type LedgerWriteGateResult,
-} from "../src/security/serviceDispatch";
+} from "@supra/sec";
 import {
   LEGACY_SHARED_ORCHESTRATOR_INSTANCE,
   SHARED_ORCHESTRATOR_INSTANCE,
   serviceUserInternalUserId,
-} from "../src/security/serviceIdentity";
+} from "@supra/sec";
 import {
   handleAgenticPaymentsRoutes,
   type AgenticPaymentsRouteDeps,

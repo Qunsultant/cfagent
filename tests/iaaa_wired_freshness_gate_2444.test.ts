@@ -25,14 +25,14 @@ import {
   DEFAULT_WIRED_FRESHNESS_MS,
   resolveWiredFreshnessMs,
   validateAndTouchWiredSession,
-  type WiredSessionStoreDeps,
-} from "../src/security/iaaaEnforcement";
+  type WiredSessionQuotaDeps,
+} from "@supra/sec";
 import {
   __resetSessionCache,
   getSessionCached,
   getSessionCachedFetchedAt,
   invalidateSessionCache,
-} from "../src/security/sessionCache";
+} from "@supra/sec";
 
 const NOW_MS = 1_060_000;
 const WINDOW_MS = 30_000;
@@ -57,7 +57,7 @@ function wiredSession(overrides: Partial<SessionData> = {}): SessionData {
 function depsFor(store: {
   fresh: SessionData | null;
   persistOk?: boolean;
-}): WiredSessionStoreDeps & {
+}): WiredSessionQuotaDeps & {
   freshReads: number;
   persists: number;
   invalidates: string[];
@@ -255,12 +255,12 @@ describe("resolveWiredFreshnessMs (#2444)", () => {
  * The gate's fetchedAt source: the isolate cache records when each entry
  * was fetched. The store behind the cache is mocked (same pattern as
  * tests/session_read_cache.test.ts) so the accessor is exercised without
- * a live SessionStore. importOriginal keeps the session module's other
+ * a live SessionQuota. importOriginal keeps the session module's other
  * exports (SESSION_TTL and friends, needed by iaaaLogin) intact.
  */
-vi.mock("../src/security/session", async (importOriginal) => {
+vi.mock("@supra/sec", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("../src/security/session")>();
+    await importOriginal<typeof import("@supra/sec")>();
   return {
     ...actual,
     getSession: async (_env: unknown, sessionId: string) => {

@@ -60,25 +60,25 @@ import {
   mergeIdpAttributes,
   normalizeLookupValue,
   sanitizeIdpAttributes,
-} from "../src/security/idpAttributes";
+} from "@supra/sec";
 import {
   DEFAULT_IDP_PROFILE_CONFIG,
   loadIdpProfileConfig,
   validateIdpProfileConfig,
-} from "../src/security/idpProfileConfig";
+} from "@supra/sec";
 import type { SettingsPort } from "../src/data/settingsReadPorts";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
+import { createMemoryAuditStore } from "@supra/sec";
 import {
   createMemoryIdentityBindingStore,
   deriveInternalUserId,
-} from "../src/security/identityBinding";
+} from "@supra/sec";
 import {
   createMemoryMembershipStore,
   createMembership,
-} from "../src/security/authorization";
-import { runWiredPostLogin } from "../src/security/iaaaGithubEndToEnd";
-import { recordLoginAlias } from "../src/security/iaaaMigration";
-import type { KvLike } from "../src/security/kvResilience";
+} from "@supra/sec";
+import { runWiredPostLogin } from "@supra/sec";
+import { recordLoginAlias } from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 import { MockD1Database } from "./mock-d1";
 import { toUserProfileView } from "../src/services/userProfile";
 import { getOutcome } from "../src/outcomes/outcomeAspects";
@@ -843,7 +843,7 @@ describe("sign-in hook — refresh runs after the alias step, best-effort (#5160
 
 describe("lookup access control — tenant scoping is enforced (#5160)", () => {
   it("the lookup route pins a tenant-admin to their own tenant and 403s a non-admin", async () => {
-    const { scopeLookupRequest } = await import("../src/security/idpProfileAccess");
+    const { scopeLookupRequest } = await import("@supra/sec");
     const id = await githubId();
     // Tenant-admin for tenant-1 asking about tenant-2: pinned to tenant-1.
     expect(scopeLookupRequest({ role: "tenant-admin", tenantId: "tenant-1" }, "tenant-2")).toEqual({

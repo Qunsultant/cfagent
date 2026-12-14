@@ -62,7 +62,7 @@ import {
   XLS_REPORT,
   XLS_REPORT_MINIMAL,
   XLS_RETRIEVED,
-} from "./fixtures/runExportFixtures";
+} from "./runExportFixtures";
 
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 

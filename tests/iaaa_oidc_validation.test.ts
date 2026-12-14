@@ -4,7 +4,7 @@ import {
   createOidcProviderDescriptor,
   googleOidcProviderDescriptor,
   validateOidcClaims,
-} from "../src/security/sessionPolicy";
+} from "@supra/sec";
 
 /**
  * Issue #945, Slice 2 — login/session hardening, OIDC claim validation.

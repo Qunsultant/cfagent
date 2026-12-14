@@ -60,7 +60,7 @@ import {
 import { handleAutopilotRoutes } from "../src/server/routes/handlers/autopilot";
 import { MockD1Database } from "./mock-d1";
 import { createJobRunRecordAdapter } from "../src/data/createJobRunRecordPorts";
-import { resolveIaaaTenant } from "../src/security/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec";
 import { listD1JobOutcomes } from "../src/services/runLedgerReads";
 import type { JobOutcomeInput } from "../src/data/jobOutcomePorts";
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";

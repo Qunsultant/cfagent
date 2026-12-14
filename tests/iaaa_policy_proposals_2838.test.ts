@@ -15,8 +15,8 @@ import {
   authorizeWithPolicy,
   getCompiledPolicySnapshot,
   type PolicySnapshot,
-} from "../src/security/authorization";
-import { OBLIGATION_POLICY } from "../src/security/obligations";
+} from "@supra/sec";
+import { OBLIGATION_POLICY } from "@supra/sec";
 import {
   approveProposal,
   createMemoryPolicyProposalStore,
@@ -27,8 +27,8 @@ import {
   rejectProposal,
   snapshotRef,
   type PolicyProposal,
-} from "../src/security/policyProposals";
-import { parsePolicySnapshot } from "../src/security/pdpPorts";
+} from "@supra/sec";
+import { parsePolicySnapshot } from "@supra/sec";
 
 const NOW = 1_790_000_000_000;
 

@@ -2,34 +2,34 @@ import { describe, it, expect } from "vitest";
 import {
   createMemoryIdentityBindingStore,
   resolveOrCreateBinding,
-} from "../src/security/identityBinding";
+} from "@supra/sec";
 import {
   createMemoryRevocationStore,
   sessionIsUsable,
   DEFAULT_SESSION_POLICY,
-} from "../src/security/sessionPolicy";
-import type { SessionState } from "../src/security/sessionPolicy";
+} from "@supra/sec";
+import type { SessionState } from "@supra/sec";
 import {
   createMemoryMembershipStore,
   createMembership,
   authorize,
   AUTHORIZATION_POLICY_VERSION,
-} from "../src/security/authorization";
+} from "@supra/sec";
 import {
   createMemoryDelegationStore,
   createDelegation,
   authorizeDelegatedAction,
-} from "../src/security/delegation";
+} from "@supra/sec";
 import {
   createMemoryAuditStore,
   recordAuditEvent,
   verifyChain,
-} from "../src/security/iaaaAudit";
+} from "@supra/sec";
 import {
   createApproval,
   validateApproval,
   revokePrincipal,
-} from "../src/security/lifecycle";
+} from "@supra/sec";
 
 /**
  * Issue #945, Slice 6 — lifecycle verification: the §8 acceptance

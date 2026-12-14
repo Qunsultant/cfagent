@@ -16,14 +16,14 @@ import {
   authorize,
   createMemoryMembershipStore,
   createMembership,
-} from "../src/security/authorization";
-import type { KvLike } from "../src/security/kvResilience";
-import { ensureTenantMember } from "../src/security/iaaaAutoProvision";
+} from "@supra/sec";
+import type { KvLike } from "@supra/sec";
+import { ensureTenantMember } from "@supra/sec";
 import {
   createAccessRequestStore,
   type AccessRequestStore,
-} from "../src/security/iaaaAccessRequests";
-import { getProviderByIssuer } from "../src/security/providers";
+} from "@supra/sec";
+import { getProviderByIssuer } from "@supra/sec";
 
 const NOW = 1_790_000_000_000;
 const TENANT = "primary";

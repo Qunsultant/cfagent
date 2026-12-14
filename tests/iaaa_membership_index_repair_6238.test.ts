@@ -30,8 +30,8 @@ import {
   MEMBERSHIP_INDEX_REPAIR_AUDIT_TYPE,
   IAAA_MEMBERSHIP_KEY_PREFIX,
   type Membership,
-} from "../src/security/iaaaMembershipStore";
-import type { KvLike } from "../src/security/kvResilience";
+} from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 
 const OWNER_ID = "v1:owner-derived-id";
 const OTHER_ID = "v1:other-user-id";

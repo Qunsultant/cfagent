@@ -232,7 +232,7 @@ describe("5880-P02 OPERATION_CATALOG is a view over the catalogue", () => {
         binding: "SCHEDULED_AGENT",
         operations: ["resource.rollup_daily", "resource.cap_alert", "resource.dashboard_comparison"],
         blurb:
-          "SessionStore resource rollup, cap alert, and dashboard comparison (issue #1819): daily UTC rollup, hourly 70%-of-cap alert, and the instrumented-vs-dashboard comparison report, all as ScheduledAgent goals.",
+          "SessionQuota resource rollup, cap alert, and dashboard comparison (issue #1819): daily UTC rollup, hourly 70%-of-cap alert, and the instrumented-vs-dashboard comparison report, all as ScheduledAgent goals.",
       },
       {
         agent: "index",

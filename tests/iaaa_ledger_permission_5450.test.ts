@@ -6,8 +6,8 @@ import {
   createMemoryMembershipStore,
   createMembership,
   getCompiledPolicySnapshot,
-} from "../src/security/authorization";
-import { parsePolicySnapshot } from "../src/security/pdpPorts";
+} from "@supra/sec";
+import { parsePolicySnapshot } from "@supra/sec";
 
 /**
  * GAP-2 (#5450, CISO coordination #5348) — the money/ledger permission.

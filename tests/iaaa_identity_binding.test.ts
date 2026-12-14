@@ -4,7 +4,7 @@ import {
   getInternalUserId,
   linkProviderToUser,
   resolveOrCreateBinding,
-} from "../src/security/identityBinding";
+} from "@supra/sec";
 
 /**
  * Issue #945, Slice 1 — stable internal identities + provider binding.

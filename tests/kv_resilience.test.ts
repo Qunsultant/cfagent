@@ -4,7 +4,7 @@ import {
   createResilientKv,
   isKvLimitError,
   kvHealth,
-} from "../src/security/kvResilience";
+} from "@supra/sec";
 
 /**
  * Issue #329 — the outage behind 1101 was a KV quota throw escaping the Worker.

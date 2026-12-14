@@ -13,23 +13,23 @@ import { describe, expect, it } from "vitest";
 import {
   createMembership,
   createMemoryMembershipStore,
-} from "../src/security/authorization";
+} from "@supra/sec";
 import {
   createMemoryDelegationStore,
   type Delegation,
-} from "../src/security/delegation";
+} from "@supra/sec";
 import {
   parseSessionRegistryEntry,
   sessionsForPrincipal,
-} from "../src/security/iaaaSessionRegistry";
+} from "@supra/sec";
 import {
   isMailSuppressed,
   runOffboard,
   setMailSuppression,
   type OffboardAuditPort,
   type OffboardDeps,
-} from "../src/security/iaaaLifecycleWiring";
-import type { KvLike } from "../src/security/kvResilience";
+} from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 
 const NOW = 1_792_660_000_000;
 const TARGET = "v1:target00000000000000000000000000000000000000000000001";

@@ -12,13 +12,13 @@ import { describe, expect, it } from "vitest";
 import {
   createMemoryMembershipStore,
   type MembershipStore,
-} from "../src/security/authorization";
-import { createMemoryIdentityBindingStore } from "../src/security/identityBinding";
+} from "@supra/sec";
+import { createMemoryIdentityBindingStore } from "@supra/sec";
 import {
   completeWiredLogin,
   type MigrationDeps,
-} from "../src/security/iaaaLogin";
-import type { KvLike } from "../src/security/kvResilience";
+} from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 

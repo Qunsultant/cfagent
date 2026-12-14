@@ -27,24 +27,24 @@ import {
   createMemoryAuditStore,
   verifyChain,
   type AuditStore,
-} from "../src/security/iaaaAudit";
+} from "@supra/sec";
 import {
   buildLoginFailureAuditEventInput,
   buildLoginSuccessAuditEventInput,
   buildLogoutAuditEventInput,
   recordWiredAuthAudit,
-} from "../src/security/iaaaAuthAudit";
+} from "@supra/sec";
 import {
   buildExtendedSessionData,
   getValidatedSession,
-} from "../src/security/iaaaLogin";
+} from "@supra/sec";
 import {
   IAAA_TOUCH_MIN_INTERVAL_MS,
   sessionRequiresStepUp,
   touchSession,
-} from "../src/security/iaaaSessionActivity";
-import { SESSION_TTL, updateSessionWithStore } from "../src/security/session";
-import { DEFAULT_IDLE_TIMEOUT_MS } from "../src/security/sessionPolicy";
+} from "@supra/sec";
+import { SESSION_TTL, updateSessionWithStore } from "@supra/sec";
+import { DEFAULT_IDLE_TIMEOUT_MS } from "@supra/sec";
 import type { SessionData } from "../src/types";
 
 const NOW = 10_000_000;

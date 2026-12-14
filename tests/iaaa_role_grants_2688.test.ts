@@ -59,8 +59,8 @@ import {
   createMembership,
   createMemoryMembershipStore,
   type Membership,
-} from "../src/security/authorization";
-import { wiredMembershipStore } from "../src/security/session";
+} from "@supra/sec";
+import { wiredMembershipStore } from "@supra/sec";
 import type { Env } from "../src/types";
 import {
   canRevokeRoleGrant,
@@ -68,7 +68,7 @@ import {
   removeRoleBinding,
   ROLE_GRANT_ROLES,
   validateRoleGrantRequest,
-} from "../src/security/roleGrants";
+} from "@supra/sec";
 
 const NOW = 1_800_000_000_000;
 

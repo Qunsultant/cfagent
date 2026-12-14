@@ -3,13 +3,13 @@ import {
   buildAdminOverview,
   IAAA_ADMIN_OVERVIEW_LIMIT,
   type AdminOverviewDeps,
-} from "../src/security/iaaaAdminOverview";
-import { checkPlatformPermission } from "../src/security/iaaaPdpSeam";
-import { createMemoryMembershipStore } from "../src/security/authorization";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
-import type { IaaaAuditEvent, AuditStore } from "../src/security/iaaaAudit";
-import type { Membership } from "../src/security/authorization";
-import type { KvLike } from "../src/security/kvResilience";
+} from "@supra/sec";
+import { checkPlatformPermission } from "@supra/sec";
+import { createMemoryMembershipStore } from "@supra/sec";
+import { createMemoryAuditStore } from "@supra/sec";
+import type { IaaaAuditEvent, AuditStore } from "@supra/sec";
+import type { Membership } from "@supra/sec";
+import type { KvLike } from "@supra/sec";
 
 /**
  * #945 IAAA-UI v1 (read-only) — overview builder tests.

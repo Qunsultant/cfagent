@@ -27,12 +27,12 @@ import { describe, expect, it, beforeEach } from "vitest";
 import type { SessionData } from "../src/types";
 import {
   validateAndTouchWiredSession,
-  type WiredSessionStoreDeps,
-} from "../src/security/iaaaEnforcement";
+  type WiredSessionQuotaDeps,
+} from "@supra/sec";
 import {
-  __resetSessionStoreBreaker,
-  isSessionStoreBreakerOpen,
-} from "../src/security/sessionQuotaResilience";
+  __resetSessionQuotaBreaker,
+  isSessionQuotaBreakerOpen,
+} from "@supra/sec";
 
 const NOW_MS = 1_060_000;
 const WINDOW_MS = 30_000;
@@ -66,7 +66,7 @@ function staleOptions() {
 }
 
 function throwingDeps(error: Error) {
-  const deps: WiredSessionStoreDeps & {
+  const deps: WiredSessionQuotaDeps & {
     freshReads: number;
     persists: number;
     invalidates: string[];
@@ -91,7 +91,7 @@ function throwingDeps(error: Error) {
 
 describe("wired validation under store quota exhaustion (#2666)", () => {
   beforeEach(() => {
-    __resetSessionStoreBreaker();
+    __resetSessionQuotaBreaker();
   });
 
   it("limit throw + valid cached → degraded serve, breaker tripped, no persist, no invalidate", async () => {
@@ -113,7 +113,7 @@ describe("wired validation under store quota exhaustion (#2666)", () => {
     expect(deps.freshReads).toBe(1);
     expect(deps.persists).toBe(0);
     expect(deps.invalidates).toEqual([]);
-    expect(isSessionStoreBreakerOpen()).toBe(true);
+    expect(isSessionQuotaBreakerOpen()).toBe(true);
   });
 
   it("limit throw + idle-expired cached → throw propagates (fail closed)", async () => {
@@ -122,7 +122,7 @@ describe("wired validation under store quota exhaustion (#2666)", () => {
     await expect(
       validateAndTouchWiredSession(deps, cached, "sess-1", NOW_MS, staleOptions()),
     ).rejects.toThrow(DO_ROWS_READ);
-    expect(isSessionStoreBreakerOpen()).toBe(true);
+    expect(isSessionQuotaBreakerOpen()).toBe(true);
   });
 
   it("non-limit throw → propagates unchanged, no breaker trip", async () => {
@@ -131,12 +131,12 @@ describe("wired validation under store quota exhaustion (#2666)", () => {
     await expect(
       validateAndTouchWiredSession(deps, cached, "sess-1", NOW_MS, staleOptions()),
     ).rejects.toThrow("boom");
-    expect(isSessionStoreBreakerOpen()).toBe(false);
+    expect(isSessionQuotaBreakerOpen()).toBe(false);
   });
 
   it("freshRead null (record gone) → still denies, never resurrects", async () => {
     const cached = wiredSession();
-    const deps: WiredSessionStoreDeps & { invalidates: string[] } = {
+    const deps: WiredSessionQuotaDeps & { invalidates: string[] } = {
       invalidates: [] as string[],
       async freshRead() {
         return null;
@@ -157,7 +157,7 @@ describe("wired validation under store quota exhaustion (#2666)", () => {
     );
     expect(result).toEqual({ wired: true, session: null });
     expect(deps.invalidates).toEqual(["sess-1"]);
-    expect(isSessionStoreBreakerOpen()).toBe(false);
+    expect(isSessionQuotaBreakerOpen()).toBe(false);
   });
 
   it("breaker open + valid cached → served with ZERO freshRead calls", async () => {
@@ -166,7 +166,7 @@ describe("wired validation under store quota exhaustion (#2666)", () => {
     await expect(
       validateAndTouchWiredSession(tripper, cached, "sess-1", NOW_MS, staleOptions()),
     ).resolves.toBeDefined();
-    expect(isSessionStoreBreakerOpen()).toBe(true);
+    expect(isSessionQuotaBreakerOpen()).toBe(true);
     const deps = throwingDeps(new Error(DO_ROWS_READ));
     const result = await validateAndTouchWiredSession(
       deps,
@@ -199,7 +199,7 @@ describe("wired validation under store quota exhaustion (#2666)", () => {
     const cached = wiredSession();
     // Touch interval is 300s: fresh last activity >300s old → touch.
     const fresh = wiredSession({ lastActivityMs: NOW_MS - 301_000 });
-    const deps: WiredSessionStoreDeps & {
+    const deps: WiredSessionQuotaDeps & {
       freshReads: number;
       persists: number;
       invalidates: string[];
@@ -232,6 +232,6 @@ describe("wired validation under store quota exhaustion (#2666)", () => {
     if (!result.wired || !result.session) throw new Error("expected a session");
     expect(result.session.lastActivityMs).toBe(NOW_MS);
     expect((result as { degraded?: boolean }).degraded).toBeUndefined();
-    expect(isSessionStoreBreakerOpen()).toBe(false);
+    expect(isSessionQuotaBreakerOpen()).toBe(false);
   });
 });

@@ -3,24 +3,24 @@ import {
   createMemoryRevocationStore,
   sessionIsUsable,
   DEFAULT_SESSION_POLICY,
-} from "../src/security/sessionPolicy";
-import type { SessionState } from "../src/security/sessionPolicy";
+} from "@supra/sec";
+import type { SessionState } from "@supra/sec";
 import {
   createMemoryMembershipStore,
   createMembership,
   authorize,
-} from "../src/security/authorization";
+} from "@supra/sec";
 import {
   createMemoryDelegationStore,
   createDelegation,
   authorizeDelegatedAction,
   recheckDelegation,
-} from "../src/security/delegation";
+} from "@supra/sec";
 import {
   revokePrincipal,
   isPrincipalFullyRevoked,
   offboardPrincipal,
-} from "../src/security/lifecycle";
+} from "@supra/sec";
 
 /**
  * Issue #945, Slice 6 — lifecycle verification: revocation propagation

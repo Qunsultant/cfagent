@@ -36,13 +36,13 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   REVOCATION_TARGET_BY_TRIGGER,
   SESSION_REVOCATION_SAME_ISOLATE_BOUND_MS,
-} from "../src/security/revocationTargets";
+} from "@supra/sec";
 import {
   getSessionCached,
   invalidateSessionCache,
   SESSION_CACHE_POSITIVE_TTL_MS,
   __resetSessionCache,
-} from "../src/security/sessionCache";
+} from "@supra/sec";
 import type { SessionData } from "../src/types";
 
 const SESSION_ID = "17500000-0000-4000-8000-000000001750";
@@ -61,7 +61,7 @@ interface StoreProbe {
 
 const probe: StoreProbe = { getCalls: 0, store: new Map() };
 
-vi.mock("../src/security/session", () => ({
+vi.mock("@supra/sec", () => ({
   getSession: async (_env: unknown, sessionId: string) => {
     probe.getCalls += 1;
     const raw = probe.store.get(sessionId) ?? null;
