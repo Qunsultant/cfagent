@@ -258,7 +258,7 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
       };
 
       const ctx: any = {
-        getScreenerAgent: vi.fn(() => mockScreenerAgent),
+        getScreenerDoors: vi.fn(() => mockScreenerAgent),
         getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
       };
 
@@ -281,7 +281,7 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
       };
 
       const ctx: any = {
-        getScreenerAgent: vi.fn(() => mockScreenerAgent),
+        getScreenerDoors: vi.fn(() => mockScreenerAgent),
         getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
       };
 

@@ -8,7 +8,7 @@
  * analysis-done is deliberately NOT in the slice 2 set:
  * slice 1 already publishes it after the canonical row lands.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -148,21 +148,23 @@ describe("executeStageBoundaryQueueMessage", () => {
   });
 });
 
-describe("runScreenInner wiring", () => {
-  it("emits one boundary per slice 2 stage, in the fused path, and never emits analysis-done", () => {
-    const src = readFileSync("src/agents/screener-agent.ts", "utf8");
+describe("runScreenInner wiring (deleted with the DO, #5828)", () => {
+  it("the fused-path boundary emission is gone; no live home emits or consumes it", () => {
+    // #5828: ScreenerAgent.runScreenInner — the slice 2 boundary
+    // emitter and the agent-side queue recorder — is deleted with
+    // the DO. The transport contract above is unchanged; the
+    // stage services / doors neither emit stage boundaries nor
+    // call the report consumer (the Factor 6 pin, by deletion).
+    expect(existsSync("src/agents/screener-agent.ts")).toBe(false);
+    const live =
+      readFileSync("src/services/screenerStageServices.ts", "utf8") +
+      readFileSync("src/supra/suprares/doors/screenerDoors.ts", "utf8");
     for (const stageId of SLICE_2_STAGES) {
-      expect(src).toContain(`emitStageBoundary(timestamp, userLogin, "${stageId}"`);
+      expect(live).not.toContain(`emitStageBoundary(timestamp, userLogin, "${stageId}"`);
     }
-    expect(src).not.toContain('emitStageBoundary(timestamp, userLogin, "analysis-done"');
-    // The queue executor exists and never calls the report consumer
-    // (the Factor 6 pin: only the stageReportProduction helper does).
-    expect(src).toContain("async recordQueuedStageBoundary(");
-    // The recorder never calls the report consumer itself
-    // (the Factor 6 pin: only the stageReportProduction
-    // helper does) — the other queue endpoint in this file
-    // does, via the shared helper, and is out of scope here.
-    expect(src).not.toContain("consumeAnalysisDone(");
+    expect(live).not.toContain('emitStageBoundary(timestamp, userLogin, "analysis-done"');
+    expect(live).not.toContain("async recordQueuedStageBoundary(");
+    expect(live).not.toContain("consumeAnalysisDone(");
   });
 });
 
