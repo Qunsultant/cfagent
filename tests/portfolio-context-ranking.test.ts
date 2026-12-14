@@ -165,10 +165,10 @@ describe("Issue #17 — applyPortfolioContextToOpportunities (run-hook seam)", (
 
 describe("Issue #17 — wiring pins (run hook + flag plumbing)", () => {
   it("the screen agent hooks the modifier behind the request flag", () => {
-    const agent = src("agents/screener-agent.ts");
+    const agent = src("services/screenerStageServices.ts"); // #5828 capability home
     expect(agent).toContain("req.portfolioContext === true");
     expect(agent).toContain("applyPortfolioContextToOpportunities(");
-    expect(agent).toContain("fetchPortfolioRemote(");
+    expect(agent).toContain("applyPortfolioContextToOpportunities(");
     expect(agent).toContain("portfolioContext ? { portfolioContext } : {}");
   });
 

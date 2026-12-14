@@ -1,32 +1,41 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const repoRoot = path.resolve(__dirname, "..");
 
 describe("Issue #1793 — Screener Presets Layout and Report Persistence", () => {
-  it("persistRun generates the full document set via the one generation module before writing to DO storage (keys preserved)", () => {
-    const src = readFileSync(path.join(repoRoot, "src/agents/screener-agent.ts"), "utf-8");
-    const start = src.indexOf("private async persistRun");
+  it("the store stage generates the full document set via the one generation module before the canonical store (#5828)", () => {
+    // #5828: persistRun is deleted with the ScreenerAgent DO; the
+    // store stage is the live home. Issue #2911 (G4) intent is
+    // unchanged — the full set through the one generation module,
+    // before the canonical store — with no DO LATEST/HISTORY cache
+    // writes (canonical D1 is the read surface; latest-pointer
+    // keys live on the doors).
+    expect(existsSync(path.join(repoRoot, "src/agents/screener-agent.ts"))).toBe(false);
+    const src = readFileSync(
+      path.join(repoRoot, "src/services/screenerStageServices.ts"),
+      "utf-8",
+    );
+    const start = src.indexOf("async screenStoreStage(");
     expect(start).toBeGreaterThan(-1);
-    const persistRun = src.slice(start, start + 3000);
+    const storeStage = src.slice(start);
 
-    // Issue #2911 (G4): PDF still flows through generateRunPdf (shared
-    // with regeneration) and the tabular legs through the one
-    // generation module — both MUST occur before saving to DO storage.
-    const pdfIndex = persistRun.indexOf("this.generateRunPdf");
-    const moduleIndex = persistRun.indexOf("generateStockReportArtifacts");
-    const storagePutLatest = persistRun.indexOf("this.ctx.storage.put(LATEST_KEY");
-    const storagePutHistory = persistRun.indexOf("HISTORY_KEY", storagePutLatest);
+    const moduleIndex = storeStage.indexOf("await generateStockReportArtifacts({");
+    const formatsIndex = storeStage.indexOf('formats: ["pdf", "xlsx", "csv"]');
+    const storeIndex = storeStage.indexOf("await input.storeReport(payload, state.userLogin)");
 
-    expect(pdfIndex).toBeGreaterThan(-1);
     expect(moduleIndex).toBeGreaterThan(-1);
-    expect(storagePutLatest).toBeGreaterThan(-1);
-    expect(storagePutHistory).toBeGreaterThan(-1);
+    expect(formatsIndex).toBeGreaterThan(moduleIndex);
+    expect(storeIndex).toBeGreaterThan(formatsIndex);
+    expect(storeStage).not.toContain("this.ctx.storage.put(LATEST_KEY");
+    expect(storeStage).not.toContain("HISTORY_KEY");
 
-    expect(pdfIndex).toBeLessThan(storagePutLatest);
-    expect(moduleIndex).toBeLessThan(storagePutLatest);
-    expect(storagePutLatest).toBeLessThan(storagePutHistory);
+    const doors = readFileSync(
+      path.join(repoRoot, "src/supra/suprares/doors/screenerDoors.ts"),
+      "utf-8",
+    );
+    expect(doors).toContain('screenerPdf: "screener:latest.pdf"');
   });
 
   it("StockHub wraps preset manager and criteria panel in full-width responsive deck (#2896)", () => {

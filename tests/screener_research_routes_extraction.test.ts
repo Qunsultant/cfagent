@@ -127,7 +127,7 @@ const baseCtx = (
   overrides: Partial<ScreenerResearchRouteDeps> = {}
 ): ScreenerResearchRouteDeps =>
   ({
-    getScreenerAgent: vi.fn(),
+    getScreenerDoors: vi.fn(),
     getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "test_user" })),
     // Issue #6355 - the feed/enrich stages now run for real (their steps
     // carry userLogin), so the fixture provides the agent the production
@@ -228,7 +228,7 @@ describe("screener + research route inventory (extraction #378)", () => {
     expect(mineIdx, "screener/research delegation must exist").toBeGreaterThan(-1);
     expect(mineIdx, "delegation must come after the market-data screening delegation").toBeGreaterThan(compareScreenIdx);
     // Context wiring is present: orchestrator-owned helpers arrive via the object.
-    expect(dispatchSrc).toContain("getScreenerAgent: (userLogin?: string) => deps.getScreenerAgent(userLogin)");
+    expect(dispatchSrc).toContain("getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin)");
     expect(dispatchSrc).toContain("runResearchAndPublish: (trigger, userLogin, selection) =>");
     expect(dispatchSrc).toContain("deps.runResearchAndPublish(trigger, userLogin, selection)");
     expect(dispatchSrc).toContain("if (screenerResearchResponse) return screenerResearchResponse;");
@@ -297,7 +297,7 @@ describe("screener + research behavior (extraction #378)", () => {
 
   it("GET /options/report.pdf looks up the keyed options PDF through the ScreenerAgent", async () => {
     const getOptionsPdfByKey = vi.fn(async (k: string) => ({ bytes: new Uint8Array([1]), fileName: `${k}.pdf` }));
-    const ctx = baseCtx({ getScreenerAgent: vi.fn(() => ({ getOptionsPdfByKey } as any)) });
+    const ctx = baseCtx({ getScreenerDoors: vi.fn(() => ({ getOptionsPdfByKey } as any)) });
     const path = "/options/report.pdf?key=abc123";
     const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("GET", path), urlOf(path), "/options/report.pdf", "s1");
     expect((res as Response).status).toBe(200);
