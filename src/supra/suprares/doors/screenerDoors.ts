@@ -1,6 +1,6 @@
 /**
  * Issue #5828 — the screener doors (SupraRes): the deterministic
- * surface that replaces the ScreenerAgent Durable Object's report /
+ * surface that replaces the retired screener Durable Object's report /
  * latest / history / task getters. No logic lives on an agent: the
  * doors read D1 run records (SupraRec), fetch and store artifacts
  * in R2 through SupraDoc, and regenerate through the SupraDoc

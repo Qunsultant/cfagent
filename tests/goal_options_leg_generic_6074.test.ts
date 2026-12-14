@@ -42,7 +42,7 @@ import {
 } from "../src/workflows/optionsScreenEngine";
 import { optionsArtifactKey } from "../src/workflows/optionsScreenPorts";
 import { createScreenerStageServices } from "../src/services/screenerStageServices";
-import type { ScreenerAgentPort } from "../src/supra/suprares/ports/screenerPorts";
+import type { ScreenerStagePort } from "../src/supra/suprares/ports/screenerPorts";
 import { ScreenerTaskLedger } from "../src/services/screenerTaskLedger";
 import { buildScenario } from "../src/services/goalScenarioEngine";
 import { buildGoalScreenPlan } from "../src/services/goalDrivenScreen";
@@ -274,7 +274,7 @@ function fakeChainSource(chainCalls: string[]): OptionChainSource {
 interface Harness {
   control: JobPipelineControl;
   stores: ReturnType<typeof createInMemoryJobPipelineStores>;
-  stages: ScreenerAgentPort;
+  stages: ScreenerStagePort;
   taskStore: InMemoryScreenerTaskStore;
   stored: unknown[];
   delivered: { payload: unknown; userLogin: string }[];

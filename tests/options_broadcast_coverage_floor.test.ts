@@ -27,7 +27,7 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
   };
 });
 
-import { createScreenerAgentDoor } from "../src/agents/scheduledTasksPipelineDoors";
+import { createScreenerStageServices } from "../src/services/screenerStageServices";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
@@ -376,7 +376,7 @@ describe("direct Slack delivery in autonomousOptionsAnalysis", () => {
       orm,
       sessionId,
       undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
-      { screenerAgentFor: createScreenerAgentDoor(env) },
+      { screenerAgentFor: createScreenerStageServices(env) },
     );
     return service.autonomousOptionsAnalysis({
       symbols: symbolsMonolithic,

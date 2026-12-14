@@ -41,7 +41,7 @@ import {
   JobStepRegistry,
   type JobStepContext,
 } from "./jobPipelineSteps";
-import type { ScreenerAgentPort, ScreenerAnalysisStageOutput, ScreenerDeliverStageOutput, ScreenerFeedStageOutput, ScreenerGatherStageOutput, ScreenerGoalRunner, ScreenerQuoteDepsBundle, ScreenerRunRequest, ScreenerRunResult, ScreenerServeStageOutput, ScreenerStoreStageOutput } from "../supra/suprares/ports/screenerPorts";
+import type { ScreenerStagePort, ScreenerAnalysisStageOutput, ScreenerDeliverStageOutput, ScreenerFeedStageOutput, ScreenerGatherStageOutput, ScreenerGoalRunner, ScreenerQuoteDepsBundle, ScreenerRunRequest, ScreenerRunResult, ScreenerServeStageOutput, ScreenerStoreStageOutput } from "../supra/suprares/ports/screenerPorts";
 
 import type { ScreeningResult, YahooHistoryDeps, DataProvider } from "../trading";
 import {
@@ -209,14 +209,14 @@ export const SCREENER_NODE_STEPS: Record<(typeof SCREENER_NODE_KINDS)[number], s
  */
 export interface ScreenerStepDeps {
   /** The ScreenerDoors port for one owner login (a DO stub in production). */
-  agentFor?: (userLogin: string) => ScreenerAgentPort;
+  agentFor?: (userLogin: string) => ScreenerStagePort;
   /**
    * Issue #6699 — the workflow-resident stage services: the same
-   * ScreenerAgentPort surface computed in the workflow runtime
+   * ScreenerStagePort surface computed in the workflow runtime
    * over D1/R2 ports. When bound, steps resolve stages through
    * it and never touch a DO stub.
    */
-  stageServices?: (userLogin: string) => ScreenerAgentPort;
+  stageServices?: (userLogin: string) => ScreenerStagePort;
   /**
    * Issue #5823 — the bound quote deps for one screen request,
    * over the #3941 capture-wired provider (built by
@@ -439,7 +439,7 @@ export function createScreenerFeedDepsFactories(
  * binds agentFor (the stub). Neither bound refuses by name —
  * a step never falls back to an unwired agent.
  */
-function stagePortFor(deps: ScreenerStepDeps, userLogin: string): ScreenerAgentPort {
+function stagePortFor(deps: ScreenerStepDeps, userLogin: string): ScreenerStagePort {
   const port = deps.stageServices ?? deps.agentFor;
   if (!port) {
     throw new Error(

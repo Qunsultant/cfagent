@@ -120,8 +120,13 @@ describe("census A2A column vs cards, resolutions, dispatch constants, class sou
   it("exposed ⟺ the class owns a dispatch surface in the registry", () => {
     for (const agent of MESH_AGENTS) {
       const entry = capabilityDoor(agent.className, "a2a")!;
+      // #5828: the screener surface is capability-owned (SupraRes
+      // thin shell, no class); its census row stays under the
+      // retired ScreenerAgent class name.
+      const ownerClass =
+        agent.className === "ScreenerAgent" ? "SupraRes" : agent.className;
       const ownsSurface = MESH_SURFACES.some(
-        (s) => s.ownerClass === agent.className && s.dispatch,
+        (s) => s.ownerClass === ownerClass && s.dispatch,
       );
       expect(entry.status === "exposed", agent.className).toBe(ownsSurface);
     }
@@ -153,8 +158,10 @@ describe("census A2A column vs cards, resolutions, dispatch constants, class sou
         ]);
         continue;
       }
+      const ownerClass =
+        agent.className === "ScreenerAgent" ? "SupraRes" : agent.className;
       const surfaces = MESH_SURFACES.filter(
-        (s) => s.ownerClass === agent.className && s.dispatch && s.card,
+        (s) => s.ownerClass === ownerClass && s.dispatch && s.card,
       );
       expect(surfaces.length, agent.className).toBe(1);
       expect(entry.operations, agent.className).toEqual(

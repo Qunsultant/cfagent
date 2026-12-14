@@ -25,7 +25,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { createScreenerStageServices } from "../src/services/screenerStageServices";
 import { loadPortfolioBook } from "../src/services/portfolioBook";
-import type { ScreenerAgentPort } from "../src/supra/suprares/ports/screenerPorts";
+import type { ScreenerStagePort } from "../src/supra/suprares/ports/screenerPorts";
 import type { PortfolioContextSnapshot } from "../src/services/portfolioContextRanking";
 
 // The run clock: today at midnight UTC (never a fixed calendar date).
@@ -71,7 +71,7 @@ function bars(): any[] {
   return out;
 }
 
-function makeAgent(): ScreenerAgentPort {
+function makeAgent(): ScreenerStagePort {
   // #5828: the stage bodies live in the workflow-residency stage
   // services; no DO storage backs them.
   return createScreenerStageServices({} as any)("owner");

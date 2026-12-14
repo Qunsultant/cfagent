@@ -34,7 +34,7 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
-import { createScreenerAgentDoor } from "../src/agents/scheduledTasksPipelineDoors";
+import { createScreenerStageServices } from "../src/services/screenerStageServices";
 import { deliverGatedSlack } from "@supra/pub";
 import type { Env } from "../src/types";
 import { ETradeRestClient } from "../src/trading/etrade/client";
@@ -191,7 +191,7 @@ describe("F3 auto-shard is trigger-independent (#2599)", () => {
       orm,
       "f3_manual_monolithic",
       undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
-      { screenerAgentFor: createScreenerAgentDoor(env) },
+      { screenerAgentFor: createScreenerStageServices(env) },
     );
     const res = await service.autonomousOptionsAnalysis({
       symbols: ["AAPL", "MSFT"],
@@ -226,7 +226,7 @@ describe("F5 missing-coverage publish-nothing gate (#2599)", () => {
       orm,
       "f5_missing_coverage",
       undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
-      { screenerAgentFor: createScreenerAgentDoor(env) },
+      { screenerAgentFor: createScreenerStageServices(env) },
     );
     const res = await service.autonomousOptionsAnalysis({
       symbols: ["AAPL", "MSFT"],
@@ -253,7 +253,7 @@ describe("F5 missing-coverage publish-nothing gate (#2599)", () => {
       orm,
       "f5_missing_coverage_proceeds",
       undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
-      { screenerAgentFor: createScreenerAgentDoor(env) },
+      { screenerAgentFor: createScreenerStageServices(env) },
     );
     const res = await service.autonomousOptionsAnalysis({
       symbols: ["AAPL", "MSFT"],
