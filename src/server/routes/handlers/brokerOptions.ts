@@ -46,7 +46,12 @@ import {
 } from "../../../workflows/optionsScreenEngine";
 import { unauthenticatedResponse } from "./routeIdentity";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
-import { resolveBrokerEnvironmentFromSettings } from "./brokerEnvironment";
+import {
+  BROKER_ENVIRONMENT_SETTING_KEY,
+  readBrokerEnvironmentStored,
+  resolveBrokerEnvironmentFromSettings,
+} from "./brokerEnvironment";
+import type { SettingsReader } from "../../../data/settingsReadPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "../../../security/executionContext";
 
@@ -54,6 +59,8 @@ export interface BrokerOptionsRouteDeps {
   env: Env;
   getOrm: () => DatabaseORM | undefined;
   readSettingRaw: (key: string) => string | null | undefined;
+  /** #7577 (f) — the D1 reader for the broker-environment key, supplied by the host. */
+  readSettingRawD1?: SettingsReader;
 }
 
 /** The coded answer for "this broker cannot do that" (#3233 acceptance). */
@@ -163,8 +170,14 @@ export async function handleBrokerOptionsRoutes(
   if (wantsScreen) {
     const screenBody = ((await request.json().catch(() => ({}))) as any) ?? {};
     const screenBroker = await resolveTenantBroker(deps.env);
-    const screenSettings = (key: string) => deps.readSettingRaw(key) ?? null;
-    const screenEnvironment = resolveBrokerEnvironmentFromSettings(screenSettings, deps.env);
+    // #7577 (f): the stored env comes from D1 when the host supplies the
+    // D1 reader; the sync resolver is fed the awaited value (it reads only
+    // the env key).
+    const storedScreenEnv = await readBrokerEnvironmentStored(deps);
+    const screenEnvironment = resolveBrokerEnvironmentFromSettings(
+      (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedScreenEnv : null),
+      deps.env,
+    );
 
     if (!brokerSupports(screenBroker, "optionChains")) {
       return unsupportedResponse(screenBroker, "Option screening");
@@ -212,8 +225,13 @@ export async function handleBrokerOptionsRoutes(
 
   const broker = await resolveTenantBroker(deps.env);
   const userLogin = request.headers.get("x-user-login") || "";
-  const readSetting = (key: string) => deps.readSettingRaw(key) ?? null;
-  const environment = resolveBrokerEnvironmentFromSettings(readSetting, deps.env);
+  // #7577 (f): the stored env comes from D1 when the host supplies the
+  // D1 reader; the sync resolver is fed the awaited value.
+  const storedEnv = await readBrokerEnvironmentStored(deps);
+  const environment = resolveBrokerEnvironmentFromSettings(
+    (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
+    deps.env,
+  );
 
   if (wantsChains && !brokerSupports(broker, "optionChains")) {
     return unsupportedResponse(broker, "Option chains");
@@ -324,8 +342,13 @@ export async function handleBrokerOptionsStoredReads(
   // belongs to #6151 slices 2–3).
   const broker = await resolveTenantBroker(deps.env);
   const userLogin = request.headers.get("x-user-login") || "";
-  const readSetting = (key: string) => deps.readSettingRaw(key) ?? null;
-  const environment = resolveBrokerEnvironmentFromSettings(readSetting, deps.env);
+  // #7577 (f): the stored env comes from D1 when the host supplies the
+  // D1 reader; the sync resolver is fed the awaited value.
+  const storedEnv = await readBrokerEnvironmentStored(deps);
+  const environment = resolveBrokerEnvironmentFromSettings(
+    (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
+    deps.env,
+  );
   const db = deps.env.AGENT_DB;
   // Issue #7402 (S3) / #2337: the stored reads compose through the
   // env-aware build — the D1 stores when AGENT_DB is bound — never a
