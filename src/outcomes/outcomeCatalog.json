@@ -2785,7 +2785,7 @@
       "slack": "\u26a0\ufe0f Missed schedule firing: {kind} {scheduleId} \u2014 {detail}\nDiagnosis: docs/architecture/security/schedule-watchdog-3788.md"
     },
     "legacy_resource_cap_alert": {
-      "slack": "\u26a0\ufe0f SessionStore cap alert \u2014 {day} (UTC, day-to-date)\n{breachLines}\nDay-to-date totals: rowsRead {rowsRead}, rowsWritten {rowsWritten}, DO requests (SessionStore ops, lower bound) {ops}.\nScope: SessionStore projection only \u2014 a breach here implies the account is at >=70%; no breach does not prove account safety (other DO namespaces uncounted). See #1819."
+      "slack": "\u26a0\ufe0f SessionQuota cap alert \u2014 {day} (UTC, day-to-date)\n{breachLines}\nDay-to-date totals: rowsRead {rowsRead}, rowsWritten {rowsWritten}, DO requests (SessionQuota ops, lower bound) {ops}.\nScope: SessionQuota projection only \u2014 a breach here implies the account is at >=70%; no breach does not prove account safety (other DO namespaces uncounted). See #1819."
     },
     "legacy_resource_cap_breach_line": {
       "slack": "- {budget}: {cumulative} / {limit} ({pct}% of cap, 70% alert threshold)"
@@ -2803,7 +2803,7 @@
       "slack": "\u26a0\ufe0f Missed schedule firing: {kind} {scheduleId} \u2014 {detail}\nDiagnosis: docs/architecture/security/schedule-watchdog-3788.md"
     },
     "resource_cap_alert": {
-      "slack": "\u26a0\ufe0f SessionStore cap alert \u2014 {day} (UTC, day-to-date)\n{breachLines}\nDay-to-date totals: rowsRead {rowsRead}, rowsWritten {rowsWritten}, DO requests (SessionStore ops, lower bound) {ops}.\nScope: SessionStore projection only \u2014 a breach here implies the account is at >=70%; no breach does not prove account safety (other DO namespaces uncounted). See #1819."
+      "slack": "\u26a0\ufe0f SessionQuota cap alert \u2014 {day} (UTC, day-to-date)\n{breachLines}\nDay-to-date totals: rowsRead {rowsRead}, rowsWritten {rowsWritten}, DO requests (SessionQuota ops, lower bound) {ops}.\nScope: SessionQuota projection only \u2014 a breach here implies the account is at >=70%; no breach does not prove account safety (other DO namespaces uncounted). See #1819."
     },
     "resource_cap_breach_line": {
       "slack": "- {budget}: {cumulative} / {limit} ({pct}% of cap, 70% alert threshold)"

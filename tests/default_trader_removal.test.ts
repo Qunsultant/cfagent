@@ -21,7 +21,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const SRC_ROOT = join(__dirname, "..", "src");
-const ALLOWED = join("src", "security", "serviceIdentity.ts");
+const ALLOWED = join("src", "supra", "suprasec", "core", "identity", "serviceIdentity.ts");
 
 function* walk(dir: string): Generator<string> {
   for (const entry of readdirSync(dir)) {
@@ -47,7 +47,7 @@ describe("issue #1185/#2681: default_trader removal pin", () => {
   });
 
   it("serviceIdentity.ts keeps the literal only in the legacy constant, and the live address is renamed", () => {
-    const text = readFileSync(join(SRC_ROOT, "security", "serviceIdentity.ts"), "utf8");
+    const text = readFileSync(join(SRC_ROOT, "supra", "suprasec", "core", "identity", "serviceIdentity.ts"), "utf8");
     const lines = text.split("\n").filter((l) => l.includes("default_trader"));
     // The legacy constant definition (and any comment line referencing
     // its history) — no code path may use it as a login or live address.

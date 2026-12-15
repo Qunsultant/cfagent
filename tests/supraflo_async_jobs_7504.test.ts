@@ -31,7 +31,7 @@ describe("supraflo async jobs (#7504)", () => {
   it("old agent-folder estate file is gone, orchestrator uses barrel", () => {
     expect(existsSync("src/agents/orchestrator/asyncJobs.ts")).toBe(false);
     const orch = readFileSync("src/agents/orchestrator.ts", "utf8");
-    expect(orch).toContain('from "@supra/sec"');
+    expect(orch).toContain('from "../supra/supraflo/index"');
     expect(orch).not.toContain("orchestrator/asyncJobs");
   });
   it("both surfaces registered", () => {
