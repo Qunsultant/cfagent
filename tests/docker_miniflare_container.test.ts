@@ -111,6 +111,10 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     expect(dockerfile).toContain("ca-certificates");
     expect(dockerfile).toContain("npm run build");
     expect(dockerfile).toContain('CMD ["node", "scripts/docker-entrypoint.mjs"]');
+    // Runtime stage must carry the env template: the entrypoint derives its
+    // Compose/.dev.vars allowlist from it, so dropping it silently empties
+    // secret bindings (SESSION_SECRET HMAC length-0 regression, 2026-12-15).
+    expect(dockerfile).toContain("/app/.env.master.example");
 
     expect(dockerignore).toMatch(/^\*$/m);
     expect(dockerignore).toContain("!src/**");
@@ -162,6 +166,71 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
       } else {
         const topDir = ref.split("/")[0];
         expect(dockerignore).toContain(`!${topDir}/**`);
+      }
+    }
+  });
+
+  it("runtime stage copies every .dockerignore-whitelisted path — single-stage parity (#7763)", () => {
+    // Regression class: the multi-stage conversion (2026-12-14) replaced
+    // `COPY . .` with an explicit runtime copy list and silently dropped
+    // .env.master.example, emptying secret bindings. The .dockerignore
+    // whitelist IS the former single-stage image contents, so every
+    // whitelisted path must reach the runtime stage. A future whitelist
+    // entry that is genuinely build-only must be added to EXEMPT with a
+    // named reason — never dropped silently.
+    const EXEMPT = new Map<string, string>([]);
+    const dockerfile = readFileSync(path.join(ROOT, "Dockerfile"), "utf8");
+    const dockerignore = readFileSync(path.join(ROOT, ".dockerignore"), "utf8");
+
+    const whitelisted = dockerignore
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith("!"))
+      .map((line) => line.slice(1).replace(/\/\*\*$/, ""));
+
+    const runtimeStage = dockerfile.slice(dockerfile.lastIndexOf("\nFROM "));
+    const runtimeSources = new Set<string>();
+    for (const line of runtimeStage.split(/\r?\n/)) {
+      const match = line.trim().match(/^COPY\s+(?:--from=\S+\s+)?(.+)$/);
+      if (!match) continue;
+      const parts = match[1].trim().split(/\s+/);
+      for (const source of parts.slice(0, -1)) {
+        runtimeSources.add(source.replace(/^\/app\//, "").replace(/^\.\//, ""));
+      }
+    }
+
+    for (const entry of whitelisted) {
+      if (EXEMPT.has(entry)) continue;
+      const covered =
+        runtimeSources.has(entry) ||
+        [...runtimeSources].some((source) => entry.startsWith(`${source}/`));
+      expect(
+        covered,
+        `.dockerignore whitelists ${entry} but the runtime stage never copies it`,
+      ).toBe(true);
+    }
+
+    // Build output and runtime scaffolding the single-stage image also had.
+    expect(runtimeSources.has("dist")).toBe(true);
+    expect(runtimeStage).toContain("npm ci --omit=dev");
+    expect(runtimeStage).toContain("mkdir -p /app/.wrangler/state");
+    expect(runtimeStage).toContain("HEALTHCHECK");
+    expect(runtimeStage).toContain("EXPOSE 8787");
+
+    // --omit=dev is safe only while the runtime entry paths import nothing
+    // beyond Node builtins and production dependencies (wrangler).
+    const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
+    expect(pkg.dependencies).toHaveProperty("wrangler");
+    for (const entryPath of [
+      "scripts/docker-entrypoint.mjs",
+      "scripts/ci/predeploy-d1-migrate.mjs",
+    ]) {
+      const text = readFileSync(path.join(ROOT, entryPath), "utf8");
+      for (const match of text.matchAll(/(?:from\s+|import\()["']([^"']+)["']/g)) {
+        expect(
+          match[1].startsWith("node:"),
+          `${entryPath} imports ${match[1]} — must be a production dependency for --omit=dev`,
+        ).toBe(true);
       }
     }
   });
