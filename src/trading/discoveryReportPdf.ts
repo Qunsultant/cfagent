@@ -175,7 +175,7 @@ export async function generateDiscoveryReportPdf(input: DiscoveryReportInput): P
  * 2026-12-03) states the registry as "type → content
  * renderer" but names no method; this helper binds to a
  * registerContentRenderer(type, renderer) method structurally.
- * src/supra/supradoc/registry.ts does not exist yet in this
+ * src/supra/supradoc/core/registry.ts does not exist yet in this
  * branch (only pdfConformance.ts has landed) — the engine
  * subagent confirms or adjusts this one call when wiring
  * contentRenderers.ts. No second registry is created here:
