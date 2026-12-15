@@ -3771,6 +3771,9 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprareg/catalogue/providers.ts", "yahoo", 1],
   ["src/supra/suprareg/catalogue/providers.ts", "nasdaq", 1],
   ["src/supra/suprareg/catalogue/routes.ts", "alpaca", 4],
+  // #7743 disposition: catalogue routes name primary + gap-fill
+  // providers by design (quotes/optionsChains gap-fill rows).
+  ["src/supra/suprareg/catalogue/routes.ts", "etrade", 2],
   ["src/supra/suprareg/catalogue/routes.ts", "yahoo", 5],
   ["src/supra/suprareg/catalogue/routes.ts", "nasdaq", 2],
   ["src/supra/suprareg/catalogue/serviceDefaults.ts", "etrade", 1],

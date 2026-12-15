@@ -553,7 +553,7 @@ describe("lifecycle + routes: alpaca verifies, enables, and serves with health; 
     expect(typeof alpaca.health.status).toBe("string");
   });
 
-  it("seeded routes name alpaca primary (#7743), and every seeded route is unchanged except quotes gap-fill (issue #2144)", async () => {
+  it("seeded routes name alpaca primary + etrade gap-fill (#7743); quotes resolution still never gap-fills (issue #2144)", async () => {
     const sql = new MockSqlStorage();
     seedProviderConfigs(sql as never);
     const routes = listCapabilityRoutes(sql as never);
@@ -566,8 +566,9 @@ describe("lifecycle + routes: alpaca verifies, enables, and serves with health; 
     ]);
     const byCap = new Map(routes.map((r) => [r.capability, r]));
     expect(byCap.get("quotes")?.primaryProviderId).toBe("alpaca");
-    // Issue #2144: the seed names no quotes gap-fill.
-    expect(byCap.get("quotes")?.gapFillProviderId).toBeNull();
+    // #7743: etrade is the declared gap-fill; #2144 suppresses it
+    // at quotes resolution time, not in the seed.
+    expect(byCap.get("quotes")?.gapFillProviderId).toBe("etrade");
     expect(byCap.get("historicalBars")?.primaryProviderId).toBe("yahoo");
     expect(byCap.get("historicalBars")?.gapFillProviderId).toBeNull();
     expect(byCap.get("fundamentals")?.primaryProviderId).toBe("yahoo");
@@ -575,7 +576,7 @@ describe("lifecycle + routes: alpaca verifies, enables, and serves with health; 
     expect(byCap.get("screenUniverse")?.primaryProviderId).toBe("nasdaq");
     expect(byCap.get("screenUniverse")?.gapFillProviderId).toBeNull();
     expect(byCap.get("optionsChains")?.primaryProviderId).toBe("alpaca");
-    expect(byCap.get("optionsChains")?.gapFillProviderId).toBeNull();
+    expect(byCap.get("optionsChains")?.gapFillProviderId).toBe("etrade");
     expect(routes.every((r) => r.minTier === "freemium")).toBe(true);
     expect(routes.some((r) => r.primaryProviderId === "alpaca")).toBe(true); // #7743 Alpaca paper precedence
   });

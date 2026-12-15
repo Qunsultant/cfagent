@@ -12,9 +12,10 @@
  *    E*TRADE serves everything, Yahoo is never called.
  *  - etrade-only: E*TRADE or nothing — the binding takes NO gap-fill
  *    parameter, so a servable Yahoo is never consulted.
- *  - route readers resolve from the routing table and NEVER silently
- *    promote gap-fill to primary: an unservable E*TRADE primary throws
- *    DataProviderNotFoundError even when Yahoo could serve.
+ *  - route readers resolve the NAMED etrade provider from the
+ *    routing table (#7743 seeded route: alpaca primary + etrade
+ *    gap-fill) and NEVER silently substitute: an unservable etrade
+ *    throws DataProviderNotFoundError even when Yahoo could serve.
  *
  * Fixtures are deterministic stubs. No live market data, no network.
  */
@@ -158,7 +159,7 @@ function stubYahoo(served: Record<string, MarketDataResearchQuote>): ProviderStu
   return { provider: provider as unknown as DataProvider, calls, contexts };
 }
 
-function routeRecords(gapFill: string | null, primary = "etrade") {
+function routeRecords(gapFill: string | null, primary = "alpaca") {
   return [
     {
       capability: "quotes",
@@ -175,7 +176,7 @@ function configRecords(etradeEnabled = true, yahooEnabled = true) {
       adapterKind: "etrade-service",
       lifecycleState: etradeEnabled ? "enabled" : "disabled",
       enabled: etradeEnabled,
-      precedence: 1,
+      precedence: 2,
       credentialRef: null,
       config: {},
       createdAt: "2026-10-25T00:00:00.000Z",
@@ -185,7 +186,7 @@ function configRecords(etradeEnabled = true, yahooEnabled = true) {
       adapterKind: "market-data-yahoo",
       lifecycleState: yahooEnabled ? "enabled" : "disabled",
       enabled: yahooEnabled,
-      precedence: 3,
+      precedence: 4,
       credentialRef: null,
       config: {},
       createdAt: "2026-10-25T00:00:00.000Z",
@@ -319,11 +320,11 @@ describe("quotes route readers (#1356)", () => {
     registry.register(etrade.provider);
 
     expect(
-      etradeQuoteProviderFromRoute(registry, configRecords(), routeRecords("yahoo"))
+      etradeQuoteProviderFromRoute(registry, configRecords(), routeRecords("etrade"))
     ).toBe(etrade.provider);
   });
 
-  it("etradeQuoteProviderFromRoute throws when the route does not name etrade primary, etrade is disabled, or etrade is unregistered", () => {
+  it("etradeQuoteProviderFromRoute throws when the route does not name etrade (primary or gap-fill), etrade is disabled, or etrade is unregistered", () => {
     const etrade = stubEtrade({ NVDA: etradeQuote("NVDA") });
     const registry = new DataProviderRegistry();
     registry.register(etrade.provider);
@@ -332,10 +333,10 @@ describe("quotes route readers (#1356)", () => {
       etradeQuoteProviderFromRoute(registry, configRecords(), routeRecords("yahoo", "yahoo"))
     ).toThrow(DataProviderNotFoundError);
     expect(() =>
-      etradeQuoteProviderFromRoute(registry, configRecords(false), routeRecords("yahoo"))
+      etradeQuoteProviderFromRoute(registry, configRecords(false), routeRecords("etrade"))
     ).toThrow(DataProviderNotFoundError);
     expect(() =>
-      etradeQuoteProviderFromRoute(new DataProviderRegistry(), configRecords(), routeRecords("yahoo"))
+      etradeQuoteProviderFromRoute(new DataProviderRegistry(), configRecords(), routeRecords("etrade"))
     ).toThrow(DataProviderNotFoundError);
   });
 
@@ -346,9 +347,9 @@ describe("quotes route readers (#1356)", () => {
     registry.register(etrade.provider);
     registry.register(yahoo.provider);
 
-    // Yahoo is servable and the route declares it as gap-fill — the
-    // owner ruling still suppresses it for quotes.
-    const resolved = quotesProvidersFromRoute(registry, configRecords(), routeRecords("yahoo"));
+    // Yahoo is servable and etrade is the declared gap-fill — the
+    // #2144 owner ruling still suppresses quotes gap-fill.
+    const resolved = quotesProvidersFromRoute(registry, configRecords(), routeRecords("etrade"));
     expect(resolved.primary).toBe(etrade.provider);
     expect(resolved.gapFill).toBeUndefined();
   });
@@ -358,21 +359,21 @@ describe("quotes route readers (#1356)", () => {
     const registry = new DataProviderRegistry();
     registry.register(etrade.provider);
 
-    // Yahoo disabled in config: gap-fill omitted, primary still resolves.
-    const resolved = quotesProvidersFromRoute(registry, configRecords(true, false), routeRecords("yahoo"));
+    // Yahoo disabled in config: named etrade still resolves, no gap-fill.
+    const resolved = quotesProvidersFromRoute(registry, configRecords(true, false), routeRecords("etrade"));
     expect(resolved.primary).toBe(etrade.provider);
     expect(resolved.gapFill).toBeUndefined();
   });
 
-  it("quotesProvidersFromRoute never silently promotes gap-fill to primary", () => {
+  it("quotesProvidersFromRoute never silently substitutes Yahoo for unservable etrade", () => {
     const yahoo = stubYahoo({ NVDA: yahooQuote("NVDA") });
     const registry = new DataProviderRegistry();
     registry.register(yahoo.provider);
 
-    // E*TRADE primary unservable (disabled) while Yahoo is servable:
-    // the route is refused outright, not served by Yahoo as primary.
+    // Named etrade unservable (disabled) while Yahoo is servable:
+    // refused outright, not served by Yahoo in etrade's place.
     expect(() =>
-      quotesProvidersFromRoute(registry, configRecords(false, true), routeRecords("yahoo"))
+      quotesProvidersFromRoute(registry, configRecords(false, true), routeRecords("etrade"))
     ).toThrow(DataProviderNotFoundError);
   });
 });

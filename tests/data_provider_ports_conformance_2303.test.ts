@@ -181,8 +181,19 @@ function providerConfigSuite(
       ]);
       const quotes = await store.getCapabilityRoute("quotes");
       expect(quotes?.primaryProviderId).toBe("alpaca");
-      // #2144: the quotes route carries NO gap-fill by design.
-      expect(quotes?.gapFillProviderId).toBeNull();
+      // #7743: alpaca primary + etrade gap-fill on quotes
+      // (#2144 suppresses quotes gap-fill at resolution only).
+      expect(quotes?.gapFillProviderId).toBe("etrade");
+      const chains = await store.getCapabilityRoute("optionsChains");
+      expect(chains?.primaryProviderId).toBe("alpaca");
+      expect(chains?.gapFillProviderId).toBe("etrade");
+      // Bootstrap enables alpaca + etrade, nothing else.
+      for (const c of configs) {
+        expect(c.enabled).toBe(c.id === "alpaca" || c.id === "etrade");
+        if (c.id === "alpaca" || c.id === "etrade") {
+          expect(c.lifecycleState).toBe("enabled");
+        }
+      }
       const universe = await store.getCapabilityRoute("screenUniverse");
       expect(universe?.primaryProviderId).toBe("nasdaq");
       const fundamentals = await store.getCapabilityRoute("fundamentals");

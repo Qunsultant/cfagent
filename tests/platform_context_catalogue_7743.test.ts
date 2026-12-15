@@ -27,6 +27,11 @@ describe("#7743 one catalogue + one PlatformContext", () => {
     expect(CAPABILITY_ROUTES.find((r) => r.capability === "optionsChains")?.primaryProviderId).toBe("alpaca");
     expect(DEFAULT_CAPABILITY_ROUTES.find((r) => r.capability === "optionsChains")?.primaryProviderId).toBe("alpaca");
     expect(DEFAULT_CAPABILITY_ROUTES.find((r) => r.capability === "quotes")?.primaryProviderId).toBe("alpaca");
+    // E*TRADE is the declared gap-fill for both (#7743).
+    expect(CAPABILITY_ROUTES.find((r) => r.capability === "quotes")?.gapFillProviderId).toBe("etrade");
+    expect(CAPABILITY_ROUTES.find((r) => r.capability === "optionsChains")?.gapFillProviderId).toBe("etrade");
+    expect(DEFAULT_CAPABILITY_ROUTES.find((r) => r.capability === "quotes")?.gapFillProviderId).toBe("etrade");
+    expect(DEFAULT_CAPABILITY_ROUTES.find((r) => r.capability === "optionsChains")?.gapFillProviderId).toBe("etrade");
   });
 
   it("canonical picker shape + research services", () => {

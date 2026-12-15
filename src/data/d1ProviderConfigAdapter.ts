@@ -317,7 +317,7 @@ export class D1ProviderConfigAdapter implements ProviderConfigStore {
   async bootstrapDataProviders(): Promise<ProviderConfigRecord[]> {
     await this.seedProviderConfigs();
     // #7743: alpaca primary + etrade gap-fill both servable.
-    for (const id of ["alpaca"] as const) {
+    for (const id of ["alpaca", "etrade"] as const) {
       const rec = await this.getProviderConfig(id);
       if (rec && (rec.lifecycleState !== "enabled" || !rec.enabled)) {
         if (rec.lifecycleState !== "enabled") await this.setProviderLifecycleState(id, "enabled");

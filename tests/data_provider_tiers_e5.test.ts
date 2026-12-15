@@ -304,7 +304,8 @@ describe("tier-aware route resolution (issue #1202)", () => {
       "premium"
     );
     expect(assignment.primary.id).toBe("alpaca");
-    expect(assignment.gapFill).toBeUndefined();
+    // #7743: seeded optionsChains gap-fill is etrade (enabled here).
+    expect(assignment.gapFill?.id).toBe("etrade");
   });
 
   it("refuses a premium route to a freemium caller with a typed tier error carrying the route facts", () => {

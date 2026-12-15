@@ -392,7 +392,7 @@ export function seedCapabilityRoutes(sql: SqlStorage): CapabilityRouteRecord[] {
 export function bootstrapDataProviders(sql: SqlStorage): ProviderConfigRecord[] {
   seedProviderConfigs(sql);
   // #7743: alpaca primary + etrade gap-fill both servable.
-  for (const id of ["alpaca"] as const) {
+  for (const id of ["alpaca", "etrade"] as const) {
     const rec = getProviderConfig(sql, id);
     if (rec && (rec.lifecycleState !== "enabled" || !rec.enabled)) {
       if (rec.lifecycleState !== "enabled") setProviderLifecycleState(sql, id, "enabled");
