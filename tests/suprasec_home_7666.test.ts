@@ -205,7 +205,7 @@ describe("SupraSec doors (#7780 PR 2)", () => {
     "src/mcps/openaimp/mcpPermissionPorts.ts",
   ];
 
-  it("doors landed in the home, old locations are gone", () => {
+  it("doors landed in the home, old locations are deprecated markers", () => {
     for (const f of DOOR_FILES) {
       expect(existsSync(`src/supra/suprasec/doors/${f}`), f).toBe(true);
     }
@@ -213,7 +213,9 @@ describe("SupraSec doors (#7780 PR 2)", () => {
       existsSync("src/supra/suprasec/core/authz/mcpPermissionPorts.ts"),
     ).toBe(true);
     for (const old of OLD_LOCATIONS) {
-      expect(existsSync(old), old).toBe(false);
+      const marker = readFileSync(old, "utf8");
+      expect(marker, old).toContain("@deprecated superseded by");
+      expect(marker, old).not.toContain("export function");
     }
     const doors = suprasecFamily("doors");
     for (const f of DOOR_FILES) expect(doors?.occupants).toContain(f);
