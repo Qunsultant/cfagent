@@ -380,7 +380,7 @@ function req(method: string, path: string, body?: unknown, cookie?: string) {
 describe("role-grants routes (#2688)", () => {
   it("lists admin grants for a platform admin, with grantor and grant time", async () => {
     const { env } = await makeEnv();
-    const res = await worker.fetch(req("GET", "/api/iaaa/role-grants", undefined, PLATFORM_SESSION), env);
+    const res = await worker.fetch(req("GET", "/api/v2/sec/iaaa/role-grants", undefined, PLATFORM_SESSION), env);
     expect(res.status).toBe(200);
     const body = (await res.json()) as { grants: Array<Record<string, unknown>> };
     const roles = body.grants.map((g) => g.role).sort();
@@ -395,16 +395,16 @@ describe("role-grants routes (#2688)", () => {
 
   it("scopes a tenant admin's list to their own tenant and denies members", async () => {
     const { env } = await makeEnv();
-    const res = await worker.fetch(req("GET", "/api/iaaa/role-grants", undefined, TENANT_SESSION), env);
+    const res = await worker.fetch(req("GET", "/api/v2/sec/iaaa/role-grants", undefined, TENANT_SESSION), env);
     expect(res.status).toBe(200);
     const body = (await res.json()) as { grants: Array<Record<string, unknown>> };
     expect(body.grants.length).toBeGreaterThan(0);
     expect(body.grants.every((g) => g.tenantId === "primary")).toBe(true);
     expect(body.grants.some((g) => g.role === "platform-admin")).toBe(false);
-    const denied = await worker.fetch(req("GET", "/api/iaaa/role-grants", undefined, MEMBER_SESSION), env);
+    const denied = await worker.fetch(req("GET", "/api/v2/sec/iaaa/role-grants", undefined, MEMBER_SESSION), env);
     expect(denied.status).toBe(403);
-    expect((await worker.fetch(req("GET", "/api/iaaa/role-grants", undefined, LEGACY_SESSION), env)).status).toBe(403);
-    expect((await worker.fetch(req("GET", "/api/iaaa/role-grants"), env)).status).toBe(401);
+    expect((await worker.fetch(req("GET", "/api/v2/sec/iaaa/role-grants", undefined, LEGACY_SESSION), env)).status).toBe(403);
+    expect((await worker.fetch(req("GET", "/api/v2/sec/iaaa/role-grants"), env)).status).toBe(401);
   });
 
   it("lets a platform admin grant platform-admin and refuses self-grant and non-admin roles", async () => {
@@ -412,30 +412,30 @@ describe("role-grants routes (#2688)", () => {
     // Issue #3155 (Q9): the first admin's grant proposes (202),
     // it does not mint; a second platform admin confirms it.
     const grant = await worker.fetch(
-      req("POST", "/api/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "platform-admin" }, PLATFORM_SESSION),
+      req("POST", "/api/v2/sec/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "platform-admin" }, PLATFORM_SESSION),
       env,
     );
     expect(grant.status).toBe(202);
     const grantBody = (await grant.json()) as { pending: boolean };
     expect(grantBody.pending).toBe(true);
     const self = await worker.fetch(
-      req("POST", "/api/iaaa/role-grants/grant", { internalUserId: PLATFORM_ID, role: "platform-admin" }, PLATFORM_SESSION),
+      req("POST", "/api/v2/sec/iaaa/role-grants/grant", { internalUserId: PLATFORM_ID, role: "platform-admin" }, PLATFORM_SESSION),
       env,
     );
     expect(self.status).toBe(403);
     expect(((await self.json()) as { code?: string }).code).toBe("SELF_GRANT");
     const nonAdmin = await worker.fetch(
-      req("POST", "/api/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "member" }, PLATFORM_SESSION),
+      req("POST", "/api/v2/sec/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "member" }, PLATFORM_SESSION),
       env,
     );
     expect(nonAdmin.status).toBe(400);
     const unknown = await worker.fetch(
-      req("POST", "/api/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "super-user" }, PLATFORM_SESSION),
+      req("POST", "/api/v2/sec/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "super-user" }, PLATFORM_SESSION),
       env,
     );
     expect(unknown.status).toBe(400);
     const confirmed = await worker.fetch(
-      req("POST", "/api/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "platform-admin" }, PLATFORM2_SESSION),
+      req("POST", "/api/v2/sec/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "platform-admin" }, PLATFORM2_SESSION),
       env,
     );
     expect(confirmed.status).toBe(201);
@@ -446,29 +446,29 @@ describe("role-grants routes (#2688)", () => {
     // Issue #3155 (Q9): first admin proposes (202), second
     // tenant admin confirms (201).
     const own = await worker.fetch(
-      req("POST", "/api/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "tenant-admin", tenantId: "primary" }, TENANT_SESSION),
+      req("POST", "/api/v2/sec/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "tenant-admin", tenantId: "primary" }, TENANT_SESSION),
       env,
     );
     expect(own.status).toBe(202);
     const platform = await worker.fetch(
-      req("POST", "/api/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "platform-admin" }, TENANT_SESSION),
+      req("POST", "/api/v2/sec/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "platform-admin" }, TENANT_SESSION),
       env,
     );
     expect(platform.status).toBe(403);
     const cross = await worker.fetch(
-      req("POST", "/api/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "tenant-admin", tenantId: "other" }, TENANT_SESSION),
+      req("POST", "/api/v2/sec/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "tenant-admin", tenantId: "other" }, TENANT_SESSION),
       env,
     );
     expect(cross.status).toBe(403);
     // A platform-admin alone cannot grant tenant-admin (Slice 3: not
     // a tenant superuser) — the PDP, not the UI, decides this.
     const platTenant = await worker.fetch(
-      req("POST", "/api/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "tenant-admin", tenantId: "primary" }, PLATFORM_SESSION),
+      req("POST", "/api/v2/sec/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "tenant-admin", tenantId: "primary" }, PLATFORM_SESSION),
       env,
     );
     expect(platTenant.status).toBe(403);
     const confirmed = await worker.fetch(
-      req("POST", "/api/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "tenant-admin", tenantId: "primary" }, TENANT2_SESSION),
+      req("POST", "/api/v2/sec/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "tenant-admin", tenantId: "primary" }, TENANT2_SESSION),
       env,
     );
     expect(confirmed.status).toBe(201);
@@ -477,7 +477,7 @@ describe("role-grants routes (#2688)", () => {
   it("a fresh login via any provider has no admin rights on these routes", async () => {
     const { env } = await makeEnv();
     const denied = await worker.fetch(
-      req("POST", "/api/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "tenant-admin", tenantId: "primary" }, MEMBER_SESSION),
+      req("POST", "/api/v2/sec/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "tenant-admin", tenantId: "primary" }, MEMBER_SESSION),
       env,
     );
     expect(denied.status).toBe(403);
@@ -488,43 +488,43 @@ describe("role-grants routes (#2688)", () => {
     // Tenant admin grants tenant-admin to the target (their own tenant),
     // via the #3155 two-step flow: propose, then a second admin confirms.
     const proposed = await worker.fetch(
-      req("POST", "/api/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "tenant-admin", tenantId: "primary" }, TENANT_SESSION),
+      req("POST", "/api/v2/sec/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "tenant-admin", tenantId: "primary" }, TENANT_SESSION),
       env,
     );
     expect(proposed.status).toBe(202);
     const grant = await worker.fetch(
-      req("POST", "/api/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "tenant-admin", tenantId: "primary" }, TENANT2_SESSION),
+      req("POST", "/api/v2/sec/iaaa/role-grants/grant", { internalUserId: TARGET_ID, role: "tenant-admin", tenantId: "primary" }, TENANT2_SESSION),
       env,
     );
     expect(grant.status).toBe(201);
     const granted = (await grant.json()) as { grant: { grantId: string; membershipId: string; bindingIndex: number } };
-    const preRevokeList = await worker.fetch(req("GET", "/api/iaaa/role-grants", undefined, TENANT_SESSION), env);
+    const preRevokeList = await worker.fetch(req("GET", "/api/v2/sec/iaaa/role-grants", undefined, TENANT_SESSION), env);
     const preRevokeBody = (await preRevokeList.json()) as { grants: Array<{ membershipId: string; internalUserId: string }> };
     const liveTargetGrant = preRevokeBody.grants.find((g) => g.internalUserId === TARGET_ID);
     if (liveTargetGrant) granted.grant.membershipId = liveTargetGrant.membershipId;
     // The new admin can immediately grant in turn (live, unrevoked).
     const secondProposed = await worker.fetch(
-      req("POST", "/api/iaaa/role-grants/grant", { internalUserId: MEMBER_ID, role: "tenant-admin", tenantId: "primary" }, TENANT_SESSION),
+      req("POST", "/api/v2/sec/iaaa/role-grants/grant", { internalUserId: MEMBER_ID, role: "tenant-admin", tenantId: "primary" }, TENANT_SESSION),
       env,
     );
     expect(secondProposed.status).toBe(202);
     const second = await worker.fetch(
-      req("POST", "/api/iaaa/role-grants/grant", { internalUserId: MEMBER_ID, role: "tenant-admin", tenantId: "primary" }, TENANT2_SESSION),
+      req("POST", "/api/v2/sec/iaaa/role-grants/grant", { internalUserId: MEMBER_ID, role: "tenant-admin", tenantId: "primary" }, TENANT2_SESSION),
       env,
     );
     expect(second.status).toBe(201);
     // Revoke the first grant; the target's next admin call denies.
     const revoke = await worker.fetch(
-      req("POST", "/api/iaaa/role-grants/revoke", { membershipId: granted.grant.membershipId, bindingIndex: granted.grant.bindingIndex }, TENANT_SESSION),
+      req("POST", "/api/v2/sec/iaaa/role-grants/revoke", { membershipId: granted.grant.membershipId, bindingIndex: granted.grant.bindingIndex }, TENANT_SESSION),
       env,
     );
     expect(revoke.status).toBe(200);
-    const list = await worker.fetch(req("GET", "/api/iaaa/role-grants", undefined, TENANT_SESSION), env);
+    const list = await worker.fetch(req("GET", "/api/v2/sec/iaaa/role-grants", undefined, TENANT_SESSION), env);
     const listed = (await list.json()) as { grants: Array<{ internalUserId: string; revoked: boolean }> };
     expect(listed.grants.find((g) => g.internalUserId === TARGET_ID)?.revoked).toBe(true);
     // Cross-tenant revoke denies.
     const cross = await worker.fetch(
-      req("POST", "/api/iaaa/role-grants/revoke", { membershipId: membershipIds.other, bindingIndex: 0 }, TENANT_SESSION),
+      req("POST", "/api/v2/sec/iaaa/role-grants/revoke", { membershipId: membershipIds.other, bindingIndex: 0 }, TENANT_SESSION),
       env,
     );
     expect(cross.status).toBe(403);

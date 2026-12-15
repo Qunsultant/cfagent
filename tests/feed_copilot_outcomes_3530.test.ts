@@ -29,7 +29,7 @@ import {
   GetFeedJobScheduleCommand,
   SetFeedJobScheduleCommand,
 } from "@supra/tap/commands";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import {
   JobPipelineControl,

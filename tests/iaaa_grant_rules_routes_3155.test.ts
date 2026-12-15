@@ -118,7 +118,7 @@ function req(method: string, path: string, body?: unknown, cookie?: string) {
 }
 
 async function listMemberships(env: Env, cookie: string) {
-  const res = await worker.fetch(req("GET", "/api/iaaa/memberships", undefined, cookie), env);
+  const res = await worker.fetch(req("GET", "/api/v2/sec/iaaa/memberships", undefined, cookie), env);
   expect(res.status).toBe(200);
   const body = (await res.json()) as { memberships: Array<Record<string, unknown>> };
   return body.memberships;
@@ -146,7 +146,7 @@ describe("membership grant second-approver (#3155)", () => {
       roleBindings: [{ role: "tenant-admin", scope: "tenant" }],
     };
     const first = await worker.fetch(
-      req("POST", "/api/iaaa/membership/grant", grantBody, ADMIN_A_SESSION),
+      req("POST", "/api/v2/sec/iaaa/membership/grant", grantBody, ADMIN_A_SESSION),
       env,
     );
     expect(first.status).toBe(202);
@@ -159,7 +159,7 @@ describe("membership grant second-approver (#3155)", () => {
     expect(hasLiveBinding(memberships, TARGET_ID, "tenant-admin")).toBe(false);
 
     const same = await worker.fetch(
-      req("POST", "/api/iaaa/membership/grant", grantBody, ADMIN_A_SESSION),
+      req("POST", "/api/v2/sec/iaaa/membership/grant", grantBody, ADMIN_A_SESSION),
       env,
     );
     expect(same.status).toBe(202);
@@ -169,7 +169,7 @@ describe("membership grant second-approver (#3155)", () => {
     expect(hasLiveBinding(memberships, TARGET_ID, "tenant-admin")).toBe(false);
 
     const second = await worker.fetch(
-      req("POST", "/api/iaaa/membership/grant", grantBody, ADMIN_B_SESSION),
+      req("POST", "/api/v2/sec/iaaa/membership/grant", grantBody, ADMIN_B_SESSION),
       env,
     );
     expect(second.status).toBe(201);
@@ -186,7 +186,7 @@ describe("membership grant second-approver (#3155)", () => {
   it("member grant mints immediately, without a proposal", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(
-      req("POST", "/api/iaaa/membership/grant", {
+      req("POST", "/api/v2/sec/iaaa/membership/grant", {
         internalUserId: TARGET_ID,
         roleBindings: [{ role: "member", scope: "tenant" }],
       }, ADMIN_A_SESSION),
@@ -204,12 +204,12 @@ describe("membership grant second-approver (#3155)", () => {
       roleBindings: [{ role: "platform-admin", scope: "platform" }],
     };
     const first = await worker.fetch(
-      req("POST", "/api/iaaa/membership/grant", grantBody, PLAT_A_SESSION),
+      req("POST", "/api/v2/sec/iaaa/membership/grant", grantBody, PLAT_A_SESSION),
       env,
     );
     expect(first.status).toBe(202);
     const second = await worker.fetch(
-      req("POST", "/api/iaaa/membership/grant", grantBody, PLAT_B_SESSION),
+      req("POST", "/api/v2/sec/iaaa/membership/grant", grantBody, PLAT_B_SESSION),
       env,
     );
     expect(second.status).toBe(201);
@@ -230,7 +230,7 @@ describe("#6164 (A2) — a login grant target resolves server-side", () => {
     const res = await worker.fetch(
       req(
         "POST",
-        "/api/iaaa/membership/grant",
+        "/api/v2/sec/iaaa/membership/grant",
         { login: "octocat-target", roleBindings: [{ role: "member", scope: "tenant" }] },
         ADMIN_A_SESSION,
       ),
@@ -249,7 +249,7 @@ describe("#6164 (A2) — a login grant target resolves server-side", () => {
     const res = await worker.fetch(
       req(
         "POST",
-        "/api/iaaa/membership/grant",
+        "/api/v2/sec/iaaa/membership/grant",
         { login: "no-such-login", roleBindings: [{ role: "member", scope: "tenant" }] },
         ADMIN_A_SESSION,
       ),
@@ -267,7 +267,7 @@ describe("role-grants grant second-approver (#3155)", () => {
     const { env } = await makeEnv();
     const grantBody = { internalUserId: TARGET_ID, role: "tenant-admin" };
     const first = await worker.fetch(
-      req("POST", "/api/iaaa/role-grants/grant", grantBody, ADMIN_A_SESSION),
+      req("POST", "/api/v2/sec/iaaa/role-grants/grant", grantBody, ADMIN_A_SESSION),
       env,
     );
     expect(first.status).toBe(202);
@@ -276,7 +276,7 @@ describe("role-grants grant second-approver (#3155)", () => {
     let memberships = await listMemberships(env, PLAT_A_SESSION);
     expect(hasLiveBinding(memberships, TARGET_ID, "tenant-admin")).toBe(false);
     const second = await worker.fetch(
-      req("POST", "/api/iaaa/role-grants/grant", grantBody, ADMIN_B_SESSION),
+      req("POST", "/api/v2/sec/iaaa/role-grants/grant", grantBody, ADMIN_B_SESSION),
       env,
     );
     expect(second.status).toBe(201);
@@ -289,7 +289,7 @@ describe("access-request decision second-approver (#3155)", () => {
   it("first approve waits, same admin cannot self-confirm, second approve grants", async () => {
     const { env } = await makeEnv();
     const created = await worker.fetch(
-      req("POST", "/api/iaaa/access-request", { requestedRole: "tenant-admin" }, MEMBER_SESSION),
+      req("POST", "/api/v2/sec/iaaa/access-request", { requestedRole: "tenant-admin" }, MEMBER_SESSION),
       env,
     );
     expect(created.status).toBe(201);
@@ -297,7 +297,7 @@ describe("access-request decision second-approver (#3155)", () => {
     const requestId = createdBody.request.requestId;
 
     const first = await worker.fetch(
-      req("POST", "/api/iaaa/access-request/decision", { requestId, decision: "approve" }, ADMIN_A_SESSION),
+      req("POST", "/api/v2/sec/iaaa/access-request/decision", { requestId, decision: "approve" }, ADMIN_A_SESSION),
       env,
     );
     expect(first.status).toBe(200);
@@ -308,13 +308,13 @@ describe("access-request decision second-approver (#3155)", () => {
     expect(hasLiveBinding(memberships, MEMBER_ID, "tenant-admin")).toBe(false);
 
     const same = await worker.fetch(
-      req("POST", "/api/iaaa/access-request/decision", { requestId, decision: "approve" }, ADMIN_A_SESSION),
+      req("POST", "/api/v2/sec/iaaa/access-request/decision", { requestId, decision: "approve" }, ADMIN_A_SESSION),
       env,
     );
     expect(same.status).toBe(409);
 
     const second = await worker.fetch(
-      req("POST", "/api/iaaa/access-request/decision", { requestId, decision: "approve" }, ADMIN_B_SESSION),
+      req("POST", "/api/v2/sec/iaaa/access-request/decision", { requestId, decision: "approve" }, ADMIN_B_SESSION),
       env,
     );
     expect(second.status).toBe(200);
@@ -327,12 +327,12 @@ describe("access-request decision second-approver (#3155)", () => {
   it("deny still works single-admin and grants nothing", async () => {
     const { env } = await makeEnv();
     const created = await worker.fetch(
-      req("POST", "/api/iaaa/access-request", { requestedRole: "tenant-admin" }, MEMBER_SESSION),
+      req("POST", "/api/v2/sec/iaaa/access-request", { requestedRole: "tenant-admin" }, MEMBER_SESSION),
       env,
     );
     const createdBody = (await created.json()) as { request: { requestId: string } };
     const denied = await worker.fetch(
-      req("POST", "/api/iaaa/access-request/decision", { requestId: createdBody.request.requestId, decision: "deny" }, ADMIN_A_SESSION),
+      req("POST", "/api/v2/sec/iaaa/access-request/decision", { requestId: createdBody.request.requestId, decision: "deny" }, ADMIN_A_SESSION),
       env,
     );
     expect(denied.status).toBe(200);
@@ -377,7 +377,7 @@ describe("granter-review queue and revoke pass (#3155)", () => {
     // Revoke the granter's membership through the route.
     if (!granter.ok) return;
     const revoked = await worker.fetch(
-      req("POST", "/api/iaaa/membership/revoke", { membershipId: granter.membership.membershipId }, ADMIN_A_SESSION),
+      req("POST", "/api/v2/sec/iaaa/membership/revoke", { membershipId: granter.membership.membershipId }, ADMIN_A_SESSION),
       env,
     );
     expect(revoked.status).toBe(200);
@@ -393,7 +393,7 @@ describe("granter-review queue and revoke pass (#3155)", () => {
 
     // Review queue lists the surviving grant, not the pass-revoked one.
     const queueRes = await worker.fetch(
-      req("GET", "/api/iaaa/role-grants?review=true", undefined, PLAT_A_SESSION),
+      req("GET", "/api/v2/sec/iaaa/role-grants?review=true", undefined, PLAT_A_SESSION),
       env,
     );
     expect(queueRes.status).toBe(200);

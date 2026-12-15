@@ -19,7 +19,7 @@ import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 import {
   handlePlatformUsersRoutes,
   type PlatformUsersRouteDeps,
-} from "../src/server/routes/handlers/platformUsers";
+} from "@supra/sec/doors/platformUsers";
 import type { CommercialStore } from "../src/data/commercialPorts";
 import type { SubscriptionStore } from "../src/data/subscriptionPorts";
 import type { KvLike } from "@supra/sec/ports/kvResilience";

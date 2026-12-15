@@ -44,12 +44,12 @@ import {
   authorizeMcpToolCall,
   createProductionMcpPermissionPort,
   MCP_PERMISSION_DENIED_CODE,
-} from "../src/mcps/openaimp/mcpPermissionPorts";
+} from "@supra/sec/authz/mcpPermissionPorts";
 import { withRequestObservability } from "../src/observability/aspects";
 import { sessionRefFor } from "../src/observability/observabilityPorts";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import type { Membership, Role } from "@supra/sec/authz/authorization";
-import type { McpPrincipal } from "../src/mcps/openaimp/mcpPermissionPorts";
+import type { McpPrincipal } from "@supra/sec/authz/mcpPermissionPorts";
 import type { Env } from "../src/types";
 import {
   resolveUniversalContext,

@@ -136,7 +136,7 @@ function installFetch(opts: StubOptions) {
     const url = String(input);
     const method = (init?.method ?? "GET").toUpperCase();
     const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
-    if (url.includes("/api/etrade/oauth/status")) {
+    if (url.includes("/api/v2/sec/etrade/oauth/status")) {
       return Response.json({ authenticated: false, tokenScopes: null }, { status: 200 });
     }
     calls.push({ method, url, body });

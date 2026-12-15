@@ -112,22 +112,22 @@ describe("step-up gates at routes (#3102, #945 Q4)", () => {
     vi.clearAllMocks();
   });
 
-  it("POST /api/api-keys with 60-minute-old auth → 403 step-up, nothing minted", async () => {
+  it("POST /api/v2/sec/api-keys with 60-minute-old auth → 403 step-up, nothing minted", async () => {
     const { env, d1 } = await makeEnv();
     await seedWired(d1, "0d9a3102-1c2b-4e3f-8a5b-310200000001", "octocat-mint", "user-mint", HOUR);
     const res = await worker.fetch(
-      req("/api/api-keys", { method: "POST", cookie: "0d9a3102-1c2b-4e3f-8a5b-310200000001", body: { label: "x" } }),
+      req("/api/v2/sec/api-keys", { method: "POST", cookie: "0d9a3102-1c2b-4e3f-8a5b-310200000001", body: { label: "x" } }),
       env,
     );
     expect(res.status).toBe(403);
     expect(await res.text()).toMatch(STEP_UP);
   });
 
-  it("POST /api/iaaa/role-grants/grant with 60-minute-old auth → 403 step-up, before obligations", async () => {
+  it("POST /api/v2/sec/iaaa/role-grants/grant with 60-minute-old auth → 403 step-up, before obligations", async () => {
     const { env, d1 } = await makeEnv();
     await seedWired(d1, "0d9a3102-1c2b-4e3f-8a5b-310200000002", "octocat-grant", "user-grant", HOUR);
     const res = await worker.fetch(
-      req("/api/iaaa/role-grants/grant", {
+      req("/api/v2/sec/iaaa/role-grants/grant", {
         method: "POST",
         cookie: "0d9a3102-1c2b-4e3f-8a5b-310200000002",
         body: { internalUserId: "target-1", role: "platform-admin" },
@@ -138,11 +138,11 @@ describe("step-up gates at routes (#3102, #945 Q4)", () => {
     expect(await res.text()).toMatch(STEP_UP);
   });
 
-  it("POST /api/iaaa/membership/grant with 60-minute-old auth → 403 step-up, before obligations", async () => {
+  it("POST /api/v2/sec/iaaa/membership/grant with 60-minute-old auth → 403 step-up, before obligations", async () => {
     const { env, d1 } = await makeEnv();
     await seedWired(d1, "0d9a3102-1c2b-4e3f-8a5b-310200000003", "octocat-mem", "user-mem", HOUR);
     const res = await worker.fetch(
-      req("/api/iaaa/membership/grant", {
+      req("/api/v2/sec/iaaa/membership/grant", {
         method: "POST",
         cookie: "0d9a3102-1c2b-4e3f-8a5b-310200000003",
         body: {
@@ -156,7 +156,7 @@ describe("step-up gates at routes (#3102, #945 Q4)", () => {
     expect(await res.text()).toMatch(STEP_UP);
   });
 
-  it("POST /api/iaaa/role-grants/grant with a LOGIN target and 60-minute-old auth → 403 step-up, never a 400 that names the login", async () => {
+  it("POST /api/v2/sec/iaaa/role-grants/grant with a LOGIN target and 60-minute-old auth → 403 step-up, never a 400 that names the login", async () => {
     // #6164 (A2) resolves a login target to its internal id. An
     // unresolvable login must answer AFTER this gate: the gate answers
     // to the session, so a stale caller never learns whether a login
@@ -164,7 +164,7 @@ describe("step-up gates at routes (#3102, #945 Q4)", () => {
     const { env, d1 } = await makeEnv();
     await seedWired(d1, "0d9a3102-1c2b-4e3f-8a5b-31020000000a", "octocat-login", "user-login", HOUR);
     const res = await worker.fetch(
-      req("/api/iaaa/role-grants/grant", {
+      req("/api/v2/sec/iaaa/role-grants/grant", {
         method: "POST",
         cookie: "0d9a3102-1c2b-4e3f-8a5b-31020000000a",
         body: { login: "no-such-login", role: "platform-admin" },
@@ -177,11 +177,11 @@ describe("step-up gates at routes (#3102, #945 Q4)", () => {
     expect(text).not.toMatch(/No internal user id found/);
   });
 
-  it("POST /api/iaaa/membership/grant with a LOGIN target and 60-minute-old auth → 403 step-up, never a 400 that names the login", async () => {
+  it("POST /api/v2/sec/iaaa/membership/grant with a LOGIN target and 60-minute-old auth → 403 step-up, never a 400 that names the login", async () => {
     const { env, d1 } = await makeEnv();
     await seedWired(d1, "0d9a3102-1c2b-4e3f-8a5b-31020000000b", "octocat-login2", "user-login2", HOUR);
     const res = await worker.fetch(
-      req("/api/iaaa/membership/grant", {
+      req("/api/v2/sec/iaaa/membership/grant", {
         method: "POST",
         cookie: "0d9a3102-1c2b-4e3f-8a5b-31020000000b",
         body: { login: "no-such-login", roleBindings: [{ role: "member", scope: "tenant" }] },
@@ -205,7 +205,7 @@ describe("step-up gates at routes (#3102, #945 Q4)", () => {
     expect(await res.text()).toMatch(STEP_UP);
   });
 
-  it("POST /api/iaaa/bootstrap-proposals/approve with 60-minute-old auth → 403 step-up, approval not stored", async () => {
+  it("POST /api/v2/sec/iaaa/bootstrap-proposals/approve with 60-minute-old auth → 403 step-up, approval not stored", async () => {
     const { env, d1 } = await makeEnv();
     await seedWired(d1, "0d9a3102-1c2b-4e3f-8a5b-310200000005", "octocat-boot", "user-boot", HOUR);
     const now = NOW();
@@ -234,7 +234,7 @@ describe("step-up gates at routes (#3102, #945 Q4)", () => {
       createD1BootstrapProposalKv(createD1ProposalsDb(d1 as unknown as D1Database)),
     ).putProposal(created.proposal);
     const res = await worker.fetch(
-      req("/api/iaaa/bootstrap-proposals/approve", {
+      req("/api/v2/sec/iaaa/bootstrap-proposals/approve", {
         method: "POST",
         cookie: "0d9a3102-1c2b-4e3f-8a5b-310200000005",
         body: { proposalId: created.proposal.proposalId },
@@ -249,7 +249,7 @@ describe("step-up gates at routes (#3102, #945 Q4)", () => {
     const { env, d1 } = await makeEnv();
     await seedWired(d1, "0d9a3102-1c2b-4e3f-8a5b-310200000006", "octocat-fresh", "user-fresh", 60_000);
     const res = await worker.fetch(
-      req("/api/iaaa/role-grants/grant", {
+      req("/api/v2/sec/iaaa/role-grants/grant", {
         method: "POST",
         cookie: "0d9a3102-1c2b-4e3f-8a5b-310200000006",
         body: { internalUserId: "target-1", role: "platform-admin" },

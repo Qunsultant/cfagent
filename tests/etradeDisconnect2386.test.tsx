@@ -73,10 +73,10 @@ function mockFetch(opts: { revokeMode: RevokeMode; brokerAuthenticated: boolean 
     const method = init?.method || "GET";
     calls.push(`${method} ${url}`);
     const okJson = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
-    if (url.startsWith("/api/etrade/oauth/status") && method === "GET") {
+    if (url.startsWith("/api/v2/sec/etrade/oauth/status") && method === "GET") {
       return okJson({ authenticated: statusAuthenticated, environment: "TEST", renewable: true });
     }
-    if (url.startsWith("/api/etrade/oauth/revoke") && method === "POST") {
+    if (url.startsWith("/api/v2/sec/etrade/oauth/revoke") && method === "POST") {
       if (opts.revokeMode === "fail") {
         return { ok: false, status: 500, json: async () => ({ error: "revoke failed" }) };
       }

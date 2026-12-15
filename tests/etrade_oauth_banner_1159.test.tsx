@@ -70,13 +70,13 @@ function mockFetch(start: StartMode) {
     const env = init?.headers?.["x-environment"];
     calls.push({ url, env });
     const okJson = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
-    if (url.startsWith("/api/etrade/oauth/start")) {
+    if (url.startsWith("/api/v2/sec/etrade/oauth/start")) {
       if (start.kind === "fail") {
         return { ok: false, status: 401, json: async () => ({ error: start.error }) };
       }
       return okJson({ authorizeUrl: start.authorizeUrl, requestToken: "rt", requestTokenSecret: "rs" });
     }
-    if (url.startsWith("/api/etrade/oauth/status")) {
+    if (url.startsWith("/api/v2/sec/etrade/oauth/status")) {
       return okJson({ authenticated: false, environment: "paper", renewable: false });
     }
     if (url.startsWith("/api/etrade/status")) {
@@ -152,12 +152,12 @@ describe("E*TRADE OAuth hub feedback (#1159)", () => {
     const buttons = [...container.querySelectorAll("button")];
     const switchBtn = buttons.find((b) => (b.textContent || "").includes("Switch to Paper"));
     expect(switchBtn).toBeDefined();
-    const startsBefore = calls.filter((c) => c.url.startsWith("/api/etrade/oauth/start")).length;
+    const startsBefore = calls.filter((c) => c.url.startsWith("/api/v2/sec/etrade/oauth/start")).length;
     await act(async () => {
       (switchBtn as HTMLButtonElement).click();
     });
     await flush(80);
-    const startsAfter = calls.filter((c) => c.url.startsWith("/api/etrade/oauth/start")).length;
+    const startsAfter = calls.filter((c) => c.url.startsWith("/api/v2/sec/etrade/oauth/start")).length;
     expect(startsAfter).toBeGreaterThan(startsBefore);
   });
 });

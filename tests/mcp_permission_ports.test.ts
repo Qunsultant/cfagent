@@ -27,7 +27,7 @@ import {
   type McpPrincipal,
   type McpScope,
   type ToolPermissionPort,
-} from "../src/mcps/openaimp/mcpPermissionPorts";
+} from "@supra/sec/authz/mcpPermissionPorts";
 
 const ALL_SCOPES: readonly McpScope[] = MCP_SCOPES;
 

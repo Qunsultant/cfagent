@@ -34,7 +34,7 @@ import {
   createInMemoryMcpPermissionPort,
   createProductionMcpPermissionPort,
   type McpPrincipal,
-} from "../src/mcps/openaimp/mcpPermissionPorts";
+} from "@supra/sec/authz/mcpPermissionPorts";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";

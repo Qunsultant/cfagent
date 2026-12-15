@@ -87,7 +87,7 @@ function mockFetch(start: StartMode) {
     }
     calls.push({ url, env, body });
     const okJson = (payload: unknown) => ({ ok: true, status: 200, json: async () => payload });
-    if (url.startsWith("/api/etrade/oauth/start")) {
+    if (url.startsWith("/api/v2/sec/etrade/oauth/start")) {
       if (start.kind === "fail") {
         return {
           ok: false,
@@ -97,10 +97,10 @@ function mockFetch(start: StartMode) {
       }
       return okJson({ authorizeUrl: start.authorizeUrl, requestToken: "rt", requestTokenSecret: "rs" });
     }
-    if (url.startsWith("/api/etrade/oauth/verifier")) {
+    if (url.startsWith("/api/v2/sec/etrade/oauth/verifier")) {
       return okJson({ success: true });
     }
-    if (url.startsWith("/api/etrade/oauth/status")) {
+    if (url.startsWith("/api/v2/sec/etrade/oauth/status")) {
       return okJson({ authenticated: false, environment: "TEST", renewable: false });
     }
     if (url.startsWith("/api/etrade/status")) {
@@ -185,10 +185,10 @@ describe("Broker connect stranded-tab + banner-link trap (#3197)", () => {
     // Dismiss the modal; the banner must offer the way back.
     await clickButton("Cancel");
     expect(document.body.textContent).not.toMatch(/Authorize E\*TRADE Application/);
-    const startsBefore = calls.filter((c) => c.url.startsWith("/api/etrade/oauth/start")).length;
+    const startsBefore = calls.filter((c) => c.url.startsWith("/api/v2/sec/etrade/oauth/start")).length;
     await clickButton("Reopen PIN form");
     expect(document.body.textContent).toMatch(/Authorize E\*TRADE Application/);
-    const startsAfter = calls.filter((c) => c.url.startsWith("/api/etrade/oauth/start")).length;
+    const startsAfter = calls.filter((c) => c.url.startsWith("/api/v2/sec/etrade/oauth/start")).length;
     expect(startsAfter).toBe(startsBefore);
     // The re-opened modal still links the ORIGINAL authorize URL.
     const modalLink = document.querySelector('a[href="https://api.etrade.com/oauth/authorize?token=rt"]');
@@ -209,10 +209,10 @@ describe("Broker connect stranded-tab + banner-link trap (#3197)", () => {
     await flush(20);
     await clickButton("Complete Authorization");
     await flush(80);
-    const verifierCalls = calls.filter((c) => c.url.startsWith("/api/etrade/oauth/verifier"));
+    const verifierCalls = calls.filter((c) => c.url.startsWith("/api/v2/sec/etrade/oauth/verifier"));
     expect(verifierCalls).toHaveLength(1);
     expect(verifierCalls[0].body.requestToken).toBe("rt");
-    expect(calls.filter((c) => c.url.startsWith("/api/etrade/oauth/start"))).toHaveLength(1);
+    expect(calls.filter((c) => c.url.startsWith("/api/v2/sec/etrade/oauth/start"))).toHaveLength(1);
   });
 
   it("landing with etrade_connect_error shows the catalog business message", async () => {
@@ -274,7 +274,7 @@ describe("E*TRADE connect: the pre-opened tab is reachable and never stranded (#
     window.open = vi.fn(() => null) as any;
     await renderHub();
     await startOAuth();
-    expect(calls.filter((c) => c.url.startsWith("/api/etrade/oauth/start"))).toHaveLength(1);
+    expect(calls.filter((c) => c.url.startsWith("/api/v2/sec/etrade/oauth/start"))).toHaveLength(1);
     expect(document.body.textContent).toMatch(/Authorize E\*TRADE Application/);
     const modalLink = document.querySelector('a[href="https://api.etrade.com/oauth/authorize?token=rt"]');
     expect(modalLink).not.toBeNull();

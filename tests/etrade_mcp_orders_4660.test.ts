@@ -14,7 +14,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { BROKER_CATALOG } from "../src/trading/brokerCatalog";
 import { resolvePromptBrokerTools } from "../src/agents/chatPrompt";
 import { DatabaseORM } from "../src/orm";

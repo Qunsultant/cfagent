@@ -11,7 +11,7 @@ import {
 } from "../src/mcps/openaimp/brokerOrderCommands";
 import { resolvePromptBrokerTools } from "../src/agents/chatPrompt";
 import { buildStockCopilotSystemPrompt } from "../src/agents/prompts/stockCopilotPrompt";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { SYNCHRONOUS_MCP_TOOLS } from "../src/config/asyncJobModes";
 import { TradingPlatformRegistry } from "../src/trading";
 

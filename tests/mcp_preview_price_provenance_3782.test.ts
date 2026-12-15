@@ -27,7 +27,7 @@ import { MarketDataResearchService } from "../src/services/marketDataResearch";
 import { AlpacaTradingPlatform } from "../src/trading/alpaca/platform";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { buildMcpCatalog } from "../src/mcps/openaimp/catalog";
 import { MESH_TOOL_FAMILIES } from "../src/agents/registry";
 import { buildOrchestratorSystemPrompt } from "../src/agents/chatPrompt";

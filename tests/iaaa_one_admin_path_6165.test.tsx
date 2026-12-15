@@ -106,12 +106,12 @@ describe("issue #6165: one admin-creation path", () => {
   });
 
   it("the role-grants grant/revoke routes are marked deprecated, naming the Members-tab replacement", () => {
-    const auth = readFileSync(path.join(repoRoot, "src/server/routes/auth.ts"), "utf8");
-    for (const route of ["/api/iaaa/role-grants/grant", "/api/iaaa/role-grants/revoke"]) {
+    const auth = readFileSync(path.join(repoRoot, "src/supra/suprasec/doors/authHandlers.ts"), "utf8");
+    for (const route of ["/api/v2/sec/iaaa/role-grants/grant", "/api/v2/sec/iaaa/role-grants/revoke"]) {
       const at = auth.indexOf(`if (path === "${route}")`);
       expect(at, `${route} handler present`).toBeGreaterThan(-1);
       const window = auth.slice(Math.max(0, at - 1200), at);
-      expect(window).toMatch(/Deprecated:.*\/api\/iaaa\/membership\/grant/);
+      expect(window).toMatch(/Deprecated:.*\/api\/v2\/sec\/iaaa\/membership\/grant/);
     }
   });
 
