@@ -5,7 +5,7 @@
  * The queue (`AdminQueueWipePanel`) is a privileged operation even at
  * its first-class address, so this view preserves EXACTLY the
  * authorization that gated it inside IAAA Admin: the same probe
- * (`GET /api/iaaa/overview` via `fetchAdminOverview`), the same
+ * (`GET /api/v2/sec/iaaa/overview` via `fetchAdminOverview`), the same
  * 403/Forbidden → denied decision, and the same "Not an IAAA admin"
  * copy. The server is the gate; nothing client-side decides
  * authorization, and the wipe panel never mounts until the probe

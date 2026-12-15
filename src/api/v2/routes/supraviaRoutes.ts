@@ -4,7 +4,7 @@
  */
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { SupraViaDoorCatalogueSchema, supraViaDoorCatalogue } from "../../../supra/supravia/doorCatalogue";
-import type { V2HonoEnv } from "../authMiddleware";
+import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import { V2ErrorSchema } from "../schemas";
 
 export function registerV2SupraViaRoutes(app: OpenAPIHono<V2HonoEnv>): void {

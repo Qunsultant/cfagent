@@ -181,7 +181,7 @@ export function diagnosticsEndpoint(brokerId: string = readTenantProvidersState(
  * staring at a permanent "Connect your E*TRADE account" notice.
  */
 export function connectStatusEndpoint(brokerId: string = readTenantProvidersState().brokerId): string | null {
-  if (brokerId === "etrade") return "/api/etrade/oauth/status";
+  if (brokerId === "etrade") return "/api/v2/sec/etrade/oauth/status";
   if (brokerId === "alpaca") return "/api/broker/connect/alpaca";
   if (brokerId === "public") return "/api/broker/connect/public";
   return null;
@@ -194,12 +194,12 @@ export function connectStatusEndpoint(brokerId: string = readTenantProvidersStat
  * connect endpoint.
  */
 export function tokenConnectEndpoint(brokerId: string = readTenantProvidersState().brokerId): string | null {
-  if (brokerId === "public") return "/api/public/connect";
+  if (brokerId === "public") return "/api/v2/sec/public/connect";
   return null;
 }
 
 export function tokenDisconnectEndpoint(brokerId: string = readTenantProvidersState().brokerId): string | null {
-  if (brokerId === "public") return "/api/public/disconnect";
+  if (brokerId === "public") return "/api/v2/sec/public/disconnect";
   return null;
 }
 

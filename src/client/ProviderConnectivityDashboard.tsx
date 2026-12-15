@@ -8,7 +8,7 @@
  * Stored state only. This surface reads exactly two GET endpoints:
  * GET /api/data-providers (server-computed capture health, E3 view —
  * the panel formats only, every number is server-derived) and
- * GET /api/etrade/oauth/status (signed-in session presence for the
+ * GET /api/v2/sec/etrade/oauth/status (signed-in session presence for the
  * E*TRADE row). It NEVER calls Run, Analyze, Scan, Refresh, Verify,
  * or Test & Sync — on load or on poll — and nothing here enqueues,
  * executes, or re-fires a run. Verify and Test & Sync stay explicit,
@@ -104,7 +104,7 @@ export function ProviderConnectivityDashboard() {
       setLoading(false);
     }
     try {
-      const { data, response } = await platformApiClient.GET("/api/etrade/oauth/status");
+      const { data, response } = await platformApiClient.GET("/api/v2/sec/etrade/oauth/status");
       setEtradeStatus(response.ok && data ? (data as unknown as ETradeStatus) : null);
     } catch {
       setEtradeStatus(null);

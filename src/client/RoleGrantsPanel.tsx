@@ -9,7 +9,7 @@
  * Issue #6165 — one admin-creation path: this section no longer
  * grants or revokes. Granting and revoking happen in exactly one
  * place — Grant membership on the Members tab
- * (POST /api/iaaa/membership/grant, the single minting seam).
+ * (POST /api/v2/sec/iaaa/membership/grant, the single minting seam).
  * This section keeps only the read-only admin-role list (who
  * holds which admin role, who granted it, when) and points at
  * the Members tab. Tenant-admins who reach this panel through

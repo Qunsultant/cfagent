@@ -18,7 +18,6 @@
  * PassthroughResponseSchema.
  */
 import { OpenAPIHono, z } from "@hono/zod-openapi";
-import { handleAuthIaaaRoutes } from "../../../server/routes/auth";
 import { handleCoreHealthRoutes } from "../../../server/routes/core";
 import { handleNavRoutes } from "../../../server/routes/nav";
 import { handleOpsAuditWorkerRoutes } from "../../../server/routes/opsAuditWorkerApi";
@@ -35,9 +34,6 @@ import { handlePrivacyChainsRoutes, handlePrivacyReportsRoutes } from "../../../
 import type { Env } from "../../../types";
 import {
   AdminTenantsResponseSchema,
-  ApiKeyMintBodySchema,
-  ApiKeyMintResponseSchema,
-  ApiKeysResponseSchema,
   AuditHistoryQuerySchema,
   AuditHistoryResponseSchema,
   BrowserSnapshotBodySchema,
@@ -317,24 +313,6 @@ export function registerOpsRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
       handler: (req, env, url, path) => handlePlatformBrowserRoutes(req, env, url, path),
       requestBody: BrowserTransactionSnapBodySchema.partial(),
       responseSchema: BrowserTransactionSnapResponseSchema,
-    },
-    {
-      method: "get",
-      path: "/api/api-keys",
-      summary: "List user API keys",
-      handler: (req, env, url, path) => handleAuthIaaaRoutes(req, env, url, path),
-      responseSchema: ApiKeysResponseSchema,
-    },
-    {
-      method: "post",
-      path: "/api/api-keys",
-      summary: "Mint a new per-user API key",
-      handler: (req, env, url, path) => handleAuthIaaaRoutes(req, env, url, path),
-      // The handler defaults a missing label to ""; .partial()
-      // keeps presence with it. The mint answers 201; the body is
-      // documented under 200 (the saga-202 precedent).
-      requestBody: ApiKeyMintBodySchema.partial(),
-      responseSchema: ApiKeyMintResponseSchema,
     },
   ];
 

@@ -15,7 +15,7 @@
  * declared with PassthroughResponseSchema and no requestBody.
  */
 import { OpenAPIHono, z } from "@hono/zod-openapi";
-import { resolveApiCaller } from "../../../server/resolveApiCaller";
+import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import { actorGateway } from "../../../services/cloudflareActorGateway";
 import { unauthorizedJson } from "../../../server/routes/apiRefusals";
 import { handleCopilotSchedulesWorkerRoutes } from "../../../server/routes/copilotSchedulesWorkerApi";
