@@ -15,6 +15,7 @@
  * Stored per login in mas_settings as `stock_copilot:rsi_mode`, with
  * deployment env fallback via `STOCK_COPILOT_RSI_MODE`.
  */
+import type { SettingsReader } from "../data/settingsReadPorts";
 import type { Env } from "../types";
 import {
   isSelfRsiPipelineImplemented,
@@ -48,12 +49,12 @@ export function parseStockCopilotRsiMode(raw: unknown): StockCopilotRsiMode {
  * every caller must decide through `resolveStockCopilotRsiModeState`, so a
  * specified-only mode can never be reported as the mode in effect.
  */
-function resolveRequestedStockCopilotRsiMode(opts?: {
-  readSettingRaw?: (key: string) => string | null;
+async function resolveRequestedStockCopilotRsiMode(opts?: {
+  readSettingRaw?: SettingsReader;
   env?: Env;
-}): StockCopilotRsiMode {
+}): Promise<StockCopilotRsiMode> {
   if (opts?.readSettingRaw) {
-    const rawSetting = opts.readSettingRaw(COPILOT_RSI_MODE_SETTING_KEY);
+    const rawSetting = await opts.readSettingRaw(COPILOT_RSI_MODE_SETTING_KEY);
     if (rawSetting && rawSetting.trim().length > 0) {
       return parseStockCopilotRsiMode(rawSetting);
     }
@@ -80,11 +81,11 @@ export interface StockCopilotRsiModeState {
  * §7 pipeline is specified-only yields `effective: "governed"` plus the one
  * notice, never a silent downgrade.
  */
-export function resolveStockCopilotRsiModeState(opts?: {
-  readSettingRaw?: (key: string) => string | null;
+export async function resolveStockCopilotRsiModeState(opts?: {
+  readSettingRaw?: SettingsReader;
   env?: Env;
-}): StockCopilotRsiModeState {
-  const requested = resolveRequestedStockCopilotRsiMode(opts);
+}): Promise<StockCopilotRsiModeState> {
+  const requested = await resolveRequestedStockCopilotRsiMode(opts);
   if (requested === "self" && !isSelfRsiPipelineImplemented()) {
     return { requested, effective: "governed", notice: selfRsiModeNotice() };
   }
@@ -92,9 +93,9 @@ export function resolveStockCopilotRsiModeState(opts?: {
 }
 
 /** The mode in effect (what the pathways actually run). */
-export function resolveStockCopilotRsiMode(opts?: {
-  readSettingRaw?: (key: string) => string | null;
+export async function resolveStockCopilotRsiMode(opts?: {
+  readSettingRaw?: SettingsReader;
   env?: Env;
-}): StockCopilotRsiMode {
-  return resolveStockCopilotRsiModeState(opts).effective;
+}): Promise<StockCopilotRsiMode> {
+  return (await resolveStockCopilotRsiModeState(opts)).effective;
 }
