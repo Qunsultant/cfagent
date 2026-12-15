@@ -3,5 +3,6 @@
   "coverageShardCount": 4,
   "vitestFailureSummaryMaxTests": 30,
   "vitestFailureSummaryMaxMessageChars": 1200,
-  "minimumStatementCoveragePercent": 0
+  "minimumStatementCoveragePercent": 0,
+  "affectedTestFullThreshold": 600
 }

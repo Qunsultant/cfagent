@@ -8,6 +8,12 @@ on:
   # commit must receive the same required checks as a pull request.
   merge_group:
   workflow_dispatch:
+  # Affected-test CI (SupraPod, 2026-12-14): PR/merge-group runs execute
+  # only tests the diff can affect (scripts/ci/select-affected-tests.mjs,
+  # fail-safe full fallback); this nightly run on main always executes
+  # the FULL suite, so nothing escapes for more than a day.
+  schedule:
+    - cron: "17 7 * * *"
 
 # No `push` trigger (issue #7096): the merge-group CI already proves the
 # exact tree that lands, so a full post-merge re-run on main adds no signal.
@@ -49,6 +55,7 @@ jobs:
       tree_already_verified: ${{ steps.dedup.outputs.tree_already_verified }}
       verified_by_run_id: ${{ steps.dedup.outputs.verified_by_run_id }}
       docs_only: ${{ steps.dedup.outputs.docs_only }}
+      test_mode: ${{ steps.dedup.outputs.test_mode }}
     steps:
       - name: 📥 Checkout Repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -56,6 +63,8 @@ jobs:
           fetch-depth: 50
           sparse-checkout: |
             src/config/environment.config.json
+            scripts/ci/select-affected-tests.mjs
+            config/quality-gates.json
 
       - name: 🌐 Read Active Environment from Config
         id: read-env
@@ -98,6 +107,18 @@ jobs:
             fi
           fi
 
+          # ── Affected-test mode (SupraPod): classify diff, fail-safe full ──
+          TEST_MODE="full"
+          if [ "$EVENT_NAME" = "pull_request" ] || [ "$EVENT_NAME" = "merge_group" ]; then
+            git fetch origin main --depth=50 2>/dev/null || true
+            CHANGED=$(git diff --name-only origin/main...HEAD 2>/dev/null || true)
+            if [ -n "$CHANGED" ]; then
+              TEST_MODE=$(printf '%s\n' "$CHANGED" | node scripts/ci/select-affected-tests.mjs --classify | jq -r '.mode // "full"')
+            fi
+          fi
+          echo "test_mode=$TEST_MODE" >> "$GITHUB_OUTPUT"
+          echo "Affected-test mode: $TEST_MODE"
+
           # Helper: verify a candidate ci.yml run actually executed Fast gates + all 4 shards
           # (rejects transitive dedup runs or docs-only runs whose jobs were skipped).
           verify_anchor_jobs() {
@@ -110,7 +131,7 @@ jobs:
             echo "$jobs_json" | jq -e '
               ([.jobs[] | select(.name == "Fast gates (typecheck + build)" and .conclusion == "success")] | length == 1) and
               ([.jobs[] | select((.name | test("^Tests (PR|MQ) \\(")) and .conclusion == "success")] | length == 4) and
-              ([.jobs[] | select(.name == "Playwright rendered-page gate" and .conclusion == "success")] | length == 1)
+              ([.jobs[] | select(.name == "Playwright rendered-page tracking" and (.conclusion == "success" or .conclusion == "skipped"))] | length >= 1)
             ' >/dev/null 2>&1
           }
 
@@ -270,6 +291,8 @@ jobs:
     steps:
       - name: 📥 Checkout Repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 50
 
       - name: ⚙️ Setup Node.js 22
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -289,7 +312,22 @@ jobs:
 
 
       - name: 🧪 Execute Vitest Shard ${{ matrix.shard }}/4 with coverage
+        env:
+          TEST_MODE: ${{ needs.load-environment.outputs.test_mode }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
+          if [ "$TEST_MODE" = "affected" ] && [ -n "$BASE_SHA" ]; then
+            git fetch --no-tags --depth=50 origin "$BASE_SHA" 2>/dev/null || git fetch origin main --depth=50
+            SELECTION=$(node scripts/ci/select-affected-tests.mjs --base "$BASE_SHA" --shard ${{ matrix.shard }}/4)
+            echo "$SELECTION" | jq -r '"mode=\(.mode) reason=\(.reason) shard-tests=\(.tests|length)"'
+            if [ "$(echo "$SELECTION" | jq -r .mode)" = "affected" ]; then
+              mapfile -t AFFECTED < <(echo "$SELECTION" | jq -r '.tests[]')
+              if [ "${#AFFECTED[@]}" -eq 0 ]; then echo "No affected tests in this shard."; exit 0; fi
+              npx vitest run "${AFFECTED[@]}" --reporter=verbose \
+                --reporter=json --outputFile.json=vitest-results.json
+              exit 0
+            fi
+          fi
           npx vitest run --shard=${{ matrix.shard }}/4 --reporter=verbose \
             --reporter=json --outputFile.json=vitest-results.json \
             --coverage --coverage.provider=v8 \
@@ -346,6 +384,8 @@ jobs:
     steps:
       - name: 📥 Checkout Repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 50
 
       - name: ⚙️ Setup Node.js 22
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -367,7 +407,22 @@ jobs:
             vite-transform-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
       - name: 🧪 Execute Vitest Shard ${{ matrix.shard }}/4
+        env:
+          TEST_MODE: ${{ needs.load-environment.outputs.test_mode }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
+          if [ "$TEST_MODE" = "affected" ] && [ -n "$BASE_SHA" ]; then
+            git fetch --no-tags --depth=50 origin "$BASE_SHA" 2>/dev/null || git fetch origin main --depth=50
+            SELECTION=$(node scripts/ci/select-affected-tests.mjs --base "$BASE_SHA" --shard ${{ matrix.shard }}/4)
+            echo "$SELECTION" | jq -r '"mode=\(.mode) reason=\(.reason) shard-tests=\(.tests|length)"'
+            if [ "$(echo "$SELECTION" | jq -r .mode)" = "affected" ]; then
+              mapfile -t AFFECTED < <(echo "$SELECTION" | jq -r '.tests[]')
+              if [ "${#AFFECTED[@]}" -eq 0 ]; then echo "No affected tests in this shard."; exit 0; fi
+              npx vitest run "${AFFECTED[@]}" --reporter=verbose \
+                --reporter=json --outputFile.json=vitest-results.json
+              exit 0
+            fi
+          fi
           npx vitest run --shard=${{ matrix.shard }}/4 --reporter=verbose \
             --reporter=json --outputFile.json=vitest-results.json \
             --coverage --coverage.provider=v8 \
@@ -411,7 +466,7 @@ jobs:
     # the test shards. Skipped when the tree is already verified
     # (docs-only fast path / 24h dedup), exactly like the shards.
     needs: [load-environment, fast-gates]
-    if: needs.load-environment.outputs.tree_already_verified != 'true'
+    if: needs.load-environment.outputs.tree_already_verified != 'true' && needs.load-environment.outputs.test_mode == 'full'
     permissions:
       contents: read
     env:
@@ -460,6 +515,7 @@ jobs:
       always() &&
       needs.load-environment.result == 'success' &&
       needs.load-environment.outputs.docs_only != 'true' &&
+      needs.load-environment.outputs.test_mode == 'full' &&
       (
         (needs.load-environment.outputs.tree_already_verified == 'true' &&
          needs.load-environment.outputs.verified_by_run_id != '') ||

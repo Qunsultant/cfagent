@@ -342,3 +342,69 @@ counts always accompany percentages.
 - Decisions: `docs/architecture/adr/` (hard-to-reverse and cross-cutting
   decisions; this program's own hard decisions belong there as ADRs when
   adopted)
+
+## Governance checklist — quality way, first-attempt merge (suprahub-SW-21)
+
+Goal: every PR merges on the first attempt. Daily duty lead checks each
+item mechanically; a failure is named, root-caused, and mechanism-fixed
+the same day.
+
+| # | Check | Evidence | Enforcement |
+|---|---|---|---|
+| 1 | Branch rebased on fresh main before push | preflight stale-base verdict | `scripts/ci/preflight.mjs` fails when behind |
+| 2 | Preflight green locally (CI replication) | preflight output on pushed head | mark-ready only after green |
+| 3 | Pin impact preview reviewed | triggered pin suites named | pin registry `config/pin-registry.json` |
+| 4 | Affected tests selected, not full suite by default | selector mode + count in CI | import graph + pin registry + textual refs |
+| 5 | Cross-cutting diff runs full suite | classify mode=full | fail-safe fallback in selector |
+| 6 | New tests mirrored `tests/supra/<capability>/` | path census | catalogue/census pin; flat suites migrate on touch |
+| 7 | Pins registered, no scattered unregistered pins | pin catalogue test | `tests/pin_catalogue.test.ts` |
+| 8 | Redundant tests archived deprecated, never plain-deleted | archive successor in diff | Policy Gate no-deletion |
+| 9 | Draft first, ready only CI-green | PR state history | merge queue required checks |
+| 10 | Nightly full suite green on main | scheduled run | selection miss bounded <1 day |
+| 11 | Flaky tests quarantined with owner + expiry | quarantine registry | duty review |
+| 12 | First-attempt merge rate measured per lane | PR CI history | daily governance report |
+| 13 | Minimum documentation updated in the same PR (below) | doc paths in PR diff, or explicit no-change per document | review + census pin on capability/hub/way inventory |
+
+Audit 2026-12-15: fleet not yet following — 0 of 2,653 tests mirrored
+under `tests/supra/`; recent PRs #7744/#7751/#7752/#7755 all red on
+first CI rounds. Mechanism lands with #7748; conformance is measured
+by item 12, not asserted.
+
+### Minimum documentation update — every PR (item 13)
+
+Documentation is maintained in the same PR as the change, never as a
+follow-up and never local-only. For every capability a PR touches, the
+PR updates — or explicitly states no-change for — each of:
+
+1. **Capability document** — `docs/supra/supra<capability>.md` (owner,
+   boundary, doors, current state). Ownership is single-sourced in
+   `docs/supra/suprahub.md` §1/§3B; an ownership change re-derives
+   counts and every ownership table/diagram there in the same PR.
+2. **SupraWay document** — `docs/supra/supraways/supra<capability>-supraway.md`
+   plus the catalogue `docs/supra/supraway.md` when a way is added,
+   changed, or renumbered.
+3. **Design document** — `docs/architecture/design/` (capability design
+   record) and `docs/architecture/adr/` when the PR makes or reverses a
+   hard-to-reverse decision; a PR with no design change says so.
+4. **Hub document** — `docs/supra/hubs/<hub>.md` for the owning hub
+   (capabilities owned, doors, deployment, ownership).
+5. **Changelog fragment** — `changelog.d/<issue>-<slug>.md` in the same PR.
+6. **Process documents** when process changes — `docs/agents/gitops.md`,
+   this checklist, `docs/agents/skills.md` router, PR template — kept in
+   sync in the same PR; the PR body's `Process documentation impact:`
+   line names them or states none.
+
+Inventory reviewed 2026-12-15 (main): 31 capability programs; capability
+documents in `docs/supra/` (one per capability, plus `suprahub.md`,
+`supralab.md`, `supraway.md`, `suprapod.md`, `product-master.md`);
+30 capability SupraWay documents in `docs/supra/supraways/` (SupraPod
+has none yet — gap); hub documents: only `docs/supra/hubs/sechub.md`
+exists of 11 hubs (remaining hubs follow as their programs reach
+slice 1 — gap, named); design records: 15 in
+`docs/architecture/design/`, 37 ADRs in `docs/architecture/adr/`;
+process: `docs/agents/` (gitops, skills, governance, deprecation,
+documentation-promotion). A missing document in this inventory is a
+named gap filed under its capability program, never silently absent.
+Moved here from the archived governance-v2 on the #7749 rebase onto
+post-#7724 main, per that note — not lost in the consolidation.
+

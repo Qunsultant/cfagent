@@ -34,7 +34,7 @@ const SUBSTRATE_STEWARDS: Record<string, string> = {
   SupraReg: "TekHub",
   SupraSet: "TekHub",
   SupraRec: "WisHub",
-  SupraWho: "TekHub",
+  SupraWho: "SecHub", // #7682 owner-ratified CISO/SecHub 2026-12-15,
 };
 
 // SupraWay is the pattern catalogue, not an ownable capability — never

@@ -1152,12 +1152,14 @@ const QUESTION_RANGE_HIGH = 318;
  * plus the #7375 regeneration script's resolvers (location flags and the
  * regenerate config) and the #7712 PR-delivery merge-method resolvers
  * (allowed methods + expected method; disposition: scripts-only delivery
- * state, not a production resolver). Recorded here with the issue, per
- * the pin's convention.
+ * state, not a production resolver) and the #7748 affected-test selector's
+ * import resolver (disposition: scripts-only CI selection). Recorded here
+ * with the issue, per the pin's convention.
  */
 const SCRIPTS_BASELINE: Array<[string, string]> = [
   ["scripts/ci/regenerate-d1-from-master.mjs", "resolveLocationFlags"],
   ["scripts/ci/regenerate-d1-from-master.mjs", "resolveRegenerateConfig"],
+  ["scripts/ci/select-affected-tests.mjs", "resolveImport"],
   ["scripts/lint-changed.mjs", "resolveBase"],
   ["scripts/prDeliveryState.mjs", "resolveAllowedMethods"],
   ["scripts/prDeliveryState.mjs", "resolveExpectedMethod"],
