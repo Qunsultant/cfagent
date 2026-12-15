@@ -34,7 +34,6 @@ import {
   ensureChainScheduleSchema,
 } from "../src/data/d1ChainScheduleAdapter";
 import { InMemoryChainScheduleAdapter } from "../src/data/inMemoryChainScheduleAdapter";
-import { DatabaseSync } from "node:sqlite";
 import {
   applyMigrations,
 } from "../src/data/migrationRunner.deprecated";
