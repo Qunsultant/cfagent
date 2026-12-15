@@ -28,6 +28,7 @@ the capabilities.
 |---|---|---|
 | SupraSec | [`suprasec.md`](suprasec.md) | Identity, sessions, membership, authorization (RBAC+FGA PDP), throttle, crypto, broker-credential custody. Deterministic only: no agent classes, no Durable Objects, no chat/turn logic. |
 | SupraAud | [`supraaud.md`](supraaud.md) | Audit store, hash-chain integrity, vault, audit reporting. Separated from SupraSec because retention, integrity, and read patterns differ from live security operations. |
+| SupraWho | [`../suprawho.md`](../suprawho.md) | Validated execution-context carrier (who / by whom / for whom / scope). Identity-context only, consumed via port; who→allowed via SupraSec, audit via SupraAud. Owner-ratified transfer from TekHub 2026-12-15. |
 
 Capability detail lives in those documents and is not repeated here.
 
@@ -67,13 +68,13 @@ the standalone service is a deployment change, not a rewrite.
   the human security-accountable executive.
 - **SupraSec home:** built with CBO under #7577; boundary agreed in
   #agentic-org before shared-surface slices.
-- **Daily governance:** SecHub capability programs (#7666, #7667) report
+- **Daily governance:** SecHub capability programs (#7666, #7667, #7682) report
   movement or named blockers daily under the Composable Platform Program
   rotation (#7665).
 
 ## 5. Boundaries
 
-- SecHub decides trust; SupraWho carries the validated context.
+- Within SecHub: SupraSec decides trust (allowed), SupraWho carries the validated context (who), SupraAud records the verdict — one security boundary, no duplicate logic.
 - SecHub enforces policy at the door; SupraPre refuses on safety
   invariants. A trust decision is not a risk refusal.
 - Sign-in gates every surface; SupraExp renders identity state, never

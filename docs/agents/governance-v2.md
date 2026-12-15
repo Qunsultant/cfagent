@@ -163,177 +163,71 @@ counts always accompany percentages.
   report or an ADR's reasoning; it links to them. Duplicated records
   drift; links don't.
 
-## Unified preflight conformance checklist — every agent, every PR (suprahub-SW-21)
+## Governance checklist — quality way, first-attempt merge (suprahub-SW-21)
 
-**One checklist, no per-lane variants.** Every agent runs this preflight
-**before publishing** a PR (and again on the pushed head before mark-ready).
-Goal: **every PR merges on the first attempt** — code and docs green before
-publish, not blocked after (owner + CEO-aimp direction, 2026-12-15, after
-PR #7755: a small change went CI-red for rounds because scattered pins
-verifying provider order/values were only partly updated and Tier 1
-affected selection was incomplete). A checklist item is satisfied only by
-its named mechanical evidence; "looks fine" is not evidence. Enforcement,
-not manual memory: each item names the mechanism that fails the PR when it
-is skipped. Daily duty lead checks conformance mechanically; a failure is
-named, root-caused, and mechanism-fixed the same day; conformance is
-measured by first-attempt merge rate per lane, never asserted.
+Goal: every PR merges on the first attempt. Daily duty lead checks each
+item mechanically; a failure is named, root-caused, and mechanism-fixed
+the same day.
 
-### A. Claim, issue, and base — before writing code
-
-- [ ] **A1. Issue exists and is template-conformant** — SupraHub title
-  grammar, body mirror lines, Type/work-type label, linked program parent
-  (sub-issue where related work). Evidence: issue number in branch/PR.
-  Enforcement: issue-template check (Policy Gate check (n)); template pin.
-- [ ] **A2. Branch-as-lock claim** — no live `fix/<issue>-*` branch or open
-  PR for the issue (or its epic); claim branch created first from fresh
-  main, claim comment posted. Evidence: branch name + claim comment.
-- [ ] **A3. Fleet coordination** — work announced in #agentic-org before
-  starting (issue#, surfaces touched); adjacent lanes' claims acknowledged;
-  shared-surface boundary agreed on the issue before building; merge
-  sequencing respected (no push/merge inside another lane's window).
-- [ ] **A4. Fresh base / stale-base check** — fetched and rebased onto
-  current main before any change and again before push; branch is not
-  behind base head. Evidence: preflight stale-base verdict green.
-  Enforcement: `scripts/ci/preflight.mjs` fails when behind; Policy Gate
-  check (f) diagnostic.
-- [ ] **A5. Regressions analysis first** — what used to work, what changed,
-  whether the change is a regression; check main before building (no PR
-  for a non-defect). Evidence: named in issue/PR body.
-
-### B. Design conformance — before/while building
-
-- [ ] **B1. Problem → solutions → recommendation** recorded (permanent
-  solution only; no bridges, fallbacks, or temporary fixes), conforming to
-  `docs/supra/`, stating specialization and generalization.
-- [ ] **B2. ADD.md conformance** — ports/adapters, deterministic core,
-  config-externalized values (no hardcoded), AOP-OTEL, one responsibility
-  per file within line budget, split/move-on-touch. Evidence: `ADD.md
-  conformance:` line in PR body. Enforcement: Policy Gate + census pins.
-- [ ] **B3. Applicable SupraWays named** (not all decoratively) and followed
-  — home/barrel/alias/registry, ports-only consumption, libraries/frameworks
-  over custom code (leverage way), one implementation per slot.
-  Evidence: ways named in PR body; barrel/census pins green.
-- [ ] **B4. Reuse class declared** — reuse / enhancement / new with evidence;
-  no duplicate implementation, no fabricated surface (advertised capability
-  has a real implementation). Enforcement: Policy Gate check (l).
-- [ ] **B5. Deterministic work stays deterministic** — no DO/agent/chat logic
-  for deterministic operations; agents thin, delegating to API/MCP doors;
-  default fail-closed; configurable, never either/or.
-
-### C. Tests — only what the diff can affect, proven
-
-- [ ] **C1. TDD (gitops §7)** — cases defined (happy, invalid, boundary,
-  authorization, failure/recovery, concurrency, regression), red observed
-  for the right reason, then green, then refactor. No test deleted to get
-  green; expectations changed only when approved behavior changes.
-- [ ] **C2. Mirrored capability suite** — new tests land in
-  `tests/supra/<capability>/` mirroring `src/supra/<capability>/`; touched
-  flat `tests/` suites migrate to their capability home on touch.
-  Enforcement: mirrored-layout census pin.
-- [ ] **C3. Pin impact preview reviewed** — every pin/census suite the diff
-  triggers is named before push, from `config/pin-registry.json` (changed
-  values → tests), and each triggered pin is updated in the same PR.
-  Evidence: preflight pin-impact output. (The #7755 failure class.)
-- [ ] **C4. Pins consolidated, none scattered** — new pins register in the
-  pin registry and assert through the one catalogue test
-  (`tests/pin_catalogue.test.ts`); redundant scattered pins are removed
-  only after their assertions migrate into the catalogue, archived
-  deprecated/path-mirrored — never plain-deleted, no coverage loss.
-  Enforcement: catalogue test (registered exactly once, targets exist);
-  Policy Gate checks (i)/(j) no-deletion/deprecation.
-- [ ] **C5. Affected selection, not full-by-default** — PR runs changed
-  tests + transitive importers (relative + `@supra/*` aliases) + textual
-  path references (census/pin fs-readers), selected by
-  `scripts/ci/select-affected-tests.mjs` consuming the pin registry.
-  Evidence: selector mode + selected count.
-- [ ] **C6. Fail-safe full** — cross-cutting (workflows/scripts/config/
-  package/tsconfig/vite/vitest/wrangler/drizzle/generated/public/e2e),
-  unclassified, empty, or over-threshold diffs run the full suite; doubt
-  always resolves to full. Nightly full suite on main stays green, so a
-  selection miss is bounded to <1 day.
-- [ ] **C7. Lean suite** — redundant/extraneous tests consolidated or
-  archived deprecated with successor (C4); flaky tests quarantined with
-  owner + expiry, never silently skipped; per-capability coverage ratchet
-  and door contract tests maintained where the capability has doors.
-
-### D. Documentation — minimum update in every PR, same PR
-
-Documentation is part of the change, not a follow-up. Every PR updates, in
-the same PR, each document its change touches — or states in the PR body
-why that document is unaffected. "Docs later" fails preflight.
-
-- [ ] **D1. Capability document** — `docs/supra/<capability>.md` reflects
-  new/changed behavior, doors, ownership, and boundaries.
-- [ ] **D2. Capability SupraWay** — `docs/supra/supraways/<capability>-supraway.md`
-  (and the cross-cutting catalogue `docs/supra/supraway.md` when a
-  suprahub-SW changes) reflects pattern/enforcement changes.
-- [ ] **D3. Hub document** — `docs/supra/hubs/<hub>.md` when capability
-  ownership, composition, or hub boundaries change.
-- [ ] **D4. Architecture document** — `docs/architecture/**` (incl. ADR for
-  hard-to-reverse/cross-cutting decisions, `docs/architecture/adr/`) when
-  structure, boundaries, data, or deployment change.
-- [ ] **D5. Design document** — `docs/architecture/design/**` (or the
-  capability's design doc) when design decisions, contracts, or surfaces
-  change.
-- [ ] **D6. Platform documents** — `docs/supra/suprahub.md` /
-  `supralab.md` / `suprapod.md` / `product-master.md` when platform model,
-  capability map, or ownership changes; reference sweep with zero stale
-  pointers for any document move/rename.
-- [ ] **D7. Process documents** — `docs/agents/**` (gitops, this checklist,
-  skills router, role docs `docs/agentic-org/<role>.md`) when process,
-  ownership, or operating mechanism changes. Evidence: `Process
-  documentation impact:` line in PR body. Enforcement: Policy Gate §9
-  checklist line.
-- [ ] **D8. Changelog fragment** — `changelog.d/<issue>-<slug>.md` in the
-  same PR. Enforcement: Policy Gate check (d).
-- [ ] **D9. No local-only documents** — any document created is promoted to
-  GitHub the same day, riding the code PR as a committed file; consolidate
-  rather than multiply; nothing archived unless first consolidated.
-
-### E. Pre-publish local gate — green before publish
-
-- [ ] **E1. Preflight green locally** — `npm run preflight` replicates CI
-  on the exact head to be pushed: stale-base verdict, pin impact preview,
-  Tier 1 (`scripts/verify-tier1.sh`: strict typecheck, affected suites,
-  pin suites, migration-pin lint, changed-file lint ratchet, Policy Gate
-  diff checks), fast gates, and the exact affected-test set CI will select
-  (full shards when CI would run full). `--preview-only` is not a pass.
-- [ ] **E2. PR body complete** — template headings literal: `## Agent` with
-  lane hashtag, linked issue, `Out of scope:`, `Process documentation
-  impact:`, `Reuse class:`, `Dependencies:`, applicable SupraWays,
-  `ADD.md conformance:`; no closing keyword where §15/close needs owner
-  approval. Enforcement: Policy Gate checks (a)–(n).
-- [ ] **E3. Diff hygiene** — re-fetched/re-diffed against fresh main
-  immediately before push (no stale-copy reverts); no conflict markers in
-  diff or main; lockfile diffed after any install (`npm ci` exits 0);
-  batched commits/pushes (no unneeded extra activity); retired files
-  deprecated + archived path-mirrored, removed=0 proof for moves.
-- [ ] **E4. Draft first** — push as draft; mark ready only when CI is fully
-  green on the pushed head and the PR will merge first attempt. A red check
-  blocks merge until the failing test is named and proven pre-existing on
-  pristine main — no unnamed-flake merges, no rebase/push around red.
-
-### F. Merge and close-out
-
-- [ ] **F1. Serial merge** — rebase-and-merge after green, one commit in
-  flight, next push only after merge + post-merge run concludes; delete
-  claim branch; announce completion in #agentic-org with issue#/PR# and
-  CLEAR. Discuss after each PR before the next slice.
-- [ ] **F2. §15 completion report** (gitops §15) — single document for the
-  issue: implementation, reuse class actuals, test evidence, conformance,
-  documentation actuals (D1–D9), live verification or named reason none,
-  risks/coverage gaps stated, follow-ups as filed sub-issues, remaining
-  work, next-step gate. PASS only when merged, checks green, and no
-  undisclosed gap.
-- [ ] **F3. First-attempt rate recorded** — CI rounds to merge counted per
-  lane in daily governance; every non-first-attempt merge named,
-  root-caused, and mechanism-fixed the same day (checklist item, pin,
-  selector, or gate — not exhortation).
+| # | Check | Evidence | Enforcement |
+|---|---|---|---|
+| 1 | Branch rebased on fresh main before push | preflight stale-base verdict | `scripts/ci/preflight.mjs` fails when behind |
+| 2 | Preflight green locally (CI replication) | preflight output on pushed head | mark-ready only after green |
+| 3 | Pin impact preview reviewed | triggered pin suites named | pin registry `config/pin-registry.json` |
+| 4 | Affected tests selected, not full suite by default | selector mode + count in CI | import graph + pin registry + textual refs |
+| 5 | Cross-cutting diff runs full suite | classify mode=full | fail-safe fallback in selector |
+| 6 | New tests mirrored `tests/supra/<capability>/` | path census | catalogue/census pin; flat suites migrate on touch |
+| 7 | Pins registered, no scattered unregistered pins | pin catalogue test | `tests/pin_catalogue.test.ts` |
+| 8 | Redundant tests archived deprecated, never plain-deleted | archive successor in diff | Policy Gate no-deletion |
+| 9 | Draft first, ready only CI-green | PR state history | merge queue required checks |
+| 10 | Nightly full suite green on main | scheduled run | selection miss bounded <1 day |
+| 11 | Flaky tests quarantined with owner + expiry | quarantine registry | duty review |
+| 12 | First-attempt merge rate measured per lane | PR CI history | daily governance report |
+| 13 | Minimum documentation updated in the same PR (below) | doc paths in PR diff, or explicit no-change per document | review + census pin on capability/hub/way inventory |
 
 Audit 2026-12-15: fleet not yet following — 0 of 2,653 tests mirrored
 under `tests/supra/`; recent PRs #7744/#7751/#7752/#7755 all red on
 first CI rounds. Mechanism lands with #7748; conformance is measured
-by item F3, not asserted.
+by item 12, not asserted.
+
+### Minimum documentation update — every PR (item 13)
+
+Documentation is maintained in the same PR as the change, never as a
+follow-up and never local-only. For every capability a PR touches, the
+PR updates — or explicitly states no-change for — each of:
+
+1. **Capability document** — `docs/supra/supra<capability>.md` (owner,
+   boundary, doors, current state). Ownership is single-sourced in
+   `docs/supra/suprahub.md` §1/§3B; an ownership change re-derives
+   counts and every ownership table/diagram there in the same PR.
+2. **SupraWay document** — `docs/supra/supraways/supra<capability>-supraway.md`
+   plus the catalogue `docs/supra/supraway.md` when a way is added,
+   changed, or renumbered.
+3. **Design document** — `docs/architecture/design/` (capability design
+   record) and `docs/architecture/adr/` when the PR makes or reverses a
+   hard-to-reverse decision; a PR with no design change says so.
+4. **Hub document** — `docs/supra/hubs/<hub>.md` for the owning hub
+   (capabilities owned, doors, deployment, ownership).
+5. **Changelog fragment** — `changelog.d/<issue>-<slug>.md` in the same PR.
+6. **Process documents** when process changes — `docs/agents/gitops.md`,
+   this checklist, `docs/agents/skills.md` router, PR template — kept in
+   sync in the same PR; the PR body's `Process documentation impact:`
+   line names them or states none.
+
+Inventory reviewed 2026-12-15 (main): 31 capability programs; capability
+documents in `docs/supra/` (one per capability, plus `suprahub.md`,
+`supralab.md`, `supraway.md`, `suprapod.md`, `product-master.md`);
+30 capability SupraWay documents in `docs/supra/supraways/` (SupraPod
+has none yet — gap); hub documents: only `docs/supra/hubs/sechub.md`
+exists of 11 hubs (remaining hubs follow as their programs reach
+slice 1 — gap, named); design records: 15 in
+`docs/architecture/design/`, 37 ADRs in `docs/architecture/adr/`;
+process: `docs/agents/` (gitops, skills, governance, deprecation,
+documentation-promotion). A missing document in this inventory is a
+named gap filed under its capability program, never silently absent.
+Note: the #7724 consolidation (riding SupraSec PR 1) archives this
+file into `docs/agents/governance-checklist.md` — this checklist moves
+with it on rebase; it must not be lost in that consolidation.
 
 ## Related records
 
