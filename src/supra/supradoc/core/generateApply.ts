@@ -128,7 +128,7 @@ import {
 } from "../../../services/jobPipelineSteps";
 import type { AnalyzedDatasetStore } from "../../../data/analyzedDatasetPorts";
 import { scrubFailureMessage, type ScreenerPdfOptions } from "../../../trading";
-import { getServiceUserLogin } from "../../../security/serviceIdentity";
+import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import type { Env } from "../../../types";
 import {
   RESEARCH_CSV_COLUMNS,
