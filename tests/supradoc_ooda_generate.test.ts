@@ -31,7 +31,7 @@ import { GenerateJobRegistry } from "../src/services/generateJobs";
 import {
   GENERATE_APPLY_STEP,
   registerSupraDocGenerateStep,
-} from "../src/supra/supradoc/generateApply";
+} from "../src/supra/supradoc/core/generateApply";
 import {
   RESEARCH_CSV_COLUMNS,
   type ResearchReport,
@@ -350,7 +350,7 @@ describe("SupraDoc #7152 — generate.apply completes a research run in workflow
   });
 
   it("the generate body never delegates to the PDF agent (zero ReportAssetAgent dependency)", () => {
-    const source = readFileSync(join(ROOT, "src/supra/supradoc/generateApply.ts"), "utf8");
+    const source = readFileSync(join(ROOT, "src/supra/supradoc/core/generateApply.ts"), "utf8");
     for (const forbidden of [
       "generateReportStage",
       "generatePdfAsset",
