@@ -323,7 +323,7 @@
  * resolvers, not resolver definitions.
  * Disposition: CANONICAL — one composer, one home.
  * Issue #7174 (2026-12-04) moves the baseline 639 → 640 with ONE new
- * row: `resolveGenerateJobType` (`src/supra/supradoc/registry.ts`,
+ * row: `resolveGenerateJobType` (`src/supra/supradoc/core/registry.ts`,
  * standalone, CANONICAL) — the single home for a NEW question no
  * existing resolver answers (which SupraDoc type a generate job's
  * report kinds resolve to — the #7174 kind→type mapping; the mapping
@@ -671,7 +671,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/scheduleStartPaused.ts", "resolveScheduleStartPaused", "standalone", 1, "CANONICAL"],
   ["src/config/scheduledJobAlert.ts", "resolveScheduledJobAlertThreshold", "standalone", 1, "CANONICAL"],
   ["src/config/schemaMigrationModes.ts", "resolveSchemaMigrationMode", "standalone", 1, "CANONICAL"],
-  ["src/supra/supradoc/registry.ts", "resolveGenerateJobType", "standalone", 1, "CANONICAL"],
+  ["src/supra/supradoc/core/registry.ts", "resolveGenerateJobType", "standalone", 1, "CANONICAL"],
   ["src/supra/supraflo/config/screenerExecutionMode.ts", "resolveScreenerDefaultExecutionMode", "standalone", 1, "CANONICAL"],
   ["src/config/screenerModes.ts", "resolveScreenerNdGate", "standalone", 1, "CANONICAL"],
   ["src/config/screenerModes.ts", "resolveScreenerNdGateForHost", "standalone", 1, "CANONICAL"],
