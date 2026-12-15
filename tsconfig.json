@@ -70,6 +70,8 @@
       "@supra/soc": ["./src/supra/suprasoc/index.ts"],
       "@supra/sub": ["./src/supra/suprasub/index.ts"],
       "@supra/syn": ["./src/supra/suprasyn/index.ts"],
+      "@supra/rsi": ["./src/supra/suprarsi/index.ts"],
+      "@supra/way": ["./src/supra/supraway/index.ts"],
       "@supra/sec/adapters": ["./src/supra/suprasec/adapters/index.ts"],
       "@supra/sec/audit": ["./src/supra/suprasec/core/audit/index.ts"],
       "@supra/sec/authz": ["./src/supra/suprasec/core/authz/index.ts"],
