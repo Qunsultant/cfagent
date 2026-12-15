@@ -546,7 +546,7 @@ export function getValidatedSession(
  *   never a login or an email.
  * - loginKey: the legacy login-key field value (GitHub login,
  *   Google verified email). It fills the pre-existing
- *   githubLogin-keyed paths (DO routing, token keys, /api/me)
+ *   githubLogin-keyed paths (DO routing, token keys, /api/v2/me)
  *   and the login alias record. It is display/lookup data, NOT
  *   identity: a login-key change or reuse never moves the binding.
  * - displayName / avatarUrl: display fields for the session.

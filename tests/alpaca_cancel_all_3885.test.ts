@@ -22,7 +22,7 @@ import { cancelAllOrders, recordScopedCancelOutcome } from "../src/services/orde
 import { createInMemoryCancelPreviewStore, CANCEL_ALL_PREVIEW_TTL_MS } from "../src/services/cancelPreviewStore";
 import { resolveTradingLimits } from "../src/trading";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { resolveToolScope } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { createJobRunRecordAdapter } from "../src/data/createJobRunRecordPorts";

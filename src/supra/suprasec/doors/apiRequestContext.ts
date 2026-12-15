@@ -51,7 +51,7 @@ import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { traceContextFromHeaders } from "../../../observability/observabilityPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
-import { authenticateRequest } from "../../../server/auth";
+import { authenticateRequest } from "./auth";
 import {
   executionContextMode,
   type ExecutionContext,

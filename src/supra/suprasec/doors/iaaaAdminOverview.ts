@@ -2,7 +2,7 @@
  * #945 IAAA-UI v1 — read-only admin overview builder.
  *
  * What this module is: the single place that assembles the data for
- * GET /api/iaaa/overview from the existing stores, and the single
+ * GET /api/v2/sec/iaaa/overview from the existing stores, and the single
  * place that decides whether the caller may see it. It performs NO
  * store write of any kind (no put, append, grant, or revoke): the
  * route that calls it is GET-only, and v1 has no mutation path.
@@ -125,7 +125,7 @@ export interface TenantAdminCount {
 /**
  * #2173 admin-counts slice — system-wide admin counts from
  * membership records. Counts only: no member identities are
- * returned (the existing GET /api/iaaa/memberships listing is the
+ * returned (the existing GET /api/v2/sec/iaaa/memberships listing is the
  * surface that exposes identities to platform admins).
  *
  * Rules (fixed from the membership model in authorization.ts):

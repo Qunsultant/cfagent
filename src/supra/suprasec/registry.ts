@@ -58,7 +58,7 @@ export const SUPRASEC_FAMILIES: readonly SupraSecFamily[] = [
     folder: "core/authz",
     slice: 2,
     status: "landed",
-    occupants: ["agentAccess.ts", "authorization.ts", "delegation.ts", "iaaaGates.ts", "iaaaPdpSeam.ts", "iaaaPermissionDenialStore.ts", "obligations.ts", "pepGateway.ts", "permissionDenials.ts", "policyProposals.ts", "revocationTargets.ts", "runRevocationGate.ts", "serviceDispatch.ts", "stepUpActions.ts", "storeOperatorGate.ts"],
+    occupants: ["agentAccess.ts", "authorization.ts", "delegation.ts", "iaaaGates.ts", "iaaaPdpSeam.ts", "iaaaPermissionDenialStore.ts", "mcpPermissionPorts.ts", "obligations.ts", "pepGateway.ts", "permissionDenials.ts", "policyProposals.ts", "revocationTargets.ts", "runRevocationGate.ts", "serviceDispatch.ts", "stepUpActions.ts", "storeOperatorGate.ts"],
   },
   {
     family: "audit",
@@ -86,7 +86,7 @@ export const SUPRASEC_FAMILIES: readonly SupraSecFamily[] = [
     folder: "doors",
     slice: 2,
     status: "landed",
-    occupants: ["apiRequestContext.ts", "commercialExecutionContext.ts", "doRoutePlatformContext.ts", "executionContext.ts", "iaaaAdminOverview.ts", "iaaaGithubEndToEnd.ts", "mcpToolContext.ts", "openapiSpec.ts", "platformContext.ts", "platformContextInvalidate.ts", "staticAssets.ts", "workerErrorBoundary.ts"],
+    occupants: ["apiRequestContext.ts", "auth.ts", "authHandlers.ts", "authPublicRoutes.ts", "callerMiddleware.ts", "commercialExecutionContext.ts", "delegations.ts", "doRoutePlatformContext.ts", "executionContext.ts", "iaaaAdminOverview.ts", "iaaaGithubEndToEnd.ts", "iaaaRoutes.ts", "identityRoutes.ts", "mcpToolContext.ts", "oauthRoutes.ts", "openapiSpec.ts", "platformContext.ts", "platformContextInvalidate.ts", "platformUsers.ts", "resolveApiCaller.ts", "serviceUser.ts", "staticAssets.ts", "workerErrorBoundary.ts"],
   },
   {
     family: "ports",

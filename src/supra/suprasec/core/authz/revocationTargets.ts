@@ -141,7 +141,7 @@ const adminRemoval: RevocationTarget = Object.freeze({
   trigger: "admin-removal" as const,
   boundMs: 0,
   gate:
-    "Admin gates (GET /api/iaaa/overview gate, PDP, grant gate) — all fresh membership reads",
+    "Admin gates (GET /api/v2/sec/iaaa/overview gate, PDP, grant gate) — all fresh membership reads",
   measuredAt:
     "First admin-gate check after the admin membership's " +
     "revokeMembership write completes denies. Admin removal IS " +
