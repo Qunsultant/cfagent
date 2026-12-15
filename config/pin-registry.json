@@ -134,6 +134,14 @@
    "triggers": []
   },
   {
+   "test": "tests/deprecated_dependency_census.test.ts",
+   "kind": "census",
+   "triggers": [
+    "package.json",
+    "package-lock.json"
+   ]
+  },
+  {
    "test": "tests/di_bag_reappearance_pin_6983.test.ts",
    "kind": "pin",
    "triggers": []
@@ -372,6 +380,13 @@
     "src/security/storageRetention.ts",
     "src/server/routes/handlers/adsRevenueReferrals.ts",
     "src/server/routes/handlers/memoryReset.ts"
+   ]
+  },
+  {
+   "test": "tests/pin_catalogue.test.ts",
+   "kind": "pin",
+   "triggers": [
+    "config/pin-registry.json"
    ]
   },
   {

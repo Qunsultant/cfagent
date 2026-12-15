@@ -422,6 +422,7 @@ const CONFIG_JSON_FILES: string[] = [
   "config/options-reports.json",
   "config/order-capabilities.json",
   "config/otel.json",
+  "config/pin-registry.json", // #7748 pin registry
   "config/platform-context.json",
   "config/profile-limits.json",
   "config/public-data.json",
@@ -738,9 +739,9 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const file of CONFIG_JSON_FILES) {
       if (!existsSync(file)) missing.push(`${file}: config JSON`);
     }
-    expect(CONFIG_JSON_FILES.length).toBe(24);
+    expect(CONFIG_JSON_FILES.length).toBe(25) // #7748 +pin-registry.json;
     const jsonOnDisk = readdirSync("config").filter((f) => f.endsWith(".json"));
-    expect(jsonOnDisk.length).toBe(24);
+    expect(jsonOnDisk.length).toBe(25);
     expect(existsSync("src/config/environment.config.json")).toBe(true);
     expect(existsSync("wrangler.jsonc")).toBe(true);
     for (const [file, name] of MISC_CONFIG) {
