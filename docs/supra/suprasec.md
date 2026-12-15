@@ -94,3 +94,32 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+## Future technology evaluation (#7736, after extraction)
+
+Existing-only extraction first; the following are evaluation candidates
+behind SupraSec ports/adapters, config-switched, default fail-closed —
+none is adopted by this record:
+
+| Concern | Candidates | Notes |
+|---|---|---|
+| Identity / IdP | **Zitadel** (leading, #7722), Logto comparator | Sessions, MFA/passkeys, federation OIDC/SAML/SCIM, org/project roles, service accounts. Docker + Postgres; cannot run on Workers — doors validate tokens via oauth4webapi/jose. Keycloak rejected (older tech). |
+| Policy-as-code / PDP | **OPA + Rego**, **Cedar** (AWS, Apache-2.0), OpenFGA | OPA: general policy engine, Rego language, bundle distribution. Cedar: analyzable authorization policies, schema-typed entities. OpenFGA: relationship-based (ReBAC/Zanzibar) tuples. Evaluate one PDP mechanism behind the authz port; do not run two. |
+| Policy distribution / PAP sync | **OPAL** (Permit.io, open source) | Real-time policy + data updates to OPA/Cedar agents (Pub/Sub, Git-backed PAP). Caveat: Permit.io the hosted/proprietary platform is commercial — only OPAL open-source components are candidates; no proprietary dependency. |
+| Secrets vault | **OpenBao** (Vault fork, MPL-2.0) | Broker-token/credential custody replacing custom AES-GCM envelope behind crypto port. |
+| DID / agent identity | standards DID library (#5066) | did:web persistent / did:key ephemeral. |
+| Rate limiting / admission | library/edge adapter (#7720) | Per-user/agent/MCP throttles behind throttle port. |
+| Audit | ours (hash-chain) + SupraAud | Zitadel audit covers identity events only. |
+
+### PAP / PDP / PEP / PIP mapping (target)
+
+- **PAP** (policy administration): ours — RBAC+FGA policy definition,
+  policy-as-code bundles (Rego/Cedar) in Git, OPAL distribution if adopted;
+  Zitadel project roles feed it.
+- **PDP** (policy decision): ours today (default-deny, delegation, TBAC);
+  OPA/Cedar/OpenFGA candidate behind the authz port.
+- **PEP** (policy enforcement): ours — API/MCP doors, session gate,
+  caller middleware in `doors/`.
+- **PIP** (policy information): shared — Zitadel identity attributes
+  (store-all, #5160), our membership/subscription/quota data.
+- **Authentication**: Zitadel candidate; oauth4webapi + jose stay.
