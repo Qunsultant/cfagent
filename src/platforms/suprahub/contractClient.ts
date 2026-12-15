@@ -6,6 +6,7 @@
  * its door over HTTP. Resolution moves to SupraReg when #7628 lands.
  */
 import registry from "../../../config/platform-workers.json";
+import { BusinessError } from "../../outcomes/outcomeAspects";
 
 export interface PlatformWorkerDoor {
   capability: string;
@@ -35,7 +36,7 @@ export function resolvePlatformWorker(
 ): { worker: PlatformWorker; baseUrl: string } {
   const worker = WORKERS.find((w) => w.platform === platform);
   if (!worker) {
-    throw new Error(`platform_worker_not_registered: ${platform}`);
+    throw new BusinessError(`platform_worker_not_registered: ${platform}`, { platform });
   }
   const override = env[worker.baseUrlEnv]?.trim();
   return { worker, baseUrl: (override || worker.defaultBaseUrl).replace(/\/$/, "") };
@@ -50,7 +51,10 @@ export async function callPlatformDoor(
   const { worker, baseUrl } = resolvePlatformWorker(platform, env);
   const door = worker.doors.find((d) => d.capability === capability);
   if (!door) {
-    throw new Error(`platform_door_not_registered: ${platform}/${capability}`);
+    throw new BusinessError(`platform_door_not_registered: ${platform}/${capability}`, {
+      platform,
+      capability,
+    });
   }
   const res = await fetchFn(`${baseUrl}${door.path}`, { method: door.method });
   const body: unknown = await res.json().catch(() => null);

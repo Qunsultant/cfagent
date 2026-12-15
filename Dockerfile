@@ -1,16 +1,39 @@
 # Single-container local Miniflare (wrangler dev) image (#7443)
-FROM node:24-bookworm-slim
+# Multi-stage: build stage installs the full dev toolchain; runtime stage
+# installs production dependencies only (wrangler is a runtime dependency —
+# the entrypoint launches `wrangler dev`), so deprecated dev-only packages
+# never enter the runtime image.
+FROM node:26.15.0-trixie-slim AS build
 
 WORKDIR /app
 
 COPY package.json package-lock.json ./
 RUN npm ci
 
+COPY . .
+RUN npm run build
+
+FROM node:26.15.0-trixie-slim AS runtime
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+
 # workerd requires system CA certificates for outbound TLS (`service internet`)
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 
-COPY . .
-RUN npm run build && mkdir -p /app/.wrangler/state
+# wrangler dev bundles the worker from source at container start.
+COPY --from=build /app/src ./src
+COPY --from=build /app/scripts ./scripts
+COPY --from=build /app/config ./config
+COPY --from=build /app/public ./public
+COPY --from=build /app/generated ./generated
+COPY --from=build /app/evaluations ./evaluations
+COPY --from=build /app/docs ./docs
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/index.html /app/tsconfig.json /app/vite.config.ts /app/wrangler.jsonc /app/drizzle.config.ts /app/.nvmrc ./
+RUN mkdir -p /app/.wrangler/state
 
 EXPOSE 8787
 
