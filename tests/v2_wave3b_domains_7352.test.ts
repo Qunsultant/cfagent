@@ -31,15 +31,15 @@ describe("Unified OpenAPIHono Wave 3B Domains #1-#11 & MCP mounts (#7347 / #7352
     expect(doc.paths["/api/reports"]?.get).toBeDefined();
     expect(doc.paths["/api/schedules"]?.get).toBeDefined();
     expect(doc.paths["/api/jobs"]?.get).toBeDefined();
-    expect(doc.paths["/api/iaaa/overview"]?.get).toBeDefined();
-    expect(doc.paths["/api/public/status"]?.get).toBeDefined();
+    expect(doc.paths["/api/v2/sec/iaaa/overview"]?.get).toBeDefined();
+    expect(doc.paths["/api/v2/sec/public/status"]?.get).toBeDefined();
     expect(doc.paths["/api/categories"]?.get).toBeDefined();
     expect(doc.paths["/api/broker/gate"]?.get).toBeDefined();
     expect(doc.paths["/api/enrichment/status"]?.get).toBeDefined();
     expect(doc.paths["/api/saga/journey-gates"]?.get).toBeDefined();
     expect(doc.paths["/api/social/brief"]?.get).toBeDefined();
     expect(doc.paths["/api/privacy/status"]?.get).toBeDefined();
-    expect(doc.paths["/api/me"]?.get).toBeDefined();
+    expect(doc.paths["/api/v2/me"]?.get).toBeDefined();
     expect(doc.paths["/api/telemetry/summary"]?.get).toBeDefined();
     expect(doc.paths["/health"]?.get).toBeDefined();
     expect(Object.keys(doc.paths).length).toBeGreaterThanOrEqual(200);
@@ -76,19 +76,19 @@ describe("Unified OpenAPIHono Wave 3B Domains #1-#11 & MCP mounts (#7347 / #7352
       ["GET", "/api/schedule/goals", 401],
       ["GET", "/api/schedules", 401],
       ["GET", "/api/jobs", 401],
-      ["GET", "/api/iaaa/overview", 401],
-      ["POST", "/api/iaaa/access-request", 401],
-      ["GET", "/api/iaaa/delegations", 401],
+      ["GET", "/api/v2/sec/iaaa/overview", 401],
+      ["POST", "/api/v2/sec/iaaa/access-request", 401],
+      ["GET", "/api/v2/sec/iaaa/delegations", 401],
       ["GET", "/.well-known/oauth-client-id-metadata-document", 200],
-      ["GET", "/api/public/status", 200],
-      ["POST", "/api/public/connect", 401],
+      ["GET", "/api/v2/sec/public/status", 200],
+      ["POST", "/api/v2/sec/public/connect", 401],
       ["GET", "/api/categories", 401],
       ["GET", "/api/broker/gate", 401],
       ["GET", "/api/enrichment/status", 401],
       ["GET", "/api/saga/journey-gates", 401],
       ["GET", "/api/social/brief", 401],
       ["GET", "/api/privacy/status", 401],
-      ["GET", "/api/me", 200],
+      ["GET", "/api/v2/me", 200],
       ["GET", "/api/telemetry/summary", 401],
       ["GET", "/health", 200],
     ];

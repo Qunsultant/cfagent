@@ -140,7 +140,7 @@ function makeActivationDrive(): ActivationDrive {
     }
     if (url.pathname.endsWith("/mcp")) {
       const { handleOpenaimpMcpHttpRequest } = await import("../src/mcps/openaimp/handler");
-      const { resolveMcpPrincipalFromHeaders } = await import("../src/mcps/openaimp/mcpPermissionPorts");
+      const { resolveMcpPrincipalFromHeaders } = await import("@supra/sec/authz/mcpPermissionPorts");
       const headerLogin = request.headers.get("x-user-login")?.trim() || undefined;
       return handleOpenaimpMcpHttpRequest(request, {
         env: routeCtx.env,
