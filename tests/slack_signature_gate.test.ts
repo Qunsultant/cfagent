@@ -722,7 +722,7 @@ describe("source pins (#147)", () => {
   });
 
   it("the gate names the missing configuration in webhookSecurity.ts", () => {
-    const security = src("security/webhookSecurity.ts");
+    const security = src("supra/suprasec/core/throttle/webhookSecurity.ts");
     expect(security).toContain("SLACK_SIGNING_SECRET is not configured");
     expect(security).toContain("gateSlackRequest");
   });

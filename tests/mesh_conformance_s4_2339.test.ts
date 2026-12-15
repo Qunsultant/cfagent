@@ -871,7 +871,7 @@ describe("sessions pins — round 1 (#2339)", () => {
 
   it("the port session facet is the flat ActorSessionQuota the sessions cells cite", () => {
     expect(read("src/actors/thinkAdapter.ts")).toContain("ActorSessionQuota");
-    expect(existsSync(resolve(root, "src/actors/actorSessionQuota.ts"))).toBe(
+    expect(existsSync(resolve(root, "src/actors/actorSessionStore.ts"))).toBe(
       true,
     );
   });
