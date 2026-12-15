@@ -40,7 +40,7 @@ const SUBSTRATE_STEWARDS: Record<string, string> = {
 // SupraWay is the pattern catalogue, not an ownable capability — never
 // counted as one.
 const isCapability = (token: string) =>
-  /^Supra([A-Z][a-z]+|RSI)$/.test(token) && token !== "SupraWay";
+  /^Supra([A-Z][a-z]+|RSI|IVV)$/.test(token) && token !== "SupraWay";
 
 function section(doc: string, startMarker: string, endMarker: string): string {
   const start = doc.indexOf(startMarker);
@@ -91,7 +91,7 @@ function parseOwnershipTable(): Map<string, string[]> {
     const hub = cells[0];
     const ownsCell = cells[3];
     expect(HUBS, `unknown hub in §1: ${hub}`).toContain(hub);
-    const owned = (ownsCell.match(/Supra(?:[A-Z][a-z]+|RSI)/g) ?? []).filter(
+    const owned = (ownsCell.match(/Supra(?:[A-Z][a-z]+|RSI|IVV)/g) ?? []).filter(
       isCapability
     );
     owners.set(hub, owned);
