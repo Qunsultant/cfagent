@@ -55,7 +55,7 @@ import {
 import { ScreenerTaskLedger } from "../src/services/screenerTaskLedger";
 import { InMemoryScreenerTaskStore } from "../src/data/inMemoryScreenerTaskStoreAdapter";
 import { buildScenario } from "../src/services/goalScenarioEngine";
-import type { SupraDocWriterDeps } from "../src/supra/supradoc/writer";
+import type { SupraDocWriterDeps } from "../src/supra/supradoc/adapters/writer";
 import type { CanonicalStoreResult } from "../src/services/scheduledReports";
 import { createScreenerStageServices } from "../src/services/screenerStageServices";
 import type { ScreenerStagePort } from "../src/supra/suprares/ports/screenerPorts";
