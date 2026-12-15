@@ -140,8 +140,12 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 
 /** The platform's own MCP server, as registered on the turn's SDK MCP client. */
 export const OPENAIMP_MCP_SERVER_ID = "openaimp";
-/** The codebase's established internal base for in-instance DO fetches (src/server.ts). */
-export const OPENAIMP_MCP_URL = "https://agent.internal/mcp";
+/**
+ * Loopback registration URL: agents 0.36 MCP client SSRF policy blocks
+ * private/local hosts, loopback allowed; carrier fetch intercepts and
+ * dispatches in-process by path, host never resolves.
+ */
+export const OPENAIMP_MCP_URL = "https://localhost/mcp";
 /**
  * The SDK names a discovered tool `tool_<serverId, dashes removed>_<toolName>`
  * (agents 0.32.0, MCPClientManager.getAITools). For the openaimp server:
