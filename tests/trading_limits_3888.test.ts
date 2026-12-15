@@ -28,7 +28,7 @@ import {
 } from "../src/trading";
 import { handleBrokerLimitRoutes } from "../src/server/routes/handlers/brokerLimits";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { resolveToolScope } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { MockSqlStorage } from "./mock-sql";
 
 function settingsReader(values: Record<string, string>) {

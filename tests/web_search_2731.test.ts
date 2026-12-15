@@ -26,7 +26,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { WebSearchCommand } from "../src/mcps/openaimp/webSearchCommands";
 import {
   WebSearchError,

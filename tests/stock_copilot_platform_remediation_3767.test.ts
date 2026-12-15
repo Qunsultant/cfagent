@@ -10,7 +10,7 @@ import {
   GetPaymentBudgetCommand,
   StockCopilotRemediateGapsCommand,
 } from "../src/mcps/openaimp/meshDoorCommands";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { MESH_TOOL_FAMILIES } from "../src/agents/registry";
 
 describe("Issue #3767 / #3768 / #3769 — Platform Architecture Grounding & Autonomous Remediation", () => {

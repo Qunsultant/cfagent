@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
  * on #2501, not by this test.
  */
 describe("service-user provision queue exemption (#2501)", () => {
-  it("routes POST /api/admin/service-user/provision synchronously before the queue decision", () => {
+  it("routes POST /api/v2/sec/admin/service-user/provision synchronously before the queue decision", () => {
     const text = readFileSync("src/agents/orchestrator.ts", "utf8");
     // The branch is a regex literal, so anchor on its escaped form:
     // the plain path string never occurs in this file.

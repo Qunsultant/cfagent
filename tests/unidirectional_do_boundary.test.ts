@@ -45,7 +45,7 @@ import { TEST_TIMEOUTS } from "../config/timeouts";
  */
 
 const ROOT = process.cwd();
-const SCOPE_ROOTS = ["src/services", "src/mcps", "src/workflows", "src/server/routes", "src/supra/suprapub/doors"];
+const SCOPE_ROOTS = ["src/services", "src/mcps", "src/workflows", "src/server/routes", "src/supra/suprapub/doors", "src/supra/suprasec/doors"];
 const GATEWAY_MODULE = "src/services/cloudflareActorGateway.ts";
 
 const BANNED_CALL_NAMES = new Set(["actorGateway", "idFromName", "idFromString", "getAgentByName"]);
@@ -87,7 +87,7 @@ const ALLOWED_CALLS: Record<string, AllowEntry> = {
     reason: "D8/D9 reconcile stubs (shard-job + usage-events projections) + D6 usage_events erasure: the DO fan-out deletes from three legs and throws if any fails; D1-mirror-only delete would leave DO copies (DSAR violation). D7 (chains/reconcile) moved to the D1-backed privacy reconcile service in #6935 slice 6.",
     owner: "#1765 / #3185",
   },
-  "src/server/routes/auth.ts:actorGateway": {
+  "src/supra/suprasec/doors/authHandlers.ts:actorGateway": {
     reason: "Governance-halt seed + identity-profile config: values live in mas_settings in the Orchestrator DO SQLite, not D1.",
     owner: "SupraSet",
   },
@@ -162,7 +162,7 @@ const ALLOWED_IMPORTS: Record<string, AllowEntry> = {
     reason: "Same D8/D9 reconcile stubs + erasure fan-out as the call entry above.",
     owner: "#1765 / #3185",
   },
-  "src/server/routes/auth.ts:cloudflareActorGateway": {
+  "src/supra/suprasec/doors/authHandlers.ts:cloudflareActorGateway": {
     reason: "Same mas_settings reads as the call entry above (quota now reads D1; the other two stubs stay).",
     owner: "SupraSet",
   },
@@ -212,7 +212,15 @@ const ALLOWED_IMPORTS: Record<string, AllowEntry> = {
  * verified to reach the gateway only through a named hub.
  */
 const ALLOWED_TRANSITIVE: Record<string, AllowEntry> = {
-  "src/server/routes/auth.ts": {
+  "src/supra/suprasec/doors/iaaaRoutes.ts": {
+    reason: "Route registration for the auth handlers — same documented exception as authHandlers.ts.",
+    owner: "SupraSet",
+  },
+  "src/supra/suprasec/doors/authPublicRoutes.ts": {
+    reason: "Route registration for the auth handlers — same documented exception as authHandlers.ts.",
+    owner: "SupraSet",
+  },
+  "src/supra/suprasec/doors/authHandlers.ts": {
     reason: "Direct gateway import — same documented exception as the call/import entry for this file.",
     owner: "SupraSet",
   },

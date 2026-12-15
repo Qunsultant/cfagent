@@ -4,7 +4,7 @@ import { MockD1Database } from "./mock-d1";
 import {
   handleServiceUserRoutes,
   type ServiceUserRouteDeps,
-} from "../src/server/routes/handlers/serviceUser";
+} from "@supra/sec/doors/serviceUser";
 import { createMemoryMembershipStore, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
 import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec/identity/iaaaMigration";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
@@ -36,10 +36,10 @@ function brokerRowExists(env: Env, key: string): boolean {
  * - start / complete / revoke each emit an audit event with actor + target.
  */
 
-const START = "/api/admin/service-user/etrade/start";
-const VERIFIER = "/api/admin/service-user/etrade/verifier";
-const REVOKE = "/api/admin/service-user/etrade/revoke";
-const STATUS = "/api/admin/service-user/status";
+const START = "/api/v2/sec/admin/service-user/etrade/start";
+const VERIFIER = "/api/v2/sec/admin/service-user/etrade/verifier";
+const REVOKE = "/api/v2/sec/admin/service-user/etrade/revoke";
+const STATUS = "/api/v2/sec/admin/service-user/status";
 
 const ADMIN_LOGIN = "admin-user";
 const ADMIN_ID = "admin-id-1";
@@ -188,7 +188,7 @@ function mockAccessTokenFetch() {
   );
 }
 
-describe("POST /api/admin/service-user/etrade/start (#4988)", () => {
+describe("POST /api/v2/sec/admin/service-user/etrade/start (#4988)", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     __resetTokenCache();
@@ -322,7 +322,7 @@ describe("POST /api/admin/service-user/etrade/start (#4988)", () => {
   });
 });
 
-describe("POST /api/admin/service-user/etrade/verifier (#4988)", () => {
+describe("POST /api/v2/sec/admin/service-user/etrade/verifier (#4988)", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     __resetTokenCache();
@@ -431,7 +431,7 @@ describe("POST /api/admin/service-user/etrade/verifier (#4988)", () => {
   });
 });
 
-describe("POST /api/admin/service-user/etrade/revoke (#4988)", () => {
+describe("POST /api/v2/sec/admin/service-user/etrade/revoke (#4988)", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     __resetTokenCache();

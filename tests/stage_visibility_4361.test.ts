@@ -274,7 +274,7 @@ describe("4361-P05 the MCP mirror", () => {
     const commands = readFileSync(join(root, "src/mcps/openaimp/commands.ts"), "utf8");
     expect(commands).toContain("new GetJobStatusCommand()");
     expect(commands).toContain("new GetJobStageStatusCommand()");
-    const perms = readFileSync(join(root, "src/mcps/openaimp/mcpPermissionPorts.ts"), "utf8");
+    const perms = readFileSync(join(root, "src/supra/suprasec/core/authz/mcpPermissionPorts.ts"), "utf8");
     expect(perms).toContain("get_job_status: \"mcp:read\"");
     expect(perms).toContain("get_job_stage_status: \"mcp:read\"");
     const modes = readFileSync(join(root, "src/config/asyncJobModes.ts"), "utf8");

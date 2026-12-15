@@ -30,7 +30,7 @@ import {
 } from "../src/agents/orchestrator/meshDoors";
 import { StockCopilotJobControlCommand } from "../src/mcps/openaimp/jobStageControlCommands";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 
 interface Call {
   method: string;

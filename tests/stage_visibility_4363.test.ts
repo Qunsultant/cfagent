@@ -222,7 +222,7 @@ describe("4363-P05 the tool surfaces", () => {
     expect(door).toContain("online+sync is refused");
     const commands = readFileSync(join(root, "src/mcps/openaimp/commands.ts"), "utf8");
     expect(commands).toContain("new SetJobExecutionModeCommand()");
-    const perms = readFileSync(join(root, "src/mcps/openaimp/mcpPermissionPorts.ts"), "utf8");
+    const perms = readFileSync(join(root, "src/supra/suprasec/core/authz/mcpPermissionPorts.ts"), "utf8");
     expect(perms).toContain('set_job_execution_mode: "mcp:write"');
     const modes = readFileSync(join(root, "src/config/asyncJobModes.ts"), "utf8");
     expect(modes).toContain('"set_job_execution_mode"');
