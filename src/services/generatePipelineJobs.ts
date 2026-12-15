@@ -37,7 +37,7 @@ import type { GeneratedDatasetStore } from "../data/generatedDatasetPorts";
 // SupraDoc #7152 — type-only: the generate step's writer wiring.
 // (import type is erased at runtime, so this cannot create a
 // runtime import cycle with the SupraDoc engine.)
-import type { SupraDocWriterDeps } from "../supra/supradoc/writer";
+import type { SupraDocWriterDeps } from "../supra/supradoc/adapters/writer";
 import {
   buildGenerateJobRegistry,
   buildGenerateStatus,
@@ -306,7 +306,7 @@ function stringParams(value: unknown): string[] | undefined {
  *
  * @deprecated SupraDoc #7152 — superseded by
  * registerSupraDocGenerateStep
- * (src/supra/supradoc/generateApply.ts), the ONE generate.apply
+ * (src/supra/supradoc/core/generateApply.ts), the ONE generate.apply
  * handler. The generate-job contract migrated to the engine in
  * #7174 — there is no delegation to this handler from the composed
  * step, and no live route reaches it. This function is kept
