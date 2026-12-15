@@ -3,11 +3,12 @@
  * (docs/supra/suprahub.md §4: one barrel per capability,
  * implementation under src/supra/supraivv/).
  *
- * SupraIVV: independent validation and verification of the
- * platform (owner directive 2026-12-15). Owning hub TBD by
- * owner — IV&V independence means it must not sit with a
- * hub whose work it validates. Registration in suprahub.md
- * (ownable count 30 -> 31) follows the owner ruling.
+ * Owner: OrgHub (CEO) — owner ruling 2026-12-15. SupraIVV:
+ * independent validation and verification of the platform.
+ * OrgHub because IV&V validates every hub's work, including
+ * SecHub and GRCHub, so it cannot sit inside one of them.
+ * Registration in suprahub.md (ownable count 30 -> 31) is
+ * OrgHub's to land.
  * Structure created 2026-12-15; consumers import via the
  * barrel alias only, no deep imports into internals.
  */
