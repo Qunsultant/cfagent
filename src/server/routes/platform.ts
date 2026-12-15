@@ -38,7 +38,7 @@ import { gatewayStatsSnapshot } from "../../gateway/createGatewayPorts";
 import { retrievalStatsSnapshot } from "../../telemetry/retrievalStats";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolveDoNameForUser } from "@supra/sec/identity/iaaaMigration";
-import { requireAuth } from "../auth";
+import { requireAuth } from "@supra/sec/doors/auth";
 import { unauthorizedJson } from "./apiRefusals";
 import type { Env, TransactionSnapData } from "../../types";
 import { bearerKeyFromRequest, verifyApiKey } from "@supra/sec/identity/apiKeys";

@@ -830,7 +830,7 @@
       "code": "FAILURE_IDP_PROFILE_FORBIDDEN",
       "outcome": "failure",
       "businessMessage": "You do not have access to look up identities.",
-      "technicalDetail": "GET /api/iaaa/identity/lookup refused (#5160): the caller holds no admin membership, or a tenant-admin asked outside their own tenant. No data on 403.",
+      "technicalDetail": "GET /api/v2/sec/iaaa/identity/lookup refused (#5160): the caller holds no admin membership, or a tenant-admin asked outside their own tenant. No data on 403.",
       "category": "auth",
       "retryable": false,
       "httpStatus": 403
@@ -839,7 +839,7 @@
       "code": "FAILURE_IDP_PROFILE_LOOKUP_AMBIGUOUS",
       "outcome": "failure",
       "businessMessage": "More than one identity matches that value. Narrow the search to one tenant or use a different identifier.",
-      "technicalDetail": "GET /api/iaaa/identity/lookup matched more than one identity in scope for the same attribute value (#5160): the lookup fails closed ambiguous, never a silent winner.",
+      "technicalDetail": "GET /api/v2/sec/iaaa/identity/lookup matched more than one identity in scope for the same attribute value (#5160): the lookup fails closed ambiguous, never a silent winner.",
       "category": "auth",
       "retryable": false,
       "httpStatus": 409
@@ -1946,7 +1946,7 @@
       "code": "SUCCESS_IDP_PROFILE_LOOKUP",
       "outcome": "success",
       "businessMessage": "Identity lookup complete.",
-      "technicalDetail": "GET /api/iaaa/identity/lookup returned the matching identities in scope (#5160); an ambiguous value fails closed instead.",
+      "technicalDetail": "GET /api/v2/sec/iaaa/identity/lookup returned the matching identities in scope (#5160); an ambiguous value fails closed instead.",
       "category": "auth",
       "retryable": false,
       "httpStatus": 200

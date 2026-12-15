@@ -1,6 +1,6 @@
 /**
  * Client for the PDP read endpoint (issue #4651):
- * GET /api/security/pdp — the PDP's resolved policy source
+ * GET /api/v2/sec/pdp — the PDP's resolved policy source
  * (IAAA_PDP_POLICY_SOURCE code|snapshot + invalid flag), the frozen
  * OBLIGATION_POLICY entries, and their live evaluateWithObligations()
  * coverage. Platform-admin only server-side (403 otherwise, audited).
@@ -101,7 +101,7 @@ function parsePdpState(value: unknown): PdpState {
 }
 
 export async function fetchPdpState(): Promise<PdpState> {
-  const { data, error, response } = await platformApiClient.GET("/api/security/pdp");
+  const { data, error, response } = await platformApiClient.GET("/api/v2/sec/pdp");
   if (!response.ok) {
     const body = error as { error?: unknown } | undefined;
     const message =

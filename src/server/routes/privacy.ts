@@ -21,7 +21,7 @@ import { requiresStepUpForAction } from "@supra/sec/authz/iaaaGates";
 import { handlePrivacyErasureRoute, handlePrivacyExportRoute, handlePrivacyPreferencesRoute, handlePrivacyStatusRoute } from "../../privacy/privacyRoutes";
 import { buildExportPayload, type ErasureLeg, type PrivacyPreferences } from "../../privacy/privacyDsar";
 import { isWiringEnabled } from "@supra/sec/identity/providers";
-import { requireAuth, authenticateRequest } from "../auth";
+import { requireAuth, authenticateRequest } from "@supra/sec/doors/auth";
 import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
 import { buildAdminOverview } from "@supra/sec/doors/iaaaAdminOverview";

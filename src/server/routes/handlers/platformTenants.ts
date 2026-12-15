@@ -31,7 +31,7 @@
  *   401, a non-operator is 403, an unbound store is 503.
  * - Membership management is VIEW ONLY here: the client panel
  *   reads memberships from the existing IAAA read path (GET
- *   /api/iaaa/memberships, filtered by tenant) and this module
+ *   /api/v2/sec/iaaa/memberships, filtered by tenant) and this module
  *   never writes IAAA state (CISO lane owns IAAA writes). The
  *   `members` on the detail read are account-row members from
  *   the tenant directory port — the same account-row authority

@@ -1,6 +1,6 @@
 /**
  * Client for the PEP read endpoint (issue #4653):
- * GET /api/security/pep — the PEP's live enforcement state for the
+ * GET /api/v2/sec/pep — the PEP's live enforcement state for the
  * caller's session (IAAA_PDP_ENABLED flag + shouldEnforcePdp /
  * isLegacyPdpGraceExpired evaluation), the cited gate inventory
  * (every evaluateRoutePep / evaluateAgentSchedulePdp call site), and
@@ -105,7 +105,7 @@ function parsePepState(value: unknown): PepState {
 }
 
 export async function fetchPepState(): Promise<PepState> {
-  const { data, error, response } = await platformApiClient.GET("/api/security/pep");
+  const { data, error, response } = await platformApiClient.GET("/api/v2/sec/pep");
   if (!response.ok) {
     const body = error as { error?: unknown } | undefined;
     const message =

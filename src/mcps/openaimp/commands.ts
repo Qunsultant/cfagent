@@ -55,7 +55,7 @@ import {
   declareToolScope,
   executeWithPermissionGate,
   type McpScope,
-} from "./mcpPermissionPorts";
+} from "@supra/sec/authz/mcpPermissionPorts";
 import {
   isSupportedGateway,
   SUPPORTED_GATEWAYS,
