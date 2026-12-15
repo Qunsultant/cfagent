@@ -74,7 +74,7 @@ export { CrossDomainSagaWorkflow } from "../workflows/sagaWorkflow";
 export { JobPipelineWorkflow } from "../workflows/jobPipelineWorkflow";
 export { DiscreteJobWorkflow } from "../workflows/discreteJobWorkflow";
 
-export { ReportAssetAgent } from "../agents/report-asset-agent.deprecated";
+// Issue #7153 — ReportAssetAgent retired; SupraDoc doors serve report assets.
 
 // Issue #7385 — SessionQuota deleted; no export remains.
 
