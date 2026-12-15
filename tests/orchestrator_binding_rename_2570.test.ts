@@ -95,9 +95,9 @@ describe("OrchestratorAgent binding rename (issue #2570)", () => {
     ).toBe(false);
   });
 
-  it("the migrations array is unchanged history: v1 SearchAgent, v14 tombstone, v15 rename, v17 last (#7385 SessionQuota tombstone)", () => {
+  it("the migrations array is unchanged history: v1 SearchAgent, v14 tombstone, v15 rename, v19 last (#7153 ReportAssetAgent deleted_classes; v18 ScreenerAgent, v17 SessionStore/SessionQuota tombstone #7385)", () => {
     const tags = wrangler.migrations.map((m) => m.tag);
-    expect(tags[tags.length - 1]).toBe("v18"); // #5828 ScreenerAgent deleted_classes
+    expect(tags[tags.length - 1]).toBe("v19"); // #7153 ReportAssetAgent deleted_classes, after v18 ScreenerAgent (#5828)
     const v1 = wrangler.migrations.find((m) => m.tag === "v1");
     expect(v1!.new_sqlite_classes ?? []).toEqual(["SearchAgent"]);
     const v14 = wrangler.migrations.find((m) => m.tag === "v14");

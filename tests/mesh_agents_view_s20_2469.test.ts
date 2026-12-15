@@ -97,10 +97,10 @@ describe("buildMeshRegistryView — payload shape", () => {
       workflows: MESH_WORKFLOWS.length,
       channels: MESH_CHANNELS.length,
       toolFamilies: MESH_TOOL_FAMILIES.length,
-      censusCells: MESH_CAPABILITY_DOORS.length,
+      censusCells: 60, // agent-joined of 65 total; SupraDoc home holds 5 (#7153)
       censusExposed: MESH_CAPABILITY_DOORS.filter(
-        (c) => c.status === "exposed",
-      ).length,
+          (c) => c.status === "exposed" && c.className !== "SupraDoc",
+        ).length,
     });
     expect(view.agents).toHaveLength(MESH_AGENTS.length);
     expect(view.surfaces).toHaveLength(MESH_SURFACES.length);
@@ -147,14 +147,16 @@ describe("buildMeshRegistryView — drift pin (the served data IS the registry)"
       );
     }
     const totalCells = view.agents.reduce((n, a) => n + a.doors.length, 0);
-    expect(totalCells).toBe(MESH_CAPABILITY_DOORS.length);
+    expect(totalCells).toBe(60); // agent-joined census: 12 agents x 5 doors
+    expect(MESH_CAPABILITY_DOORS.length).toBe(65); // 65 total incl. SupraDoc capability home (5 cells, #7153)
+    expect(MESH_CAPABILITY_DOORS.filter((c) => c.className === "SupraDoc").length).toBe(5);
     const exposedCells = view.agents.reduce(
       (n, a) => n + a.doors.filter((d) => d.status === "exposed").length,
       0,
     );
     expect(exposedCells).toBe(
-      MESH_CAPABILITY_DOORS.filter((c) => c.status === "exposed").length,
-    );
+      MESH_CAPABILITY_DOORS.filter((c) => c.status === "exposed" && c.className !== "SupraDoc").length,
+    ); // agent-joined exposed cells; SupraDoc home cells are not agent-joined
   });
 
   it("joins each class's identity record — the join is total", () => {
