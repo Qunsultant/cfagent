@@ -57,6 +57,14 @@ declared. Threat detection and containment are incomplete.
 
 - SecurityHub/IAAA live (identity, membership, policy state, access
   control).
+- SupraSec home (`src/supra/suprasec/`, #7666): core families plus
+  doors/adapters (#7780) — security route registration and handlers
+  live in `doors/`, consumed via `@supra/sec/doors/*`. Security JSON
+  doors are under `/api/v2/sec/...` (iaaa, pdp/pep/pip, api-keys,
+  admin/service-user, public, broker OAuth, governance/seed-halt);
+  legacy `/api/iaaa/*`-style URLs are removed with no aliases.
+  Browser/callback paths (`/login`, `/auth/*`, `/.well-known/*`) stay
+  canonical, and `GET /api/v2/me` is the one caller-status route.
 
 **Open:**
 

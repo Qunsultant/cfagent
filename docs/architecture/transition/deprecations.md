@@ -1312,3 +1312,7 @@ unbound, rather than silently dropping bytes to legacy DO storage.
   served through the R2-only shim (no per-instance DO storage exists
   Worker-side) and are lost on retirement; only R2-backed report blobs
   (D1 metadata + R2 bytes) continue to serve.
+
+## 2026-12-15 — #7780 SupraSec doors deprecation markers
+
+13 old security-door locations are frozen `@deprecated` markers naming their SupraSec-home successors (zero consumers, no code); archive/ path-mirrored move follows the deprecation lifecycle in batched slices (snapshot-push rename limitation, Policy Gate batched-rename guard).
