@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
 import * as XLSX from "@e965/xlsx";
-import { generateReport } from "../src/supra/supradoc/engine";
-import { verifySupraDocServe } from "../src/supra/supradoc/serve";
-import { writeSupraDocReport } from "../src/supra/supradoc/writer";
-import type { SupraDocGenerateRequest } from "../src/supra/supradoc/types";
+import { generateReport } from "../src/supra/supradoc/core/engine";
+import { verifySupraDocServe } from "../src/supra/supradoc/adapters/serve";
+import { writeSupraDocReport } from "../src/supra/supradoc/adapters/writer";
+import type { SupraDocGenerateRequest } from "../src/supra/supradoc/core/types";
 import type { GenerateJobDefinition } from "../src/services/generateJobs";
 import type { AnalyzedDatasetArtifact } from "../src/data/analyzedDatasetPorts";
 import type { DataProviderId, IndexId } from "../src/trading";
