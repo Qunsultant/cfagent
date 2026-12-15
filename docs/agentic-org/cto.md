@@ -769,7 +769,7 @@ without the required authorization.
 ### Capability programs owned
 
 CTO-mbshr owns, under the Composable Platform Program (parent #7665; 31 capability
-programs filed and linked): **SupraFlo #7674, SupraQue #7676, SupraVia #7677, SupraPub #7678, SupraDoc #7679, SupraSet #7680, SupraReg #7681, SupraWho #7682 (TekHub; Set/Reg/Who substrate stewardship)**.
+programs filed and linked): **SupraFlo #7674, SupraQue #7676, SupraVia #7677, SupraPub #7678, SupraDoc #7679, SupraSet #7680, SupraReg #7681 (TekHub; Set/Reg substrate stewardship). SupraWho #7682 transferred to SecHub/CISO-bhdm by owner ratification 2026-12-15**.
 
 Coordinates with: COO (SupraTik runtime stewardship), CIO (SupraSet/Reg/Tap seeding), CISO (SupraWho identity boundary). Where a capability is another lane's, this role
 coordinates — announces work touching it, agrees the boundary on the issue

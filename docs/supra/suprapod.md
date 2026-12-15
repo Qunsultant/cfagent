@@ -148,9 +148,9 @@ scope is a Venus scope call (CTO flag, 2026-12-12) — the composition
 below is the owner-directed target, sequenced by that call.
 
 - **TekHub (tekhub)** — SupraFlo, SupraTik, SupraQue, SupraVia,
-  SupraPub + stewardship of SupraReg, SupraSet, SupraWho. The shared
+  SupraPub + stewardship of SupraReg, SupraSet. The shared
   runtime; first worker to split out.
-- **SecHub (sechub)** — SupraSec.
+- **SecHub (sechub)** — SupraSec, SupraAud, SupraWho (owner-ratified 2026-12-15).
 - **WisHub (wishub)** — SupraRec.
 - **FinHub (finhub)** — SupraPay.
 - **ExpHub (exphub)** — SupraSku.
