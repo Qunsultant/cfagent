@@ -163,6 +163,32 @@ counts always accompany percentages.
   report or an ADR's reasoning; it links to them. Duplicated records
   drift; links don't.
 
+## Governance checklist — quality way, first-attempt merge (suprahub-SW-21)
+
+Goal: every PR merges on the first attempt. Daily duty lead checks each
+item mechanically; a failure is named, root-caused, and mechanism-fixed
+the same day.
+
+| # | Check | Evidence | Enforcement |
+|---|---|---|---|
+| 1 | Branch rebased on fresh main before push | preflight stale-base verdict | `scripts/ci/preflight.mjs` fails when behind |
+| 2 | Preflight green locally (CI replication) | preflight output on pushed head | mark-ready only after green |
+| 3 | Pin impact preview reviewed | triggered pin suites named | pin registry `config/pin-registry.json` |
+| 4 | Affected tests selected, not full suite by default | selector mode + count in CI | import graph + pin registry + textual refs |
+| 5 | Cross-cutting diff runs full suite | classify mode=full | fail-safe fallback in selector |
+| 6 | New tests mirrored `tests/supra/<capability>/` | path census | catalogue/census pin; flat suites migrate on touch |
+| 7 | Pins registered, no scattered unregistered pins | pin catalogue test | `tests/pin_catalogue.test.ts` |
+| 8 | Redundant tests archived deprecated, never plain-deleted | archive successor in diff | Policy Gate no-deletion |
+| 9 | Draft first, ready only CI-green | PR state history | merge queue required checks |
+| 10 | Nightly full suite green on main | scheduled run | selection miss bounded <1 day |
+| 11 | Flaky tests quarantined with owner + expiry | quarantine registry | duty review |
+| 12 | First-attempt merge rate measured per lane | PR CI history | daily governance report |
+
+Audit 2026-12-15: fleet not yet following — 0 of 2,653 tests mirrored
+under `tests/supra/`; recent PRs #7744/#7751/#7752/#7755 all red on
+first CI rounds. Mechanism lands with #7748; conformance is measured
+by item 12, not asserted.
+
 ## Related records
 
 - Epic: OpenAIMP/cfagent#1872 · G1 #1873 · G2 #1874 · G3 #1875 ·
