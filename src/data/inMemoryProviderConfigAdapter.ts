@@ -171,13 +171,12 @@ export class InMemoryProviderConfigAdapter implements ProviderConfigStore {
 
   async bootstrapDataProviders(): Promise<ProviderConfigRecord[]> {
     await this.seedProviderConfigs();
-    const etrade = this.providers.get("etrade");
-    if (etrade && (etrade.lifecycleState !== "enabled" || !etrade.enabled)) {
-      if (etrade.lifecycleState !== "enabled") {
-        await this.setProviderLifecycleState("etrade", "enabled");
-      }
-      if (!etrade.enabled) {
-        await this.setProviderEnabled("etrade", true);
+    // #7743: alpaca primary + etrade gap-fill both servable.
+    for (const id of ["alpaca"] as const) {
+      const rec = this.providers.get(id);
+      if (rec && (rec.lifecycleState !== "enabled" || !rec.enabled)) {
+        if (rec.lifecycleState !== "enabled") await this.setProviderLifecycleState(id, "enabled");
+        if (!rec.enabled) await this.setProviderEnabled(id, true);
       }
     }
     return this.listProviderConfigs();

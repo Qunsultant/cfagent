@@ -449,7 +449,7 @@ describe("deprovision: routes withdrawn, credential cleared, captures untouched"
     await transitionProvider(sql, "yahoo", "deprovision", ACTOR, {});
     const quotes = listCapabilityRoutes(sql).find((r) => r.capability === "quotes");
     expect(quotes).toBeDefined();
-    expect(quotes!.primaryProviderId).toBe("etrade");
+    expect(quotes!.primaryProviderId).toBe("alpaca");
     expect(quotes!.gapFillProviderId).toBeNull();
   });
 });
@@ -502,7 +502,7 @@ describe("routes: reads", () => {
     const res = await callRoute(ctx, "GET", "/data-providers");
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
-    expect(body.providers.map((p: any) => p.id)).toEqual(["etrade", "public", "yahoo", "nasdaq", "alpaca"]);
+    expect(body.providers.map((p: any) => p.id)).toEqual(["alpaca", "etrade", "public", "yahoo", "nasdaq"]);
     const etrade = body.providers.find((p: any) => p.id === "etrade");
     expect(etrade.declaredCapabilities).toEqual(["quotes", "optionsChains"]);
 
@@ -543,10 +543,10 @@ describe("routes: reads", () => {
     const sql = newStore();
     seedProviderConfigs(sql);
     const { ctx } = makeRouteCtx(sql);
-    const res = await callRoute(ctx, "GET", "/data-providers/etrade");
+    const res = await callRoute(ctx, "GET", "/data-providers/alpaca");
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
-    expect(body.provider.id).toBe("etrade");
+    expect(body.provider.id).toBe("alpaca");
     expect(body.routes.map((r: any) => r.capability).sort()).toEqual(["optionsChains", "quotes"]);
 
     const missing = await callRoute(ctx, "GET", "/data-providers/nope");

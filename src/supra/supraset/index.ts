@@ -78,3 +78,6 @@ export {
 
 // Seeding configuration surface (#7523, on main before this slice).
 export * from "./core/seedingConfig";
+
+// One PlatformContext (#7743).
+export * from "./core/platformContext";
