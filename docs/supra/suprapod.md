@@ -62,8 +62,8 @@ queue is drift, in the base and in every extension.
 
 ## 3. Extensions — buyable add-ons
 
-The remaining thirteen ownable capabilities are extensions (base 17
-of 30 total; SupraRSI is an extension, owner ruling 2026-12-13),
+The remaining fourteen ownable capabilities are extensions (base 17
+of 31 total; SupraRSI is an extension, owner ruling 2026-12-13),
 grouped by owning hub (suprahub.md §1). Each extension stands on the base and is
 consumed through ports over portable contracts (HTTP, MCP, events,
 resolved in SupraReg).
@@ -108,6 +108,9 @@ resolved in SupraReg).
 **Security and trust (SecHub)**
 - SupraAud — performance and alpha-decay audit; the verdict over ledger
   evidence. Stands on SupraRec, SupraLin when present.
+- SupraIVV — independent verification & validation; selective capability
+  suites, pins, preflight, nightly verdicts (program #7770, SecHub).
+  Stands on SupraRec, SupraAud, SupraReg, SupraSet.
 
 ## 4. Contract
 
@@ -150,7 +153,7 @@ below is the owner-directed target, sequenced by that call.
 - **TekHub (tekhub)** — SupraFlo, SupraTik, SupraQue, SupraVia,
   SupraPub + stewardship of SupraReg, SupraSet. The shared
   runtime; first worker to split out.
-- **SecHub (sechub)** — SupraSec, SupraAud, SupraWho (owner-ratified 2026-12-15).
+- **SecHub (sechub)** — SupraSec, SupraAud, SupraWho (owner-ratified 2026-12-15), SupraIVV (extension, #7770).
 - **WisHub (wishub)** — SupraRec.
 - **FinHub (finhub)** — SupraPay.
 - **ExpHub (exphub)** — SupraSku.
