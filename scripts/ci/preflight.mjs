@@ -4,6 +4,31 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { formatVitestSummary } from "./summarize-vitest.mjs";
+import { classify, pinImpact, selectAffected, fullThreshold } from "./select-affected-tests.mjs";
+
+// Preflight gate (quality way suprahub-SW-21, owner 2026-12-15): every
+// PR merges on the first attempt. Before push, locally replicate CI:
+//   1. stale-base check — branch must sit on current base head; a stale
+//      base is the top first-attempt killer (dirty PR, pin drift).
+//   2. pin impact preview — which pin/census suites this diff triggers
+//      (config/pin-registry.json), shown before any test runs.
+//   3. affected-test replication — same classify/select as CI; full
+//      shards only when CI would run full (or --full).
+// Flags: --base <ref> --pr <n> --full --preview-only --allow-stale
+//        --no-fetch
+export function staleBaseVerdict(behindCount, allowStale = false) {
+  if (behindCount <= 0) return { ok: true, reason: "branch is on current base head" };
+  return {
+    ok: allowStale,
+    reason: `stale base: branch is ${behindCount} commit(s) behind base head — rebase onto fresh base before push (first-attempt merge rule)`,
+  };
+}
+
+export function formatPinImpact(hits) {
+  if (!hits.length) return "Pin impact: no pin/census suite triggered by this diff.";
+  const lines = hits.map((h) => `  ${h.test}  <- ${h.triggers.join(", ")}`);
+  return `Pin impact: ${hits.length} pin/census suite(s) triggered:\n${lines.join("\n")}`;
+}
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const NPM_CLI = process.env.npm_execpath;
@@ -105,6 +130,40 @@ async function main() {
   if (Number(process.versions.node.split(".")[0]) !== Number(nodeRequirement.split(".")[0])) {
     throw new Error(`Preflight requires Node ${nodeRequirement} from .nvmrc; found ${process.versions.node}. Switch runtimes before preflight.`);
   }
+  // 1. Stale-base check (fetch fresh base unless --no-fetch).
+  if (!args.includes("--no-fetch")) {
+    spawnSync("git", ["fetch", "origin", "main", "--quiet"], { cwd: ROOT, stdio: "ignore" });
+    try { baseSha = runGit(["rev-parse", "--verify", `${baseRef}^{commit}`]); } catch { /* keep prior */ }
+  }
+  const behind = Number(runGit(["rev-list", "--count", `HEAD..${baseSha}`])) || 0;
+  const verdict = staleBaseVerdict(behind, args.includes("--allow-stale"));
+  console.log(`Stale-base check: ${verdict.reason}`);
+  if (!verdict.ok) { process.exitCode = 1; return; }
+  const dirty = runGit(["status", "--porcelain", "--untracked-files=no"]);
+  if (dirty) console.log("note: uncommitted changes present; CI replicates committed HEAD only — commit before push.");
+
+  // 2. Pin impact preview + affected classification (same as CI).
+  const committed = runGit(["diff", "--name-only", `${baseSha}...HEAD`])
+    .split("\n").map((s) => s.trim()).filter(Boolean);
+  // Preview includes uncommitted work: the author runs preflight before
+  // committing/pushing, so pin impact must cover the working tree too.
+  const working = runGit(["status", "--porcelain"])
+    .split("\n").map((s) => s.slice(3).trim().split(" -> ").pop()).filter(Boolean);
+  const changed = [...new Set([...committed, ...working])].sort();
+  let { mode, reason } = classify(changed);
+  let affected = [];
+  if (mode === "affected") {
+    affected = selectAffected(changed, ROOT);
+    if (affected.length > fullThreshold(ROOT)) {
+      mode = "full"; reason = `affected set ${affected.length} > ${fullThreshold(ROOT)}: full suite`; affected = [];
+    }
+  }
+  if (args.includes("--full")) { mode = "full"; reason = "--full: full suite replication"; affected = []; }
+  console.log(`Changed files: ${changed.length}; CI mode: ${mode} (${reason})`);
+  console.log(formatPinImpact(pinImpact(changed, ROOT)));
+  if (mode === "affected") console.log(`Affected tests: ${affected.length} selected locally exactly as CI will select them.`);
+  if (args.includes("--preview-only")) { console.log("Preview only: no gates run."); return; }
+
   const pullRequest = readPullRequest(prNumber);
 
   console.log(`Preflight PR: #${pullRequest.number}`);
@@ -149,6 +208,26 @@ async function main() {
     }
 
     const testEnvironment = { ...process.env, APP_ENV: environmentName };
+    if (mode === "affected") {
+      // Replicate CI affected run exactly: selected tests only, chunked
+      // for argv limits. Coverage ratchet is full-mode only in CI too.
+      for (let i = 0; i < affected.length; i += 100) {
+        const chunk = affected.slice(i, i + 100);
+        const status = run(
+          `Affected tests ${i + 1}-${i + chunk.length}/${affected.length}`,
+          process.execPath,
+          [join(ROOT, "node_modules/vitest/vitest.mjs"), "run", ...chunk],
+          { env: testEnvironment },
+        );
+        if (status !== 0) {
+          console.error("\nAffected-test replication failed; CI would fail identically. Fix before push.");
+          process.exitCode = status;
+          return;
+        }
+      }
+      console.log("\nPreflight passed (affected mode): stale-base, pin impact, fast gates, and CI-selected tests all green locally — first-attempt merge ready.");
+      return;
+    }
     const reports = [];
     let failedShards = 0;
     for (let shard = 1; shard <= config.coverageShardCount; shard += 1) {
@@ -231,7 +310,9 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(`Preflight failed: ${error.message}`);
-  process.exitCode = 1;
-});
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(`Preflight failed: ${error.message}`);
+    process.exitCode = 1;
+  });
+}

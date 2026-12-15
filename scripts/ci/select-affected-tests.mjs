@@ -179,6 +179,25 @@ export function selectAffected(changed, root) {
   return [...selected].sort();
 }
 
+// Pin impact preview (quality way suprahub-SW-21): which pin/census
+// suites a diff triggers, via config/pin-registry.json changed-path
+// triggers. Pure function of (changed, registry) so preflight can show
+// the author exactly which pins will fire before push — first-attempt
+// merge means no pin surprise in CI.
+export function pinImpact(changed, root) {
+  let reg;
+  try {
+    reg = JSON.parse(readFileSync(join(root, "config/pin-registry.json"), "utf8"));
+  } catch { return []; }
+  const hits = [];
+  for (const e of reg.entries ?? []) {
+    const matched = (e.triggers ?? []).filter((t) =>
+      changed.some((p) => p === t || p.startsWith(`${t.replace(/\/$/, "")}/`)));
+    if (matched.length) hits.push({ test: e.test, triggers: matched });
+  }
+  return hits.sort((a, b) => a.test.localeCompare(b.test));
+}
+
 export function shardPartition(tests, shard, count) {
   return tests.filter((_, i) => i % count === shard - 1);
 }
