@@ -23,7 +23,6 @@ import {
 } from "../src/agents/scheduledTasksPipeline";
 import { createJobPipelineStoresFromD1 } from "../src/data/createJobPipelinePorts";
 import type { Env } from "../src/types";
-import { MockD1Database } from "./mock-d1";
 
 /** The node:sqlite DO-storage double (tests/feed_pipeline_host_3543 idiom). */
 class SqliteTestStorage {
