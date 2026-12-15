@@ -3,7 +3,7 @@ import { AlpacaMarketDataProvider } from "../src/services/marketDataResearch";
 import { AlpacaTradingPlatform } from "../src/trading/alpaca/platform";
 import { handleBrokerOrderRoutes } from "../src/server/routes/handlers/brokerOrders";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import type { Env } from "../src/types";
 
 describe("Option exercise & assignment visibility (#4672)", () => {

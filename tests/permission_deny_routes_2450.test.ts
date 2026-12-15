@@ -104,7 +104,7 @@ describe("permission deny route (#2450)", () => {
   it("a tenant-admin sets a connect denial for a member", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(
-      req("POST", "/api/iaaa/permission/deny", { internalUserId: TARGET_ID }, ADMIN_SESSION),
+      req("POST", "/api/v2/sec/iaaa/permission/deny", { internalUserId: TARGET_ID }, ADMIN_SESSION),
       env,
       {} as any,
     );
@@ -120,13 +120,13 @@ describe("permission deny route (#2450)", () => {
   it("setting the same denial twice is idempotent, same denial id", async () => {
     const { env } = await makeEnv();
     const first = await worker.fetch(
-      req("POST", "/api/iaaa/permission/deny", { internalUserId: TARGET_ID }, ADMIN_SESSION),
+      req("POST", "/api/v2/sec/iaaa/permission/deny", { internalUserId: TARGET_ID }, ADMIN_SESSION),
       env,
       {} as any,
     );
     const firstBody = (await first.json()) as any;
     const second = await worker.fetch(
-      req("POST", "/api/iaaa/permission/deny", { internalUserId: TARGET_ID }, ADMIN_SESSION),
+      req("POST", "/api/v2/sec/iaaa/permission/deny", { internalUserId: TARGET_ID }, ADMIN_SESSION),
       env,
       {} as any,
     );
@@ -139,7 +139,7 @@ describe("permission deny route (#2450)", () => {
   it("a member cannot set a denial", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(
-      req("POST", "/api/iaaa/permission/deny", { internalUserId: TARGET_ID }, MEMBER_SESSION),
+      req("POST", "/api/v2/sec/iaaa/permission/deny", { internalUserId: TARGET_ID }, MEMBER_SESSION),
       env,
       {} as any,
     );
@@ -149,7 +149,7 @@ describe("permission deny route (#2450)", () => {
   it("self-denial is forbidden with SELF_DENY", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(
-      req("POST", "/api/iaaa/permission/deny", { internalUserId: ADMIN_ID }, ADMIN_SESSION),
+      req("POST", "/api/v2/sec/iaaa/permission/deny", { internalUserId: ADMIN_ID }, ADMIN_SESSION),
       env,
       {} as any,
     );
@@ -163,7 +163,7 @@ describe("permission deny route (#2450)", () => {
     const res = await worker.fetch(
       req(
         "POST",
-        "/api/iaaa/permission/deny",
+        "/api/v2/sec/iaaa/permission/deny",
         { internalUserId: TARGET_ID, permission: "integration:use" },
         ADMIN_SESSION,
       ),
@@ -176,7 +176,7 @@ describe("permission deny route (#2450)", () => {
   it("a platform-admin gains no tenant denial authority", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(
-      req("POST", "/api/iaaa/permission/deny", { internalUserId: TARGET_ID }, PLATFORM_SESSION),
+      req("POST", "/api/v2/sec/iaaa/permission/deny", { internalUserId: TARGET_ID }, PLATFORM_SESSION),
       env,
       {} as any,
     );
@@ -186,13 +186,13 @@ describe("permission deny route (#2450)", () => {
   it("unauthenticated denial is 401, wrong method is 405", async () => {
     const { env } = await makeEnv();
     const unauth = await worker.fetch(
-      req("POST", "/api/iaaa/permission/deny", { internalUserId: TARGET_ID }),
+      req("POST", "/api/v2/sec/iaaa/permission/deny", { internalUserId: TARGET_ID }),
       env,
       {} as any,
     );
     expect(unauth.status).toBe(401);
     const wrongMethod = await worker.fetch(
-      req("GET", "/api/iaaa/permission/deny", undefined, ADMIN_SESSION),
+      req("GET", "/api/v2/sec/iaaa/permission/deny", undefined, ADMIN_SESSION),
       env,
       {} as any,
     );
@@ -202,7 +202,7 @@ describe("permission deny route (#2450)", () => {
   it("self-clear is forbidden: restoring your own permission is a self-grant", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(
-      req("POST", "/api/iaaa/permission/clear", { internalUserId: ADMIN_ID }, ADMIN_SESSION),
+      req("POST", "/api/v2/sec/iaaa/permission/clear", { internalUserId: ADMIN_ID }, ADMIN_SESSION),
       env,
       {} as any,
     );
@@ -214,19 +214,19 @@ describe("permission deny route (#2450)", () => {
   it("clearing restores, and clearing twice reports cleared:false the second time", async () => {
     const { env } = await makeEnv();
     await worker.fetch(
-      req("POST", "/api/iaaa/permission/deny", { internalUserId: TARGET_ID }, ADMIN_SESSION),
+      req("POST", "/api/v2/sec/iaaa/permission/deny", { internalUserId: TARGET_ID }, ADMIN_SESSION),
       env,
       {} as any,
     );
     const cleared = await worker.fetch(
-      req("POST", "/api/iaaa/permission/clear", { internalUserId: TARGET_ID }, ADMIN_SESSION),
+      req("POST", "/api/v2/sec/iaaa/permission/clear", { internalUserId: TARGET_ID }, ADMIN_SESSION),
       env,
       {} as any,
     );
     expect(cleared.status).toBe(200);
     expect(((await cleared.json()) as any).cleared).toBe(true);
     const again = await worker.fetch(
-      req("POST", "/api/iaaa/permission/clear", { internalUserId: TARGET_ID }, ADMIN_SESSION),
+      req("POST", "/api/v2/sec/iaaa/permission/clear", { internalUserId: TARGET_ID }, ADMIN_SESSION),
       env,
       {} as any,
     );
@@ -239,14 +239,14 @@ describe("denied member at the connect gate (#2450)", () => {
     const { env } = await makeEnv();
     const start = () =>
       worker.fetch(
-        req("GET", "/api/etrade/oauth/start", undefined, TARGET_SESSION),
+        req("GET", "/api/v2/sec/etrade/oauth/start", undefined, TARGET_SESSION),
         env,
         {} as any,
       );
     const before = await start();
     expect(before.status).not.toBe(403);
     await worker.fetch(
-      req("POST", "/api/iaaa/permission/deny", { internalUserId: TARGET_ID }, ADMIN_SESSION),
+      req("POST", "/api/v2/sec/iaaa/permission/deny", { internalUserId: TARGET_ID }, ADMIN_SESSION),
       env,
       {} as any,
     );
@@ -255,7 +255,7 @@ describe("denied member at the connect gate (#2450)", () => {
     const deniedBody = (await denied.json()) as any;
     expect(deniedBody.error).toContain("Authorization denied: integration:connect");
     await worker.fetch(
-      req("POST", "/api/iaaa/permission/clear", { internalUserId: TARGET_ID }, ADMIN_SESSION),
+      req("POST", "/api/v2/sec/iaaa/permission/clear", { internalUserId: TARGET_ID }, ADMIN_SESSION),
       env,
       {} as any,
     );

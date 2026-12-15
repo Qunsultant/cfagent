@@ -553,7 +553,7 @@ describe("Slice C — catalog, registry, presentation, identities carry public",
     expect(menu).toContain("personal_token");
     expect(menu).toContain("PublicTokenCard");
     const card = readFileSync("src/client/PublicTokenCard.tsx", "utf8");
-    expect(card).toContain("/api/public/connect");
+    expect(card).toContain("/api/v2/sec/public/connect");
     const routes = readFileSync("src/server/routes/handlers/brokerConnect.ts", "utf8");
     // #4035: the status the card reads carries the verification evidence.
     expect(routes).toContain("verifiedAt: status.verifiedAt");

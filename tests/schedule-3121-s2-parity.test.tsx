@@ -585,7 +585,7 @@ describe("S2-P09 ledger panel — legacy and linked rows both render, nulls as d
 describe("S2-P10 queue view — denied without the probe, mounted with it (#3121)", () => {
   it("a 403 overview probe shows the denied state and never mounts the wipe panel", async () => {
     fetchStub((url) => {
-      if (url.includes("/api/iaaa/overview")) {
+      if (url.includes("/api/v2/sec/iaaa/overview")) {
         return { status: 403, body: { error: "Forbidden" } };
       }
       return null;
@@ -600,7 +600,7 @@ describe("S2-P10 queue view — denied without the probe, mounted with it (#3121
 
   it("a passing probe mounts the wipe panel", async () => {
     fetchStub((url) => {
-      if (url.includes("/api/iaaa/overview")) return { status: 200, body: OVERVIEW };
+      if (url.includes("/api/v2/sec/iaaa/overview")) return { status: 200, body: OVERVIEW };
       if (url === "/api/schedules") return { status: 200, body: { schedules: [] } };
       return null;
     });

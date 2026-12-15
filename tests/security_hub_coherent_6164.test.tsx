@@ -269,16 +269,16 @@ function stubFetch() {
     vi.fn(async (input: any, init?: any) => {
       if (fetchImpl) return fetchImpl(input, init);
       const url = String(typeof input === "string" ? input : input?.url ?? input);
-      if (url.includes("/api/iaaa/access-requests")) {
+      if (url.includes("/api/v2/sec/iaaa/access-requests")) {
         return new Response(JSON.stringify({ requests: [] }), { status: 200 });
       }
-      if (url.includes("/api/iaaa/memberships")) {
+      if (url.includes("/api/v2/sec/iaaa/memberships")) {
         return new Response(JSON.stringify({ memberships: [] }), { status: 200 });
       }
-      if (url.includes("/api/iaaa/role-grants")) {
+      if (url.includes("/api/v2/sec/iaaa/role-grants")) {
         return new Response(JSON.stringify({ grants: [] }), { status: 200 });
       }
-      if (url.includes("/api/iaaa/logged-in-users")) {
+      if (url.includes("/api/v2/sec/iaaa/logged-in-users")) {
         return new Response(
           JSON.stringify({
             users: [],
@@ -294,22 +294,22 @@ function stubFetch() {
           { status: 200 },
         );
       }
-      if (url.includes("/api/iaaa/bootstrap-proposals/current")) {
+      if (url.includes("/api/v2/sec/iaaa/bootstrap-proposals/current")) {
         return new Response(
           JSON.stringify({ entries: [], resolvedInternalUserIds: [], unresolvedEntries: [], divergence: [] }),
           { status: 200 },
         );
       }
-      if (url.includes("/api/iaaa/bootstrap-proposals")) {
+      if (url.includes("/api/v2/sec/iaaa/bootstrap-proposals")) {
         return new Response(JSON.stringify({ proposals: [] }), { status: 200 });
       }
-      if (url.includes("/api/admin/service-user/status")) {
+      if (url.includes("/api/v2/sec/admin/service-user/status")) {
         return new Response(
           JSON.stringify({ serviceUser: "svc-background", serviceInternalUserId: "v1:abc", platform: null, tenants: [] }),
           { status: 200 },
         );
       }
-      if (url.includes("/api/iaaa/quota-usage")) {
+      if (url.includes("/api/v2/sec/iaaa/quota-usage")) {
         return new Response(JSON.stringify({ scope: "tenant", userLogin: "someone", tenantPartition: "primary", usage: {}, overrides: [] }), { status: 200 });
       }
       return new Response(JSON.stringify(overviewOverride ?? OVERVIEW), { status: 200 });

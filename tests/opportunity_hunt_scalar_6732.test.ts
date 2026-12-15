@@ -30,7 +30,7 @@ vi.mock("@supra/tap", () => ({
   FEED_PIPELINE_CATALOG: [],
 }));
 
-vi.mock("../src/server/resolveApiCaller", () => ({
+vi.mock("@supra/sec/doors/resolveApiCaller", () => ({
   resolveApiCaller: vi.fn(),
 }));
 
@@ -38,7 +38,7 @@ vi.mock("../src/services/unifiedReportPipeline", () => ({
   runReportPipeline: vi.fn(),
 }));
 
-import { resolveApiCaller } from "../src/server/resolveApiCaller";
+import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import {
   handleHuntApiRoutes,
   huntScalarDocument,
@@ -79,7 +79,7 @@ describe("GET /api/opportunity-hunt/docs (Scalar, issue #6732)", () => {
     ]) {
       expect(html).toContain(p);
     }
-    expect(html).not.toContain("/api/me");
+    expect(html).not.toContain("/api/v2/me");
     expect(html).not.toContain("/api/docs");
     expect(html.toLowerCase()).not.toContain("swagger");
   });

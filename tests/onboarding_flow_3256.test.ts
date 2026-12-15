@@ -509,7 +509,7 @@ describe("fetchETradeStatus (#3256)", () => {
       });
     });
     const status = await fetchETradeStatus();
-    expect(seenUrl).toBe("/api/etrade/oauth/status");
+    expect(seenUrl).toBe("/api/v2/sec/etrade/oauth/status");
     expect(status.authenticated).toBe(true);
     expect(status.environment).toBe("TEST");
   });
@@ -529,7 +529,7 @@ describe("fetchETradeStatus (#3256)", () => {
     } finally {
       delete (globalThis as unknown as { location?: unknown }).location;
     }
-    expect(assign).toHaveBeenCalledWith("/api/etrade/oauth/start?mode=redirect");
+    expect(assign).toHaveBeenCalledWith("/api/v2/sec/etrade/oauth/start?mode=redirect");
   });
 });
 

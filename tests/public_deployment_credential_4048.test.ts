@@ -31,7 +31,7 @@ import { MockD1Database } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import { getPublicAccessToken, getPublicConnectionStatus, getPublicCredentialSource, storePublicPersonalToken } from "@supra/sec/identity/publicOAuth";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { MESH_TOOL_FAMILIES } from "../src/agents/registry";
 import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
 import { PublicTradingPlatform } from "../src/trading/public/platform";

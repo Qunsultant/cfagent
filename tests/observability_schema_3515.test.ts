@@ -37,7 +37,7 @@ import {
   createInMemoryMcpPermissionPort,
   type McpPrincipal,
   type McpScope,
-} from "../src/mcps/openaimp/mcpPermissionPorts";
+} from "@supra/sec/authz/mcpPermissionPorts";
 import type { MessageEnvelope } from "../src/messaging/messagingPorts";
 
 function envelope(
