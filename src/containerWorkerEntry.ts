@@ -25,5 +25,4 @@ export {
   CrossDomainSagaWorkflow,
   JobPipelineWorkflow,
   DiscreteJobWorkflow,
-  ReportAssetAgent,
 } from "./server";
