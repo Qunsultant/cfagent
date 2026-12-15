@@ -1,1 +1,3 @@
-SupraSrv documented as the 32nd ownable capability (OpsHub-owned shared serve/pull substrate): docs/supra/suprasrv.md + suprasrv SupraWays; seed is SupraDoc serve adapter, extraction as a move when a second consumer needs serving (#7779).
+### Added
+
+- SupraSrv documented: shared serve (pull) capability, OpsHub-owned — capability record, SupraWays, catalogue index, and SupraHub ownership/count update to 32 (Qunsultant/cfagent#7779).
