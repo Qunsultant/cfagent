@@ -48,7 +48,7 @@
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
 import type { Env } from "../../types";
-import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { readChainStatus } from "../../data/createChainSchedulePorts";
 import { readJobHistory } from "../../data/createShardJobPorts";
 import {

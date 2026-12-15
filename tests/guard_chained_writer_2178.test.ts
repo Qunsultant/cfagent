@@ -14,15 +14,8 @@
  * real obligation evaluator.
  */
 import { describe, it, expect } from "vitest";
-import {
-  createMemoryMembershipStore,
-  createMembership,
-  type MembershipStore,
-} from "../src/security/authorization";
-import {
-  createChainedAuditWriter,
-  evaluateWithObligations,
-} from "../src/security/obligations";
+import { createMemoryMembershipStore, createMembership, type MembershipStore } from "@supra/sec/authz/authorization";
+import { createChainedAuditWriter, evaluateWithObligations } from "@supra/sec/authz/obligations";
 
 const NOW = 1_800_000_000_000;
 const TENANT = "primary";

@@ -14,15 +14,10 @@
  *    settled 30-minute default when unset and safe clamping for typos.
  */
 import { describe, it, expect } from "vitest";
-import {
-  SESSION_MAX_TTL,
-  SESSION_RENEW_WINDOW,
-  SESSION_TTL,
-  renewSessionWithStore,
-  sessionRenewalDue,
-} from "../src/security/session";
-import { getValidatedSession } from "../src/security/iaaaLogin";
-import { DEFAULT_IDLE_TIMEOUT_MS, resolveIdleTimeoutMs } from "../src/security/sessionPolicy";
+import { SESSION_MAX_TTL, SESSION_RENEW_WINDOW, SESSION_TTL, renewSessionWithStore, sessionRenewalDue } from "@supra/sec/sessions/session";
+import { getValidatedSession } from "@supra/sec/identity/iaaaLogin";
+import { DEFAULT_IDLE_TIMEOUT_MS } from "@supra/sec/sessions";
+import { resolveIdleTimeoutMs } from "@supra/sec/sessions/sessionPolicy";
 import type { SessionData } from "../src/types";
 
 const NOW = 1_800_000_000_000;

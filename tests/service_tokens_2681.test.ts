@@ -6,27 +6,13 @@
  * (no immortal tokens), and every token is bound to exactly one tier
  * (platform, or one tenant) that verification re-checks on every use.
  *
- * RED FIRST: these tests are written against src/security/serviceTokens.ts
+ * RED FIRST: these tests are written against src/supra/suprasec/core/identity/serviceTokens.ts
  * before that module exists.
  */
 import { describe, it, expect } from "vitest";
-import {
-  ALL_ROLES,
-  createMemoryMembershipStore,
-  type Membership,
-  type MembershipStore,
-} from "../src/security/authorization";
-import type { KvLike } from "../src/security/kvResilience";
-import {
-  authorizeServiceToken,
-  listServiceTokens,
-  mintServiceToken,
-  rotateServiceToken,
-  revokeServiceToken,
-  SERVICE_TOKEN_PREFIX,
-  verifyServiceToken,
-  type ServiceTokenMetadata,
-} from "../src/security/serviceTokens";
+import { ALL_ROLES, createMemoryMembershipStore, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
+import { authorizeServiceToken, listServiceTokens, mintServiceToken, rotateServiceToken, revokeServiceToken, SERVICE_TOKEN_PREFIX, verifyServiceToken, type ServiceTokenMetadata } from "@supra/sec/identity/serviceTokens";
 
 const SERVICE_LOGIN = "svc-background";
 const SERVICE_ID = "service:svc-background";

@@ -39,7 +39,7 @@ import {
 // Type-only: the wrapper CONSUMES the boundary's outcome shape
 // (never builds one). Erased at compile time — no runtime
 // dependency from the observability layer into security.
-import type { ApiRequestContextOutcome } from "../security/apiRequestContext";
+import type { ApiRequestContextOutcome } from "@supra/sec/doors/apiRequestContext";
 
 export interface ObservabilityAspectContext {
   sink: ObservabilitySink;

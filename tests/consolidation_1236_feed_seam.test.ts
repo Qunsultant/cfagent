@@ -21,7 +21,7 @@ import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { ETradeService } from "../src/services/etrade";
 import { OptionsDataAgent } from "../src/trading/options/optionsDataAgent";
 import { InMemoryDiscoveryRunStore } from "../src/trading/options/discoveryRunStore";
-import { __resetTokenCache } from "../src/security/etradeTokenCache";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,

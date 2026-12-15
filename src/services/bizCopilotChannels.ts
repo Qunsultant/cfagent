@@ -60,7 +60,7 @@
 import { handlePlatformChannelRoutes } from "../server/routes/handlers/platformChannels";
 import { platformPathParams } from "../data/platformUrlCatalog";
 import { isTenantIdShaped } from "../server/routes/handlers/platformTenants";
-import type { AuditStore } from "../security/iaaaAudit";
+import type { AuditStore } from "@supra/sec/audit/iaaaAudit";
 import type { Env } from "../types";
 import type { StoreOperators } from "../data/storeOperatorsPorts";
 import type { TenantDirectory } from "../data/tenantDirectoryPorts";

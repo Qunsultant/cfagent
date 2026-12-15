@@ -5,7 +5,7 @@
  * (trading boundary #290). The trading channel intake re-exports
  * these types for its callers.
  */
-import type { ChannelTier } from "@supra/sec";
+import type { ChannelTier } from "@supra/sec/identity/emailPrincipals";
 
 export interface SlackPrincipalLink {
   login: string;

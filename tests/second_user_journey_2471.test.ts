@@ -17,12 +17,8 @@
  * server-side seams the journey consumes compose.
  */
 import { describe, it, expect } from "vitest";
-import {
-  createMemoryMembershipStore,
-  createMembership,
-  authorize,
-} from "../src/security/authorization";
-import { grantMembership } from "../src/security/iaaaMembershipStore";
+import { createMemoryMembershipStore, createMembership, authorize } from "@supra/sec/authz/authorization";
+import { grantMembership } from "@supra/sec/membership/iaaaMembershipStore";
 import { InMemoryLifecycleAdapter } from "../src/data/inMemoryLifecycleAdapter";
 import { isFirstRunComplete, markFirstRunComplete } from "../src/client/firstRunApi";
 

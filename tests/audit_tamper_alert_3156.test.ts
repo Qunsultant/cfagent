@@ -14,7 +14,7 @@ import { describe, it, expect } from "vitest";
 import { MockSqlStorage } from "./mock-sql";
 import { DatabaseORM, verifyStoredAuditChain } from "../src/orm";
 import type { AuditEvent } from "../src/types";
-import { diagnoseAuditChain } from "../src/security/auditChain";
+import { diagnoseAuditChain } from "@supra/sec/audit/auditChain";
 import {
   recordTamperAlert,
   verifyStoredAuditChainAndAlert,

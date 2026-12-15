@@ -31,7 +31,7 @@ import {
   type TradeApprovalDecision,
   type TradeApprovalParams,
 } from "./trading-agent";
-import { getServiceUserLogin } from "../security/serviceIdentity";
+import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { recordWorkflowTraceHop } from "../observability/meshTrace";
 import { meshTraceStoreForEnv } from "../data/createMeshTracePorts";
 import { createStageBoundaryEmitter } from "../workflows/stageBoundaryEmitter";

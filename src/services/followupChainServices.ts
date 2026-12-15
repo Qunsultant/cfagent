@@ -11,7 +11,7 @@
  * transport lives behind the delivery port.
  */
 import { codedMessage } from "../outcomes/outcomeAspects";
-import { recordBlockingAuditAsync } from "../security/auditChain";
+import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
 import { auditEventPort } from "../data/createAuditEventPorts";
 import {
   deliveryDestinationFor,

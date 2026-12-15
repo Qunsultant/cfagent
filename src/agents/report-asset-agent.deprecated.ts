@@ -49,7 +49,7 @@ import {
 } from "./reportAssetA2aDispatch.deprecated";
 import { scrubFailureMessage, type ScreenerPdfOptions } from "../trading";
 import type { Env } from "../types";
-import { getServiceUserLogin } from "../security/serviceIdentity";
+import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { putReportPdf } from "../services/reportBlobStore";
 import { fetchSupraDocArtifact } from "../supra/supradoc/fetch";
 import { createStructuredLogger } from "../observability/structuredLogger";

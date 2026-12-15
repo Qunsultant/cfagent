@@ -55,11 +55,11 @@ import {
   type DiscoverySqlExecutor,
 } from "../src/trading/options/discoveryRunStore";
 import type { NoViewStrategyRequest } from "../src/trading/options/strategyEngine";
-import { __resetTokenCache } from "../src/security/etradeTokenCache";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { createD1DiscoveryRunDb, D1DiscoveryRunStore } from "../src/data/d1DiscoveryRunAdapter";
-import { storeAccessTokens } from "../src/security/etradeOAuth";
+import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
@@ -695,7 +695,7 @@ describe("POST /api/schedules/create with a no-view discovery payload (#534)", (
         "INSERT OR REPLACE INTO agent_tenant_settings (tenant_id, ads_enabled, updated_at_ms, broker_id) VALUES ('primary', 0, ?, 'etrade')",
       )
       .run(Date.now());
-    // #6874: bindings moved from the SessionStore DO to D1 — the
+    // #6874: bindings moved from the SessionQuota DO to D1 — the
     // create route reads D1 now, so seed the bound E*TRADE paper
     // account there (same stock + options pair as the old DO seed).
     for (const binding of [

@@ -21,7 +21,7 @@ import type { DatabaseORM } from "../../../orm";
 import type { AgentName } from "../../../types";
 import { runRestTool } from "./restToolBridge";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** The subset of OrchestratorAgent surface the schema handlers need. */
 export interface SchemaRouteDeps {

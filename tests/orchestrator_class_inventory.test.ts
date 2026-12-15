@@ -408,7 +408,7 @@ const ORCH = "agents/orchestrator.ts";
  *  #6100 (attribution envelope) stamps the boundary in recordAudit
  *  (the envelope resolve + authorisation override parameter + the
  *  three call-site passthroughs; the stamping itself lives in
- *  src/security/attributionEnvelope.ts) — measured 4,029 lines /
+ *  src/supra/suprasec/core/audit/attributionEnvelope.ts) — measured 4,029 lines /
  *  185,038 B on the rebased tree after the two added comments were
  *  tightened, so budget bytes rise to 185_400, keeping ~360 B
  *  headroom. Lines keep 4040 (measured 4,029).

@@ -330,7 +330,7 @@ describe("retention purge pins", () => {
   });
 
   it("storageRetention.ts declares the governance line and the shard-jobs bound", () => {
-    const text = src("security/storageRetention.ts");
+    const text = src("supra/suprasec/core/audit/storageRetention.ts");
     expect(text).toMatch(/agent_governance.*KEEP/s);
     expect(text).toMatch(/agent_shard_jobs.*BOUNDED/s);
   });

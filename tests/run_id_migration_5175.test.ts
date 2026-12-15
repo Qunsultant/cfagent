@@ -176,7 +176,7 @@ describe("5175 slice 3 — run-id migration", () => {
     expect(nlq).toContain("const panelRunId = newRunId();");
     expect(nlq).toContain("const scanPipelineRunId = newRunId();");
 
-    const retention = read("src/security/storageRetention.ts");
+    const retention = read("src/supra/suprasec/core/audit/storageRetention.ts");
     expect(retention).not.toContain("retention:${cutoffIso}");
     expect(retention).toContain("generationId: generationId(runId)");
 
@@ -208,7 +208,7 @@ describe("5175 slice 3 — run-id migration", () => {
     // Each migrated report-row site calls the leaf derivation.
     expect(read("src/services/scheduledTasks.ts")).toContain("generationId(reportRunId)");
     expect(read("src/server/routes/handlers/premium.ts")).toContain("generationId(runId)");
-    expect(read("src/security/storageRetention.ts")).toContain("generationId(runId)");
+    expect(read("src/supra/suprasec/core/audit/storageRetention.ts")).toContain("generationId(runId)");
     expect(read("src/server/routes/handlers/etradeOptionsScreen.ts")).toContain("generationId(runId)");
     // The dual run==generation pattern is gone at the migrated rows...
     expect(read("src/services/scheduledTasks.ts")).not.toContain("const generationId = reportRunId");

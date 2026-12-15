@@ -5,7 +5,7 @@
  * src/services/masRetentionIndexes.ts is now a delegate over
  * this module).
  *
- * The retention sweep (src/security/storageRetention.ts, run
+ * The retention sweep (src/supra/suprasec/core/audit/storageRetention.ts, run
  * nightly via the schedules route) prunes aged rows in
  * batches of 500 with these exact queries:
  *   SELECT id FROM mas_messages WHERE created_at < ? ORDER BY created_at ASC LIMIT ?

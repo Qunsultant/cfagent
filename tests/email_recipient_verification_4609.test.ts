@@ -25,7 +25,7 @@ import { userEmailDestinationStore } from "@supra/pub";
 import { MockD1Database } from "./mock-d1";
 import type { Env } from "../src/types";
 
-function makeInMemorySessionStoreNamespace() {
+function makeInMemorySessionQuotaNamespace() {
   const store = new Map<string, string>();
   return {
     idFromName(name: string) {

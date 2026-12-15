@@ -15,7 +15,7 @@
  * delivery channels; the default builds a fresh bus and
  * registers the real publishers on it.
  */
-import { getServiceUserLogin } from "../security/serviceIdentity";
+import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import {
   ScreenerEventBus,
   type ScreenerEvent,

@@ -21,8 +21,8 @@ import {
 } from "@supra/pub";
 import { pickWebhookSignature } from "../../api/ingress";
 import type { MessageProducer } from "../../messaging/messagingPorts";
-import { verifyHmacSha256Signature } from "../../security/webhookSecurity";
-import type { ReplayStore } from "../../security/webhookReplay";
+import { verifyHmacSha256Signature } from "@supra/sec/throttle/webhookSecurity";
+import type { ReplayStore } from "@supra/sec/throttle/webhookReplay";
 
 /** One verified receipt, as recorded before delivery. */
 export interface WebhookReceipt extends WebhookDelivery {

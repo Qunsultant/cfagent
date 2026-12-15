@@ -95,7 +95,7 @@ interface ForwardedCall {
 
 async function makeEnv() {
   const forwarded: ForwardedCall[] = [];
-  // #604: sessions live in the SessionStore DO. Fake speaks the store
+  // #604: sessions live in the SessionQuota DO. Fake speaks the store
   // protocol (POST {op,ns,key,value} → {value|ok}).
   // #6989: sessions live on D1 now — seed the fixed session id there
   // (the DO fake's session rows are never read) and bind AGENT_DB.

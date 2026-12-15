@@ -28,11 +28,7 @@ import {
 } from "../src/api/honoAdapter";
 import { CONTRACT_ROUTES } from "../src/api/contractRoutes";
 import { ROUTE_SCHEMAS } from "../src/api/routeSchemas";
-import {
-  buildOpenApiSpec,
-  contractPaths,
-  CONTRACT_SPEC_PATHS,
-} from "../src/security/openapiSpec";
+import { buildOpenApiSpec, contractPaths, CONTRACT_SPEC_PATHS } from "@supra/sec/doors/openapiSpec";
 import { handleCoreLateRoutes } from "../src/server/routes/core";
 import { ApiError } from "../src/api/handlerContract";
 

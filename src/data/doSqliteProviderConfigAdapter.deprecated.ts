@@ -32,7 +32,7 @@
  *
  * Security invariant: the store holds credential REFERENCES
  * only (e.g. "sessionstore:etrade:token", "env:ALPACA_API_KEY")
- * — the key under which the secret lives in the SessionStore /
+ * — the key under which the secret lives in the SessionQuota /
  * Worker env, never a secret value. Nothing in this module
  * accepts, stores, or logs a credential value.
  *

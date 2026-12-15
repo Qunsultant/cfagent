@@ -18,16 +18,8 @@
  *   the 5-min integration-credential window (Q4 decision).
  */
 import { describe, it, expect } from "vitest";
-import {
-  STEP_UP_ACTION_WINDOWS,
-  stepUpWindowForAction,
-  sessionRequiresStepUpForAction,
-  type StepUpAction,
-} from "../src/security/stepUpActions";
-import {
-  requiresStepUpForAction,
-  requiresStepUpForMint,
-} from "../src/security/iaaaGates";
+import { STEP_UP_ACTION_WINDOWS, stepUpWindowForAction, sessionRequiresStepUpForAction, type StepUpAction } from "@supra/sec/authz/stepUpActions";
+import { requiresStepUpForAction, requiresStepUpForMint } from "@supra/sec/authz/iaaaGates";
 import type { SessionData } from "../src/types";
 
 const NOW = 10_000_000;

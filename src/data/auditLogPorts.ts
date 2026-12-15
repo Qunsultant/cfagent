@@ -1,11 +1,11 @@
 /**
- * Issue #7385 (#6803, SessionStore deletion) — the IAAA audit
+ * Issue #7385 (#6803, SessionQuota deletion) — the IAAA audit
  * log family port: the `AuditStore` contract only.
  *
  * The canonical store is deterministic SupraSec state on D1
  * (`iaaa_audit_events`, src/data/d1AuditAdapter.ts), wired
  * unconditionally by createWiredAuditStore. There is no
- * SessionStore agent, no Durable Object, no segment substrate,
+ * SessionQuota agent, no Durable Object, no segment substrate,
  * no audit-append op, and no capacity cap in production:
  * appends chain in the Worker and insert one D1 row per
  * event, with the seq PRIMARY KEY as concurrency arbiter.
@@ -23,11 +23,7 @@
  *
  * #CDO-mha7
  */
-import type {
-  AuditResult,
-  CreateIaaaAuditEventInput,
-  IaaaAuditEvent,
-} from "../security/iaaaAudit";
+import type { AuditResult, CreateIaaaAuditEventInput, IaaaAuditEvent } from "@supra/sec/audit/iaaaAudit";
 
 /**
  * Append-only in normal operation: deliberately no update or

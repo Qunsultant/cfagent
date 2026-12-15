@@ -24,7 +24,7 @@ import {
   type ScheduledJobOutcomeStore,
 } from "../src/observability/scheduledJobOutcomes";
 import { resolveScheduledJobAlertThreshold } from "../src/config/scheduledJobAlert";
-import { backgroundDispatchHeadersWithTrace } from "../src/security/backgroundAttribution";
+import { backgroundDispatchHeadersWithTrace } from "@supra/sec/identity/backgroundAttribution";
 import { handleScheduledJobOutcomeRoute } from "../src/server/routes/handlers/scheduledJobOutcome";
 import { InMemoryObservabilityAdapter } from "../src/observability/inMemoryObservabilityAdapter";
 import { newTraceContext } from "../src/observability/observabilityPorts";

@@ -38,7 +38,7 @@ import {
 import {
   InMemoryStrategyProfileStore,
 } from "../src/trading/options/strategyProfileStore";
-import { __resetTokenCache } from "../src/security/etradeTokenCache";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import type { Env, ETradeOptionChain } from "../src/types";
 
 const USER = "derived_trader";

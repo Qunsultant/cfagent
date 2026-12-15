@@ -70,11 +70,11 @@ const STUCK_EXPECTED =
   "Diagnosis + safe intervention: docs/operations/runbook/stuck-runs.md";
 
 const CAP_EXPECTED =
-  "⚠️ SessionStore cap alert — 2026-11-02 (UTC, day-to-date)\n" +
+  "⚠️ SessionQuota cap alert — 2026-11-02 (UTC, day-to-date)\n" +
   "- rowsRead: 4,000,000 / 5,000,000 (70.0% of cap, 70% alert threshold)\n" +
   "- rowsWritten: 80,000 / 100,000 (80.0% of cap, 70% alert threshold)\n" +
-  "Day-to-date totals: rowsRead 4,000,000, rowsWritten 80,000, DO requests (SessionStore ops, lower bound) 75,000.\n" +
-  "Scope: SessionStore projection only — a breach here implies the account is at >=70%; " +
+  "Day-to-date totals: rowsRead 4,000,000, rowsWritten 80,000, DO requests (SessionQuota ops, lower bound) 75,000.\n" +
+  "Scope: SessionQuota projection only — a breach here implies the account is at >=70%; " +
   "no breach does not prove account safety (other DO namespaces uncounted). See #1819.";
 
 const MISSED_EXPECTED =
@@ -285,9 +285,9 @@ describe("no hand-written variant remains on the four surfaces (#2975)", () => {
     const text = src("src/agents/resourceGoals.ts");
     expect(text).toContain('renderChannelText("resource_cap_alert"');
     expect(text).toContain('renderChannelText("resource_cap_breach_line"');
-    expect(text).not.toContain("SessionStore cap alert");
+    expect(text).not.toContain("SessionQuota cap alert");
     expect(text).not.toContain("Day-to-date totals");
-    expect(text).not.toContain("Scope: SessionStore projection only");
+    expect(text).not.toContain("Scope: SessionQuota projection only");
   });
 
   it("outcome notice routes through the renderer, composition literals gone", () => {

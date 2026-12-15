@@ -5,7 +5,7 @@
  * (src/trading/email/agent.ts), the unified options email HTML
  * (src/trading/options/unifiedOptionsService.ts), the browser-agent SVG
  * artwork (src/services/browserAgent.ts), the GitHub OAuth pages
- * (src/security/githubOAuth.ts), and the /checkout/sandbox page in
+ * (src/supra/suprasec/core/identity/githubOAuth.ts), and the /checkout/sandbox page in
  * src/server.ts — render outside the app shell, so they cannot consume
  * the client design tokens (src/client/tokens.css) as CSS variables.
  * Before #678 each carried its own private hard-coded palette; this

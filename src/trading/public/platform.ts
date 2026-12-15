@@ -70,7 +70,7 @@ import {
   publicRefusedExecution,
   publicSingleLegArgs,
 } from "../../services/publicTrading";
-import { getPublicAccessToken, getPublicCredentialSource } from "../../security/publicOAuth";
+import { getPublicAccessToken, getPublicCredentialSource } from "@supra/sec/identity/publicOAuth";
 import { AGENT_DIDS, createDidAttestationSync, getUserDid } from "../../agents/did";
 import { decodeOrderPriceSource, encodeOrderPriceSource } from "../quotePolicies";
 import { computeBracketExits } from "../bracketPercent";

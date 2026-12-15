@@ -9,10 +9,7 @@ import {
   sendScheduledReminder,
   type ScheduledCallbacksDeps,
 } from "../src/agents/orchestrator/scheduledCallbacks";
-import {
-  createMemoryMembershipStore,
-  type MembershipStore,
-} from "../src/security/authorization";
+import { createMemoryMembershipStore, type MembershipStore } from "@supra/sec/authz/authorization";
 
 const SERVICE_LOGIN = "svc-background";
 

@@ -12,7 +12,7 @@ import { zodSchemaToJsonSchema } from "../api/commercialSchemas";
 import { McpSystemFacade } from "../patterns/facade";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import type { ObservabilitySink } from "../observability/observabilityPorts";
-import type { ExecutionContext } from "../security/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 export type PermissionGateRunner = (args: {
   toolName: string;

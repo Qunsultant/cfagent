@@ -4,7 +4,7 @@
  * Pure port, no bindings, no I/O — the same shape as #1742's TelemetryPort
  * (`src/telemetry/`), but for a different subject: rows read/written by
  * Durable Object SQLite (and D1) statements, attributed to a caller and a
- * trigger. The port exists because the 2026-10-26 SessionStore quota
+ * trigger. The port exists because the 2026-10-26 SessionQuota quota
  * exhaustion could not be attributed from code: point gets are cheap, but
  * volume × ops-per-request is invisible without measured counters.
  *

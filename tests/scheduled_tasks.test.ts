@@ -84,7 +84,7 @@ import { MOCK_TEST_UNIVERSE } from "./fixtures/mockUniverse";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { planNLQ, executeNLQQuery } from "../src/agents/nlq";
 import { ETradeService } from "../src/services/etrade";
-import { storeAccessTokens } from "../src/security/etradeOAuth";
+import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 import type { Env, AgentScheduleItem } from "../src/types";
 
 // In-memory KV mock for testing token storage

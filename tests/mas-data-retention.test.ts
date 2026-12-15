@@ -1,7 +1,7 @@
 /**
  * Issue #786 (RSI-Data Tier 3, C6): retention for mas_events + mas_memory.
  *
- * The nightly pass (runStorageRetention, src/security/storageRetention.ts)
+ * The nightly pass (runStorageRetention, src/supra/suprasec/core/audit/storageRetention.ts)
  * historically pruned only mas_messages (#255). mas_events (the audit/event
  * log) and mas_memory (key/value store, aged by updated_at) grew unboundedly
  * in every per-user orchestrator DO. The pass now also prunes both at a
@@ -21,12 +21,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import {
-  MAS_EVENTS_RETENTION_DEFAULT_DAYS,
-  MAS_MEMORY_RETENTION_DEFAULT_DAYS,
-  runStorageRetention,
-  type StorageRetentionOptions,
-} from "../src/security/storageRetention";
+import { MAS_EVENTS_RETENTION_DEFAULT_DAYS, MAS_MEMORY_RETENTION_DEFAULT_DAYS, runStorageRetention, type StorageRetentionOptions } from "@supra/sec/audit/storageRetention";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,

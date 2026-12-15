@@ -31,7 +31,7 @@ import { manualDeliveryIdentity } from "../../../services/deliveryIdentity";
 import type { EtradeBrokerRouteDeps } from "./etradeBroker";
 import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
 import { screenAlreadyRunningDetails } from "../../../services/screenInFlight";
-import { quotaExceededDetails } from "../../../security/userRequestQuota";
+import { quotaExceededDetails } from "@supra/sec/throttle/userRequestQuota";
 
 /**
  * Issue #2545: the manual screen's delivery selection — the scheduled

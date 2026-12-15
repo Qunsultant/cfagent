@@ -16,7 +16,11 @@ Evaluates GitOps compliance:
 (i) No-deletion rule (owner direction 2026-10-27, issue #1894;
     rename allowance owner direction 2026-10-27, issue #1917):
     any file deletion fails, with no label bypass. Retire by deprecating
-    in place (see (j)), never by deleting. Pure renames pass.
+    in place (see (j)), never by deleting. Pure renames pass. A deletion
+    is excused only with an archive successor (archive/, path mirrored,
+    .deprecated) or a rename-paired live successor. Moves land as one
+    batched rename commit: >5 single-file delete-only commits fail
+    (owner direction 2026-12-14, #7666 email-burst incident).
     Exception: a deleted TEST file passes when an added test file
     preserves every one of its test names (exact match, or fuzzy match
     at ratio >= 0.55 under a distinct assignment, so titles may be
@@ -652,6 +656,14 @@ def evaluate_policy(
                     if added in _archive_candidates:
                         excused_with = added
                         break
+                if excused_with is None and not _is_test_file(deleted):
+                    # Live-successor allowance (2026-12-14): a heavily
+                    # edited move git pairs at the 20% threshold with an
+                    # added successor is a rename, not a deletion.
+                    for old_path, new_path in sorted(paired):
+                        if old_path == deleted and new_path in added_all:
+                            excused_with = new_path
+                            break
                 if _is_test_file(deleted):
                     old_content = _show(merge_base, deleted)
                     old_names = _test_names(old_content) if old_content is not None else []
@@ -676,12 +688,33 @@ def evaluate_policy(
             for pair in allowed:
                 print(f"(i) allowed rename: {pair} (test names preserved)")
             deleted_all = remaining
+        # Batched-rename guard (2026-12-14): per-file delete commits on a
+        # stale branch fire one workflow run (and failure email) each.
+        _commits = subprocess.run(
+            ["git", "rev-list", "--no-merges", f"{merge_base}..{head}"],
+            capture_output=True, text=True, check=True,
+        ).stdout.split()
+        _delete_only = 0
+        for _c in _commits:
+            _st = subprocess.run(
+                ["git", "diff-tree", "--no-commit-id", "--name-status", "-r", _c],
+                capture_output=True, text=True, check=True,
+            ).stdout.splitlines()
+            if len(_st) == 1 and _st[0].startswith("D\t"):
+                _delete_only += 1
+        if _delete_only > 5:
+            failures.append(
+                f"(i) batched-rename guard: PR contains {_delete_only} single-file "
+                "delete-only commits. Moves land as one batched rename commit "
+                "(deprecate in place, archive path-mirrored, or rename to the "
+                "live successor) — never per-file deletions."
+            )
         if deleted_all:
             sample = ", ".join(sorted(deleted_all)[:5])
             suffix = "..." if len(deleted_all) > 5 else ""
             failures.append(
                 f"(i) no deletion: PR deletes {len(deleted_all)} file(s): {sample}{suffix}. "
-                "No file may be deleted — mark the code deprecated in place (see (j)) "
+                "No file may be deleted without an archive or live successor — "
                 "and remove it from exports/indexes instead. "
                 "The 'allow-test-deletion' label no longer permits deletions. "
                 "A deleted test file passes only when an added test file preserves "

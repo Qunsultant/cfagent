@@ -33,13 +33,9 @@ import { MockD1Database } from "./mock-d1";
 
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { ETradeService } from "../src/services/etrade";
-import {
-  getValidTokens,
-  revokeStoredTokens,
-  storeAccessTokens,
-} from "../src/security/etradeOAuth";
-import { propagateBrokerTokenRejection } from "../src/security/brokerTokenRejection";
-import { __resetTokenCache } from "../src/security/etradeTokenCache";
+import { getValidTokens, revokeStoredTokens, storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
+import { propagateBrokerTokenRejection } from "@supra/sec/identity/brokerTokenRejection";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import type { Env } from "../src/types";
 
 const SCRUBBED_ENV_KEYS = [

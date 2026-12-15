@@ -4,13 +4,7 @@ import { MockD1Database } from "./mock-d1";
 import type { Env } from "../src/types";
 import { ETradeRestClient } from "../src/trading/etrade/client";
 import { ETradeService } from "../src/services/etrade";
-import {
-  getETradeRequestToken,
-  exchangeETradeVerifier,
-  renewETradeAccessToken,
-  revokeRemoteAccessToken,
-  storeAccessTokens,
-} from "../src/security/etradeOAuth";
+import { getETradeRequestToken, exchangeETradeVerifier, renewETradeAccessToken, revokeRemoteAccessToken, storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 
 describe("E*TRADE All Official Endpoints Suite (Full 23-Endpoint Validation)", () => {
   let env: Env;

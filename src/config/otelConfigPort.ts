@@ -64,10 +64,7 @@ import {
   OTEL_DOMAINS,
 } from "./otelModes";
 import { OBS_CATALOG, OBS_CONFIG_INVALID, type ObsSeverity } from "../observability/otelMessages";
-import {
-  IAAA_AUDIT_POLICY_VERSION,
-  type CreateIaaaAuditEventInput,
-} from "../security/iaaaAudit";
+import { IAAA_AUDIT_POLICY_VERSION, type CreateIaaaAuditEventInput } from "@supra/sec/audit/iaaaAudit";
 import {
   createOtelConfigOverridesStore,
   OTEL_CONFIG_OVERRIDES_TABLE,

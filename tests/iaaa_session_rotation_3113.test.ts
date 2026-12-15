@@ -13,10 +13,7 @@
  * id, so listings pair each record with its key.
  */
 import { describe, it, expect } from "vitest";
-import {
-  rotateUserSessions,
-  type RotationStore,
-} from "../src/security/sessionRotation";
+import { rotateUserSessions, type RotationStore } from "@supra/sec/sessions/sessionRotation";
 import type { SessionData } from "../src/types";
 
 const NOW = 1_800_000_000_000;

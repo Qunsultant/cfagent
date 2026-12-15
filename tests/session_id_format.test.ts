@@ -1,11 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  MAX_SESSION_COOKIE_CANDIDATES,
-  getSessionId,
-  getSessionIdCandidates,
-  getSessionIds,
-  isSessionIdFormat,
-} from "../src/security/session";
+import { MAX_SESSION_COOKIE_CANDIDATES, getSessionId, getSessionIdCandidates, getSessionIds, isSessionIdFormat } from "@supra/sec/sessions/session";
 
 /**
  * Issue #329: `requireAuth` used to hand any `session_id` cookie value straight

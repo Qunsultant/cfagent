@@ -299,7 +299,7 @@ export async function resolveTickTenant(
   // No owner row (or no store): the explicit env-default fallback.
   // Lazy import matches the existing call-site pattern and keeps
   // the IAAA wiring layer out of this seam's static graph.
-  const { resolveIaaaTenant } = await import("../security/iaaaGithubEndToEnd");
+  const { resolveIaaaTenant } = await import("@supra/sec");
   return { tenantId: resolveIaaaTenant(input.env), usedEnvDefaultFallback: true };
 }
 

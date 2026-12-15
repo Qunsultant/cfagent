@@ -11,7 +11,7 @@
  * that must observe the authoritative value rather than a value up to one TTL
  * old — for example re-checking a session immediately after a revoke.
  *
- * Note: `src/security/githubOAuth.ts` imports `./session` directly and keeps
+ * Note: `src/supra/suprasec/core/identity/githubOAuth.ts` imports `./session` directly and keeps
  * its own authoritative read on logout — it pairs the delete with
  * `invalidateSessionCache(sessionId)`, so a logged-out session stops
  * authenticating in this isolate immediately.
@@ -35,6 +35,6 @@ export {
   renewSessionWithStore,
   createState,
   verifyState,
-} from "./security/session";
+} from "@supra/sec";
 
-export { getSessionCached as getSession } from "./security/sessionCache";
+export { getSessionCached as getSession } from "@supra/sec";

@@ -1,6 +1,6 @@
 // Issue #6257 — Settings-written account bindings are keyed by login,
 // not by the session id (#6874: the keying survived the move from the
-// SessionStore DO to D1, the DO migration is gone). The D1 tables start
+// SessionQuota DO to D1, the DO migration is gone). The D1 tables start
 // empty — a fresh read returns empty bindings and the default registry,
 // and a save through the service/route persists in D1 and reads back
 // through the D1 path. This file's env carries AGENT_DB only, no

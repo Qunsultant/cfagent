@@ -4,8 +4,8 @@
  * `iaaa_privacy_preferences`).
  *
  * The preferences record a subject sets on the privacy routes
- * (`privacy:prefs:<internalUserId>`) lived on the SessionStore
- * DO, reached through `sessionStore(env)` in
+ * (`privacy:prefs:<internalUserId>`) lived on the SessionQuota
+ * DO, reached through `sessionQuota(env)` in
  * `src/server/routes/privacy.ts`. It moves to D1 as a KvLike
  * over the new table, so the existing load/save shape
  * (`loadPrefs` / `savePrefs` in privacy.ts, the erasure
@@ -28,7 +28,7 @@ import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { eq } from "drizzle-orm";
 import { iaaaPrivacyPreferences } from "./drizzleSchema";
-import type { KvLike } from "../security/kvResilience";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 
 /**
  * The key prefix for the privacy-preferences family. Defined

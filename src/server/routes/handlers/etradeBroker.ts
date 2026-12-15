@@ -33,7 +33,7 @@ import { executeBundleRoute, type BundleRouteRequestBody } from "./etradeBrokerB
 import { orderPayloadHash, parseStrategyOrder } from "./orderPayloadHash";
 import type { ScreeningChannel, ScreeningChannelResult } from "../../../services/screeningDelivery";
 import { ETradeService } from "../../../services/etrade";
-import { etradeIdentityFromLogin } from "../../../security/etradeOAuth";
+import { etradeIdentityFromLogin } from "@supra/sec/identity/etradeOAuth";
 import { getUserDid } from "../../../agents/did";
 import {
   checkEtradeExecuteGate,
@@ -78,7 +78,7 @@ import type {
 } from "../../../services/riskPolicyEngine";
 import type { Schedule } from "agents";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** The subset of OrchestratorAgent surface the E*TRADE broker handlers need. */
 export interface EtradeBrokerRouteDeps {

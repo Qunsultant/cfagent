@@ -1,7 +1,7 @@
 /**
  * #1768 (parent #1717, F-48): runtime OpenAPI validation.
  *
- * The generated spec (src/security/openapiSpec.ts, spike #1024) is
+ * The generated spec (src/supra/suprasec/doors/openapiSpec.ts, spike #1024) is
  * static knowledge derived from the IAAA endpoint catalog — nothing
  * validates it against the routes it describes. This module adds the
  * two runtime checks the slice pins:

@@ -10,38 +10,21 @@
  * before post-login bootstrap provisioning runs.
  */
 import { describe, expect, it, vi } from "vitest";
-import {
-  createMembership,
-  createMemoryMembershipStore,
-  type MembershipStore,
-} from "../src/security/authorization";
-import {
-  createMemoryIdentityBindingStore,
-  deriveInternalUserId,
-  type IdentityBindingStore,
-} from "../src/security/identityBinding";
-import {
-  completeWiredLogin,
-  resolveProviderBinding,
-  type MigrationDeps,
-} from "../src/security/iaaaLogin";
-import {
-  lookupInternalUserIdByLogin,
-  lookupMigratedUserId,
-  recordIdMigration,
-  recordLoginAlias,
-} from "../src/security/iaaaMigration";
-import { runWiredPostLogin } from "../src/security/iaaaGithubEndToEnd";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
+import { createMembership, createMemoryMembershipStore, type MembershipStore } from "@supra/sec/authz/authorization";
+import { createMemoryIdentityBindingStore, deriveInternalUserId, type IdentityBindingStore } from "@supra/sec/identity/identityBinding";
+import { completeWiredLogin, resolveProviderBinding, type MigrationDeps } from "@supra/sec/identity/iaaaLogin";
+import { lookupInternalUserIdByLogin, lookupMigratedUserId, recordIdMigration, recordLoginAlias } from "@supra/sec/identity/iaaaMigration";
+import { runWiredPostLogin } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 import {
   handlePlatformUsersRoutes,
   type PlatformUsersRouteDeps,
 } from "../src/server/routes/handlers/platformUsers";
 import type { CommercialStore } from "../src/data/commercialPorts";
 import type { SubscriptionStore } from "../src/data/subscriptionPorts";
-import type { KvLike } from "../src/security/kvResilience";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env } from "../src/types";
-import { listSessionFamilyEntries, wiredMembershipStore } from "../src/security/session";
+import { listSessionFamilyEntries, wiredMembershipStore } from "@supra/sec/sessions/session";
 import { MockD1Database } from "./mock-d1";
 
 const GITHUB_ISSUER = "https://github.com";

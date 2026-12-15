@@ -40,9 +40,7 @@ import type { AgentContext } from "agents";
 import type { SqlStorage } from "../orm";
 import { createFormatAssetStore } from "../services/reportBlobStore";
 import type { Env } from "../types";
-import {
-  getServiceUserLogin,
-} from "../security/serviceIdentity";
+import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { createD1JobStageEventStore } from "../data/d1JobStageEventAdapter";
 import type { JobStageEventStore } from "../data/jobStageEventPorts";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
@@ -236,7 +234,7 @@ import type {
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../config/environment";
-import type { ExecutionContext } from "../security/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** Module logger on the S2 structured-logging seam (#3515 S3 ratchet). */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {

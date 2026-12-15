@@ -564,7 +564,7 @@ describe("audit + report routes (#1688)", () => {
 
 describe("retention + catalog contract (#1688)", () => {
   it("storageRetention names both new tables", () => {
-    const text = readFileSync(resolve(__dirname, "../src/security/storageRetention.ts"), "utf8");
+    const text = readFileSync(resolve(__dirname, "../src/supra/suprasec/core/audit/storageRetention.ts"), "utf8");
     expect(text).toContain("agent_chain_audit");
     expect(text).toContain("agent_reports");
   });

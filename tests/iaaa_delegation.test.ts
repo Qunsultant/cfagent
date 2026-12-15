@@ -1,18 +1,7 @@
 import { describe, it, expect } from "vitest";
-import {
-  createDelegation,
-  createMemoryDelegationStore,
-  createRedelegation,
-  authorizeDelegatedAction,
-  recheckDelegation,
-  revokeDelegation,
-  revokeAllForUser,
-} from "../src/security/delegation";
-import type { Delegation } from "../src/security/delegation";
-import {
-  createMemoryMembershipStore,
-  createMembership,
-} from "../src/security/authorization";
+import { createDelegation, createMemoryDelegationStore, createRedelegation, authorizeDelegatedAction, recheckDelegation, revokeDelegation, revokeAllForUser } from "@supra/sec/authz/delegation";
+import type { Delegation } from "@supra/sec/authz/delegation";
+import { createMemoryMembershipStore, createMembership } from "@supra/sec/authz/authorization";
 
 /**
  * Issue #945, Slice 4 — bounded, revocable agent delegation (pure policy).

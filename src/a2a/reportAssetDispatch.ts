@@ -19,7 +19,7 @@
  * base64 bytes; list returns metadata only.
  */
 import { AGENT_ERROR_CATALOG, AgentErrorCode } from "../aspects/errorCodes";
-import { getServiceUserLogin } from "../security/serviceIdentity";
+import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import type { Env } from "../types";
 import type {
   AssetRequest,

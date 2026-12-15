@@ -49,9 +49,9 @@ describe("#606 KV bindings removed", () => {
     const cfg = JSON.parse(stripJsonc(readFileSync("wrangler.jsonc", "utf8"))) as Record<string, any>;
     expect(cfg.kv_namespaces).toBeUndefined();
     expect(cfg.vars?.SESSIONS_KV_FALLBACK).toBeUndefined();
-    // The R2 replacement stays declared; the SessionStore DO is
+    // The R2 replacement stays declared; the SessionQuota DO is
     // deleted (#7385) and must not be bound.
-    expect(JSON.stringify(cfg.durable_objects)).not.toContain("SessionStore");
+    expect(JSON.stringify(cfg.durable_objects)).not.toContain("SessionQuota");
     expect(JSON.stringify(cfg.r2_buckets)).toContain("REPORTS_BUCKET");
   });
 

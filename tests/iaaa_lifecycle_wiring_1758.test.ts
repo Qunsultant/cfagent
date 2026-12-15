@@ -10,26 +10,11 @@
  * The route-level tests live in tests/iaaa_lifecycle_routes_1758.test.ts.
  */
 import { describe, expect, it } from "vitest";
-import {
-  createMembership,
-  createMemoryMembershipStore,
-} from "../src/security/authorization";
-import {
-  createMemoryDelegationStore,
-  type Delegation,
-} from "../src/security/delegation";
-import {
-  parseSessionRegistryEntry,
-  sessionsForPrincipal,
-} from "../src/security/iaaaSessionRegistry";
-import {
-  isMailSuppressed,
-  runOffboard,
-  setMailSuppression,
-  type OffboardAuditPort,
-  type OffboardDeps,
-} from "../src/security/iaaaLifecycleWiring";
-import type { KvLike } from "../src/security/kvResilience";
+import { createMembership, createMemoryMembershipStore } from "@supra/sec/authz/authorization";
+import { createMemoryDelegationStore, type Delegation } from "@supra/sec/authz/delegation";
+import { parseSessionRegistryEntry, sessionsForPrincipal } from "@supra/sec/sessions/iaaaSessionRegistry";
+import { isMailSuppressed, runOffboard, setMailSuppression, type OffboardAuditPort, type OffboardDeps } from "@supra/sec/membership/iaaaLifecycleWiring";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 
 const NOW = 1_792_660_000_000;
 const TARGET = "v1:target00000000000000000000000000000000000000000000001";

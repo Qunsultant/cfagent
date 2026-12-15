@@ -130,7 +130,7 @@ import { channelBrokerRefusal } from "./tradingIntegrations";
 import type { Env } from "../../../types";
 import type { ScreenerExecutionContext } from "../../../agents/orchestrator/scheduleMaintenance";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** The subset of OrchestratorAgent surface this handler needs. */
 export interface CopilotChannelsRouteDeps {

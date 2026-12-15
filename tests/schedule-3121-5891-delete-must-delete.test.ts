@@ -29,7 +29,7 @@ import { InMemoryUnifiedScheduleStore } from "../src/data/inMemoryUnifiedSchedul
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
 import { handleSchedulesRoutes } from "../src/server/routes/handlers/schedules";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
+import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 import { MockSqlStorage } from "./mock-sql";
 import { deleteSchedule } from "../src/client/jobsApi";
 

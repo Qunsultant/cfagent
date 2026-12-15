@@ -4,7 +4,7 @@
  * `social_drafts`, `social_pending_approvals`,
  * `social_pipeline_runs`).
  *
- * These records lived in the SessionStore DO `social`
+ * These records lived in the SessionQuota DO `social`
  * namespace (keys `social-brief:<date>`,
  * `social-draft:<date>:<channel>`,
  * `social-pending:<date>:<channel>`,

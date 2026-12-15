@@ -8,20 +8,10 @@
  * lifetimes and are deliberately not asserted here.
  */
 import { describe, it, expect } from "vitest";
-import { SESSION_LIMITS, resolveIdleTimeoutMs } from "@supra/sec";
-import {
-  COOKIE_NAME,
-  MAX_SESSION_COOKIE_CANDIDATES,
-  setSessionCookie,
-  clearSessionCookie,
-  SESSION_TTL,
-  SESSION_MAX_TTL,
-  SESSION_RENEW_WINDOW,
-} from "../src/security/session";
-import {
-  DEFAULT_SESSION_POLICY,
-  SESSION_ABSOLUTE_TTL_MS,
-} from "../src/security/sessionPolicy";
+import { SESSION_LIMITS } from "@supra/sec/config/sessionLimits";
+import { resolveIdleTimeoutMs } from "@supra/sec/sessions/sessionPolicy";
+import { COOKIE_NAME, MAX_SESSION_COOKIE_CANDIDATES, setSessionCookie, clearSessionCookie, SESSION_TTL, SESSION_MAX_TTL, SESSION_RENEW_WINDOW } from "@supra/sec/sessions/session";
+import { DEFAULT_SESSION_POLICY, SESSION_ABSOLUTE_TTL_MS } from "@supra/sec/sessions/sessionPolicy";
 
 describe("settled session values (Q5)", () => {
   it("absolute TTL is 7 days, sliding; renew window is 2 days", () => {

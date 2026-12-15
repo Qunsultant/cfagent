@@ -5,7 +5,7 @@
  * code claim on `iaaa_claims`, bucket
  * `slack_principal_links`).
  *
- * The link records lived in the SessionStore DO
+ * The link records lived in the SessionQuota DO
  * `slack_principal_links` bucket (keys
  * `link:<teamId>:<userId>`, `code:<code>`,
  * `code-claim:<code>`). The SlackPrincipalLinkStore contract
@@ -28,7 +28,7 @@ import { createDrizzleD1Db } from "./d1QueryLogger";
 import { iaaaSlackPrincipalLinks } from "./drizzleSchema";
 import { createD1ClaimDb, createD1ClaimPort } from "./d1ClaimAdapter";
 import type { Env } from "../types";
-import { isTier } from "@supra/sec";
+import { isTier } from "@supra/sec/identity/emailPrincipals";
 import type {
   SlackLinkCodeRecord,
   SlackPrincipalLink,

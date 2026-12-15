@@ -31,7 +31,7 @@
  *       rate, evaluated at flush from the recorder's own run
  *       counts.
  *     slo.resource.rows_read (Gauge, 1=within SLO / 0=breached)
- *       — the day's SessionStore rows-read vs the configured
+ *       — the day's SessionQuota rows-read vs the configured
  *       max pct of the free-tier budget, evaluated when the
  *       rollup is recorded.
  * - Health and SLO are pure evaluators (unit-pinned here) plus
@@ -223,7 +223,7 @@ describe("createOtelMetricsRecorder — the #1819 rollup absorbed as metrics", (
     recorder.recordResourceRollup([
       {
         day: "2026-11-16",
-        ns: "SessionStore",
+        ns: "SessionQuota",
         op: "get",
         caller: "login",
         trigger: "user",
@@ -233,7 +233,7 @@ describe("createOtelMetricsRecorder — the #1819 rollup absorbed as metrics", (
       },
       {
         day: "2026-11-16",
-        ns: "SessionStore",
+        ns: "SessionQuota",
         op: "put",
         caller: "session",
         trigger: "cron",
@@ -251,7 +251,7 @@ describe("createOtelMetricsRecorder — the #1819 rollup absorbed as metrics", (
     recorder.recordResourceRollup([
       {
         day: "2026-11-16",
-        ns: "SessionStore",
+        ns: "SessionQuota",
         op: "get",
         caller: "login",
         trigger: "user",
@@ -269,7 +269,7 @@ describe("createOtelMetricsRecorder — the #1819 rollup absorbed as metrics", (
     recorder.recordResourceRollup([
       {
         day: "2026-11-16",
-        ns: "SessionStore",
+        ns: "SessionQuota",
         op: "get",
         caller: "login",
         trigger: "user",
@@ -286,7 +286,7 @@ describe("createOtelMetricsRecorder — the #1819 rollup absorbed as metrics", (
     recorder.recordResourceRollup([
       {
         day: "2026-11-16",
-        ns: "SessionStore",
+        ns: "SessionQuota",
         op: "get",
         caller: "login",
         trigger: "user",

@@ -32,7 +32,7 @@ import { auditEventPort } from "../../data/createAuditEventPorts";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import type { ObservabilitySink } from "../../observability/observabilityPorts";
 import type { McpPrincipal, ToolPermissionPort } from "./mcpPermissionPorts";
-import type { ExecutionContext } from "../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { McpSystemFacade } from "../../patterns/facade";
 import {
   MEMORY_READ_MODE_SWITCH,

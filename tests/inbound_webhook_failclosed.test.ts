@@ -23,10 +23,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import {
-  verifyHmacSha256Signature,
-  verifySlackSignature,
-} from "../src/security/webhookSecurity";
+import { verifyHmacSha256Signature, verifySlackSignature } from "@supra/sec/throttle/webhookSecurity";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
 import { ETradeWebhookService } from "@supra/pub";
 import type { Env } from "../src/types";
@@ -226,7 +223,7 @@ describe("processETradeBrokerWebhook — secret configuration gate (#140)", () =
 
 describe("source pins (#140)", () => {
   it("webhookSecurity.ts has no permissive-when-unconfigured branch", () => {
-    const security = src("security/webhookSecurity.ts");
+    const security = src("supra/suprasec/core/throttle/webhookSecurity.ts");
     expect(security).not.toContain("if (!secret) return true");
     expect(security).not.toContain("accept in permissive");
   });

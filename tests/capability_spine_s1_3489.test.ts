@@ -457,7 +457,7 @@ describe("registry surfacing (#3489)", () => {
     expect(m).not.toBeNull();
     expect(m!.className).toBe("OrchestratorAgent");
     expect(m!.bindings).toEqual(["ORCHESTRATOR_AGENT"]);
-    expect(capabilitiesForClass("SessionStore")).toBeNull();
+    expect(capabilitiesForClass("SessionQuota")).toBeNull();
     expect(capabilitiesForClass("OptionsScannerMCP")).toBeNull();
     expect(capabilitiesForClass("NoSuchAgent")).toBeNull();
   });

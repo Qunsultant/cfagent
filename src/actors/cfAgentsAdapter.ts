@@ -12,7 +12,7 @@
  * duplicate it).
  */
 import { AgentChatTurnRunner, generateTextModelTurn, type ModelTurnFn } from "./actorTurnRunner";
-import { ActorSessionStore, type SessionStorageBackend } from "./actorSessionStore";
+import { ActorSessionQuota, type SessionStorageBackend } from "./actorSessionStore";
 import type { StructuredLogger } from "../observability/structuredLogger";
 import type {
   ActorSchedulePort,
@@ -38,7 +38,7 @@ import {
 
 /** DO ctx.storage satisfies this; the cast keeps the port free of SDK types. */
 export function createCfActorSession(storage: SessionStorageBackend): ActorSessionPort {
-  return new ActorSessionStore(storage);
+  return new ActorSessionQuota(storage);
 }
 
 export function createCfActorState(storage: {

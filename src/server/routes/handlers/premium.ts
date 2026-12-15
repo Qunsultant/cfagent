@@ -93,18 +93,15 @@ import { meteredGateRefusal } from "../../../services/meteredPaymentGate";
 import { getApprovedPremiumPrice } from "../../../data/createPriceCataloguePorts";
 import type { PremiumPriceFamily } from "../../../data/priceCataloguePorts";
 import { screenAlreadyRunningDetails } from "../../../services/screenInFlight";
-import { quotaExceededDetails } from "../../../security/userRequestQuota";
+import { quotaExceededDetails } from "@supra/sec/throttle/userRequestQuota";
 import { generationId, newRunId } from "../../../services/executionTreeIds";
 import { PREMIUM_QUOTA_KINDS, chargePremiumQuota, premiumQuotaRefusalBody } from "../../../services/premiumQuota";
 
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import {
-  resolvePayerWalletIdentity,
-  type WalletLoginResolver,
-} from "../../../security/payerWalletIdentity";
+import { resolvePayerWalletIdentity, type WalletLoginResolver } from "@supra/sec/identity/payerWalletIdentity";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import type { TradingMode } from "../../../config/modeSwitch";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
@@ -294,7 +291,7 @@ async function approvedPremiumPriceOrRefusal(
  * Issue #2408 (Phase 1.2): build the metered-gate options for one
  * premium request. The meter is the usage port over the premium
  * host's already-bound agent DO sql (the same seam
- * researchPublish meters through) — no new store, no SessionStore
+ * researchPublish meters through) — no new store, no SessionQuota
  * involvement. Without deps.sql there is no meter, and the gate
  * refuses served calls (fail-closed); the production host always
  * supplies sql via makePremiumRouteContext. The tier resolver is

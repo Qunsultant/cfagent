@@ -20,7 +20,7 @@ import {
   observeInternalDispatch,
   type ScheduledJobId,
 } from "../observability/scheduledJobOutcomes";
-import { backgroundDispatchHeadersWithTrace } from "../security/backgroundAttribution";
+import { backgroundDispatchHeadersWithTrace } from "@supra/sec/identity/backgroundAttribution";
 import {
   childSpan,
   formatTraceparent,

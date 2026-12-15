@@ -38,7 +38,7 @@ import type { SubmitMessagesResult, ThinkSubmissionInspection } from "../../acto
 import type { UiChatMessage } from "../../actors/actorPorts";
 import type { RouteDecision } from "../../types";
 import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** Ports the durable-turn functions receive from the class. */
 export interface DurableTurnDeps {

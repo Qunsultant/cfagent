@@ -4,11 +4,11 @@
  * wire-protocol and in-memory) run THIS code over their
  * backend handles, so the conformance suite proves one
  * semantics, not two copies: the E*TRADE semantics mirror
- * src/security/etradeOAuth.ts statement-for-statement (the
+ * src/supra/suprasec/core/identity/etradeOAuth.ts statement-for-statement (the
  * #2386 resolution seam, the #329/#1218 cache discipline,
  * the §3.2 expired-read revocation, the §3.3 renewal
  * listing), and the Public semantics mirror
- * src/security/publicOAuth.ts (token-set record, pending
+ * src/supra/suprasec/core/identity/publicOAuth.ts (token-set record, pending
  * records, the credential-reference read).
  *
  * The backend is supplied by the adapters / composition
@@ -24,15 +24,9 @@
  *
  * #CDO-mha7
  */
-import { SESSION_LIMITS } from "@supra/sec";
-import type { KvLike } from "../security/kvResilience";
-import {
-  invalidateTokenCacheFor,
-  readTokenCache,
-  tokenCacheEpoch,
-  tokenCacheKey,
-  writeTokenCache,
-} from "../security/etradeTokenCache";
+import { SESSION_LIMITS } from "@supra/sec/config/sessionLimits";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
+import { invalidateTokenCacheFor, readTokenCache, tokenCacheEpoch, tokenCacheKey, writeTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import {
   etradeAccessTokenKey,
   etradeRequestTokenKey,
@@ -44,11 +38,8 @@ import {
   type TokenFamilyHost,
   type TokenFamilyPorts,
 } from "./tokenPorts";
-import type {
-  ETradeTokenIdentity,
-  ETradeTokenSet,
-} from "../security/etradeOAuth";
-import type { PublicTokenSet } from "../security/publicOAuth";
+import type { ETradeTokenIdentity, ETradeTokenSet } from "@supra/sec/identity/etradeOAuth";
+import type { PublicTokenSet } from "@supra/sec/identity/publicOAuth";
 
 import { createStructuredLogger } from "../observability/structuredLogger";
 import {

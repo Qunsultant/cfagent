@@ -50,7 +50,7 @@
  * CREDENTIALS ARE REFERENCES ONLY. configure/register accept a
  * credentialRef that must LOOK like a reference name in the forms
  * the codebase already uses — "env:ALPACA_API_KEY" (the deploy-time
- * env var name), "sessionstore:etrade:token" (the SessionStore
+ * env var name), "sessionstore:etrade:token" (the SessionQuota
  * key), or a bare env-style name ("ALPACA_API_KEY", "ET_API_KEY").
  * Whitespace, dotted/JWT-shaped strings, hex tokens, and lowercase
  * secret-shaped strings are rejected (invalid_credential_ref) and

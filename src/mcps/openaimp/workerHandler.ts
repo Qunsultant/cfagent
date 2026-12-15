@@ -19,8 +19,8 @@ import { auditEventPort } from "../../data/createAuditEventPorts";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { traceIdOfTraceparent } from "../../observability/meshTrace";
-import { establishMcpToolContext } from "../../security/mcpToolContext";
-import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
+import { establishMcpToolContext } from "@supra/sec/doors/mcpToolContext";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { newAsyncJobId } from "../../services/executionTreeIds";
 import {
   getSupraFloMcpJob,

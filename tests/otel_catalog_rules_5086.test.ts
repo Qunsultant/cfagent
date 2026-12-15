@@ -11,7 +11,7 @@
  *
  * Rules:
  *  - rule:stuck-run -> OBS-1017 (warning), the sweep stuck-run alert.
- *  - rule:cap-breach -> OBS-1018 (warning), the SessionStore cap alert.
+ *  - rule:cap-breach -> OBS-1018 (warning), the SessionQuota cap alert.
  *  - rule:ci-failure -> OBS-1019 (error), the CI failure alert.
  *  - The severity comes from the catalog, never from a hardcoded
  *    string at a call site.

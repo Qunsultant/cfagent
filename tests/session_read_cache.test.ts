@@ -3,7 +3,7 @@ import {
   getSessionCached,
   invalidateSessionCache,
   __resetSessionCache,
-} from "../src/security/sessionCache";
+} from "../src/supra/suprasec/core/sessions/sessionCache";
 import type { SessionData } from "../src/types";
 
 /**
@@ -12,7 +12,7 @@ import type { SessionData } from "../src/types";
  * the auth path depends on: it serves repeats without touching the store, it
  * expires, and an explicit invalidation is honoured immediately.
  *
- * #604: the backing store moved from KV to the SessionStore DO, so the probe
+ * #604: the backing store moved from KV to the SessionQuota DO, so the probe
  * now sits behind `getSession` (the boundary the cache actually fronts)
  * instead of `env.SESSIONS`.
  */
@@ -32,7 +32,7 @@ interface StoreProbe {
 
 const probe: StoreProbe = { getCalls: 0, store: new Map() };
 
-vi.mock("../src/security/session", () => ({
+vi.mock("../src/supra/suprasec/core/sessions/session", () => ({
   getSession: async (_env: unknown, sessionId: string) => {
     probe.getCalls += 1;
     const raw = probe.store.get(sessionId) ?? null;

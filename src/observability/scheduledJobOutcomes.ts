@@ -23,7 +23,7 @@
  *   the dashboard remains the source for the cause (stack).
  * - Repeat alerting: a failed outcome counts the job's consecutive
  *   failure streak from the sink itself (no second store, no
- *   SessionStore counter — the #1819 quota lesson rules that out);
+ *   SessionQuota counter — the #1819 quota lesson rules that out);
  *   the existing Slack route fires when the streak hits the
  *   configured threshold, and again at every further multiple.
  * - Dispatch observation: observeInternalDispatch wraps a stub

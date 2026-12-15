@@ -128,7 +128,7 @@ import {
   type StockCopilotRouteContext,
 } from "../src/server/routes/handlers/stockCopilot";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
-import { resolveIaaaTenant } from "../src/security/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { BROKER_ENVIRONMENT_SETTING_KEY } from "../src/server/routes/handlers/brokerEnvironment";
 import { resolveStockCopilotVoiceActivation } from "../src/trading/voice/stockCopilotVoiceActivation";
 import type { Env } from "../src/types";

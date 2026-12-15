@@ -50,9 +50,9 @@ import { MockD1Database } from "./mock-d1";
  * Seed usage events for the previous UTC day (2026-11-16,
  * the day the 2026-11-17T01:30:00Z rollup tick aggregates)
  * and return a db the rollup goal can read. Two groups:
- * - SessionStore/get (login, user): 3 events x 10,000 read /
+ * - SessionQuota/get (login, user): 3 events x 10,000 read /
  *   100 written -> ops 3, rowsRead 30,000, rowsWritten 300.
- * - SessionStore/put (session, cron): 2 events x 15,000 read /
+ * - SessionQuota/put (session, cron): 2 events x 15,000 read /
  *   2,500 written -> ops 2, rowsRead 30,000, rowsWritten 5,000.
  * Grand total: ops 5, rowsRead 60,000, rowsWritten 5,300.
  * SLO: 60,000 / 5,000,000 = 1.2% — within SLO.
@@ -63,7 +63,7 @@ async function seedRollupDb() {
   const tsMs = Date.parse("2026-11-16T12:00:00Z");
   for (let i = 0; i < 3; i++) {
     await adapter.record({
-      ns: "SessionStore",
+      ns: "SessionQuota",
       op: "get",
       caller: "login",
       trigger: "user",
@@ -74,7 +74,7 @@ async function seedRollupDb() {
   }
   for (let i = 0; i < 2; i++) {
     await adapter.record({
-      ns: "SessionStore",
+      ns: "SessionQuota",
       op: "put",
       caller: "session",
       trigger: "cron",
@@ -122,7 +122,7 @@ describe("The #1819 rollup reads through the one metrics model", () => {
     // The SAME rows the goal wrote are the rows the recorder received.
     expect(recordedRows).toHaveLength(1);
     expect(recordedRows[0]).toHaveLength(2);
-    expect(recordedRows[0][0].ns).toBe("SessionStore");
+    expect(recordedRows[0][0].ns).toBe("SessionQuota");
     expect(recordedRows[0][0].op).toBe("get");
     expect(recordedRows[0][0].rowsRead).toBe(30000);
     expect(recordedRows[0][1].op).toBe("put");

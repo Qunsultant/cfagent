@@ -16,14 +16,7 @@
  *   sustained traffic), and resets via the test seam.
  */
 import { describe, expect, it, beforeEach } from "vitest";
-import {
-  __resetSessionStoreBreaker,
-  isSessionStoreBreakerOpen,
-  isSessionStoreLimitError,
-  noteSuppressedSessionStoreRead,
-  sessionStoreBreakerState,
-  tripSessionStoreBreaker,
-} from "../src/security/sessionQuotaResilience";
+import { __resetSessionQuotaBreaker, isSessionQuotaBreakerOpen, isSessionQuotaLimitError, noteSuppressedSessionQuotaRead, sessionQuotaBreakerState, tripSessionQuotaBreaker } from "@supra/sec/throttle/sessionQuotaResilience";
 
 const DO_ROWS_READ =
   "Exceeded allowed rows read in Durable Objects free tier.";
@@ -37,65 +30,65 @@ const KV_LIMIT = "KV get() limit exceeded for the day.";
 
 describe("session-store limit classification (#2666)", () => {
   it("classifies the real DO rows-read message", () => {
-    expect(isSessionStoreLimitError(new Error(DO_ROWS_READ))).toBe(true);
-    expect(isSessionStoreLimitError(DO_ROWS_READ)).toBe(true);
+    expect(isSessionQuotaLimitError(new Error(DO_ROWS_READ))).toBe(true);
+    expect(isSessionQuotaLimitError(DO_ROWS_READ)).toBe(true);
   });
 
   it("classifies the DO rows-written message", () => {
-    expect(isSessionStoreLimitError(new Error(DO_ROWS_WRITTEN))).toBe(true);
+    expect(isSessionQuotaLimitError(new Error(DO_ROWS_WRITTEN))).toBe(true);
   });
 
   it("classifies D1 free-tier read/write limit messages", () => {
-    expect(isSessionStoreLimitError(new Error(D1_READ_LIMIT))).toBe(true);
-    expect(isSessionStoreLimitError(new Error(D1_WRITE_LIMIT))).toBe(true);
+    expect(isSessionQuotaLimitError(new Error(D1_READ_LIMIT))).toBe(true);
+    expect(isSessionQuotaLimitError(new Error(D1_WRITE_LIMIT))).toBe(true);
   });
 
   it("reuses the KV leg (KV message, 429, too many requests)", () => {
-    expect(isSessionStoreLimitError(new Error(KV_LIMIT))).toBe(true);
-    expect(isSessionStoreLimitError(new Error("429 Too Many Requests"))).toBe(
+    expect(isSessionQuotaLimitError(new Error(KV_LIMIT))).toBe(true);
+    expect(isSessionQuotaLimitError(new Error("429 Too Many Requests"))).toBe(
       true,
     );
-    expect(isSessionStoreLimitError("too many requests")).toBe(true);
+    expect(isSessionQuotaLimitError("too many requests")).toBe(true);
   });
 
   it("does NOT classify non-limit errors", () => {
-    expect(isSessionStoreLimitError(new Error("no such table: usage_events"))).toBe(
+    expect(isSessionQuotaLimitError(new Error("no such table: usage_events"))).toBe(
       false,
     );
     // SQLITE_FULL is disk-full, not quota: reads still work per docs.
     expect(
-      isSessionStoreLimitError(new Error("database or disk is full: SQLITE_FULL")),
+      isSessionQuotaLimitError(new Error("database or disk is full: SQLITE_FULL")),
     ).toBe(false);
-    expect(isSessionStoreLimitError(new TypeError("boom"))).toBe(false);
-    expect(isSessionStoreLimitError(null)).toBe(false);
-    expect(isSessionStoreLimitError(undefined)).toBe(false);
+    expect(isSessionQuotaLimitError(new TypeError("boom"))).toBe(false);
+    expect(isSessionQuotaLimitError(null)).toBe(false);
+    expect(isSessionQuotaLimitError(undefined)).toBe(false);
   });
 });
 
 describe("session-store breaker (#2666)", () => {
   beforeEach(() => {
-    __resetSessionStoreBreaker();
+    __resetSessionQuotaBreaker();
   });
 
   it("starts open-for-traffic (not blocked)", () => {
-    expect(isSessionStoreBreakerOpen()).toBe(false);
-    expect(sessionStoreBreakerState().suppressedReads).toBe(0);
+    expect(isSessionQuotaBreakerOpen()).toBe(false);
+    expect(sessionQuotaBreakerState().suppressedReads).toBe(0);
   });
 
   it("trips only on limit errors", () => {
-    tripSessionStoreBreaker(new Error("boom"));
-    expect(isSessionStoreBreakerOpen()).toBe(false);
-    tripSessionStoreBreaker(new Error(DO_ROWS_READ));
-    expect(isSessionStoreBreakerOpen()).toBe(true);
-    expect(sessionStoreBreakerState().lastError).toContain("rows read");
+    tripSessionQuotaBreaker(new Error("boom"));
+    expect(isSessionQuotaBreakerOpen()).toBe(false);
+    tripSessionQuotaBreaker(new Error(DO_ROWS_READ));
+    expect(isSessionQuotaBreakerOpen()).toBe(true);
+    expect(sessionQuotaBreakerState().lastError).toContain("rows read");
   });
 
   it("counts suppressed reads while blocked without re-tripping", () => {
-    tripSessionStoreBreaker(new Error(DO_ROWS_READ));
-    const blockedUntil = sessionStoreBreakerState().blockedUntil;
-    noteSuppressedSessionStoreRead();
-    noteSuppressedSessionStoreRead();
-    const state = sessionStoreBreakerState();
+    tripSessionQuotaBreaker(new Error(DO_ROWS_READ));
+    const blockedUntil = sessionQuotaBreakerState().blockedUntil;
+    noteSuppressedSessionQuotaRead();
+    noteSuppressedSessionQuotaRead();
+    const state = sessionQuotaBreakerState();
     expect(state.suppressedReads).toBe(2);
     // Suppression must not extend the block (no indefinite extension
     // under sustained traffic): the deadline is unchanged.
@@ -103,11 +96,11 @@ describe("session-store breaker (#2666)", () => {
   });
 
   it("resets via the test seam", () => {
-    tripSessionStoreBreaker(new Error(DO_ROWS_READ));
-    expect(isSessionStoreBreakerOpen()).toBe(true);
-    __resetSessionStoreBreaker();
-    expect(isSessionStoreBreakerOpen()).toBe(false);
-    expect(sessionStoreBreakerState().suppressedReads).toBe(0);
-    expect(sessionStoreBreakerState().lastError).toBeNull();
+    tripSessionQuotaBreaker(new Error(DO_ROWS_READ));
+    expect(isSessionQuotaBreakerOpen()).toBe(true);
+    __resetSessionQuotaBreaker();
+    expect(isSessionQuotaBreakerOpen()).toBe(false);
+    expect(sessionQuotaBreakerState().suppressedReads).toBe(0);
+    expect(sessionQuotaBreakerState().lastError).toBeNull();
   });
 });

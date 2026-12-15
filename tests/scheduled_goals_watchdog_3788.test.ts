@@ -174,7 +174,7 @@ describe("ScheduledAgent schedule watchdog (#3788)", () => {
     await plantGoals(mockD1, [
       missedGoal({
         id: "resource-daily-rollup",
-        name: "SessionStore daily resource rollup",
+        name: "SessionQuota daily resource rollup",
         cron: hourAgoCron(30),
         timeZone: "UTC",
         operation: "resource.rollup_daily",

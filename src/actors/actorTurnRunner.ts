@@ -41,7 +41,7 @@
  *    degraded-fallback handling sees them exactly as before.
  */
 import { generateText, stepCountIs } from "ai";
-import { getSharedOutboundLimiter } from "../security/outboundRateLimiter";
+import { getSharedOutboundLimiter } from "@supra/sec/throttle/outboundRateLimiter";
 import { TurnStepTimeoutUnconfiguredError } from "../config/turnStepTimeout";
 import { ConsoleObservabilitySink } from "../observability/observabilityPorts";
 import {

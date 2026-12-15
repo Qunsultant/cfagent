@@ -15,7 +15,7 @@ Always provide update with clickable Issue/PR in simple business terms explainin
 
 Publish early (CICD can verify) - verify later (only if needed) as per revised gitops.md
 
-**This file only points at the policy; [`docs/agents/gitops.md`](docs/agents/gitops.md) governs.** All delivery policy for this repository — issues, branches, PRs, CI, merges, deprecation, enforcement — lives in gitops.md, its single home (§22, "Single home for rules"). This file states no delivery rule of its own: it orients you and points. Read gitops.md before creating issues, branches, or pull requests. If anything here ever appears to conflict with gitops.md, gitops.md wins.
+**This file only points at the policy; [`docs/agents/process-index.md`](docs/agents/process-index.md) is the master index (#7724).** GitHub delivery policy — issues, branches, PRs, CI, merges, enforcement — lives in [`docs/agents/gitops.md`](docs/agents/gitops.md), scoped to GitHub activity only; every other process lives in its own `docs/agents/` document indexed from process-index.md. This file states no delivery rule of its own: it orients you and points. Read gitops.md before creating issues, branches, or pull requests. If anything here ever appears to conflict with gitops.md on GitHub delivery, gitops.md wins; process documents win their own domain.
 
 ## Where things live
 
@@ -28,9 +28,9 @@ Repository documentation lives in the [`docs/`](docs/) folder: plans in [`docs/p
 - **SupraWays:** [`docs/supra/supraway.md`](docs/supra/supraway.md) + [`docs/supra/supraways/`](docs/supra/supraways/) — the catalogue and the per-capability ways of building, optimizing, and consuming each capability.
 - **Architecture:** [`docs/architecture/enterprise/ADD.md`](docs/architecture/enterprise/ADD.md) + [`docs/architecture/adr/`](docs/architecture/adr/) (0043/0044/0045) — the architecture definition and the decision records.
 - **SupraTik ownership:** SupraTik is COO-owned (Operations platform); TekHub stewards its runtime (owner ruling 2026-12-12).
-- **Fleet operating plan:** [`docs/agents/operating-plan.md`](docs/agents/operating-plan.md) — how the agentic fleet works so all work stays aligned and conformant: the working directive, the SupraWays, the platform-of-platforms shape, and the per-lane platform docs (starting with [`docs/agentic-org/platforms-coo.md`](docs/agentic-org/platforms-coo.md)).
+- **Fleet operating plan:** [`docs/agentic-org/operating-plan.md`](docs/agentic-org/operating-plan.md) — how the agentic fleet works so all work stays aligned and conformant: the working directive, the SupraWays, the platform-of-platforms shape, and the per-lane platform docs (starting with [`docs/agentic-org/platforms-coo.md`](docs/agentic-org/platforms-coo.md)).
 - **Code standards:** [`docs/architecture/code/`](docs/architecture/code/) — the operational home for the standards code must follow (gitops §22 names it as the justified second home; delivery rules stay in gitops).
-- **Governance program:** [`docs/agents/governance-v2.md`](docs/agents/governance-v2.md) — templates, labels, traceability, framework mapping: why each phase exists, the value it creates, and how agents use it.
+- **Governance program:** [`archive/docs/agents/governance-v2.md`](archive/docs/agents/governance-v2.md) — templates, labels, traceability, framework mapping: why each phase exists, the value it creates, and how agents use it.
 - **UX:** UX changes follow the UX architecture in [`docs/architecture/UX/ux-architecture.md`](docs/architecture/UX/ux-architecture.md) (§20 definition of done): build only from `src/client/components/ui/` primitives with token-only styling.
 - **Deprecation ledger:** [`docs/architecture/transition/deprecations.md`](docs/architecture/transition/deprecations.md) — the single ledger gitops §22's retirement rule records into.
 - **Deprecation lifecycle:** extract deterministic ownership, prove zero callers both ways, rename to `.deprecated.ts` with a superseded-by marker, then move out of the source tree into repo-root `archive/` (path mirrored) — full rule in gitops §22.

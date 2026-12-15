@@ -7,10 +7,7 @@ import {
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
 import { DatabaseORM } from "../src/orm";
-import {
-  createMemoryMembershipStore,
-  type MembershipStore,
-} from "../src/security/authorization";
+import { createMemoryMembershipStore, type MembershipStore } from "@supra/sec/authz/authorization";
 import { MockSqlStorage } from "./mock-sql";
 
 // In-memory mas_async_jobs fake, same pattern as the async_job_graph /

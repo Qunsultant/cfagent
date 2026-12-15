@@ -90,8 +90,8 @@ import {
 } from "../src/server/routes/handlers/watchlists";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import { storeAccessTokens } from "../src/security/etradeOAuth";
-import { __resetTokenCache } from "../src/security/etradeTokenCache";
+import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
+import { __resetTokenCache } from "@supra/sec/identity/etradeTokenCache";
 import type { Env } from "../src/types";
 
 // CI hermeticity (the #466/#490 lesson, copied from

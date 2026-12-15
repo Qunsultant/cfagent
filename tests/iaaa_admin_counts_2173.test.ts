@@ -1,15 +1,12 @@
 import { describe, it, expect } from "vitest";
-import {
-  computeAdminCounts,
-  type AdminCounts,
-} from "../src/security/iaaaAdminOverview";
-import type { Membership, RoleBinding } from "../src/security/authorization";
+import { computeAdminCounts, type AdminCounts } from "@supra/sec/doors/iaaaAdminOverview";
+import type { Membership, RoleBinding } from "@supra/sec/authz/authorization";
 
 /**
  * #2173 admin-counts slice — pure counting over membership records.
  *
  * Counting rules (fixed from the verified membership model in
- * src/security/authorization.ts + iaaaMembershipStore.ts):
+ * src/supra/suprasec/core/authz/authorization.ts + iaaaMembershipStore.ts):
  * - A membership counts only when it is live: revokedAtMs undefined.
  * - A binding counts only when it is live: expiresAtMs undefined or > nowMs.
  * - Platform admins = DISTINCT internalUserIds holding a live

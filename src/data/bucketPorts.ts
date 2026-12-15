@@ -1,5 +1,5 @@
 /**
- * Issue #7385 (#6803, SessionStore deletion) — the named
+ * Issue #7385 (#6803, SessionQuota deletion) — the named
  * ClaimPort, the one contract that survives the residual
  * bucket family.
  *
@@ -8,7 +8,7 @@
  * tables, payments draft-owner/x402 claims and Slack link
  * codes live in `iaaa_claims` / `iaaa_slack_principal_links`,
  * and every façade composes its D1 store directly. There is
- * no SessionStore bucket, no `BUCKET_PORTS_ENABLED` flag
+ * no SessionQuota bucket, no `BUCKET_PORTS_ENABLED` flag
  * (its rollback target was the deleted DO), and no generic
  * bucket KvLike dispatch left to resurrect one.
  *

@@ -1,10 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import {
-  __resetKvHealth,
-  createResilientKv,
-  isKvLimitError,
-  kvHealth,
-} from "../src/security/kvResilience";
+import { __resetKvHealth, createResilientKv, isKvLimitError, kvHealth } from "@supra/sec/ports/kvResilience";
 
 /**
  * Issue #329 — the outage behind 1101 was a KV quota throw escaping the Worker.

@@ -4,7 +4,7 @@
  * Shape (a): Think behind the existing actor port. Think extends
  * Agent, so three of the four facets are IDENTICAL to the cf adapter
  * and are reused verbatim (state = ctx.storage passthrough, schedule
- * = SDK scheduler delegation, session = flat ActorSessionStore).
+ * = SDK scheduler delegation, session = flat ActorSessionQuota).
  * Only the turn facet is Think-specific, and only it is new code.
  *
  * Turn design (mirrors AgentChatTurnRunner's observable lifecycle):

@@ -12,7 +12,7 @@ import {
   checkPublicRestThrottle,
   PUBLIC_REST_BURST,
 } from "../src/api/ingress";
-import { resetRateLimits } from "../src/security/rateLimiter";
+import { resetRateLimits } from "@supra/sec/throttle/rateLimiter";
 
 function apiRequest(ip: string): Request {
   return new Request("https://agent.internal/api/premium/status", {

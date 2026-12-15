@@ -96,9 +96,9 @@ import type {
   CanonicalReportRow,
 } from "../data/auditReportPorts";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
-import { resolveIaaaTenant } from "../security/iaaaGithubEndToEnd";
-import { lookupInternalUserIdByLogin } from "../security/iaaaMigration";
-import { wiredAliasKv } from "../security/session";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
+import { wiredAliasKv } from "@supra/sec/sessions/session";
 import { d1JobRunRecordId } from "./jobRunRecordReads";
 import type { JobRunRecord } from "./jobRunRecords";
 import {
@@ -1901,7 +1901,7 @@ export async function getScheduledReportById(
 /* Do not add a third event log meanwhile.                              */
 /*                                                                      */
 /* Issue #786 retention decision: usage_events is PRUNE-CLASS at 365d,   */
-/* recorded in src/security/storageRetention.ts (the retention record   */
+/* recorded in src/supra/suprasec/core/audit/storageRetention.ts (the retention record   */
 /* for every mas_* table). Implementation is deferred to the first      */
 /* production reader: rows are split across two DOs' databases (this     */
 /* module writes into the orchestrator's and ResearchAgent's own         */

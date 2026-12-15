@@ -19,11 +19,7 @@
  * item that is not a pass — never a silent "not provisioned".
  */
 import { describe, it, expect, vi } from "vitest";
-import {
-  BACKGROUND_ACTOR_HEADER,
-  backgroundDispatchHeaders,
-  resolveActorAttribution,
-} from "../src/security/backgroundAttribution";
+import { BACKGROUND_ACTOR_HEADER, backgroundDispatchHeaders, resolveActorAttribution } from "@supra/sec/identity/backgroundAttribution";
 import {
   createDeadLetterRecord,
   deadLetterLogLine,
@@ -38,13 +34,9 @@ import {
   handleServiceUserRoutes,
   type ServiceUserRouteDeps,
 } from "../src/server/routes/handlers/serviceUser";
-import {
-  createMemoryMembershipStore,
-  type Membership,
-  type MembershipStore,
-} from "../src/security/authorization";
-import { IAAA_ALIAS_KEY_PREFIX } from "../src/security/iaaaMigration";
-import type { KvLike } from "../src/security/kvResilience";
+import { createMemoryMembershipStore, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
+import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec/identity/iaaaMigration";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 
 const SERVICE_LOGIN = "svc-background";
 const USER_LOGIN = "some-user";

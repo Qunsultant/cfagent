@@ -5,7 +5,7 @@
  * composition it touched moves to its own module).
  *
  * Every store here is deterministic SupraSec state on D1.
- * There is no SessionStore agent, no Durable Object, and no
+ * There is no SessionQuota agent, no Durable Object, and no
  * DO-shaped fallback anywhere in this composition:
  *
  * - identity listings (memberships, bindings, aliases,
@@ -29,19 +29,13 @@
  * a configuration error instead of degrading to a DO.
  */
 import { createKvWipeStores } from "./kvWipe";
-import {
-  listSessionFamilyEntries,
-  wiredMembershipStore,
-} from "../../../security/session";
-import { createD1FamilyKvForEnv } from "../../../security/d1GenesisMarkerKv";
-import { createKvMembershipStore } from "../../../security/iaaaMembershipStore";
-import {
-  createKvBindingStore,
-  createWiredBindingStore,
-} from "../../../security/iaaaLogin";
-import type { MembershipStore } from "../../../security/authorization";
-import type { IdentityBindingStore } from "../../../security/identityBinding";
-import type { KvLike } from "../../../security/kvResilience";
+import { listSessionFamilyEntries, wiredMembershipStore } from "@supra/sec/sessions/session";
+import { createD1FamilyKvForEnv } from "@supra/sec/adapters/d1GenesisMarkerKv";
+import { createKvMembershipStore } from "@supra/sec/membership/iaaaMembershipStore";
+import { createKvBindingStore, createWiredBindingStore } from "@supra/sec/identity/iaaaLogin";
+import type { MembershipStore } from "@supra/sec/authz/authorization";
+import type { IdentityBindingStore } from "@supra/sec/identity/identityBinding";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env } from "../../../types";
 
 /** List/get/put/delete seams over the D1 identity families. */

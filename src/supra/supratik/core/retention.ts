@@ -32,7 +32,7 @@ import {
   type CronDispatchRecordInput,
   type CronEntryPointDeps,
 } from "../../../services/consolidatedCronEntries";
-import { backgroundDispatchHeaders } from "../../../security/backgroundAttribution";
+import { backgroundDispatchHeaders } from "@supra/sec/identity/backgroundAttribution";
 
 export { retentionPassSummary };
 export type { CronDispatchRecordInput };

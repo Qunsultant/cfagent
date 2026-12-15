@@ -73,8 +73,8 @@ import { createCommercialAdapter } from "../../data/createCommercialPorts";
 import { createSubscriptionAdapter } from "../../data/createSubscriptionPorts";
 import { createNavPresetAdapter } from "../../data/createNavPresetPorts";
 import { createNavAdminConfigAdapter } from "../../data/createNavAdminConfigPorts";
-import { listSessionFamilyEntries } from "../../security/session";
-import { listMembershipsFromEntries } from "../../security/iaaaMembershipStore";
+import { listSessionFamilyEntries } from "@supra/sec/sessions/session";
+import { listMembershipsFromEntries } from "@supra/sec/membership/iaaaMembershipStore";
 import type { CommercialStore } from "../../data/commercialPorts";
 import type { SubscriptionStore } from "../../data/subscriptionPorts";
 import type { NavPresetStore } from "../../data/navPresetPorts";
@@ -98,10 +98,10 @@ import {
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import { authenticateRequest } from "../auth";
-import { resolvePlatformContext } from "../../security/platformContext";
-import { wiredMembershipStore } from "../../security/session";
-import { holdsPlatformAdmin } from "../../security/iaaaGithubEndToEnd";
-import type { MembershipStore } from "../../security/authorization";
+import { resolvePlatformContext } from "@supra/sec/doors/platformContext";
+import { wiredMembershipStore } from "@supra/sec/sessions/session";
+import { holdsPlatformAdmin } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import type { MembershipStore } from "@supra/sec/authz/authorization";
 import {
   builtinPresetKeys,
   personaDefaultPresetKey,

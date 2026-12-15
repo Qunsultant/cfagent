@@ -38,7 +38,7 @@ import {
 import { levelsFromOutcome } from "../../../config/modeSwitch";
 import { universalModesOf } from "../../../config/universalModes";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { COMMERCIAL_DEFAULTS } from "../../../config/commercialDefaults";
 import { settingReadFromSql } from "../../../services/screeningFlags";
 import {

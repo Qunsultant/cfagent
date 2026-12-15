@@ -46,12 +46,7 @@ import type {
   UserProfile,
   UserProfileStore,
 } from "./profilePorts";
-import {
-  lookupCandidates,
-  normalizeLookupValue,
-  refreshStoredProfile,
-  type FieldProvenance,
-} from "../security/idpAttributes";
+import { lookupCandidates, normalizeLookupValue, refreshStoredProfile, type FieldProvenance } from "@supra/sec/identity/idpAttributes";
 import { DML_CATALOGUE } from "./schemaComponent/dmlCatalogue";
 import { executeDml } from "./schemaComponent/dmlExecutor";
 

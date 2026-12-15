@@ -7,12 +7,7 @@
  * names, scope, subject/login-key fields, and config gating.
  */
 import { describe, expect, it } from "vitest";
-import {
-  getProvider,
-  isProviderEnabled,
-  listProviders,
-  resolveLoginProvider,
-} from "../src/security/providers";
+import { getProvider, isProviderEnabled, listProviders, resolveLoginProvider } from "@supra/sec/identity/providers";
 
 describe("google provider registration", () => {
   it("ships registered with the Google issuer, OIDC protocol, and display name", () => {

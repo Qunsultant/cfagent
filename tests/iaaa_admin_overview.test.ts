@@ -1,15 +1,12 @@
 import { describe, it, expect } from "vitest";
-import {
-  buildAdminOverview,
-  IAAA_ADMIN_OVERVIEW_LIMIT,
-  type AdminOverviewDeps,
-} from "../src/security/iaaaAdminOverview";
-import { checkPlatformPermission } from "../src/security/iaaaPdpSeam";
-import { createMemoryMembershipStore } from "../src/security/authorization";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
-import type { IaaaAuditEvent, AuditStore } from "../src/security/iaaaAudit";
-import type { Membership } from "../src/security/authorization";
-import type { KvLike } from "../src/security/kvResilience";
+import { buildAdminOverview, IAAA_ADMIN_OVERVIEW_LIMIT, type AdminOverviewDeps } from "@supra/sec/doors/iaaaAdminOverview";
+import { checkPlatformPermission } from "@supra/sec/authz/iaaaPdpSeam";
+import { createMemoryMembershipStore } from "@supra/sec/authz/authorization";
+import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
+import type { IaaaAuditEvent } from "@supra/sec/audit/iaaaAudit";
+import type { AuditStore } from "@supra/sec/audit/iaaaAudit";
+import type { Membership } from "@supra/sec/authz/authorization";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 
 /**
  * #945 IAAA-UI v1 (read-only) — overview builder tests.

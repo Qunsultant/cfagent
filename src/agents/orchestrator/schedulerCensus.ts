@@ -533,7 +533,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "A sleep default: it pauses the current operation, it never schedules a future one.",
   },
   {
-    file: "src/security/outboundRateLimiter.ts",
+    file: "src/supra/suprasec/core/throttle/outboundRateLimiter.ts",
     kind: "timer",
     count: 1,
     disposition: "declared-consumer",

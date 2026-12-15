@@ -6,7 +6,7 @@
 import type { MiddlewareHandler } from "hono";
 import type { Env } from "../../types";
 import { resolveApiCaller } from "../../server/resolveApiCaller";
-import { verifyV2Jwt } from "../../security/v2/tokenService";
+import { verifyV2Jwt } from "@supra/sec/crypto/tokenService";
 
 type ResolvedCaller = NonNullable<Awaited<ReturnType<typeof resolveApiCaller>>>;
 

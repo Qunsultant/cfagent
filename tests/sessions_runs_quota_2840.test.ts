@@ -54,10 +54,10 @@ vi.mock("../src/orchestrate", () => ({
 vi.mock("../src/services/scheduledTasks", () => ({
   ScheduledTasksService: vi.fn(),
 }));
-vi.mock("../src/security/storageRetention", () => ({
+vi.mock("../src/supra/suprasec/core/audit/storageRetention", () => ({
   runStorageRetention: vi.fn(),
 }));
-vi.mock("../src/security/etradeOAuth", () => ({
+vi.mock("../src/supra/suprasec/core/identity/etradeOAuth", () => ({
   getStoredTokens: vi.fn(),
   isTokenExpiredEt: vi.fn(() => false),
   etradeIdentityFromLogin: vi.fn(async () => ({})),
@@ -75,7 +75,7 @@ import {
   resolveSessionCap,
   selectSessionEvictions,
   SessionCapError,
-} from "../src/security/sessionCap";
+} from "../src/supra/suprasec/core/sessions/sessionCap";
 import {
   screenRunIdFor,
   screenInFlightFromProbe,
@@ -100,18 +100,18 @@ import { createInMemoryScreenRunLockPort } from "../src/data/createScreenRunLock
 import { createInMemoryAsyncJobPorts } from "../src/data/createAsyncJobPorts";
 import { startWorkflowInstance } from "../src/workflows/cfWorkflowAdapter";
 import { makeLedgerStub } from "./ledger-stub";
-import { createMemoryIdentityBindingStore } from "../src/security/identityBinding";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
+import { createMemoryIdentityBindingStore } from "../src/supra/suprasec/core/identity/identityBinding";
+import { createMemoryAuditStore } from "../src/supra/suprasec/core/audit/iaaaAudit";
 import {
   completeWiredLogin,
   type MigrationDeps,
-} from "../src/security/iaaaLogin";
-import { createMemoryMembershipStore } from "../src/security/authorization";
-import type { KvLike } from "../src/security/kvResilience";
+} from "../src/supra/suprasec/core/identity/iaaaLogin";
+import { createMemoryMembershipStore } from "../src/supra/suprasec/core/authz/authorization";
+import type { KvLike } from "../src/supra/suprasec/ports/kvResilience";
 import {
   getSession,
   listSessionFamilyEntries,
-} from "../src/security/session";
+} from "../src/supra/suprasec/core/sessions/session";
 import { seedD1Session } from "./d1-session-seed";
 import type { Env } from "../src/types";
 

@@ -365,7 +365,7 @@ flowchart LR
 
 ## 11. Compliance with RSI / ASI Guidelines & Safety Boundaries
 
-The screening capability is fully compliant with the **Adaptive RSI Framework** (`docs/agents/adaptive-RSI.md`). It implements bounded recursive self-improvement while adhering to strict governance safeguards, distinguishing bounded optimization from speculative Artificial Super Intelligence (ASI).
+The screening capability is fully compliant with the **Adaptive RSI Framework** (`docs/architecture/agentic/adaptive-RSI.md`). It implements bounded recursive self-improvement while adhering to strict governance safeguards, distinguishing bounded optimization from speculative Artificial Super Intelligence (ASI).
 
 ```mermaid
 flowchart TD

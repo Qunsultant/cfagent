@@ -17,22 +17,10 @@
  * fails this step only — never the login.
  */
 import { describe, expect, it } from "vitest";
-import {
-  createMembership,
-  createMemoryMembershipStore,
-  type Membership,
-  type MembershipStore,
-} from "../src/security/authorization";
-import {
-  createMemoryIdentityBindingStore,
-  type IdentityBindingStore,
-} from "../src/security/identityBinding";
-import { isPlatformBootstrapListed } from "../src/security/iaaaLogin";
-import {
-  repairStrandedPlatformAdmin,
-  STRANDED_PLATFORM_ADMIN_ID,
-  type RepairStrandedPlatformAdminResult,
-} from "../src/security/iaaaMigration";
+import { createMembership, createMemoryMembershipStore, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
+import { createMemoryIdentityBindingStore, type IdentityBindingStore } from "@supra/sec/identity/identityBinding";
+import { isPlatformBootstrapListed } from "@supra/sec/identity/iaaaLogin";
+import { repairStrandedPlatformAdmin, STRANDED_PLATFORM_ADMIN_ID, type RepairStrandedPlatformAdminResult } from "@supra/sec/identity/iaaaMigration";
 
 // Golden vector from #1182 (SHA-256 of "https://github.com\0" + "42"),
 // used here purely as a synthetic derived target id.

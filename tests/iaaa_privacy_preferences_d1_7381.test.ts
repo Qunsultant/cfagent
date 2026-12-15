@@ -1,9 +1,9 @@
 // @vitest-environment node
 /**
  * Issue #7381 (#7379, #6803) — privacy preferences off the
- * SessionStore DO and onto D1: the privacy routes
+ * SessionQuota DO and onto D1: the privacy routes
  * (status / preferences / export / erasure) no longer read
- * `sessionStore(env)`; the `privacy:prefs:<subject>` key
+ * `sessionQuota(env)`; the `privacy:prefs:<subject>` key
  * space lives in the new deterministic D1 table
  * `iaaa_privacy_preferences`.
  *
@@ -40,9 +40,7 @@ import {
   type MigrationDb,
 } from "../src/data/migrationRunner.deprecated";
 import { iaaaPrivacyPreferences } from "../src/data/drizzleSchema";
-import {
-  createD1FamilyKvForEnv,
-} from "../src/security/d1GenesisMarkerKv";
+import { createD1FamilyKvForEnv } from "@supra/sec/adapters/d1GenesisMarkerKv";
 import { handlePrivacyRoutes } from "../src/server/routes/privacy";
 import type { Env } from "../src/types";
 

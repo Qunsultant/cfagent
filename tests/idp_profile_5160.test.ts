@@ -53,32 +53,15 @@ import type {
   UserProfile,
   UserProfileStore,
 } from "../src/data/profilePorts";
-import {
-  IDP_ATTRIBUTE_MAX_BYTES,
-  effectiveProfileValue,
-  idpFieldValue,
-  mergeIdpAttributes,
-  normalizeLookupValue,
-  sanitizeIdpAttributes,
-} from "../src/security/idpAttributes";
-import {
-  DEFAULT_IDP_PROFILE_CONFIG,
-  loadIdpProfileConfig,
-  validateIdpProfileConfig,
-} from "../src/security/idpProfileConfig";
+import { IDP_ATTRIBUTE_MAX_BYTES, effectiveProfileValue, idpFieldValue, mergeIdpAttributes, normalizeLookupValue, sanitizeIdpAttributes } from "@supra/sec/identity/idpAttributes";
+import { DEFAULT_IDP_PROFILE_CONFIG, loadIdpProfileConfig, validateIdpProfileConfig } from "@supra/sec/config/idpProfileConfig";
 import type { SettingsPort } from "../src/data/settingsReadPorts";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
-import {
-  createMemoryIdentityBindingStore,
-  deriveInternalUserId,
-} from "../src/security/identityBinding";
-import {
-  createMemoryMembershipStore,
-  createMembership,
-} from "../src/security/authorization";
-import { runWiredPostLogin } from "../src/security/iaaaGithubEndToEnd";
-import { recordLoginAlias } from "../src/security/iaaaMigration";
-import type { KvLike } from "../src/security/kvResilience";
+import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
+import { createMemoryIdentityBindingStore, deriveInternalUserId } from "@supra/sec/identity/identityBinding";
+import { createMemoryMembershipStore, createMembership } from "@supra/sec/authz/authorization";
+import { runWiredPostLogin } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { recordLoginAlias } from "@supra/sec/identity/iaaaMigration";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import { MockD1Database } from "./mock-d1";
 import { toUserProfileView } from "../src/services/userProfile";
 import { getOutcome } from "../src/outcomes/outcomeAspects";
@@ -843,7 +826,7 @@ describe("sign-in hook — refresh runs after the alias step, best-effort (#5160
 
 describe("lookup access control — tenant scoping is enforced (#5160)", () => {
   it("the lookup route pins a tenant-admin to their own tenant and 403s a non-admin", async () => {
-    const { scopeLookupRequest } = await import("../src/security/idpProfileAccess");
+    const { scopeLookupRequest } = await import("@supra/sec");
     const id = await githubId();
     // Tenant-admin for tenant-1 asking about tenant-2: pinned to tenant-1.
     expect(scopeLookupRequest({ role: "tenant-admin", tenantId: "tenant-1" }, "tenant-2")).toEqual({

@@ -30,16 +30,12 @@
 
 import type { Env, SessionData } from "../../types";
 import { requireAuth } from "../auth";
-import { wiredMembershipStore } from "../../security/session";
-import { createD1FamilyKvForEnv } from "../../security/d1GenesisMarkerKv";
-import { createWiredAuditStore } from "../../security/iaaaAuditStore";
-import { buildAdminOverview } from "../../security/iaaaAdminOverview";
-import {
-  IAAA_AUDIT_POLICY_VERSION,
-  recordAuditEvent,
-  type CreateIaaaAuditEventInput,
-} from "../../security/iaaaAudit";
-import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
+import { wiredMembershipStore } from "@supra/sec/sessions/session";
+import { createD1FamilyKvForEnv } from "@supra/sec/adapters/d1GenesisMarkerKv";
+import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
+import { buildAdminOverview } from "@supra/sec/doors/iaaaAdminOverview";
+import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent, type CreateIaaaAuditEventInput } from "@supra/sec/audit/iaaaAudit";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { createBlobStore } from "../../services/blobStoreR2Adapter";
 import type { BlobStore } from "../../services/blobStorePorts";
 import {

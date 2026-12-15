@@ -21,25 +21,16 @@ import { describe, it, expect } from "vitest";
 import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
 import { getUserDid, getLoginDid, getDisplayUserDid } from "../src/agents/did";
-import { getSessionDid } from "../src/security/iaaaLoginKey";
-import {
-  recordLoginAlias,
-  resolveDoNameForUser,
-} from "../src/security/iaaaMigration";
-import { wiredAliasKv } from "../src/security/session";
-import {
-  getRequestTokenSecret,
-  getStoredTokens,
-  revokeStoredTokens,
-  storeAccessTokens,
-  storeRequestTokenSecret,
-} from "../src/security/etradeOAuth";
+import { getSessionDid } from "@supra/sec/identity/iaaaLoginKey";
+import { recordLoginAlias, resolveDoNameForUser } from "@supra/sec/identity/iaaaMigration";
+import { wiredAliasKv } from "@supra/sec/sessions/session";
+import { getRequestTokenSecret, getStoredTokens, revokeStoredTokens, storeAccessTokens, storeRequestTokenSecret } from "@supra/sec/identity/etradeOAuth";
 import type { Env } from "../src/types";
 import { createD1SessionDb, D1LoginAliasStore } from "../src/data/d1SessionAdapter";
 
 /**
  * #7126 (#6803 Credentials family): the alias the token read
- * resolves now lives in the D1 alias store, not the SessionStore
+ * resolves now lives in the D1 alias store, not the SessionQuota
  * DO — record both rows (login-kind + user-kind) the D1 alias
  * kv reconstructs the LoginAlias from. The DO-name cutover
  * tests below read the same D1 alias kv (#7385).

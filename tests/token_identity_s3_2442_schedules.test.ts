@@ -14,7 +14,7 @@ import {
   createD1BrokerKv,
   createD1CredentialDb,
 } from "../src/data/d1CredentialAdapter";
-import { createFieldEncryptionService } from "../src/security/fieldEncryption";
+import { createFieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
 import {
   D1LoginAliasStore,
   createD1SessionDb,
@@ -206,7 +206,7 @@ function aliasSeeds() {
 // refuses when the tenant has no binding — the success-path tests seed
 // the bound E*TRADE paper account under the trusted login.
 // makeAgent interprets this entry as a D1 seed (#6874); it is never
-// written to the SessionStore DO.
+// written to the SessionQuota DO.
 function bindingSeeds() {
   return [
     {

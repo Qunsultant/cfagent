@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { classifyError, withErrorBoundary } from "../src/security/workerErrorBoundary";
+import { classifyError, withErrorBoundary } from "@supra/sec/doors/workerErrorBoundary";
 
 /**
  * Issue #329 — Cloudflare 1101 is what a visitor saw when the Worker's fetch

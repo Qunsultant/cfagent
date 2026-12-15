@@ -5,7 +5,7 @@
  * - The `ctx.audit` funnel is a turn-level mas_events annotation
  *   (OrchestratorAgent.audit -> recordAudit -> mas_events), NOT the IAAA
  *   audit chain. The before-write record goes through `recordAuditEvent`
- *   over the wired store (SessionStore DO audit-append).
+ *   over the wired store (SessionQuota DO audit-append).
  * - E5 (audit-canonical-store-5084): channel mutations are
  *   consequential, so a failed audit write BLOCKS the mutation.
  * - The funnel annotation stays after the write (#5608 pins); this file
@@ -21,10 +21,8 @@ import { handlePlatformChannelRoutes } from "../src/server/routes/handlers/platf
 import { InMemoryTenantChannelAdapter } from "../src/data/inMemoryTenantChannelAdapter";
 import { InMemoryTenantDirectoryAdapter } from "../src/data/inMemoryTenantDirectoryAdapter";
 import { DEFAULT_TENANT_CHANNELS } from "../src/data/tenantChannelPorts";
-import {
-  createMemoryAuditStore,
-  type AuditStore,
-} from "../src/security/iaaaAudit";
+import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
+import { type AuditStore } from "@supra/sec/audit/iaaaAudit";
 import {
   executeBizCopilotChannelIntent,
   runBizCopilotChannelBranch,

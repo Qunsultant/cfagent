@@ -23,8 +23,8 @@
  *   does not duplicate tool/resource/prompt entries. Server
  *   capabilities the served catalogue lacks are reported as gaps,
  *   never invented into the catalog.
- * - IAAA tab: event builders in src/security/iaaaAudit.ts and
- *   src/security/iaaaAuthAudit.ts plus every live audit call site.
+ * - IAAA tab: event builders in src/supra/suprasec/core/audit/iaaaAudit.ts and
+ *   src/supra/suprasec/core/audit/iaaaAuthAudit.ts plus every live audit call site.
  *   Occurrences that emit NO audit event are gaps, not events.
  *
  * Honesty rule: an unknown is a gap. Nothing here is inferred from a
@@ -1959,8 +1959,8 @@ export const IAAA_AUDIT_EVENT_CATALOG: IaaaAuditEventEntry[] = [
     decision: "allow",
     outcome: "succeeded",
     emitted: true,
-    builder: "src/security/iaaaAuthAudit.ts buildLoginSuccessAuditEventInput",
-    emitter: "src/security/iaaaLogin.ts post-login seam on wired login success",
+    builder: "src/supra/suprasec/core/audit/iaaaAuthAudit.ts buildLoginSuccessAuditEventInput",
+    emitter: "src/supra/suprasec/core/identity/iaaaLogin.ts post-login seam on wired login success",
     fields: [
       "timestamp",
       "type (auth.login)",
@@ -1981,8 +1981,8 @@ export const IAAA_AUDIT_EVENT_CATALOG: IaaaAuditEventEntry[] = [
     decision: "deny",
     outcome: "failed",
     emitted: true,
-    builder: "src/security/iaaaAuthAudit.ts buildLoginFailureAuditEventInput",
-    emitter: "src/security/iaaaLogin.ts wired callback on missing subject id or binding failure",
+    builder: "src/supra/suprasec/core/audit/iaaaAuthAudit.ts buildLoginFailureAuditEventInput",
+    emitter: "src/supra/suprasec/core/identity/iaaaLogin.ts wired callback on missing subject id or binding failure",
     fields: [
       "timestamp",
       "type (auth.login)",
@@ -2004,8 +2004,8 @@ export const IAAA_AUDIT_EVENT_CATALOG: IaaaAuditEventEntry[] = [
     decision: "allow",
     outcome: "succeeded",
     emitted: true,
-    builder: "src/security/iaaaAuthAudit.ts buildLogoutAuditEventInput",
-    emitter: "src/security/githubOAuth.ts handleLogout, recorded BEFORE deleteSession, only when an audit store and tenant are supplied and the session is wired",
+    builder: "src/supra/suprasec/core/audit/iaaaAuthAudit.ts buildLogoutAuditEventInput",
+    emitter: "src/supra/suprasec/core/identity/githubOAuth.ts handleLogout, recorded BEFORE deleteSession, only when an audit store and tenant are supplied and the session is wired",
     fields: [
       "timestamp",
       "type (auth.logout)",
@@ -2026,7 +2026,7 @@ export const IAAA_AUDIT_EVENT_CATALOG: IaaaAuditEventEntry[] = [
     decision: "allow",
     outcome: "succeeded",
     emitted: false,
-    builder: "src/security/iaaaAudit.ts createAuditAccessEvent and recordAuditAccess",
+    builder: "src/supra/suprasec/core/audit/iaaaAudit.ts createAuditAccessEvent and recordAuditAccess",
     emitter: "",
     fields: [
       "timestamp",
@@ -2049,8 +2049,8 @@ export const IAAA_AUDIT_EVENT_CATALOG: IaaaAuditEventEntry[] = [
     decision: "allow",
     outcome: "unknown",
     emitted: true,
-    builder: "src/security/iaaaAuthAudit.ts buildLogoutAuditSkippedEventInput",
-    emitter: "src/security/githubOAuth.ts handleLogout, when an audit store and tenant resolve but the session is legacy (no internalUserId)",
+    builder: "src/supra/suprasec/core/audit/iaaaAuthAudit.ts buildLogoutAuditSkippedEventInput",
+    emitter: "src/supra/suprasec/core/identity/githubOAuth.ts handleLogout, when an audit store and tenant resolve but the session is legacy (no internalUserId)",
     fields: [
       "timestamp",
       "type (auth.logout_audit_skipped)",
@@ -2072,8 +2072,8 @@ export const IAAA_AUDIT_EVENT_CATALOG: IaaaAuditEventEntry[] = [
     decision: "allow",
     outcome: "succeeded",
     emitted: true,
-    builder: "src/security/iaaaAuthAudit.ts buildAliasRecordedAuditEventInput",
-    emitter: "src/security/iaaaGithubEndToEnd.ts runWiredPostLogin, when an alias row is recorded during a wired login",
+    builder: "src/supra/suprasec/core/audit/iaaaAuthAudit.ts buildAliasRecordedAuditEventInput",
+    emitter: "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts runWiredPostLogin, when an alias row is recorded during a wired login",
     fields: [
       "timestamp",
       "type (iaaa.alias.record)",
@@ -2094,8 +2094,8 @@ export const IAAA_AUDIT_EVENT_CATALOG: IaaaAuditEventEntry[] = [
     decision: "allow",
     outcome: "succeeded",
     emitted: true,
-    builder: "src/security/iaaaAuthAudit.ts buildBootstrapGrantAuditEventInput",
-    emitter: "src/security/iaaaGithubEndToEnd.ts runWiredPostLogin, when an ordinary bootstrap grant (tenant-admin, including genesis-closed) lands during a wired login",
+    builder: "src/supra/suprasec/core/audit/iaaaAuthAudit.ts buildBootstrapGrantAuditEventInput",
+    emitter: "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts runWiredPostLogin, when an ordinary bootstrap grant (tenant-admin, including genesis-closed) lands during a wired login",
     fields: [
       "timestamp",
       "type (iaaa.bootstrap.grant)",
@@ -2116,8 +2116,8 @@ export const IAAA_AUDIT_EVENT_CATALOG: IaaaAuditEventEntry[] = [
     decision: "allow",
     outcome: "succeeded",
     emitted: true,
-    builder: "src/security/iaaaAuthAudit.ts buildBootstrapGrantAuditEventInput",
-    emitter: "src/security/iaaaGithubEndToEnd.ts runWiredPostLogin, when the genesis grant (platform-admin + marker set) lands during a wired login",
+    builder: "src/supra/suprasec/core/audit/iaaaAuthAudit.ts buildBootstrapGrantAuditEventInput",
+    emitter: "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts runWiredPostLogin, when the genesis grant (platform-admin + marker set) lands during a wired login",
     fields: [
       "timestamp",
       "type (iaaa.genesis.grant)",
@@ -2202,7 +2202,7 @@ export const IAAA_CORRELATION_ROWS: CorrelationRow[] = [
     left: "iaaa-overview",
     right: "get_audit_events",
     relation: "shares-source",
-    source: "src/security/iaaaAuditStore.ts single key iaaa-audit:events; GET /api/mcp/catalog (served catalogue, issue 6438)",
+    source: "src/supra/suprasec/core/audit/iaaaAuditStore.ts single key iaaa-audit:events; GET /api/mcp/catalog (served catalogue, issue 6438)",
     note: "Both read the same audit store, but they are not one handler — and the MCP tool is gated by the transport's session-or-key check, not by the overview route's platform-admin rule.",
   },
   // Event to endpoint: emitted events cite their emitting endpoints.
@@ -2211,7 +2211,7 @@ export const IAAA_CORRELATION_ROWS: CorrelationRow[] = [
     left: "auth.login",
     right: "auth-login-provider",
     relation: "emits",
-    source: "src/security/iaaaLogin.ts wired callback audit seam",
+    source: "src/supra/suprasec/core/identity/iaaaLogin.ts wired callback audit seam",
     note: "Generic provider callbacks use the same wired-callback options, so the same events are emitted.",
   },
   {
@@ -2219,7 +2219,7 @@ export const IAAA_CORRELATION_ROWS: CorrelationRow[] = [
     left: "auth.login",
     right: "auth-callback-provider",
     relation: "emits",
-    source: "src/security/iaaaLogin.ts wired callback audit seam",
+    source: "src/supra/suprasec/core/identity/iaaaLogin.ts wired callback audit seam",
     note: "Generic provider callbacks use the same wired-callback options, so the same events are emitted.",
   },
   {
@@ -2227,7 +2227,7 @@ export const IAAA_CORRELATION_ROWS: CorrelationRow[] = [
     left: "auth.logout",
     right: "auth-logout",
     relation: "emits",
-    source: "src/security/githubOAuth.ts handleLogout",
+    source: "src/supra/suprasec/core/identity/githubOAuth.ts handleLogout",
     note: "Recorded before deleteSession, and only when an audit store and tenant are supplied and the session is wired.",
   },
   {
@@ -2235,7 +2235,7 @@ export const IAAA_CORRELATION_ROWS: CorrelationRow[] = [
     left: "auth.logout_audit_skipped",
     right: "auth-logout",
     relation: "emits",
-    source: "src/security/githubOAuth.ts handleLogout",
+    source: "src/supra/suprasec/core/identity/githubOAuth.ts handleLogout",
     note: "Emitted (issue 1760) when an audit store and tenant resolve but the session is legacy: the skip itself is now evidence. No store or tenant means no backend to write to — that skip stays a decided silence.",
   },
   {
@@ -2243,7 +2243,7 @@ export const IAAA_CORRELATION_ROWS: CorrelationRow[] = [
     left: "iaaa.alias.record",
     right: "auth-callback-provider",
     relation: "emits",
-    source: "src/security/iaaaGithubEndToEnd.ts runWiredPostLogin",
+    source: "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts runWiredPostLogin",
     note: "Emitted (issue 1760) when an alias row is recorded during a wired login; non-occurrences (conflict, invalid, error) emit nothing.",
   },
   {
@@ -2251,7 +2251,7 @@ export const IAAA_CORRELATION_ROWS: CorrelationRow[] = [
     left: "iaaa.bootstrap.grant",
     right: "auth-callback-provider",
     relation: "emits",
-    source: "src/security/iaaaGithubEndToEnd.ts runWiredPostLogin",
+    source: "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts runWiredPostLogin",
     note: "Emitted (issue 1760) when an ordinary bootstrap grant lands during a wired login, including the genesis-closed tenant-admin path.",
   },
   {
@@ -2259,7 +2259,7 @@ export const IAAA_CORRELATION_ROWS: CorrelationRow[] = [
     left: "iaaa.genesis.grant",
     right: "auth-callback-provider",
     relation: "emits",
-    source: "src/security/iaaaGithubEndToEnd.ts runWiredPostLogin",
+    source: "src/supra/suprasec/doors/iaaaGithubEndToEnd.ts runWiredPostLogin",
     note: "Emitted (issue 1760) when the genesis grant (platform-admin + marker set) lands during a wired login.",
   },
   // Gap rows: occurrences with no audit event. The left side names the
@@ -2293,7 +2293,7 @@ export const IAAA_CORRELATION_ROWS: CorrelationRow[] = [
     left: "Idle-expiry rejection",
     right: null,
     relation: "unmapped",
-    source: "src/security/iaaaEnforcement.ts wired session validation",
+    source: "src/supra/suprasec/core/sessions/iaaaEnforcement.ts wired session validation",
     note: "UNMAPPED (issue 1760 decided silence): idle-expiry rejection applies to every wired route's validation and has no single endpoint and no audit call.",
   },
   {
@@ -2301,7 +2301,7 @@ export const IAAA_CORRELATION_ROWS: CorrelationRow[] = [
     left: "audit.access",
     right: null,
     relation: "unmapped",
-    source: "src/security/iaaaAudit.ts createAuditAccessEvent",
+    source: "src/supra/suprasec/core/audit/iaaaAudit.ts createAuditAccessEvent",
     note: "UNMAPPED: the builder exists but no live call site was found, so no endpoint emits this event.",
   },
 ];
@@ -2318,7 +2318,7 @@ export const IAAA_CATALOG_GAPS: CatalogGap[] = [
     area: "iaaa",
     item: "audit.access",
     detail: "The builder exists (createAuditAccessEvent and recordAuditAccess) but no live call site was found — no read or export is currently recorded as an audit event.",
-    source: "src/security/iaaaAudit.ts",
+    source: "src/supra/suprasec/core/audit/iaaaAudit.ts",
   },
   {
     area: "iaaa",
@@ -2336,7 +2336,7 @@ export const IAAA_CATALOG_GAPS: CatalogGap[] = [
     area: "iaaa",
     item: "Idle-expiry rejection",
     detail: "Decided silence (issue 1760): wired session validation rejects idle-expired sessions with no audit call. The validator has no store seam and runs on every wired route, so threading audit through it is a cross-cutting enforcement-wiring change, not a 1760 bolt-on; the rejection itself is fail-visible to the caller as a 403, just not in the audit sink. Trigger: an enforcement-wiring slice that carries a store seam into session validation.",
-    source: "src/security/iaaaEnforcement.ts",
+    source: "src/supra/suprasec/core/sessions/iaaaEnforcement.ts",
   },
   {
     area: "mcp",

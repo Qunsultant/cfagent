@@ -1,6 +1,6 @@
 /**
  * Issue #7126 (#6803 Credentials family) — the Credentials
- * state family on D1, out of the SessionStore DO.
+ * state family on D1, out of the SessionQuota DO.
  *
  * Built on the foundation's drizzle D1 pattern (the
  * d1SessionAdapter / d1MembershipAdapter / d1AuditAdapter
@@ -16,7 +16,7 @@
  *  - API keys: a KvLike over iaaa_api_keys.
  *  - broker tokens: a KvLike over iaaa_broker_tokens, with
  *    the token set ENCRYPTED at rest (the #6819 AES-GCM v1
- *    envelope, src/security/fieldEncryption.ts).
+ *    envelope, src/supra/suprasec/core/crypto/fieldEncryption.ts).
  *  - agent access: a KvLike over iaaa_agent_access.
  *
  * Why KvLike adapters (not a rewrite of the callers): the
@@ -85,8 +85,8 @@ import {
   iaaaBrokerTokens,
   iaaaServiceTokens,
 } from "./drizzleSchema";
-import type { FieldEncryptionService } from "../security/fieldEncryption";
-import type { KvLike } from "../security/kvResilience";
+import type { FieldEncryptionService } from "@supra/sec/crypto/fieldEncryption";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 
 /** Drizzle D1 database object carrying the Credentials family schema. */
 export type IaaaCredentialsDb = DrizzleD1Database<{

@@ -182,7 +182,7 @@ describe("Cloudflare Voice Trading Agent (E*TRADE Desk)", () => {
     // by design (schedule_nlq defaults OFF).
     FEATURE_SCHEDULE_NLQ: "1",
     // Issue #5100 (F3 of #5094): the binding store for the NLQ arm.
-    // #6874: bindings moved from the SessionStore DO to D1.
+    // #6874: bindings moved from the SessionQuota DO to D1.
     AGENT_DB: new MockD1Database() as unknown as Env["AGENT_DB"],
   };
 

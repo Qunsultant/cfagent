@@ -28,7 +28,7 @@ import {
   pausedScreenScheduleToRecord,
   tickerPushScheduleToRecord,
 } from "../src/services/unifiedScheduleManagement";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
+import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 import { buildScheduleProvenance } from "../src/services/consolidatedScheduling";
 
 interface FakeSchedule {

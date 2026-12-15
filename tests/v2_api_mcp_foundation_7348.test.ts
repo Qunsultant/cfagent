@@ -12,7 +12,7 @@ import { evaluateCronExpression } from "../src/config/cronV2";
 import { createV2ResiliencePolicy } from "../src/data/resilienceV2";
 import { V2_MCP_TOOL_METADATA } from "../src/mcps/v2/server";
 import { startV2NodeServer } from "../src/runtime/nodeServer";
-import { signV2Jwt, verifyV2Jwt } from "../src/security/v2/tokenService";
+import { signV2Jwt, verifyV2Jwt } from "@supra/sec/crypto/tokenService";
 import { addMoneyUsd, multiplyMoneyUsd } from "../src/trading/moneyV2";
 import type { Env } from "../src/types";
 
@@ -440,7 +440,7 @@ describe("v2 unified API, MCP & SupraFlo foundation (#7347 / #7348 / #7349)", ()
     expect(typeof startV2NodeServer).toBe("function");
     expect(getV2OpenApiDocument().openapi).toBe("3.1.0");
 
-    const v2Dirs = ["src/api/v2", "src/mcps/v2", "src/security/v2", "src/client/v2", "src/runtime"];
+    const v2Dirs = ["src/api/v2", "src/mcps/v2", "src/supra/suprasec/core/crypto", "src/client/v2", "src/runtime"];
     const root = path.resolve(__dirname, "..");
     for (const relDir of v2Dirs) {
       const fullDir = path.join(root, relDir);

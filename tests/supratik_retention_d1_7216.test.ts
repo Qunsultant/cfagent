@@ -42,8 +42,8 @@ import {
   resolveRetentionD1,
   type RetentionD1Db,
 } from "../src/data/d1RetentionAdapters";
-import { runStorageRetention } from "../src/security/storageRetention";
-import { loadIdpProfileConfigAsync } from "../src/security/idpProfileConfig";
+import { runStorageRetention } from "@supra/sec/audit/storageRetention";
+import { loadIdpProfileConfigAsync } from "@supra/sec/config/idpProfileConfig";
 import {
   AUDIT_CHAIN_LAST_VERIFICATION_KEY,
   verifyStoredAuditChainAndAlertCheckpointedD1Async,

@@ -16,9 +16,9 @@ import { ScheduledGoalsPanel } from "../src/client/ScheduledGoalsPanel";
 
 const OPERATIONS = [
   { operation: "search.query", agent: "search", blurb: "Web and data search." },
-  { operation: "resource.rollup_daily", agent: "resource", blurb: "SessionStore resource rollup." },
-  { operation: "resource.cap_alert", agent: "resource", blurb: "SessionStore cap alert." },
-  { operation: "resource.dashboard_comparison", agent: "resource", blurb: "SessionStore dashboard comparison." },
+  { operation: "resource.rollup_daily", agent: "resource", blurb: "SessionQuota resource rollup." },
+  { operation: "resource.cap_alert", agent: "resource", blurb: "SessionQuota cap alert." },
+  { operation: "resource.dashboard_comparison", agent: "resource", blurb: "SessionQuota dashboard comparison." },
 ];
 
 let container: HTMLDivElement;

@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
 import type { Env } from "../src/types";
 import { ETradeRestClient } from "../src/trading/etrade/client";
-import { storeAccessTokens } from "../src/security/etradeOAuth";
+import { storeAccessTokens } from "@supra/sec/identity/etradeOAuth";
 
 /**
  * Issue #462: quote errors must be captured per call. One ETradeRestClient

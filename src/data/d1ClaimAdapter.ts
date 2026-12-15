@@ -3,7 +3,7 @@
  * on D1 (migration 0113, table `iaaa_claims`).
  *
  * The named ClaimPort's consume contract (Q-6, see
- * src/data/bucketPorts.ts) moved off the SessionStore DO.
+ * src/data/bucketPorts.ts) moved off the SessionQuota DO.
  * The DO's serialized consume op was one way to get
  * atomicity — not the only way. D1's atomic primitive is
  * batch(): the claim is ONE batch() call — DELETE any
@@ -305,7 +305,7 @@ export function createD1ClaimPort(db: IaaaClaimsDb): D1ClaimPort {
 
 /**
  * Issue #7385 — the claim composition root, moved here from
- * createBucketPorts.ts (deleted with the SessionStore DO):
+ * createBucketPorts.ts (deleted with the SessionQuota DO):
  * claims compose from D1 unconditionally; an unbound
  * AGENT_DB fails closed through the port's own
  * "unavailable" outcome, never a DO fallback.

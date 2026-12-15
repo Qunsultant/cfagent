@@ -4,7 +4,7 @@
  *
  * Clean-slate cutover with zero historical data migration (Ceos,
  * 2026-11-29): the D1 tables start from defaults — the default
- * registry and empty bindings — and the SessionStore DO
+ * registry and empty bindings — and the SessionQuota DO
  * `account_bindings` namespace is never read again.
  *
  * All D1 access for bindings/registry goes through this adapter

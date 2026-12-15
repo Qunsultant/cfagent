@@ -38,9 +38,7 @@
  * #CDO-mha7
  */
 import type { AuditEvent } from "../types";
-import {
-  linkAuditRow,
-} from "../security/auditChain";
+import { linkAuditRow } from "@supra/sec/audit/auditChain";
 import { ensureAttributionEnvelopeColumns, ensureAuditChainColumns } from "./ormSchema";
 import type {
   RepositoryPort,

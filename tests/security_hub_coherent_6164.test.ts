@@ -11,20 +11,15 @@
  * logged-in-users membership-id threading (F9).
  */
 import { describe, it, expect } from "vitest";
-import { resolveLogins } from "../src/security/identityDisplay";
-import {
-  buildAdminOverview,
-  type AdminOverviewDeps,
-} from "../src/security/iaaaAdminOverview";
-import { createMemoryMembershipStore } from "../src/security/authorization";
-import { createMemoryAuditStore } from "../src/security/iaaaAudit";
-import type { IaaaAuditEvent, AuditStore } from "../src/security/iaaaAudit";
-import type { Membership } from "../src/security/authorization";
-import type { KvLike } from "../src/security/kvResilience";
-import {
-  buildLoggedInUserRows,
-  type MembershipInput,
-} from "../src/security/iaaaLoggedInUsers";
+import { resolveLogins } from "@supra/sec/identity/identityDisplay";
+import { buildAdminOverview, type AdminOverviewDeps } from "@supra/sec/doors/iaaaAdminOverview";
+import { createMemoryMembershipStore } from "@supra/sec/authz/authorization";
+import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
+import type { IaaaAuditEvent } from "@supra/sec/audit/iaaaAudit";
+import type { AuditStore } from "@supra/sec/audit/iaaaAudit";
+import type { Membership } from "@supra/sec/authz/authorization";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
+import { buildLoggedInUserRows, type MembershipInput } from "@supra/sec/sessions/iaaaLoggedInUsers";
 
 const NOW = 1792660000000;
 const ADMIN_ID = "11111111-1111-4111-8111-111111111111";

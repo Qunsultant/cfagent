@@ -45,7 +45,7 @@ import {
 import { buildJobRunRecord, type JobRunRecord } from "../src/services/jobRunRecords";
 import type { JobOutcomeRow } from "../src/services/jobOutcomes";
 import { runSummaryFromJobRunRecord } from "../src/services/runSummaries";
-import { resolveIaaaTenant } from "../src/security/iaaaGithubEndToEnd";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 
 /** Minimal D1Database stand-in over node:sqlite (the J1 suite's double). */
 class MockD1Database {

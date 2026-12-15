@@ -193,7 +193,7 @@ export interface McpToolContext {
    * the gate. Unset → the gate's denial is unattributed, exactly
    * as before (in-process callers, queued-job re-checks).
    */
-  executionContext?: import("../security/executionContext").ExecutionContext;
+  executionContext?: import("@supra/sec").ExecutionContext;
   /** #1744: execution id of the gated execution running this command (correlation only). */
   executionId?: string;
   /**

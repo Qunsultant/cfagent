@@ -11,7 +11,7 @@
  * - SOCIAL_APPROVAL_CHANNELS: default "facebook,instagram,linkedin".
  *
  * Parsing follows the comma-split-trim pattern of enabledProviders in
- * src/security/providers.ts, with one deliberate difference: an UNSET
+ * src/supra/suprasec/core/identity/providers.ts, with one deliberate difference: an UNSET
  * variable yields the default, while an EXPLICITLY BLANK variable yields
  * an empty list — otherwise "empty autonomous list means everything
  * needs approval" could never be expressed in config.

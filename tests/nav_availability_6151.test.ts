@@ -57,16 +57,13 @@ import {
   type ProductMenuMappingEntry,
 } from "../src/client/navConfig";
 import { expandPresetKey } from "../src/client/navPresets";
-import {
-  invalidatePlatformContextForLogin,
-  invalidatePlatformContextForPrincipal,
-} from "../src/security/platformContextInvalidate";
+import { invalidatePlatformContextForLogin, invalidatePlatformContextForPrincipal } from "@supra/sec/doors/platformContextInvalidate";
 import { enumerateNavAvailabilityIds } from "../src/client/navConfig";
 import { NAV_TAB_PRESETS } from "../src/client/navPresets";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
-import { createMembership, type MembershipStore } from "../src/security/authorization";
-import { wiredMembershipStore, createSession } from "../src/security/session";
+import { createMembership, type MembershipStore } from "@supra/sec/authz/authorization";
+import { wiredMembershipStore, createSession } from "@supra/sec/sessions/session";
 import { MockD1Database } from "./mock-d1";
 import type { Env } from "../src/types";
 

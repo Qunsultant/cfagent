@@ -43,44 +43,27 @@
  *   agent grant backs an invocation through that gate.
  */
 
-import { lookupInternalUserIdByLogin } from "../../../security/iaaaMigration";
-import { isLoginShaped } from "../../../security/serviceIdentity";
+import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
+import { isLoginShaped } from "@supra/sec/identity/serviceIdentity";
 // #7195 (#6803 DO-exit): the membershipStore fallback below
-// reads the D1 membership store (#7036); no sessionStore
+// reads the D1 membership store (#7036); no sessionQuota
 // remains in this file. Every credential read here is D1.
-import { wiredMembershipStore } from "../../../security/session";
-import {
-  IAAA_AUDIT_POLICY_VERSION,
-  recordAuditEvent,
-} from "../../../security/iaaaAudit";
-import { createWiredAuditStore } from "../../../security/iaaaAuditStore";
+import { wiredMembershipStore } from "@supra/sec/sessions/session";
+import { IAAA_AUDIT_POLICY_VERSION, recordAuditEvent } from "@supra/sec/audit/iaaaAudit";
+import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
 import {
   createD1AgentAccessKv,
   createD1CredentialDb,
 } from "../../../data/d1CredentialAdapter";
 import { createD1SessionFamilyPorts } from "../../../data/d1SessionAdapter";
-import { createD1AliasKv } from "../../../security/d1AliasKv";
-import {
-  createDelegation,
-  revokeDelegation,
-  type DelegationStore,
-} from "../../../security/delegation";
-import {
-  createKvAgentGrantStore,
-  createKvDelegationStore,
-  parseAgentIdentityId,
-  revokeGrantsForDelegation,
-  type AgentGrantStore,
-} from "../../../security/agentAccess";
-import {
-  PERMISSIONS,
-  type MembershipStore,
-  type Permission,
-} from "../../../security/authorization";
-import type { KvLike } from "../../../security/kvResilience";
+import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
+import { createDelegation, revokeDelegation, type DelegationStore } from "@supra/sec/authz/delegation";
+import { createKvAgentGrantStore, createKvDelegationStore, parseAgentIdentityId, revokeGrantsForDelegation, type AgentGrantStore } from "@supra/sec/authz/agentAccess";
+import { PERMISSIONS, type MembershipStore, type Permission } from "@supra/sec/authz/authorization";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env } from "../../../types";
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 export interface DelegationRouteDeps {
   /** Worker env (carries the AGENT_DB binding). */
@@ -91,13 +74,13 @@ export interface DelegationRouteDeps {
     agent: "orchestrator",
     payload: Record<string, unknown>,
   ): void;
-  /** Test seam: use this store instead of the SessionStore KV store. */
+  /** Test seam: use this store instead of the SessionQuota KV store. */
   membershipStore?: MembershipStore;
-  /** Test seam: use this store instead of the SessionStore KV store. */
+  /** Test seam: use this store instead of the SessionQuota KV store. */
   delegationStore?: DelegationStore;
-  /** Test seam: use this store instead of the SessionStore KV store. */
+  /** Test seam: use this store instead of the SessionQuota KV store. */
   grantStore?: AgentGrantStore;
-  /** Test seam: use this KV instead of the SessionStore KV for aliases. */
+  /** Test seam: use this KV instead of the SessionQuota KV for aliases. */
   aliasKv?: KvLike;
 }
 

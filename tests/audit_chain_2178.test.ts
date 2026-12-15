@@ -3,13 +3,7 @@
  * TDD: written before the implementation.
  */
 import { describe, expect, it } from "vitest";
-import {
-  canonicalizeAuditRow,
-  linkAuditRow,
-  sha256HexSync,
-  verifyAuditChain,
-  type AuditChainRow,
-} from "../src/security/auditChain";
+import { canonicalizeAuditRow, linkAuditRow, sha256HexSync, verifyAuditChain, type AuditChainRow } from "@supra/sec/audit/auditChain";
 
 function row(overrides: Partial<AuditChainRow> = {}): AuditChainRow {
   return {

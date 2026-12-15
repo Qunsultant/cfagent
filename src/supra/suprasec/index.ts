@@ -1,44 +1,103 @@
 /**
  * SupraSec public surface — the barrel, only importable entry.
  * Consumers import via the @supra/sec alias; no deep imports (SW-45).
- *
- * SupraSec is the deterministic security capability (#7666): identity,
- * sessions, membership, authz/PDP, audit, throttle, crypto — consumed
- * only through this barrel (doors/ports as families land). No agent
- * classes, no Durable Objects, no SessionStore, no chat/turn logic
- * (owner directive 2026-12-13); the family registry names every
- * family's folder and move slice, and the census pin
- * (tests/suprasec_home_7666.test.ts) proves the home against it.
+ * Deterministic only: no agents, no Durable Objects, no SessionQuota.
+ * Existing security capability transformed (#7666 PR 1 of 3): all
+ * families landed; doors/adapters/ports complete in PR 2.
  */
-
-// Family registry: the one list of families, folders, and slices.
-export {
-  SUPRASEC_FAMILIES,
-  suprasecFamily,
-  type SupraSecFamily,
-  type SupraSecFamilyStatus,
-} from "./registry";
-
-// Seeding dispatch identity gate (#7523).
+export { SUPRASEC_FAMILIES, suprasecFamily, type SupraSecFamily, type SupraSecFamilyStatus } from "./registry";
 export { requireSeedingDispatchIdentity } from "./core/seedingDispatch";
-
-// Config (#7666 slice 1): session/auth-window limits, the single
-// source of truth typed over config/session-limits.json.
-export {
-  SESSION_LIMITS,
-  resolveIdleTimeoutMs,
-  type SessionLimits,
-} from "./config/sessionLimits";
-
-// Core identity (#7666 slice 1, first occupants): email principal
-// resolution and post-login return-target validation.
-export {
-  isTier,
-  parseEmailPrincipals,
-  type ChannelTier,
-  type EmailPrincipalEntry,
-} from "./core/identity/emailPrincipals";
-export {
-  buildPostLoginRedirect,
-  validateReturnTarget,
-} from "./core/identity/returnTarget";
+export * from "./config/idpProfileConfig";
+export * from "./config/sessionLimits";
+export * from "./ports/kvResilience";
+export * from "./ports/pdpPorts";
+export * from "./core/crypto/fieldEncryption";
+export * from "./core/crypto/tokenService";
+export * from "./adapters/d1AliasKv";
+export * from "./adapters/d1GenesisMarkerKv";
+export * from "./core/sessions/iaaaEnforcement";
+export * from "./core/sessions/iaaaLoggedInUsers";
+export * from "./core/sessions/iaaaSessionActivity";
+export * from "./core/sessions/iaaaSessionRegistry";
+export * from "./core/sessions/session";
+export * from "./core/sessions/sessionCache";
+export * from "./core/sessions/sessionCap";
+export * from "./core/sessions/sessionRotation";
+export * from "./core/identity/apiKeys";
+export * from "./core/identity/appleClientSecret";
+export * from "./core/identity/authOutcome";
+export * from "./core/identity/backgroundAttribution";
+export * from "./core/identity/brokerTokenRejection";
+export * from "./core/identity/emailPrincipals";
+export * from "./core/identity/etradeOAuth";
+export * from "./core/identity/etradeTokenCache";
+export * from "./core/identity/githubOAuth";
+export * from "./core/identity/iaaaLogin";
+export * from "./core/identity/iaaaLoginKey";
+export * from "./core/identity/iaaaMigration";
+export * from "./core/identity/iaaaStaleCleanup";
+export * from "./core/identity/ibkrOAuth";
+export * from "./core/identity/identityBinding";
+export * from "./core/identity/identityDisplay";
+export * from "./core/identity/idpAttributes";
+export * from "./core/identity/idpProfileAccess";
+export * from "./core/identity/oauth2Core";
+export * from "./core/identity/oauthClient";
+export * from "./core/identity/oidcProvider";
+export * from "./core/identity/payerWalletIdentity";
+export * from "./core/identity/providers";
+export * from "./core/identity/publicOAuth";
+export * from "./core/identity/returnTarget";
+export * from "./core/identity/serviceIdentity";
+export * from "./core/identity/serviceTokens";
+export * from "./core/membership/bootstrapProposals";
+export * from "./core/membership/grantProposals";
+export * from "./core/membership/grantRules";
+export * from "./core/membership/iaaaAccessRequests";
+export * from "./core/membership/iaaaAutoProvision";
+export * from "./core/membership/iaaaBootstrap";
+export * from "./core/membership/iaaaLifecycleWiring";
+export * from "./core/membership/iaaaMembershipStore";
+export * from "./core/membership/lifecycle";
+export * from "./core/membership/roleGrants";
+export * from "./core/membership/storeOperatorMigration";
+export * from "./core/membership/tenantQueueMapping";
+export * from "./core/authz/agentAccess";
+export * from "./core/authz/authorization";
+export * from "./core/authz/delegation";
+export * from "./core/authz/iaaaGates";
+export * from "./core/authz/iaaaPdpSeam";
+export * from "./core/authz/iaaaPermissionDenialStore";
+export * from "./core/authz/obligations";
+export * from "./core/authz/pepGateway";
+export * from "./core/authz/permissionDenials";
+export * from "./core/authz/policyProposals";
+export * from "./core/authz/revocationTargets";
+export * from "./core/authz/runRevocationGate";
+export * from "./core/authz/serviceDispatch";
+export * from "./core/authz/stepUpActions";
+export * from "./core/authz/storeOperatorGate";
+export * from "./core/audit/attributionEnvelope";
+export * from "./core/audit/auditChain";
+export * from "./core/audit/iaaaAudit";
+export * from "./core/audit/iaaaAuditStore";
+export * from "./core/audit/iaaaAuthAudit";
+export * from "./core/audit/storageRetention";
+export * from "./core/throttle/outboundRateLimiter";
+export * from "./core/throttle/promptInjectionSanitize";
+export * from "./core/throttle/rateLimiter";
+export * from "./core/throttle/sessionQuotaResilience";
+export * from "./core/throttle/userRequestQuota";
+export * from "./core/throttle/webhookReplay";
+export * from "./core/throttle/webhookSecurity";
+export * from "./doors/apiRequestContext";
+export * from "./doors/commercialExecutionContext";
+export * from "./doors/doRoutePlatformContext";
+export * from "./doors/executionContext";
+export * from "./doors/iaaaAdminOverview";
+export * from "./doors/iaaaGithubEndToEnd";
+export * from "./doors/mcpToolContext";
+export * from "./doors/platformContext";
+export * from "./doors/platformContextInvalidate";
+export * from "./doors/staticAssets";
+export * from "./doors/workerErrorBoundary";

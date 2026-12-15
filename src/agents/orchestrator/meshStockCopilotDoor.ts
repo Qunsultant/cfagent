@@ -101,7 +101,7 @@ import {
 } from "../../services/stockCopilotIntrospection";
 import { MeshDoorError, requireActingLogin } from "./meshDoors";
 import type { UniversalEnvContext } from "../../config/environment";
-import type { ExecutionContext } from "../../security/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 export interface StockCopilotDoorDeps {
   env: Env;

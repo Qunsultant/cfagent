@@ -6,22 +6,11 @@
  * live in tests/iaaa_grant_rules_routes_3155.test.ts.
  */
 import { describe, expect, it } from "vitest";
-import {
-  applyDefaultGrantExpiry,
-  bindingsEqual,
-  DEFAULT_GRANT_EXPIRY_DAYS,
-  grantBindingViolatesMatrix,
-  isAdminRoleGrant,
-  listGrantsForReview,
-  resolveGrantDefaultExpiryDays,
-} from "../src/security/grantRules";
-import {
-  createGrantProposalStore,
-  resolveAdminGrantProposal,
-} from "../src/security/grantProposals";
-import { createAccessRequestStore } from "../src/security/iaaaAccessRequests";
-import type { KvLike } from "../src/security/kvResilience";
-import type { Membership, RoleBinding } from "../src/security/authorization";
+import { applyDefaultGrantExpiry, bindingsEqual, DEFAULT_GRANT_EXPIRY_DAYS, grantBindingViolatesMatrix, isAdminRoleGrant, listGrantsForReview, resolveGrantDefaultExpiryDays } from "@supra/sec/membership/grantRules";
+import { createGrantProposalStore, resolveAdminGrantProposal } from "@supra/sec/membership/grantProposals";
+import { createAccessRequestStore } from "@supra/sec/membership/iaaaAccessRequests";
+import type { KvLike } from "@supra/sec/ports/kvResilience";
+import type { Membership, RoleBinding } from "@supra/sec/authz/authorization";
 
 function memoryKv(): KvLike {
   const map = new Map<string, string>();
