@@ -1,0 +1,1 @@
+- Supra structure completed: folders + barrels + aliases for the remaining 13 capabilities (Box, Cap, Exe, Mkt, Pay, Pre, Que, Rev, Sim, Sku, Soc, Sub, Syn) — all 29 capabilities now have src/supra/ homes (#7530).
