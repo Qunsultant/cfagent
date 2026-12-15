@@ -29,6 +29,11 @@ suprahub-SW-16 (deterministic-first), suprahub-SW-17 (thin-agent),
 suprahub-SW-18 (dependence-direction), suprahub-SW-19 (RSI governed loop),
 and suprahub-SW-20 (fleet coordination). The cross-cutting series is
 suprahub-SW-1…suprahub-SW-20 (20 ways).
+**Addition 2026-12-15:** the quality way is added as suprahub-SW-21
+(owner direction, #7748): every capability owns a test suite mirroring its
+source home, PRs run only affected tests with fail-safe full fallback, and
+the full suite runs nightly on main. The cross-cutting series is
+suprahub-SW-1…suprahub-SW-21 (21 ways).
 **Capability map:** [`supralab.md`](supralab.md). **Execution account:**
 [`supraflo.md`](supraflo.md).
 
@@ -113,7 +118,7 @@ approved; every name is final; every entry states pattern and enforcement.
 
 ### Cross-cutting ways (index series)
 
-20 cross-cutting ways: suprahub-SW-1…suprahub-SW-20, each defined below in uniform shape (pattern, intent, determinism, dispatch, residency, exec mode, attendance, evidence, enforcement).
+21 cross-cutting ways: suprahub-SW-1…suprahub-SW-21, each defined below in uniform shape (pattern, intent, determinism, dispatch, residency, exec mode, attendance, evidence, enforcement).
 
 ### Singular responsibility and implementation way (suprahub-SW-1)
 
@@ -327,6 +332,18 @@ Every change that touches a capability maintains that capability's record in the
 **Enforcement (defined):** the one-way register census (suprahub-SW-5) fails CI on a duplicate implementation, lane-label and Policy Gate body checks prove attribution on every PR, and a registry census pin fails on a capability with zero or two owning lanes. Implementation fact: register census and registry pin build under epic #7048; lane labels, merge-window protocol, and Policy Gate checks are on main; #5828 coordinates its capability pieces lane by lane through ports.
 
 
+### The quality way (suprahub-SW-21)
+
+**Pattern:** quality is built once, platform-wide, not per capability. Every capability owns its test suite in a home mirroring its source home — `tests/supra/<capability>/` mirrors `src/supra/<capability>/` (core, doors, ports, adapters), so a capability's tests are found where its code lives and move with it (suprahub-SW-8). New tests land mirrored; existing flat `tests/` suites migrate to their capability home on touch (suprahub-SW-7/SW-8), never in a big-bang move. A PR runs only the tests its diff can affect — changed tests, transitive importers (relative and `@supra/*` alias), and textual path references (census/pin suites that read files) — selected deterministically by `scripts/ci/select-affected-tests.mjs`. Selection fails safe to the full suite for cross-cutting, unclassified, empty, or over-threshold diffs, and the full suite always runs nightly on main (scheduled workflow) and on manual dispatch, so no regression can hide behind selection for more than a day. Fast gates and required checks run on every PR unchanged. This is the one quality mechanism for every capability; a capability-specific CI path is drift (suprahub-SW-1).
+**Intent:** only necessary tests per PR, no regression — faster CI with the full-suite proof preserved nightly and on any diff selection cannot prove safe.
+**Determinism:** deterministic — selection is a pure function of the diff, the import graph, and textual references; the same diff always selects the same tests, and doubt always resolves to full.
+**Dispatch:** triggered (PR and merge-group affected runs) + scheduled (nightly full suite on main) + manual (dispatch always full).
+**Residency:** R2 workflow (CI shards, merge queue, nightly schedule) + R1 sync-host (Tier 1 locally before push).
+**Exec mode:** affected set partitioned across the existing CI shards; full mode is the same shards over the whole suite; required-check aggregation unchanged.
+**Attendance:** unattended in CI and nightly; attended only for a named failure's diagnosis (suprahub-SW-12).
+**Evidence:** CI run naming mode (affected/full) and selected count, nightly full-suite run on main, selector unit tests, and the mirrored capability test home named in the PR.
+**Enforcement (defined):** `scripts/ci/select-affected-tests.mjs` with fail-safe classification wired into `ci.yml` (#7748, this change), selector pin tests, and a layout census pin (defined) ratcheting flat `tests/` suites into mirrored capability homes on touch and failing on a new unmirrored capability test. Implementation fact: selector, CI wiring, and nightly schedule land with #7748 (workflow file installed via owner GUI per the integration limit); the mirrored-layout census pin builds as capabilities migrate their suites.
+
 ### The delivery way (suprapub-SW-1)
 
 Every completed run's outputs are delivered through SupraPub and only SupraPub: one delivery invocation per run per channel, claimed through the one suppressor before sending, recorded as SupraRec delivery evidence after. No agent, pipeline, workflow, or service sends on any channel itself. Full definition: [`supraways/suprapub-supraway.md`](supraways/suprapub-supraway.md). The way is defined by #7579 (owner direction 2026-12-11); its mechanism is `deliverOnce` (#7165) + the D1 claim store `mas_delivery_claims`, with channel adapters consolidating into `src/supra/suprapub/` slice by slice (slice 1: Slack). Steward: TekHub, CTO lane. Former global id SW-59.
@@ -409,6 +426,7 @@ the same change; external citations (issues, PRs) resolve here.
 | SW-73 | suprahub-SW-18 | The dependence-direction way |
 | SW-74 | suprahub-SW-19 | The RSI governed loop way |
 | SW-75 | suprahub-SW-20 | The fleet coordination way |
+| SW-76 | suprahub-SW-21 | The quality way |
 
 ## 3. Per-capability ways
 
@@ -429,7 +447,7 @@ the same change; external citations (issues, PRs) resolve here.
 | SupraExp | Human ways: GUI, Chat, Voice, Notifications rendering/gathering over the same doors. Conforming-surface way (supraexp-SW-1): every surface renders conforming, verified by the §8 page-touch checklist. |
 | SupraLin | Trace ways: lineage/observability/audit trace over SupraRec records. |
 | SupraAud | Audit ways: coded-failure way (supraaud-SW-1) — every failure a coded outcome from the one catalog; the ledger record carrying code, tenant, user, selected broker, run and trace id. |
-| SupraWay | The catalogue itself: One-Way Building way (suprahub-SW-5) — one canonical implementation per slot, enforced by the register; the families and the doctrine (§§6–7); the deterministic way (supraflo-SW-7), the metered way (suprapay-SW-2), the agentic way (suprasyn-SW-2), the coded-failure way (supraaud-SW-1), the data-layer way (suprarec-SW-3), the resolution way (supraset-SW-1), the identity way (suprasec-SW-1), the client-to-server communication way (supraexp-SW-2), the AOP-by-default way (suprahub-SW-6), the One-Way family ways (suprahub-SW-10…suprahub-SW-14), and the agentic-platform ways (suprahub-SW-15…suprahub-SW-20: agent-independence, deterministic-first, thin-agent, dependence-direction, RSI governed loop, fleet coordination). Cross-cutting series: suprahub-SW-1…suprahub-SW-20 (20 ways). |
+| SupraWay | The catalogue itself: One-Way Building way (suprahub-SW-5) — one canonical implementation per slot, enforced by the register; the families and the doctrine (§§6–7); the deterministic way (supraflo-SW-7), the metered way (suprapay-SW-2), the agentic way (suprasyn-SW-2), the coded-failure way (supraaud-SW-1), the data-layer way (suprarec-SW-3), the resolution way (supraset-SW-1), the identity way (suprasec-SW-1), the client-to-server communication way (supraexp-SW-2), the AOP-by-default way (suprahub-SW-6), the One-Way family ways (suprahub-SW-10…suprahub-SW-14), the agentic-platform ways (suprahub-SW-15…suprahub-SW-20: agent-independence, deterministic-first, thin-agent, dependence-direction, RSI governed loop, fleet coordination), and the quality way (suprahub-SW-21: mirrored capability test suites, affected-test PR runs, nightly full suite). Cross-cutting series: suprahub-SW-1…suprahub-SW-21 (21 ways). |
 
 ## 4. Approval and implementation state
 
