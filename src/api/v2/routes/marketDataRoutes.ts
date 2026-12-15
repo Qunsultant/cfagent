@@ -19,6 +19,18 @@ import {
   handleTradingQuotesRoutes,
 } from "../../../server/routes/trading";
 import {
+  MarketDataBarsQuerySchema,
+  MarketDataBarsResponseSchema,
+  MarketDataCompareBodySchema,
+  MarketDataCompareQuerySchema,
+  MarketDataCompareResponseSchema,
+  MarketDataFundamentalsQuerySchema,
+  MarketDataFundamentalsResponseSchema,
+  MarketDataProvidersResponseSchema,
+  MarketDataQuoteQuerySchema,
+  MarketDataQuoteResponseSchema,
+  MarketDataResearchQuerySchema,
+  MarketDataResearchResponseSchema,
   MarketQuotesQuerySchema,
   MarketQuotesResponseSchema,
   MarketScreenQuerySchema,
@@ -167,6 +179,76 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       handler: (req, env, url, path) => handleTradingQuotesRoutes(req, env, url, path),
       requestBody: QuoteSourceBodySchema,
       responseSchema: QuoteSourceResponseSchema,
+    },
+    // #7706: live legacy market-data research routes registered in
+    // the platform document (handlers marketDataResearch.ts via
+    // wrapBrokerScreener; auth-first, fields optional).
+    {
+      method: "get",
+      path: "/api/market-data/quote",
+      summary: "Read a single-symbol market quote",
+      handler: wrapBrokerScreener,
+      requestQuery: MarketDataQuoteQuerySchema,
+      responseSchema: MarketDataQuoteResponseSchema,
+    },
+    {
+      method: "get",
+      path: "/api/market-data/fundamentals",
+      summary: "Read company fundamentals and valuation metrics",
+      handler: wrapBrokerScreener,
+      requestQuery: MarketDataFundamentalsQuerySchema,
+      responseSchema: MarketDataFundamentalsResponseSchema,
+    },
+    {
+      method: "get",
+      path: "/api/market-data/bars",
+      summary: "Read historical OHLCV bars",
+      handler: wrapBrokerScreener,
+      requestQuery: MarketDataBarsQuerySchema,
+      responseSchema: MarketDataBarsResponseSchema,
+    },
+    {
+      method: "get",
+      path: "/api/market-data/research",
+      summary: "Generate a single-symbol equity research report",
+      handler: wrapBrokerScreener,
+      requestQuery: MarketDataResearchQuerySchema,
+      responseSchema: MarketDataResearchResponseSchema,
+    },
+    {
+      method: "get",
+      path: "/api/market-data/compare",
+      summary: "Compare valuation across tickers",
+      handler: wrapBrokerScreener,
+      requestQuery: MarketDataCompareQuerySchema,
+      responseSchema: MarketDataCompareResponseSchema,
+    },
+    {
+      method: "post",
+      path: "/api/market-data/compare",
+      summary: "Compare valuation across tickers",
+      handler: wrapBrokerScreener,
+      requestBody: MarketDataCompareBodySchema,
+      responseSchema: MarketDataCompareResponseSchema,
+    },
+    {
+      method: "get",
+      path: "/api/market-data/providers",
+      summary: "Read market-data provider statuses",
+      handler: wrapBrokerScreener,
+      responseSchema: MarketDataProvidersResponseSchema,
+    },
+    // GET /api/market-data/snapshot is a dead route (#7706 census):
+    // the snapshot handler exists but no Worker router
+    // reaches it, so it answers 404 today. Declared passthrough so
+    // the spec keeps the path; resurrection is a behavior change
+    // flagged for the owner, not this slice.
+    {
+      method: "get",
+      path: "/api/market-data/snapshot",
+      summary: "Read market snapshot and NBBO spread",
+      handler: wrapBrokerScreener,
+      responseSchema: PassthroughResponseSchema,
     },
     {
       method: "get",
@@ -405,6 +487,32 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       method: "get",
       path: "/api/research/report.csv",
       summary: "Download OODA research CSV report",
+      handler: wrapBrokerScreener,
+      requestQuery: ReportDownloadQuerySchema,
+      responseSchema: PassthroughResponseSchema,
+    },
+    // #7706: screener report downloads (binary, passthrough like
+    // the research downloads above).
+    {
+      method: "get",
+      path: "/api/screener/report.pdf",
+      summary: "Download screener PDF report",
+      handler: wrapBrokerScreener,
+      requestQuery: ReportDownloadQuerySchema,
+      responseSchema: PassthroughResponseSchema,
+    },
+    {
+      method: "get",
+      path: "/api/screener/report.xlsx",
+      summary: "Download screener XLSX report",
+      handler: wrapBrokerScreener,
+      requestQuery: ReportDownloadQuerySchema,
+      responseSchema: PassthroughResponseSchema,
+    },
+    {
+      method: "get",
+      path: "/api/screener/report.csv",
+      summary: "Download screener CSV report",
       handler: wrapBrokerScreener,
       requestQuery: ReportDownloadQuerySchema,
       responseSchema: PassthroughResponseSchema,

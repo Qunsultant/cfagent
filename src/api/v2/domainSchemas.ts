@@ -573,6 +573,188 @@ export const QuoteSourceResponseSchema = z.object({
   source: z.enum(["auto", "alpaca", "yahoo"]),
 }).catchall(z.unknown());
 
+
+// --- Market-data research / compare / providers (#7706: handlers
+// marketDataResearch.ts; payload interfaces in src/types.ts).
+// Request fields optional (auth-first); mode/provider plain strings.
+
+export const MarketDataProvenanceSchema = z.enum(["live", "cached", "static", "generated"]);
+
+export const MarketDataQuoteSchema = z.object({
+  symbol: z.string(),
+  provider: z.enum(["yfinance", "alpaca", "hybrid"]),
+  provenance: MarketDataProvenanceSchema,
+  note: z.string().optional(),
+  fromCache: z.boolean().optional(),
+  cacheAgeMs: z.number().optional(),
+  companyName: z.string().optional(),
+  name: z.string().optional(),
+  price: z.number(),
+  lastPrice: z.number().optional(),
+  change: z.number(),
+  changePercent: z.number(),
+  bid: z.number().optional(),
+  ask: z.number().optional(),
+  bidSize: z.number().optional(),
+  askSize: z.number().optional(),
+  volume: z.number(),
+  open: z.number(),
+  high: z.number(),
+  low: z.number(),
+  dayHigh: z.number().optional(),
+  dayLow: z.number().optional(),
+  previousClose: z.number(),
+  vwap: z.number().optional(),
+  trailingPE: z.number().optional(),
+  peRatio: z.number().optional(),
+  marketCap: z.number().optional(),
+  rsi14: z.number().optional(),
+  macdSignal: z.string().optional(),
+  marketState: z.string().optional(),
+  timestamp: z.string(),
+  currency: z.string().optional(),
+  error: z.string().optional(),
+}).catchall(z.unknown());
+
+export const MarketDataBarSchema = z.object({
+  provenance: MarketDataProvenanceSchema,
+  timestamp: z.string(),
+  open: z.number(),
+  high: z.number(),
+  low: z.number(),
+  close: z.number(),
+  volume: z.number(),
+  vwap: z.number().optional(),
+  tradeCount: z.number().optional(),
+}).catchall(z.unknown());
+
+export const MarketDataFundamentalsSchema = z.object({
+  provenance: MarketDataProvenanceSchema,
+  note: z.string().optional(),
+  symbol: z.string(),
+  companyName: z.string(),
+  sector: z.string(),
+  industry: z.string(),
+  description: z.string(),
+  marketCap: z.number(),
+  enterpriseValue: z.number().optional(),
+  peTrailing: z.number().optional(),
+  peForward: z.number().optional(),
+  pegRatio: z.number().optional(),
+  priceToBook: z.number().optional(),
+  beta: z.number().optional(),
+  fiftyTwoWeekHigh: z.number(),
+  fiftyTwoWeekLow: z.number(),
+  targetMeanPrice: z.number().optional(),
+  targetHighPrice: z.number().optional(),
+  targetLowPrice: z.number().optional(),
+  recommendationKey: z.enum(["strong_buy", "buy", "hold", "underperform", "sell"]).optional(),
+  recommendationMean: z.number().optional(),
+  numberOfAnalystOpinions: z.number().optional(),
+  dividendYield: z.number().optional(),
+  profitMargins: z.number().optional(),
+  operatingMargins: z.number().optional(),
+  returnOnEquity: z.number().optional(),
+  revenue: z.number().optional(),
+  grossProfits: z.number().optional(),
+  ebitda: z.number().optional(),
+  freeCashflow: z.number().optional(),
+  error: z.string().optional(),
+}).catchall(z.unknown());
+
+export const MarketDataQuoteQuerySchema = z.object({
+  symbol: z.string().describe("Ticker; defaults to NVDA in rest mode, required in mcp mode.").optional(),
+  provider: z.string().describe("Quote provider: yfinance | alpaca | hybrid (default hybrid).").optional(),
+  mode: z.string().describe("Mode switch: rest | mcp (invalid fails closed to rest).").optional(),
+});
+export const MarketDataQuoteResponseSchema = MarketDataQuoteSchema;
+
+export const MarketDataFundamentalsQuerySchema = z.object({
+  symbol: z.string().describe("Ticker; defaults to NVDA in rest mode, required in mcp mode.").optional(),
+  mode: z.string().describe("Mode switch: rest | mcp (invalid fails closed to rest).").optional(),
+});
+export const MarketDataFundamentalsResponseSchema = MarketDataFundamentalsSchema;
+
+export const MarketDataBarsQuerySchema = z.object({
+  symbol: z.string().describe("Ticker; defaults to NVDA in rest mode, required in mcp mode.").optional(),
+  timeframe: z.string().describe("Bar timeframe (default 1D).").optional(),
+  limit: z.string().describe("Max bars, parsed as a number (default 30).").optional(),
+  provider: z.string().describe("Bars provider: yfinance | alpaca | hybrid (default yfinance; ignored in mcp mode).").optional(),
+  mode: z.string().describe("Mode switch: rest | mcp (invalid fails closed to rest).").optional(),
+});
+
+export const MarketDataBarsResponseSchema = z.object({
+  symbol: z.string(),
+  provider: z.string().optional(),
+  timeframe: z.string().optional(),
+  count: z.number().int(),
+  bars: z.array(MarketDataBarSchema),
+  provenance: MarketDataProvenanceSchema,
+  source: z.string().optional(),
+  timestamp: z.string().optional(),
+  error: z.string().optional(),
+}).catchall(z.unknown());
+
+export const MarketDataResearchQuerySchema = z.object({
+  symbol: z.string().describe("Ticker; defaults to NVDA in rest mode, required in mcp mode.").optional(),
+  mode: z.string().describe("Mode switch: rest | mcp (invalid fails closed to rest).").optional(),
+});
+
+export const MarketDataResearchResponseSchema = z.object({
+  symbol: z.string(),
+  provider: z.enum(["yfinance", "alpaca", "hybrid"]),
+  provenance: MarketDataProvenanceSchema,
+  quote: MarketDataQuoteSchema,
+  fundamentals: MarketDataFundamentalsSchema,
+  bars: z.array(MarketDataBarSchema),
+  technicalSummary: z.object({
+    rsi14: z.number(),
+    macd: z.string(),
+    trend50vs200SMA: z.string(),
+    support: z.number(),
+    resistance: z.number(),
+    heuristic: z.boolean(),
+  }).catchall(z.unknown()),
+  aiAnalysis: z.string(),
+  analystRating: z.string(),
+  agentAttestation: z.object({
+    did: z.string(),
+    signature: z.string(),
+    timestamp: z.string(),
+    provenance: MarketDataProvenanceSchema,
+  }).catchall(z.unknown()),
+  error: z.string().optional(),
+}).catchall(z.unknown());
+
+export const MarketDataCompareQuerySchema = z.object({
+  symbols: z.string().describe("Comma-separated tickers (default NVDA,AAPL,MSFT; capped at 6).").optional(),
+});
+
+export const MarketDataCompareBodySchema = z.object({
+  symbols: z.array(z.string()).optional(),
+});
+
+export const MarketDataCompareResponseSchema = z.object({
+  count: z.number().int(),
+  comparison: z.array(z.object({
+    symbol: z.string(),
+    quote: MarketDataQuoteSchema,
+    fundamentals: MarketDataFundamentalsSchema,
+  }).catchall(z.unknown())),
+  error: z.string().optional(),
+}).catchall(z.unknown());
+
+export const MarketDataProvidersResponseSchema = z.object({
+  providers: z.array(z.object({
+    provider: z.enum(["yfinance", "alpaca", "hybrid"]),
+    name: z.string(),
+    configured: z.boolean(),
+    mode: z.enum(["live_api", "market_data_open_data", "simulated_engine", "not_configured"]),
+    capabilities: z.array(z.string()),
+  }).catchall(z.unknown())),
+  error: z.string().optional(),
+}).catchall(z.unknown());
+
 // --- Reports / runs (handlers: reports.ts, runDetails.ts, auditReportRoute.ts) ---
 
 /** GET /api/reports query. */
@@ -5752,3 +5934,562 @@ export const IaaaEtradeRevokeResponseSchema = z.object({
   serviceInternalUserId: z.string().optional(),
   message: z.string().optional(),
 }).catchall(z.unknown());
+
+// --- #7706 legacy-only registrations (etrade, ads/payments, saga/meter,
+// webhooks): strict per-field schemas, auth-first optional requests.
+
+export const BrokerLegacyStatusQuerySchema = z.object({
+  mode: z.string().describe("Status mode: rest | mcp. Invalid values fail closed to rest.").optional(),
+});
+export const BrokerLegacyStatusResponseSchema = z.object({
+  broker: z.string(), name: z.string(), configured: z.boolean(),
+  mode: z.string(), protocol: z.string(), environment: z.string(),
+  activeEnvironment: z.string().optional(), mcpServerUrl: z.string().optional(),
+  apiUrl: z.string().optional(), configuredApiUrl: z.string().optional(),
+  urlMismatch: z.boolean().optional(), hasApiKey: z.boolean().optional(),
+  credentialSource: z.string().optional(), keyIdLast4: z.string().optional(),
+  oauthAuthenticated: z.boolean().optional(), oauthExpiresAtEt: z.string().optional(),
+  oauthRenewable: z.boolean().optional(), capabilities: z.array(z.string()),
+}).catchall(z.unknown());
+
+export const BrokerLegacyAccountSchema = z.object({
+  accountId: z.string(), accountKey: z.string(), accountIdKey: z.string().optional(),
+  accountDesc: z.string(), accountName: z.string().optional(), accountType: z.string(),
+  accountMode: z.string().optional(), accountStatus: z.string().optional(),
+  institutionType: z.string().optional(), shareWorksAccount: z.boolean().optional(),
+  fcCheckMkt: z.boolean().optional(), lineOfCredit: z.boolean().optional(),
+  openDate: z.number().optional(), closedDate: z.number().optional(),
+  netAccountValue: z.number(), totalAccountValue: z.number(),
+  cashAvailableForInvestment: z.number(), marginBuyingPower: z.number().optional(),
+  dayTraderStatus: z.boolean(),
+}).catchall(z.unknown());
+
+export const BrokerLegacyAccountsQuerySchema = z.object({
+  mode: z.string().describe("Discovery mode: rest | mcp. mcp adds asOf.").optional(),
+});
+export const BrokerLegacyAccountsResponseSchema = z.object({
+  count: z.number(), accounts: z.array(BrokerLegacyAccountSchema), asOf: z.string().optional(),
+}).catchall(z.unknown());
+
+export const BrokerLegacyPositionSchema = z.object({
+  symbol: z.string(), description: z.string(), quantity: z.number(),
+  securityType: z.string().optional(),
+  positionType: z.enum(["LONG", "SHORT"]).optional(),
+  optionType: z.enum(["CALL", "PUT"]).optional(),
+  strikePrice: z.number().optional(), expirationDate: z.string().optional(),
+  costBasisKnown: z.boolean().optional(), pricePaid: z.number(), costBasis: z.number(),
+  currentPrice: z.number(), marketPrice: z.number(), marketValue: z.number(),
+  totalGain: z.number(), unrealizedGainLoss: z.number(), totalGainPercent: z.number(),
+  unrealizedGainLossPercent: z.number(), daysGain: z.number(), daysGainPercent: z.number(),
+}).catchall(z.unknown());
+
+export const BrokerLegacyPositionsQuerySchema = z.object({
+  mode: z.string().describe("Positions mode: rest | mcp.").optional(),
+});
+export const BrokerLegacyPositionsResponseSchema = z.object({
+  account: BrokerLegacyAccountSchema,
+  accounts: z.array(BrokerLegacyAccountSchema).optional(),
+  positions: z.array(BrokerLegacyPositionSchema),
+  totalPortfolioValue: z.number().optional(), totalCash: z.number().optional(),
+  positionsCount: z.number().optional(), asOf: z.string().optional(),
+  error: z.string().optional(),
+}).catchall(z.unknown());
+
+export const BrokerLegacyQuoteQuerySchema = z.object({
+  symbol: z.string().optional(),
+  mode: z.string().describe("Quote mode: rest | mcp.").optional(),
+});
+export const BrokerLegacyQuoteResponseSchema = z.object({
+  symbol: z.string(), companyName: z.string(), lastPrice: z.number(),
+  price: z.number().optional(), change: z.number(), changePercent: z.number(),
+  bid: z.number(), ask: z.number(), bidSize: z.number().optional(),
+  askSize: z.number().optional(), volume: z.number(), averageVolume: z.number().optional(),
+  open: z.number(), high: z.number(), low: z.number(), previousClose: z.number().optional(),
+  peRatio: z.number().optional(), marketCap: z.number().optional(),
+  week52High: z.number().optional(), week52Low: z.number().optional(),
+  high52: z.number().optional(), low52: z.number().optional(), rsi: z.number().optional(),
+  macdSignal: z.string().optional(), sector: z.string().optional(),
+  listingExchange: z.string().optional(), source: z.string().optional(),
+  quoteStatus: z.string().optional(), dateTime: z.string().optional(), timestamp: z.string(),
+}).catchall(z.unknown());
+
+export const BrokerLegacyScreenQuerySchema = z.object({
+  sector: z.string().optional(), maxRsi: z.string().optional(), minRsi: z.string().optional(),
+  gainersOnly: z.string().describe('"true" enables.').optional(),
+  losersOnly: z.string().describe('"true" enables.').optional(),
+  universe: z.string().optional(),
+  async: z.string().describe('"1" starts an async workflow screen (202).').optional(),
+  mode: z.string().describe("Scan mode: screened | listings.").optional(),
+  screenMode: z.string().describe("deterministic | non-deterministic (async only).").optional(),
+  screenIntent: z.string().optional(),
+  email: z.string().describe("Checkout contact, required only when monetization is on.").optional(),
+});
+
+export const BrokerLegacyScreenBodySchema = z.object({
+  sector: z.string(), minPrice: z.number(), maxPrice: z.number(),
+  exchange: z.string().describe("ALL | NASDAQ | NYSE | AMEX"),
+  minMarketCap: z.number(), maxPeRatio: z.number(), maxRsi: z.number(), minRsi: z.number(),
+  maxPercentB: z.number(), minPercentB: z.number(), requireSqueezeGate: z.boolean(),
+  requireAboveAnchoredVwap: z.boolean(), minAtrPct: z.number(), maxAtrPct: z.number(),
+  regimeFilter: z.string().describe("UP | DN | RNG"), minCompositeBiasScore: z.number(),
+  requireNoRecentDeathCross: z.boolean(), requireOrbBreakout: z.boolean(),
+  minAbsGapPct: z.number(), requirePreMarketMomentumGap: z.boolean(),
+  gainersOnly: z.boolean(), losersOnly: z.boolean(),
+  rsiFilter: z.string().describe("oversold | overbought | neutral | any"),
+  momentum: z.string().describe("bullish_breakout | bearish_pullback | high_relative_volume | any"),
+  gainersLosers: z.string().describe("gainers | losers | active | all | movers"),
+  minVolume: z.number(), search: z.string(), limit: z.number(),
+  universe: z.string().describe('Known screening universe name, or "ALL" for the sharded run.'),
+  symbols: z.array(z.string()), minScore: z.number(), emailTo: z.string(),
+  pushToSlack: z.boolean(), slackChannel: z.string(), webhookUrl: z.string(),
+  generatePdf: z.boolean(),
+  patternRef: z.object({ patternId: z.string(), version: z.string() }),
+  patternQualifications: z.array(z.string()), providerId: z.string(), brokerId: z.string(),
+  async: z.boolean(), email: z.string(),
+  screenMode: z.string().describe("deterministic | non-deterministic (async only)"),
+  screenIntent: z.string(), mode: z.string().describe("screened | listings"),
+});
+
+export const BrokerLegacyScreenResponseSchema = z.object({
+  universe: z.string().optional(), totalScanned: z.number().optional(),
+  totalScreened: z.number().optional(), matchedCount: z.number().optional(),
+  opportunities: z.array(z.object({}).catchall(z.unknown())).optional(),
+  stocks: z.array(z.object({}).catchall(z.unknown())).optional(),
+  discoveryMessage: z.string().optional(), scannedAt: z.string().optional(),
+  pdfKey: z.string().optional(), pdfStatus: z.string().optional(), pdfError: z.string().optional(),
+  reportUrl: z.string().optional(), xlsxKey: z.string().optional(),
+  xlsxStatus: z.string().optional(), xlsxUrl: z.string().optional(),
+  sharded: z.boolean().optional(),
+  universes: z.array(z.object({
+    universe: z.string(), totalScanned: z.number(), matchedCount: z.number(),
+    opportunities: z.array(z.object({}).catchall(z.unknown())),
+    stocks: z.array(z.object({}).catchall(z.unknown())),
+    discoveryMessage: z.string().optional(), scannedAt: z.string().optional(),
+    reportUrl: z.string().optional(), success: z.boolean(), error: z.string().optional(),
+  }).catchall(z.unknown())).optional(),
+  filterApplied: z.object({}).catchall(z.unknown()).optional(),
+  filterSummary: z.string().optional(), status: z.string().optional(),
+  validationError: z.string().optional(), jobId: z.string().optional(),
+  workflowId: z.string().optional(), existing: z.boolean().optional(),
+  statusUrl: z.string().optional(), runRequestId: z.string().optional(),
+}).catchall(z.unknown());
+
+export const BrokerLegacyOrderPreviewBodySchema = z.object({
+  symbol: z.string(), quantity: z.union([z.string(), z.number()]),
+  orderAction: z.string().describe("BUY | SELL | BUY_TO_COVER | SELL_SHORT"),
+  action: z.string().describe("BUY | SELL | BUY_TO_COVER | SELL_SHORT"),
+  orderType: z.string().describe("MARKET | LIMIT | STOP | STOP_LIMIT"),
+  limitPrice: z.union([z.string(), z.number()]),
+  stopPrice: z.union([z.string(), z.number()]),
+  optionLegs: z.array(BrokerOrderLegSchema),
+  assetClass: z.string().describe("equity | options"),
+  strategyNetDebit: z.number(), mode: z.string().describe("broker | local"),
+});
+
+export const BrokerLegacyOrderExecuteBodySchema = z.object({
+  orderId: z.string(), draftId: z.string(),
+  decision: z.string().describe("approved | rejected"),
+  action: z.string(), orderAction: z.string(), symbol: z.string(),
+  quantity: z.union([z.string(), z.number()]), previewId: z.string(),
+});
+
+export const ApiKeyIdParamsSchema = z.object({ id: z.string() });
+
+export const AdsBannerConfigResponseSchema = z.object({
+  tier: z.enum(["Free", "Subscribed"]), adsAllowed: z.boolean(),
+  googleUnitsAllowed: z.boolean(), amazonUnitsAllowed: z.boolean(),
+  sponsorSpotlightAllowed: z.boolean(), adNetworkStripAllowed: z.boolean(),
+  googlePublisherId: z.string(), googleAdSlots: z.record(z.string(), z.string()),
+  amazonPublisherId: z.string(), amazonAdSlots: z.record(z.string(), z.string()),
+  associatesTrackingId: z.string(),
+}).catchall(z.unknown());
+
+export const AdClickBodySchema = z.object({ id: z.string() });
+export const ClickBeaconBodySchema = z.object({
+  id: z.string(), mode: z.string().describe("rest | mcp").optional(),
+});
+export const ClickBeaconResponseSchema = z.object({
+  success: z.boolean(), clicks: z.number().optional(),
+  impressions: z.number().optional(), earnings: z.number().optional(),
+  error: z.string().optional(),
+}).catchall(z.unknown());
+
+export const PaymentGatewayStatusSchema = z.object({
+  id: z.string().describe("stripe | paypal | lemonsqueezy"), name: z.string(),
+  configured: z.boolean(),
+  mode: z.enum(["live", "sandbox", "simulated", "mcp_remote"]),
+  capabilities: z.array(z.string()), mcpServerUrl: z.string().optional(),
+  protocol: z.enum(["mcp_json_rpc", "rest_api", "sandbox_simulated"]),
+}).catchall(z.unknown());
+
+export const PaymentsStatusResponseSchema = z.object({
+  gateways: z.array(PaymentGatewayStatusSchema),
+  agentDids: z.record(z.string(), z.string()), userDid: z.string(),
+}).catchall(z.unknown());
+
+export const PaymentTransactionSchema = z.object({
+  id: z.string(), sessionId: z.string(), action: z.string(), amount: z.number(),
+  currency: z.string(), customer: z.string(), gateway: z.string(),
+  gatewayRef: z.string(), status: z.string(), checkoutUrl: z.string(),
+  proposerDid: z.string(), authorizerDid: z.string().optional(),
+  proofSignature: z.string(), note: z.string(), createdAt: z.string(), updatedAt: z.string(),
+}).catchall(z.unknown());
+
+export const PaymentsTransactionsQuerySchema = z.object({
+  mode: z.string().describe("rest | mcp").optional(),
+  limit: z.string().optional(), status: z.string().optional(),
+});
+export const PaymentsTransactionsResponseSchema = z.object({
+  count: z.number(), transactions: z.array(PaymentTransactionSchema),
+  summary: z.object({
+    totalVolume: z.number(), completedCount: z.number(),
+    pendingCount: z.number(), verifiedDidCount: z.number(),
+  }).catchall(z.unknown()).optional(),
+}).catchall(z.unknown());
+
+export const PaymentCreateBodySchema = z.object({
+  amount: z.number(), currency: z.string().optional(), customer: z.string().optional(),
+  action: z.string().describe("charge | refund | invoice; defaults to charge").optional(),
+  gateway: z.string().describe("stripe | paypal | lemonsqueezy | sandbox; defaults to stripe").optional(),
+  description: z.string().optional(), mode: z.string().describe("rest | mcp").optional(),
+});
+export const PaymentCreateResponseSchema = z.object({
+  success: z.boolean(), transaction: PaymentTransactionSchema.optional(),
+  error: z.string().optional(), code: z.string().optional(),
+}).catchall(z.unknown());
+
+export const PaymentConfirmBodySchema = z.object({
+  draftId: z.string(),
+  decision: z.string().describe("approved | rejected; defaults to approved").optional(),
+  note: z.string().optional(), mode: z.string().describe("rest | mcp").optional(),
+});
+export const PaymentConfirmResponseSchema = z.object({
+  success: z.boolean(), status: z.string().describe("completed | rejected"),
+  draftId: z.string(), checkoutUrl: z.string().optional(),
+  gatewayRef: z.string().optional(), authorizerDid: z.string().optional(),
+  decision: z.string().optional(), executorDid: z.string().optional(),
+  executedAt: z.string().optional(), transaction: PaymentTransactionSchema.optional(),
+}).catchall(z.unknown());
+
+export const JourneyDecisionBodySchema = z.object({
+  sagaId: z.string(), decision: z.string().describe("approved | denied"),
+  surface: z.string().describe("panel | chat; defaults to panel").optional(),
+});
+export const JourneyDecisionResponseSchema = z.object({
+  accepted: z.boolean(), superseded: z.boolean().optional(),
+  decidedBy: z.string().optional(), error: z.string().optional(),
+}).catchall(z.unknown());
+
+export const MeterEventBodySchema = z.object({
+  receiptId: z.string(), protocol: z.string().describe("stripe | x402"),
+  userLogin: z.string(), priceUSD: z.number(), category: z.string().describe("saga"),
+  tenantId: z.string().nullable().optional(),
+});
+export const MeterEventResponseSchema = z.object({
+  id: z.string(), duplicate: z.boolean(),
+}).catchall(z.unknown());
+
+export const ManagedWebhookParamsSchema = z.object({ endpointId: z.string() });
+export const ManagedWebhookResponseSchema = z.object({
+  receiptId: z.string().optional(), eventType: z.string().optional(),
+  outcome: z.string().describe("queued").optional(),
+  error: z.string().optional(), code: z.string().optional(),
+}).catchall(z.unknown());
+
+export const ScheduleWebhookFollowupResponseSchema = z.object({
+  jobId: z.string(), status: z.literal("queued"), statusUrl: z.string(),
+  capability: z.enum(["followup.report", "followup.deliver", "followup.notify"]),
+  runAt: z.string(), workflowId: z.string(), scheduleId: z.string().nullable(),
+}).catchall(z.unknown());
+
+// --- Options panel ops (#7706; etradeOptions.ts branches) ---
+export const OptionsPanelScreenSchema = z.object({
+  scannedAt: z.string().optional(), underlyingsScanned: z.number(),
+  contractsEvaluated: z.number(), contractsMatched: z.number(),
+  quoteQuality: z.object({}).catchall(z.unknown()).optional(),
+  fetchErrors: z.array(z.object({ symbol: z.string(), reason: z.string() }).catchall(z.unknown())).optional(),
+  warnings: z.array(z.string()).optional(),
+}).catchall(z.unknown());
+
+export const RankedStrategySchema = z.object({
+  candidate: StrategyCandidateSchema, rank: z.number(), compositeScore: z.number(),
+  components: z.object({
+    engineScore: z.number(), probability: z.number(), rewardRisk: z.number(),
+    capitalSafety: z.number(), liquidity: z.number(),
+  }).catchall(z.unknown()),
+}).catchall(z.unknown());
+
+export const StrategyRiskReportSchema = z.object({
+  id: z.string(), maxLoss: z.number(), maxProfit: z.number().nullable(),
+  maxProfitUnbounded: z.boolean(), breakevens: z.array(z.number()),
+  probabilityOfProfit: z.number(), netGreeks: z.object({}).catchall(z.unknown()),
+  budgetUsedPct: z.number(), withinBudget: z.boolean(),
+  worstScenario: z.object({}).catchall(z.unknown()),
+  bestScenario: z.object({}).catchall(z.unknown()), isCredit: z.boolean(),
+}).catchall(z.unknown());
+
+export const OptionsBestTradePickSchema = z.object({
+  status: z.string().describe("recommended | research_only | no_trade"),
+  riskProfile: z.string().optional(), confidence: z.string().optional(),
+  best: RankedStrategySchema.optional(),
+  alternatives: z.array(RankedStrategySchema).optional(),
+  tradePlan: z.array(z.object({}).catchall(z.unknown())).optional(),
+  rationale: z.array(z.string()).optional(), blockers: z.array(z.string()).optional(),
+  humanApprovalRequired: z.boolean().optional(), disclaimer: z.string().optional(),
+}).catchall(z.unknown());
+
+export const OptionsLlmIdeasBodySchema = z.object({
+  symbol: z.string(), question: z.string(), refresh: z.boolean().optional(),
+});
+export const OptionsLlmIdeasResponseSchema = z.object({
+  mode: z.enum(["llm_evaluation_of_quant_candidates"]), error: z.string().optional(),
+  isSynthetic: z.boolean().optional(), notice: z.string().optional(),
+  llm: z.object({
+    status: z.enum(["complete", "error"]), model: z.string(),
+    answer: z.string().optional(), error: z.string().optional(),
+    contractSymbols: z.array(z.string()).optional(),
+  }).catchall(z.unknown()),
+  quant: z.object({
+    ranked: z.array(RankedStrategySchema),
+    scoreWeights: z.object({}).catchall(z.unknown()), candidateCount: z.number(),
+  }).catchall(z.unknown()).optional(),
+  groups: z.array(z.object({}).catchall(z.unknown())).optional(),
+  finalAnalysis: z.object({}).catchall(z.unknown()).optional(),
+  llmInput: z.object({}).catchall(z.unknown()).optional(),
+  retrievedData: z.object({
+    symbol: z.string(), question: z.string(), dataSource: z.string(),
+    expirations: z.array(z.object({}).catchall(z.unknown())),
+    optionChains: z.array(z.unknown()),
+  }).catchall(z.unknown()),
+  dataCoverage: z.object({
+    expirationCount: z.number(), chainCount: z.number(), contractCount: z.number(),
+    sentContractCount: z.number(), estimatedInputTokens: z.number(),
+    inputTruncated: z.boolean(), cached: z.boolean().optional(),
+    fetchedAt: z.number().optional(),
+  }).catchall(z.unknown()),
+}).catchall(z.unknown());
+
+export const OptionsCompareBodySchema = OptionsRecommendBodySchema.extend({
+  riskProfile: z.string().describe("conservative | balanced | aggressive").optional(),
+  alternatives: z.number().optional(),
+});
+export const OptionsCompareResponseSchema = z.object({
+  mode: z.enum(["same_candidate_ranking"]),
+  quant: z.object({
+    ranked: z.array(RankedStrategySchema),
+    scoreWeights: z.object({}).catchall(z.unknown()), candidateCount: z.number(),
+  }).catchall(z.unknown()),
+  llm: z.object({
+    status: z.enum(["complete", "error"]), model: z.string(),
+    ranked: z.array(z.object({
+      candidateId: z.string(), rank: z.number().optional(), score: z.number(),
+      rationale: z.string(), risks: z.array(z.string()),
+    }).catchall(z.unknown())).optional(),
+    error: z.string().optional(),
+  }).catchall(z.unknown()),
+  llmInput: z.object({}).catchall(z.unknown()),
+  quantStrategyPool: z.array(z.object({
+    type: z.string(), label: z.string(), generated: z.number(), bestScore: z.number(),
+  }).catchall(z.unknown())),
+  screen: OptionsPanelScreenSchema,
+  contracts: z.array(z.object({}).catchall(z.unknown())),
+  contractRejections: z.array(z.object({}).catchall(z.unknown())),
+}).catchall(z.unknown());
+
+export const OptionsDiscoveryBodySchema = OptionsRecommendBodySchema
+  .omit({ expirationDteBands: true, candidateLimit: true })
+  .extend({
+    candidateLimit: z.union([z.number(), z.literal("all")]).optional(),
+    strategyFilter: z.object({
+      strategyTypes: z.array(z.string()).optional(),
+      minProbabilityOfProfit: z.number().optional(), maxNetDebit: z.number().optional(),
+      minNetCredit: z.number().optional(), minTargetPnl: z.number().optional(),
+      minMaxProfit: z.number().optional(), minRewardRisk: z.number().optional(),
+      maxProfitGreaterThanMaxLoss: z.boolean().optional(),
+      maxBreakevenDistancePct: z.number().optional(), maxLegs: z.number().optional(),
+      requireFresh: z.boolean().optional(),
+    }).optional(),
+    riskProfile: z.string().describe("conservative | balanced | aggressive").optional(),
+    alternatives: z.number().optional(),
+  });
+export const OptionsStrategiesBodySchema = OptionsDiscoveryBodySchema.extend({
+  minProbabilityOfProfit: z.number().optional(),
+});
+
+export const OptionsComparisonResponseSchema = z.object({
+  status: z.enum(["compared", "no_candidates"]), reason: z.string().optional(),
+  artifact: z.object({}).catchall(z.unknown()).optional(),
+  generationNotes: z.object({}).catchall(z.unknown()).optional(),
+  symbol: z.string(), dataSource: z.string(), screen: OptionsPanelScreenSchema,
+  contractRejections: z.array(z.object({}).catchall(z.unknown())),
+  snapshotError: z.string().optional(), timestamp: z.string().optional(),
+}).catchall(z.unknown());
+
+export const OptionsComparisonOutcomesQuerySchema = z.object({ runId: z.string().optional() });
+export const OptionsComparisonOutcomesResponseSchema = z.object({
+  runId: z.string(),
+  outcomes: z.array(z.object({
+    id: z.string(), run_id: z.string(), arm: z.string(), candidate_id: z.string(),
+    structure: z.string(), symbol: z.string(), status: z.string(),
+    provenance: z.string(), created_at: z.string(),
+  }).catchall(z.unknown())),
+}).catchall(z.unknown());
+
+export const OptionsStrategiesResponseSchema = z.object({
+  status: z.enum(["ranked_candidates", "no_candidates"]),
+  strategyMode: z.string().optional(), scoreModel: z.string().optional(),
+  ranked: z.array(RankedStrategySchema).optional(),
+  candidates: z.array(StrategyCandidateSchema.partial().extend({
+    structureRewardRisk: z.number().nullable().optional(),
+    scoreModel: z.string().optional(),
+  })).optional(),
+  riskReports: z.array(StrategyRiskReportSchema).optional(),
+  evaluations: z.array(z.object({}).catchall(z.unknown())).optional(),
+  nameLedger: z.array(z.object({}).catchall(z.unknown())).optional(),
+  screenedOut: z.array(z.object({ id: z.string(), reason: z.string() }).catchall(z.unknown())).optional(),
+  excluded: z.array(z.object({}).catchall(z.unknown())).optional(),
+  screen: OptionsPanelScreenSchema,
+  contracts: z.array(z.object({}).catchall(z.unknown())),
+  contractRejections: z.array(z.object({}).catchall(z.unknown())).optional(),
+  dataSource: z.string(), snapshotError: z.string().optional(),
+  pdfKey: z.string().optional(), reportUrl: z.string().optional(),
+  xlsxKey: z.string().optional(), xlsxUrl: z.string().optional(),
+  csvKey: z.string().optional(), csvUrl: z.string().optional(),
+}).catchall(z.unknown());
+
+export const OptionsBestTradeResponseSchema = z.object({
+  bestTrade: OptionsBestTradePickSchema,
+  evaluations: z.array(z.object({}).catchall(z.unknown())).optional(),
+  nameLedger: z.array(z.object({}).catchall(z.unknown())).optional(),
+  screen: OptionsPanelScreenSchema,
+  contracts: z.array(z.object({}).catchall(z.unknown())),
+  contractRejections: z.array(z.object({}).catchall(z.unknown())),
+  dataSource: z.string(), snapshotError: z.string().optional(),
+  pdfKey: z.string().optional(), reportUrl: z.string().optional(),
+  xlsxKey: z.string().optional(), xlsxUrl: z.string().optional(),
+  csvKey: z.string().optional(), csvUrl: z.string().optional(),
+}).catchall(z.unknown());
+
+export const OptionsScreenerFilterSchema = z.object({
+  underlyingSymbols: z.array(z.string()).optional(), maxUnderlyings: z.number().optional(),
+  sector: z.string().optional(),
+  contractType: z.string().describe("CALL | PUT | BOTH").optional(),
+  minVolume: z.number().optional(), minOpenInterest: z.number().optional(),
+  maxSpreadPct: z.number().optional(), maxQuoteAgeSeconds: z.number().optional(),
+  minDelta: z.number().optional(), maxDelta: z.number().optional(),
+  minGamma: z.number().optional(), maxGamma: z.number().optional(),
+  minTheta: z.number().optional(), maxTheta: z.number().optional(),
+  minVega: z.number().optional(), maxVega: z.number().optional(),
+  minRho: z.number().optional(), maxRho: z.number().optional(),
+  minPrice: z.number().optional(), maxPrice: z.number().optional(),
+  minImpliedVolatility: z.number().optional(), maxImpliedVolatility: z.number().optional(),
+  minDte: z.number().optional(), maxDte: z.number().optional(),
+  expirationDteBands: z.array(z.object({
+    minDte: z.number(), maxDte: z.number(), maxExpirations: z.number().optional(),
+  })).optional(),
+  moneyness: z.string().describe("ITM | OTM | ATM | ALL").optional(),
+  maxStrikeDistancePct: z.number().optional(), limit: z.number().optional(),
+  sortBy: z.string().describe("volume | spreadPct | iv | volumeOiRatio | dte | strikeDistance").optional(),
+});
+export const OptionsScreenBodySchema = OptionsScreenerFilterSchema.extend({
+  pushToSlack: z.boolean().optional(), slackChannel: z.string().optional(),
+  universe: z.string().optional(), emailTo: z.string().optional(),
+});
+export const OptionsScreenQuerySchema = z.object({
+  sector: z.string().optional(), contractType: z.string().optional(),
+  minDelta: z.string().optional(), maxDelta: z.string().optional(),
+  minGamma: z.string().optional(), maxGamma: z.string().optional(),
+  minTheta: z.string().optional(), maxTheta: z.string().optional(),
+  minIv: z.string().optional(), maxIv: z.string().optional(),
+  minVolume: z.string().optional(), minOi: z.string().optional(),
+  maxSpreadPct: z.string().optional(), maxQuoteAgeSeconds: z.string().optional(),
+  minDte: z.string().optional(), maxDte: z.string().optional(),
+  moneyness: z.string().optional(), symbols: z.string().optional(),
+  maxUnderlyings: z.string().optional(), limit: z.string().optional(),
+});
+export const OptionsScreenResponseSchema = z.object({
+  totalUnderlyingsScanned: z.number(), totalContractsEvaluated: z.number(),
+  matchedCount: z.number(), totalMatches: z.number().optional(),
+  rejectionCount: z.number().optional(),
+  filterApplied: z.object({}).catchall(z.unknown()), filterSummary: z.string(),
+  contracts: z.array(z.object({}).catchall(z.unknown())), scannedAt: z.string(),
+  dataSource: z.enum(["live", "calibrated-demo"]).optional(),
+  quoteQuality: z.object({}).catchall(z.unknown()).optional(),
+  status: z.enum(["matches_found", "no_matches", "error"]),
+  validationError: z.string().optional(),
+  fetchErrors: z.array(z.object({ symbol: z.string(), reason: z.string() }).catchall(z.unknown())).optional(),
+  warnings: z.array(z.string()).optional(),
+  rejections: z.array(z.object({}).catchall(z.unknown())).optional(),
+  putCallRatios: z.record(z.string(), z.object({
+    putCallRatio: z.number(), signal: z.string(),
+  }).catchall(z.unknown())).optional(),
+  pdfKey: z.string().optional(), reportUrl: z.string().optional(),
+  xlsxKey: z.string().optional(), xlsxUrl: z.string().optional(),
+  csvKey: z.string().optional(), csvUrl: z.string().optional(),
+}).catchall(z.unknown());
+
+export const OptionsUnifiedBodySchema = z.object({
+  action: z.string().describe("screen | strategies | best_trade | opportunities | recommend | compare | llm_ideas | llm_evaluate | config | catalog | discovery"),
+  symbol: z.string().optional(), symbols: z.array(z.string()).optional(),
+  maxSymbols: z.number().optional(),
+  thesis: z.string().describe("bullish | bearish | range_bound | large_move").optional(),
+  targetPrice: z.number().optional(), targetDate: z.string().optional(),
+  expectedIvDirection: z.string().describe("rise | unchanged | fall").optional(),
+  riskProfile: z.string().describe("conservative | balanced | aggressive").optional(),
+  allowedStrategies: z.array(z.string()).optional(),
+  maxPlannedLoss: z.number().optional(), minRewardRisk: z.number().optional(),
+  optimizationBias: z.number().optional(),
+  mode: z.string().describe("strategy_fit | per_name_best").optional(),
+  perSymbol: z.record(z.string(), z.object({
+    thesis: z.string().optional(),
+    target: z.object({
+      kind: z.string().describe("absolute | percent | em"),
+      price: z.number().optional(), pct: z.number().optional(),
+      multiple: z.number().optional(),
+    }).optional(),
+  })).optional(),
+  eventCalendarBySymbol: z.record(z.string(), z.object({}).catchall(z.unknown())).optional(),
+  statedTarget: z.object({ price: z.number(), symbol: z.string().optional() }).optional(),
+  minDte: z.number().optional(), maxDte: z.number().optional(),
+  offset: z.number().optional(), profileId: z.string().optional(),
+  profileName: z.string().optional(), filter: OptionsScreenerFilterSchema.optional(),
+  channel: z.string().describe("ui | slack | email | voice | webhook | mcp | chat").optional(),
+  question: z.string().optional(), limit: z.number().optional(),
+  userLogin: z.string().optional(),
+  overrideEnv: z.string().describe("paper | live").optional(),
+  evaluateAllStrategies: z.boolean().optional(),
+  strategyMode: z.string().describe("thesis | all | no-view").optional(),
+  farDated: z.boolean().optional(),
+  trigger: z.string().describe("scheduled | manual | triggered | copilot | autopilot").optional(),
+  candidateLimit: z.union([z.number(), z.literal("all")]).optional(),
+  pushToSlack: z.boolean().optional(), slackChannel: z.string().optional(),
+});
+export const OptionsUnifiedQuerySchema = z.object({
+  action: z.string().optional(), symbol: z.string().optional(),
+  symbols: z.string().optional(), thesis: z.string().optional(),
+  targetPrice: z.string().optional(), riskProfile: z.string().optional(),
+  channel: z.string().optional(), limit: z.string().optional(),
+});
+export const OptionsUnifiedResponseSchema = z.object({
+  success: z.boolean().optional(), action: z.string().optional(),
+  channel: z.string().optional(), summary: z.string().optional(),
+  status: z.string().optional(), error: z.string().optional(),
+  meta: z.object({
+    symbol: z.string().optional(), underlyingsCount: z.number().optional(),
+    contractsCount: z.number().optional(), strategiesCount: z.number().optional(),
+    generatedAt: z.string(), environment: z.string(), cached: z.boolean(),
+  }).catchall(z.unknown()).optional(),
+  result: z.object({}).catchall(z.unknown()).optional(),
+  text: z.string().optional(),
+  blocks: z.array(z.object({}).catchall(z.unknown())).optional(),
+  html: z.string().optional(), spokenText: z.string().optional(),
+  displayMarkdown: z.string().optional(),
+  content: z.array(z.object({ type: z.string(), text: z.string() }).catchall(z.unknown())).optional(),
+  reportUrl: z.string().optional(), xlsxUrl: z.string().optional(),
+  csvKey: z.string().optional(), csvUrl: z.string().optional(),
+}).catchall(z.unknown());
+
+export const OptionsRegenerateBodySchema = z.object({ reportId: z.string().optional() });
+export const OptionsRegenerateResponseSchema = OptionsUnifiedResponseSchema.extend({
+  missing: z.array(z.string()).optional(),
+});

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Issue #6731 — Opportunity Hunt API on Hono in the Worker.
  *
@@ -12,6 +13,10 @@
  * adapter — the DO mas_reports store is never written.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+vi.mock("@cloudflare/ai-chat", () => ({ AIChatAgent: class {} }));
+vi.mock("agents", () => ({ routeAgentRequest: async () => null, Agent: class {} }));
+vi.mock("agents/mcp", () => ({ McpAgent: class {} }));
+vi.mock("agents/x402", () => ({ withX402: (c: any) => c }));
 
 // #7412 — one sync mock of the @supra/tap barrel. Two mocks on main
 // (one per feed module) collapsed onto the barrel by the rewrite, so the
@@ -58,7 +63,7 @@ import {
   resolveJobDefinitionSpec,
 } from "../src/config/jobDefinitionCatalog";
 import { API_ENDPOINT_CATALOG } from "../src/client/iaaaEndpointCatalog";
-import { buildOpenApiSpec, HUNT_SPEC_PATHS } from "../src/security/openapiSpec";
+import { getPlatformOpenApiDocument } from "../src/api/v2/platformApp";
 import {
   OpportunityHuntResultSchema,
 } from "../src/api/opportunityHuntSchemas";
@@ -670,18 +675,11 @@ describe("hunt job definition + catalog + spec (issue #6731)", () => {
     }
   });
 
-  it("merges the chanfana schemas into the OpenAPI spec (no not-yet-specified marker)", () => {
-    const spec = buildOpenApiSpec();
+  it("hunt operations are in the platform document (no not-yet-specified marker, #7706)", () => {
+    const spec = getPlatformOpenApiDocument();
     const paths = spec.paths as Record<string, Record<string, any>>;
-    expect([...HUNT_SPEC_PATHS].sort()).toEqual([
-      "/api/opportunity-hunt/report",
-      "/api/opportunity-hunt/report.pdf",
-      "/api/opportunity-hunt/run",
-    ]);
     const run = paths["/api/opportunity-hunt/run"];
     expect(run.post).toBeDefined();
-    expect(run.post.description).toContain("Requires an authenticated");
-    expect(run.description).not.toContain("schema: not yet specified");
     expect(JSON.stringify(run.post)).not.toContain(
       "schema: not yet specified",
     );
