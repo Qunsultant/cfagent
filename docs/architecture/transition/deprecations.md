@@ -867,9 +867,9 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 
 ## 2026-11-15 — UX docs consolidation D0 retires three stale UX docs to archive/docs/archive/ (#4632)
 
-- File: `docs/architecture/UX/design-system-01.md` → `archive/docs/archive/design-system-01.md`
-- File: `docs/architecture/UX/assessment-01.md` → `archive/docs/archive/assessment-01.md`
-- File: `docs/architecture/UX/exceptions-01.md` → `archive/docs/archive/exceptions-01.md`
+- File: `docs/architecture/UX/design-system-01.md` → `docs/architecture/UX/design-system-01.md`
+- File: `docs/architecture/UX/assessment-01.md` → `docs/architecture/UX/assessment-01.md`
+- File: `docs/architecture/UX/exceptions-01.md` → `docs/architecture/UX/exceptions-01.md`
 - Date: 2026-11-15
 - Reason: Issue #4632 (sub of #3695, W6 docs consolidation) makes `docs/architecture/UX/` the one home for UX docs. These three are stale: design-system-01 is superseded in substance by the consolidated-design-system draft (#3096) and carries stale counts (C1, C2, C4) plus a self-contradictory header; assessment-01 and exceptions-01 are 2026-10-25 point-in-time snapshots, partially addressed or superseded since (C5, C6). They move to `archive/docs/archive/` (Ceos decision Q4) so the folder holds only live, draft, and pattern docs, indexed by its new README.
 - Replacement: `docs/architecture/UX/consolidated-design-system.md` (DRAFT, #3096) for design-system-01; no successor for the two snapshots — their live state is the gates (`tests/ux_primitive_usage_freeze_1580.test.ts`, token ratchet, contrast gate) and `docs/architecture/security/ux-primitives-1772-verification.md` (44/44 converted).
@@ -963,7 +963,7 @@ unbound, rather than silently dropping bytes to legacy DO storage.
   stale un-headered original at `docs/compliance/anti-drift-controls.md`
   (the ship script created the `.deprecated.md` copy but never removed the
   old path). On the user's direction it was moved, unchanged, to
-  `archive/docs/archive/anti-drift-controls.md` as a true rename, so the old
+  `docs/compliance/anti-drift-controls.md` as a true rename, so the old
   compliance path no longer resolves as a live document. This entry's
   retirement record is unchanged: the frozen retirement copy remains
   `docs/compliance/anti-drift-controls.deprecated.md`.

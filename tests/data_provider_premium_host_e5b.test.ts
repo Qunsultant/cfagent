@@ -56,7 +56,6 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
 });
 
 import { DatabaseORM } from "../src/orm";
-import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
 import { seedD1LoginAlias } from "./d1-session-seed";
 // #5609 (G-7): the premium routes resolve their price from the

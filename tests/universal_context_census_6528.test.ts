@@ -239,9 +239,9 @@ const DISPOSITIONS: ReadonlySet<string> = new Set([
 /** Recorded census data (see the header — 82 and 2 are recorded, not recomputed). */
 const RECORDED_CONFIG_TOTAL = 82;
 const RECORDED_UNITEMIZED_TIER_A = 2;
-const RECORDED_APP_CREATED_TOTAL = 137; // #5781: + PlatformStepContext (MIRROR of the platform WorkflowStepContext; consumers read attempt/step/config through it, no app-created execution context) // #7156: + config/webhook-endpoints.json (managed-webhook registry data, CONFIG-ENTRY) // #6892: + ResearchStepContextFields (MIRROR of the platform JobStepContext/PlatformStepContext; registerResearchSteps forwards attempt/stepName/stepCount/config into every stage input as optional fields, no app-created execution context) // #7420: + config/system-schedules.json (system-schedule definitions, CONFIG-ENTRY) // #7603: + GoalExecutionContext + GoalTickContextInputs (portable goal-tick engine port shapes, CANONICAL)
+const RECORDED_APP_CREATED_TOTAL = 138; // #7743: + PlatformContext (the ONE canonical platform context, CANONICAL) // #5781: + PlatformStepContext (MIRROR of the platform WorkflowStepContext; consumers read attempt/step/config through it, no app-created execution context) // #7156: + config/webhook-endpoints.json (managed-webhook registry data, CONFIG-ENTRY) // #6892: + ResearchStepContextFields (MIRROR of the platform JobStepContext/PlatformStepContext; registerResearchSteps forwards attempt/stepName/stepCount/config into every stage input as optional fields, no app-created execution context) // #7420: + config/system-schedules.json (system-schedule definitions, CONFIG-ENTRY) // #7603: + GoalExecutionContext + GoalTickContextInputs (portable goal-tick engine port shapes, CANONICAL)
 
-/** [file, name, kind, disposition] — shrink-only baseline (54 rows). */
+/** [file, name, kind, disposition] — shrink-only baseline (55 rows). */
 const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/agentic/chainExecutor.ts", "ChainExecutionContext", "execution-identity", "CANONICAL"],
   ["src/agents/mcpAdapter.ts", "AgentScheduleToolContext", "mcp", "CANONICAL"],
@@ -297,6 +297,7 @@ const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/services/runBrokerContext.ts", "RunBrokerContext", "execution-identity", "CANONICAL"],
   ["src/services/scheduledReports.ts", "ResolvedRunContext", "services-io", "CANONICAL"],
   ["src/types.ts", "ShardChainContext", "execution-identity", "CANONICAL"],
+  ["src/supra/supraset/core/platformContext.ts", "PlatformContext", "execution-identity", "CANONICAL"],
 ];
 
 /** [file, name, kind, reason] — boundary rows: measured, excluded, dispositioned. */
@@ -761,7 +762,7 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const [, , , reason] of EXCLUDED) {
       expect(reason.length).toBeGreaterThan(0);
     }
-    expect(BASELINE.length).toBe(54); // #7603: 52 + GoalExecutionContext + GoalTickContextInputs (CANONICAL) // #6892: 51 + ResearchStepContextFields (MIRROR) // #5781: 50 + PlatformStepContext (MIRROR) // #1024 P2: 48 + ContractAppContext (ALIAS) + ApiAuthContext (CANONICAL)
+    expect(BASELINE.length).toBe(55); // #7743: + PlatformContext CANONICAL // #7603: 52 + GoalExecutionContext + GoalTickContextInputs (CANONICAL) // #6892: 51 + ResearchStepContextFields (MIRROR) // #5781: 50 + PlatformStepContext (MIRROR) // #1024 P2: 48 + ContractAppContext (ALIAS) + ApiAuthContext (CANONICAL)
     expect(EXCLUDED.length).toBe(46);
   });
 });

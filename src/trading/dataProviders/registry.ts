@@ -226,4 +226,46 @@ export class DataProviderRegistry {
       ? { capability, primary, gapFill }
       : { capability, primary };
   }
+
+  /**
+   * Issue #7743: resolve one NAMED provider for a capability — the
+   * caller-selected-mode path (a run bound to one broker while the
+   * seeded route names another provider primary). The route
+   * must name the provider as primary or gap-fill, the provider must
+   * be servable, and the route tier gates the whole route exactly as
+   * in resolveRoute. Anything else throws — no silent substitution,
+   * no promotion of another provider into the named slot.
+   */
+  resolveNamedProvider(
+    capability: DataProviderCapability,
+    providerId: DataProviderId,
+    configs: readonly ProviderConfigRecord[],
+    routes: readonly CapabilityRouteRecord[],
+    callerTier?: Tier
+  ): DataProvider {
+    const route = routes.find((r) => r.capability === capability);
+    if (
+      !route ||
+      (route.primaryProviderId !== providerId &&
+        route.gapFillProviderId !== providerId)
+    ) {
+      throw new DataProviderNotFoundError(capability);
+    }
+    const configsById = new Map(configs.map((c) => [c.id, c] as const));
+    const provider = this.servable(providerId, capability, configsById);
+    if (!provider) throw new DataProviderNotFoundError(capability);
+    if (
+      callerTier !== undefined &&
+      route.minTier === "premium" &&
+      callerTier === "freemium"
+    ) {
+      throw new DataProviderTierError(
+        providerId,
+        capability,
+        route.minTier,
+        callerTier
+      );
+    }
+    return provider;
+  }
 }

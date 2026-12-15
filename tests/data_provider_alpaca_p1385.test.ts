@@ -42,7 +42,7 @@
  *    health block; NO seeded route changes (quotes/etrade+yahoo,
  *    historicalBars/yahoo, fundamentals/yahoo, screenUniverse/
  *    nasdaq, optionsChains/etrade); GET provider order unchanged;
- *  - seed: alpaca configured/disabled, precedence 5, credential
+ *  - seed: alpaca configured/disabled, precedence 1, credential
  *    reference env:ALPACA_API_KEY.
  *
  * No secret-shaped literals: key/secret fixture values below are
@@ -553,7 +553,7 @@ describe("lifecycle + routes: alpaca verifies, enables, and serves with health; 
     expect(typeof alpaca.health.status).toBe("string");
   });
 
-  it("no seeded route names alpaca, and every seeded route is unchanged except quotes gap-fill (issue #2144)", async () => {
+  it("seeded routes name alpaca primary + etrade gap-fill (#7743); quotes resolution still never gap-fills (issue #2144)", async () => {
     const sql = new MockSqlStorage();
     seedProviderConfigs(sql as never);
     const routes = listCapabilityRoutes(sql as never);
@@ -565,22 +565,23 @@ describe("lifecycle + routes: alpaca verifies, enables, and serves with health; 
       "screenUniverse",
     ]);
     const byCap = new Map(routes.map((r) => [r.capability, r]));
-    expect(byCap.get("quotes")?.primaryProviderId).toBe("etrade");
-    // Issue #2144: the seed names no quotes gap-fill.
-    expect(byCap.get("quotes")?.gapFillProviderId).toBeNull();
+    expect(byCap.get("quotes")?.primaryProviderId).toBe("alpaca");
+    // #7743: etrade is the declared gap-fill; #2144 suppresses it
+    // at quotes resolution time, not in the seed.
+    expect(byCap.get("quotes")?.gapFillProviderId).toBe("etrade");
     expect(byCap.get("historicalBars")?.primaryProviderId).toBe("yahoo");
     expect(byCap.get("historicalBars")?.gapFillProviderId).toBeNull();
     expect(byCap.get("fundamentals")?.primaryProviderId).toBe("yahoo");
     expect(byCap.get("fundamentals")?.gapFillProviderId).toBeNull();
     expect(byCap.get("screenUniverse")?.primaryProviderId).toBe("nasdaq");
     expect(byCap.get("screenUniverse")?.gapFillProviderId).toBeNull();
-    expect(byCap.get("optionsChains")?.primaryProviderId).toBe("etrade");
-    expect(byCap.get("optionsChains")?.gapFillProviderId).toBeNull();
+    expect(byCap.get("optionsChains")?.primaryProviderId).toBe("alpaca");
+    expect(byCap.get("optionsChains")?.gapFillProviderId).toBe("etrade");
     expect(routes.every((r) => r.minTier === "freemium")).toBe(true);
-    expect(routes.some((r) => r.primaryProviderId === "alpaca" || r.gapFillProviderId === "alpaca")).toBe(false);
+    expect(routes.some((r) => r.primaryProviderId === "alpaca")).toBe(true); // #7743 Alpaca paper precedence
   });
 
-  it("GET provider order is unchanged (precedence order, alpaca last)", async () => {
+  it("GET provider order is unchanged (precedence order, alpaca first)", async () => {
     const sql = new MockSqlStorage();
     seedProviderConfigs(sql as never);
     const { ctx } = makeRouteCtx(sql);
@@ -588,23 +589,23 @@ describe("lifecycle + routes: alpaca verifies, enables, and serves with health; 
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
     expect(body.providers.map((p: any) => p.id)).toEqual([
+      "alpaca",
       "etrade",
       "public",
       "yahoo",
       "nasdaq",
-      "alpaca",
     ]);
   });
 });
 
-describe("seed: alpaca record is configured/disabled, precedence 5, reference-only credential", () => {
-  it("seeded alpaca record matches the epic's provider set (last in precedence order)", () => {
+describe("seed: alpaca record is configured/disabled, precedence 1, reference-only credential", () => {
+  it("seeded alpaca record matches the epic's provider set (first in precedence order)", () => {
     const sql = new MockSqlStorage();
     seedProviderConfigs(sql as never);
     const record = getProviderConfig(sql as never, "alpaca");
     expect(record?.lifecycleState).toBe("configured");
     expect(record?.enabled).toBe(false);
-    expect(record?.precedence).toBe(5);
+    expect(record?.precedence).toBe(1);
     expect(record?.credentialRef).toBe("env:ALPACA_API_KEY");
     expect(record?.adapterKind).toBe("alpaca-market-data");
   });

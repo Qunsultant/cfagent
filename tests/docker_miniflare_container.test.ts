@@ -107,7 +107,7 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     const dockerignore = readFileSync(path.join(ROOT, ".dockerignore"), "utf8");
     const compose = readFileSync(path.join(ROOT, "docker-compose.yml"), "utf8");
 
-    expect(dockerfile).toContain("FROM node:24-bookworm-slim");
+    expect(dockerfile).toContain("FROM node:26.15.0-trixie-slim");
     expect(dockerfile).toContain("ca-certificates");
     expect(dockerfile).toContain("npm run build");
     expect(dockerfile).toContain('CMD ["node", "scripts/docker-entrypoint.mjs"]');

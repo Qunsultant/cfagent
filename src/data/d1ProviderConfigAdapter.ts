@@ -316,13 +316,12 @@ export class D1ProviderConfigAdapter implements ProviderConfigStore {
 
   async bootstrapDataProviders(): Promise<ProviderConfigRecord[]> {
     await this.seedProviderConfigs();
-    const etrade = await this.getProviderConfig("etrade");
-    if (etrade && (etrade.lifecycleState !== "enabled" || !etrade.enabled)) {
-      if (etrade.lifecycleState !== "enabled") {
-        await this.setProviderLifecycleState("etrade", "enabled");
-      }
-      if (!etrade.enabled) {
-        await this.setProviderEnabled("etrade", true);
+    // #7743: alpaca primary + etrade gap-fill both servable.
+    for (const id of ["alpaca", "etrade"] as const) {
+      const rec = await this.getProviderConfig(id);
+      if (rec && (rec.lifecycleState !== "enabled" || !rec.enabled)) {
+        if (rec.lifecycleState !== "enabled") await this.setProviderLifecycleState(id, "enabled");
+        if (!rec.enabled) await this.setProviderEnabled(id, true);
       }
     }
     return this.listProviderConfigs();

@@ -1258,12 +1258,16 @@ describe("public registration and lifecycle", () => {
     }
   });
 
-  it("bootstrap is unchanged: only etrade is enabled by bootstrap; public stays registered", () => {
+  it("bootstrap enables alpaca + etrade only (#7743); public stays registered", () => {
     const sql = new MockSqlStorage();
     bootstrapDataProviders(sql);
     const pub = getProviderConfig(sql, "public")!;
     expect(pub.lifecycleState).toBe("registered");
     expect(pub.enabled).toBe(false);
+    for (const id of ["alpaca", "etrade"] as const) {
+      expect(getProviderConfig(sql, id)?.lifecycleState).toBe("enabled");
+      expect(getProviderConfig(sql, id)?.enabled).toBe(true);
+    }
   });
 });
 

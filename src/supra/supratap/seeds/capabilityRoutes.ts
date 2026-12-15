@@ -20,7 +20,7 @@ import type {
 export const DEFAULT_CAPABILITY_ROUTES: readonly CapabilityRouteInput[] = [
   { capability: "screenUniverse", primaryProviderId: "nasdaq", gapFillProviderId: null, minTier: "freemium" },
   { capability: "historicalBars", primaryProviderId: "yahoo", gapFillProviderId: null, minTier: "freemium" },
-  { capability: "quotes", primaryProviderId: "etrade", gapFillProviderId: null, minTier: "freemium" },
-  { capability: "optionsChains", primaryProviderId: "etrade", gapFillProviderId: null, minTier: "freemium" },
+  { capability: "quotes", primaryProviderId: "alpaca", gapFillProviderId: "etrade", minTier: "freemium" },
+  { capability: "optionsChains", primaryProviderId: "alpaca", gapFillProviderId: "etrade", minTier: "freemium" },
   { capability: "fundamentals", primaryProviderId: "yahoo", gapFillProviderId: null, minTier: "freemium" },
 ];

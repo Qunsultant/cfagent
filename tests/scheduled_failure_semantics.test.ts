@@ -136,7 +136,6 @@ import { OrchestratorAgent } from "../src/agents/orchestrator";
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 import type { Env } from "../src/types";
-import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,

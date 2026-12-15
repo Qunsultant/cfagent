@@ -33,7 +33,6 @@ import {
   ensureGovernanceSchema,
 } from "../src/data/d1GovernanceAdapter";
 import { InMemoryGovernanceAdapter } from "../src/data/inMemoryGovernanceAdapter";
-import { DatabaseSync } from "node:sqlite";
 import {
   applyMigrations,
 } from "../src/data/migrationRunner.deprecated";

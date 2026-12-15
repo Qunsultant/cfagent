@@ -852,7 +852,7 @@ async function resolveUniverseListings(
 /**
  * Issue #1317: resolve the yahoo-mode quote provider from the
  * platform route table. The full resolveRoute cannot serve yahoo
- * mode: it throws when the route's etrade primary is unservable,
+ * mode: it throws when the route's primary is unservable,
  * and a Yahoo-provider run must never construct the broker service
  * (#1007). So this helper reads the same route table directly: the
  * quotes route must exist, yahoo's config must be enabled (state
@@ -860,7 +860,7 @@ async function resolveUniverseListings(
  * adapter. Anything else throws — no silent substitution, no
  * fallback to another provider.
  * Issue #2144: the route no longer needs to name yahoo as gap-fill
- * — the seed names no quotes gap-fill, and a live quote row is
+ * — quotes resolution yields no gap-fill (#2144 suppresses the seeded gap-fill at resolution), and a live quote row is
  * never gap-filled. Yahoo mode is a caller-selected uniform mode
  * (provider "yahoo"), so it resolves on yahoo being enabled and
  * registered, not on the gap-fill field.
@@ -919,32 +919,21 @@ export interface QuoteScreenerDeps {
 }
 
 /**
- * Issue #1356: resolve the etrade-only quote provider from the
- * platform route table — the quotes route's primary assignment
- * (seeded: etrade primary, yahoo gap-fill, freemium). The route
- * must name etrade as primary, etrade's config must be enabled
- * (state and flag), and the registry must hold a quotes-capable
- * etrade adapter. Anything else throws DataProviderNotFoundError —
- * no silent substitution, no promotion of the gap-fill.
+ * Issue #1356: resolve this mode's quote provider from the
+ * platform route table. Issue #7743: the seeded quotes route
+ * names another provider primary, so this caller-selected mode
+ * resolves its NAMED provider — the route must name it (primary
+ * or gap-fill), its config must be enabled (state and flag), and
+ * the registry must hold a quotes-capable adapter for it.
+ * Anything else throws DataProviderNotFoundError — no silent
+ * substitution.
  */
 export function etradeQuoteProviderFromRoute(
   registry: DataProviderRegistry,
   configs: readonly ProviderConfigRecord[],
   routes: readonly CapabilityRouteRecord[]
 ): DataProvider {
-  const route = routes.find((r) => r.capability === "quotes");
-  if (!route || route.primaryProviderId !== "etrade") {
-    throw new DataProviderNotFoundError("quotes");
-  }
-  const config = configs.find((c) => c.id === "etrade");
-  if (!config || config.lifecycleState !== "enabled" || !config.enabled) {
-    throw new DataProviderNotFoundError("quotes");
-  }
-  const provider = registry.get("etrade");
-  if (!provider || !provider.capabilities.includes("quotes")) {
-    throw new DataProviderNotFoundError("quotes");
-  }
-  return provider;
+  return registry.resolveNamedProvider("quotes", "etrade", configs, routes);
 }
 
 /**
@@ -952,10 +941,10 @@ export function etradeQuoteProviderFromRoute(
  * platform route table. Issue #2144 (owner ruling): the quotes
  * route never yields a gap-fill — live quote rows are never filled
  * by another provider, even when the route declares one — so this
- * helper returns the primary only. The primary must resolve exactly
- * as etradeQuoteProviderFromRoute resolves it: an unservable primary
- * throws DataProviderNotFoundError even when Yahoo could serve —
- * gap-fill is never silently promoted to primary.
+ * helper returns the named provider only (#7743: it is the
+ * seeded gap-fill, not the primary). It must resolve exactly as
+ * the named-provider reader above resolves it: unservable throws
+ * DataProviderNotFoundError even when another provider could serve.
  */
 export function quotesProvidersFromRoute(
   registry: DataProviderRegistry,

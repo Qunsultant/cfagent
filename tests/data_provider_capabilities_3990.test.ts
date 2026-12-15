@@ -284,7 +284,7 @@ describe("taxonomy: the kind map splits brokers from pure data providers", () =>
     expect(DATA_PROVIDER_KINDS.alpaca).toBe("broker");
     expect(DATA_PROVIDER_KINDS.yahoo).toBe("pure");
     expect(DATA_PROVIDER_KINDS.nasdaq).toBe("pure");
-    expect([...BROKER_DATA_PROVIDER_IDS]).toEqual(["etrade", "public", "alpaca"]);
+    expect([...BROKER_DATA_PROVIDER_IDS]).toEqual(["alpaca", "etrade", "public"]);
     expect([...PURE_DATA_PROVIDER_IDS]).toEqual(["yahoo", "nasdaq"]);
     expect([...BROKER_DATA_PROVIDER_IDS, ...PURE_DATA_PROVIDER_IDS].sort()).toEqual([...DATA_PROVIDER_IDS].sort());
   });

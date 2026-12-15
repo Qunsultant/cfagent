@@ -352,15 +352,18 @@ describe("lifecycle + routes: yahoo verifies, enables, and serves with health", 
     expect(yahoo.health).toBeDefined();
     expect(typeof yahoo.health.status).toBe("string");
     const quotesRoute = body.routes.find((r: any) => r.capability === "quotes");
-    // Issue #2144: the seed names no quotes gap-fill.
-    expect(quotesRoute.gapFillProviderId).toBeNull();
+    // #7743: seed names etrade quotes gap-fill; #2144 suppresses
+    // it at resolution, and yahoo is never the quotes gap-fill.
+    expect(quotesRoute.primaryProviderId).toBe("alpaca");
+    expect(quotesRoute.gapFillProviderId).toBe("etrade");
   });
 
-  it("the seeded quotes route names NO gap-fill (issue #2144)", () => {
+  it("the seeded quotes route names alpaca primary + etrade gap-fill, never yahoo (#7743; #2144 resolution suppression)", () => {
     const sql = new MockSqlStorage();
     seedProviderConfigs(sql as never);
     const routes = listCapabilityRoutes(sql as never);
-    expect(routes.find((r) => r.capability === "quotes")?.gapFillProviderId).toBeNull();
+    expect(routes.find((r) => r.capability === "quotes")?.primaryProviderId).toBe("alpaca");
+    expect(routes.find((r) => r.capability === "quotes")?.gapFillProviderId).toBe("etrade");
     expect(routes.find((r) => r.capability === "historicalBars")?.primaryProviderId).toBe("yahoo");
     expect(routes.find((r) => r.capability === "fundamentals")?.primaryProviderId).toBe("yahoo");
   });

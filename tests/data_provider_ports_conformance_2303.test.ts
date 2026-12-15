@@ -170,19 +170,30 @@ function providerConfigSuite(
       // DEFAULT_CAPABILITY_ROUTES).
       expect((await store.listCapabilityRoutes()).length).toBe(5);
       const configs = await store.listProviderConfigs();
-      // Precedence order (the store's documented read order):
-      // etrade 0, public 1, yahoo 2, nasdaq 3, alpaca 4.
+      // Precedence order (#7743 Alpaca paper first):
+      // alpaca, etrade, public, yahoo, nasdaq.
       expect(configs.map((c) => c.id)).toEqual([
+        "alpaca",
         "etrade",
         "public",
         "yahoo",
         "nasdaq",
-        "alpaca",
       ]);
       const quotes = await store.getCapabilityRoute("quotes");
-      expect(quotes?.primaryProviderId).toBe("etrade");
-      // #2144: the quotes route carries NO gap-fill by design.
-      expect(quotes?.gapFillProviderId).toBeNull();
+      expect(quotes?.primaryProviderId).toBe("alpaca");
+      // #7743: alpaca primary + etrade gap-fill on quotes
+      // (#2144 suppresses quotes gap-fill at resolution only).
+      expect(quotes?.gapFillProviderId).toBe("etrade");
+      const chains = await store.getCapabilityRoute("optionsChains");
+      expect(chains?.primaryProviderId).toBe("alpaca");
+      expect(chains?.gapFillProviderId).toBe("etrade");
+      // Bootstrap enables alpaca + etrade, nothing else.
+      for (const c of configs) {
+        expect(c.enabled).toBe(c.id === "alpaca" || c.id === "etrade");
+        if (c.id === "alpaca" || c.id === "etrade") {
+          expect(c.lifecycleState).toBe("enabled");
+        }
+      }
       const universe = await store.getCapabilityRoute("screenUniverse");
       expect(universe?.primaryProviderId).toBe("nasdaq");
       const fundamentals = await store.getCapabilityRoute("fundamentals");
@@ -249,9 +260,9 @@ function providerConfigSuite(
       expect(result).toEqual({ deleted: 2, gapFillCleared: 0 });
       expect(await store.getCapabilityRoute("historicalBars")).toBeNull();
       expect(await store.getCapabilityRoute("fundamentals")).toBeNull();
-      // The etrade routes are untouched.
+      // The alpaca routes are untouched.
       expect((await store.getCapabilityRoute("quotes"))?.primaryProviderId).toBe(
-        "etrade"
+        "alpaca"
       );
       // With a gap-fill assignment in place, deletion clears the
       // slot instead of deleting the route.
@@ -263,12 +274,12 @@ function providerConfigSuite(
       expect(cleared).toEqual({ deleted: 1, gapFillCleared: 1 });
       expect(await store.getCapabilityRoute("screenUniverse")).toBeNull();
       const after = await store.getCapabilityRoute("quotes");
-      expect(after?.primaryProviderId).toBe("etrade");
+      expect(after?.primaryProviderId).toBe("alpaca");
       expect(after?.gapFillProviderId).toBeNull();
-      // etrade is primary on quotes + optionsChains.
-      const etradeResult =
-        await store.deleteCapabilityRoutesForProvider("etrade");
-      expect(etradeResult).toEqual({ deleted: 2, gapFillCleared: 0 });
+      // alpaca is primary on quotes + optionsChains (#7743).
+      const alpacaResult =
+        await store.deleteCapabilityRoutesForProvider("alpaca");
+      expect(alpacaResult).toEqual({ deleted: 2, gapFillCleared: 0 });
       expect(await store.getCapabilityRoute("quotes")).toBeNull();
     });
 

@@ -9,7 +9,7 @@
  *  - The provider-config store (mas_data_providers) round-trips a config
  *    record (write → read, update → read, §17.3), holds credential
  *    REFERENCES only, and seeds the five providers in the owner
- *    precedence order (etrade 1, public 2, yahoo 3, nasdaq 4, alpaca 5)
+ *    precedence order (alpaca 1, etrade 2, public 3, yahoo 4, nasdaq 5 — #7743)
  *    with lifecycle states reflecting reality: the existing four are
  *    "configured", public is "registered" (descriptor only, no adapter).
  *  - The registry resolves a capability to the highest-precedence
@@ -231,11 +231,11 @@ function enableProvider(sql: any, id: string): ProviderConfigRecord[] {
 describe("data provider vocabulary (issue #1118)", () => {
   it("pins the five owner-set provider ids in precedence order", () => {
     expect(DATA_PROVIDER_IDS).toEqual([
+      "alpaca",
       "etrade",
       "public",
       "yahoo",
       "nasdaq",
-      "alpaca",
     ]);
   });
 
@@ -323,11 +323,11 @@ describe("provider-config store (issue #1118)", () => {
     const sql = seededStore();
     const rows = listProviderConfigs(sql);
     expect(rows.map((r) => r.id)).toEqual([
+      "alpaca",
       "etrade",
       "public",
       "yahoo",
       "nasdaq",
-      "alpaca",
     ]);
     expect(rows.map((r) => r.precedence)).toEqual([1, 2, 3, 4, 5]);
     const byId = new Map(rows.map((r) => [r.id, r]));
@@ -410,17 +410,17 @@ describe("provider-config store (issue #1118)", () => {
     const routes = listCapabilityRoutes(sql);
     const byCapability = new Map(routes.map((r) => [r.capability, r]));
     // The stock screener composes: Nasdaq listings + Yahoo bars +
-    // E*TRADE quotes/chains (owner correction, comment 6358714200 on
-    // #1116). No Yahoo quote gap-fill: live quote rows are never
-    // gap-filled (owner ruling, issue #2144).
+    // Alpaca quotes/chains with E*TRADE gap-fill (#7743 Alpaca paper
+    // precedence). Live quote rows are never gap-filled at
+    // resolution (owner ruling, issue #2144).
     expect(byCapability.get("screenUniverse")?.primaryProviderId).toBe("nasdaq");
     expect(byCapability.get("screenUniverse")?.gapFillProviderId).toBeNull();
     expect(byCapability.get("historicalBars")?.primaryProviderId).toBe("yahoo");
     expect(byCapability.get("historicalBars")?.gapFillProviderId).toBeNull();
-    expect(byCapability.get("quotes")?.primaryProviderId).toBe("etrade");
-    expect(byCapability.get("quotes")?.gapFillProviderId).toBeNull();
-    expect(byCapability.get("optionsChains")?.primaryProviderId).toBe("etrade");
-    expect(byCapability.get("optionsChains")?.gapFillProviderId).toBeNull();
+    expect(byCapability.get("quotes")?.primaryProviderId).toBe("alpaca");
+    expect(byCapability.get("quotes")?.gapFillProviderId).toBe("etrade");
+    expect(byCapability.get("optionsChains")?.primaryProviderId).toBe("alpaca");
+    expect(byCapability.get("optionsChains")?.gapFillProviderId).toBe("etrade");
     expect(byCapability.get("fundamentals")?.primaryProviderId).toBe("yahoo");
     expect(byCapability.get("fundamentals")?.gapFillProviderId).toBeNull();
     // Nothing serves news yet — no route is invented for it.
@@ -467,11 +467,15 @@ describe("data provider registry (issue #1118)", () => {
     expect(registry.resolve("quotes", listProviderConfigs(sql)).id).toBe(
       "yahoo"
     );
-    // etrade outranks yahoo once enabled (precedence 1 < 3).
+    // etrade outranks yahoo once enabled (precedence 2 < 4).
     enableProvider(sql, "etrade");
-    const configs = enableProvider(sql, "nasdaq");
+    let configs = enableProvider(sql, "nasdaq");
     expect(registry.resolve("quotes", configs).id).toBe("etrade");
     expect(registry.resolve("optionsChains", configs).id).toBe("etrade");
+    // #7743: alpaca (precedence 1) outranks etrade once enabled.
+    configs = enableProvider(sql, "alpaca");
+    expect(registry.resolve("quotes", configs).id).toBe("alpaca");
+    expect(registry.resolve("optionsChains", configs).id).toBe("alpaca");
     // nasdaq is the only screenUniverse declarer; it resolves once enabled.
     expect(registry.resolve("screenUniverse", configs).id).toBe("nasdaq");
   });
@@ -558,7 +562,7 @@ describe("data provider registry (issue #1118)", () => {
     };
     registry.register(stub);
     expect(registry.resolve("quotes", listProviderConfigs(sql)).id).toBe(
-      "etrade"
+      "alpaca"
     );
     // And an artificially enabled public config with NO adapter registered
     // fails explicitly instead of inventing a provider.
@@ -601,7 +605,7 @@ describe("capability routing resolution (issue #1118, owner correction)", () => 
 
     const quotes = registry.resolveRoute("quotes", configs, routes);
     expect(quotes.capability).toBe("quotes");
-    expect(quotes.primary.id).toBe("etrade");
+    expect(quotes.primary.id).toBe("alpaca");
     // Issue #2144: quotes never gap-fill, even when a stored route
     // declares one.
     expect(quotes.gapFill).toBeUndefined();
@@ -615,8 +619,10 @@ describe("capability routing resolution (issue #1118, owner correction)", () => 
     expect(bars.gapFill).toBeUndefined();
 
     const chains = registry.resolveRoute("optionsChains", configs, routes);
-    expect(chains.primary.id).toBe("etrade");
-    expect(chains.gapFill).toBeUndefined();
+    expect(chains.primary.id).toBe("alpaca");
+    // #7743: etrade gap-fill resolves for optionsChains (only
+    // quotes suppresses gap-fill, #2144).
+    expect(chains.gapFill?.id).toBe("etrade");
 
     const fundamentals = registry.resolveRoute("fundamentals", configs, routes);
     expect(fundamentals.primary.id).toBe("yahoo");
@@ -661,7 +667,7 @@ describe("capability routing resolution (issue #1118, owner correction)", () => 
     const sql = seededStore();
     const registry = registryWithRealAdapters();
     const { configs } = enableAll(sql);
-    // Re-route quotes primary to yahoo (precedence still says etrade=1).
+    // Re-route quotes primary to yahoo (precedence still says alpaca=1).
     upsertCapabilityRoute(sql, {
       capability: "quotes",
       primaryProviderId: "yahoo",
@@ -674,8 +680,8 @@ describe("capability routing resolution (issue #1118, owner correction)", () => 
     );
     expect(assignment.primary.id).toBe("yahoo");
     expect(assignment.gapFill).toBeUndefined();
-    // ... while the precedence-only resolve() still answers etrade.
-    expect(registry.resolve("quotes", configs).id).toBe("etrade");
+    // ... while the precedence-only resolve() still answers alpaca (#7743).
+    expect(registry.resolve("quotes", configs).id).toBe("alpaca");
   });
 
   it("an unservable gap-fill is omitted from the assignment, visibly — not fatal, not substituted", () => {
@@ -702,7 +708,7 @@ describe("capability routing resolution (issue #1118, owner correction)", () => 
   it("an unservable routed primary fails EXPLICITLY — the gap-fill is never silently promoted", () => {
     const sql = seededStore();
     const registry = registryWithRealAdapters();
-    enableProvider(sql, "yahoo"); // gap-fill enabled, primary (etrade) not
+    enableProvider(sql, "yahoo"); // yahoo enabled, primary (alpaca) not
     expect(() =>
       registry.resolveRoute(
         "quotes",
@@ -718,12 +724,12 @@ describe("capability routing resolution (issue #1118, owner correction)", () => 
     upsertProviderConfig(sql, {
       id: "etrade",
       adapterKind: "etrade-service",
-      precedence: 1,
+      precedence: 2,
     });
     upsertProviderConfig(sql, {
       id: "yahoo",
       adapterKind: "yahoo-finance",
-      precedence: 3,
+      precedence: 4,
     });
     enableProvider(sql, "etrade");
     enableProvider(sql, "yahoo");

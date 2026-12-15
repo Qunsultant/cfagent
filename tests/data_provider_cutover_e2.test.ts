@@ -14,9 +14,11 @@
  *  - Expiry dates join the platform: the adapter's
  *    getOptionExpiryDates serves them under the optionsChains
  *    capability, captured with request params kind=expiryDates.
- *  - bootstrapDataProviders: seeds configs+routes and enables etrade
- *    ONLY, idempotently — before it, route resolution throws; after
- *    it, quotes/optionsChains resolve to etrade and every other
+ *  - bootstrapDataProviders: seeds configs+routes and enables
+ *    alpaca primary + etrade gap-fill ONLY (#7743), idempotently —
+ *    before it, route resolution throws; after it,
+ *    quotes/optionsChains resolve to alpaca (etrade gap-fill on
+ *    chains; quotes never gap-fills, #2144) and every other
  *    provider stays non-enabled.
  *  - UnifiedOptionsService with platform deps runs its engines
  *    through the adapter (captures carry the run id that becomes the
@@ -397,14 +399,20 @@ describe("etrade adapter batch quotes + expiry dates (issue #1157)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// A3 — bootstrap: seed + enable etrade only, idempotent
+// A3 — bootstrap: seed + enable alpaca + etrade only (#7743), idempotent
 // ---------------------------------------------------------------------------
 
 describe("bootstrapDataProviders (issue #1157)", () => {
-  it("before bootstrap route resolution throws; after it, quotes and optionsChains resolve to etrade and nothing else is enabled; a second call changes nothing", () => {
+  it("before bootstrap route resolution throws; after it, quotes and optionsChains resolve to alpaca with etrade gap-fill and nothing else is enabled; a second call changes nothing", () => {
     const sql = freshSql();
     const registry = new DataProviderRegistry();
     registry.register(createETradeDataProvider(fakeETradeSurface() as any));
+    registry.register({
+      id: "alpaca",
+      name: "Alpaca (stub)",
+      capabilities: ["quotes", "optionsChains"],
+      isConfigured: () => true,
+    } as any);
 
     // No config rows exist yet — resolution fails explicitly.
     expect(() =>
@@ -421,22 +429,25 @@ describe("bootstrapDataProviders (issue #1157)", () => {
       listProviderConfigs(sql),
       listCapabilityRoutes(sql)
     );
-    expect(quotes.primary.id).toBe("etrade");
-    // The declared yahoo gap-fill is not enabled, so it is omitted —
-    // never promoted, never substituted.
+    expect(quotes.primary.id).toBe("alpaca");
+    // #2144: quotes never resolves a gap-fill, even though the
+    // seeded route declares etrade (#7743).
     expect(quotes.gapFill).toBeUndefined();
     const chains = registry.resolveRoute(
       "optionsChains",
       listProviderConfigs(sql),
       listCapabilityRoutes(sql)
     );
-    expect(chains.primary.id).toBe("etrade");
+    expect(chains.primary.id).toBe("alpaca");
+    expect(chains.gapFill?.id).toBe("etrade");
 
     const configs = listProviderConfigs(sql);
-    const etrade = configs.find((c) => c.id === "etrade")!;
-    expect(etrade.lifecycleState).toBe("enabled");
-    expect(etrade.enabled).toBe(true);
-    for (const other of configs.filter((c) => c.id !== "etrade")) {
+    for (const id of ["alpaca", "etrade"]) {
+      const rec = configs.find((c) => c.id === id)!;
+      expect(rec.lifecycleState).toBe("enabled");
+      expect(rec.enabled).toBe(true);
+    }
+    for (const other of configs.filter((c) => c.id !== "alpaca" && c.id !== "etrade")) {
       expect(other.enabled).toBe(false);
       expect(other.lifecycleState).not.toBe("enabled");
     }

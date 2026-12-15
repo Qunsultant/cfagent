@@ -35,7 +35,6 @@ import {
   ensureAuditReportSchema,
 } from "../src/data/d1AuditReportAdapter";
 import { InMemoryAuditReportAdapter } from "../src/data/inMemoryAuditReportAdapter";
-import { DatabaseSync } from "node:sqlite";
 import {
   applyMigrations,
 } from "../src/data/migrationRunner.deprecated";

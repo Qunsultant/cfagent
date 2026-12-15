@@ -38,7 +38,6 @@ import {
   ensureShardJobSchema,
 } from "../src/data/d1ShardJobAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
-import { DatabaseSync } from "node:sqlite";
 import {
   applyMigrations,
 } from "../src/data/migrationRunner.deprecated";
