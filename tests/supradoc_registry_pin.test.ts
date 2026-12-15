@@ -12,8 +12,8 @@ import {
   resolveGenerateJobType,
   SUPRADOC_UNKNOWN_FORMAT,
   SUPRADOC_UNKNOWN_TYPE,
-} from "../src/supra/supradoc/registry";
-import { createDefaultSupraDocRegistries } from "../src/supra/supradoc/contentRenderers";
+} from "../src/supra/supradoc/core/registry";
+import { createDefaultSupraDocRegistries } from "../src/supra/supradoc/core/contentRenderers";
 
 const read = (relativePath: string) =>
   readFileSync(path.resolve(__dirname, "..", relativePath), "utf8");
