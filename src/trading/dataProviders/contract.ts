@@ -74,11 +74,11 @@ import type { NasdaqStockListing } from "../../services/nasdaqListings";
 
 /** The five owner-set provider ids, in owner precedence order. */
 export const DATA_PROVIDER_IDS = [
+  "alpaca",
   "etrade",
   "public",
   "yahoo",
   "nasdaq",
-  "alpaca",
 ] as const;
 export type DataProviderId = (typeof DATA_PROVIDER_IDS)[number];
 

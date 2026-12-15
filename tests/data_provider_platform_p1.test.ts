@@ -231,11 +231,11 @@ function enableProvider(sql: any, id: string): ProviderConfigRecord[] {
 describe("data provider vocabulary (issue #1118)", () => {
   it("pins the five owner-set provider ids in precedence order", () => {
     expect(DATA_PROVIDER_IDS).toEqual([
+      "alpaca",
       "etrade",
       "public",
       "yahoo",
       "nasdaq",
-      "alpaca",
     ]);
   });
 
@@ -323,11 +323,11 @@ describe("provider-config store (issue #1118)", () => {
     const sql = seededStore();
     const rows = listProviderConfigs(sql);
     expect(rows.map((r) => r.id)).toEqual([
+      "alpaca",
       "etrade",
       "public",
       "yahoo",
       "nasdaq",
-      "alpaca",
     ]);
     expect(rows.map((r) => r.precedence)).toEqual([1, 2, 3, 4, 5]);
     const byId = new Map(rows.map((r) => [r.id, r]));
@@ -417,9 +417,9 @@ describe("provider-config store (issue #1118)", () => {
     expect(byCapability.get("screenUniverse")?.gapFillProviderId).toBeNull();
     expect(byCapability.get("historicalBars")?.primaryProviderId).toBe("yahoo");
     expect(byCapability.get("historicalBars")?.gapFillProviderId).toBeNull();
-    expect(byCapability.get("quotes")?.primaryProviderId).toBe("etrade");
+    expect(byCapability.get("quotes")?.primaryProviderId).toBe("alpaca");
     expect(byCapability.get("quotes")?.gapFillProviderId).toBeNull();
-    expect(byCapability.get("optionsChains")?.primaryProviderId).toBe("etrade");
+    expect(byCapability.get("optionsChains")?.primaryProviderId).toBe("alpaca");
     expect(byCapability.get("optionsChains")?.gapFillProviderId).toBeNull();
     expect(byCapability.get("fundamentals")?.primaryProviderId).toBe("yahoo");
     expect(byCapability.get("fundamentals")?.gapFillProviderId).toBeNull();
@@ -558,7 +558,7 @@ describe("data provider registry (issue #1118)", () => {
     };
     registry.register(stub);
     expect(registry.resolve("quotes", listProviderConfigs(sql)).id).toBe(
-      "etrade"
+      "alpaca"
     );
     // And an artificially enabled public config with NO adapter registered
     // fails explicitly instead of inventing a provider.
@@ -601,7 +601,7 @@ describe("capability routing resolution (issue #1118, owner correction)", () => 
 
     const quotes = registry.resolveRoute("quotes", configs, routes);
     expect(quotes.capability).toBe("quotes");
-    expect(quotes.primary.id).toBe("etrade");
+    expect(quotes.primary.id).toBe("alpaca");
     // Issue #2144: quotes never gap-fill, even when a stored route
     // declares one.
     expect(quotes.gapFill).toBeUndefined();
@@ -615,7 +615,7 @@ describe("capability routing resolution (issue #1118, owner correction)", () => 
     expect(bars.gapFill).toBeUndefined();
 
     const chains = registry.resolveRoute("optionsChains", configs, routes);
-    expect(chains.primary.id).toBe("etrade");
+    expect(chains.primary.id).toBe("alpaca");
     expect(chains.gapFill).toBeUndefined();
 
     const fundamentals = registry.resolveRoute("fundamentals", configs, routes);
@@ -675,7 +675,7 @@ describe("capability routing resolution (issue #1118, owner correction)", () => 
     expect(assignment.primary.id).toBe("yahoo");
     expect(assignment.gapFill).toBeUndefined();
     // ... while the precedence-only resolve() still answers etrade.
-    expect(registry.resolve("quotes", configs).id).toBe("etrade");
+    expect(registry.resolve("quotes", configs).id).toBe("alpaca");
   });
 
   it("an unservable gap-fill is omitted from the assignment, visibly — not fatal, not substituted", () => {

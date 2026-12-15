@@ -109,11 +109,11 @@ describe("#2303 characterization — provider config seeding + bootstrap", () =>
     const sql = freshSql();
     const configs = seedProviderConfigs(sql);
     expect(configs.map((c) => c.id)).toEqual([
+      "alpaca",
       "etrade",
       "public",
       "yahoo",
       "nasdaq",
-      "alpaca",
     ]);
     expect(configs.every((c) => !c.enabled)).toBe(true);
     expect(configs.find((c) => c.id === "etrade")?.lifecycleState).toBe("configured");
@@ -135,7 +135,7 @@ describe("#2303 characterization — provider config seeding + bootstrap", () =>
       "screenUniverse",
     ]);
     const quotes = getCapabilityRoute(sql, "quotes");
-    expect(quotes?.primaryProviderId).toBe("etrade");
+    expect(quotes?.primaryProviderId).toBe("alpaca");
     expect(quotes?.gapFillProviderId).toBeNull();
     expect(quotes?.minTier).toBe("freemium");
     expect(getCapabilityRoute(sql, "news")).toBeNull();
@@ -152,13 +152,13 @@ describe("#2303 characterization — provider config seeding + bootstrap", () =>
     expect(getProviderConfig(sql, "yahoo")?.lifecycleState).toBe("verified");
   });
 
-  it("bootstrap enables etrade only; a repeat bootstrap changes nothing", () => {
+  it("bootstrap enables alpaca only (#7743); a repeat bootstrap changes nothing", () => {
     const sql = freshSql();
     const first = bootstrapDataProviders(sql);
-    const etrade = first.find((c) => c.id === "etrade");
-    expect(etrade?.lifecycleState).toBe("enabled");
-    expect(etrade?.enabled).toBe(true);
-    for (const other of first.filter((c) => c.id !== "etrade")) {
+    const alpaca = first.find((c) => c.id === "alpaca");
+    expect(alpaca?.lifecycleState).toBe("enabled");
+    expect(alpaca?.enabled).toBe(true);
+    for (const other of first.filter((c) => c.id !== "alpaca")) {
       expect(other.enabled).toBe(false);
       expect(other.lifecycleState).not.toBe("enabled");
     }
@@ -250,9 +250,9 @@ describe("#2303 characterization — upsert merge rules + setters", () => {
     upsertCapabilityRoute(sql, {
       capability: "fundamentals",
       primaryProviderId: "yahoo",
-      gapFillProviderId: "etrade",
+      gapFillProviderId: "alpaca",
     });
-    const result = deleteCapabilityRoutesForProvider(sql, "etrade");
+    const result = deleteCapabilityRoutesForProvider(sql, "alpaca");
     // etrade is primary on quotes + optionsChains (2 deletes) and
     // gap-fill on fundamentals (1 clear).
     expect(result).toEqual({ deleted: 2, gapFillCleared: 1 });
@@ -271,11 +271,11 @@ function stubProvider(id: string, capabilities: string[]): DataProvider {
 }
 
 describe("#2303 characterization — registry resolution over the seeded store", () => {
-  it("before bootstrap nothing resolves; after bootstrap etrade serves optionsChains", () => {
+  it("before bootstrap nothing resolves; after bootstrap alpaca serves optionsChains", () => {
     const sql = freshSql();
     seedProviderConfigs(sql);
     const registry = new DataProviderRegistry();
-    registry.register(stubProvider("etrade", ["optionsChains", "quotes"]));
+    registry.register(stubProvider("alpaca", ["optionsChains", "quotes"]));
     expect(() =>
       registry.resolveRoute(
         "optionsChains",
@@ -289,7 +289,7 @@ describe("#2303 characterization — registry resolution over the seeded store",
       listProviderConfigs(sql),
       listCapabilityRoutes(sql)
     );
-    expect(assignment.primary.id).toBe("etrade");
+    expect(assignment.primary.id).toBe("alpaca");
   });
 
   it("quotes never resolves a gap-fill (#2144), even when the stored route declares one", () => {
@@ -299,18 +299,18 @@ describe("#2303 characterization — registry resolution over the seeded store",
     setProviderEnabled(sql, "yahoo", true);
     upsertCapabilityRoute(sql, {
       capability: "quotes",
-      primaryProviderId: "etrade",
+      primaryProviderId: "alpaca",
       gapFillProviderId: "yahoo",
     });
     const registry = new DataProviderRegistry();
-    registry.register(stubProvider("etrade", ["quotes"]));
+    registry.register(stubProvider("alpaca", ["quotes"]));
     registry.register(stubProvider("yahoo", ["quotes"]));
     const assignment = registry.resolveRoute(
       "quotes",
       listProviderConfigs(sql),
       listCapabilityRoutes(sql)
     );
-    expect(assignment.primary.id).toBe("etrade");
+    expect(assignment.primary.id).toBe("alpaca");
     expect(assignment.gapFill).toBeUndefined();
   });
 });
@@ -551,13 +551,13 @@ describe("#2303 characterization — lifecycle transitions + side effects", () =
   it("deprovision withdraws routes, clears the credential reference and drops verification evidence", async () => {
     const sql = freshSql();
     seedProviderConfigs(sql);
-    await transitionProvider(sql, "etrade", "configure", "op", {
+    await transitionProvider(sql, "alpaca", "configure", "op", {
       configure: { credentialRef: "sessionstore:etrade:token" },
     });
-    await transitionProvider(sql, "etrade", "verify", "op", {
+    await transitionProvider(sql, "alpaca", "verify", "op", {
       verifier: async () => ({ ok: true, summary: "ok" }),
     });
-    const gone = await transitionProvider(sql, "etrade", "deprovision", "op", {});
+    const gone = await transitionProvider(sql, "alpaca", "deprovision", "op", {});
     expect(gone.lifecycleState).toBe("deprovisioned");
     expect(gone.enabled).toBe(false);
     expect(gone.credentialRef).toBeNull();

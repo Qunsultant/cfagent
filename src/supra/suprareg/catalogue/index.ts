@@ -1,0 +1,52 @@
+/**
+ * Issue #7743 — the ONE platform catalogue (SupraReg), split per
+ * picker kind under catalogue/. Canonical entry: id + short name +
+ * description + capability + lifecycle + precedence. Consumers select
+ * by id; ids travel in the one PlatformContext, job definitions and
+ * capability routes. No consumer hardcodes its own list.
+ * Owner rulings (2026-12-14): every broker is also a provider;
+ * yahoo/nasdaq/wikipedia/ishares provider-only; Alpaca paper precedence.
+ */
+import { ACCOUNT_TYPES } from "./accountTypes";
+import { ASSET_TYPES } from "./assetTypes";
+import { BROKERS } from "./brokers";
+import { CHANNELS } from "./channels";
+import { HORIZONS } from "./horizons";
+import { INDEXES } from "./indexes";
+import { JOBS } from "./jobs";
+import { MODES } from "./modes";
+import { PATTERNS } from "./patterns";
+import { PROVIDERS } from "./providers";
+import { REPORT_FORMATS } from "./reportFormats";
+import { RESEARCH_SERVICES } from "./researchServices";
+import { SECTORS } from "./sectors";
+import { SESSIONS } from "./sessions";
+import { STRATEGIES } from "./strategies";
+import { TIER_PLANS } from "./tierPlans";
+import type { PickerEntry, PickerKind } from "./types";
+import { UNIVERSES } from "./universes";
+
+export * from "./types";
+export * from "./routes";
+export * from "./serviceDefaults";
+export {
+  ACCOUNT_TYPES, ASSET_TYPES, BROKERS, CHANNELS, HORIZONS, INDEXES, JOBS,
+  MODES, PATTERNS, PROVIDERS, REPORT_FORMATS, RESEARCH_SERVICES, SECTORS,
+  SESSIONS, STRATEGIES, TIER_PLANS, UNIVERSES,
+};
+
+export const PLATFORM_CATALOGUE: readonly PickerEntry[] = [
+  ...BROKERS, ...PROVIDERS, ...CHANNELS, ...MODES, ...UNIVERSES, ...INDEXES,
+  ...SECTORS, ...JOBS, ...PATTERNS, ...STRATEGIES, ...RESEARCH_SERVICES,
+  ...ASSET_TYPES, ...ACCOUNT_TYPES, ...SESSIONS, ...HORIZONS,
+  ...REPORT_FORMATS, ...TIER_PLANS,
+];
+
+export function pickerEntries(kind: PickerKind): PickerEntry[] {
+  return PLATFORM_CATALOGUE.filter((x) => x.kind === kind)
+    .sort((a, b) => a.precedence - b.precedence);
+}
+
+export function pickerEntry(kind: PickerKind, id: string): PickerEntry | null {
+  return PLATFORM_CATALOGUE.find((x) => x.kind === kind && x.id === id) ?? null;
+}

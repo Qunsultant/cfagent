@@ -178,6 +178,7 @@ function registryWithStubs() {
   const registry = new DataProviderRegistry();
   registry.register(stubProvider("etrade", ["quotes", "optionsChains"]));
   registry.register(stubProvider("yahoo", ["quotes"]));
+  registry.register(stubProvider("alpaca", ["quotes", "optionsChains"]));
   return registry;
 }
 
@@ -274,7 +275,6 @@ describe("tier-aware route resolution (issue #1202)", () => {
   it("serves a freemium route to both caller tiers, primary + gap-fill intact", () => {
     const sql = storeWithEnabled(["etrade", "yahoo", "alpaca"]);
     const registry = registryWithStubs();
-    registry.register(stubProvider("alpaca", ["optionsChains"]));
     // Issue #2144: quotes no longer carries a gap-fill, so the tier
     // fixture uses optionsChains (etrade primary, alpaca gap-fill).
     upsertCapabilityRoute(sql, {
@@ -293,7 +293,7 @@ describe("tier-aware route resolution (issue #1202)", () => {
   });
 
   it("serves a premium route to a premium caller (primary position)", () => {
-    const sql = storeWithEnabled(["etrade", "yahoo"]);
+    const sql = storeWithEnabled(["alpaca", "etrade", "yahoo"]);
     setRouteTier(sql, "optionsChains", "premium");
     const registry = registryWithStubs();
 
@@ -303,12 +303,12 @@ describe("tier-aware route resolution (issue #1202)", () => {
       listCapabilityRoutes(sql),
       "premium"
     );
-    expect(assignment.primary.id).toBe("etrade");
+    expect(assignment.primary.id).toBe("alpaca");
     expect(assignment.gapFill).toBeUndefined();
   });
 
   it("refuses a premium route to a freemium caller with a typed tier error carrying the route facts", () => {
-    const sql = storeWithEnabled(["etrade", "yahoo"]);
+    const sql = storeWithEnabled(["alpaca", "etrade", "yahoo"]);
     setRouteTier(sql, "optionsChains", "premium");
     const registry = registryWithStubs();
 
@@ -326,7 +326,7 @@ describe("tier-aware route resolution (issue #1202)", () => {
     expect(caught).toBeInstanceOf(DataProviderTierError);
     expect(caught).not.toBeInstanceOf(DataProviderNotFoundError);
     const err = caught as DataProviderTierError;
-    expect(err.providerId).toBe("etrade");
+    expect(err.providerId).toBe("alpaca");
     expect(err.capability).toBe("optionsChains");
     expect(err.requiredTier).toBe("premium");
     expect(err.callerTier).toBe("freemium");
@@ -335,7 +335,6 @@ describe("tier-aware route resolution (issue #1202)", () => {
   it("gates the whole route: a premium route's gap-fill never leaks to a freemium caller, and serves a premium caller whole", () => {
     const sql = storeWithEnabled(["etrade", "yahoo", "alpaca"]);
     const registry = registryWithStubs();
-    registry.register(stubProvider("alpaca", ["optionsChains"]));
     // Issue #2144: quotes no longer carries a gap-fill, so the tier
     // fixture uses optionsChains (etrade primary, alpaca gap-fill).
     upsertCapabilityRoute(sql, {
@@ -363,7 +362,7 @@ describe("tier-aware route resolution (issue #1202)", () => {
   });
 
   it("an omitted caller tier keeps the pre-E5 behaviour exactly, even on a premium route", () => {
-    const sql = storeWithEnabled(["etrade", "yahoo"]);
+    const sql = storeWithEnabled(["alpaca", "etrade", "yahoo"]);
     setRouteTier(sql, "optionsChains", "premium");
     const registry = registryWithStubs();
 
@@ -372,13 +371,13 @@ describe("tier-aware route resolution (issue #1202)", () => {
       listProviderConfigs(sql),
       listCapabilityRoutes(sql)
     );
-    expect(assignment.primary.id).toBe("etrade");
+    expect(assignment.primary.id).toBe("alpaca");
   });
 
   it("a non-servable primary still fails as not-found, not as a tier refusal, whatever the caller tier", () => {
-    const sql = storeWithEnabled(["etrade", "yahoo"]);
+    const sql = storeWithEnabled(["alpaca", "etrade", "yahoo"]);
     setRouteTier(sql, "optionsChains", "premium");
-    const rec = getProviderConfig(sql, "etrade")!;
+    const rec = getProviderConfig(sql, "alpaca")!;
     upsertProviderConfig(sql, {
       ...rec,
       enabled: false,
@@ -421,7 +420,7 @@ describe("configure routeTiers (issue #1202)", () => {
     seedProviderConfigs(sql);
     const { events, sink } = auditCollector();
 
-    const result = await transitionProvider(sql, "etrade", "configure", ACTOR, {
+    const result = await transitionProvider(sql, "alpaca", "configure", ACTOR, {
       audit: sink,
       configure: { routeTiers: { quotes: "premium" } },
     });
@@ -542,7 +541,7 @@ function makeRouteCtx(
       };
     },
     buildVerifier: (providerId: string) =>
-      providerId === "etrade" ? (okVerifier as any) : undefined,
+      providerId === "alpaca" ? (okVerifier as any) : undefined,
     ...overrides,
   };
   return { ctx, auditRows };
@@ -569,7 +568,7 @@ describe("data-provider routes: tier surface (issue #1202)", () => {
     seedProviderConfigs(sql);
     const { ctx, auditRows } = makeRouteCtx(sql);
 
-    const post = await callRoute(ctx, "POST", "/data-providers/etrade/configure", {
+    const post = await callRoute(ctx, "POST", "/data-providers/alpaca/configure", {
       routeTiers: { quotes: "premium" },
     });
     expect(post.status).toBe(200);
@@ -731,6 +730,9 @@ describe("UnifiedOptionsService tier enforcement (issue #1202)", () => {
   function premiumChainsSql() {
     const sql = freshSql();
     bootstrapDataProviders(sql);
+    upsertCapabilityRoute(sql, { capability: "optionsChains", primaryProviderId: "etrade", gapFillProviderId: "alpaca" });
+    const etradeRec = getProviderConfig(sql, "etrade")!;
+    upsertProviderConfig(sql, { ...etradeRec, enabled: true, lifecycleState: "enabled" });
     setRouteTier(sql, "optionsChains", "premium");
     return sql;
   }
