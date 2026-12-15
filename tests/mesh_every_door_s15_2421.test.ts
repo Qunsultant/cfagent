@@ -83,7 +83,8 @@ const DOOR_IDS = MESH_DOORS.map((d) => d.id);
 
 describe("capability × door census (#2421)", () => {
   it("records exactly one entry for every fleet class × every door", () => {
-    expect(MESH_CAPABILITY_DOORS.length).toBe(MESH_AGENTS.length * MESH_DOORS.length);
+    // #7153: fleet classes plus SupraDoc capability doors (ReportAssetAgent retired).
+    expect(MESH_CAPABILITY_DOORS.length).toBe((MESH_AGENTS.length + 1) * MESH_DOORS.length);
     for (const agent of MESH_AGENTS) {
       const entries = capabilityDoorsForClass(agent.className);
       expect(entries.map((e) => e.door).sort()).toEqual([...DOOR_IDS].sort());
@@ -623,7 +624,7 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
       "decide_trade_approval",
       "get_trade_approval_status",
     ],
-    ReportAssetAgent: ["list_report_assets", "get_report_asset"],
+    SupraDoc: ["list_report_assets", "get_report_asset"],
     BrowserAgent: [
       "browser_snap_transaction",
       "browser_capture_page",
