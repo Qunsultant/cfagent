@@ -111,6 +111,10 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     expect(dockerfile).toContain("ca-certificates");
     expect(dockerfile).toContain("npm run build");
     expect(dockerfile).toContain('CMD ["node", "scripts/docker-entrypoint.mjs"]');
+    // Runtime stage must carry the env template: the entrypoint derives its
+    // Compose/.dev.vars allowlist from it, so dropping it silently empties
+    // secret bindings (SESSION_SECRET HMAC length-0 regression, 2026-12-15).
+    expect(dockerfile).toContain("/app/.env.master.example");
 
     expect(dockerignore).toMatch(/^\*$/m);
     expect(dockerignore).toContain("!src/**");
