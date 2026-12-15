@@ -46,8 +46,8 @@ import { fetchSupraDocArtifact } from "../adapters/fetch";
 import { writeSupraDocReport } from "../adapters/writer";
 import { createAuditReportAdapter } from "../../../data/createAuditReportPorts";
 import { ensureAuditReportSchema } from "../../../data/d1AuditReportAdapter";
-import { resolveIaaaTenant } from "../../../security/iaaaGithubEndToEnd";
-import { getServiceUserLogin } from "../../../security/serviceIdentity";
+import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
+import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import type { Env } from "../../../types";
 import type { ScreenerPdfOptions } from "../../../trading";
 
