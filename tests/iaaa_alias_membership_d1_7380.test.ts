@@ -69,7 +69,7 @@ import type { Env } from "../src/types";
 import {
   handlePlatformUsersRoutes,
   type PlatformUsersRouteDeps,
-} from "../src/server/routes/handlers/platformUsers";
+} from "@supra/sec/doors/platformUsers";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
 
 const CALLER_LOGIN = "operator-user-7380";

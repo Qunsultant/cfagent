@@ -112,7 +112,7 @@ describe("Data Providers consolidation & tabular presentation (#2723)", () => {
         if (url.endsWith("/api/data-providers")) {
           return Response.json({ providers: mockProviders, routes: [] }, { status: 200 });
         }
-        if (url.includes("/api/etrade/oauth/status")) {
+        if (url.includes("/api/v2/sec/etrade/oauth/status")) {
           return Response.json(
             {
               authenticated: true,

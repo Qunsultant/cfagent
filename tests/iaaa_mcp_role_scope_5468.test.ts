@@ -20,7 +20,7 @@ import {
   scopesForIaaaRoles,
   type McpPrincipal,
   type McpRoleResolver,
-} from "../src/mcps/openaimp/mcpPermissionPorts";
+} from "@supra/sec/authz/mcpPermissionPorts";
 
 const MEMBER: McpPrincipal = { kind: "session", login: "alice" };
 const ADMIN: McpPrincipal = { kind: "session", login: "carol" };

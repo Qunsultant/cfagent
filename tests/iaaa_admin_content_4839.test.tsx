@@ -68,13 +68,13 @@ function stubFetch() {
     vi.fn(async (input: any, init?: any) => {
       const url = String(typeof input === "string" ? input : input?.url ?? input);
       const method = (init?.method ?? "GET").toUpperCase();
-      if (url.includes("/api/iaaa/deactivate") && method === "POST") {
+      if (url.includes("/api/v2/sec/iaaa/deactivate") && method === "POST") {
         return new Response(JSON.stringify({ verified: true, residuals: [] }), { status: 200 });
       }
-      if (url.includes("/api/iaaa/access-requests")) {
+      if (url.includes("/api/v2/sec/iaaa/access-requests")) {
         return new Response(JSON.stringify({ requests: [] }), { status: 200 });
       }
-      if (url.includes("/api/admin/service-user/status")) {
+      if (url.includes("/api/v2/sec/admin/service-user/status")) {
         return new Response(
           JSON.stringify({
             serviceUser: "svc-background",
@@ -85,10 +85,10 @@ function stubFetch() {
           { status: 200 },
         );
       }
-      if (url.includes("/api/iaaa/role-grants")) {
+      if (url.includes("/api/v2/sec/iaaa/role-grants")) {
         return new Response(JSON.stringify({ grants: [] }), { status: 200 });
       }
-      if (url.includes("/api/iaaa/logged-in-users")) {
+      if (url.includes("/api/v2/sec/iaaa/logged-in-users")) {
         return new Response(
           JSON.stringify({
             users: [],
@@ -104,7 +104,7 @@ function stubFetch() {
           { status: 200 },
         );
       }
-      if (url.includes("/api/iaaa/quota-usage")) {
+      if (url.includes("/api/v2/sec/iaaa/quota-usage")) {
         return new Response(
           JSON.stringify({
             scope: "tenant",
@@ -116,7 +116,7 @@ function stubFetch() {
           { status: 200 },
         );
       }
-      if (url.includes("/api/iaaa/bootstrap-proposals/current")) {
+      if (url.includes("/api/v2/sec/iaaa/bootstrap-proposals/current")) {
         return new Response(
           JSON.stringify({
             entries: [],
@@ -127,10 +127,10 @@ function stubFetch() {
           { status: 200 },
         );
       }
-      if (url.includes("/api/iaaa/bootstrap-proposals")) {
+      if (url.includes("/api/v2/sec/iaaa/bootstrap-proposals")) {
         return new Response(JSON.stringify({ proposals: [] }), { status: 200 });
       }
-      if (url.includes("/api/iaaa/memberships")) {
+      if (url.includes("/api/v2/sec/iaaa/memberships")) {
         return new Response(JSON.stringify({ memberships: [] }), { status: 200 });
       }
       return new Response(JSON.stringify(overviewOverride ?? OVERVIEW), { status: 200 });
@@ -258,7 +258,7 @@ describe("IAAA Admin content pass (#4839)", () => {
     });
     await act(async () => {});
     expect(container.textContent).toContain("Memberships table below");
-    expect(container.textContent).toContain("/api/me");
+    expect(container.textContent).toContain("/api/v2/me");
     // Role grants has no grant form anymore — no target input to explain.
     await act(async () => {
       topTabButtons()[0].click();
@@ -350,7 +350,7 @@ describe("IAAA Admin content pass (#4839)", () => {
       "fetch",
       vi.fn(async (input: any, init?: any) => {
         const url = String(typeof input === "string" ? input : input?.url ?? input);
-        if (url.includes("/api/iaaa/access-requests")) {
+        if (url.includes("/api/v2/sec/iaaa/access-requests")) {
           return new Response(
             JSON.stringify({
               requests: [

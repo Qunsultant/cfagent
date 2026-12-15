@@ -27,7 +27,7 @@ function req(
 describe("csrf gate", () => {
   it("rejects a cookie-authenticated POST without any token", () => {
     const r = csrfGateResult(
-      req("POST", "/api/iaaa/role-grants/grant", {
+      req("POST", "/api/v2/sec/iaaa/role-grants/grant", {
         Cookie: "session_id=11111111-1111-4111-8111-111111111111",
       }),
     );
@@ -37,7 +37,7 @@ describe("csrf gate", () => {
 
   it("rejects a cookie-authenticated POST whose header mismatches the cookie", () => {
     const r = csrfGateResult(
-      req("POST", "/api/iaaa/role-grants/grant", {
+      req("POST", "/api/v2/sec/iaaa/role-grants/grant", {
         Cookie:
           "session_id=11111111-1111-4111-8111-111111111111; csrf_token=token-a",
         "X-CSRF-Token": "token-b",
@@ -60,7 +60,7 @@ describe("csrf gate", () => {
 
   it("passes a cookie-authenticated POST with a matching header and cookie", () => {
     const r = csrfGateResult(
-      req("POST", "/api/iaaa/role-grants/grant", {
+      req("POST", "/api/v2/sec/iaaa/role-grants/grant", {
         Cookie:
           "session_id=11111111-1111-4111-8111-111111111111; csrf_token=token-a",
         "X-CSRF-Token": "token-a",
@@ -72,7 +72,7 @@ describe("csrf gate", () => {
   it("passes safe methods even with a session cookie and no token", () => {
     for (const method of ["GET", "HEAD", "OPTIONS"]) {
       const r = csrfGateResult(
-        req(method, "/api/iaaa/logged-in-users", {
+        req(method, "/api/v2/sec/iaaa/logged-in-users", {
           Cookie: "session_id=11111111-1111-4111-8111-111111111111",
         }),
       );
@@ -82,7 +82,7 @@ describe("csrf gate", () => {
 
   it("passes requests without a session cookie (token-authenticated callers)", () => {
     const r = csrfGateResult(
-      req("POST", "/api/iaaa/role-grants/grant", {
+      req("POST", "/api/v2/sec/iaaa/role-grants/grant", {
         Authorization: "Bearer some-api-key",
       }),
     );
@@ -113,7 +113,7 @@ describe("csrf gate", () => {
   it("gates PUT and PATCH as well as POST and DELETE", () => {
     for (const method of ["PUT", "PATCH"]) {
       const r = csrfGateResult(
-        req(method, "/api/iaaa/membership/grant", {
+        req(method, "/api/v2/sec/iaaa/membership/grant", {
           Cookie: "session_id=11111111-1111-4111-8111-111111111111",
         }),
       );

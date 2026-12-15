@@ -1,15 +1,15 @@
 /**
- * Issue #1274 — request-access routes + /api/me provider display.
+ * Issue #1274 — request-access routes + /api/v2/me provider display.
  *
  * Worker-fetch harness (same pattern as the schedule-gate tests):
- * - /api/me reports provider {id, name, issuer} for wired sessions with
+ * - /api/v2/me reports provider {id, name, issuer} for wired sessions with
  *   a known issuer, and NO provider key for legacy sessions or wired
  *   sessions without a known issuer.
- * - POST /api/iaaa/access-request: 401 unauthenticated, 403 legacy or
+ * - POST /api/v2/sec/iaaa/access-request: 401 unauthenticated, 403 legacy or
  *   no-membership, 201 member, 409 duplicate pending, 400 bad role.
- * - GET /api/iaaa/access-requests: 401 unauthenticated, 403 non-admin,
+ * - GET /api/v2/sec/iaaa/access-requests: 401 unauthenticated, 403 non-admin,
  *   200 for a tenant-admin.
- * - POST /api/iaaa/access-request/decision: 401/403 gating, first
+ * - POST /api/v2/sec/iaaa/access-request/decision: 401/403 gating, first
  *   approve records the approver and leaves the request pending
  *   (#3155 second-approver rule), second distinct approve grants
  *   exactly the requested role, deny/pending grant nothing,
@@ -98,7 +98,7 @@ async function makeEnv() {
     // environment.config.json (ON in production), so a bare env no
     // longer means wiring is off. With wiring on, these seeded
     // sessions take the wired validation path (freshness/expiry) and
-    // are rejected, so /api/me reports unauthenticated and the
+    // are rejected, so /api/v2/me reports unauthenticated and the
     // access-request routes 401. These tests pin the wiring-OFF
     // behaviour (provider display from the session record, legacy
     // sessions accepted), so the flag is off explicitly here.
@@ -141,9 +141,9 @@ function req(method: string, path: string, body?: unknown, cookie?: string) {
   });
 }
 
-describe("/api/me provider display (#1274)", () => {
+describe("/api/v2/me provider display (#1274)", () => {
   it("wired GitHub session reports provider GitHub", async () => {
-    const res = await worker.fetch(req("GET", "/api/me", undefined, MEMBER_SESSION), await makeEnv());
+    const res = await worker.fetch(req("GET", "/api/v2/me", undefined, MEMBER_SESSION), await makeEnv());
     expect(res.status).toBe(200);
     const body = (await res.json()) as Record<string, unknown>;
     expect(body.authenticated).toBe(true);
@@ -155,7 +155,7 @@ describe("/api/me provider display (#1274)", () => {
   });
 
   it("wired Google session reports provider Google", async () => {
-    const res = await worker.fetch(req("GET", "/api/me", undefined, ADMIN_SESSION), await makeEnv());
+    const res = await worker.fetch(req("GET", "/api/v2/me", undefined, ADMIN_SESSION), await makeEnv());
     const body = (await res.json()) as Record<string, unknown>;
     expect(body.provider).toEqual({
       id: "google",
@@ -164,27 +164,27 @@ describe("/api/me provider display (#1274)", () => {
     });
   });
 
-  it("legacy session carries no provider key", async () => {
-    const res = await worker.fetch(req("GET", "/api/me", undefined, LEGACY_SESSION), await makeEnv());
+  it("legacy session carries a null provider", async () => {
+    const res = await worker.fetch(req("GET", "/api/v2/me", undefined, LEGACY_SESSION), await makeEnv());
     const body = (await res.json()) as Record<string, unknown>;
     expect(body.authenticated).toBe(true);
-    expect("provider" in body).toBe(false);
+    expect(body.provider).toBeNull();
   });
 
-  it("unauthenticated callers get authenticated false and no provider", async () => {
-    const res = await worker.fetch(req("GET", "/api/me"), await makeEnv());
+  it("unauthenticated callers get authenticated false and a null provider", async () => {
+    const res = await worker.fetch(req("GET", "/api/v2/me"), await makeEnv());
     const body = (await res.json()) as Record<string, unknown>;
-    expect(body).toEqual({ authenticated: false });
+    expect(body).toEqual({ authenticated: false, userLogin: null, principalKind: null, provider: null });
   });
 });
 
 describe("access-request routes (#1274)", () => {
   it("create: 401 unauthenticated, 403 legacy, 403 no-membership, 201 member", async () => {
     const env = await makeEnv();
-    expect((await worker.fetch(req("POST", "/api/iaaa/access-request", { requestedRole: "tenant-admin" }), env)).status).toBe(401);
-    expect((await worker.fetch(req("POST", "/api/iaaa/access-request", { requestedRole: "tenant-admin" }, LEGACY_SESSION), env)).status).toBe(403);
-    expect((await worker.fetch(req("POST", "/api/iaaa/access-request", { requestedRole: "tenant-admin" }, NO_MEMBER_SESSION), env)).status).toBe(403);
-    const res = await worker.fetch(req("POST", "/api/iaaa/access-request", { requestedRole: "tenant-admin" }, MEMBER_SESSION), env);
+    expect((await worker.fetch(req("POST", "/api/v2/sec/iaaa/access-request", { requestedRole: "tenant-admin" }), env)).status).toBe(401);
+    expect((await worker.fetch(req("POST", "/api/v2/sec/iaaa/access-request", { requestedRole: "tenant-admin" }, LEGACY_SESSION), env)).status).toBe(403);
+    expect((await worker.fetch(req("POST", "/api/v2/sec/iaaa/access-request", { requestedRole: "tenant-admin" }, NO_MEMBER_SESSION), env)).status).toBe(403);
+    const res = await worker.fetch(req("POST", "/api/v2/sec/iaaa/access-request", { requestedRole: "tenant-admin" }, MEMBER_SESSION), env);
     expect(res.status).toBe(201);
     const body = (await res.json()) as { request: { status: string; requestedRole: string } };
     expect(body.request.status).toBe("pending");
@@ -193,19 +193,19 @@ describe("access-request routes (#1274)", () => {
 
   it("create: duplicate pending → 409; bad role → 400", async () => {
     const env = await makeEnv();
-    const first = await worker.fetch(req("POST", "/api/iaaa/access-request", { requestedRole: "tenant-admin" }, MEMBER_SESSION), env);
+    const first = await worker.fetch(req("POST", "/api/v2/sec/iaaa/access-request", { requestedRole: "tenant-admin" }, MEMBER_SESSION), env);
     expect(first.status).toBe(201);
-    const dupe = await worker.fetch(req("POST", "/api/iaaa/access-request", { requestedRole: "tenant-admin" }, MEMBER_SESSION), env);
+    const dupe = await worker.fetch(req("POST", "/api/v2/sec/iaaa/access-request", { requestedRole: "tenant-admin" }, MEMBER_SESSION), env);
     expect(dupe.status).toBe(409);
-    const bad = await worker.fetch(req("POST", "/api/iaaa/access-request", { requestedRole: "platform-admin" }, MEMBER_SESSION), env);
+    const bad = await worker.fetch(req("POST", "/api/v2/sec/iaaa/access-request", { requestedRole: "platform-admin" }, MEMBER_SESSION), env);
     expect(bad.status).toBe(400);
   });
 
   it("list: 401 unauthenticated, 403 member, 200 tenant-admin", async () => {
     const env = await makeEnv();
-    expect((await worker.fetch(req("GET", "/api/iaaa/access-requests"), env)).status).toBe(401);
-    expect((await worker.fetch(req("GET", "/api/iaaa/access-requests", undefined, MEMBER_SESSION), env)).status).toBe(403);
-    const res = await worker.fetch(req("GET", "/api/iaaa/access-requests", undefined, ADMIN_SESSION), env);
+    expect((await worker.fetch(req("GET", "/api/v2/sec/iaaa/access-requests"), env)).status).toBe(401);
+    expect((await worker.fetch(req("GET", "/api/v2/sec/iaaa/access-requests", undefined, MEMBER_SESSION), env)).status).toBe(403);
+    const res = await worker.fetch(req("GET", "/api/v2/sec/iaaa/access-requests", undefined, ADMIN_SESSION), env);
     expect(res.status).toBe(200);
     const body = (await res.json()) as { requests: unknown[] };
     expect(Array.isArray(body.requests)).toBe(true);
@@ -213,12 +213,12 @@ describe("access-request routes (#1274)", () => {
 
   it("decision: non-admin → 403; two distinct approvers grant tenant-admin; deny grants nothing", async () => {
     const env = await makeEnv();
-    const created = await worker.fetch(req("POST", "/api/iaaa/access-request", { requestedRole: "tenant-admin" }, MEMBER_SESSION), env);
+    const created = await worker.fetch(req("POST", "/api/v2/sec/iaaa/access-request", { requestedRole: "tenant-admin" }, MEMBER_SESSION), env);
     const createdBody = (await created.json()) as { request: { requestId: string } };
     const requestId = createdBody.request.requestId;
 
     const nonAdmin = await worker.fetch(
-      req("POST", "/api/iaaa/access-request/decision", { requestId, decision: "approve" }, MEMBER_SESSION),
+      req("POST", "/api/v2/sec/iaaa/access-request/decision", { requestId, decision: "approve" }, MEMBER_SESSION),
       env,
     );
     expect(nonAdmin.status).toBe(403);
@@ -226,7 +226,7 @@ describe("access-request routes (#1274)", () => {
     // Issue #3155 (Q9): the first approval records the approver
     // and leaves the request pending — no grant yet.
     const first = await worker.fetch(
-      req("POST", "/api/iaaa/access-request/decision", { requestId, decision: "approve" }, ADMIN_SESSION),
+      req("POST", "/api/v2/sec/iaaa/access-request/decision", { requestId, decision: "approve" }, ADMIN_SESSION),
       env,
     );
     expect(first.status).toBe(200);
@@ -242,14 +242,14 @@ describe("access-request routes (#1274)", () => {
 
     // The same admin cannot confirm their own approval.
     const same = await worker.fetch(
-      req("POST", "/api/iaaa/access-request/decision", { requestId, decision: "approve" }, ADMIN_SESSION),
+      req("POST", "/api/v2/sec/iaaa/access-request/decision", { requestId, decision: "approve" }, ADMIN_SESSION),
       env,
     );
     expect(same.status).toBe(409);
 
     // A second, distinct admin approves: the grant lands.
     const approved = await worker.fetch(
-      req("POST", "/api/iaaa/access-request/decision", { requestId, decision: "approve" }, ADMIN2_SESSION),
+      req("POST", "/api/v2/sec/iaaa/access-request/decision", { requestId, decision: "approve" }, ADMIN2_SESSION),
       env,
     );
     expect(approved.status).toBe(200);
@@ -260,16 +260,16 @@ describe("access-request routes (#1274)", () => {
 
     // Approving again is a conflict, not a second grant.
     const again = await worker.fetch(
-      req("POST", "/api/iaaa/access-request/decision", { requestId, decision: "approve" }, ADMIN_SESSION),
+      req("POST", "/api/v2/sec/iaaa/access-request/decision", { requestId, decision: "approve" }, ADMIN_SESSION),
       env,
     );
     expect(again.status).toBe(409);
 
     // A fresh request that is denied grants nothing.
-    const second = await worker.fetch(req("POST", "/api/iaaa/access-request", { requestedRole: "tenant-admin" }, NO_MEMBER_SESSION), env);
+    const second = await worker.fetch(req("POST", "/api/v2/sec/iaaa/access-request", { requestedRole: "tenant-admin" }, NO_MEMBER_SESSION), env);
     expect(second.status).toBe(403); // no-membership users cannot request
     const denied = await worker.fetch(
-      req("POST", "/api/iaaa/access-request/decision", { requestId: "no-such-request", decision: "deny" }, ADMIN_SESSION),
+      req("POST", "/api/v2/sec/iaaa/access-request/decision", { requestId: "no-such-request", decision: "deny" }, ADMIN_SESSION),
       env,
     );
     expect(denied.status).toBe(404);
@@ -277,7 +277,7 @@ describe("access-request routes (#1274)", () => {
 
   it("decision: pending requests grant nothing until approved", async () => {
     const env = await makeEnv();
-    await worker.fetch(req("POST", "/api/iaaa/access-request", { requestedRole: "tenant-admin" }, MEMBER_SESSION), env);
+    await worker.fetch(req("POST", "/api/v2/sec/iaaa/access-request", { requestedRole: "tenant-admin" }, MEMBER_SESSION), env);
     const membershipStore = wiredMembershipStore(env);
     const memberships = await membershipStore.getMembershipsByUser(MEMBER_ID);
     expect(memberships.some((m) => m.roleBindings.some((b) => b.role === "tenant-admin"))).toBe(false);

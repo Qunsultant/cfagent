@@ -148,7 +148,7 @@ describe("IAAA admin tabs", () => {
     await act(async () => {
       api.click();
     });
-    expect(container.textContent).toContain("/api/iaaa/overview");
+    expect(container.textContent).toContain("/api/v2/sec/iaaa/overview");
     expect(container.textContent).toContain("platform-admin");
     expect(container.textContent).not.toContain("Recent audit events");
     const overview = tabButtons()[0];

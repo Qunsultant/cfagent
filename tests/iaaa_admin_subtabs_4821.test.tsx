@@ -75,7 +75,7 @@ function stubFetch() {
     vi.fn(async (input: any) => {
       const url = String(typeof input === "string" ? input : input?.url ?? input);
       fetchUrls.push(url);
-      if (url.includes("/api/iaaa/access-requests")) {
+      if (url.includes("/api/v2/sec/iaaa/access-requests")) {
         return new Response(JSON.stringify({ requests: [] }), { status: 200 });
       }
       return new Response(JSON.stringify(OVERVIEW), { status: 200 });
@@ -199,12 +199,12 @@ describe("IAAA admin overview sub-tabs (#4821)", () => {
 
   it("access requests load only when their sub-tab is visited", async () => {
     await renderPanel();
-    expect(fetchUrls.filter((u) => u.includes("/api/iaaa/access-requests"))).toEqual([]);
-    expect(fetchUrls.filter((u) => u.includes("/api/iaaa/overview")).length).toBeGreaterThan(0);
+    expect(fetchUrls.filter((u) => u.includes("/api/v2/sec/iaaa/access-requests"))).toEqual([]);
+    expect(fetchUrls.filter((u) => u.includes("/api/v2/sec/iaaa/overview")).length).toBeGreaterThan(0);
     await act(async () => {
       sectionTabButtons()[7].click();
     });
-    expect(fetchUrls.filter((u) => u.includes("/api/iaaa/access-requests")).length).toBe(1);
+    expect(fetchUrls.filter((u) => u.includes("/api/v2/sec/iaaa/access-requests")).length).toBe(1);
     expect(container.textContent).toContain("No access requests");
   });
 

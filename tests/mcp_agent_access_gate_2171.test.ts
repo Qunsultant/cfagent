@@ -21,7 +21,7 @@ import {
   executeWithPermissionGate,
   type McpPrincipal,
   type McpScope,
-} from "../src/mcps/openaimp/mcpPermissionPorts";
+} from "@supra/sec/authz/mcpPermissionPorts";
 import { createAgentGrant, createAgentIdentity, createMemoryAgentGrantStore, createMemoryAgentIdentityStore, revokeAgentGrant, type AgentAccessDeps } from "@supra/sec/authz/agentAccess";
 
 const NOW = 1_800_000_000_000;
