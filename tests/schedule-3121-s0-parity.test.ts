@@ -765,7 +765,7 @@ describe("U-P04 URL inventory (§8 U-01): Chat.tsx renders schedules from the sh
     expect(chat.replace(/\r\n/g, "\n")).toContain(
       "schedules: (\n      <SchedulesHome",
     );
-    expect(chat).toContain('import { SchedulesHome } from "../src/client/SchedulesHome";');
+    expect(chat).toContain('import { SchedulesHome } from "./SchedulesHome";');
     const hub = read("src/client/TradeHub.tsx");
     expect(hub).not.toContain('{effectiveSubTab === "schedules" && (');
     expect(hub).not.toContain("<SchedulesPanel");

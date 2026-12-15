@@ -32,8 +32,8 @@ export const DEFAULT_PROVIDER_SEEDS: readonly ProviderConfigInput[] = [
     adapterKind: "etrade-service",
     lifecycleState: "configured",
     enabled: false,
-    precedence: 1,
-    // Per-user OAuth tokens live in the SessionQuota "etrade" namespace
+    precedence: 2,
+    // Per-user OAuth tokens live in the SessionStore "etrade" namespace
     // (etrade:token:<ENV>:<login>, #1066) — a reference, never a value.
     credentialRef: "sessionstore:etrade:token",
     config: { tokenNamespace: "etrade", environments: ["TEST", "PROD"] },
@@ -43,7 +43,7 @@ export const DEFAULT_PROVIDER_SEEDS: readonly ProviderConfigInput[] = [
     adapterKind: "public",
     lifecycleState: "registered",
     enabled: false,
-    precedence: 2,
+    precedence: 3,
     credentialRef: null,
     config: {},
   },
@@ -52,7 +52,7 @@ export const DEFAULT_PROVIDER_SEEDS: readonly ProviderConfigInput[] = [
     adapterKind: "yahoo-finance",
     lifecycleState: "configured",
     enabled: false,
-    precedence: 3,
+    precedence: 4,
     credentialRef: null, // public endpoints + crumb session; no credentials
     config: {},
   },
@@ -61,7 +61,7 @@ export const DEFAULT_PROVIDER_SEEDS: readonly ProviderConfigInput[] = [
     adapterKind: "nasdaq-listings",
     lifecycleState: "configured",
     enabled: false,
-    precedence: 4,
+    precedence: 5,
     credentialRef: null, // public listings feed; no credentials
     config: {},
   },
@@ -70,7 +70,7 @@ export const DEFAULT_PROVIDER_SEEDS: readonly ProviderConfigInput[] = [
     adapterKind: "alpaca-market-data",
     lifecycleState: "configured",
     enabled: false,
-    precedence: 5,
+    precedence: 1, // Alpaca paper precedence (owner 2026-12-14, #7743)
     // Deploy-time Worker env keys (marketDataResearch.ts reads ALPACA_API_KEY
     // et al.) — the env var NAME is the reference, never the value.
     credentialRef: "env:ALPACA_API_KEY",
