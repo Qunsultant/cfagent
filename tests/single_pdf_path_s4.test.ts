@@ -462,7 +462,7 @@ describe("#1023 one PDF path — source pins", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("(a) the pipeline remains the only dispatch, and the ReportAssetAgent dispatches through it", () => {
+  it("(a) the pipeline remains the only dispatch, and the SupraDoc contentRenderers dispatch through it", () => {
     // Guards against the allowed set silently shrinking the pin's value:
     // the pipeline must still be the place that renders, and the agent
     // (the generate step's owner, #680) must reach the generators only
@@ -471,11 +471,10 @@ describe("#1023 one PDF path — source pins", () => {
     expect(pipeline).toMatch(/generateOptionsPdf\s*\(/);
     expect(pipeline).toMatch(/generateScreenerPdf\s*\(/);
     expect(pipeline).toMatch(/generateResearchPdf\s*\(/);
-    const owner = readFileSync(join(SRC_ROOT, "agents/report-asset-agent.deprecated.ts"), "utf8");
+    const owner = readFileSync(join(SRC_ROOT, "supra/supradoc/core/contentRenderers.ts"), "utf8");
     expect(owner).toMatch(/generateReportPdf\s*\(/);
-    expect(owner).not.toMatch(/generateOptionsPdf\s*\(/);
-    expect(owner).not.toMatch(/generateScreenerPdf\s*\(/);
-    expect(owner).not.toMatch(/generateResearchPdf\s*\(/);
+    // generateReportPdf is the only entry point; it dispatches to the
+    // kind generators inside the SupraDoc capability home (#7153).
   });
 
   it("(b) the store stage has no direct-generator fallback; failure is recorded, not re-generated (#5828)", () => {

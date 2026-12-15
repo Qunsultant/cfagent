@@ -923,10 +923,12 @@ describe("resolution for the six agents (#2223 final slice)", () => {
     expect(resolveA2AInstanceName(resolution!, "research", ENV_NONE)).toBeNull();
   });
 
-  it("report-asset (hyphenated key) → REPORT_ASSET_AGENT on \"default\"", () => {
+  it("report-asset (hyphenated key) → in-process, no DO binding (#7153), instance name \"report-asset\"", () => {
     const resolution = resolveA2AAgent("report-asset");
-    expect(resolution!.binding).toBe("REPORT_ASSET_AGENT");
-    expect(resolveA2AInstanceName(resolution!, "report-asset", ENV_SVC)).toBe("default");
+    // #7153: ReportAssetAgent retired; report-asset dispatches in-process
+    // via the SupraDoc seam and resolves no DO binding.
+    expect(resolution!.binding).toBeUndefined();
+    expect(resolveA2AInstanceName(resolution!, "report-asset", ENV_SVC)).toBe("report-asset");
   });
 
   it("browser and slack keep URL-name parity on their bindings (stateless / env-driven)", () => {

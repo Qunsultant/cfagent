@@ -412,7 +412,6 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/agents/orchestrator/scheduleMaintenance.ts",
   "src/agents/orchestrator/scheduledCallbacks.ts",
   "src/agents/orchestrator/settingsWebhook.ts",
-  "src/agents/report-asset-agent.deprecated.ts",
   "src/agents/research-agent.ts",
   "src/server/routes/handlers/adsRevenueReferrals.ts",
   "src/server/routes/handlers/agenticPayments.ts",

@@ -164,8 +164,7 @@
       // Issue #7385 — SessionStore deleted: sessions, identity,
       // credentials, claims, social, and audit state live on D1
       // (AGENT_DB); no deterministic store runs in a Durable Object.
-      // Issue #680 — ReportAssetAgent DO (single owner for Generate)
-      { "name": "REPORT_ASSET_AGENT", "class_name": "ReportAssetAgent" },
+      // Issue #7153 — ReportAssetAgent retired; binding removed, v19 deletes the class.
       // Issue #291 — TradingAgent DO (provider-neutral trading competency)
       { "name": "TRADING_AGENT", "class_name": "TradingAgent" },
       // Issue #1387 — the OrchestratorAgent root namespace (v9) that
@@ -269,7 +268,9 @@
     // (thin Worker A2A shell over SupraRes stage services; no data
     // migration, DO tables deleted with the class). Historical v4
     // new_sqlite_classes entry above stays.
-    { "tag": "v18", "deleted_classes": ["ScreenerAgent"] }
+    { "tag": "v18", "deleted_classes": ["ScreenerAgent"] },
+    // Issue #7153 — ReportAssetAgent retired to archive; SupraDoc doors serve.
+    { "tag": "v19", "deleted_classes": ["ReportAssetAgent"] }
   ],
   // Issue #606 (phase 4 of #415): no KV binding is declared — sessions and
   // broker credentials live on D1 (#7385), report PDFs

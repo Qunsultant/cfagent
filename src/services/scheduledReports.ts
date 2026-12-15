@@ -1414,7 +1414,7 @@ export async function storeReportAtGeneration(
  *
  * @deprecated SupraDoc (#7152) — superseded by the one writer
  * (storeReportAtGeneration, over the SupraDoc writer seam
- * src/supra/supradoc/writer.ts, plus the publishDocument r2-body
+ * src/supra/supradoc/adapters/writer.ts, plus the publishDocument r2-body
  * target for bodies that must live in R2). Both spellings delegate
  * to the same storeReportAtGenerationD1(env, input, false|true) —
  * the boolean is only "put the body to R2 first" — so the spelling

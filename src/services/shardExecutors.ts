@@ -1061,7 +1061,7 @@ export async function executeShardJob(
     // hand-rolled helper is removed (zero call sites remain);
     // the leg's generate: callback calls the family generators,
     // which render through the one tabular renderer
-    // (src/supra/supradoc/tabular.ts) — same dataset in, same
+    // (src/supra/supradoc/core/tabular.ts) — same dataset in, same
     // bytes out modulo the renderer's OWASP sanitization, same
     // per-format failure rule at this caller (issue #2621 P0,
     // options only). The orchestration below is unchanged.

@@ -170,7 +170,7 @@ export class GenerateJobError extends Error {
  *   analyzed artifact and are not in this document.
  *
  * SupraDoc vocabulary (#7152): both names are legacy — the
- * one registry vocabulary (src/supra/supradoc/registry.ts)
+ * one registry vocabulary (src/supra/supradoc/core/registry.ts)
  * has a single type, "screener", for them (see
  * LEGACY_GENERATE_KIND_TO_SUPRADOC_TYPE below). The names
  * stay valid here until the callers migrate; the mapping is
@@ -226,7 +226,7 @@ export const GENERATE_ALL_REPORT_KINDS: readonly string[] = [...GENERATE_REPORT_
  *
  * @deprecated SupraDoc compatibility mapping — superseded by
  * the canonical registry vocabulary in
- * src/supra/supradoc/registry.ts (SUPRADOC_REPORT_TYPES).
+ * src/supra/supradoc/core/registry.ts (SUPRADOC_REPORT_TYPES).
  * New code names the registry type directly; this mapping
  * exists only until the generate-job callers migrate.
  */
@@ -241,7 +241,7 @@ export const LEGACY_GENERATE_KIND_TO_SUPRADOC_TYPE = {
  * module's own rule — never silently mapped).
  *
  * @deprecated See LEGACY_GENERATE_KIND_TO_SUPRADOC_TYPE.
- * Superseded by src/supra/supradoc/registry.ts.
+ * Superseded by src/supra/supradoc/core/registry.ts.
  */
 export function mapLegacyGenerateReportKindToSupraDocType(kind: string): string {
   const mapped = (LEGACY_GENERATE_KIND_TO_SUPRADOC_TYPE as Record<string, string>)[kind];
@@ -265,7 +265,7 @@ export function mapLegacyGenerateReportKindToSupraDocType(kind: string): string 
  *
  * SupraDoc vocabulary (#7152): these five are the RENDERABLE
  * subset of the one registry vocabulary's seven formats
- * (src/supra/supradoc/registry.ts, SUPRADOC_FORMATS). The
+ * (src/supra/supradoc/core/registry.ts, SUPRADOC_FORMATS). The
  * other two are registry-only, not document renders: "ux" is
  * the serve surface (serveReportStage) and "chat" is id +
  * summary + link (owner-decided, no dedicated renderer).
@@ -288,7 +288,7 @@ export const GENERATE_ALL_FORMATS: readonly string[] = [...GENERATE_FORMATS];
  *
  * @deprecated SupraDoc compatibility mapping — superseded by
  * the canonical registry vocabulary in
- * src/supra/supradoc/registry.ts (SUPRADOC_FORMATS). New code
+ * src/supra/supradoc/core/registry.ts (SUPRADOC_FORMATS). New code
  * names the registry format directly; this mapping exists
  * only until the generate-job callers migrate.
  */
@@ -359,7 +359,7 @@ import {
 /**
  * @deprecated SupraDoc (#7152) — the tenant-aware canonical leg
  * (#3940) writes through the Orchestrator DO door, and the one
- * SupraDoc writer (src/supra/supradoc/writer.ts, over
+ * SupraDoc writer (src/supra/supradoc/adapters/writer.ts, over
  * storeReportAtGeneration in D1) supersedes it. This re-export
  * path is frozen: no new importer uses it — import the leg from
  * ./canonicalReportLeg until the leg itself is retired, or the

@@ -19,8 +19,8 @@
  *   renderers; the document-model PDF already sets its dates from
  *   finishedAt.
  */
-import { scrubFailureMessage } from "../../trading";
-import { computeSupraDocSha256 } from "./fetch";
+import { scrubFailureMessage } from "../../../trading";
+import { computeSupraDocSha256 } from "../adapters/fetch";
 import { createDefaultSupraDocRegistries } from "./contentRenderers";
 import {
   assertSupraDocFormat,

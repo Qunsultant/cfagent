@@ -23,7 +23,7 @@
  * (record at write), the writer (record on the row), and serve
  * (verify) all use — WebCrypto, Workers/workerd-safe.
  */
-import { getReportPdf, r2OnlyBlobMetaStorage } from "../../services/reportBlobStore";
+import { getReportPdf, r2OnlyBlobMetaStorage } from "../../../services/reportBlobStore";
 
 /**
  * The blob meta storage shape (reportBlobStore's local BlobStorage,

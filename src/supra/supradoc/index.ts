@@ -1,16 +1,14 @@
-/**
- * SupraDoc public surface (#7152) — the barrel.
- *
- * No other file imports engine internals directly: everything outside
- * src/supra/supradoc/ reaches the engine through this module.
- */
-export * from "./types";
-export * from "./registry";
-export * from "./tabular";
-export * from "./contentRenderers";
-export * from "./engine";
-export * from "./writer";
-export * from "./fetch";
-export * from "./serve";
-export * from "./generateApply";
-export * from "./reportAssets";
+/** SupraDoc barrel (#7153): config/core/ports/adapters/doors, one public surface. */
+export * from "./config/index";
+export * from "./core/types";
+export * from "./core/registry";
+export * from "./core/tabular";
+export * from "./core/contentRenderers";
+export * from "./core/engine";
+export * from "./adapters/writer";
+export * from "./adapters/fetch";
+export * from "./adapters/serve";
+export * from "./core/generateApply";
+export * from "./core/reportAssets";
+export * from "./ports/index";
+export * from "./doors/index";

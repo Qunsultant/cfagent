@@ -20,7 +20,7 @@
  * (one writer, generation-id idempotency, #2345/#2359).
  *
  * @deprecated SupraDoc (#7152) — superseded by the one SupraDoc
- * writer (src/supra/supradoc/writer.ts, over
+ * writer (src/supra/supradoc/adapters/writer.ts, over
  * storeReportAtGeneration in D1). The leg writes through the
  * Orchestrator DO door, and the one writer supersedes it. The
  * generateJobs.ts re-export of this module's factory is already
@@ -87,7 +87,7 @@ export interface PipelineGenerateReportDoor {
  * absent when the residency configures none.
  *
  * @deprecated SupraDoc (#7152) — superseded by the one SupraDoc
- * writer (src/supra/supradoc/writer.ts, over
+ * writer (src/supra/supradoc/adapters/writer.ts, over
  * storeReportAtGeneration in D1). See the module header.
  */
 export function createTenantAwareCanonicalReportStore(args: {

@@ -386,7 +386,8 @@ describe("Agent conformance (issue #1738)", () => {
     }
     // Tripwire: a silently-empty enumeration must fail here rather
     // than vacuously pass both directions below.
-    expect(agentClasses.size).toBeGreaterThanOrEqual(12);
+    // #7153: ReportAssetAgent retired; 11 bound agent classes remain.
+    expect(agentClasses.size).toBeGreaterThanOrEqual(11);
     // class → binding: an unbound agent class is named in the failure.
     // The transitional alias exception that lived here is retired:
     // during the two-deploy G0 rename's A→B window (#2330, gate record

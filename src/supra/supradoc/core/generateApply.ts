@@ -16,7 +16,7 @@
  * runs the SupraDoc engine directly. registerGenerateStep
  * (src/services/generatePipelineJobs.ts) is deprecated in place,
  * superseded by registerSupraDocGenerateStep
- * (src/supra/supradoc/generateApply.ts) — it has no live caller in
+ * (src/supra/supradoc/core/generateApply.ts) — it has no live caller in
  * the composition; the direct-test callers (tests 5825/5885/5886)
  * keep it pinned as deprecated code.
  *
@@ -92,7 +92,7 @@
 import {
   GENERATE_APPLY_STEP,
   generateNotConfigured,
-} from "../../services/generatePipelineJobs";
+} from "../../../services/generatePipelineJobs";
 
 // The step name, re-exported so hosts and tests resolve the step
 // through this module (the registerGenerateStep pattern: tests call
@@ -109,15 +109,15 @@ import {
   type GenerateFormat,
   type GenerateJobDefinition,
   type GenerateJobRegistry,
-} from "../../services/generateJobs";
-import { bytesToBase64 } from "../../services/reportBlobStore";
+} from "../../../services/generateJobs";
+import { bytesToBase64 } from "../../../services/reportBlobStore";
 import type {
   GeneratedCanonicalRecord,
   GeneratedDatasetStore,
   GeneratedDatasetSummary,
   GeneratedFormatRecord,
   GeneratedReportRecord,
-} from "../../data/generatedDatasetPorts";
+} from "../../../data/generatedDatasetPorts";
 import { unitPartitionSymbols } from "@supra/tap";
 import {
   JobStepRegistry,
@@ -125,11 +125,11 @@ import {
   type JobStepContext,
   type JobStepHandler,
   type JobStepResult,
-} from "../../services/jobPipelineSteps";
-import type { AnalyzedDatasetStore } from "../../data/analyzedDatasetPorts";
-import { scrubFailureMessage, type ScreenerPdfOptions } from "../../trading";
+} from "../../../services/jobPipelineSteps";
+import type { AnalyzedDatasetStore } from "../../../data/analyzedDatasetPorts";
+import { scrubFailureMessage, type ScreenerPdfOptions } from "../../../trading";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
-import type { Env } from "../../types";
+import type { Env } from "../../../types";
 import {
   RESEARCH_CSV_COLUMNS,
   RESEARCH_IDEA_COLUMNS,
@@ -138,11 +138,11 @@ import {
   researchIdeaRows,
   researchReportFileName,
   researchSymbolEvaluationRows,
-} from "../../trading";
+} from "../../../trading";
 import { generateReport } from "./engine";
 import { createDefaultSupraDocRegistries } from "./contentRenderers";
 import { renderTabularCsv, type TabularTable } from "./tabular";
-import { writeSupraDocReport, type SupraDocWriterDeps } from "./writer";
+import { writeSupraDocReport, type SupraDocWriterDeps } from "../adapters/writer";
 import {
   SUPRADOC_FORMATS,
   assertSupraDocFormat,

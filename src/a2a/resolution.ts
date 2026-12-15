@@ -62,7 +62,7 @@ export interface A2AResolution {
    * resolving a DO stub. The shell holds no logic, data, schema,
    * or state of its own — it delegates to the capability's doors.
    */
-  workerHandler?: "screener";
+  workerHandler?: "screener" | "report-asset";
   /**
    * Durable Object instance name. A string pins the instance; a
    * function computes it from env and may return null when the
@@ -97,8 +97,8 @@ export const A2A_RESOLUTIONS: Readonly<Record<string, A2AResolution>> = {
   // no new operations, no new callers. Successor is the SupraDoc engine
   // (generate) + the one SupraDoc fetch (reads); repointed only when a
   // SupraDoc A2A surface exists, never in this slice.
-  // superseded by src/supra/supradoc/engine.ts (generate) + src/supra/supradoc/fetch.ts (reads).
-  "report-asset": { binding: "REPORT_ASSET_AGENT", instanceName: "default" },
+  // superseded by src/supra/supradoc/core/engine.ts (generate) + src/supra/supradoc/adapters/fetch.ts (reads).
+  "report-asset": { workerHandler: "report-asset" }, // #7153 in-process SupraDoc dispatch, no DO
   browser: { binding: "BROWSER_AGENT" },
   slack: { binding: "SLACK_AGENT" },
   sandbox: { binding: "SANDBOX_AGENT" },

@@ -42,7 +42,7 @@ import {
   buildMinimalXmp,
   createPdfConformanceRecord,
   readPdfConformance,
-} from "../src/supra/supradoc/pdfConformance";
+} from "../src/supra/supradoc/core/pdfConformance";
 
 const FIXED_DATE = new Date("2026-12-03T12:00:00.000Z");
 

@@ -88,7 +88,7 @@ export interface ResearchPublishDeps {
  * CSV (ResearchAgent.generateAndStoreResearchArtifacts) and the
  * canonical row (storeReportAtGeneration) inside the publish leg's
  * agent turn. Generation + the canonical row now belong to the
- * generate.apply stage body (src/supra/supradoc/generateApply.ts);
+ * generate.apply stage body (src/supra/supradoc/core/generateApply.ts);
  * the publish leg consumes the stage's output through
  * runSupraDocResearchGenerate below. The deliver leg is untouched.
  */
@@ -110,7 +110,7 @@ async function runSupraDocResearchGenerate(
   const { JobStepRegistry, directStepContextFields } = await import("../../services/jobPipelineSteps");
   const { GenerateJobRegistry } = await import("../../services/generateJobs");
   const { GENERATE_APPLY_STEP, registerSupraDocGenerateStep } = await import(
-    "../../supra/supradoc/generateApply"
+    "../../supra/supradoc/core/generateApply"
   );
   const registry = new JobStepRegistry();
   registerSupraDocGenerateStep(registry, {

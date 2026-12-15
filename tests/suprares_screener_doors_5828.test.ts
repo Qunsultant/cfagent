@@ -7,8 +7,8 @@ import {
   fetchSupraDocArtifactByKey,
   fetchSupraDocArtifactForFamily,
   isSupraDocArtifactKeyForFamily,
-} from "../src/supra/supradoc/fetch";
-import { storeSupraDocArtifact } from "../src/supra/supradoc/writer";
+} from "../src/supra/supradoc/adapters/fetch";
+import { storeSupraDocArtifact } from "../src/supra/supradoc/adapters/writer";
 import { createScreenerDoors } from "../src/supra/suprares/doors/screenerDoors";
 import type { ScheduledReportHit } from "../src/services/scheduledReports";
 import type { ScreenerTask } from "../src/services/screenerTaskLedger";

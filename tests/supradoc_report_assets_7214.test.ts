@@ -30,7 +30,7 @@ import {
   listSupraDocReportAssets,
   SupraDocReportAssetUnavailableError,
   createSupraDocReportAssetExecutor,
-} from "../src/supra/supradoc/reportAssets";
+} from "../src/supra/supradoc/core/reportAssets";
 
 function screenerResult() {
   const stock = (symbol: string, lastPrice: number, screenScore: number, signal: string) => ({

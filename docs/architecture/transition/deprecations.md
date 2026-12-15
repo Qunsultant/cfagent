@@ -1288,3 +1288,27 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: SupraRes stage services on SupraFlo/JobPipelineWorkflow (execution); SupraRes doors over D1 run records and the D1 task ledger (latest/history/list_tasks); SupraDoc fetch/writer over SupraFlo/R2 (reports); the thin Worker A2A shell (`dispatchScreenerA2A` over `createScreenerDoors`, operations unchanged: `screener.run_screen` / `run_goal_screen` / `latest` / `history` / `list_tasks`) — no logic, data, schema, or state of its own, and everything it does is doable without it through the same doors. Catalogue listing reads registry/SupraSku data (no agent card, no class name); PayPerUse charging is deterministic in D1 (SupraPay), decoupled from A2A. Identity is SupraWho context (service login for A2A), replacing instance naming.
 - Consumers at deprecation: zero production consumers after this PR — every binding site re-points to stage services/doors/engine seams, the `SCREENER_AGENT` binding and Env field are removed, the registry entry is a retired tombstone with empty bindings, and the capability-manifest entry is deleted. The frozen files keep their bodies per gitops §22; deprecated tests keep running until deletion.
 - Deletion condition: zero consumers (reached in this PR for the class surface) plus an owner decision plus a gate amendment; deletion is never part of a program slice. The DO namespace deletion itself ships in this PR as migration v17 per the owner ruling (no data migration, DO tables deleted).
+
+## 2026-12-15 — ReportAssetAgent retired (#7153, owner-directed)
+
+- **What:** `ReportAssetAgent` (Durable Object class, wrangler binding and
+  server export) and its deprecated A2A dispatch
+  (`reportAssetA2aDispatch`) are retired. The class and identity records
+  are removed from `src/agents/registry.ts`; the `report-asset` A2A
+  surface and the five capability-door records now name the conformed
+  home, `SupraDoc`, as owner.
+- **Archive (mirrored path):** `archive/src/agents/report-asset-agent.deprecated.ts`
+  (421 lines) and `archive/src/agents/reportAssetA2aDispatch.deprecated.ts`
+  (403 lines) — 824 deprecated lines mapped; the archived test is
+  `archive/tests/report-asset-agent.test.ts`.
+- **Replacement:** the conformed SupraDoc home
+  `src/supra/supradoc/{core,doors,ports,adapters,config}` with V2 HTTP
+  and MCP doors (`reportAsset.list` / `reportAsset.get`, plus the
+  `report-asset` A2A surface). The old flat paths
+  `src/supra/supradoc/{registry,reportAssets,tabular,types}.ts` are
+  deleted; the moved copies live under `src/supra/supradoc/core/`.
+- **Named loss:** pre-migration base64-only blobs stored in a
+  `ReportAssetAgent` Durable Object instance's own storage cannot be
+  served through the R2-only shim (no per-instance DO storage exists
+  Worker-side) and are lost on retirement; only R2-backed report blobs
+  (D1 metadata + R2 bytes) continue to serve.

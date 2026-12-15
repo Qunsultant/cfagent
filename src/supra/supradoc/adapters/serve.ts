@@ -9,9 +9,9 @@
  * recorded at write. A mismatch fails serve explicitly, naming the
  * key. A stage that cannot verify does not serve.
  */
-import { serveReportStage } from "../../services/unifiedReportPipeline";
+import { serveReportStage } from "../../../services/unifiedReportPipeline";
 import { computeSupraDocSha256 } from "./fetch";
-import type { SupraDocFormatOutcome } from "./types";
+import type { SupraDocFormatOutcome } from "../core/types";
 
 export interface SupraDocServeDeps {
   findCanonicalReport?: (id: string) => unknown | null | Promise<unknown | null>;

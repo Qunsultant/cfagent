@@ -380,7 +380,6 @@ export const PORT_THINK_CAPABILITY_BASE: Record<
     ),
   },
   ScheduledAgent: {},
-  ReportAssetAgent: {},
   BrowserAgent: {
     browser: entry(
       "enabled",

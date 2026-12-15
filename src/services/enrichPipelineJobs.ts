@@ -64,7 +64,7 @@ import {
 // a generateJobId runs the generate-job contract through the engine
 // (#7174 — no delegation, no compat path); a type-only step runs the
 // SupraDoc engine directly.
-import { registerSupraDocGenerateStep } from "../supra/supradoc/generateApply";
+import { registerSupraDocGenerateStep } from "../supra/supradoc/core/generateApply";
 import {
   registerStoreStep,
   type StoreStepDeps,

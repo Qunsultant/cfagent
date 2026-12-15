@@ -76,7 +76,7 @@ import { GenerateJobRegistry } from "./generateJobs";
 import {
   GENERATE_APPLY_STEP,
   registerSupraDocGenerateStep,
-} from "../supra/supradoc/generateApply";
+} from "../supra/supradoc/core/generateApply";
 import {
   failedPublication,
   publicationFromGenerateStageOutput,

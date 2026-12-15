@@ -43,7 +43,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 });
 
 export interface UnifiedReportInput {
-  /** The SupraDoc report type (#7152): screener for stock, options for options screener, research for research runs (#1641), opportunity-hunt for the Opportunity Hunt report (issue 6403), goal-screen for goal screens, discovery for strategy discovery runs. This union mirrors the one registry vocabulary (src/supra/supradoc/registry.ts, SUPRADOC_REPORT_TYPES) until the registry lands and this becomes its alias. */
+  /** The SupraDoc report type (#7152): screener for stock, options for options screener, research for research runs (#1641), opportunity-hunt for the Opportunity Hunt report (issue 6403), goal-screen for goal screens, discovery for strategy discovery runs. This union mirrors the one registry vocabulary (src/supra/supradoc/core/registry.ts, SUPRADOC_REPORT_TYPES) until the registry lands and this becomes its alias. */
   type: ReportAssetKind;
   /** The five dispatch modes (#5052) — how the run was started. */
   trigger: JobRunTrigger;
@@ -74,7 +74,7 @@ export interface UnifiedReportOutput {
 /**
  * The report types the pipeline dispatches (#7152: the six
  * SupraDoc registry types, stated here until the registry
- * lands in src/supra/supradoc/registry.ts — SUPRADOC_REPORT_TYPES
+ * lands in src/supra/supradoc/core/registry.ts — SUPRADOC_REPORT_TYPES
  * is the canonical vocabulary and this union becomes its alias
  * at integration; there is one name per type after this PR).
  * "goal-screen" and "discovery" joined the dispatch in #7152:
@@ -345,7 +345,7 @@ export interface CanonicalReportInput {
  * must never fail the run that already produced its result).
  *
  * @deprecated SupraDoc (#7152) — superseded by the one SupraDoc
- * writer (src/supra/supradoc/writer.ts, over
+ * writer (src/supra/supradoc/adapters/writer.ts, over
  * storeReportAtGeneration in D1); this seam is a thin wrapper
  * over the same writer through the ORM facade
  * (ormFacade.storeCanonicalReport → storeReportAtGeneration),
@@ -463,7 +463,7 @@ export type OptionsArtifactFormat = "pdf" | "xlsx" | "csv";
  * registry.ts, SUPRADOC_FORMATS); pdf/xlsx/csv here are three
  * members of it. The per-format GENERATORS that feed
  * runOptionsArtifactFormats migrate to the one SupraDoc tabular
- * renderer (src/supra/supradoc/tabular.ts); this list and the
+ * renderer (src/supra/supradoc/core/tabular.ts); this list and the
  * per-format non-fatal outcome semantics below are adopted by
  * the engine, not deprecated.
  */

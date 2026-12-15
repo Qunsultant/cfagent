@@ -41,7 +41,7 @@ import {
   buildGenerateJobRegistry,
   buildScreenerDeliveryPayload,
 } from "../src/services/generateJobs";
-import type { SupraDocWriterDeps } from "../src/supra/supradoc/writer";
+import type { SupraDocWriterDeps } from "../src/supra/supradoc/adapters/writer";
 import { buildDeliverJobRegistry } from "../src/services/deliverJobs";
 import {
   DELIVER_APPLY_STEP,

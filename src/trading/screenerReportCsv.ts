@@ -13,7 +13,7 @@
  *     (the acceptance: a 0-record stock run and a 0-record options
  *     run each yield a headers-only stored CSV alongside PDF+XLSX);
  *   - SupraDoc (#7152): both generators render through the one
- *     tabular renderer (src/supra/supradoc/tabular.ts —
+ *     tabular renderer (src/supra/supradoc/core/tabular.ts —
  *     csv-stringify quoting + OWASP formula-injection
  *     sanitization), from the table builders below; the old
  *     hand-rolled escape (quote on comma/quote/newline, doubled
@@ -38,7 +38,7 @@ import {
   renderTabularCsv,
   type TabularCell,
   type TabularTable,
-} from "../supra/supradoc/tabular";
+} from "../supra/supradoc/core/tabular";
 
 /** Stock CSV columns, in "Screened Stocks" tab order. */
 export const SCREENER_CSV_COLUMNS: readonly string[] = [
@@ -199,7 +199,7 @@ function contractToRow(c: Row): string[] {
 /**
  * SupraDoc (#7152) — the stock + options table builders: one
  * TabularTable per family per format, rendered through the one
- * tabular renderer (src/supra/supradoc/tabular.ts).
+ * tabular renderer (src/supra/supradoc/core/tabular.ts).
  *
  * The csv and xlsx tables differ ONLY in cell typing, mirroring
  * the two generators they replace:

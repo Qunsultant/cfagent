@@ -1001,7 +1001,7 @@ export class ResearchAgent extends PortThink {
    * domain (#1278): a failed leg is recorded, never fatal.
    *
    * @deprecated SupraDoc #7152 — superseded by the generate.apply stage
-   * body (src/supra/supradoc/generateApply.ts): the workbook seam moved
+   * body (src/supra/supradoc/core/generateApply.ts): the workbook seam moved
    * off this agent onto the SupraDoc tabular renderer on Workers (the
    * CSV renders through renderTabularCsv; the seven-tab workbook renders
    * through the family builder wrapped in the research content
@@ -1089,7 +1089,7 @@ export class ResearchAgent extends PortThink {
     key: string
   ): Promise<{ bytes: Uint8Array; fileName: string } | null> {
     try {
-      const { fetchSupraDocArtifact } = await import("../supra/supradoc/fetch");
+      const { fetchSupraDocArtifact } = await import("../supra/supradoc/adapters/fetch");
       const found = await fetchSupraDocArtifact(
         { env: this.env, storage: this.ctx.storage },
         key,
@@ -1109,7 +1109,7 @@ export class ResearchAgent extends PortThink {
     key: string
   ): Promise<{ bytes: Uint8Array; fileName: string } | null> {
     try {
-      const { fetchSupraDocArtifact } = await import("../supra/supradoc/fetch");
+      const { fetchSupraDocArtifact } = await import("../supra/supradoc/adapters/fetch");
       const found = await fetchSupraDocArtifact(
         { env: this.env, storage: this.ctx.storage },
         key,

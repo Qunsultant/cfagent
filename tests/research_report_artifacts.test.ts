@@ -33,7 +33,7 @@ import { GenerateJobRegistry } from "../src/services/generateJobs";
 import {
   GENERATE_APPLY_STEP,
   registerSupraDocGenerateStep,
-} from "../src/supra/supradoc/generateApply";
+} from "../src/supra/supradoc/core/generateApply";
 import type { ResearchReport } from "../src/services/researchPipeline";
 
 function leg(over: Record<string, unknown> = {}) {
