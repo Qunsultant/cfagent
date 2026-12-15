@@ -2032,6 +2032,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprasec/core/membership/iaaaAccessRequests.ts", "etrade", 1],
   ["src/supra/suprasec/core/membership/iaaaLifecycleWiring.ts", "etrade", 26],
   ["src/supra/suprasec/core/identity/iaaaMigration.ts", "etrade", 16],
+  ["src/supra/suprasec/core/identity/index.ts", "etrade", 2],
+  ["src/supra/suprasec/core/identity/index.ts", "interactive brokers / ibkr", 1],
   ["src/supra/suprasec/index.ts", "etrade", 2],
   ["src/supra/suprasec/index.ts", "interactive brokers / ibkr", 1],
   ["src/supra/suprasec/registry.ts", "etrade", 1],

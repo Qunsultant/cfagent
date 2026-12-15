@@ -761,7 +761,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/retrieval/retrievalPorts.ts", "resolveSymbols", "interface-method", 1, "DUPLICATE-NAME"],
   ["src/supra/suprasec/core/authz/agentAccess.ts", "resolveAgentAccessMode", "standalone", 1, "CANONICAL"],
   ["src/supra/suprasec/core/audit/attributionEnvelope.ts", "resolveAttributionEnvelope", "standalone", 1, "CANONICAL"],
-  ["src/supra/suprasec/core/audit/attributionEnvelope.ts", "resolvePlatformId", "standalone", 1, "CANONICAL"],
+  ["src/config/platformId.ts", "resolvePlatformId", "standalone", 1, "CANONICAL"],
   ["src/supra/suprasec/core/identity/backgroundAttribution.ts", "resolveActorAttribution", "standalone", 1, "CANONICAL"],
   ["src/supra/suprasec/doors/commercialExecutionContext.ts", "resolveLedgerWriteContext", "standalone", 1, "CANONICAL"],
   ["src/supra/suprasec/doors/commercialExecutionContext.ts", "resolveLedgerWriteContextHeader", "standalone", 1, "CANONICAL"],

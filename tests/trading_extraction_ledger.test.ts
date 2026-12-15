@@ -42,42 +42,42 @@ function* tsFiles(dir: string): Generator<string> {
 /** The pinned boundary surface of src/trading/index.ts, in file order. */
 const PINNED_STAR_REEXPORTS = [
   "./interfaces",
-  "../src/supra/suprasec/registry",
+  "./registry",
   // Issue #3812: percent bracket exits join the public trading surface.
-  "../src/trading/bracketPercent",
+  "./bracketPercent",
   // Issue #3888: the externalized trading limits every engine and tool reads.
-  "../src/trading/limits",
+  "./limits",
   // Issue #3883: the neutral cancel vocabulary (classes, status, targets).
-  "../src/trading/cancelFilters",
+  "./cancelFilters",
   // Issue #3887: the base-breakout continuation ladder (detection, plan, machine).
-  "../src/trading/baseBreakout",
+  "./baseBreakout",
   // Issue #3892: the declarative advanced-order registry and its builders.
-  "../src/trading/advancedOrders",
+  "./advancedOrders",
   // Issue #4656: the canonical time-in-force vocabulary (routes + platforms).
-  "../src/trading/timeInForce",
+  "./timeInForce",
   // Issue #3232: the broker catalog joins the public trading surface.
-  "../src/trading/brokerCatalog",
+  "./brokerCatalog",
   // Issue #5110: multi-account & asset-class account binding domain model.
   "./accountBindings",
   // Issue #2853: the broker panel contract joins the public trading surface.
-  "../src/trading/brokerPanels",
+  "./brokerPanels",
   // Issue #3417: what a broker is CALLED, beside what it can do.
-  "../src/trading/brokerPresentation",
+  "./brokerPresentation",
   // Issue #5131: the one channel-broker resolution (label + execution) shared
   // by voice, NLQ and Slack.
-  "../src/trading/channelBroker",
+  "./channelBroker",
   // Issue #3272: the option chain source port joins the public trading surface.
-  "../src/trading/optionChainSource",
+  "./optionChainSource",
   // Issue #3272 S2: the stock quote source port joins the public trading surface.
-  "../src/trading/stockQuoteSource",
+  "./stockQuoteSource",
   // Issue #3272 S3: the neutral screener joins the public trading surface.
-  "../src/trading/neutralMarketScreener",
-  "../src/trading/portfolioRiskSource",
-  "../src/trading/screeningProvider",
-  "../src/server/routes/handlers/dataProviders",
-  "../src/trading/screener",
+  "./neutralMarketScreener",
+  "./portfolioRiskSource",
+  "./screeningProvider",
+  "./dataProviders",
+  "./screener",
   "./agent",
-  "../src/trading/etrade/client",
+  "./etrade/client",
   "./etrade/platform",
   "./alpaca/platform",
   // Issue #3990: the Public.com trading platform joins the public
@@ -87,92 +87,92 @@ const PINNED_STAR_REEXPORTS = [
   // Issue #4675: Tastytrade Slice 1 platform + OAuth2 credential seam.
   "./tastytrade/platform",
   "./tastytrade/credentials",
-  "../src/trading/alpaca/fillLots",
-  "../src/trading/alpaca/occSymbol",
+  "./alpaca/fillLots",
+  "./alpaca/occSymbol",
   // Issue #3351: the Alpaca sign-in surface, exported through the boundary so
   // route handlers never import a trading-internal path (issue #290).
   "./alpaca/credentials",
-  "../src/trading/alpaca/credentialStore",
-  "../src/trading/alpaca/credentialResolution",
-  "../src/trading/alpaca/signIn",
-  "../src/trading/optionsScreener",
-  "../src/trading/technicals",
-  "../src/trading/platformHistory",
-  "../src/trading/universes",
-  "../src/trading/screenerConfig",
-  "../src/trading/screenerPipeline",
+  "./alpaca/credentialStore",
+  "./alpaca/credentialResolution",
+  "./alpaca/signIn",
+  "./optionsScreener",
+  "./technicals",
+  "./platformHistory",
+  "./universes",
+  "./screenerConfig",
+  "./screenerPipeline",
   // Issue #1980: the #1852 index-membership port joins the trading
   // surface so stored-list code imports it through the barrel (#290).
-  "../src/trading/indexMembership",
-  "../src/trading/screeningSchemas",
-  "../src/trading/screenerReportPdf",
+  "./indexMembership",
+  "./screeningSchemas",
+  "./screenerReportPdf",
   // Issue #2088: the PDF template module joins the trading surface.
-  "../src/trading/screenerReportTemplate",
-  "../src/trading/screenerReportXlsx",
-  // Issue #7213: "../src/trading/screenerReportCsv" removed from the boundary surface —
+  "./screenerReportTemplate",
+  "./screenerReportXlsx",
+  // Issue #7213: "./screenerReportCsv" removed from the boundary surface —
   // it imports the Node-only csv-stringify (via tabular.ts), which the
   // barrel dragged into the client bundle and blanked the whole app
   // (`Buffer is not defined` at import time). Server importers use the
   // direct module path now; the module itself is unchanged.
-  "../src/trading/optionsReportPdf",
+  "./optionsReportPdf",
   // Issue #2162: the strategy report generator joins the trading surface.
-  "../src/trading/strategyReport",
-  // Issue #7213: "../src/trading/optionsReportXlsx" removed from the boundary surface —
-  // same reason as "../src/trading/screenerReportCsv" above (Node-only csv-stringify
+  "./strategyReport",
+  // Issue #7213: "./optionsReportXlsx" removed from the boundary surface —
+  // same reason as "./screenerReportCsv" above (Node-only csv-stringify
   // via tabular.ts blanked the app). Server importers use the direct
   // module path now; the module itself is unchanged.
   // Issue #2583: the options report scope resolver joins the trading surface.
-  "../src/trading/optionsReportScope",
-  "../src/trading/setupCatalog",
-  "../src/trading/researchReportPdf",
+  "./optionsReportScope",
+  "./setupCatalog",
+  "./researchReportPdf",
   // Issue #2167: the research workbook/CSV renderers join the trading surface.
-  "../src/trading/researchReportData",
-  "../src/trading/researchReportXlsx",
-  "../src/trading/researchReportCsv",
+  "./researchReportData",
+  "./researchReportXlsx",
+  "./researchReportCsv",
   // Issue #2180: the discovery run-report renderers join the trading surface.
-  "../src/trading/discoveryReportData",
-  "../src/trading/discoveryReportPdf",
-  "../src/trading/discoveryReportXlsx",
-  "../src/trading/discoveryReportCsv",
+  "./discoveryReportData",
+  "./discoveryReportPdf",
+  "./discoveryReportXlsx",
+  "./discoveryReportCsv",
   // Issue #6403: the opportunity hunt report renderer joins the trading surface.
-  "../src/trading/opportunityHuntReportPdf",
+  "./opportunityHuntReportPdf",
   "./options",
   "./options/flows",
   "./options/flows/types",
-  "../src/trading/options/strategyEngine",
-  "../src/trading/options/strategyProfile",
-  "../src/trading/options/strategyProfileStore",
-  "../src/trading/options/scanRunStore",
-  "../src/trading/options/discoveryRunStore",
-  "../src/trading/options/discoveryDerivation",
-  "../src/trading/options/ivHistoryStore",
-  "../src/trading/options/discoverySignals",
-  "../src/trading/options/discoveryInference",
-  "../src/trading/options/discoveryExpression",
-  "../src/trading/options/discoverySetupStore",
-  "../src/trading/options/discoveryAlertStore",
-  "../src/trading/options/discoveryDelta",
-  "../src/trading/options/ivCollector",
-  "../src/trading/options/optionsDataAgent",
-  "../src/trading/options/panelFetchDteBands",
-  "../src/trading/options/opportunityScanner",
-  "../src/trading/options/unifiedOptionsService",
-  "../src/trading/options/calibratedOptionChains",
-  "../src/trading/options/syntheticChains",
-  "../src/trading/options/llmComparison",
-  "../src/trading/options/recommendationAgent",
-  "../src/trading/options/strategyRiskAgent",
+  "./options/strategyEngine",
+  "./options/strategyProfile",
+  "./options/strategyProfileStore",
+  "./options/scanRunStore",
+  "./options/discoveryRunStore",
+  "./options/discoveryDerivation",
+  "./options/ivHistoryStore",
+  "./options/discoverySignals",
+  "./options/discoveryInference",
+  "./options/discoveryExpression",
+  "./options/discoverySetupStore",
+  "./options/discoveryAlertStore",
+  "./options/discoveryDelta",
+  "./options/ivCollector",
+  "./options/optionsDataAgent",
+  "./options/panelFetchDteBands",
+  "./options/opportunityScanner",
+  "./options/unifiedOptionsService",
+  "./options/calibratedOptionChains",
+  "./options/syntheticChains",
+  "./options/llmComparison",
+  "./options/recommendationAgent",
+  "./options/strategyRiskAgent",
   "./options/strategies",
   "./options/strategies/ledger",
   "./email/agent",
   "./slack/agent",
   "./voice/agent",
-  "../src/trading/voice/stockCopilotVoiceActivation",
-  "../src/trading/channels/intake",
-  "../src/trading/channels/approval",
-  "../src/trading/channels/signedLinks",
-  "../src/trading/etrade/quoteTrace",
-  "../src/trading/quotePolicies",
+  "./voice/stockCopilotVoiceActivation",
+  "./channels/intake",
+  "./channels/approval",
+  "./channels/signedLinks",
+  "./etrade/quoteTrace",
+  "./quotePolicies",
 ];
 
 /** Pinned named re-exports (the #290 MAX_SCAN_SYMBOLS disambiguation; #4270 adds toLeg — a star export of legs would make contractKey ambiguous). */
