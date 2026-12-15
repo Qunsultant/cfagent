@@ -110,19 +110,19 @@ recovery column reads as it does.
 
 | Aspect | IMPLEMENTED | NOT-APPLICABLE | GAP |
 |---|---|---|---|
-| `identity` | 11 | 2 | 0 |
-| `state` | 8 | 5 | 0 |
-| `connections` | 2 | 11 | 0 |
-| `scheduling` | 2 | 11 | 0 |
-| `recovery` | 6 | 7 | 0 |
-| `sdk-state` | 7 | 6 | 0 |
-| `sessions` | 3 | 9 | 1 |
-| `routing` | 13 | 0 | 0 |
-| `websockets` | 1 | 12 | 0 |
-| `sdk-scheduling` | 2 | 11 | 0 |
-| `fibers` | 0 | 1 | 12 |
-| `skills` | 1 | 1 | 11 |
-| Total | 56 | 76 | 24 |
+| `identity` | 10 | 2 | 0 |
+| `state` | 7 | 5 | 0 |
+| `connections` | 2 | 10 | 0 |
+| `scheduling` | 2 | 10 | 0 |
+| `recovery` | 6 | 6 | 0 |
+| `sdk-state` | 6 | 6 | 0 |
+| `sessions` | 3 | 8 | 1 |
+| `routing` | 12 | 0 | 0 |
+| `websockets` | 1 | 11 | 0 |
+| `sdk-scheduling` | 2 | 10 | 0 |
+| `fibers` | 0 | 1 | 11 |
+| `skills` | 1 | 1 | 10 |
+| Total | 52 | 70 | 22 |
 
 156 cells (13 roster entries × 12 aspects), zero unclassified. The
 two honest headlines: **recovery has its first IMPLEMENTED cells** —
@@ -281,23 +281,6 @@ is recorded) — dispositions in their cells.
 | `sdk-scheduling` | IMPLEMENTED | ensureHeartbeatAlarm arms the ONE recurring SDK alarm (this.scheduleEvery, onCron in-process — #4234, ADR 0030): the heartbeat tick that runs the goal evaluations, armed onStart and re-armed hourly by the watchdog Worker cron when missing or stale. No goal gets its own SDK schedule — goals are still polled via isDue per goal. |
 | `fibers` | GAP | No agent uses the SDK/Think fiber primitive (fleet pin: no runFiber/startFiber in agent sources). The only fiber surface, src/services/durableFibers.ts, is home-grown: live records sit in an in-memory Map (activeFibers, :113), and since #2763 a run started with a runId reads its checkpoints back on (re)start and resumes (execute_durable_twap) — but a run without a runId is still write-only, recovery is a service-level checkpoint resume rather than the platform primitive, and no agent class gains fibers from it. Owner: programme backlog (no slice yet). |
 | `skills` | GAP | No turn path and no port hooks by design, so there is no live surface for skills tools today; the class is a Think subclass and inherits the hook — GAP, not NOT-APPLICABLE, on the fibers precedent: the capability is available to the class and unadopted. Exactly one agent class overrides getSkills() — OrchestratorAgent, adopted by #2705 (fleet pin in the S4 suite) — so a skill catalog exists on that class only; this class does not override the hook, so no catalog exists here and Think's skills tools (activate_skill / read_skill_resource) never appear in its turns. The adapter is present in the pinned SDK: @cloudflare/think 0.23.0's shipped types expose Think.getSkills() returning SkillSource[] (workspace / R2 / code-manifest sources; the default returns none), and PortThink neither overrides nor blocks the hook, so adoption is a per-class override plus a source. For the adopted class, the port-conformance question is answered at the SDK seam (tests/agent_skills_enablement_s1_2705.test.ts drives the class's real getSkills() output through the SDK's own catalog loader and turn tool factory and executes both tools; a live workerd model turn remains unobserved — the repo's Node harness stubs @cloudflare/think, #2003). For this class the hook is unexercised because unadopted. Owner: programme backlog (owner addition #2225 comment 6517280689 — first slice #2705 adopted OrchestratorAgent under the owner's 2026-11-01 direction; the remaining classes are per-class follow-up slices, owner-sequenced). |
-
-### ReportAssetAgent
-
-| Aspect | State | Evidence |
-|---|---|---|
-| `identity` | IMPLEMENTED | Identity is carried in the request (AssetRequest.userLogin), never derived from the instance name; the name helper maps the service identity to instance "default" and users to assets:<login> (reportAssetAgentName). Caller-asserted within capability RPC — attribution is exactly as trustworthy as the caller (survey §2.7). |
-| `state` | IMPLEMENTED | Asset bytes via reportBlobStore (imported at report-asset-agent.ts:26): R2 (REPORTS_BUCKET) when bound, DO storage otherwise. |
-| `connections` | NOT-APPLICABLE | RPC-only; no hooks, no client, no connection surface. |
-| `scheduling` | NOT-APPLICABLE | No scheduling role: it registers no schedules and owns no scheduled work; anything time-based reaches it from callers recorded elsewhere in this row. |
-| `recovery` | NOT-APPLICABLE | Assets live in R2/DO storage outside instance memory and reads are per-call, so eviction loses nothing; generateAsset returns null on failure instead of throwing, and callers translate that into an honest error. |
-| `sdk-state` | IMPLEMENTED | Deliberate divergence, classified explicitly per the reference set (#2225 comment 6491152513): durable state is held through the actor-port state facet (createCfActorState over ctx.storage, src/actors/cfAgentsAdapter.ts:29-40) and Think's own storage use; the SDK setState API is unused (fleet pin: zero this.setState in agent sources). |
-| `sessions` | NOT-APPLICABLE | No sessions: an RPC-only asset store with no turn path, so no transcript exists. |
-| `routing` | IMPLEMENTED | Binding REPORT_ASSET_AGENT; A2A surface report-asset (registry — the survey-era hyphen concern is resolved on current main); stub callers: ScreenerAgent, the report pipeline helpers, and the orchestrator's G1 chat door (#2349: list/get via src/agents/orchestrator/meshDoors.ts, per-user assets:<login> addressing). |
-| `websockets` | NOT-APPLICABLE | No WebSocket surface of its own: it defines no onConnect/onMessage and no socket client connects to it (fleet pin: no agent defines onConnect; the WS loop lives once in marketStream.ts). |
-| `sdk-scheduling` | NOT-APPLICABLE | No SDK scheduler use: the file contains no this.schedule/this.scheduleEvery call (fleet pin: such calls exist only in OrchestratorAgent and ScheduledAgent (#4234)). |
-| `fibers` | GAP | No agent uses the SDK/Think fiber primitive (fleet pin: no runFiber/startFiber in agent sources). The only fiber surface, src/services/durableFibers.ts, is home-grown: live records sit in an in-memory Map (activeFibers, :113), and since #2763 a run started with a runId reads its checkpoints back on (re)start and resumes (execute_durable_twap) — but a run without a runId is still write-only, recovery is a service-level checkpoint resume rather than the platform primitive, and no agent class gains fibers from it. Owner: programme backlog (no slice yet). |
-| `skills` | GAP | RPC-only with no turn path, so there is no live surface for skills tools today; the class is a Think subclass and inherits the hook — GAP, not NOT-APPLICABLE, on the fibers precedent: the capability is available to the class and unadopted. Exactly one agent class overrides getSkills() — OrchestratorAgent, adopted by #2705 (fleet pin in the S4 suite) — so a skill catalog exists on that class only; this class does not override the hook, so no catalog exists here and Think's skills tools (activate_skill / read_skill_resource) never appear in its turns. The adapter is present in the pinned SDK: @cloudflare/think 0.23.0's shipped types expose Think.getSkills() returning SkillSource[] (workspace / R2 / code-manifest sources; the default returns none), and PortThink neither overrides nor blocks the hook, so adoption is a per-class override plus a source. For the adopted class, the port-conformance question is answered at the SDK seam (tests/agent_skills_enablement_s1_2705.test.ts drives the class's real getSkills() output through the SDK's own catalog loader and turn tool factory and executes both tools; a live workerd model turn remains unobserved — the repo's Node harness stubs @cloudflare/think, #2003). For this class the hook is unexercised because unadopted. Owner: programme backlog (owner addition #2225 comment 6517280689 — first slice #2705 adopted OrchestratorAgent under the owner's 2026-11-01 direction; the remaining classes are per-class follow-up slices, owner-sequenced). |
 
 ### BrowserAgent
 
