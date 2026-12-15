@@ -677,10 +677,10 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     expect(src("agents/orchestrator/researchPublish.ts")).toContain(
       "GENERATE_APPLY_STEP",
     );
-    expect(src("supra/supradoc/writer.ts")).toContain(
+    expect(src("supra/supradoc/adapters/writer.ts")).toContain(
       "storeReportAtGeneration",
     );
-    expect(src("supra/supradoc/writer.ts")).toContain(
+    expect(src("supra/supradoc/adapters/writer.ts")).toContain(
       "storeReport(storeInput, deps.env)",
     );
   });
