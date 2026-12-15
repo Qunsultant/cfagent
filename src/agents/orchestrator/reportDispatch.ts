@@ -56,6 +56,7 @@ export const REPORT_DISPATCH_HITL_KEY = "report_dispatch_hitl";
 
 /**
  * Ports the report-dispatch functions receive from the class. The
+ * HITL flag moved to SupraSet D1 (#7577); the
  * confirmation TTL lives in orchestrator/reportConfirmationTtl.ts
  * (REPORT_CONFIRMATION_TTL_MS), passed by value so stored keys and
  * expiry math are unchanged.
@@ -136,34 +137,6 @@ export function writeSetting(
   void execution;
   void universal;
   settingsPort(execution, universal, deps).set(key, value);
-}
-
-/** Issue #277: true when report dispatch requires human confirmation.
- *  Default ON (owner decision 2026-10-23, #1144): an unset setting
- *  means enabled; only an explicit "0" (the settings toggle) opts out. */
-export function getReportDispatchHitl(
-  // #6983: the composed pair leads every handler signature (see settingsPort).
-  execution: ExecutionContext | undefined,
-  universal: UniversalEnvContext | undefined,
-  deps: ReportDispatchDeps,
-  reportDispatchHitlKey: string,
-): boolean {
-  void execution;
-  void universal;
-  return readSettingRaw(execution, universal, deps, reportDispatchHitlKey) !== "0";
-}
-
-export function setReportDispatchHitl(
-  // #6983: the composed pair leads every handler signature (see settingsPort).
-  execution: ExecutionContext | undefined,
-  universal: UniversalEnvContext | undefined,
-  deps: ReportDispatchDeps,
-  reportDispatchHitlKey: string,
-  enabled: boolean,
-): void {
-  void execution;
-  void universal;
-  writeSetting(execution, universal, deps, reportDispatchHitlKey, enabled ? "1" : "0");
 }
 
 /**

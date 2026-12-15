@@ -91,6 +91,15 @@ function writeDoKillSwitch(
 }
 
 /**
+ * @deprecated #7577 (Thin Orchestrator slice 3) — the dual-write
+ * setter (D1 mirror + DO mas_settings) is superseded by the
+ * single-leg D1 writer `setGovernedHaltD1`
+ * (src/supra/suprasec/core/governance/governedHalt.ts). The DO
+ * leg is gone: the mirror is the single halt home and the tick
+ * reads it. Kept in place per gitops §22 (rename, don't delete)
+ * until its last callers are re-pointed and an owner decision
+ * deletes it; new code must call setGovernedHaltD1.
+ *
  * Set the governed halt, mirrored synchronously. Throws on any
  * partial failure (mirror or setting) — the caller must surface
  * it and reconcile; it is never swallowed.
@@ -136,6 +145,14 @@ export interface SeedGovernanceHaltResult {
 }
 
 /**
+ * @deprecated #7577 (Thin Orchestrator slice 3) — the one-time
+ * cutover seed is retired: the D1 mirror is the single halt home,
+ * so there is no DO state left to bridge. The seed route
+ * (POST /api/governance/seed-halt) now reports mirror state and
+ * writes nothing; the v2 replacement read is
+ * GET /api/v2/sec/governance/halt. Kept in place per gitops §22
+ * until an owner decision deletes it; new code must not call it.
+ *
  * One-time cutover seed: mirror the CURRENT durable-object halt
  * state. Returns seeded:false when a mirror row already exists
  * for the tenant (a second run is a no-op). Never writes the
