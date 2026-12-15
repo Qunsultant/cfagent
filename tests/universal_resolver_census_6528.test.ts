@@ -1115,6 +1115,11 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   // ports + D1 db, null when AGENT_DB is unbound; the retention pass's
   // D1 legs resolve through it, mirroring the `auditEventPort` shape).
   ["src/data/d1RetentionAdapters.ts", "resolveRetentionD1", "standalone", 1, "CANONICAL"],
+  // Issue #7577 — the AGENT_DB binding resolver for the SupraSet/SupraSec
+  // services. CANONICAL: answers a NEW question (which D1 binding the
+  // settings/security services use, fail-closed when unbound) through the
+  // src/data port, so services never read env bindings directly (ADD.md).
+  ["src/data/d1RetentionAdapters.ts", "resolveAgentDbBinding", "standalone", 1, "CANONICAL"],
 ];
 
 /** [file, name, kind, definition count] — the measured tests-only resolver set. */
@@ -1606,9 +1611,9 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  651 → 656. #7627 adds ONE row (`resolveSettingFamily`):
     //  656 → 657. #7385 net +2 (3 extracted, 2 deleted, 1 renamed):
     //  657 → 659. #7743 adds ONE row (`resolveNamedProvider`): 659 → 660.
-    //  #7577 adds SIX rows: 660 → 666. Implied copies: 666 − 318 = 348 … 666 − 283 = 383.
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(348);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(383);
+    //  #7577 adds SEVEN rows: 660 → 667. Implied copies: 667 − 318 = 349 … 667 − 283 = 384.
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(349);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(384);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
