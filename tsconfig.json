@@ -167,7 +167,10 @@
       "@supra/sec/throttle/userRequestQuota": ["./src/supra/suprasec/core/throttle/userRequestQuota.ts"],
       "@supra/sec/throttle/webhookReplay": ["./src/supra/suprasec/core/throttle/webhookReplay.ts"],
       "@supra/sec/throttle/webhookSecurity": ["./src/supra/suprasec/core/throttle/webhookSecurity.ts"],
-      "@supra/sec": ["./src/supra/suprasec/index.ts"]
+      "@supra/sec": ["./src/supra/suprasec/index.ts"],
+      "@supra/kno": ["./src/supra/suprakno/index.ts"],
+      "@supra/lin": ["./src/supra/supralin/index.ts"],
+      "@supra/aud": ["./src/supra/supraaud/index.ts"]
     }
   },
   "include": [
