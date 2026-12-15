@@ -16,6 +16,8 @@
 
 import { SESSION_TTL, listSessionFamilyEntries, wiredMembershipStore, deleteSession, wiredAccessRequestStore, wiredPermissionDenialStore, getUserLoginCounts, d1SessionFamilyPorts } from "@supra/sec/sessions/session";
 import { createD1AliasKv } from "@supra/sec/adapters/d1AliasKv";
+import { suprasecEnv } from "@supra/sec/adapters/envAdapter";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { unauthorizedJson } from "../../../server/routes/apiRefusals";
 import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
 import { listMembershipsFromEntries, grantMembership, readMembershipById, resolveMembershipIndexRepairMode, MEMBERSHIP_INDEX_REPAIR_AUDIT_TYPE } from "@supra/sec/membership/iaaaMembershipStore";
@@ -673,7 +675,7 @@ export async function handleAuthMeRoutes(request: Request, env: Env, url: URL, p
           setBy: string,
           tenantId: string,
         ): Promise<{ seeded: boolean; state: GovernedHaltState }>;
-      }>(env.ORCHESTRATOR_AGENT, SHARED_ORCHESTRATOR_INSTANCE);
+      }>(suprasecEnv.orchestratorAgent(env), SHARED_ORCHESTRATOR_INSTANCE);
       return handleSeedGovernanceRoute({
         session,
         method: request.method,
@@ -1152,7 +1154,10 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
             // A null listing means the registry cannot see sessions:
             // fail closed (500) rather than offboarding against an
             // empty list and claiming success.
-            if (!entries) throw new Error("session listing unavailable");
+            if (!entries)
+              throw new BusinessError("FAILURE_UNEXPECTED_ERROR", {
+                detail: "session listing unavailable",
+              });
             return parseSessionRegistryEntries(entries);
           },
           async delete(sessionId: string) {
@@ -1364,7 +1369,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
           const stub = actorGateway.stub<{
             getIdpProfileConfig(): Promise<IdpProfileConfigShape>;
             setIdpProfileConfig(value: IdpProfileConfigShape): Promise<IdpProfileConfigShape>;
-          }>(env.ORCHESTRATOR_AGENT, SHARED_ORCHESTRATOR_INSTANCE);
+          }>(suprasecEnv.orchestratorAgent(env), SHARED_ORCHESTRATOR_INSTANCE);
           if (request.method === "GET") {
             const config = await stub.getIdpProfileConfig();
             return Response.json({ ok: true, config });
@@ -1982,7 +1987,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
                     entry.key,
                     entry.value,
                     nowMs,
-                    resolveIdleTimeoutMs(env.SESSION_IDLE_TIMEOUT_MS),
+                    resolveIdleTimeoutMs(suprasecEnv.sessionIdleTimeoutMs(env)),
                     () => null,
                   );
                   if (parsed?.internalUserId) userIds.add(parsed.internalUserId);
@@ -2006,7 +2011,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
               scope: callerIsPlatformAdmin ? "platform" : "tenant",
               tenantId,
               nowMs,
-              idleTimeoutMs: resolveIdleTimeoutMs(env.SESSION_IDLE_TIMEOUT_MS),
+              idleTimeoutMs: resolveIdleTimeoutMs(suprasecEnv.sessionIdleTimeoutMs(env)),
               resolveProvider: (issuer) => {
                 const found = getProviderByIssuer(issuer);
                 return found
@@ -2088,7 +2093,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
             if (!sessionEntries) {
               return Response.json({ error: "Session listing unavailable." }, { status: 500 });
             }
-            const idleTimeoutMs = resolveIdleTimeoutMs(env.SESSION_IDLE_TIMEOUT_MS);
+            const idleTimeoutMs = resolveIdleTimeoutMs(suprasecEnv.sessionIdleTimeoutMs(env));
             const target = sessionEntries
               .map((entry) =>
                 parseLoggedInSessionEntry(entry.key, entry.value, nowMs, idleTimeoutMs, () => null),
@@ -2211,7 +2216,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
             const sessionEntries = await listSessionFamilyEntries(env, "");
             const membershipEntries = await listSessionFamilyEntries(env, "iaaa-membership:");
             if (!sessionEntries || !membershipEntries) return { status: "unavailable" };
-            const idleTimeoutMs = resolveIdleTimeoutMs(env.SESSION_IDLE_TIMEOUT_MS);
+            const idleTimeoutMs = resolveIdleTimeoutMs(suprasecEnv.sessionIdleTimeoutMs(env));
             let internalUserId: string | undefined;
             for (const entry of sessionEntries) {
               const parsed = parseLoggedInSessionEntry(entry.key, entry.value, nowMs, idleTimeoutMs, () => null);
@@ -2244,11 +2249,11 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
           // `iaaa_user_quotas` counter maintained as a derived
           // projection.
           const quotaPort = (): UserRequestQuotaAsyncPort => {
-            const d1 = env.AGENT_DB;
+            const d1 = suprasecEnv.agentDb(env);
             if (!d1) {
-              throw new Error(
-                "AGENT_DB unbound: user request quota ledger unavailable",
-              );
+              throw new BusinessError("FAILURE_APPROVED_FREE_QUOTA_UNAVAILABLE", {
+                detail: "AGENT_DB unbound: user request quota ledger unavailable",
+              });
             }
             return createD1QuotaPort(d1);
           };
@@ -2258,7 +2263,7 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
           ): Promise<QuotaUsageView> => {
             // Issue #7322 — the usage view shows the target user's
             // effective policy (their settings > env > default).
-            const usageD1 = env.AGENT_DB;
+            const usageD1 = suprasecEnv.agentDb(env);
             const usageSettings = usageD1
               ? await readUserRequestQuotaSettingsFromStore(
                   createD1McpStore(usageD1),
@@ -3231,7 +3236,9 @@ export async function handleAuthIaaaRoutes(request: Request, env: Env, url: URL,
                 outcome: "succeeded",
               });
               if (!result.ok) {
-                throw new Error("stale-identity cleanup audit write failed");
+                throw new BusinessError("FAILURE_COMMERCIAL_AUDIT_REQUIRED", {
+                  detail: "stale-identity cleanup audit write failed",
+                });
               }
             };
             const report = await runStaleIdentityCleanup({

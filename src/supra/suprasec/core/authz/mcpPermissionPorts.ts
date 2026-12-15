@@ -473,10 +473,18 @@ const DYNAMIC_TOOL_SCOPES = new Map<string, McpScope>();
 
 export function declareToolScope(toolName: string, scope: McpScope): void {
   if (!MCP_SCOPES.includes(scope)) {
-    throw new Error(`declareToolScope: unknown scope ${scope} for tool ${toolName}`);
+    throw new BusinessError("FAILURE_MCP_TOOL_SCOPE_INVALID", {
+      detail: `declareToolScope: unknown scope ${scope} for tool ${toolName}`,
+      toolName,
+      scope,
+    });
   }
   if (toolName in MCP_TOOL_SCOPES) {
-    throw new Error(`declareToolScope: tool ${toolName} already has a static scope declaration`);
+    throw new BusinessError("FAILURE_MCP_TOOL_SCOPE_INVALID", {
+      detail: `declareToolScope: tool ${toolName} already has a static scope declaration`,
+      toolName,
+      scope,
+    });
   }
   DYNAMIC_TOOL_SCOPES.set(toolName, scope);
 }

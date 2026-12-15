@@ -18,6 +18,7 @@ import { resolveEnvironmentConfig } from "../../../config/environment";
 import { createResourceUsagePort } from "../../../telemetry/createResourceUsagePorts";
 import type { ResourceAttribution } from "../../../telemetry/resourceUsagePorts";
 import { isWiringEnabled } from "@supra/sec/identity/providers";
+import { suprasecEnv } from "@supra/sec/adapters/envAdapter";
 
 
 
@@ -30,8 +31,9 @@ export function isAllowedOrigin(request: Request, env: Env): boolean {
     const requestHost = new URL(request.url).host;
     if (originHost === requestHost) return true;
 
-    if (env.APP_BASE_URL) {
-      const allowedHost = new URL(env.APP_BASE_URL).host;
+    const appBaseUrl = suprasecEnv.appBaseUrl(env);
+    if (appBaseUrl) {
+      const allowedHost = new URL(appBaseUrl).host;
       if (originHost === allowedHost) return true;
     }
     if (originHost === "agent.openaimp.com" || originHost.endsWith(".openaimp.com")) return true;
@@ -79,7 +81,7 @@ export async function authenticateRequest(
   const authResource = resourceSink
     ? { resourceSink, attribution: { caller: "requireAuth", trigger: "user" } as ResourceAttribution }
     : undefined;
-  const idleTimeoutMs = resolveIdleTimeoutMs(env.SESSION_IDLE_TIMEOUT_MS);
+  const idleTimeoutMs = resolveIdleTimeoutMs(suprasecEnv.sessionIdleTimeoutMs(env));
 
   for (const sessionId of sessionIds) {
     const cached = await getSessionCached(env, sessionId, authResource);

@@ -64,6 +64,8 @@ import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { Env } from "../../../types";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import { suprasecEnv } from "@supra/sec/adapters/envAdapter";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 
 export interface DelegationRouteDeps {
   /** Worker env (carries the AGENT_DB binding). */
@@ -149,13 +151,17 @@ export async function resolveDelegationCaller(
  * (the `iaaa_agent_access` table, migration 0105).
  */
 function d1AgentAccessKv(env: Env): KvLike {
-  if (!env.AGENT_DB) {
-    throw new Error(
-      "AGENT_DB is not bound: the Credentials family lives on D1 (#7126); " +
+  const agentDb = suprasecEnv.agentDb(env);
+  if (!agentDb) {
+    // Cataloged outcome (AOP (m1), #2363); the original technical
+    // message rides in context.detail, fail-closed as before.
+    throw new BusinessError("FAILURE_IDENTITY_SCHEMA_UNAVAILABLE", {
+      detail:
+        "AGENT_DB is not bound: the Credentials family lives on D1 (#7126); " +
         "no DO fallback remains.",
-    );
+    });
   }
-  return createD1AgentAccessKv(createD1CredentialDb(env.AGENT_DB));
+  return createD1AgentAccessKv(createD1CredentialDb(agentDb));
 }
 
 /**

@@ -93,14 +93,14 @@ export const SUPRASEC_FAMILIES: readonly SupraSecFamily[] = [
     folder: "ports",
     slice: 2,
     status: "landed",
-    occupants: ["kvResilience.ts", "pdpPorts.ts"],
+    occupants: ["envPort.ts", "kvResilience.ts", "pdpPorts.ts"],
   },
   {
     family: "adapters",
     folder: "adapters",
     slice: 2,
     status: "landed",
-    occupants: ["d1AliasKv.ts", "d1GenesisMarkerKv.ts"],
+    occupants: ["d1AliasKv.ts", "d1GenesisMarkerKv.ts", "envAdapter.ts"],
   },
   {
     family: "config",

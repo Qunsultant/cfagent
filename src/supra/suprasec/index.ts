@@ -9,12 +9,14 @@ export { SUPRASEC_FAMILIES, suprasecFamily, type SupraSecFamily, type SupraSecFa
 export { requireSeedingDispatchIdentity } from "./core/seedingDispatch";
 export * from "./config/idpProfileConfig";
 export * from "./config/sessionLimits";
+export * from "./ports/envPort";
 export * from "./ports/kvResilience";
 export * from "./ports/pdpPorts";
 export * from "./core/crypto/fieldEncryption";
 export * from "./core/crypto/tokenService";
 export * from "./adapters/d1AliasKv";
 export * from "./adapters/d1GenesisMarkerKv";
+export * from "./adapters/envAdapter";
 export * from "./core/sessions/iaaaEnforcement";
 export * from "./core/sessions/iaaaLoggedInUsers";
 export * from "./core/sessions/iaaaSessionActivity";
