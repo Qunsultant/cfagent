@@ -1,22 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { generateReport } from "../src/supra/supradoc/engine";
-import { createDefaultSupraDocRegistries } from "../src/supra/supradoc/contentRenderers";
+import { generateReport } from "../src/supra/supradoc/core/engine";
+import { createDefaultSupraDocRegistries } from "../src/supra/supradoc/core/contentRenderers";
 import {
   SUPRADOC_UNKNOWN_FORMAT,
   SUPRADOC_UNKNOWN_TYPE,
-} from "../src/supra/supradoc/registry";
+} from "../src/supra/supradoc/core/registry";
 import type {
   SupraDocGenerateRequest,
   SupraDocJournal,
-} from "../src/supra/supradoc/types";
-import { writeSupraDocReport } from "../src/supra/supradoc/writer";
-import { verifySupraDocServe } from "../src/supra/supradoc/serve";
-import { fetchSupraDocArtifact } from "../src/supra/supradoc/fetch";
+} from "../src/supra/supradoc/core/types";
+import { writeSupraDocReport } from "../src/supra/supradoc/adapters/writer";
+import { verifySupraDocServe } from "../src/supra/supradoc/adapters/serve";
+import { fetchSupraDocArtifact } from "../src/supra/supradoc/adapters/fetch";
 import {
   GENERATE_APPLY_STEP,
   registerSupraDocGenerateStep,
   type SupraDocGenerateStepDeps,
-} from "../src/supra/supradoc/generateApply";
+} from "../src/supra/supradoc/core/generateApply";
 import { JobStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
 import { GenerateJobRegistry } from "../src/services/generateJobs";
 import type { GenerateJobDefinition } from "../src/services/generateJobs";
