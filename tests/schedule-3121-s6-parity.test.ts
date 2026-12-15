@@ -372,7 +372,7 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
     expect(found.sort()).toEqual([
       "docs/compliance/anti-drift-controls.deprecated.md",
       "src/agents/orchestrator/meshResearchDoor.deprecated.ts",
-      "src/agents/report-asset-agent.deprecated.ts",
+      "archive/src/agents/report-asset-agent.deprecated.ts",
       "src/agents/reportAssetA2aDispatch.deprecated.ts",
       "src/client/FeedsPanel.deprecated.tsx",
       "src/client/ScheduleRunLedgerPanel.deprecated.tsx",
