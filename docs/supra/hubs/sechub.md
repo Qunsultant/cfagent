@@ -49,6 +49,11 @@ and audit on both transports:
   through SupraAud; write and read move together (#5264).
 - **Administration doors** — operator surfaces for membership, sessions,
   logged-in users, and policy, admin-gated and audited.
+- **Door paths (#7780)** — security JSON doors live under
+  `/api/v2/sec/...`, registered only from
+  `src/supra/suprasec/doors/`; legacy security URLs are removed (no
+  aliases/redirects). Browser/callback paths (`/login`, `/auth/*`,
+  `/.well-known/*`) remain canonical.
 
 A future thin SecAgent (#7721) drives these same operations over MCP with
 no code change: the agent owns chat, SecHub owns operations.
