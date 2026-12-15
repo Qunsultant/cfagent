@@ -93,7 +93,6 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MockSqlStorage } from "./mock-sql";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { storeAccessTokens } from "../src/security/etradeOAuth";
 import { __resetTokenCache } from "../src/security/etradeTokenCache";
 import type {
@@ -641,7 +640,6 @@ describe("UnifiedOptionsService tier enforcement (issue #1202)", () => {
         delete kvStorage[k];
       },
     } as any;
-    const { namespace: sessionStoreNs } = makeFakeSessionStore();
     return {
       APP_NAME: "cfagent-test",
       APP_BASE_URL: "https://agent.openaimp.com",
@@ -649,7 +647,6 @@ describe("UnifiedOptionsService tier enforcement (issue #1202)", () => {
       GITHUB_CLIENT_ID: "gh_id",
       GITHUB_CLIENT_SECRET: "e5-github-secret",
       AI_SEARCH_ENDPOINT: "https://ai.example.com",
-      SESSION_STORE: sessionStoreNs,
       // #7126: the token store lives on D1 — the env carries a
       // dummy AGENT_DB presence marker; the broker adapter itself
       // is the in-memory stub mocked at the top of this file

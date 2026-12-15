@@ -17,7 +17,6 @@
  * Never a live provider; memberships are seeded via createMembership.
  */
 import { describe, expect, it, vi } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 
@@ -60,7 +59,6 @@ const ADMIN2_ID = "v1:routeadmin20000000000000000000000000000000000000000000001"
 const NOMEMBER_ID = "v1:routenomember00000000000000000000000000000000000000000001";
 
 async function makeEnv() {
-  const { namespace } = makeFakeSessionStore();
   // #6989: sessions live on D1 now — seed the five session rows
   // there and bind AGENT_DB (the DO fake's session rows are never
   // read). Memberships stay in the DO fake: that family has not
@@ -96,7 +94,6 @@ async function makeEnv() {
   });
   const env = {
     AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: namespace,
     // Phase 3 (#6550): IAAA_WIRING_ENABLED lives in
     // environment.config.json (ON in production), so a bare env no
     // longer means wiring is off. With wiring on, these seeded

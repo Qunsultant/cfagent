@@ -16,17 +16,51 @@
  *       } }
  *     }' | jq '.data.repository.pullRequest' | node scripts/pr-delivery-state.mjs
  *
+ * The expected merge method comes from `config/auto-merge.json`
+ * (`mergeMethod`), so a request whose method differs from the configured
+ * one is reported dead. `MERGE_METHOD` in the environment overrides the
+ * config for local runs; a missing or unreadable config falls back to
+ * REBASE (the value this PR ships).
+ *
  * Exit 0 when there is nothing to do (queued / closed), 1 when an action is
  * required (draft, red, not-queued, dead auto-merge request). The advice line
  * is the rule from docs/agents/gitops.md §9/§11.
  */
 import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
+  DEFAULT_MERGE_METHOD,
   classifyDeliveryState,
   deliveryAdvice,
   deliveryExitCode,
   parseDeliveryPayload,
 } from "./prDeliveryState.mjs";
+
+/**
+ * Read the configured merge method: `MERGE_METHOD` env first, then
+ * `config/auto-merge.json` beside this script's repo root, then the
+ * default. A missing/unparseable config is tolerated (default applies).
+ */
+function loadMergeMethod() {
+  const fromEnv = process.env.MERGE_METHOD;
+  if (typeof fromEnv === "string" && fromEnv.length > 0) return fromEnv;
+  try {
+    const configPath = join(
+      dirname(fileURLToPath(import.meta.url)),
+      "..",
+      "config",
+      "auto-merge.json",
+    );
+    const config = JSON.parse(readFileSync(configPath, "utf8"));
+    if (typeof config?.mergeMethod === "string" && config.mergeMethod.length > 0) {
+      return config.mergeMethod;
+    }
+  } catch {
+    // Tolerate a missing/unreadable config: the default below applies.
+  }
+  return DEFAULT_MERGE_METHOD;
+}
 
 function readStdin() {
   try {
@@ -69,6 +103,7 @@ if (!pr) {
   process.exit(2);
 }
 
-const state = classifyDeliveryState(pr);
-console.log(`${pr.number ? `#${pr.number}: ` : ""}${state} — ${deliveryAdvice(state, pr.number)}`);
+const expectedMethod = loadMergeMethod();
+const state = classifyDeliveryState(pr, { expectedMethod });
+console.log(`${pr.number ? `#${pr.number}: ` : ""}${state} — ${deliveryAdvice(state, pr.number, { expectedMethod })}`);
 process.exit(deliveryExitCode(state));

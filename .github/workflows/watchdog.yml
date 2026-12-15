@@ -1,0 +1,963 @@
+name: Watchdog
+
+# One parameterized watchdog for every scheduled sweep-and-file watch (#7712).
+# Replaces four workflows that were one shape repeated four times —
+# scheduled sweep -> evaluate a condition -> dedupe against open issues ->
+# file/close an issue or act:
+#
+#   target             kind            replaces
+#   workflow-failures  run-failures    ci-failure-self-heal.yml (Workflow Failure Watch)
+#   codeql-stale       stale-check     codeql-stale-watchdog.yml
+#   security-alerts    security-alerts secops-findings-watch.yml (Security Findings Watch)
+#   dependency-audit   command         dependency-audit.yml (Scheduled Dependency Audit)
+#   (push-triggered)   deletion-watch  deletion-watchdog.yml (Deletion watchdog, #1894)
+#
+# The deletion watch is not a config/cadence target: it runs on every push
+# to main (and on manual dispatch with a `before` comparison SHA) and files
+# an issue if that range deleted files (issue #1894; Policy Gate check (i)).
+# Its dedupe marker (<!-- deletion-watchdog-sha:<sha> -->) and title prefix
+# ([watchdog]) are preserved from deletion-watchdog.yml, now deprecated.
+# Targets live in config/watchdogs.json, read from the default branch (the
+# trusted-config pattern config/auto-merge.json uses): a pull request cannot
+# widen its own watch eligibility. Adding a watch = one config entry; only a
+# new target kind needs workflow YAML.
+#
+# Triggers: a */15 schedule (the finest cadence any target needs), CodeQL
+# completion (security-alerts freshness — fresh analysis -> fresh alerts),
+# manual dispatch (optional `target` input runs one target only; optional
+# `before` input runs the deletion watch), and push to main (deletion watch).
+#
+# Cadence gating: each job first reads config/watchdogs.json and evaluates
+# its target's timestamp condition. Cadence is timestamp-based, never
+# clock-based: a target is due when its job last actually ran at least
+# cadenceMinutes ago (or never), read from the Actions API. GitHub throttles
+# schedules on this repo to hours, so throttled ticks still evaluate
+# correctly — the */15 cron is a floor, not a promise. The conditions
+# themselves stay timestamp-based as before (failure window, check
+# started_at, alert state).
+#
+# Preserved contracts (the Muse fixer pollers see identical issues):
+# dedupe markers (run URL + attempt body key; stale-check marker comment
+# naming the head SHA; <!-- secops-alert:<source>:<n> -->), labels
+# (self-heal, ci-failure, security), issue title prefixes ([QA self-heal],
+# [SecOps self-heal]), the OTEL alert POST, and per-target concurrency
+# groups (watchdog-<target-id>, cancel-in-progress false).
+#
+# Permissions: top-level {} and one job per target kind, each
+# least-privilege — only stale-check writes actions, only security-alerts
+# reads security-events. Two read grants exist solely for the gate step:
+# contents: read (read config/watchdogs.json from the default branch) and,
+# on the jobs whose cadence exceeds the tick, actions: read (read the last
+# completed run of the job for cadence state). Write grants are unchanged
+# from the workflows this replaces.
+#
+# dependency-audit decision: on audit failure the command job files the
+# deduped [QA self-heal] dependency audit issue AND fails the job. The old
+# workflow only went red and let the Failure Watch file on it; here the
+# issue is filed directly (labels self-heal + dependency), and the red run
+# is kept so the failure stays visible in Actions exactly as before. The
+# run-failures target excludes this workflow's own runs by name, so the red
+# run never double-files.
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_run:
+    workflows: ["CodeQL"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Run only this target id from config/watchdogs.json (empty = all targets)"
+        required: false
+        type: string
+        default: ""
+      before:
+        description: "Deletion watch only: commit SHA on main to compare from; the dispatch SHA is the target (empty = skip deletion watch)"
+        required: false
+        type: string
+        default: ""
+
+permissions: {}
+
+env:
+  CONFIG_PATH: config/watchdogs.json
+
+jobs:
+  run-failures:
+    name: "watchdog: workflow-failures"
+    if: github.event_name != 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    concurrency:
+      # Issue filing is the shared resource: schedules and manual sweeps
+      # serialize rather than filing the same failed run concurrently.
+      group: watchdog-workflow-failures
+      cancel-in-progress: false
+    steps:
+      - name: Read watchdog config and evaluate cadence
+        id: gate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_ID: workflow-failures
+          JOB_NAME: "watchdog: workflow-failures"
+          EVENT_NAME: ${{ github.event_name }}
+          TARGET_INPUT: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          # Default branch first: a pull request must not change the rules
+          # it is judged by. Bootstrap exception: until this file has
+          # merged, the default branch does not carry it, so the run's own
+          # ref is read with a loud warning (mirrors auto-merge-trusted.yml).
+          config=$(gh api "repos/$GITHUB_REPOSITORY/contents/$CONFIG_PATH" --jq '.content' 2>/dev/null | base64 -d || true)
+          if [ -z "$config" ]; then
+            echo "::warning::$CONFIG_PATH is not on the default branch yet; reading $GITHUB_SHA (bootstrap only)."
+            config=$(gh api "repos/$GITHUB_REPOSITORY/contents/$CONFIG_PATH?ref=$GITHUB_SHA" --jq '.content' | base64 -d)
+          fi
+          target=$(echo "$config" | jq -c --arg id "$TARGET_ID" '.targets[] | select(.id == $id)')
+          if [ -z "$target" ]; then
+            echo "::error::Target '$TARGET_ID' not found in $CONFIG_PATH"
+            exit 1
+          fi
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+          cadence=$(echo "$target" | jq -r '.cadenceMinutes')
+          due=false
+          case "$EVENT_NAME" in
+            workflow_dispatch)
+              if [ -z "$TARGET_INPUT" ] || [ "$TARGET_INPUT" = "$TARGET_ID" ]; then due=true; fi
+              ;;
+            workflow_run)
+              if [ "$(echo "$target" | jq -r '.runOnWorkflowRun // false')" = "true" ]; then due=true; fi
+              ;;
+            schedule)
+              if [ "$cadence" -le 15 ]; then
+                due=true
+              else
+                # Timestamp-based cadence: due when this target's job last
+                # actually ran (conclusion success/failure, not skipped) at
+                # least cadenceMinutes ago, or never.
+                NOW=$(date -u +%s)
+                last=""
+                runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/watchdog.yml/runs?per_page=30&status=completed" --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | .id" 2>/dev/null || true)
+                for run_id in $runs; do
+                  completed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?per_page=30" --jq ".jobs[] | select(.name == \"$JOB_NAME\" and (.conclusion == \"success\" or .conclusion == \"failure\")) | .completed_at" 2>/dev/null | head -1 || true)
+                  if [ -n "$completed" ]; then last="$completed"; break; fi
+                done
+                if [ -z "$last" ]; then
+                  due=true
+                else
+                  last_epoch=$(date -u -d "$last" +%s 2>/dev/null || date -u -j -f "%Y-%m-%dT%H:%M:%SZ" "$last" +%s)
+                  if [ $((NOW - last_epoch)) -ge $((cadence * 60)) ]; then due=true; fi
+                fi
+              fi
+              ;;
+          esac
+          echo "Watchdog target '$TARGET_ID' (cadence ${cadence}m, event $EVENT_NAME): due=$due"
+          echo "due=$due" >> "$GITHUB_OUTPUT"
+
+      - name: File issues for failed workflow runs
+        if: steps.gate.outputs.due == 'true'
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          # Issue #5083 (S4) — the CI failure alert token (the
+          # GitHub secret of the same name as the Worker secret;
+          # an owner step). Absent, the alert POST is skipped.
+          OTEL_INGEST_TOKEN: ${{ secrets.OTEL_INGEST_TOKEN }}
+          TARGET_JSON: ${{ steps.gate.outputs.target }}
+        with:
+          script: |
+            const target = JSON.parse(process.env.TARGET_JSON);
+            // Watches EVERYTHING in GitHub Actions, not just CI: sweeps all
+            // workflows' recent runs on the default branch and auto-files a
+            // [QA self-heal] issue for any failed/timed-out run. This
+            // workflow excludes its own runs to avoid self-filing.
+            const SELF = target.excludeSelf ? context.workflow : "";
+            const WINDOW_MIN = target.windowMinutes; // overlap the cadence so no run is missed
+
+            const { data: repo } = await github.rest.repos.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+            });
+            const defaultBranch = repo.default_branch;
+
+            const runs = await github.paginate(
+              github.rest.actions.listWorkflowRunsForRepo,
+              {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                per_page: 50,
+                status: "completed",
+              },
+            );
+
+            const cutoff = new Date(Date.now() - WINDOW_MIN * 60 * 1000);
+            const failed = runs.filter(
+              (r) =>
+                new Date(r.updated_at || r.run_started_at || r.created_at) > cutoff &&
+                (r.conclusion === "failure" || r.conclusion === "timed_out") &&
+                r.name !== SELF &&
+                r.head_branch === defaultBranch
+            );
+
+            if (failed.length === 0) {
+              console.log("No failed workflow runs in the window.");
+              return;
+            }
+
+            const openIssues = await github.paginate(
+              github.rest.issues.listForRepo,
+              {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                state: "open",
+                labels: "self-heal",
+                per_page: 100,
+              },
+            );
+
+            for (const run of failed) {
+              const runUrl = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${run.id}`;
+              const runAttempt = run.run_attempt || 1;
+              const alreadyFiled = openIssues.some((i) => {
+                const body = i.body || "";
+                if (!body.includes(runUrl)) return false;
+                const attemptMatch = body.match(/\*\*Run attempt:\*\*\s*(\d+)/);
+                const filedAttempt = attemptMatch ? Number(attemptMatch[1]) : 1;
+                return filedAttempt === runAttempt;
+              });
+              if (alreadyFiled) {
+                console.log(`Already filed for run ${run.id}, attempt ${runAttempt} (${run.name})`);
+                continue;
+              }
+
+              // Collect the failed steps so the fixer doesn't have to dig.
+              let failedSteps = "";
+              try {
+                const jobs = await github.paginate(
+                  github.rest.actions.listJobsForWorkflowRun,
+                  {
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    run_id: run.id,
+                    filter: "latest",
+                    per_page: 100,
+                  },
+                );
+                const bad = [];
+                for (const job of jobs || []) {
+                  for (const step of job.steps || []) {
+                    if (step.conclusion === "failure") bad.push(`${job.name} :: ${step.name}`);
+                  }
+                }
+                if (bad.length > 0) {
+                  failedSteps = "\n**Failed steps:**\n" + bad.map((s) => `- ${s}`).join("\n") + "\n";
+                }
+              } catch (e) {
+                console.log(`Could not list jobs for run ${run.id}: ${e.message}`);
+              }
+
+              const sha8 = run.head_sha.substring(0, 8);
+              const title = `[QA self-heal] ${run.name} failure on ${sha8}`;
+              const body = [
+                "## Workflow Failure Watch",
+                "",
+                `**Workflow:** ${run.name}`,
+                `**Commit:** ${run.head_sha}`,
+                `**Branch:** ${run.head_branch}`,
+                `**Run:** ${runUrl}`,
+                `**Run attempt:** ${runAttempt}`,
+                `**Conclusion:** ${run.conclusion}`,
+                failedSteps,
+                "This issue was auto-filed by the Workflow Failure Watch, which sweeps",
+                "every workflow (CI, Deploy, and any future workflows) — not just CI.",
+                "The Muse fixer poller will claim and fix this if Copilot doesn't.",
+              ].join("\n");
+
+              // NOTE: the `ci-failure` label is kept for all auto-filed workflow
+              // failures so the existing fixer pollers pick them up unchanged.
+              const { data: issue } = await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+                labels: target.labels,
+              });
+              console.log(`Created issue #${issue.number} for run ${run.id} (${run.name})`);
+
+              // Issue #5083 (S4) — the CI failure alert routes
+              // through the one alerting port (Slack + email) via
+              // POST /api/otel/v1/alerts. The token is the GitHub
+              // secret OTEL_INGEST_TOKEN (the same value as the
+              // Worker secret of the same name; an owner step:
+              // `wrangler secret put OTEL_INGEST_TOKEN`). The
+              // alert is best-effort: a failed POST never fails
+              // this workflow (the issue above is the record).
+              if (target.otelAlert) {
+                try {
+                  const token = process.env.OTEL_INGEST_TOKEN;
+                  if (!token) {
+                    console.log("OTEL_INGEST_TOKEN not set; skipping the CI failure alert.");
+                  } else {
+                    const alertRes = await fetch("https://agent.openaimp.com/api/otel/v1/alerts", {
+                      method: "POST",
+                      headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${token}`,
+                      },
+                      body: JSON.stringify({
+                        source: "ci-failure",
+                        workflow: run.name,
+                        runId: String(run.id),
+                        runUrl,
+                        conclusion: run.conclusion,
+                        headBranch: run.head_branch,
+                      }),
+                    });
+                    console.log(`CI failure alert POST: ${alertRes.status}`);
+                  }
+                } catch (e) {
+                  console.log(`CI failure alert POST failed (best-effort, issue #${issue.number} stands): ${e.message}`);
+                }
+              }
+            }
+
+  stale-check:
+    name: "watchdog: codeql-stale"
+    if: github.event_name != 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      actions: write
+    concurrency:
+      group: watchdog-codeql-stale
+      cancel-in-progress: false
+    steps:
+      - name: Read watchdog config and evaluate cadence
+        id: gate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_ID: codeql-stale
+          JOB_NAME: "watchdog: codeql-stale"
+          EVENT_NAME: ${{ github.event_name }}
+          TARGET_INPUT: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          # Default branch first: a pull request must not change the rules
+          # it is judged by. Bootstrap exception: until this file has
+          # merged, the default branch does not carry it, so the run's own
+          # ref is read with a loud warning (mirrors auto-merge-trusted.yml).
+          config=$(gh api "repos/$GITHUB_REPOSITORY/contents/$CONFIG_PATH" --jq '.content' 2>/dev/null | base64 -d || true)
+          if [ -z "$config" ]; then
+            echo "::warning::$CONFIG_PATH is not on the default branch yet; reading $GITHUB_SHA (bootstrap only)."
+            config=$(gh api "repos/$GITHUB_REPOSITORY/contents/$CONFIG_PATH?ref=$GITHUB_SHA" --jq '.content' | base64 -d)
+          fi
+          target=$(echo "$config" | jq -c --arg id "$TARGET_ID" '.targets[] | select(.id == $id)')
+          if [ -z "$target" ]; then
+            echo "::error::Target '$TARGET_ID' not found in $CONFIG_PATH"
+            exit 1
+          fi
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+          cadence=$(echo "$target" | jq -r '.cadenceMinutes')
+          due=false
+          case "$EVENT_NAME" in
+            workflow_dispatch)
+              if [ -z "$TARGET_INPUT" ] || [ "$TARGET_INPUT" = "$TARGET_ID" ]; then due=true; fi
+              ;;
+            workflow_run)
+              if [ "$(echo "$target" | jq -r '.runOnWorkflowRun // false')" = "true" ]; then due=true; fi
+              ;;
+            schedule)
+              if [ "$cadence" -le 15 ]; then
+                due=true
+              else
+                # Timestamp-based cadence: due when this target's job last
+                # actually ran (conclusion success/failure, not skipped) at
+                # least cadenceMinutes ago, or never.
+                NOW=$(date -u +%s)
+                last=""
+                runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/watchdog.yml/runs?per_page=30&status=completed" --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | .id" 2>/dev/null || true)
+                for run_id in $runs; do
+                  completed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?per_page=30" --jq ".jobs[] | select(.name == \"$JOB_NAME\" and (.conclusion == \"success\" or .conclusion == \"failure\")) | .completed_at" 2>/dev/null | head -1 || true)
+                  if [ -n "$completed" ]; then last="$completed"; break; fi
+                done
+                if [ -z "$last" ]; then
+                  due=true
+                else
+                  last_epoch=$(date -u -d "$last" +%s 2>/dev/null || date -u -j -f "%Y-%m-%dT%H:%M:%SZ" "$last" +%s)
+                  if [ $((NOW - last_epoch)) -ge $((cadence * 60)) ]; then due=true; fi
+                fi
+              fi
+              ;;
+          esac
+          echo "Watchdog target '$TARGET_ID' (cadence ${cadence}m, event $EVENT_NAME): due=$due"
+          echo "due=$due" >> "$GITHUB_OUTPUT"
+
+      - name: Sweep open PRs for a stale CodeQL check
+        if: steps.gate.outputs.due == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CHECK_NAME: ${{ fromJSON(steps.gate.outputs.target).check }}
+          PREREQ_CHECK: ${{ fromJSON(steps.gate.outputs.target).prerequisiteCheck }}
+          STALE_AFTER: ${{ fromJSON(steps.gate.outputs.target).staleAfterSeconds }}
+          RETRIGGER_WORKFLOW: ${{ fromJSON(steps.gate.outputs.target).retriggerWorkflow }}
+          MAX_RETRIGGERS: ${{ fromJSON(steps.gate.outputs.target).maxRetriggers }}
+        run: |
+          set -euo pipefail
+          NOW=$(date -u +%s)
+          MARKER="CodeQL stale-check watchdog"
+
+          # All open PRs (same-repo branches only — a fork's branch cannot be
+          # dispatched from this repository's workflow).
+          gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 100 \
+            --json number,headRefName,headRepository,headRefOid > prs.json
+          echo "Watchdog: $(jq 'length' prs.json) open PR(s)."
+
+          while read -r pr; do
+            number=$(echo "$pr" | jq -r '.number')
+            branch=$(echo "$pr" | jq -r '.headRefName')
+            head_repo=$(echo "$pr" | jq -r '.headRepository.name // ""')
+            head_sha=$(echo "$pr" | jq -r '.headRefOid')
+            if [ "$head_repo" != "cfagent" ]; then
+              echo "PR #$number is from a fork ($head_repo) — skipping (cannot dispatch there)."
+              continue
+            fi
+            if [ -z "$head_sha" ]; then
+              continue
+            fi
+
+            # The head's check runs: the backend check and the prerequisite
+            # Actions job that must have succeeded first.
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$head_sha/check-runs?per_page=50" 2>/dev/null || echo '{"check_runs":[]}')
+            codeql_status=$(echo "$runs" | jq -r --arg c "$CHECK_NAME" '.check_runs[] | select(.name == $c) | .status' | head -1)
+            codeql_started=$(echo "$runs" | jq -r --arg c "$CHECK_NAME" '.check_runs[] | select(.name == $c) | .started_at // empty' | head -1)
+            analyze_done=$(echo "$runs" | jq -r --arg p "$PREREQ_CHECK" '.check_runs[] | select(.name == $p and .status == "completed" and .conclusion == "success") | .conclusion' | head -1)
+
+            if [ "$codeql_status" != "queued" ]; then
+              continue
+            fi
+            if [ "$analyze_done" != "success" ]; then
+              echo "PR #$number: $CHECK_NAME is queued but $PREREQ_CHECK has not succeeded yet — leaving it."
+              continue
+            fi
+            if [ -z "$codeql_started" ]; then
+              continue
+            fi
+            queued_for=$((NOW - $(date -u -d "$codeql_started" +%s 2>/dev/null || date -u -j -f "%Y-%m-%dT%H:%M:%SZ" "$codeql_started" +%s 2>/dev/null || echo "$NOW")))
+            if [ "$queued_for" -lt "$STALE_AFTER" ]; then
+              echo "PR #$number: $CHECK_NAME queued for ${queued_for}s (< 15 min) — leaving it."
+              continue
+            fi
+
+            echo "PR #$number: $CHECK_NAME QUEUED for ${queued_for}s while $PREREQ_CHECK succeeded on $head_sha — stale."
+
+            # Already re-triggered for this head SHA? The PR comments are the
+            # record: prior watchdog comments naming this head SHA count the
+            # re-triggers already spent on it.
+            prior=$(gh api "repos/$GITHUB_REPOSITORY/issues/$number/comments?per_page=100" \
+              --jq "[.[] | select(.body | contains(\"$MARKER\") and contains(\"$head_sha\"))] | length" 2>/dev/null || echo 0)
+            if [ "$prior" -ge "$MAX_RETRIGGERS" ]; then
+              echo "PR #$number: already re-triggered for $head_sha and still queued — escalating."
+              gh pr comment "$number" --repo "$GITHUB_REPOSITORY" --body "## $MARKER
+
+          The \"$CHECK_NAME\" check is still QUEUED on \`$head_sha\` after a re-trigger. The code-scanning backend has not processed this head's SARIF. This is a backend stall, not a retry problem — it needs a human (or GitHub) to look at the code-scanning backend, not another re-trigger.
+
+          - PR: #$number
+          - Head: \`$head_sha\`
+          - $PREREQ_CHECK: success
+          - $CHECK_NAME: QUEUED for ${queued_for}s" || true
+              gh issue create --repo "$GITHUB_REPOSITORY" \
+                --title "[watchdog] CodeQL check stuck QUEUED on PR #$number" \
+                --body "The GitHub code-scanning backend's \"$CHECK_NAME\" check has been QUEUED for ${queued_for}s on PR #$number (head \`$head_sha\`) while \"$PREREQ_CHECK\" completed with success. The watchdog already re-triggered $RETRIGGER_WORKFLOW once for this head and the check is still queued.
+
+          This is the #6981 class of failure (backend-owned check, no timeout, vetoes the queue under ALLGREEN). It needs a human to investigate the code-scanning backend (or GitHub support), not another re-trigger.
+
+          - PR: #$number
+          - Head: \`$head_sha\`
+          - Branch: \`$branch\`" || true
+              continue
+            fi
+
+            echo "PR #$number: re-triggering $RETRIGGER_WORKFLOW on branch '$branch'."
+            if gh workflow run "$RETRIGGER_WORKFLOW" --repo "$GITHUB_REPOSITORY" --ref "$branch" 2>&1; then
+              gh pr comment "$number" --repo "$GITHUB_REPOSITORY" --body "## $MARKER
+
+          The \"$CHECK_NAME\" check was QUEUED for ${queued_for}s on \`$head_sha\` while \"$PREREQ_CHECK\" had already succeeded — a stale backend check (the #6981 class). I re-triggered $RETRIGGER_WORKFLOW on \`$branch\`. If the check is still queued on the next sweep, I will escalate with an issue." || true
+            else
+              echo "::warning::Could not dispatch $RETRIGGER_WORKFLOW for PR #$number on branch '$branch'."
+            fi
+          done < <(jq -c '.[]' prs.json)
+          echo "Watchdog sweep complete."
+
+  security-alerts:
+    name: "watchdog: security-alerts"
+    if: github.event_name != 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+      security-events: read
+    concurrency:
+      # Alert issue filing is a shared resource; CodeQL completion, schedule,
+      # and manual sweeps serialize instead of creating duplicate issues.
+      group: watchdog-security-alerts
+      cancel-in-progress: false
+    steps:
+      - name: Read watchdog config and evaluate cadence
+        id: gate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_ID: security-alerts
+          JOB_NAME: "watchdog: security-alerts"
+          EVENT_NAME: ${{ github.event_name }}
+          TARGET_INPUT: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          # Default branch first: a pull request must not change the rules
+          # it is judged by. Bootstrap exception: until this file has
+          # merged, the default branch does not carry it, so the run's own
+          # ref is read with a loud warning (mirrors auto-merge-trusted.yml).
+          config=$(gh api "repos/$GITHUB_REPOSITORY/contents/$CONFIG_PATH" --jq '.content' 2>/dev/null | base64 -d || true)
+          if [ -z "$config" ]; then
+            echo "::warning::$CONFIG_PATH is not on the default branch yet; reading $GITHUB_SHA (bootstrap only)."
+            config=$(gh api "repos/$GITHUB_REPOSITORY/contents/$CONFIG_PATH?ref=$GITHUB_SHA" --jq '.content' | base64 -d)
+          fi
+          target=$(echo "$config" | jq -c --arg id "$TARGET_ID" '.targets[] | select(.id == $id)')
+          if [ -z "$target" ]; then
+            echo "::error::Target '$TARGET_ID' not found in $CONFIG_PATH"
+            exit 1
+          fi
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+          cadence=$(echo "$target" | jq -r '.cadenceMinutes')
+          due=false
+          case "$EVENT_NAME" in
+            workflow_dispatch)
+              if [ -z "$TARGET_INPUT" ] || [ "$TARGET_INPUT" = "$TARGET_ID" ]; then due=true; fi
+              ;;
+            workflow_run)
+              if [ "$(echo "$target" | jq -r '.runOnWorkflowRun // false')" = "true" ]; then due=true; fi
+              ;;
+            schedule)
+              if [ "$cadence" -le 15 ]; then
+                due=true
+              else
+                # Timestamp-based cadence: due when this target's job last
+                # actually ran (conclusion success/failure, not skipped) at
+                # least cadenceMinutes ago, or never.
+                NOW=$(date -u +%s)
+                last=""
+                runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/watchdog.yml/runs?per_page=30&status=completed" --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | .id" 2>/dev/null || true)
+                for run_id in $runs; do
+                  completed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?per_page=30" --jq ".jobs[] | select(.name == \"$JOB_NAME\" and (.conclusion == \"success\" or .conclusion == \"failure\")) | .completed_at" 2>/dev/null | head -1 || true)
+                  if [ -n "$completed" ]; then last="$completed"; break; fi
+                done
+                if [ -z "$last" ]; then
+                  due=true
+                else
+                  last_epoch=$(date -u -d "$last" +%s 2>/dev/null || date -u -j -f "%Y-%m-%dT%H:%M:%SZ" "$last" +%s)
+                  if [ $((NOW - last_epoch)) -ge $((cadence * 60)) ]; then due=true; fi
+                fi
+              fi
+              ;;
+          esac
+          echo "Watchdog target '$TARGET_ID' (cadence ${cadence}m, event $EVENT_NAME): due=$due"
+          echo "due=$due" >> "$GITHUB_OUTPUT"
+
+      - name: File and close SecOps self-heal issues from security alerts
+        if: steps.gate.outputs.due == 'true'
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          TARGET_JSON: ${{ steps.gate.outputs.target }}
+        with:
+          script: |
+            // RSI-InfoSec plan (#764), issue #766: security findings join the
+            // same self-heal loop that workflow failures already use. This
+            // watch sweeps the repo's security alert sources and files ONE
+            // deduped [SecOps self-heal] issue per open alert into the fixer
+            // queue (labels: self-heal, security), and closes a filed issue
+            // when its alert is fixed or dismissed — the close-on-pass half
+            // of the loop.
+            //
+            // Sources and token reality (stated honestly, per run log):
+            // - Code scanning alerts: readable by GITHUB_TOKEN with
+            //   `security-events: read` — the primary source.
+            // - Secret scanning + Dependabot alerts: the REST list endpoints
+            //   are NOT available to a workflow GITHUB_TOKEN (they need a
+            //   user/App token with admin/security scopes this repo does not
+            //   grant automation). Each is attempted every run inside a
+            //   guard; when the token cannot read a source the run log says
+            //   so explicitly — a skipped source is a named gap in the log,
+            //   never a silent one.
+            //
+            // Dedupe: every filed issue body carries a marker comment
+            //   <!-- secops-alert:<source>:<alert-number> -->
+            // and the sweep matches on it, so re-runs file nothing twice.
+            const target = JSON.parse(process.env.TARGET_JSON);
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const MAX_FILE_PER_RUN = target.cap;
+            const sources = target.sources;
+
+            const openIssues = await github.paginate(
+              github.rest.issues.listForRepo,
+              { owner, repo, state: "open", labels: "self-heal", per_page: 100 },
+            );
+            const filedMarkers = new Map(); // marker -> issue number
+            for (const i of openIssues) {
+              const m = (i.body || "").match(/<!-- secops-alert:([a-z-]+):(\d+) -->/);
+              if (m) filedMarkers.set(`${m[1]}:${m[2]}`, i.number);
+            }
+
+            let filed = 0;
+            async function fileAlert(source, alert) {
+              const key = `${source}:${alert.number}`;
+              if (filedMarkers.has(key)) {
+                console.log(`Already filed: ${key} -> #${filedMarkers.get(key)}`);
+                return;
+              }
+              if (filed >= MAX_FILE_PER_RUN) {
+                console.log(`Per-run filing cap reached; ${key} deferred to next sweep.`);
+                return;
+              }
+              const loc = alert.most_recent_instance?.location;
+              const where = loc ? `${loc.path}:${loc.start_line}` : "location n/a";
+              const title = `[SecOps self-heal] ${source}: ${alert.rule?.name || alert.rule?.id || "alert"} in ${loc?.path || "?"}`;
+              const body = [
+                `<!-- secops-alert:${key} -->`,
+                "## Security Findings Watch",
+                "",
+                `**Source:** ${source}`,
+                `**Alert:** ${alert.html_url}`,
+                `**Rule:** ${alert.rule?.id || "n/a"} — ${alert.rule?.name || ""}`,
+                `**Severity:** ${alert.rule?.severity || alert.severity || "n/a"}`,
+                `**Location:** ${where}`,
+                `**State at filing:** ${alert.state}`,
+                "",
+                "Auto-filed by the Security Findings Watch (#766). This issue closes",
+                "automatically when the alert is fixed or dismissed. The Muse fixer",
+                "lane may claim it under branch-as-lock like any self-heal item;",
+                "money/secrets/auth surfaces stay owner-gated per the RSI guardrails.",
+                "No secret values or code beyond the alert's own fields are included.",
+              ].join("\n");
+              const { data: issue } = await github.rest.issues.create({
+                owner, repo, title, body, labels: target.labels,
+              });
+              filedMarkers.set(key, issue.number);
+              filed++;
+              console.log(`Filed ${key} as #${issue.number}`);
+            }
+
+            // ---- Source 1: code scanning (primary; token-readable) ----
+            let codeAlerts = [];
+            if (sources.includes("code-scanning")) {
+              try {
+                const data = await github.paginate(
+                  github.rest.codeScanning.listAlertsForRepo,
+                  { owner, repo, state: "open", per_page: 100 },
+                );
+                codeAlerts = data;
+                console.log(`code-scanning: ${data.length} open alert(s)`);
+                const sevRank = { critical: 0, high: 1, error: 1, medium: 2, warning: 2, low: 3, note: 4 };
+                data.sort((a, b) => (sevRank[a.rule?.security_severity_level || a.rule?.severity] ?? 5) - (sevRank[b.rule?.security_severity_level || b.rule?.severity] ?? 5));
+                for (const a of data) await fileAlert("code-scanning", a);
+              } catch (e) {
+                console.log(`code-scanning source unavailable this run: ${e.message}`);
+              }
+            }
+
+            // ---- Sources 2/3: attempted; token limits logged honestly ----
+            for (const [source, method] of [
+              ["secret-scanning", github.rest.secretScanning.listAlertsForRepo],
+              ["dependabot", github.rest.dependabot.listAlertsForRepo],
+            ]) {
+              if (!sources.includes(source)) continue;
+              try {
+                const data = await github.paginate(method, { owner, repo, state: "open", per_page: 100 });
+                console.log(`${source}: ${data.length} open alert(s)`);
+                for (const a of data) {
+                  await fileAlert(source, {
+                    number: a.number,
+                    html_url: a.html_url,
+                    state: a.state,
+                    rule: { id: a.security_advisory?.ghsa_id || a.secret_type || "alert", name: a.security_advisory?.summary || a.secret_type_display_name || source },
+                    severity: a.security_advisory?.severity || a.severity,
+                    most_recent_instance: undefined,
+                  });
+                }
+              } catch (e) {
+                console.log(`${source} source not readable by GITHUB_TOKEN (expected without an admin/App token): ${e.message}`);
+              }
+            }
+
+            // ---- Close pass: filed issue whose alert is resolved closes ----
+            if (target.closeOnResolve) {
+              const openCode = new Set(codeAlerts.map((a) => `code-scanning:${a.number}`));
+              for (const [key, issueNumber] of filedMarkers) {
+                if (!key.startsWith("code-scanning:")) continue; // only sources swept above can auto-close
+                if (openCode.has(key)) continue;
+                try {
+                  const alertNumber = Number(key.split(":")[1]);
+                  const { data: alert } = await github.rest.codeScanning.getAlert({ owner, repo, alert_number: alertNumber });
+                  if (alert.state === "fixed" || alert.state === "dismissed") {
+                    await github.rest.issues.createComment({
+                      owner, repo, issue_number: issueNumber,
+                      body: `Auto-closed by the Security Findings Watch: alert ${alert.html_url} is now **${alert.state}**.`,
+                    });
+                    await github.rest.issues.update({ owner, repo, issue_number: issueNumber, state: "closed", state_reason: "completed" });
+                    console.log(`Closed #${issueNumber} (${key} -> ${alert.state})`);
+                  }
+                } catch (e) {
+                  console.log(`Close pass skipped for ${key}: ${e.message}`);
+                }
+              }
+            }
+
+            console.log(`Sweep complete. Filed ${filed} new issue(s) this run.`);
+
+  command:
+    name: "watchdog: dependency-audit"
+    if: github.event_name != 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    concurrency:
+      group: watchdog-dependency-audit
+      cancel-in-progress: false
+    steps:
+      - name: Read watchdog config and evaluate cadence
+        id: gate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_ID: dependency-audit
+          JOB_NAME: "watchdog: dependency-audit"
+          EVENT_NAME: ${{ github.event_name }}
+          TARGET_INPUT: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          # Default branch first: a pull request must not change the rules
+          # it is judged by. Bootstrap exception: until this file has
+          # merged, the default branch does not carry it, so the run's own
+          # ref is read with a loud warning (mirrors auto-merge-trusted.yml).
+          config=$(gh api "repos/$GITHUB_REPOSITORY/contents/$CONFIG_PATH" --jq '.content' 2>/dev/null | base64 -d || true)
+          if [ -z "$config" ]; then
+            echo "::warning::$CONFIG_PATH is not on the default branch yet; reading $GITHUB_SHA (bootstrap only)."
+            config=$(gh api "repos/$GITHUB_REPOSITORY/contents/$CONFIG_PATH?ref=$GITHUB_SHA" --jq '.content' | base64 -d)
+          fi
+          target=$(echo "$config" | jq -c --arg id "$TARGET_ID" '.targets[] | select(.id == $id)')
+          if [ -z "$target" ]; then
+            echo "::error::Target '$TARGET_ID' not found in $CONFIG_PATH"
+            exit 1
+          fi
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+          cadence=$(echo "$target" | jq -r '.cadenceMinutes')
+          due=false
+          case "$EVENT_NAME" in
+            workflow_dispatch)
+              if [ -z "$TARGET_INPUT" ] || [ "$TARGET_INPUT" = "$TARGET_ID" ]; then due=true; fi
+              ;;
+            workflow_run)
+              if [ "$(echo "$target" | jq -r '.runOnWorkflowRun // false')" = "true" ]; then due=true; fi
+              ;;
+            schedule)
+              if [ "$cadence" -le 15 ]; then
+                due=true
+              else
+                # Timestamp-based cadence: due when this target's job last
+                # actually ran (conclusion success/failure, not skipped) at
+                # least cadenceMinutes ago, or never.
+                NOW=$(date -u +%s)
+                last=""
+                runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/watchdog.yml/runs?per_page=30&status=completed" --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | .id" 2>/dev/null || true)
+                for run_id in $runs; do
+                  completed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?per_page=30" --jq ".jobs[] | select(.name == \"$JOB_NAME\" and (.conclusion == \"success\" or .conclusion == \"failure\")) | .completed_at" 2>/dev/null | head -1 || true)
+                  if [ -n "$completed" ]; then last="$completed"; break; fi
+                done
+                if [ -z "$last" ]; then
+                  due=true
+                else
+                  last_epoch=$(date -u -d "$last" +%s 2>/dev/null || date -u -j -f "%Y-%m-%dT%H:%M:%SZ" "$last" +%s)
+                  if [ $((NOW - last_epoch)) -ge $((cadence * 60)) ]; then due=true; fi
+                fi
+              fi
+              ;;
+          esac
+          echo "Watchdog target '$TARGET_ID' (cadence ${cadence}m, event $EVENT_NAME): due=$due"
+          echo "due=$due" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout lockfile
+        if: steps.gate.outputs.due == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Node.js
+        if: steps.gate.outputs.due == 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Run the configured audit command
+        id: audit
+        if: steps.gate.outputs.due == 'true'
+        env:
+          COMMAND: ${{ fromJSON(steps.gate.outputs.target).command }}
+        run: |
+          set +e
+          bash -c "$COMMAND" > audit-output.txt 2>&1
+          code=$?
+          cat audit-output.txt
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+
+      - name: File the deduped dependency audit issue
+        if: steps.gate.outputs.due == 'true' && steps.audit.outputs.exit_code != '0'
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          TARGET_JSON: ${{ steps.gate.outputs.target }}
+          AUDIT_EXIT_CODE: ${{ steps.audit.outputs.exit_code }}
+        with:
+          script: |
+            const target = JSON.parse(process.env.TARGET_JSON);
+            const fs = require("fs");
+            let output = "";
+            try {
+              output = fs.readFileSync("audit-output.txt", "utf8");
+            } catch (e) {
+              console.log(`Could not read audit-output.txt: ${e.message}`);
+            }
+            if (output.length > 4000) {
+              output = output.slice(0, 4000) + "\n... (truncated; full output in the workflow run)";
+            }
+
+            // Dedupe: one open issue per command target, keyed by the
+            // marker comment in the body.
+            const marker = `<!-- watchdog-command:${target.id} -->`;
+            const openIssues = await github.paginate(
+              github.rest.issues.listForRepo,
+              {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                state: "open",
+                labels: "self-heal",
+                per_page: 100,
+              },
+            );
+            const existing = openIssues.find((i) => (i.body || "").includes(marker));
+            if (existing) {
+              console.log(`Already filed: ${marker} -> #${existing.number}; not filing a duplicate.`);
+              return;
+            }
+
+            const sha8 = context.sha.substring(0, 8);
+            const title = `[QA self-heal] dependency audit failure on ${sha8}`;
+            const body = [
+              marker,
+              "## Watchdog — dependency audit",
+              "",
+              `**Command:** \`${target.command}\``,
+              `**Exit code:** ${process.env.AUDIT_EXIT_CODE}`,
+              `**Commit:** ${context.sha}`,
+              "",
+              "```",
+              output,
+              "```",
+              "",
+              "Auto-filed by the Watchdog command target (#7712), which replaces",
+              "the Scheduled Dependency Audit workflow. The audit job also fails",
+              "so the red run stays visible in Actions, as before; this issue is",
+              "the tracked record the Muse fixer poller claims.",
+            ].join("\n");
+            const { data: issue } = await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title,
+              body,
+              labels: target.labels,
+            });
+            console.log(`Created issue #${issue.number} for the dependency audit failure`);
+
+      - name: Fail the job so the red run stays visible
+        if: steps.gate.outputs.due == 'true' && steps.audit.outputs.exit_code != '0'
+        run: |
+          echo "::error::Dependency audit failed (exit ${{ steps.audit.outputs.exit_code }}); the deduped [QA self-heal] dependency audit issue is the tracked record."
+          exit 1
+
+  watch-deletions:
+    name: "watchdog: deletions"
+    # Push to main always; manual dispatch only with a `before` SHA.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.before != ''))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    concurrency:
+      # One subject per commit: pushes to distinct commits must never replace or
+      # coalesce with one another. Duplicate runs of the same commit serialize,
+      # while each commit still gets its own before/after deletion diff.
+      group: deletion-watchdog-${{ github.sha }}
+      cancel-in-progress: false
+    steps:
+      - name: Check out main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: List deletions and file an issue if any
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BEFORE: ${{ github.event.before || inputs.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Manual deletion-watchdog runs must target main."
+            exit 1
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            echo "No parent commit (new branch); nothing to compare. Skipping."
+            exit 0
+          fi
+          if [ -z "$BEFORE" ]; then
+            echo "::error::A comparison commit is required."
+            exit 1
+          fi
+          if ! git cat-file -e "$BEFORE^{commit}"; then
+            echo "::error::Comparison commit '$BEFORE' is not available in this checkout."
+            exit 1
+          fi
+          if ! git cat-file -e "$SHA^{commit}"; then
+            echo "::error::Target commit '$SHA' is not available in this checkout."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$BEFORE" "$SHA"; then
+            echo "::error::Comparison commit '$BEFORE' is not an ancestor of target '$SHA'."
+            exit 1
+          fi
+          DELETED=$(git diff --name-only --diff-filter=D "$BEFORE" "$SHA")
+          if [ -z "$DELETED" ]; then
+            echo "No file deletions in this comparison range."
+            exit 0
+          fi
+          SHORT_SHA=$(echo "$SHA" | cut -c1-7)
+          COUNT=$(echo "$DELETED" | grep -c .)
+          LIST=$(echo "$DELETED" | sed 's/^/- /')
+          MARKER="<!-- deletion-watchdog-sha:$SHA -->"
+          export MARKER
+          EXISTING=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=all&per_page=100" --jq '.[] | select((.body // "") | contains(env.MARKER)) | .number')
+          if [ -n "$EXISTING" ]; then
+            echo "Deletion issue #$EXISTING already exists for $SHA; skipping duplicate filing."
+            exit 0
+          fi
+          BODY=$(printf 'Deletion watchdog (issue #1894): push %s deleted %s file(s). Deletions are prohibited by Policy Gate check (i) — this push bypassed the gate, was a direct push, or the gate failed. A human repair decision is required; this workflow never reverts on its own.\n\nDeleted files:\n%s\n\n%s' "$SHORT_SHA" "$COUNT" "$LIST" "$MARKER")
+          gh api "repos/$GITHUB_REPOSITORY/issues" -f title="[watchdog] File deletion(s) on main: $SHORT_SHA" -f body="$BODY" --jq '.html_url'

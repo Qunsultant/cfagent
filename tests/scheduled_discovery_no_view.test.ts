@@ -57,7 +57,6 @@ import {
 import type { NoViewStrategyRequest } from "../src/trading/options/strategyEngine";
 import { __resetTokenCache } from "../src/security/etradeTokenCache";
 import { MockSqlStorage } from "./mock-sql";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { createD1DiscoveryRunDb, D1DiscoveryRunStore } from "../src/data/d1DiscoveryRunAdapter";
 import { storeAccessTokens } from "../src/security/etradeOAuth";
@@ -662,7 +661,6 @@ describe("POST /api/schedules/create with a no-view discovery payload (#534)", (
     agent.ctx = ctx;
     // #7126 (#6803 Credentials family): tokens live in D1 now —
     // seeded through the E*TRADE façade below, not the DO fake.
-    const { namespace: sessionStoreNs } = makeFakeSessionStore();
     // Issue #5100 (F3 of #5094): creation of an account-scoped
     // schedule refuses when the tenant has no binding, so the
     // success-path tests seed the bound E*TRADE paper account —
@@ -670,7 +668,6 @@ describe("POST /api/schedules/create with a no-view discovery payload (#534)", (
     // account_bindings seed is dead).
     agent.env = {
       APP_ENV: "TEST",
-      SESSION_STORE: sessionStoreNs,
       // Issue #6503 — the unified store is D1 only (fail-closed):
       // without a bound AGENT_DB the create route answers 503
       // "Scheduling unavailable". Same seeding as

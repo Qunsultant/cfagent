@@ -24,7 +24,7 @@ import { resolveIaaaTenant, isLegacyPdpGraceExpired, isPdpEnabled, shouldEnforce
 import { evaluateRoutePep, PEP_GATE_INVENTORY } from "../../security/pepGateway";
 import { handleLogout, renderLoginPage } from "../../oauth";
 import { AUTH_OUTCOME_PARAM, parseAuthOutcome } from "../../security/authOutcome";
-import { validateReturnTarget } from "../../security/returnTarget";
+import { validateReturnTarget } from "@supra/sec";
 import { disabledLoginResponse, enabledProviders, getProvider, isWiringEnabled, resolveLoginProvider, getProviderByIssuer } from "../../security/providers";
 import { getETradeRequestToken, exchangeETradeVerifier, renewETradeAccessToken, revokeRemoteAccessToken, getETradeAuthStatus, getStoredTokens, getValidTokens, renewFailureDetail, etradeIdentityFromSession, isTokenExpiredEt, listTokenFamilyEntries } from "../../services/etradeOAuth";
 import { PublicClientRejectedError, completePublicOAuth, connectPublicPersonalToken, disconnectPublic, getPublicConnectionStatus, startPublicOAuth } from "../../security/publicOAuth";

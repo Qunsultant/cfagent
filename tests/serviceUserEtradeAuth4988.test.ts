@@ -23,7 +23,6 @@ import {
   storeRequestTokenSecret,
 } from "../src/security/etradeOAuth";
 import { __resetTokenCache } from "../src/security/etradeTokenCache";
-import { makeFakeSessionStore } from "./fake-session-store";
 
 /** #7126: broker rows live in D1 — read row existence straight from the test's MockD1Database (node:sqlite). */
 function brokerRowExists(env: Env, key: string): boolean {
@@ -124,8 +123,6 @@ interface CtxBundle {
   audit: ReturnType<typeof vi.fn>;
   store: MembershipStore;
   env: Env;
-  /** Raw fake SessionStore entries, keyed `${ns}:${key}`. */
-  rawStore: Map<string, string>;
 }
 
 async function makeCtx(opts: {
@@ -134,7 +131,6 @@ async function makeCtx(opts: {
   session?: SessionData | null;
   pdpEnabled?: boolean;
 }): Promise<CtxBundle> {
-  const { namespace, store: rawStore } = makeFakeSessionStore();
   const store = createMemoryMembershipStore();
   for (const m of opts.callerMemberships ?? []) await store.put(m);
   const audit = vi.fn();
@@ -144,7 +140,6 @@ async function makeCtx(opts: {
     ET_API_KEY: "test-key",
     ET_API_SECRET: "test-secret",
     ET_BASE_URL: "https://apisb.etrade.com/v1",
-    SESSION_STORE: namespace,
     // #7126 (#6803 Credentials family): the token store lives on
     // D1 — fresh MockD1Database plus the field-encryption key.
     AGENT_DB: new MockD1Database() as unknown as D1Database,
@@ -164,7 +159,7 @@ async function makeCtx(opts: {
     // in tests; in production it loads it from the request cookie.
     session: opts.session === undefined ? freshSession(Date.now()) : opts.session,
   } as unknown as ServiceUserRouteDeps;
-  return { ctx, audit, store, env, rawStore };
+  return { ctx, audit, store, env };
 }
 
 async function call(
@@ -356,7 +351,7 @@ describe("POST /api/admin/service-user/etrade/verifier (#4988)", () => {
   }
 
   it("stores the access token under the service login's keys only, turns the checklist item pass, and audits", async () => {
-    const { ctx, audit, env, rawStore } = await allowedCtx();
+    const { ctx, audit, env } = await allowedCtx();
     await storeRequestTokenSecret(env, SERVICE_LOGIN, "REQTOKEN", "REQSECRET");
     await storeAccessTokens(env, OWNER_LOGIN, "OWNER-ACC", "OWNER-SEC");
     mockAccessTokenFetch();
@@ -368,7 +363,7 @@ describe("POST /api/admin/service-user/etrade/verifier (#4988)", () => {
     expect(serviceTokens?.accessToken).toBe("ACCTOKEN");
     expect(serviceTokens?.accessTokenSecret).toBe("ACCSECRET");
     // The internal-id key (service:svc-background) carries the same set.
-    // #7126: assert the D1 broker row, not the DO fake.
+    // #7126: assert the D1 broker row directly.
     expect(brokerRowExists(env, "etrade:token:TEST:service:svc-background")).toBe(true);
     // The owner's token is untouched.
     expect((await getStoredTokens(env, OWNER_LOGIN))?.accessToken).toBe("OWNER-ACC");

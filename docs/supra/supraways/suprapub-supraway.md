@@ -18,7 +18,7 @@ one suppressor before sending, recorded as SupraRec delivery evidence after.
 No agent, pipeline, workflow, or service sends on any channel itself; it
 calls the SupraPub port with a delivery key, a channel, a destination, and
 the payload. A pair already claimed is `already_delivered` and the sender is
-never called again. Delivery failure is a coded outcome (supraud-SW-1), never a
+never called again. Delivery failure is a coded outcome (supraaud-SW-1), never a
 silent log; a failed send queues to SupraQue for retry/DLQ. Grounded by
 `deliverOnce` (#7165) and the D1 claim store `mas_delivery_claims`.
 

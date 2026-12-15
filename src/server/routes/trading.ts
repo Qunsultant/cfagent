@@ -16,6 +16,7 @@
  * part of the dispatch contract.
  */
 
+import { createScreenerDoors } from "../../supra/suprares/doors/screenerDoors";
 import type { Env } from "../../types";
 import { getBuiltinScheduledGoals } from "../../config/builtinScheduledGoals";
 import { OPERATION_CATALOG } from "../../orchestrate";
@@ -34,7 +35,6 @@ import { handleCopilotSchedulesWorkerRoutes } from "./copilotSchedulesWorkerApi"
 import { handleTradingIntegrationsRoutes } from "./handlers/tradingIntegrations";
 import { handleEtradeBrokerRoutes } from "./handlers/etradeBroker";
 import { handleEtradeOptionsRoutes } from "./handlers/etradeOptions";
-import { handleCatalogRoutes } from "../catalog";
 import { loadWorkerSettingsMap } from "./tradingBrokerApi";
 import { resolveBrokerEnvironmentFromSettings } from "./handlers/brokerEnvironment";
 import { createGoalScheduleService, type AddGoalInput, type GoalScheduleService } from "../../services/goalScheduleService";
@@ -43,7 +43,7 @@ import { requireAuth } from "../auth";
 import { unauthorizedJson } from "./apiRefusals";
 import { evaluateRoutePep } from "../../security/pepGateway";
 import { resolveIaaaTenant } from "../../security/iaaaGithubEndToEnd";
-import { sessionStore, wiredMembershipStore, wiredPermissionDenialStore } from "../../security/session";
+import { wiredMembershipStore, wiredPermissionDenialStore } from "../../security/session";
 import { confirmSlackLink, INBOUND_EMAIL_ORCHESTRATOR_INSTANCE, verifyApprovalLinkForPrincipal, DEFAULT_SAVED_PRESETS, getDynamicLiveFlowItems, getDynamicFlowSummary, summarizeFlowProvenance, fetchRealMarketNews, fetchRealSecInsiderFilings, fetchRealCongressDisclosures, MarketCapCategory, AssetClassCategory } from "../../trading";
 import { handleMarketQuotesHttp } from "../../services/marketStream";
 import { getQuoteSource, setQuoteSource, normalizeQuoteSource } from "../../services/quoteSourceSetting";
@@ -542,9 +542,7 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
     // pipeline branches whose DO state has no D1 home yet — §6.1/§6.2
     // fallback: only catalog + config move in this slice).
     if (
-      (path === "/api/trading/options/catalog" ||
-        path === "/trading/options/catalog" ||
-        path === "/api/trading/options/config" ||
+      (path === "/api/trading/options/config" ||
         path === "/trading/options/config") &&
       request.method === "GET"
     ) {
@@ -557,19 +555,11 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
         env,
       );
       const subPath = path.replace(/^\/api/, "");
-      if (subPath === "/trading/options/catalog") {
-        const catalogRes = await handleCatalogRoutes({ env, userLogin }, request, url, subPath);
-        if (catalogRes) return catalogRes;
-        return Response.json({ error: "catalog_unavailable", message: "Options catalog unavailable." }, { status: 503 });
-      }
       const optionsRes = await handleEtradeOptionsRoutes(undefined, undefined, {
         env,
         requestedEnv,
-        getScreenerAgent: () => {
-          throw new Error(
-            "Options config is served Worker-side: no ScreenerAgent is available on this path.",
-          );
-        },
+        getScreenerDoors: (login?: string) =>
+          createScreenerDoors(env as never, { userLogin: login ?? userLogin }),
       }, request, url, subPath, userLogin);
       if (optionsRes) return optionsRes;
       return Response.json({ error: "Options endpoint unavailable." }, { status: 500 });

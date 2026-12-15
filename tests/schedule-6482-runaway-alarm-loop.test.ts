@@ -45,7 +45,6 @@ import { describe, it, expect, vi } from "vitest";
 import { initTestD1Sqlite } from "./mock-d1";
 import { randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { handleSchedulesRoutes } from "../src/server/routes/handlers/schedules";
 import { MockSqlStorage } from "./mock-sql";
 import {
@@ -1168,7 +1167,6 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
     // itself is seeded into D1 by seedEtradeBroker below (#6874:
     // the create route reads bindings from D1 now, the old DO
     // account_bindings seed is dead).
-    const { namespace: sessionStoreNs } = makeFakeSessionStore();
     const mockD1 = new MockD1Database();
     // #7126 (#6803 Credentials family): tokens live in D1 now —
     // seed them through the E*TRADE façade (encrypted at rest, so
@@ -1177,7 +1175,6 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
     // same D1 by seedEtradeBroker below (#6874).
     const tokenEnv = {
       APP_ENV: "paper",
-      SESSION_STORE: sessionStoreNs,
       AGENT_DB: mockD1,
       IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     } as unknown as Env;

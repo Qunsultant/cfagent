@@ -7,66 +7,18 @@ import {
   getETradeRequestToken,
   exchangeETradeVerifier,
   renewETradeAccessToken,
-  revokeStoredTokens,
   getValidTokens,
   getETradeAuthStatus,
   storeAccessTokens,
 } from "../src/services/etradeOAuth";
 import { ETradeService } from "../src/services/etrade";
-import { createBucketPorts } from "../src/data/createBucketPorts";
+import { claimPortFromEnv } from "../src/data/d1ClaimAdapter";
 import type { Env } from "../src/types";
 import { __resetTokenCache } from "../src/security/etradeTokenCache";
 
 describe("E*TRADE OAuth 1.0a Full Token Lifecycle & Account Discovery", () => {
   let env: Env;
   const userLogin = "trader_alice";
-
-  /**
-   * #604: tokens live in the SessionStore DO, not KV. This fake speaks the
-   * store protocol (POST {op,key,value} → {value|ok}) over an in-memory map.
-   */
-  function makeSessionStore() {
-    const store = new Map<string, string>();
-    // Consume-claim expiries (#1245): the real DO tracks expires_at
-    // per row; this fake's get/put ignore TTLs, so consume keeps a
-    // side ledger, mirroring tests/fake-session-store.ts.
-    const claims = new Map<string, number>();
-    return {
-      idFromName: (name: string) => name,
-      get: (_id: unknown) => ({
-        fetch: async (req: Request) => {
-          const body = (await req.json()) as {
-            op: string;
-            key: string;
-            value?: string;
-            ttl?: number;
-          };
-          if (body.op === "get") {
-            return Response.json({ value: store.get(body.key) ?? null });
-          }
-          if (body.op === "put") {
-            store.set(body.key, body.value ?? "");
-            return Response.json({ ok: true });
-          }
-          if (body.op === "delete") {
-            store.delete(body.key);
-            claims.delete(body.key);
-            return Response.json({ ok: true });
-          }
-          if (body.op === "consume") {
-            const heldUntil = claims.get(body.key);
-            if (heldUntil !== undefined && heldUntil > Date.now()) {
-              return Response.json({ consumed: false });
-            }
-            claims.set(body.key, Date.now() + (typeof body.ttl === "number" ? body.ttl * 1000 : 0));
-            store.set(body.key, body.value ?? "");
-            return Response.json({ consumed: true });
-          }
-          return Response.json({ error: "unknown op" }, { status: 400 });
-        },
-      }),
-    };
-  }
 
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -76,7 +28,6 @@ describe("E*TRADE OAuth 1.0a Full Token Lifecycle & Account Discovery", () => {
       ET_API_KEY: "sandbox_consumer_key_123",
       ET_API_SECRET: "sandbox_consumer_secret_456",
       ET_BASE_URL: "https://apisb.etrade.com/v1",
-      SESSION_STORE: makeSessionStore() as any,
       // #7126 (#6803 Credentials family): the token store lives
       // on D1 — fresh MockD1Database plus the field-encryption
       // key, so the façade seeds through the D1 broker adapter.
@@ -147,7 +98,7 @@ describe("E*TRADE OAuth 1.0a Full Token Lifecycle & Account Discovery", () => {
   });
 
   describe("Step 3: Exchange Verifier PIN for Access Token", () => {
-    it("exchanges verifier code for access token and stores in the SessionStore DO", async () => {
+    it("exchanges verifier code for access token and stores in the D1 broker store", async () => {
       const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
         new Response("oauth_token=access_tok_xyz&oauth_token_secret=access_sec_999", {
           status: 200,
@@ -172,7 +123,7 @@ describe("E*TRADE OAuth 1.0a Full Token Lifecycle & Account Discovery", () => {
       expect(tokenSet.accessTokenSecret).toBe("access_sec_999");
       expect(tokenSet.userLogin).toBe(userLogin);
 
-      // Verify token persisted in the SessionStore DO
+      // Verify token persisted in the D1 broker store
       const stored = await getValidTokens(env, userLogin);
       expect(stored?.accessToken).toBe("access_tok_xyz");
       expect(stored?.accessTokenSecret).toBe("access_sec_999");
@@ -234,12 +185,12 @@ describe("E*TRADE OAuth 1.0a Full Token Lifecycle & Account Discovery", () => {
       expect(fetchSpy2).toHaveBeenCalledTimes(1);
     });
 
-    it("#1245: a held claim serves the stored tokens without an upstream call (#7195: the claim lives on the D1 ClaimPort now, so the pre-claim goes through the same port the renewal consumes — a claim held on the retired DO ClaimPort is invisible to it)", async () => {
+    it("#1245: a held claim serves the stored tokens without an upstream call (#7195: the claim lives on the D1 ClaimPort, so the pre-claim goes through the same port the renewal consumes)", async () => {
       await storeAccessTokens(env, userLogin, "token_to_renew", "secret_to_renew");
       // Pre-claim the renewal lock through the D1 ClaimPort, as a
       // concurrent cron renewal would — the renewal consumes the
       // same port (same D1), so it sees the held claim.
-      const claim = await createBucketPorts(env).claims.consume(
+      const claim = await claimPortFromEnv(env).consume(
         "etrade",
         "etrade:renew-lock:paper:trader_alice",
         "1",
@@ -254,24 +205,17 @@ describe("E*TRADE OAuth 1.0a Full Token Lifecycle & Account Discovery", () => {
 
     it("#1245: lock service error fails OPEN — renewal proceeds as before", async () => {
       await storeAccessTokens(env, userLogin, "token_to_renew", "secret_to_renew");
-      const base = env.SESSION_STORE as unknown as { idFromName: (n: string) => unknown; get: (id: unknown) => { fetch: (r: Request) => Promise<Response> } };
-      env = {
-        ...env,
-        SESSION_STORE: {
-          idFromName: base.idFromName,
-          get: (id: unknown) => {
-            const inner = base.get(id);
-            return {
-              fetch: async (req: Request) => {
-                const peek = req.clone();
-                const body = (await peek.json()) as { op?: string };
-                if (body.op === "consume") return Response.json({ error: "no consume here" }, { status: 400 });
-                return inner.fetch(req);
-              },
-            };
-          },
-        } as unknown as Env["SESSION_STORE"],
-      } as Env;
+      // The renewal claim is the D1 ClaimPort (#7195/#7385): make
+      // only the claims table fail, so consume reads "unavailable"
+      // while the broker token store on the same D1 still works.
+      const d1 = env.AGENT_DB as unknown as MockD1Database;
+      const realPrepare = d1.prepare.bind(d1);
+      d1.prepare = ((sql: string) => {
+        if (!/^\s*CREATE\b/i.test(sql) && sql.includes("iaaa_claims")) {
+          throw new Error("claims table unavailable (injected)");
+        }
+        return realPrepare(sql);
+      }) as typeof d1.prepare;
       const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
         new Response("Access Token has been renewed", { status: 200 })
       );

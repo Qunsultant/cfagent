@@ -6,12 +6,11 @@
  *
  * Worker-fetch harness (same pattern as
  * tests/permission_deny_routes_2450.test.ts): real handleFetch
- * against a fake SessionStore, seeded memberships + sessions.
+ * against D1, seeded memberships + sessions.
  * TDD Red first: the route does not exist yet — every test below
  * fails until the slice lands.
  */
 import { describe, expect, it, vi } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 
@@ -49,8 +48,6 @@ const PLATFORM_ID = "v1:pdpplatform000000000000000000000000000000000001";
 const MEMBER_ID = "v1:pdpmember000000000000000000000000000000000000001";
 
 async function makeEnv(extra: Record<string, string> = {}) {
-  const fake = makeFakeSessionStore();
-  const { namespace } = fake;
   const now = Date.now();
   const session = (login: string, internalUserId: string) => ({
     githubLogin: login,
@@ -60,16 +57,14 @@ async function makeEnv(extra: Record<string, string> = {}) {
     createdAt: now - 1000,
     authTimeMs: now,
   });
-  // #6989: sessions live on D1 now — seed the session rows
-  // there and bind AGENT_DB (the DO fake's session rows are never
-  // read). Memberships stay in the DO fake: that family has not
-  // moved yet.
+  // Sessions and memberships live on D1 — seed the session
+  // rows there and bind AGENT_DB; memberships are seeded below
+  // through the wired D1 membership store.
   const d1 = new MockD1Database();
   await seedD1Session(d1 as unknown as D1Database, PLATFORM_SESSION, session("platform-user", PLATFORM_ID));
   await seedD1Session(d1 as unknown as D1Database, MEMBER_SESSION, session("member-user", MEMBER_ID));
   const env = {
     AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: namespace,
     ...extra,
   } as unknown as Env;
   const membershipStore = wiredMembershipStore(env);

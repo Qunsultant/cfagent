@@ -156,7 +156,6 @@ import { SqlUnifiedScheduleStore } from "../src/data/doSqliteUnifiedScheduleAdap
 import { DoSqliteUsageEventStore } from "../src/data/doSqliteUsageEventAdapter";
 import { DoSqliteUserRequestQuota } from "../src/data/doSqliteUserRequestQuotaAdapter";
 import { ensureWorkspaceSqlSchema } from "../src/data/doSqliteWorkspaceStoreAdapter";
-import { DoSessionStoreAdapter } from "../src/data/doSessionStoreAdapter";
 import { readDoSchemaVersion } from "../src/data/doSchemaMarker";
 import { listAppliedDoSchemaMigrations } from "../src/data/doSchemaMigrations";
 
@@ -561,23 +560,6 @@ async function driveAll(): Promise<BaseCapture[]> {
     new DoSqliteUserRequestQuota(rec as never).ensureSchema());
   cap("ensureWorkspaceSqlSchema", "doSqliteWorkspaceStoreAdapter.ts", "ensureWorkspaceSqlSchema(sql)", (rec) =>
     ensureWorkspaceSqlSchema(rec as never));
-  cap("DoSessionStoreAdapter", "doSessionStoreAdapter.ts", "ensureSchema()", (rec) => {
-    const handle = {
-      exec: (query: string, ...args: unknown[]) => {
-        const rows = [...rec.exec(query, ...args)] as unknown[];
-        const cursor = rows as unknown as {
-          toArray: () => unknown[];
-          rowsRead: number;
-          rowsWritten: number;
-        };
-        cursor.toArray = () => rows;
-        cursor.rowsRead = rows.length;
-        cursor.rowsWritten = 0;
-        return cursor;
-      },
-    };
-    return new DoSessionStoreAdapter(() => handle as never, 1).ensureSchema();
-  });
   cap("readDoSchemaVersion", "doSchemaMarker.ts", "readDoSchemaVersion(sql)", (rec) =>
     readDoSchemaVersion(rec as never));
   cap("listAppliedDoSchemaMigrations", "doSchemaMigrations.ts", "listAppliedDoSchemaMigrations(sql, probe)", (rec) =>
@@ -587,11 +569,10 @@ async function driveAll(): Promise<BaseCapture[]> {
   return captures;
 }
 
-/** The 50 delegated files (the DO adapters + the two schema-marker modules). */
+/** The 49 delegated files (the DO adapters + the two schema-marker modules). */
 const DO_DELEGATED_FILES: string[] = [
   "data/doSchemaMarker.ts",
   "data/doSchemaMigrations.ts",
-  "data/doSessionStoreAdapter.ts",
   "data/doSqliteAdaptationAuditAdapter.ts",
   "data/doSqliteAnalyzedDatasetAdapter.ts",
   "data/doSqliteAsyncJobAdapter.deprecated.ts",
@@ -714,9 +695,9 @@ describe("DO catalogue — adapters delegate to externalized SQL (#7279, retires
 
   it("the delegated adapters execute the expected statement counts and externalized SQL", async () => {
     const base = baseCaptures();
-    expect(base.length).toBe(57);
+    expect(base.length).toBe(56); // #7385: DoSessionStoreAdapter capture deleted
     const actual = await driveAll();
-    expect(actual.length).toBe(57);
+    expect(actual.length).toBe(56);
     const actualByKey = new Map(
       actual.map((capture) => [`${capture.adapter}\0${capture.trigger}`, capture]),
     );

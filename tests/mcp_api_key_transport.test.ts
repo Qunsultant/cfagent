@@ -12,12 +12,12 @@
  * session OR a per-user API key (`Authorization: Bearer cfk_…`, minted
  * in Settings → API Keys), bound to the GitHub login that minted it.
  * `x-user-id` is ignored entirely; no credential → 401 before any DO
- * access. Keys are stored hash-only (SHA-256) in the SessionStore DO
+ * access. Keys are stored hash-only (SHA-256) in D1
  * (src/security/apiKeys.ts); the plaintext secret is shown once at mint.
  *
  * Harnesses:
  * - apiKeys unit tests drive src/security/apiKeys.ts against
- *   tests/fake-session-store.ts (#604's fake store protocol).
+ *   MockD1Database (tests/mock-d1.ts).
  * - Worker tests follow tests/fallback_identity_session_gate.test.ts
  *   (#154): the REAL worker fetch dispatch with a recording ORCHESTRATOR_AGENT
  *   stub, so instance selection (the idFromName argument) is asserted,
@@ -57,8 +57,6 @@ vi.mock("agents/x402", () => {
 
 import worker from "../src/server";
 import type { Env } from "../src/types";
-import { makeFakeSessionStore, type FakeSessionStore } from "./fake-session-store";
-import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 import {
   listApiKeys,
@@ -84,11 +82,8 @@ async function sha256Hex(value: string): Promise<string> {
 // ---------------------------------------------------------------------------
 
 function unitEnv() {
-  const fake = makeFakeSessionStore();
   return {
-    fake,
     env: {
-      SESSION_STORE: fake.namespace,
       // #7126 (#6803 Credentials family): the API-key store lives
       // on D1 — fresh MockD1Database, so mint/verify/list/revoke
       // run through the D1 API-key adapter. (No broker tokens are
@@ -116,8 +111,7 @@ describe("apiKeys store (#180)", () => {
     const hash = await sha256Hex(secret);
 
     // #7126: the key lives in the D1 iaaa_api_keys row now — read
-    // it straight from the test's MockD1Database (node:sqlite)
-    // instead of the old DO bucket.
+    // it straight from the test's MockD1Database (node:sqlite).
     const d1 = env.AGENT_DB as unknown as MockD1Database;
     const row = d1.sqlite
       .prepare("SELECT key_hash, record_json FROM iaaa_api_keys WHERE id = ?")
@@ -203,7 +197,7 @@ interface ForwardedCall {
   userLogin: string | null;
 }
 
-function workerEnv(fake: FakeSessionStore, d1?: MockD1Database) {
+function workerEnv(d1?: MockD1Database) {
   const forwarded: ForwardedCall[] = [];
   const env: any = {
     // #6989: sessions live on D1 now — the worker env binds the
@@ -215,7 +209,6 @@ function workerEnv(fake: FakeSessionStore, d1?: MockD1Database) {
     // (step-up); these tests pin key scoping (#180), not step-up,
     // and their sessions are legacy by design, so wiring stays off.
     IAAA_WIRING_ENABLED: "0",
-    SESSION_STORE: fake.namespace,
     ORCHESTRATOR_AGENT: {
       idFromName: (name: string) => name,
       get: (id: string) => ({
@@ -234,12 +227,11 @@ function workerEnv(fake: FakeSessionStore, d1?: MockD1Database) {
 }
 
 async function seededWorker() {
-  const fake = makeFakeSessionStore();
   // #6989: sessions live on D1 now — seed both session ids there.
   const d1 = new MockD1Database();
   await seedD1Session(d1 as unknown as D1Database, ALICE_SESSION, { githubLogin: ALICE, userId: "180a", login: ALICE });
   await seedD1Session(d1 as unknown as D1Database, BOB_SESSION, { githubLogin: BOB, userId: "180b", login: BOB });
-  return { fake, ...workerEnv(fake, d1) };
+  return workerEnv(d1);
 }
 
 const req = (

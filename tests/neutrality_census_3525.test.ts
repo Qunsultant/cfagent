@@ -1276,13 +1276,14 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/survey/supraflo-pipeline-aop-fitgap.md", "yahoo", 7],
   ["docs/architecture/survey/suprapub-rca.md", "etrade", 4],
   ["docs/architecture/survey/suprares-7047-diagnosis.md", "etrade", 5],
+  // #5828 inventory (2026-12-12): dated survey record naming the
+  // handler files it inventoried; disposition HISTORICAL.
+  ["docs/architecture/survey/suprares-5828-inventory.md", "etrade", 13],
   ["docs/architecture/survey/suprasec-2280-do-rows-read-rca.md", "etrade", 1],
   ["docs/architecture/survey/supraset-6528-recount.md", "etrade", 6],
   ["docs/architecture/survey/supraset-phase5-survey-synthesis.md", "etrade", 4],
   ["docs/architecture/survey/supratik-3121-s0-inventory-p2.md", "etrade", 9],
   ["docs/architecture/survey/supratik-3121-s0-inventory.md", "etrade", 9],
-  ["docs/archive/design-system-01.md", "etrade", 1],
-  ["docs/archive/exceptions-01.md", "etrade", 3],
   ["docs/architecture/agentic/agents-sdk-conformance-matrix.md", "etrade", 5],
   ["docs/architecture/agentic/doors-and-layers.md", "alpaca", 1],
   ["docs/architecture/agentic/doors-and-layers.md", "etrade", 2],
@@ -1702,11 +1703,8 @@ const BASELINE: Array<[string, string, number]> = [
   // does) — only the pre-existing header line remains.
   ["src/agents/scheduledTasksPipeline.ts", "etrade", 1],
   ["src/agents/scheduledTasksPipeline.ts", "yahoo", 2],
-  ["src/agents/screener-agent.ts", "alpaca", 24],
-  ["src/agents/screener-agent.ts", "etrade", 88],
-  ["src/agents/screener-agent.ts", "yahoo", 69],
-  ["src/agents/screenerA2aDispatch.ts", "etrade", 2],
-  ["src/agents/screenerA2aDispatch.ts", "yahoo", 5],
+  ["src/supra/suprares/doors/screenerA2aDoors.ts", "etrade", 2],
+  ["src/supra/suprares/doors/screenerA2aDoors.ts", "yahoo", 5],
   ["src/agents/slackA2aDispatch.ts", "etrade", 11],
   ["src/agents/slackAgent.ts", "etrade", 13],
   ["src/agents/social/README.md", "etrade", 1],
@@ -2483,7 +2481,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/Assessment.md", "yahoo", 2],
   ["docs/agents/options-report-inventory.md", "etrade", 4],
   ["docs/agents/options-report-inventory.md", "yahoo", 1],
-  ["docs/archive/assessment-01.md", "etrade", 3],
   ["docs/architecture/adr/0001-derived-stable-identity.md", "etrade", 2],
   ["docs/architecture/adr/0004-screener-workflows.md", "etrade", 2],
   ["docs/architecture/adr/0008-market-data-circuit-breakers.md", "alpaca", 4],
@@ -2770,7 +2767,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/server/routes/handlers/etradeBroker.ts", "nasdaq", 1],
   ["src/server/routes/handlers/optionsProviderGate.ts", "nasdaq", 1],
   ["src/server/routes/handlers/premium.ts", "nasdaq", 1],
-  ["src/agents/screener-agent.ts", "nasdaq", 12],
   ["src/agents/trading-agent.ts", "nasdaq", 1],
   ["src/aspects/errorCodes.ts", "nasdaq", 1],
   ["src/breakers/breakerPorts.ts", "nasdaq", 1],
@@ -3122,6 +3118,19 @@ const BASELINE: Array<[string, string, number]> = [
   // entry, which names the replacement schema (ETradeAuthStatusResponseSchema)
   // — the provenance a reader needs to trace the deprecation.
   ["docs/architecture/transition/deprecations.md", "etrade", 5],
+  // #7385 HISTORICAL/INTEGRATION: deletion ledger entry names the broker
+  // credential stores extracted (alpaca/tastytrade); lane §15 documents
+  // promoted verbatim into docs/plans/ name the providers in dated records;
+  // migration 20261213172223 snapshot carries the same DEFAULT literals; the extracted
+  // dataLifecycleStores module names the etrade token family it wipes.
+  ["docs/architecture/transition/deprecations.md", "alpaca", 1],
+  ["docs/architecture/transition/deprecations.md", "tastytrade", 1],
+  ["docs/plans/completion_report_6167.md", "yahoo", 5],
+  ["docs/plans/completion_report_6238.md", "etrade", 3],
+  ["docs/plans/completion_report_7296.md", "alpaca", 1],
+  ["docs/plans/completion_report_7316.md", "alpaca", 4],
+  ["src/data/migrations/meta/20261213172223_snapshot.json", "etrade", 5],
+  ["src/server/routes/handlers/dataLifecycleStores.ts", "etrade", 4],
   // #5404 INTEGRATION (tech-stack inventory, 5 rows / 5 matching lines):
   // docs/technology/tech-stack.md names the providers its data-provider
   // adapters integrate (E*TRADE live, Alpaca live, Yahoo delayed, Nasdaq
@@ -3494,7 +3503,7 @@ const BASELINE: Array<[string, string, number]> = [
   // number at the v3 rebase: main carries 0007/0008/0009), so the same four `DEFAULT 'etrade'`
   // column literals appear in it. Same #7279 disposition (INTEGRATION,
   // externalized DDL asset) — no new provider-brand usage.
-  ["src/data/migrations/meta/0010_snapshot.json", "etrade", 4],
+  ["src/data/migrations/meta/0010_snapshot.json", "etrade", 5], // #7385 snapshot-chain repair regenerated 0010 (same DEFAULT literals)
   // #6892 INTEGRATION: the shared research-delivery service reuses the
   // existing E*TRADE email-service fallback when A2A email is unavailable.
   // This names a delivery adapter, not provider framing or new brand copy.
@@ -3559,6 +3568,114 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/data/job-definition-seeds.md", "etrade", 9],
   ["docs/architecture/data/job-definition-seeds.md", "alpaca", 10],
   ["docs/architecture/data/job-definition-seeds.md", "yahoo", 32],
+  // #7558 INTEGRATION: catalog definitions moved from config/catalog/
+  // (outside census scope) into src/supra/suprares/assets/ — the
+  // provider names are the definitions' dataRequirements.provider
+  // values, carried verbatim by the move, not new brand usage.
+  // Neutralizing them is a definitions-content change for its own
+  // slice; baselined shrink-only here.
+  ["src/supra/suprares/assets/equity/indicators/atr.json", "yahoo", 1],
+  ["src/supra/suprares/assets/equity/indicators/bollinger.json", "yahoo", 1],
+  ["src/supra/suprares/assets/equity/indicators/high_52w_distance.json", "yahoo", 1],
+  ["src/supra/suprares/assets/equity/indicators/macd.json", "yahoo", 2],
+  ["src/supra/suprares/assets/equity/indicators/rsi.json", "yahoo", 2],
+  ["src/supra/suprares/assets/equity/indicators/sma.json", "yahoo", 1],
+  ["src/supra/suprares/assets/equity/indicators/sma_distance.json", "yahoo", 1],
+  ["src/supra/suprares/assets/equity/indicators/volume_ratio.json", "yahoo", 1],
+  ["src/supra/suprares/assets/equity/indicators/vwap.json", "yahoo", 1],
+  ["src/supra/suprares/assets/equity/patterns/baseBreakout.json", "yahoo", 1],
+  ["src/supra/suprares/assets/equity/patterns/pullback_reversion.json", "yahoo", 1],
+  ["src/supra/suprares/assets/equity/patterns/trend_breakout.json", "yahoo", 1],
+  ["src/supra/suprares/assets/equity/signals/factor_grade_momentum.json", "yahoo", 1],
+  ["src/supra/suprares/assets/equity/signals/factor_grade_value.json", "yahoo", 1],
+  ["src/supra/suprares/assets/equity/signals/rangezone_neutral.json", "yahoo", 1],
+  ["src/supra/suprares/assets/equity/signals/rangezone_overbought.json", "yahoo", 1],
+  ["src/supra/suprares/assets/equity/signals/rangezone_oversold.json", "yahoo", 1],
+  ["src/supra/suprares/assets/equity/signals/screener_bullish_momentum.json", "yahoo", 1],
+  ["src/supra/suprares/assets/equity/signals/screener_overbought.json", "yahoo", 1],
+  ["src/supra/suprares/assets/equity/signals/screener_oversold_bounce.json", "yahoo", 1],
+  ["src/supra/suprares/assets/equity/signals/screener_range_bound.json", "yahoo", 1],
+  ["src/supra/suprares/assets/equity/signals/valuezone_fair.json", "yahoo", 1],
+  ["src/supra/suprares/assets/equity/signals/valuezone_overvalued.json", "yahoo", 1],
+  ["src/supra/suprares/assets/equity/signals/valuezone_undervalued.json", "yahoo", 1],
+  ["src/supra/suprares/assets/equity/strategies/mean_reversion.json", "yahoo", 1],
+  ["src/supra/suprares/assets/equity/strategies/sma_crossover.json", "yahoo", 1],
+  ["src/supra/suprares/assets/options/strategies/bear_call_ladder.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/big_lizard.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/box_spread.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/broken_wing_butterfly.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/bull_put_ladder.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/call_backspread.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/call_calendar.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/call_credit_spread.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/call_debit_spread.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/call_diagonal.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/call_ladder.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/call_ratio_spread.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/call_ratio_write.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/cash_secured_put.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/conversion.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/covered_call.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/covered_put.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/covered_short_straddle.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/covered_strangle.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/double_calendar.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/double_diagonal.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/inverse_call_broken_wing.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/inverse_put_broken_wing.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/iron_butterfly.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/iron_condor.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/iron_condor_unbalanced.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/jade_lizard.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/jelly_roll.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/leaps_call.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/leaps_put.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/long_call.deprecated.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/long_call_butterfly.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/long_call_condor.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/long_guts.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/long_put.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/long_put_butterfly.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/long_put_condor.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/long_straddle.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/long_strangle.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/poor_mans_covered_call.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/poor_mans_covered_put.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/protective_call.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/protective_collar.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/protective_put.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/put_backspread.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/put_calendar.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/put_credit_spread.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/put_debit_spread.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/put_diagonal.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/put_ladder.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/put_ratio_spread.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/put_ratio_write.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/reverse_conversion.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/reverse_iron_butterfly.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/reverse_iron_condor.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/reverse_jade_lizard.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/risk_reversal.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/seagull.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/short_box_spread.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/short_call.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/short_call_butterfly.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/short_call_condor.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/short_guts.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/short_put.deprecated.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/short_put_butterfly.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/short_put_condor.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/short_straddle.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/short_strangle.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/skip_strike_butterfly.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/strap.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/strip.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/synthetic_long_stock.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/synthetic_short_stock.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/unbalanced_butterfly.json", "etrade", 1],
+  ["src/supra/suprares/assets/options/strategies/unbalanced_condor.json", "etrade", 1],
+  ["src/supra/suprares/migration/generator/generate-options-catalog.deprecated.ts", "etrade", 1],
   // Baseline update (#7523, 2026-12-10): one seeding place. 15 new rows
   // + 5 raises, all dispositioned INTEGRATION — naming the provider is
   // the file's job. The seed files ARE the provider/job registry (the
@@ -3622,6 +3739,13 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supratap/adapters/providers/public/README.md", "public.com", 1],
   ["src/supra/supratap/adapters/providers/yahoo/README.md", "yahoo", 5],
   ["src/supra/supratap/core/membership/listings/README.md", "nasdaq", 1],
+  // #5828 INTEGRATION: screener types extracted verbatim from the
+  // deprecated agent into the SupraRes port; provider names are the
+  // existing contract fields, no new brand usage. Deprecated file
+  // rows renamed above with the file.
+  ["src/supra/suprares/ports/screenerPorts.ts", "etrade", 15],
+  ["src/supra/suprares/ports/screenerPorts.ts", "alpaca", 5],
+  ["src/supra/suprares/ports/screenerPorts.ts", "yahoo", 28],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

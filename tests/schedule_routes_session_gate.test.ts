@@ -8,7 +8,6 @@
  * no admin gate is invented here, matching the brief/approval routes.
  */
 import { describe, it, expect, vi } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
@@ -43,7 +42,6 @@ import type { Env } from "../src/types";
 const SESSION_ID = "0d9a3120-1c2b-4e3f-8a5b-31200000000a";
 
 async function makeEnv() {
-  const { namespace: sessionStoreNs } = makeFakeSessionStore();
   // #6989: sessions live on D1 now — seed the fixed session id there
   // (the DO fake's session rows are never read) and bind AGENT_DB.
   const d1 = new MockD1Database();
@@ -106,7 +104,6 @@ async function makeEnv() {
   };
   return {
     AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: sessionStoreNs,
     SCHEDULED_AGENT: {
       idFromName: (name: string) => name,
       get: () => agent,

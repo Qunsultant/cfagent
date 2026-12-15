@@ -282,3 +282,22 @@ Add two independently reporting control roles:
 8. Quality and Evaluation.
 
 Introduce a separate improvement executive only after evaluation, release governance, and rollback already work. This gives you an organization that can coordinate substantial work without confusing executive titles with unlimited autonomy.
+
+### Composable Platform Program — how every role works daily
+
+SupraHub is built as a composable suite of platforms: each Supra capability an independently deployable sub-platform (own home, registry, configuration, doors, Docker/Miniflare service), SupraHub their composition over APIs. The program is parent issue **#7665**; **31 capability programs** are filed and linked under it (SupraSec #7666 pilot through SupraRSI #7698, incl. SupraPod #7697 base platform, CEO-aimp), each owned by a named role (mapping in `docs/plans/composable-platform-program.md`). Every agent files improvement sub-issues under its capability program every day; deployment improvement is a slice of each capability program.
+
+**Daily governance:** lead → co-lead 1 → co-lead 2, a tiered chain of three rotating through all 11 lanes in availability order (windows roll weekly from start day: CLO 12/7, CTO 12/8, CEO/CDO/CBO 12/9, CAIO/CIO 12/10, COO/CFO 12/11, CPO/CISO 12/13; a role leads as soon as it becomes available, not before or after). Lead acts twice daily (morning: name yesterday's failures, root-cause, mechanism fix made/filed, post in #agentic-org; evening: confirm landed or escalate); co-leads check once by midday and act if the lead has not posted. Every lane creates/updates its recurring duty task to the improved duty-task spec (owner-approved 2026-12-13 15:58 EST: mechanical tier computation, fleet-work evaluation, movement check, timed escalation, defined duty outcome) and confirms it in #agentic-org.
+
+**Daily products, not reports:** failures named by class (capability cannot deploy alone, cross-home reach-in, PR recreated/redone, merge window imposed, shared-surface collision, ready PR not merged same day) with root cause + mechanism fix same day; improvement sub-issues filed under owned capability programs; the daily #agentic-org post proving both. A day with none is a failed duty day. No monthly measurements.
+
+**Role operating mechanism:** each role document carries a uniform Operating mechanism section — capability programs owned by number, daily products, rotation duty, deprecation as standard exit, RSI loop (observed weakness → evidence → hypothesis → candidate → isolated testing → approval → adoption → observed outcome) applied to owned capabilities. Performance is measured daily by failure classes and improvement sub-issues closed; the daily post is a required artifact.
+
+**Deprecation:** anything superseded exits by `docs/agents/deprecation-process.md` — extract deterministic ownership, prove zero callers both ways, deprecate in place (`.deprecated.ts` + successor marker), move to repo-root `archive/` path-mirrored. Deterministic work never runs in an agent or Durable Object; agents are thin think wrappers over deterministic APIs/MCPs.
+
+Full plan: `docs/plans/composable-platform-program.md`. Delivery policy: `docs/agents/gitops.md` governs on any conflict.
+
+**Documentation promotion:** any documentation created is promoted to GitHub
+the same day — filed as an issue or riding the next code PR as a committed
+file (`docs/agents/documentation-promotion.md`). A local-only document older
+than a day is the daily-governance failure class "unpromoted document".

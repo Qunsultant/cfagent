@@ -1,3 +1,4 @@
+import { screenerEventsQueue } from "../config/screenerEventsQueue";
 import {
   ETradeWebhookService,
   createDeliverySuppressor,
@@ -15,7 +16,6 @@ import { PortThink, createThinkActorTurn, type SkillSource, type ThinkScheduledT
 import type { ActorSessionPort, ActorTurnHooks, ActorTurnPort, ActorEmailEvent, ActorWebhookEvent } from "../actors/actorPorts";
 import type { ToolSet } from "ai";
 import { getWorkersAIModel } from "./model";
-import { resolveScreenerAgentName } from "./screenerAgentName";
 import { actorGateway } from "../services/cloudflareActorGateway";
 import { copilotRegistrationForSourceTab } from "../services/copilotChannels";
 import { runBizCopilotTenantBranch } from "../services/bizCopilotTenants";
@@ -52,8 +52,7 @@ import { ensureFrameworkQueueIndexes } from "../services/frameworkQueueIndexes";
 import { createResourceUsagePort } from "../telemetry/createResourceUsagePorts";
 
 import { sharedCorrelationService } from "../services/correlationService";
-import type { ScreenerAgent } from "./screener-agent";
-import { createScreenerAgentDoor } from "./scheduledTasksPipelineDoors";
+import { createScreenerDoors, type ScreenerDoors } from "../supra/suprares/doors/screenerDoors";
 import type { ResearchAgent } from "./research-agent";
 import { evaluateResearchOutcome, type ResearchExecutionPath } from "../services/researchTaskLedger";
 import { getEtapiConfig, setRuntimeEtapiConfigOverrides } from "../config/etapiConfig";
@@ -134,14 +133,13 @@ import { observeDoRouteDispatch } from "../observability/scheduledJobOutcomes";
 import { createAlertingPort } from "../observability/otelAlerting";
 import { OBS_ALERTING_STUCK_RUN } from "../observability/otelMessages";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
-import { createSocialBriefStoreFromNamespace } from "./social/briefStore";
+import { createSocialBriefStoreFromEnv } from "../data/d1SocialAdapter";
 import { fetchSlackPost } from "./social/delivery";
 import { postSlackText } from "./resourceGoals";
 import { renderChannelText } from "../outcomes/outcomeAspects";
-import type { DoNamespaceLike } from "../data/durableKv";
 import { readResearchConfig, writeResearchConfig } from "./orchestrator/researchConfigDoor";
 import { isLoginShaped } from "../security/serviceIdentity";
-import { sessionStore, wiredMembershipStore } from "../security/session";
+import { wiredMembershipStore } from "../security/session";
 import { establishDoRoutePlatformContext } from "../security/doRoutePlatformContext";
 import {
   resolveAttributionEnvelope,
@@ -1064,7 +1062,7 @@ export class OrchestratorAgent extends PortThink {
     }
     const userLogin = payload.userLogin;
     const environment = payload.environment;
-    const service = new ScheduledTasksService(this.env, this.getOrm(), userLogin, (await buildOptionsDiscoveryPorts(this.env, { sql: this.ctx.storage.sql, storage: this.ctx.storage })).scanRuns, undefined, undefined, undefined, (outcome, schedulerUserLogin, chainReport) => scheduleScreenerFollowups(undefined, undefined, this.asyncJobsContext(), outcome, schedulerUserLogin, chainReport), {sql:this.ctx.storage.sql,blobStorage:this.ctx.storage,env:this.env}, undefined, this.env.SCREENER_EVENTS ?? null, undefined, undefined, undefined, undefined, { screenerAgentFor: createScreenerAgentDoor(this.env) });
+    const service = new ScheduledTasksService(this.env, this.getOrm(), userLogin, (await buildOptionsDiscoveryPorts(this.env, { sql: this.ctx.storage.sql, storage: this.ctx.storage })).scanRuns, undefined, undefined, undefined, (outcome, schedulerUserLogin, chainReport) => scheduleScreenerFollowups(undefined, undefined, this.asyncJobsContext(), outcome, schedulerUserLogin, chainReport), {sql:this.ctx.storage.sql,blobStorage:this.ctx.storage,env:this.env}, undefined, screenerEventsQueue(this.env), undefined, undefined, undefined, undefined, {});
     const res = await service.autonomousOptionsAnalysis({ ...payload, userLogin, environment, sharded: payload?.sharded });
     if ((res as any).skipped) {
       return { outcome: "skipped", detail: "service skipped" };
@@ -1161,11 +1159,8 @@ export class OrchestratorAgent extends PortThink {
         schedule.scheduleEvery(intervalSeconds, callback, payload),
       cancelSchedule: (id) => schedule.cancelSchedule(id),
       listSchedules: () => schedule.listSchedules(),
-      getScreenerAgent: (userLogin?: string) => this.getScreenerAgent(userLogin),
-      getSocialBriefStore: () =>
-        createSocialBriefStoreFromNamespace(
-          this.env.SESSION_STORE as unknown as DoNamespaceLike | undefined,
-        ),
+      getSocialBriefStore: () => createSocialBriefStoreFromEnv(this.env),
+      getScreenerDoors: (userLogin?: string) => this.getScreenerDoors(userLogin),
       // Issue #2369: env + this instance's SQL for the chat
       // screen's workflow start and mas_reports read-back.
       env: this.env,
@@ -1263,18 +1258,18 @@ export class OrchestratorAgent extends PortThink {
       nlqStockScreenPort: () => this.nlqStockScreenPort(),
       followupReportPort: () => ({
         getStockPdf: async (userLogin: string, key: string) => {
-          const pdf = await this.getScreenerAgent(userLogin).getPdfByKey(key);
+          const pdf = await this.getScreenerDoors(userLogin).getPdfByKey(key);
           return pdf ? { fileName: pdf.fileName } : null;
         },
         getOptionsPdf: async (userLogin: string, key: string) => {
-          const pdf = await this.getScreenerAgent(userLogin).getOptionsPdfByKey(key);
+          const pdf = await this.getScreenerDoors(userLogin).getOptionsPdfByKey(key);
           return pdf ? { fileName: pdf.fileName } : null;
         },
       }),
       followupDeliveryPort: () => createFollowupDeliveryPort({
         env: this.env,
         getOrm: () => this.getOrm(),
-        getScreenerAgent: (userLogin) => this.getScreenerAgent(userLogin),
+        getScreenerDoors: (userLogin) => this.getScreenerDoors(userLogin),
       }),
       deliverySuppressor: createDeliverySuppressor(createSqlDeliverySuppressionStore(() => this.ensureTables())), // Issue #2913 (G6): durable suppression — one claims table shared by every context built here (lazy store).
       serviceMembershipStore: wiredMembershipStore(this.env),
@@ -1391,17 +1386,11 @@ export class OrchestratorAgent extends PortThink {
   }
 
   /**
-   * ScreenerAgent stub (issue #261) — one agent owns all screening.
-   * E*TRADE-only market data; honest failure when unavailable.
+   * Screener doors (#5828) — SupraRes/SupraDoc/SupraRec doors over
+   * D1/R2; no ScreenerAgent DO. Identity is the bound user login.
    */
-  private getScreenerAgent(userLogin?: string): ScreenerAgent {
-    // Issue #1185: per-owner instances; naming/owner resolution lives
-    // in ./screenerAgentName (fail closed without an identity).
-    // Addressing rides the ActorGateway (#1779); the stub type is unchanged.
-    return actorGateway.stub<ScreenerAgent>(
-      this.env.SCREENER_AGENT,
-      resolveScreenerAgentName(this.env, userLogin),
-    );
+  private getScreenerDoors(userLogin?: string): ScreenerDoors {
+    return createScreenerDoors(this.env as never, { userLogin });
   }
 
   // Issue #992: extracted to ./orchestrator/scheduleMaintenance.ts (getScreenerExecutionContext);
@@ -2010,7 +1999,7 @@ export class OrchestratorAgent extends PortThink {
     }
     let screenerSwept = 0;
     try {
-      screenerSwept = (await this.getScreenerAgent(userLogin).sweepStaleScreenerTasks()).length;
+      screenerSwept = (await this.getScreenerDoors(userLogin).sweepStaleScreenerTasks()).length;
     } catch (error) {
       structuredLog.warn("orchestrator.stale_screener_sweep_failed", {
         message: `[OrchestratorAgent] Stale screener sweep failed for ${userLogin}:`,
@@ -2033,7 +2022,7 @@ export class OrchestratorAgent extends PortThink {
     }
     let screenerPruned = 0;
     try {
-      screenerPruned = (await this.getScreenerAgent(userLogin).pruneExpiredScreenerTasks()).length;
+      screenerPruned = (await this.getScreenerDoors(userLogin).pruneExpiredScreenerTasks()).length;
     } catch (error) {
       structuredLog.warn("orchestrator.screener_retention_prune_failed", {
         message: `[OrchestratorAgent] Screener retention prune failed for ${userLogin}:`,
@@ -2432,7 +2421,7 @@ export class OrchestratorAgent extends PortThink {
   }
 
   // #1077 Phase 5b slice 2: extracted to ./orchestrator/nlqPorts.ts
-  // (nlqSocialBriefPort); null when SESSION_STORE is unavailable, so
+  // (nlqSocialBriefPort); null when AGENT_DB is unavailable, so
   // NLQ brief writes fail honestly instead of writing to nowhere.
   private nlqSocialBriefPort(): NLQSocialBriefPort | null {
     return nlqSocialBriefPort(undefined, undefined, this.nlqPortsContext());

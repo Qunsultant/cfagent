@@ -10,11 +10,12 @@
  * E*TRADE never had that gap: its OAuth tokens are per user, in the session
  * store, with renewal and revocation.
  *
- * What this module is NOT: a second credential system. The record lives in the
- * SAME SessionStore Durable Object that already holds E*TRADE access tokens
- * (`createStoreKv`, ADR 0022 — no store bypass), under its own namespace, with
- * the same protection. No new deployment secret is introduced, no D1 table is
- * added, and a deployment that sets nothing keeps working exactly as before.
+ * What this module is NOT: a second credential system. Issue #7385:
+ * the record lives in the SAME D1 broker-credential store that holds
+ * E*TRADE access tokens (`iaaa_broker_tokens`, AES-GCM encrypted at
+ * rest via the field-encryption seam), under its own key family.
+ * Zero data migration: pairs stored in the retired SessionStore DO
+ * are abandoned; users re-enter their keys through broker connect.
  *
  * VERIFY-BEFORE-STORE is a named precondition, inherited from
  * `security/publicOAuth.ts`: `storeAlpacaCredentials` is called ONLY after the
@@ -28,7 +29,11 @@
  * for display, logging, or an API payload.
  */
 import type { Env } from "../../types";
-import { createStoreKv, type DoNamespaceLike } from "../../data/durableKv";
+import {
+  createD1BrokerKv,
+  createD1CredentialDb,
+} from "../../data/d1CredentialAdapter";
+import { createFieldEncryptionService } from "../../security/fieldEncryption";
 
 /** What the user is doing, not what the deployment is set to (#3232). */
 export type AlpacaCredentialSide = "paper" | "live";
@@ -51,7 +56,7 @@ export interface AlpacaCredentialDescription {
 }
 
 /**
- * The SessionStore namespace for this record. Separate from `etrade` (OAuth
+ * The broker family name for this record. Separate from `etrade` (OAuth
  * tokens) and `public` (MCP tokens) so a purge of one family can never touch
  * another, and so the key formula below cannot collide with either.
  */
@@ -112,27 +117,28 @@ export function describeAlpacaCredential(
   };
 }
 
-/** The SessionStore bucket for this family. `legacyFallback: false`: no KV. */
+/** The D1 broker-credential Kv for this family (encrypted at rest). */
 function bucket(env: Env) {
-  return createStoreKv({
-    namespace: env.SESSION_STORE as unknown as DoNamespaceLike | undefined,
-    namespaceName: ALPACA_CREDENTIAL_NAMESPACE,
-    legacyFallback: false,
-  });
+  if (!env.AGENT_DB) {
+    throw new Error(
+      "AGENT_DB is not bound: broker credentials live on D1 (#7385); " +
+        "no DO fallback remains.",
+    );
+  }
+  return createD1BrokerKv(
+    createD1CredentialDb(env.AGENT_DB),
+    createFieldEncryptionService(env),
+  );
 }
 
 /**
- * A `put` through an unbound namespace is a silent no-op (`createStoreKv`
- * returns without a store and without an error), so storing through it would
- * report a sign-in that does not exist. Storage must therefore be present, and
- * its absence is a failure the caller surfaces — never a pretend success.
+ * Storage must be present before a sign-in is reported: storing
+ * through an unbound store would report a sign-in that does not
+ * exist. Its absence is a failure the caller surfaces — never a
+ * pretend success. (bucket() throws on unbound AGENT_DB; a missing
+ * field-encryption key fails closed on put, #7126 precedent.)
  */
 function requireStore(env: Env) {
-  if (!env.SESSION_STORE) {
-    throw new Error(
-      "Alpaca credential storage is unavailable: the SESSION_STORE binding is not configured.",
-    );
-  }
   return bucket(env);
 }
 
@@ -169,7 +175,7 @@ export async function getAlpacaCredentials(
   userLogin: string,
   side: AlpacaCredentialSide,
 ): Promise<AlpacaCredentialRecord | null> {
-  if (!userLogin) return null;
+  if (!userLogin || !env.AGENT_DB) return null;
   return parseAlpacaCredential(await bucket(env).get(alpacaCredentialKey(userLogin, side)));
 }
 
@@ -182,7 +188,7 @@ export async function getAlpacaCredentials(
  * credential they believe they removed.
  */
 export async function revokeAlpacaCredentials(env: Env, userLogin: string): Promise<void> {
-  if (!userLogin) return;
+  if (!userLogin || !env.AGENT_DB) return;
   const store = bucket(env);
   await Promise.all(
     ALPACA_CREDENTIAL_SIDES.map((side) => store.delete(alpacaCredentialKey(userLogin, side))),

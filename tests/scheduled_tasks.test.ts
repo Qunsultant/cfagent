@@ -28,7 +28,7 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
 // ledger and reads history back from D1), so the mock cannot call
 // input.agent.runScreen any more. The stub rides a hoisted cell the
 // beforeEach fills from the same door the service uses
-// (createScreenerAgentDoor) — NOT a dynamic import inside the mock
+// (#5828: stage services, no agent door) — NOT a dynamic import inside the mock
 // factory (that deadlocks module loading: the factory runs while
 // the mocked module is still evaluating).
 const seamAgentStub = vi.hoisted(() => ({
@@ -71,7 +71,6 @@ vi.mock("../src/workflows/runStockScreenViaEngine", async (importOriginal) => {
 });
 
 
-import { makeFakeSessionStore } from "./fake-session-store";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
@@ -80,7 +79,7 @@ import {
   D1AuditEventStore,
 } from "../src/data/d1AuditEventAdapter";
 import { DynamicMarketScreener } from "../src/trading/screener";
-import { createScreenerAgentDoor } from "../src/agents/scheduledTasksPipelineDoors";
+import { createScreenerStageServices } from "../src/services/screenerStageServices";
 import { MOCK_TEST_UNIVERSE } from "./fixtures/mockUniverse";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { planNLQ, executeNLQQuery } from "../src/agents/nlq";
@@ -142,7 +141,6 @@ describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
     orm = new DatabaseORM(sql);
     orm.initializeSchema(sessionId);
     mockKv = new MockKVNamespace();
-    const { namespace: sessionStoreNs } = makeFakeSessionStore();
     const d1Mock = new MockD1Database();
     auditStore = new D1AuditEventStore(createD1AuditEventDb(d1Mock as never));
 
@@ -161,7 +159,6 @@ describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
       ET_API_SECRET: "sandbox_consumer_secret_456",
       ET_BASE_URL: "https://apisb.etrade.com/v1",
       ETRADE_KV: mockKv as any,
-      SESSION_STORE: sessionStoreNs,
       AGENT_DB: d1Mock as any,
       // #7126 (#6803 Credentials family): broker token writes
       // are encrypted at rest — the env carries the
@@ -303,10 +300,10 @@ describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
       } as any,
     } as Env;
     // Issue #7131: the mocked seam reads the stub from the hoisted
-    // cell — the same door-built stub the service's getScreenerAgent
+    // cell — the same door-built stub the service's getScreenerDoors
     // returns (the mock namespace ignores the instance name, so one
     // stub serves every login in this file).
-    seamAgentStub.current = createScreenerAgentDoor(env)(sessionId);
+    seamAgentStub.current = (env as any).SCREENER_AGENT.get();
   });
 
   // =========================================================================
@@ -352,7 +349,7 @@ describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
         orm,
         sessionId,
         undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
-        { screenerAgentFor: createScreenerAgentDoor(env) },
+        { screenerAgentFor: createScreenerStageServices(env) },
       );
       const res = await service.autonomousMarketScreen({ sector: "Technology", maxItems: 3 });
 
@@ -410,7 +407,7 @@ describe("Cloudflare Agents: Task Scheduling & Durable Timers", () => {
         orm,
         sessionId,
         undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
-        { screenerAgentFor: createScreenerAgentDoor(env) },
+        { screenerAgentFor: createScreenerStageServices(env) },
       );
       const res = await service.autonomousMarketScreen({
         universe: "SP100",

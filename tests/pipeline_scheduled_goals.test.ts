@@ -38,8 +38,10 @@ vi.mock("../src/orchestrate", () => ({
 
 import { ScheduledAgent } from "../src/agents/scheduled-agent";
 import { createJob } from "../src/orchestrate";
-import { createSocialBriefStoreFromNamespace } from "../src/agents/social/briefStore";
-import { createSocialStoresFromNamespace } from "../src/agents/social/durableStores";
+import {
+  createSocialBriefStoreFromEnv,
+  createSocialStoresFromEnv,
+} from "../src/data/d1SocialAdapter";
 import { MockD1Database } from "./mock-d1";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
@@ -74,46 +76,21 @@ function makeCtx() {
   };
 }
 
-/** Fake SessionStore DO namespace with the real reply contract + raw access + op counts. */
-function makeSessionStore() {
-  const data = new Map<string, string>();
-  const gets = new Map<string, number>();
-  let failDraftPuts = false;
-  let failBriefGets = false;
-  const stub = {
-    async fetch(req: Request): Promise<Response> {
-      const body = (await req.json()) as { op: string; ns: string; key: string; value?: string };
-      const mapKey = `${body.ns}:${body.key}`;
-      if (body.op === "get") {
-        gets.set(mapKey, (gets.get(mapKey) ?? 0) + 1);
-        if (failBriefGets && body.key.startsWith("social-brief:")) {
-          throw new Error("brief store down");
-        }
-        return Response.json({ value: data.has(mapKey) ? data.get(mapKey)! : null });
-      }
-      if (body.op === "put") {
-        if (failDraftPuts && body.key.startsWith("social-draft:")) {
-          throw new Error("draft store down");
-        }
-        data.set(mapKey, body.value!);
-        return Response.json({ ok: true });
-      }
-      if (body.op === "delete") {
-        data.delete(mapKey);
-        return Response.json({ ok: true });
-      }
-      return Response.json({ error: "unknown op" }, { status: 400 });
-    },
-  };
-  const namespace = { idFromName: () => "kv", get: () => stub };
-  return {
-    namespace,
-    getCount: (key: string) => gets.get(`social:${key}`) ?? 0,
-    rawGet: (key: string) => data.get(`social:${key}`),
-    rawKeys: () => [...data.keys()],
-    setFailDraftPuts: (v: boolean) => void (failDraftPuts = v),
-    setFailBriefGets: (v: boolean) => void (failBriefGets = v),
-  };
+/** A D1 double with injectable social-table faults + a brief-read count (#7385). */
+class SocialFaultD1 extends MockD1Database {
+  failDraftPuts = false;
+  failBriefGets = false;
+  briefGetCount = 0;
+  override prepare(sql: string) {
+    if (/from\s+"?social_briefs"?/i.test(sql)) {
+      this.briefGetCount++;
+      if (this.failBriefGets) throw new Error("brief store down");
+    }
+    if (this.failDraftPuts && /insert\s+into\s+"?social_drafts"?/i.test(sql)) {
+      throw new Error("draft store down");
+    }
+    return super.prepare(sql);
+  }
 }
 
 /** A D1 double whose job_run_records INSERT throws — the record write fails while every other statement (goals reads, migration ensures) works. */
@@ -131,7 +108,7 @@ class FailingJobRunRecordD1 extends MockD1Database {
   }
 }
 
-function makeEnv(sessionStore: unknown, budgetSpy: { calls: number }, extra: Record<string, unknown> = {}) {
+function makeEnv(budgetSpy: { calls: number }, extra: Record<string, unknown> = {}) {
   return {
     // #6503 — goals live in the D1 unified store only (fail-closed
     // without AGENT_DB); the agent never reads the "goals" KV key.
@@ -150,7 +127,6 @@ function makeEnv(sessionStore: unknown, budgetSpy: { calls: number }, extra: Rec
         },
       }),
     },
-    SESSION_STORE: sessionStore,
     SOCIAL_POSTING_ENABLED: "1",
     // Phase 3 (#6550): SOCIAL_AUTONOMOUS_CHANNELS lives in
     // environment.config.json ("threads" in production), so a bare env
@@ -162,9 +138,13 @@ function makeEnv(sessionStore: unknown, budgetSpy: { calls: number }, extra: Rec
   } as any;
 }
 
-async function seedBrief(sessionStore: unknown, date: string, text: string) {
-  const briefStore = createSocialBriefStoreFromNamespace(sessionStore as any);
-  await briefStore!.putBrief(date, text);
+async function seedBrief(db: MockD1Database, date: string, text: string) {
+  await createSocialBriefStoreFromEnv({ AGENT_DB: db } as never)!.putBrief(date, text);
+}
+
+function draftCount(db: MockD1Database): number {
+  const row = db.sqlite.prepare("SELECT COUNT(*) AS n FROM social_drafts").get() as { n: number };
+  return row.n;
 }
 
 /** Plant `goals` into `mockD1`, sweeping migration-0092's seeds. */
@@ -184,13 +164,13 @@ async function plantGoals(mockD1: MockD1Database, goals: any[]) {
 /** One agent over a fresh D1 with `goals` planted. */
 async function plantedAgent(
   goals: any[],
-  ss: ReturnType<typeof makeSessionStore>,
   budgetSpy: { calls: number },
+  db: MockD1Database = new SocialFaultD1(),
 ) {
-  const env = makeEnv(ss.namespace, budgetSpy);
-  await plantGoals(env.AGENT_DB as MockD1Database, goals);
+  const env = makeEnv(budgetSpy, { AGENT_DB: db });
+  await plantGoals(db, goals);
   const agent = new ScheduledAgent(makeCtx() as any, env);
-  return { agent, env };
+  return { agent, env, db };
 }
 
 beforeEach(() => {
@@ -205,11 +185,11 @@ afterEach(() => {
 
 describe("pipeline goals through ScheduledAgent", () => {
   it("runs the full pipeline in one firing: one budget check, one tick, lastRun set", async () => {
-    const ss = makeSessionStore();
-    await seedBrief(ss.namespace, "2026-10-26", "Morning brief.");
+    const db = new SocialFaultD1();
+    await seedBrief(db, "2026-10-26", "Morning brief.");
     const budgetSpy = { calls: 0 };
-    const { agent } = await plantedAgent([pipelineGoal()], ss, budgetSpy);
-    const tick = await agent.onCron(makeEnv(ss.namespace, budgetSpy));
+    const { agent, env } = await plantedAgent([pipelineGoal()], budgetSpy, db);
+    const tick = await agent.onCron(env);
     expect(budgetSpy.calls).toBe(1);
     expect(tick.jobsCreated).toBe(1);
     expect(tick.jobsSkipped).toBe(0);
@@ -218,30 +198,30 @@ describe("pipeline goals through ScheduledAgent", () => {
     expect(goals[0].lastRun).toBe(new Date(MON_0900).toISOString());
     const history = await agent.getTickHistory();
     expect(history).toHaveLength(1);
-    const stores = createSocialStoresFromNamespace(ss.namespace as any)!;
+    const stores = createSocialStoresFromEnv(env)!;
     expect((await stores.ledger.getDraft("2026-10-26", "x"))?.status).toBe("dry-run-posted");
     expect((await stores.ledger.getDraft("2026-10-26", "facebook"))?.status).toBe("draft");
   });
 
   it("noBrief pipeline run is skipped, lastRun untouched, goal stays due", async () => {
-    const ss = makeSessionStore();
+    const db = new SocialFaultD1();
     const budgetSpy = { calls: 0 };
-    const { agent } = await plantedAgent([pipelineGoal()], ss, budgetSpy);
-    const tick = await agent.onCron(makeEnv(ss.namespace, budgetSpy));
+    const { agent, env } = await plantedAgent([pipelineGoal()], budgetSpy, db);
+    const tick = await agent.onCron(env);
     expect(tick.jobsCreated).toBe(0);
     expect(tick.jobsSkipped).toBe(1);
     expect(tick.errors).toEqual([]);
     expect((await agent.listGoals())[0].lastRun).toBeUndefined();
-    expect(ss.rawKeys().filter((k) => k.includes("social-draft:"))).toEqual([]);
+    expect(draftCount(db)).toBe(0);
   });
 
   it("a failed pipeline run records a tick error and stays due for resume", async () => {
-    const ss = makeSessionStore();
-    await seedBrief(ss.namespace, "2026-10-26", "Morning brief.");
-    ss.setFailBriefGets(true);
+    const db = new SocialFaultD1();
+    await seedBrief(db, "2026-10-26", "Morning brief.");
+    db.failBriefGets = true;
     const budgetSpy = { calls: 0 };
-    const { agent } = await plantedAgent([pipelineGoal()], ss, budgetSpy);
-    const tick = await agent.onCron(makeEnv(ss.namespace, budgetSpy));
+    const { agent, env } = await plantedAgent([pipelineGoal()], budgetSpy, db);
+    const tick = await agent.onCron(env);
     expect(tick.jobsCreated).toBe(0);
     expect(tick.jobsSkipped).toBe(1);
     expect(tick.errors.length).toBeGreaterThan(0);
@@ -250,52 +230,51 @@ describe("pipeline goals through ScheduledAgent", () => {
   });
 
   it("re-fire after a mid-pipeline failure resumes at generate without re-reading the brief", async () => {
-    const ss = makeSessionStore();
-    await seedBrief(ss.namespace, "2026-10-26", "Morning brief.");
-    ss.setFailDraftPuts(true);
+    const db = new SocialFaultD1();
+    await seedBrief(db, "2026-10-26", "Morning brief.");
+    db.failDraftPuts = true;
     const budgetSpy = { calls: 0 };
-    const { agent, env } = await plantedAgent([pipelineGoal()], ss, budgetSpy);
+    const { agent, env } = await plantedAgent([pipelineGoal()], budgetSpy, db);
     const first = await agent.onCron(env);
     expect(first.jobsCreated).toBe(0);
     expect(first.errors.length).toBeGreaterThan(0);
     expect((await agent.listGoals())[0].lastRun).toBeUndefined();
     // Feed ran once (one brief get); generate failed on draft puts.
-    expect(ss.getCount("social-brief:2026-10-26")).toBe(1);
-    ss.setFailDraftPuts(false);
+    expect(db.briefGetCount).toBe(1);
+    db.failDraftPuts = false;
     const second = await agent.onCron(env);
     expect(second.jobsCreated).toBe(1);
     expect(second.errors).toEqual([]);
     // Resume did NOT re-run feed: still exactly one brief read.
-    expect(ss.getCount("social-brief:2026-10-26")).toBe(1);
-    const stores = createSocialStoresFromNamespace(ss.namespace as any)!;
+    expect(db.briefGetCount).toBe(1);
+    const stores = createSocialStoresFromEnv(env)!;
     expect((await stores.ledger.getDraft("2026-10-26", "x"))?.status).toBe("dry-run-posted");
     expect((await stores.ledger.getDraft("2026-10-26", "facebook"))?.status).toBe("draft");
   });
 
   it("manual triggerGoal runs the full pipeline the same way as a cron firing", async () => {
-    const ss = makeSessionStore();
-    await seedBrief(ss.namespace, "2026-10-26", "Morning brief.");
+    const db = new SocialFaultD1();
+    await seedBrief(db, "2026-10-26", "Morning brief.");
     const budgetSpy = { calls: 0 };
     const { agent, env } = await plantedAgent(
       [pipelineGoal({ lastRun: new Date(MON_0900).toISOString() })],
-      ss,
       budgetSpy,
+      db,
     );
     // Not due (lastRun is today 09:00): a plain onCron would skip it.
     const skipped = await agent.onCron(env);
     expect(skipped.jobsCreated).toBe(0);
     const tick = await agent.triggerGoal("social-daily-pipeline", env);
     expect(tick.jobsCreated).toBe(1);
-    const stores = createSocialStoresFromNamespace(ss.namespace as any)!;
+    const stores = createSocialStoresFromEnv(env)!;
     expect((await stores.ledger.getDraft("2026-10-26", "x"))?.status).toBe("dry-run-posted");
   });
 
   it("addGoal accepts pipeline:social-daily and rejects unknown pipelines", async () => {
-    const ss = makeSessionStore();
     const budgetSpy = { calls: 0 };
     // #6503 — no fixture goal to plant: addGoal loads the D1 store
     // (migration-0092's nine built-ins) and appends.
-    const agent = new ScheduledAgent(makeCtx() as any, makeEnv(ss.namespace, budgetSpy));
+    const agent = new ScheduledAgent(makeCtx() as any, makeEnv(budgetSpy));
     const created = await agent.addGoal({
       id: "my-pipeline",
       name: "My pipeline",
@@ -319,15 +298,15 @@ describe("pipeline goals through ScheduledAgent", () => {
   });
 
   it("an unknown pipeline operation seeded directly fails closed without createJob", async () => {
-    const ss = makeSessionStore();
-    await seedBrief(ss.namespace, "2026-10-26", "Morning brief.");
+    const db = new SocialFaultD1();
+    await seedBrief(db, "2026-10-26", "Morning brief.");
     const budgetSpy = { calls: 0 };
-    const { agent } = await plantedAgent(
+    const { agent, env } = await plantedAgent(
       [pipelineGoal({ id: "weird", operation: "pipeline:nope" })],
-      ss,
       budgetSpy,
+      db,
     );
-    const tick = await agent.onCron(makeEnv(ss.namespace, budgetSpy));
+    const tick = await agent.onCron(env);
     expect(tick.jobsCreated).toBe(0);
     expect(tick.jobsSkipped).toBe(1);
     expect(tick.errors.join(" ")).toMatch(/unknown pipeline/);
@@ -335,9 +314,9 @@ describe("pipeline goals through ScheduledAgent", () => {
   });
 
   it("single-operation goals still go through createJob, untouched by the pipeline branch", async () => {
-    const ss = makeSessionStore();
+    const db = new SocialFaultD1();
     const budgetSpy = { calls: 0 };
-    const { agent } = await plantedAgent(
+    const { agent, env } = await plantedAgent(
       [
         pipelineGoal({ enabled: false }),
         {
@@ -351,22 +330,22 @@ describe("pipeline goals through ScheduledAgent", () => {
         enabled: true,
       },
       ],
-      ss,
       budgetSpy,
+      db,
     );
-    const tick = await agent.onCron(makeEnv(ss.namespace, budgetSpy));
+    const tick = await agent.onCron(env);
     expect(createJob).toHaveBeenCalledTimes(1);
     expect(tick.jobsCreated).toBe(1);
   });
 
   it("does NOT rewire daily-social-post: it still runs the social.publish path", async () => {
-    const ss = makeSessionStore();
-    await seedBrief(ss.namespace, "2026-10-26", "Morning brief.");
+    const db = new SocialFaultD1();
+    await seedBrief(db, "2026-10-26", "Morning brief.");
     const budgetSpy = { calls: 0 };
-    const { agent } = await plantedAgent(
+    const { agent, env } = await plantedAgent(
       [
-      {
-        id: "daily-social-post",
+        {
+          id: "daily-social-post",
         name: "Daily social post",
         cron: "0 9 * * 1-5",
         timeZone: "America/New_York",
@@ -375,13 +354,13 @@ describe("pipeline goals through ScheduledAgent", () => {
         enabled: true,
       },
       ],
-      ss,
       budgetSpy,
+      db,
     );
-    const tick = await agent.onCron(makeEnv(ss.namespace, budgetSpy));
+    const tick = await agent.onCron(env);
     expect(tick.jobsCreated).toBe(1);
     expect(createJob).not.toHaveBeenCalled();
-    const stores = createSocialStoresFromNamespace(ss.namespace as any)!;
+    const stores = createSocialStoresFromEnv(env)!;
     expect((await stores.ledger.getDraft("2026-10-26", "x"))?.status).toBe("dry-run-posted");
   });
 
@@ -394,15 +373,17 @@ describe("pipeline goals through ScheduledAgent", () => {
     // ORCHESTRATOR_AGENT unbound; the write home is D1 now, so the
     // failure is injected at the D1 insert.)
     const ctx = makeCtx();
-    const ss = makeSessionStore();
-    await seedBrief(ss.namespace, "2026-10-26", "Morning brief.");
     const budgetSpy = { calls: 0 };
     // #6503 — the goal is planted in D1 (the "goals" KV key is dead);
     // the record write fails at the D1 insert (FailingJobRunRecordD1).
-    const env = makeEnv(ss.namespace, budgetSpy, { ORCHESTRATOR_AGENT: undefined, AGENT_DB: new FailingJobRunRecordD1() });
-    await plantGoals(env.AGENT_DB as MockD1Database, [pipelineGoal()]);
+    // The brief and the pipeline's social tables live in that same
+    // D1 (#7385); only the job_run_records insert is faulted.
+    const db = new FailingJobRunRecordD1();
+    await seedBrief(db, "2026-10-26", "Morning brief.");
+    const env = makeEnv(budgetSpy, { ORCHESTRATOR_AGENT: undefined, AGENT_DB: db });
+    await plantGoals(db, [pipelineGoal()]);
     const agent = new ScheduledAgent(ctx as any, env);
-    const tick = await agent.onCron(makeEnv(ss.namespace, budgetSpy));
+    const tick = await agent.onCron(env);
     expect(tick.jobsCreated).toBe(1);
     expect(tick.errors.join(" ")).toMatch(/run record did not land/);
   });

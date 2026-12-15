@@ -10,7 +10,7 @@ NOT publish anything.
   `autonomous` or `approval` under fail-closed rules.
 - `draft.ts` — draft records + per-channel formatting limits.
 - `ledger.ts` — idempotent draft storage (one draft per date+channel),
-  in-memory implementation + a Durable-Object-storage-shaped adapter.
+  in-memory implementation for tests; production storage is D1 (#7385).
 - `scheduler.ts` — the daily fire check (pure, NY wall-clock).
   RETIRED in Phase 5b slice 1: the fire check moved into
   `src/schedule.ts` `isDue` with an optional `timeZone` (see below).
@@ -174,17 +174,14 @@ is exactly one scheduler for social posts: the goal system.
   leave `lastRun` untouched so the goal stays due and retries on
   the next tick. Publish failures do not unfire a run (the drafts
   exist; per-channel errors land in the tick record).
-- `durableStores.ts` — SessionStore-backed async ledger + pending
-  approval store over the `SESSION_STORE` binding, using ONLY op
-  get/put/delete (the SessionStore `list` op refuses non-E*TRADE
-  namespaces). `listDrafts`/`listPending` fan out gets over the five
-  known channels; keys reuse `social-draft:<date>:<channel>` and
-  mirror it as `social-pending:<date>:<channel>`. Values are JSON
-  strings; a corrupt value is treated as absent (never a minted
-  draft or approval) while a transport failure throws so the goal
-  stays due for retry. Store interfaces in `ledger.ts` /
-  `approvals.ts` now return `T | Promise<T>` and all call sites
-  await — sync in-memory stores still satisfy the widened types.
+- Storage (#7385): briefs, drafts, pending approvals, and pipeline
+  runs live on D1 (`social_briefs`, `social_drafts`,
+  `social_pending_approvals`, `social_pipeline_runs`) through
+  `src/data/d1SocialAdapter.ts`. There is no SessionStore agent and
+  no Durable Object in this path. A corrupt stored record reads as
+  absent (never a minted draft or approval) while a storage failure
+  throws so the goal stays due for retry. Zero data migration:
+  briefs are re-provisioned and pending approvals re-requested.
 - Seeded goal (DISABLED): id `daily-social-post`, cron
   `0 9 * * 1-5`, timeZone `America/New_York`, operation
   `social.publish`, budgetCents 1 (a cap, not a charge — posting
@@ -243,12 +240,12 @@ else in this slice invents, generates, or defaults content.
 
 ## The brief store
 
-- `briefStore.ts` — SessionStore-backed, following the
-  `durableStores.ts` pattern exactly: same SESSION_STORE binding
-  and "social" namespace, ONLY op get/put (never list), JSON string
-  values `{ text }`, corrupt values read as absent (self-healed by
-  the next provision), transport failures throw.
-- Key: `social-brief:<date>` (NY date). Overwrite semantics: the
+- `briefStore.ts` — the brief interface + helpers; the D1
+  implementation is `createSocialBriefStoreFromEnv` in
+  `src/data/d1SocialAdapter.ts` over `social_briefs` (#7385).
+  Corrupt values read as absent (self-healed by the next
+  provision); storage failures throw.
+- Grain: one row per brief date (NY date). Overwrite semantics: the
   most recent provision wins for that date. A brief stored for a
   past date never affects past firings; `onCron` reads only the
   firing date's brief, derived with the goal's timeZone (default
@@ -298,7 +295,7 @@ else in this slice invents, generates, or defaults content.
   names the date only; the brief text is never echoed into result
   envelopes (they are audited and, on the webhook path, emailed).
 - Port binding (trusted chat only): the agent `/nlq` route binds
-  the port from SESSION_STORE — EXCEPT webhook-originated requests
+  the port from the D1 social brief store — EXCEPT webhook-originated requests
   (`x-nlq-source: webhook`), which never get it. Webhook bodies
   are untrusted external content, and a brief is a public-post
   input: autonomous channels would publish it with no human

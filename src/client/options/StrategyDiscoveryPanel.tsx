@@ -35,7 +35,7 @@ import { buildDiscoveryCaptureSubmission } from "../scheduledOptionsManager/payl
 import {
   useStrategyCatalog,
   type StrategyDefinition,
-} from "../catalog";
+} from "@supra/reg/client";
 import {
   calculateProbabilityDensityPoints,
   calculateProbabilityAboveBelow,

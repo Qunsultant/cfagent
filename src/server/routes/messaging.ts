@@ -24,10 +24,12 @@ import { createIngressThrottle, pickWebhookSignature } from "../../api/ingress";
 import { handleCoreHealthRoutes } from "../../server/routes/core";
 import { handleAuthLoginRoutes } from "../../server/routes/auth";
 import { isAllowedOrigin, requireAuth } from "../auth";
-import type { DoNamespaceLike } from "../../data/durableKv";
 import { zonedDateParts } from "../../schedule";
-import { SOCIAL_BRIEF_MAX_CHARS, createSocialBriefStoreFromNamespace, isBriefDate } from "../../agents/social/briefStore";
-import { createSocialStoresFromNamespace } from "../../agents/social/durableStores";
+import { SOCIAL_BRIEF_MAX_CHARS, isBriefDate } from "../../agents/social/briefStore";
+import {
+  createSocialBriefStoreFromEnv,
+  createSocialStoresFromEnv,
+} from "../../data/d1SocialAdapter";
 import { buildSocialEnv, KNOWN_SOCIAL_CHANNELS, parseSocialConfig } from "../../agents/social/config";
 import { createMemoryDryRunSink, resolvePostUrl, resolveSubmissionEndpoint } from "../../agents/social/publisher";
 import { createFetchSocialTransport } from "../../agents/social/liveTransport";
@@ -483,9 +485,7 @@ export async function handleMessagingSocialRoutes(request: Request, env: Env, ur
     if (path === "/api/social/brief") {
       const session = await requireAuth(request, env);
       if (!session) return Response.json({ error: "Unauthorized: Please log in." }, { status: 401 });
-      const briefStore = createSocialBriefStoreFromNamespace(
-        (env as unknown as { SESSION_STORE?: DoNamespaceLike }).SESSION_STORE ?? null,
-      );
+      const briefStore = createSocialBriefStoreFromEnv(env);
       if (!briefStore) {
         return Response.json({ error: "Social brief store unavailable." }, { status: 500 });
       }
@@ -549,9 +549,7 @@ export async function handleMessagingSocialRoutes(request: Request, env: Env, ur
     if (path === "/api/social/approval" || path === "/api/social/approvals") {
       const session = await requireAuth(request, env);
       if (!session) return Response.json({ error: "Unauthorized: Please log in." }, { status: 401 });
-      const stores = createSocialStoresFromNamespace(
-        (env as unknown as { SESSION_STORE?: DoNamespaceLike }).SESSION_STORE ?? null,
-      );
+      const stores = createSocialStoresFromEnv(env);
       if (!stores) {
         return Response.json({ error: "Social stores unavailable." }, { status: 500 });
       }
@@ -672,9 +670,7 @@ export async function handleMessagingSocialRoutes(request: Request, env: Env, ur
       if (request.method !== "GET") {
         return Response.json({ error: "Method not allowed" }, { status: 405 });
       }
-      const stores = createSocialStoresFromNamespace(
-        (env as unknown as { SESSION_STORE?: DoNamespaceLike }).SESSION_STORE ?? null,
-      );
+      const stores = createSocialStoresFromEnv(env);
       if (!stores) {
         return Response.json({ error: "Social stores unavailable." }, { status: 500 });
       }
@@ -821,9 +817,7 @@ export async function handleMessagingSlackRoutes(request: Request, env: Env, url
       // here exactly as the goal path does; dry-run works end to end.
       const socialParsed = parseSocialAction(payload);
       if (socialParsed.kind !== "other") {
-        const socialStores = createSocialStoresFromNamespace(
-          (env as unknown as { SESSION_STORE?: DoNamespaceLike }).SESSION_STORE ?? null,
-        );
+        const socialStores = createSocialStoresFromEnv(env);
         if (!socialStores) {
           return new Response("Social stores unavailable", { status: 500 });
         }

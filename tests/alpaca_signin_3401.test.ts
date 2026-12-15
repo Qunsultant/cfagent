@@ -14,46 +14,17 @@ import type { Env } from "../src/types";
 import { AlpacaTradingPlatform } from "../src/trading/alpaca/platform";
 import { handleBrokerConnectRoutes as handleConnectRoute } from "../src/server/routes/handlers/brokerConnect";
 import { getAlpacaCredentials, storeAlpacaCredentials } from "../src/trading/alpaca/credentialStore";
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 
-function fakeSessionStore() {
-  const rows = new Map<string, string>();
-  const namespace = {
-    idFromName: (name: string) => ({ name }),
-    get: () => ({
-      fetch: async (request: Request): Promise<Response> => {
-        const payload = (await request.json()) as {
-          op: string;
-          ns: string;
-          key: string;
-          value?: string;
-        };
-        const key = `${payload.ns}\u0000${payload.key}`;
-        if (payload.op === "get") {
-          return Response.json({ value: rows.get(key) ?? null });
-        }
-        if (payload.op === "put") {
-          rows.set(key, payload.value ?? "");
-          return Response.json({ ok: true, rowsWritten: 1 });
-        }
-        if (payload.op === "delete") {
-          rows.delete(key);
-          return Response.json({ ok: true, rowsWritten: 1 });
-        }
-        return Response.json({ ok: false });
-      },
-    }),
-  };
-  return { namespace, rows };
-}
-
-function envWithStore(overrides: Record<string, string> = {}): { env: Env; rows: Map<string, string> } {
-  const { namespace, rows } = fakeSessionStore();
+/** #7385 — per-user pairs live in D1 iaaa_broker_tokens (encrypted at rest). */
+function envWithStore(overrides: Record<string, string> = {}): { env: Env } {
   return {
     env: {
-      SESSION_STORE: namespace,
+      AGENT_DB: new MockD1Database(),
+      IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
       ...overrides,
     } as unknown as Env,
-    rows,
   };
 }
 

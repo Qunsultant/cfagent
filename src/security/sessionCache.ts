@@ -1,5 +1,5 @@
 import type { Env, SessionData } from "../types";
-import { SESSION_LIMITS } from "../config/sessionLimits";
+import { SESSION_LIMITS } from "@supra/sec";
 import { getSession } from "./session";
 import type {
   ResourceAttribution,

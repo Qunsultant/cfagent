@@ -355,7 +355,7 @@ describe("Goal Screen ThinkWorkflow & Reports End-to-End (#2625)", () => {
     };
 
     const ctx = {
-      getScreenerAgent: vi.fn(() => screenerAgent),
+      getScreenerDoors: vi.fn(() => screenerAgent),
       getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
       getResearchAgent: vi.fn(() => null),
       runResearchAndPublish: vi.fn(),
@@ -445,7 +445,7 @@ describe("Goal Screen ThinkWorkflow & Reports End-to-End (#2625)", () => {
     };
 
     const ctx = {
-      getScreenerAgent: vi.fn(() => agent),
+      getScreenerDoors: vi.fn(() => agent),
       getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
       getResearchAgent: vi.fn(() => null),
       runResearchAndPublish: vi.fn(),

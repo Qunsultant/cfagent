@@ -1115,7 +1115,7 @@ This PR completes its linked issue in full (issue #4072: one sub-issue = one PR)
 - [ ] Linked issue uses the full reference OpenAIMP/cfagent#<number> (a bare #N fails gate check (a); add a closing keyword only when this PR fully resolves the issue)
 - [ ] Every pin file this change affects is updated in this PR, including counts in files the slice did not otherwise touch (nav counts, panel/page pins, route inventory, orchestrator budgets — gitops §7)
 - [ ] PR CI green on its head, with the full check set present — a head showing only the label check after ~15 min is a dropped trigger: re-trigger (no-op push) and re-judge; never mark ready on a partial tab
-- [ ] A "CodeQL" check stuck QUEUED while "Analyze (javascript-typescript)" is green is a stale backend check, not a missing run (#7096, live on #6981): the check is owned by GitHub's code-scanning backend, not the Actions runner — it transitions only when the backend processes the SARIF, has no timeout, and vetoes the queue under ALLGREEN even though it is not a required check. The `codeql-stale-watchdog.yml` workflow re-triggers `codeql.yml` automatically after 15 minutes and escalates with an issue if it stalls again; a manual no-op push is the fallback until the watchdog's first run.
+- [ ] A "CodeQL" check stuck QUEUED while "Analyze (javascript-typescript)" is green is a stale backend check, not a missing run (#7096, live on #6981): the check is owned by GitHub's code-scanning backend, not the Actions runner — it transitions only when the backend processes the SARIF, has no timeout, and vetoes the queue under ALLGREEN even though it is not a required check. The `codeql-stale` target of `watchdog.yml` re-triggers `codeql.yml` automatically after 15 minutes and escalates with an issue if it stalls again; a manual no-op push is the fallback until the watchdog's first run.
 - [ ] Mark ready as soon as PR CI is green; the enrollment workflow puts it in the merge queue (this repo has no auto-merge request — see §11), and the queue validates (merge_group) against current main and merges — do NOT hold the PR as a draft while main moves.
 - [ ] `BEHIND` does **not** mean "not queued": read `isInMergeQueue` before touching the branch (issue #5570). A queued PR reads `BEHIND`/`UNKNOWN` exactly like an un-enrolled one, the remote refuses a push to a queued branch ("Branches that are queued for merging cannot be updated"), and a PR that loses its queue slot restarts its wait — so "rebase because it says BEHIND" is the loop, not the fix. `node scripts/pr-delivery-state.mjs` prints `queued` vs `not-queued` in one line. Manual base-update-judge cycles are the failure mode, not the fix: the queue absorbs main movement, and gate check (f) is bypassed in merge_group mode, so a stale-but-non-conflicting branch merges via the queue
 - [ ] Intervene only if the queue kicks the PR out: conflict → rebuild once (keep both blocks, fix pins, verify the stacked tree); merge_group CI failure → fix the real failure once, then re-ready
@@ -1290,6 +1290,8 @@ A failed required deployment remains blocking; an intentional, documented approv
 
 ## 11. Merge policy and parallel execution
 
+Machinery reference (workflow census, parameters, queue behavior, watchdog contracts, rollback): [`cicd.md`](../architecture/infrastructure/cicd.md) — this section states the rules, cicd.md documents the machinery that implements them.
+
 ### Before merge
 
 Confirm:
@@ -1332,7 +1334,7 @@ The trusted workflow (`auto-merge-trusted.yml`) therefore enrolls on **every gat
 
 Queue grouping (issue #4088): the queue groups at most 5 entries per group with ALLGREEN. The grouping value is an owner setting, recorded here when changed; a larger group size is tried and observed on a busy window, and reverted if a red entry blocks groups more than it helps. ALLGREEN and the required checks are unchanged by grouping. **Live settings (verified 2026-12-02 from ruleset 25543527, #7096):** min entries to merge 1, max entries to merge 5, **wait 0 min**, **check-response timeout 15 min**, merge method REBASE. (Earlier text recorded wait 5 min / timeout 60 min from a 2026-10-30 user report; the live values are 0 / 15 — either the settings changed with no record, or the report was a misreport. Owner to confirm.)
 
-**`pull_request_target` enforcement (from 2026-12-02, #7096).** GitHub blocks `pull_request_target` by default in public repositories unless an applicable Actions event policy explicitly allows it. Exactly two workflows in this repo trigger on it, both `types: [closed]`: `pr-closure-watchdog.yml` (the anti-work-loss backstop) and `close-merged-issues.yml` (the §17 auto-close reconciliation). If the policy is not allowed, both go silent — the watchdog stops reopening wrongly-closed PRs and the §17 auto-close stops reconciling. Owner-only check: Settings → Actions → Policies on Qunsultant/cfagent. This is an owner setting, not something an agent can verify or fix from a workflow.
+**`pull_request_target` enforcement (from 2026-12-02, #7096).** GitHub blocks `pull_request_target` by default in public repositories unless an applicable Actions event policy explicitly allows it. Exactly one workflow in this repo triggers on it, `types: [closed]`: `pr-closed.yml`, whose two jobs are the anti-work-loss backstop (unmerged closures) and the §17 auto-close reconciliation (merged closures). If the policy is not allowed, it goes silent — the watchdog stops reopening wrongly-closed PRs and the §17 auto-close stops reconciling. Owner-only check: Settings → Actions → Policies on Qunsultant/cfagent. This is an owner setting, not something an agent can verify or fix from a workflow.
 
 **Linear history on the PR branch (moved from repo AGENTS.md, #3816).** Maintain linear history by rebasing (`git rebase origin/main`) rather than creating merge commits on the PR branch. While the Policy Gate dynamically resolves PR branch parents on merge commits (#2546), clean rebased commits prevent accidental history distortion and speed up merge-queue evaluation.
 
@@ -1392,7 +1394,7 @@ When the same change lands on `main` through another PR first (parallel lanes, �
    `close` / `closes` / `closed`, `fix` / `fixes` / `fixed`,
    `resolve` / `resolves` / `resolved`; `Supersedes #<old PR>` is prose and
    closes nothing). The old PR also carries the `superseded` label, because
-   `.github/workflows/pr-closure-watchdog.yml` reopens **any** closed-unmerged
+   `.github/workflows/pr-closed.yml` reopens **any** closed-unmerged
    PR to prevent work loss, and skips that reopen only for a PR carrying the
    label. The keyword does the closing; the label stops the watchdog undoing
    it. Omit either and the retirement does not hold: a keyword-less merge
@@ -1682,7 +1684,7 @@ Unposted-§15 ledger (issue #4077): a single ledger (a docs file) lists every un
 
 Merging is not completion. A PR merged without verifying the feature works in production is an unverified change. Every merged PR MUST pass the verification steps below before its issue is marked Done; unrelated work may continue in parallel.
 
-Auto-close reconciliation (issue #4076, implemented by #4565): a merge-time check reconciles merged-but-open issues — for each open issue a merged PR's closing keyword names, `.github/workflows/close-merged-issues.yml` (`scripts/ci/closeMergedIssueRefs.mjs`) comments the merge commit and the PR, then closes the issue, with the merge commit as the evidence. An open issue may already be on main (#3655, #3868, #3872 stayed open after merging); the reconciliation keeps the board truthful. No bare force-close: a close without its merge evidence is not a reconciliation.
+Auto-close reconciliation (issue #4076, implemented by #4565): a merge-time check reconciles merged-but-open issues — for each open issue a merged PR's closing keyword names, `.github/workflows/pr-closed.yml` (`scripts/ci/closeMergedIssueRefs.mjs`) comments the merge commit and the PR, then closes the issue, with the merge commit as the evidence. An open issue may already be on main (#3655, #3868, #3872 stayed open after merging); the reconciliation keeps the board truthful. No bare force-close: a close without its merge evidence is not a reconciliation.
 
 **Accepted closing forms.** A closing keyword may name **either** repository slug — `Qunsultant/cfagent#N` (current) or `OpenAIMP/cfagent#N` (the repository's former name) — or a bare `#N`, case-insensitively; any other `owner/repo` is ignored. This exists because GitHub's own auto-close honours only the current slug, so `Fixes OpenAIMP/cfagent#N` merged with its issue open (PR #4560 / #4532, 2026-11-15) even though §9 and the Policy Gate accept that form. The reconciler uses the same closing verbs and slug set as the Policy Gate's check (a) — one grammar, not a second. It only closes an OPEN issue (a re-run is a no-op), does nothing for a closed-but-unmerged PR, and can be replayed with `workflow_dispatch`.
 
@@ -1762,7 +1764,7 @@ After each PR merges, verify that its head is included in `main` and inspect the
 ### 19.1 Detection (after merge)
 
 - Every production deploy MUST be followed by automated smoke verification of the deployed surface. Where the repository provides it, failing smoke sections file tracked issues automatically (cfpay's post-deploy `[QA self-heal]` issues). A deploy whose smoke has not reported is unverified (§17).
-- CI and deploy failures on `main` MUST be filed or updated as tracked issues automatically where the repository provides the mechanism (cfagent's `ci-failure-self-heal` workflow) and MUST be surfaced to the responsible lane within minutes by repository watchers. A red `main` discovered at the next working session is a detection failure.
+- CI and deploy failures on `main` MUST be filed or updated as tracked issues automatically where the repository provides the mechanism (cfagent's `workflow-failures` target in `watchdog.yml`) and MUST be surfaced to the responsible lane within minutes by repository watchers. A red `main` discovered at the next working session is a detection failure.
 - Production verification MUST bypass edge caches (a cache-busting request or equivalent). A cached response is not evidence about the new deploy.
 
 ### 19.2 Response: the defect loop and fix + coverage
@@ -2058,22 +2060,39 @@ implement.
   verifying the live ruleset includes it; if it is missing, report the
   enforcement gap.
 - **Gate checks the new rules (issue #4079).** The gate also checks the rules landed in PR #4074: a sub-issue under an epic declares Parallelism (Parallel/Serial, Depends on, Conflicts with); a PR completes its linked issue in full (one sub-issue = one PR); a completed issue's §15 carries a Remaining work line. A PR violating them fails the gate with a named check.
-- **No-deletion and deprecation rule (owner direction 2026-10-27, #1894; rename form owner direction 2026-10-29, #2299).**
+- **No-deletion and deprecation rule (owner direction 2026-10-27, #1894; rename form owner direction 2026-10-29, #2299; deprecation lifecycle + archive owner direction 2026-12-13, #7385).**
   No PR may delete a file — the gate fails any deletion with no label
   bypass (the `allow-test-deletion` label no longer permits deletions).
-  Retire by deprecating, never by deleting: rename the file so the name
-  itself says it can be deleted (`foo.ts` → `foo.deprecated.ts`, same
-  directory, imports updated in the same slice), add a header note naming
-  what superseded it, and record an entry in the single deprecation
-  ledger at `docs/architecture/transition/deprecations.md` (file, date,
-  reason, replacement, consumers at deprecation, deletion condition).
-  Deprecated files are frozen — no new features, refactoring only to
-  migrate consumers off them — and gain no new consumers (no new imports
-  of `*.deprecated.*` files). Deprecated tests keep running until
-  deletion, so coverage is preserved. The earlier in-place form (keep the
-  file, mark it `@deprecated`, remove it from exports/indexes) remains
-  valid for marks already in the codebase until those files are renamed
-  under this rule. Deprecation completeness (check j, #1894; refined #3504)
+  Retire by deprecating, never by deleting, through the deprecation
+  lifecycle:
+  1. Extract all deterministic ownership (code, data, configuration,
+     schemas) to its successor home; prove zero callers both ways —
+     nothing calls it, it calls nothing.
+  2. Deprecate in place: rename the file so the name itself says it can
+     be deleted (`foo.ts` → `foo.deprecated.ts`, matching extension),
+     add a header marker naming what superseded it, remove it from
+     exports/indexes, and record an entry in the single deprecation
+     ledger at `docs/architecture/transition/deprecations.md` (file,
+     date, reason, replacement, consumers at deprecation, deletion
+     condition). Deprecated code must not be used.
+  3. Move out of the source tree into repo-root `archive/`, original
+     path mirrored (`src/foo.ts` → `archive/src/foo.deprecated.ts`),
+     in the same PR when the zero-caller proof is complete, otherwise
+     the following PR. Deprecated files never sit in `src/` (or
+     `tests/`, `config/`); `archive/` is excluded from build,
+     typecheck, test collection, and census. Deprecated tests archive
+     in non-collected form (`x.test.ts` → `archive/tests/x.deprecated.ts`)
+     once successor suites carry the coverage.
+  4. `archive/` is the end state; deletion from `archive/` only via a
+     Policy Gate amendment.
+  Policy Gate checks (i) and (j) enforce this mechanically: pure
+  renames pass (i), and a deprecation marker without a superseding
+  reference fails (j). Deprecated files are frozen — no new features,
+  refactoring only to migrate consumers off them — and gain no new
+  consumers (no new imports of `*.deprecated.*` files). The earlier
+  in-place form (keep the file, mark it `@deprecated`, remove it from
+  exports/indexes) remains valid for marks already in the codebase
+  until those files complete the lifecycle under this rule. Deprecation completeness (check j, #1894; refined #3504)
   verifies deliberate deprecation markers in code files (`src/`, `scripts/`) —
   specifically `@deprecated` JSDoc/decorator tags, all-caps `DEPRECATED`
   directives, or comment-leading `Deprecated:` tags. Conversational prose and

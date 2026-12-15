@@ -35,8 +35,8 @@ import { consumeAnalysisDoneMessage } from "../../workflows/stageReportProductio
 import { refreshCanonicalReportPdfFields } from "../../services/scheduledReports";
 import { ScheduledTasksService } from "../../services/scheduledTasks";
 import { buildSchedulePayload } from "../../trading";
-import { sessionStore, wiredMembershipStore } from "../../security/session";
-import type { DoStubLike } from "../../data/durableKv";
+import { wiredMembershipStore } from "../../security/session";
+import type { DoStubLike } from "../../services/actorGatewayPorts";
 import { isPlatformServiceProvisioned } from "../../security/serviceDispatch";
 import { consumeCfBatch, dispatchSubscriberBatch } from "../../messaging/cfQueueMessagingAdapter";
 import { createMessagingPorts } from "../../messaging/createMessagingPorts";

@@ -270,7 +270,7 @@ describe("S3 (b) — market-data route persists a canonical report with provider
       // off.
       env: { MONETIZATION_ENABLED: "false" } as any,
       audit,
-      getScreenerAgent: vi.fn(() => ({ runScreen })),
+      getScreenerDoors: vi.fn(() => ({ runScreen })),
       runStockScreenViaEngine: delegateSeamFake(runScreen),
       persistScreenerReportCanonical: persist,
     } as unknown as MarketDataResearchRouteDeps;
@@ -360,7 +360,7 @@ describe("S3 (b) — market-data route persists a canonical report with provider
       // off.
       env: { MONETIZATION_ENABLED: "false" } as any,
       audit: vi.fn(),
-      getScreenerAgent: vi.fn(() => ({ runScreen })),
+      getScreenerDoors: vi.fn(() => ({ runScreen })),
       runStockScreenViaEngine: delegateSeamFake(runScreen),
       persistScreenerReportCanonical: persist,
     } as unknown as MarketDataResearchRouteDeps;
@@ -422,7 +422,7 @@ describe("S3 (c) — premium stock-signals: no constant confidence, pipeline-der
       env,
       sql: new MockSqlStorage(),
       getOrm: () => orm,
-      getScreenerAgent: vi.fn(() => ({ runScreen })),
+      getScreenerDoors: vi.fn(() => ({ runScreen })),
       runStockScreenViaEngine: delegateSeamFake(runScreen),
       persistScreenerReportCanonical: persist,
     } as unknown as PremiumRouteDeps;

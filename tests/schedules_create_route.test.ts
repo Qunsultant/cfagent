@@ -3,7 +3,6 @@ import { initTestD1Sqlite } from "./mock-d1";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { storeAccessTokens } from "../src/security/etradeOAuth";
 import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import { createD1CommercialDb, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
@@ -167,10 +166,8 @@ describe("POST /api/schedules/create (#111)", () => {
     // façade (TEST environment, the authenticated login), not
     // the old DO seed below. The SessionStore namespace stays
     // as the env's binding (the renewal claim still uses it).
-    const { namespace: sessionStoreNs } = makeFakeSessionStore();
     agent.env = {
       APP_ENV: "TEST",
-      SESSION_STORE: sessionStoreNs,
       // Issue #6503 — the unified store is D1 only (fail-closed).
       AGENT_DB: new MockD1Database(),
       // #7126: broker token writes are encrypted at rest.

@@ -115,7 +115,6 @@ interface World {
 function makeWorld(): World {
   // #6989: sessions live on D1 now — mintSession needs a working AGENT_DB.
   const env = {
-    SESSION_STORE: makeMemoryDoNamespace(),
     AGENT_DB: new MockD1Database() as unknown as D1Database,
   } as unknown as Env;
   return {

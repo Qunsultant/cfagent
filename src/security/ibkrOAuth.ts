@@ -11,7 +11,7 @@
  */
 import type { Env } from "../types";
 import { IBKR_CONFIG, resolveIbkrMcpUrl } from "../config/ibkr";
-import { SESSION_LIMITS } from "../config/sessionLimits";
+import { SESSION_LIMITS } from "@supra/sec";
 import { createFieldEncryptionService } from "./fieldEncryption";
 import { auditBrokerCredentialEvent } from "./iaaaAuditStore";
 import {

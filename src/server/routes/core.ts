@@ -43,7 +43,7 @@ import { buildOpenApiSpec } from "../../security/openapiSpec";
 import { handlePlatformDocsRoutes } from "../../api/platformDocsApp";
 import { fetchStaticAsset } from "../../security/staticAssets";
 import { AUTH_OUTCOME_PARAM, authOutcomeLoginUrl, parseAuthOutcome } from "../../security/authOutcome";
-import { validateReturnTarget } from "../../security/returnTarget";
+import { validateReturnTarget } from "@supra/sec";
 import { getProviderByIssuer } from "../../security/providers";
 import { renderLandingPage } from "../../landing";
 import { resolvePollingConfigFromEnv } from "../../pollingConfig";

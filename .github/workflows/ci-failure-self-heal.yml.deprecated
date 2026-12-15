@@ -1,0 +1,193 @@
+# DEPRECATED (#7712): superseded by .github/workflows/watchdog.yml (workflow-failures target). Inert — GitHub runs only .yml/.yaml files. Retained per gitops §22 (deprecate, never delete).
+name: Workflow Failure Watch
+
+# Watches EVERYTHING in GitHub Actions, not just CI: every 15 minutes it
+# sweeps all workflows' recent runs on the default branch and auto-files a
+# [QA self-heal] issue for any failed/timed-out run. The Muse fixer
+# pollers claim the filed issues. (The self-heal-fixer workflow that used
+# to auto-assign Copilot was a deprecated no-op and was deprecated
+# (renamed to .yml.deprecated) in #7096, so Copilot auto-assignment no
+# longer happens.)
+#
+# Replaces the old event-driven CI-only watcher (which also had the wrong
+# workflow name "CI" for a while and never fired). A scheduled sweep needs
+# no per-workflow name list, so newly added workflows are covered
+# automatically. This workflow excludes its own runs to avoid self-filing.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  # Issue filing is the shared resource: schedules and manual sweeps serialize
+  # rather than filing the same failed run concurrently.
+  group: ci-failure-self-heal
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - name: File issues for failed workflow runs
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          # Issue #5083 (S4) — the CI failure alert token (the
+          # GitHub secret of the same name as the Worker secret;
+          # an owner step). Absent, the alert POST is skipped.
+          OTEL_INGEST_TOKEN: ${{ secrets.OTEL_INGEST_TOKEN }}
+        with:
+          script: |
+            const SELF = "Workflow Failure Watch";
+            const WINDOW_MIN = 20; // overlap the 15m cadence so no run is missed
+
+            const { data: repo } = await github.rest.repos.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+            });
+            const defaultBranch = repo.default_branch;
+
+            const runs = await github.paginate(
+              github.rest.actions.listWorkflowRunsForRepo,
+              {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                per_page: 50,
+                status: "completed",
+              },
+            );
+
+            const cutoff = new Date(Date.now() - WINDOW_MIN * 60 * 1000);
+            const failed = runs.filter(
+              (r) =>
+                new Date(r.updated_at || r.run_started_at || r.created_at) > cutoff &&
+                (r.conclusion === "failure" || r.conclusion === "timed_out") &&
+                r.name !== SELF &&
+                r.head_branch === defaultBranch
+            );
+
+            if (failed.length === 0) {
+              console.log("No failed workflow runs in the window.");
+              return;
+            }
+
+            const openIssues = await github.paginate(
+              github.rest.issues.listForRepo,
+              {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                state: "open",
+                labels: "self-heal",
+                per_page: 100,
+              },
+            );
+
+            for (const run of failed) {
+              const runUrl = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${run.id}`;
+              const runAttempt = run.run_attempt || 1;
+              const alreadyFiled = openIssues.some((i) => {
+                const body = i.body || "";
+                if (!body.includes(runUrl)) return false;
+                const attemptMatch = body.match(/\*\*Run attempt:\*\*\s*(\d+)/);
+                const filedAttempt = attemptMatch ? Number(attemptMatch[1]) : 1;
+                return filedAttempt === runAttempt;
+              });
+              if (alreadyFiled) {
+                console.log(`Already filed for run ${run.id}, attempt ${runAttempt} (${run.name})`);
+                continue;
+              }
+
+              // Collect the failed steps so the fixer doesn't have to dig.
+              let failedSteps = "";
+              try {
+                const jobs = await github.paginate(
+                  github.rest.actions.listJobsForWorkflowRun,
+                  {
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    run_id: run.id,
+                    filter: "latest",
+                    per_page: 100,
+                  },
+                );
+                const bad = [];
+                for (const job of jobs || []) {
+                  for (const step of job.steps || []) {
+                    if (step.conclusion === "failure") bad.push(`${job.name} :: ${step.name}`);
+                  }
+                }
+                if (bad.length > 0) {
+                  failedSteps = "\n**Failed steps:**\n" + bad.map((s) => `- ${s}`).join("\n") + "\n";
+                }
+              } catch (e) {
+                console.log(`Could not list jobs for run ${run.id}: ${e.message}`);
+              }
+
+              const sha8 = run.head_sha.substring(0, 8);
+              const title = `[QA self-heal] ${run.name} failure on ${sha8}`;
+              const body = [
+                "## Workflow Failure Watch",
+                "",
+                `**Workflow:** ${run.name}`,
+                `**Commit:** ${run.head_sha}`,
+                `**Branch:** ${run.head_branch}`,
+                `**Run:** ${runUrl}`,
+                `**Run attempt:** ${runAttempt}`,
+                `**Conclusion:** ${run.conclusion}`,
+                failedSteps,
+                "This issue was auto-filed by the Workflow Failure Watch, which sweeps",
+                "every workflow (CI, Deploy, and any future workflows) — not just CI.",
+                "The Muse fixer poller will claim and fix this if Copilot doesn't.",
+              ].join("\n");
+
+              // NOTE: the `ci-failure` label is kept for all auto-filed workflow
+              // failures so the existing fixer pollers pick them up unchanged.
+              const { data: issue } = await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+                labels: ["self-heal", "ci-failure"],
+              });
+              console.log(`Created issue #${issue.number} for run ${run.id} (${run.name})`);
+
+              // Issue #5083 (S4) — the CI failure alert routes
+              // through the one alerting port (Slack + email) via
+              // POST /api/otel/v1/alerts. The token is the GitHub
+              // secret OTEL_INGEST_TOKEN (the same value as the
+              // Worker secret of the same name; an owner step:
+              // `wrangler secret put OTEL_INGEST_TOKEN`). The
+              // alert is best-effort: a failed POST never fails
+              // this workflow (the issue above is the record).
+              try {
+                const token = process.env.OTEL_INGEST_TOKEN;
+                if (!token) {
+                  console.log("OTEL_INGEST_TOKEN not set; skipping the CI failure alert.");
+                } else {
+                  const alertRes = await fetch("https://agent.openaimp.com/api/otel/v1/alerts", {
+                    method: "POST",
+                    headers: {
+                      "Content-Type": "application/json",
+                      Authorization: `Bearer ${token}`,
+                    },
+                    body: JSON.stringify({
+                      source: "ci-failure",
+                      workflow: run.name,
+                      runId: String(run.id),
+                      runUrl,
+                      conclusion: run.conclusion,
+                      headBranch: run.head_branch,
+                    }),
+                  });
+                  console.log(`CI failure alert POST: ${alertRes.status}`);
+                }
+              } catch (e) {
+                console.log(`CI failure alert POST failed (best-effort, issue #${issue.number} stands): ${e.message}`);
+              }
+            }

@@ -92,7 +92,6 @@ describe("Issue #4609 (G14): Email recipient verification at delivery time", () 
   it("verifyEmailRecipientAtDelivery refuses malformed addresses, disallowed domains, and addresses outside the run's tenant+owner binding across all layers", async () => {
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
     const env = {
-      SESSION_STORE: makeInMemorySessionStoreNamespace(),
       AGENT_DB: new MockD1Database(),
       EMAIL_TO_ALLOWED_DOMAINS: "tenant-a.com",
     } as unknown as Env;
@@ -176,7 +175,6 @@ describe("Issue #4609 (G14): Email recipient verification at delivery time", () 
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
     const transportCalls: string[] = [];
     const env = {
-      SESSION_STORE: makeInMemorySessionStoreNamespace(),
       AGENT_DB: new MockD1Database(),
       EMAIL_FROM_ADDRESS: "noreply@cfagent.test",
       SCREENER_EMAIL_TO: "alice@tenant-a.com",
@@ -191,7 +189,7 @@ describe("Issue #4609 (G14): Email recipient verification at delivery time", () 
     const port = createFollowupDeliveryPort({
       env,
       getOrm: () => undefined as any,
-      getScreenerAgent: () => null,
+      getScreenerDoors: () => null,
       audit: (type, payload) => audits.push({ type, payload }),
     });
 
@@ -248,7 +246,6 @@ describe("Issue #4609 (G14): Email recipient verification at delivery time", () 
   it("discovery_direct and screening_content refuse and audit email delivery when recipient does not match owner's stored email", async () => {
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
     const env = {
-      SESSION_STORE: makeInMemorySessionStoreNamespace(),
       AGENT_DB: new MockD1Database(),
       RESEND_API_KEY: "re_test_key",
       EMAIL_FROM: "noreply@cfagent.test",
@@ -311,7 +308,6 @@ describe("Issue #4609 (G14): Email recipient verification at delivery time", () 
   it("publisher layer refuses and audits a schedule created with someone else's emailTo when the owner has a stored email destination", async () => {
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
     const env = {
-      SESSION_STORE: makeInMemorySessionStoreNamespace(),
       AGENT_DB: new MockD1Database(),
       RESEND_API_KEY: "re_test_key",
       EMAIL_FROM: "noreply@cfagent.test",

@@ -78,19 +78,29 @@ describe("GitOps Control Integrity & Redundancy Reduction (#2556)", () => {
     expect(tagReleaseSection).toContain("needs.load-environment.outputs.deploy_allowed == 'true'");
   });
 
-  it("eliminates automated runner burn by deprecating self-heal-fixer-nocopilot.yml (#7096)", () => {
+  it("eliminates automated runner burn by deprecating self-heal-fixer-nocopilot.yml (#7096, #7712)", () => {
     // #7096: the deprecated no-op fixer is DEPRECATED by rename, not
     // deleted — the standing no-deletion rule (gitops §22, gate check (i))
     // forbids file deletion, so the workflow is renamed to a non-.yml
     // name GitHub Actions ignores. The burn is eliminated because the
     // workflow never runs; the file stays frozen until a gate amendment
-    // permits its deletion (see the deprecation ledger).
+    // permits its deletion (see the deprecation ledger). #7712 moves the
+    // frozen file out of .github/workflows/ into archive/workflows/, so
+    // the workflows directory lists only live and retiring workflows.
     expect(existsSync(fixerPath)).toBe(false);
     expect(
       existsSync(
         path.resolve(
           __dirname,
           "../.github/workflows/self-heal-fixer-nocopilot.yml.deprecated"
+        )
+      )
+    ).toBe(false);
+    expect(
+      existsSync(
+        path.resolve(
+          __dirname,
+          "../archive/workflows/self-heal-fixer-nocopilot.yml.deprecated"
         )
       )
     ).toBe(true);

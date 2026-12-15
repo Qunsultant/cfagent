@@ -72,9 +72,9 @@
 import type { Env, SessionData } from "../types";
 import { resolveEnvironmentConfig } from "../config/environment";
 import {
-  SESSION_STORE_CONFIG,
-  SESSION_STORE_CONFIG_ERRORS,
-} from "../config/sessionStoreConfig";
+  GENESIS_CONFIG,
+  GENESIS_CONFIG_ERRORS,
+} from "../config/genesisConfig";
 import {
   createMembership,
   type MembershipStore,
@@ -135,7 +135,7 @@ export function platformGenesisMarkerKey(tenantId: string): string {
  * per-identity, not per-tenant: each platform-listed identity claims
  * ITS OWN marker, so one identity's claim never blocks another's.
  * The legacy global key above is kept for the global-once mode
- * (config `genesis.oneTime`) and for the clean-state wipe prefix.
+ * (config `config/genesis.json` `oneTime`) and for the clean-state wipe prefix.
  */
 export function platformGenesisMarkerKeyForUser(
   tenantId: string,
@@ -425,7 +425,7 @@ export interface WiredPostLoginDeps {
   sink?: ObservabilitySink;
   /**
    * #6191 — explicit genesis-mode override. When set, it wins over
-   * the bundled SessionStore config (`genesis.oneTime`); when absent
+   * the bundled genesis config (`config/genesis.json`, `oneTime`); when absent
    * the config resolves the mode (default false = per-identity).
    * Tests pass this to pin both modes; production callers leave it
    * unset so the config is the single source.
@@ -648,7 +648,7 @@ async function provisionTenantAdmin(
 /**
  * #6191 — platform genesis for one listed identity.
  *
- * The marker key depends on the mode (config `genesis.oneTime`,
+ * The marker key depends on the mode (config `config/genesis.json` `oneTime`,
  * default false = per-identity):
  * - Per-identity: the marker is per-identity
  *   (`platformGenesisMarkerKeyForUser`), so one identity's claim
@@ -966,24 +966,24 @@ export async function runWiredPostLogin(
       if (!matched) {
         bootstrapStatus = "not-listed";
       } else if (matchedRoles.includes("platform")) {
-        // #6191 — the genesis mode is config
-        // (config/sessionstore.json, genesis.oneTime; default false
-        // = per-identity). An explicit override in deps wins over
+        // #6191/#7385 — the genesis mode is config
+        // (config/genesis.json, oneTime; default false =
+        // per-identity). An explicit override in deps wins over
         // config. An invalid config value fails closed to
         // per-identity (see the config resolver); the named config
         // errors are warned here, where the mode is actually used.
         const genesisOneTime =
-          deps.genesisOneTime ?? SESSION_STORE_CONFIG.genesis.oneTime;
+          deps.genesisOneTime ?? GENESIS_CONFIG.oneTime;
         if (
           deps.genesisOneTime === undefined &&
-          SESSION_STORE_CONFIG_ERRORS.length > 0
+          GENESIS_CONFIG_ERRORS.length > 0
         ) {
-          for (const error of SESSION_STORE_CONFIG_ERRORS) {
+          for (const error of GENESIS_CONFIG_ERRORS) {
             structuredLog.warn(
-              "iaaaGithubEndToEnd.sessionstore_config_invalid",
+              "iaaaGithubEndToEnd.genesis_config_invalid",
               {
-                message: `[post-login] sessionstore config invalid: ${error}`,
-                code: "sessionstore.config.invalid",
+                message: `[post-login] genesis config invalid: ${error}`,
+                code: "genesis.config.invalid",
               },
             );
           }

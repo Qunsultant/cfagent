@@ -27,8 +27,7 @@ vi.mock("../src/services/providerConnections", async (importOriginal) => {
   };
 });
 
-import { makeFakeSessionStore } from "./fake-session-store";
-import { createScreenerAgentDoor } from "../src/agents/scheduledTasksPipelineDoors";
+import { createScreenerStageServices } from "../src/services/screenerStageServices";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
@@ -320,7 +319,6 @@ describe("direct Slack delivery in autonomousOptionsAnalysis", () => {
     orm = new DatabaseORM(sql);
     orm.initializeSchema(sessionId);
     const mockKv = new MockKVNamespace();
-    const { namespace: sessionStoreNs } = makeFakeSessionStore();
     const d1Mock = new MockD1Database();
     d1Store = new D1AuditEventStore(createD1AuditEventDb(d1Mock as never));
     env = {
@@ -332,7 +330,6 @@ describe("direct Slack delivery in autonomousOptionsAnalysis", () => {
       ET_API_SECRET: "sandbox_consumer_secret_456",
       ET_BASE_URL: "https://apisb.etrade.com/v1",
       ETRADE_KV: mockKv as any,
-      SESSION_STORE: sessionStoreNs,
       AGENT_DB: d1Mock,
       ORCHESTRATOR_AGENT: {} as any,
       SCREENER_AGENT: {
@@ -379,7 +376,7 @@ describe("direct Slack delivery in autonomousOptionsAnalysis", () => {
       orm,
       sessionId,
       undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
-      { screenerAgentFor: createScreenerAgentDoor(env) },
+      { screenerAgentFor: createScreenerStageServices(env) },
     );
     return service.autonomousOptionsAnalysis({
       symbols: symbolsMonolithic,
@@ -456,7 +453,6 @@ describe("below-floor partial through the pipeline (#3186)", () => {
 
   beforeEach(() => {
     const mockKv = new MockKVNamespace();
-    const { namespace: sessionStoreNs } = makeFakeSessionStore();
     env = {
       APP_ENV: "TEST",
       APP_BASE_URL: "https://agent.openaimp.com",
@@ -465,7 +461,6 @@ describe("below-floor partial through the pipeline (#3186)", () => {
       ET_API_SECRET: "sandbox_consumer_secret_456",
       ET_BASE_URL: "https://apisb.etrade.com/v1",
       ETRADE_KV: mockKv as any,
-      SESSION_STORE: sessionStoreNs,
     } as unknown as Env;
   });
 

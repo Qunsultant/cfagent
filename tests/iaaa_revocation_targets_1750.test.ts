@@ -66,7 +66,6 @@ import { createMemoryAuditStore } from "../src/security/iaaaAudit";
 import { getValidatedSession } from "../src/security/iaaaLogin";
 import { validateAndTouchWiredSession } from "../src/security/iaaaEnforcement";
 import type { Env, SessionData } from "../src/types";
-import { makeFakeSessionStore } from "./fake-session-store";
 import {
   mintApiKey,
   revokeApiKey,
@@ -263,10 +262,8 @@ describe("admin-removal target: 0 ms at the admin gate (#1750)", () => {
 
 describe("api-key-deletion target: 0 ms at the next verification (#1750)", () => {
   it("revoke -> verify denies on the very next check", async () => {
-    const fake = makeFakeSessionStore();
     // #7126 (#6803 Credentials family): API keys live on D1 now.
     const env = {
-      SESSION_STORE: fake.namespace,
       AGENT_DB: new MockD1Database() as unknown as D1Database,
     } as unknown as Env;
     const { key, secret } = await mintApiKey(env, "alice-1750", "laptop");

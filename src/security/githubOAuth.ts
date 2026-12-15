@@ -26,7 +26,7 @@ import {
   authOutcomeNoticeHtml,
   type AuthOutcomeCode,
 } from "./authOutcome";
-import { validateReturnTarget } from "./returnTarget";
+import { validateReturnTarget } from "@supra/sec";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 

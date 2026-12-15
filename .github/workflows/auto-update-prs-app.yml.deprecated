@@ -1,0 +1,216 @@
+# RETIRED (#7712) — renamed to .deprecated; GitHub Actions ignores this
+# file, so it never runs. Enrollment is covered by auto-merge-trusted.yml
+# (label + merge-queue entry, method per config/auto-merge.json
+# mergeMethod), and the merge queue is the sole PR rebuilder. Kept frozen
+# as history; do not re-enable — a manual branch updater that merges main
+# in is the #1748/#1853 hazard this retirement removes.
+
+name: Auto Update Open PRs (GitHub App)
+
+# Issue #4264 — triggers reduced to manual dispatch only.
+#
+# This workflow used to rebuild every open *unqueued* PR branch against main
+# (on every push to main, on CI/CodeQL completion, and on a 5-minute cron).
+# With a merge queue that is redundant and harmful:
+#   - §11: the queue builds each entry on the latest base and runs merge_group
+#     checks there, so an up-to-date branch is not a precondition and chasing a
+#     moving main is explicitly discouraged;
+#   - it updated by *merge commit*, which §6/#1853 forbids: merge commits are
+#     what make rebase-merge refuse later ("cannot be rebased");
+#   - it starved PRs of a green window — on 2026-11-12 #4219's head moved three
+#     times in ~20 minutes, restarting five required checks each time, so no PR
+#     ever finished its checks. That is why the oldest PRs never merged.
+#
+# Nothing is lost by making this manual: the auto-merge / auto-enqueue half
+# already has its own home in auto-merge-trusted.yml (#1509), which applies the
+# auto-merge label and enables rebase auto-merge for eligible PRs. Keeping this
+# file (rather than deleting it) preserves its update logic for manual use.
+#
+# The update logic below is kept intact for manual runs; the merge queue is now
+# the only thing that rebuilds a PR.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  # Auto-sync open unqueued PRs (#2546, #2555).
+  # Kept scoped to unqueued auto-merge PRs that are behind main so Merge Queue
+  # remains the sole updater for queued PRs (no O(N^2) storms or queue ejections).
+  update-prs:
+    name: Update open PRs with main
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Create short-lived GitHub App token
+        id: app-token
+        continue-on-error: true
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.AUTO_UPDATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTO_UPDATE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: cfagent
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Update Open PRs with main
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          github-token: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+          script: |
+            const prs = await github.paginate(github.rest.pulls.list, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              base: 'main',
+            });
+
+            for (const pr of prs) {
+              const isDependabot =
+                pr.user?.login === 'dependabot[bot]' ||
+                (pr.user?.login && pr.user.login.includes('dependabot')) ||
+                (pr.head?.ref && pr.head.ref.startsWith('dependabot/'));
+
+              if (isDependabot) {
+                console.log(`Skipping Dependabot PR #${pr.number} (${pr.head.ref}) per reference-only policy.`);
+                continue;
+              }
+
+              if (pr.draft) {
+                console.log(`Skipping draft PR #${pr.number}`);
+                continue;
+              }
+
+              const hasAutoMerge = (pr.labels || []).some((l) => l.name === 'auto-merge');
+              if (!hasAutoMerge) {
+                console.log(`Skipping PR #${pr.number} (auto-merge label not present).`);
+                continue;
+              }
+
+              const baseRepo = `${context.repo.owner}/${context.repo.repo}`;
+              if (pr.head?.repo?.full_name !== baseRepo) {
+                console.log(`Skipping fork PR #${pr.number} (${pr.head?.repo?.full_name ?? 'deleted fork'}); the App is installed only on ${baseRepo}.`);
+                continue;
+              }
+
+              // Check if PR is already in the merge queue or has running CI checks (#2580, #2629)
+              const queueQuery = `
+                query($owner: String!, $repo: String!, $number: Int!) {
+                  repository(owner: $owner, name: $repo) {
+                    pullRequest(number: $number) {
+                      id
+                      isInMergeQueue
+                      mergeable
+                      mergeStateStatus
+                      autoMergeRequest {
+                        mergeMethod
+                      }
+                      commits(last: 1) {
+                        nodes {
+                          commit {
+                            statusCheckRollup {
+                              state
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              `;
+              let prDetails = null;
+              try {
+                const qRes = await github.graphql(queueQuery, {
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  number: pr.number,
+                });
+                prDetails = qRes?.repository?.pullRequest;
+                if (prDetails?.isInMergeQueue) {
+                  console.log(`Skipping PR #${pr.number} (${pr.head.ref}); already in merge queue.`);
+                  continue;
+                }
+              } catch (e) {
+                console.log(`Could not query merge queue status for PR #${pr.number}: ${e.message}`);
+              }
+
+              if (prDetails) {
+                const checkState = prDetails.commits?.nodes?.[0]?.commit?.statusCheckRollup?.state;
+                if (checkState === 'PENDING') {
+                  console.log(`Skipping PR #${pr.number} (${pr.head.ref}); CI checks are currently running (state: PENDING). Protecting in-flight run from cancellation.`);
+                  continue;
+                }
+
+                if (prDetails.mergeStateStatus === 'CLEAN' && prDetails.mergeable === 'MERGEABLE') {
+                  if (!prDetails.isInMergeQueue) {
+                    console.log(`PR #${pr.number} (${pr.head.ref}) is CLEAN and MERGEABLE but not in merge queue. Enqueuing into Merge Queue (#2629)...`);
+                    const prId = prDetails.id || pr.node_id;
+                    const amMethod = prDetails.autoMergeRequest?.mergeMethod;
+                    if (amMethod && amMethod !== 'REBASE') {
+                      console.log(`Resetting PR #${pr.number} auto-merge method from ${amMethod} to REBASE...`);
+                      try {
+                        await github.graphql(`
+                          mutation($id: ID!) {
+                            disablePullRequestAutoMerge(input: { pullRequestId: $id }) {
+                              clientMutationId
+                            }
+                          }
+                        `, { id: prId });
+                      } catch (err) {
+                        console.log(`Note resetting auto-merge for PR #${pr.number}: ${err.message}`);
+                      }
+                    }
+
+                    try {
+                      await github.graphql(`
+                        mutation($id: ID!) {
+                          enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: REBASE }) {
+                            pullRequest {
+                              isInMergeQueue
+                            }
+                          }
+                        }
+                      `, { id: prId });
+                      console.log(`Enabled REBASE auto-merge for PR #${pr.number}`);
+                    } catch (err) {
+                      console.log(`Note enabling REBASE auto-merge for PR #${pr.number}: ${err.message}`);
+                    }
+
+                    try {
+                      await github.graphql(`
+                        mutation($id: ID!) {
+                          enqueuePullRequest(input: { pullRequestId: $id }) {
+                            clientMutationId
+                          }
+                        }
+                      `, { id: prId });
+                      console.log(`Enqueued PR #${pr.number} into Merge Queue.`);
+                    } catch (eqErr) {
+                      console.log(`Note enqueuing PR #${pr.number}: ${eqErr.message}`);
+                    }
+                  } else {
+                    console.log(`Skipping PR #${pr.number} (${pr.head.ref}); already in merge queue.`);
+                  }
+                  continue;
+                }
+
+                if (prDetails.mergeStateStatus === 'DIRTY' || prDetails.mergeable === 'CONFLICTING') {
+                  console.log(`Skipping PR #${pr.number} (${pr.head.ref}); PR has merge conflicts (DIRTY/CONFLICTING). Manual resolution required.`);
+                  continue;
+                }
+              }
+
+              try {
+                console.log(`Updating PR #${pr.number} (${pr.head.ref})...`);
+                await github.rest.pulls.updateBranch({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  pull_number: pr.number,
+                });
+                console.log(`Successfully requested branch update for PR #${pr.number}`);
+              } catch (error) {
+                console.error(`Failed to update PR #${pr.number}: ${error.message}`);
+              }
+            }

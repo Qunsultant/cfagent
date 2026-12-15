@@ -149,7 +149,7 @@ function stockService(opts: { sharded: boolean }) {
   const isScreenRunning = vi.fn(async () => ({ running: false }));
   (service as any).audit = audit;
   (service as any).guardScheduledAuth = guard;
-  (service as any).getScreenerAgent = () => ({ runScreen, isScreenRunning });
+  (service as any).getScreenerDoors = () => ({ runScreen, isScreenRunning });
   (service as any).runStockScreenViaEngine = delegateSeamFake(runScreen);
   // Issue #4280: the sharded path submits through the submit-only
   // seam (submitStockScreenViaEngine), not the monolithic seam —

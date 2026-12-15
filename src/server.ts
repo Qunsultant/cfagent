@@ -2,6 +2,7 @@ import {
   handleScheduleWebhookRoutes,
   handleManagedWebhookRoutes,
 } from "@supra/pub/edge";
+import { createCloudflareWsUpgradePort } from "./supra/supravia/wsUpgradeCloudflareAdapter";
 import type { Env } from "./types";
 
 import { createIngressApp } from "./api/v2/app";
@@ -92,7 +93,6 @@ export { AiSearchAgent } from "./server/exports";
 export { SandboxAgent } from "./server/exports";
 export { PaymentsAgent } from "./server/exports";
 export { ScheduledAgent } from "./server/exports";
-export { ScreenerAgent } from "./server/exports";
 export { ResearchAgent } from "./server/exports";
 export { TradingAgent } from "./server/exports";
 export { TradingTradeWorkflow } from "./server/exports";
@@ -101,7 +101,6 @@ export { CrossDomainSagaWorkflow } from "./server/exports";
 export { JobPipelineWorkflow } from "./server/exports";
 export { DiscreteJobWorkflow } from "./server/exports";
 export { ReportAssetAgent } from "./server/exports";
-export { SessionStore } from "./server/exports";
 // Slice 8 (#2902): ensureBreakerDurability moved to src/server/routes/core.ts
 // (contract §2.5 Core prelude); imported below and called by handleFetch.
 
@@ -300,9 +299,8 @@ async function dispatchAfterCsrf(request: Request, env: Env, ctx?: ExecutionCont
         // checked BEFORE the WebSocket is accepted. Previously a null
         // session proceeded under a shared synthetic voice identity, so an
         // unauthenticated caller could open a voice trading session.
-        const pair = new WebSocketPair();
-        const [clientWs, serverWs] = Object.values(pair);
-        serverWs.accept();
+        const wsPort = createCloudflareWsUpgradePort();
+        const { client: clientWs, server: serverWs } = wsPort.acceptPair();
 
         // Issue #815: the worker isolate has no ORM (an ORM wraps a
         // specific Durable Object's storage.sql), so voice turns are
@@ -319,7 +317,7 @@ async function dispatchAfterCsrf(request: Request, env: Env, ctx?: ExecutionCont
           }),
         );
 
-        return new Response(null, { status: 101, webSocket: clientWs });
+        return wsPort.upgradeResponse(clientWs);
       },
       fetchTicker: async (strippedRequest) => {
         // Issue #6935 slice 2 — the quotes WebSocket is served once, in

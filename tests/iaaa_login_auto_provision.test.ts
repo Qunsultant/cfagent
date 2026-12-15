@@ -21,7 +21,6 @@ import {
 import type { KvLike } from "../src/security/kvResilience";
 import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
-import { makeFakeSessionStore } from "./fake-session-store";
 
 const GITHUB_ISSUER = "https://github.com";
 const GOOGLE_ISSUER = "https://accounts.google.com";
@@ -43,7 +42,6 @@ function memoryKv(): KvLike {
 }
 
 function makeEnv() {
-  const { namespace } = makeFakeSessionStore();
   return {
     // #6989: the wired login mints its session (and the cap
     // listing before it) on D1 — an env without AGENT_DB fails
@@ -52,7 +50,6 @@ function makeEnv() {
     // here (the test's explicit migration dep); only the
     // session family moved.
     AGENT_DB: new MockD1Database(),
-    SESSION_STORE: namespace,
     SESSION_SECRET: "test-secret",
     APP_BASE_URL: "https://agent.test",
   } as unknown as Env;

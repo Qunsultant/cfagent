@@ -1,5 +1,9 @@
 # SupraHub — Platform Definition
 
+## Platform statement
+
+**SupraHub is an agentic (RSI/ASI) platform: a fleet of artificially super-intelligent agents, under full recursive self-improvement, operating over a deterministic core.** Every capability is both deterministic and agentic: a deterministic core, with a thin agent managing it over its doors — SupraPay's gate computes and authorizes deterministically in D1 while an agent manages catalogue, pricing, and operations through the same doors; arithmetic and authorization are never agent-decided. The deterministic model comes first — every capability is built as deterministic logic with deterministic API/MCP doors, data in D1, execution on SupraFlo, and records in SupraRec — and the agentic layer goes over that model after its doors exist. Agents are thin: they carry judgment and delegation only, with no logic, data, schema, or state of their own, and anything an agent can do is doable without the agent through its deterministic door. Dependence runs one way: agents depend on deterministic work, never the reverse — deterministic code never calls, waits on, or requires an agent. Recursive self-improvement is a governed loop: independent evaluation against criteria fixed before judging, promotion only on verified net benefit, and never judged by criteria the candidate itself changed. The fleet coordinates through the registry, ports, and structured handoffs, with one capability owned by one lane and no duplication. These are the cross-cutting ways suprahub-SW-15 (agent-independence), suprahub-SW-16 (deterministic-first), suprahub-SW-17 (thin-agent), suprahub-SW-18 (dependence-direction), suprahub-SW-19 (RSI governed loop), and suprahub-SW-20 (fleet coordination), defined in [`supraway.md`](supraway.md) §2.
+
 ## Verification note
 
 - **Ownable capability count: 30.** SupraRSI (the agentic capability, RSIHub,
@@ -40,7 +44,9 @@ TekHub, 2026-12-03 — the 29th.) **Addition 2026-12-02:** new §12 Extensibilit
 | FinHub | CFO | Finance and capital | SupraPay, SupraRev, SupraSub | — |
 | GRCHub | CLO | Legal and obligation | SupraPre | Compliance, risk, gov |
 | InvHub | CIO | Investment and portfolio | SupraCap, SupraRes, SupraSim, SupraBox | Research |
-| SecHub | CISO | Security and trust | SupraSec (substrate steward), SupraAud | Quality/assurance |
+| SecHub | CISO | Security and trust | SupraSec (substrate steward), SupraAud | Quality/assurance | [hubs/sechub.md](hubs/sechub.md) |
+
+> **Hub documents:** each hub is defined once in its own document (`docs/supra/hubs/<hub>.md`) — hub, capabilities owned, doors, deployment, ownership — indexed from this table. Capability detail stays in capability documents; nothing duplicated. First: [SecHub](hubs/sechub.md) (2026-12-13, consolidating platforms-ciso.md). Remaining hubs follow as their programs reach slice 1.
 
 Notes on ownership:
 
@@ -77,9 +83,11 @@ SupraWay is the catalogue of named operating patterns — not a capability, not 
 
 ### 2.2 Platform-wide shared capabilities — consumed through ports
 
-Beyond the five substrate capabilities (§2), five more are consumed by
+Beyond the five substrate capabilities (§2), eight more are consumed by
 every platform through ports — no platform builds its own ledger, registry,
-config, identity, delivery, payment leg, routing, or product catalog:
+config, identity, delivery, payment leg, routing, product catalog,
+report-generation path, subscription/entitlement path, or experience
+shell:
 
 | Capability | Shared role |
 |---|---|
@@ -88,10 +96,14 @@ config, identity, delivery, payment leg, routing, or product catalog:
 | SupraVia | The one routing/ingress discipline: named doors. |
 | SupraSku | The one product catalog. |
 | SupraTap | The one data-ingestion path — providers, feeds, universes, stored copies. Shared, not substrate (owner ruling 2026-12-13): not every platform needs market data, but no platform builds its own ingestion. |
+| SupraDoc | The one report-generation path: every consumer needs its output rendered and none may build its own renderer; SupraPub delivers what SupraDoc generates. |
+| SupraSub | Subscriptions and entitlements: the shared commercial core — what a consumer's plan includes, checked the same way for every capability. |
+| SupraExp | The experience shell: every capability's surface renders through the one shell over the same doors. |
 
 Rule: a platform consumes these through their port contracts only. A local
-copy, parallel implementation, or second ledger/registry/config/door/context
-path is drift even when it works (supralab.md §1.1).
+copy, parallel implementation, or second ledger/registry/config/door/context/
+report-generation/subscription/experience-shell path is drift even when
+it works (supralab.md §1.1).
 
 Portability: the same port-first shape governs all code, not just these
 capabilities. ADR 0043 (portable core, thin platform shell, WASM as a

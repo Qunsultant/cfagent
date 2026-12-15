@@ -26,7 +26,7 @@ import {
   type WiredSessionStoreDeps,
 } from "../src/security/iaaaEnforcement";
 import { IAAA_TOUCH_MIN_INTERVAL_MS } from "../src/security/iaaaSessionActivity";
-import { SESSION_LIMITS } from "../src/config/sessionLimits";
+import { SESSION_LIMITS } from "@supra/sec";
 
 const NOW = 2_000_000_000;
 // 8h, the config idle window: the timeline's oldest lastActivity gap

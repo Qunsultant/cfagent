@@ -54,12 +54,14 @@ function d1Env() {
 }
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+// #5828: the fat screener agent file is gone (archived proof ledger);
+// the SupraRes doors are the report/latest/history home.
 const screenerSrc = readFileSync(
-  path.join(repoRoot, "src/agents/screener-agent.ts"),
+  path.join(repoRoot, "src/supra/suprares/doors/screenerDoors.ts"),
   "utf-8"
 );
 
-describe("ScreenerAgent has no mas_reports write (#783 removal)", () => {
+describe("screener doors have no mas_reports write (#783 removal, #5828 home)", () => {
   it("never calls persistScheduledReportSql", () => {
     expect(screenerSrc).not.toContain("persistScheduledReportSql");
   });
@@ -68,13 +70,9 @@ describe("ScreenerAgent has no mas_reports write (#783 removal)", () => {
     expect(screenerSrc).not.toContain("mas_reports");
   });
 
-  it("persistRun still persists the delivery cache it owns (latest/history)", () => {
-    const start = screenerSrc.indexOf("private async persistRun");
-    expect(start).toBeGreaterThan(-1);
-    const persistRun = screenerSrc.slice(start, start + 4000);
-    expect(persistRun).toContain("LATEST_KEY");
-    expect(persistRun).toContain("HISTORY_KEY");
-    expect(persistRun).toContain("ctx.storage.put");
+  it("latest/history read D1 run records, not DO storage", () => {
+    expect(screenerSrc).toContain("LATEST_KEYS");
+    expect(screenerSrc).not.toContain("ctx.storage.put");
   });
 });
 

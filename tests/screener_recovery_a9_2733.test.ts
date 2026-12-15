@@ -1,35 +1,47 @@
 // @vitest-environment node
 /**
- * Issue #2733 (tracker #2708 A9) — ScreenerAgent start-up recovery
- * for interrupted runs.
+ * Issue #2733 (tracker #2708 A9) — recovery for interrupted
+ * screener runs, as it stands after #5828 deleted the
+ * ScreenerAgent Durable Object.
  *
- * Before this slice the agent had no onStart: a run interrupted by
- * a Durable Object eviction left its #607 task-ledger record in an
- * active state (queued / claimed / running) until the orchestrator's
- * six-hourly stale sweep (#618, heartbeat-age gated at 30 minutes,
- * #615) happened to reach the instance. The recovery built here is
- * incarnation-keyed, not heartbeat-keyed: a fresh incarnation has
- * executed nothing, so every active record it finds at onStart
- * belongs to a dead incarnation and is terminally marked
- * failed → escalated with the interruption recorded — never
- * auto-rerun (the #615 doctrine), never silently dropped.
+ * The DO-era design was incarnation-keyed start-up recovery: a
+ * fresh incarnation's onStart terminally marked every active
+ * #607 task-ledger record failed → escalated (never auto-rerun,
+ * the #615 doctrine; never silently dropped). That trigger died
+ * with the DO — there is no incarnation and no onStart. The new
+ * reality these pins assert:
  *
- * Pins drive the REAL ScreenerAgent class over one shared storage
- * double (Map KV + node:sqlite), constructing a fresh agent over
- * the same store to model instance replacement — the fleet's S12
- * evidence pattern (module seam, not live workerd eviction).
- * Ledger-level pins drive the real ScreenerTaskLedger over an
- * in-memory store (the #607 suite's fixture shape).
+ * - The disposition survives in the ledger itself
+ *   (`recoverInterrupted` / `markInterrupted` on
+ *   ScreenerTaskLedger, now D1-resident): every active record is
+ *   marked failed → escalated with the interruption recorded,
+ *   terminal records are untouched, a second pass is a no-op,
+ *   and the idempotency slot frees for a genuinely new run.
+ * - The production trigger is the heartbeat-gated stale sweep
+ *   through the SupraRes doors (`sweepStaleScreenerTasks`, called
+ *   by the orchestrator's sweepStaleLedgerTasks): a fresh-
+ *   heartbeat active record is NOT swept — incarnation-keyed
+ *   recovery no longer fires at start-up.
+ * - Recovery never frees the screen run lock; the lock's own
+ *   stale takeover (#1993) remains the release valve.
+ * - A recovery write failure surfaces to the caller (no onStart
+ *   swallow), and the doors fail closed by name when AGENT_DB is
+ *   unbound.
+ *
+ * Pins drive the REAL ScreenerTaskLedger over one shared
+ * in-memory store, constructing a fresh ledger over the same
+ * store to model a new process over the same D1 records.
  */
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { DatabaseSync } from "node:sqlite";
-import { ScreenerAgent } from "../src/agents/screener-agent";
 import {
   ScreenerTaskLedger,
   evaluateScreenerOutcome,
+  DEFAULT_STALE_AFTER_MS,
   type ScreenerTask,
   type ScreenerTaskStore,
 } from "../src/services/screenerTaskLedger";
+import { createScreenerDoors } from "../src/supra/suprares/doors/screenerDoors";
 import { createScreenRunLockPort } from "../src/data/createScreenRunLockPorts";
 import { SCREEN_RUN_LOCK_STALE_MS } from "../src/data/screenRunLockPorts";
 
@@ -37,45 +49,31 @@ import { SCREEN_RUN_LOCK_STALE_MS } from "../src/data/screenRunLockPorts";
 /* Fixtures                                                            */
 /* ------------------------------------------------------------------ */
 
-/** One DO instance's storage: async KV + the SQLite handle, shared
- * across every incarnation a test constructs over it. */
-function makeInstanceStorage() {
-  const kv = new Map<string, unknown>();
-  const db = new DatabaseSync(":memory:");
-  const sql = {
-    exec: (query: string, ...args: unknown[]) => {
-      const stmt = db.prepare(query);
-      if (/^\s*(SELECT|PRAGMA)/i.test(query)) {
-        return stmt.all(...(args as never[])) as unknown[];
-      }
-      const info = stmt.run(...(args as never[]));
-      const out = [] as unknown[] & { rowsWritten?: number };
-      out.rowsWritten = Number(info.changes);
-      return out;
-    },
+function memStore(): ScreenerTaskStore {
+  const raw = new Map<string, string>();
+  return {
+    get: async (k) => (raw.has(k) ? raw.get(k)! : null),
+    set: async (k, v) => void raw.set(k, v),
+    delete: async (k) => void raw.delete(k),
+    list: async (prefix) =>
+      [...raw.entries()]
+        .filter(([k]) => k.startsWith(prefix))
+        .map(([key, value]) => ({ key, value })),
   };
-  const storage: any = {
-    sql,
-    get: async (key: string) => kv.get(key),
-    put: async (key: string, value: unknown) => {
-      kv.set(key, value);
-    },
-    delete: async (key: string) => {
-      kv.delete(key);
-    },
-    list: async (opts?: { prefix?: string }) => {
-      const out = new Map<string, unknown>();
-      for (const [k, v] of kv) {
-        if (!opts?.prefix || k.startsWith(opts.prefix)) out.set(k, v);
-      }
-      return out;
-    },
-  };
-  return { storage, kv, sql };
 }
 
-function makeAgent(storage: unknown): ScreenerAgent {
-  return new ScreenerAgent({ storage } as any, {} as any);
+/** A fresh ledger over the same store: a new process, same records. */
+function makeLedger(store: ScreenerTaskStore): ScreenerTaskLedger {
+  return new ScreenerTaskLedger(store);
+}
+
+const REASON =
+  "interrupted: agent restarted before the run completed (start-up recovery)";
+
+/** Claim + start: the old beginScreenerTask, in ledger terms. */
+async function begin(l: ScreenerTaskLedger, id: string): Promise<void> {
+  await l.claim(id);
+  await l.start(id);
 }
 
 const MANUAL = {
@@ -100,27 +98,33 @@ const GOOD_EVAL = evaluateScreenerOutcome(
 );
 
 /* ------------------------------------------------------------------ */
-/* Agent-level recovery (instance replacement over the same store)     */
+/* Recovery over the shared ledger (no DO, no onStart)                 */
 /* ------------------------------------------------------------------ */
 
-describe("ScreenerAgent start-up recovery (#2733)", () => {
-  it("marks a prior incarnation's running task interrupted (failed → escalated) on onStart — fresh heartbeat or not", async () => {
-    const { storage } = makeInstanceStorage();
-    const a = makeAgent(storage);
-    const { task } = await a.createScreenerTask({
-      ...MANUAL,
-      idempotencyKey: "k-running",
-    });
-    await a.beginScreenerTask(task.id);
-    // Incarnation A is evicted here: its execution never resolves
-    // the record. The heartbeat is seconds old — the #615 stale
-    // sweep would not touch this record for 30 minutes, and the
-    // #618 sweep for up to six hours.
+describe("screener interrupted-run recovery (#2733, post-#5828)", () => {
+  it("a fresh-heartbeat running task is not swept (no incarnation recovery); recoverInterrupted marks it escalated", async () => {
+    const store = memStore();
+    const a = makeLedger(store);
+    const { task } = await a.create({ ...MANUAL, idempotencyKey: "k-running" });
+    await begin(a, task.id);
+    // The executing process is gone; the heartbeat is seconds old.
 
-    const b = makeAgent(storage);
-    await b.onStart();
+    // The production trigger — the doors' stale sweep — is
+    // heartbeat-gated, so it leaves this record alone. (The seam
+    // delegates to the real ledger, as the D1-backed doors do.)
+    const b = makeLedger(store);
+    const doors = createScreenerDoors(
+      {},
+      { userLogin: "alice", sweepTasks: () => b.sweepStale(DEFAULT_STALE_AFTER_MS) },
+    );
+    expect(await doors.sweepStaleScreenerTasks()).toEqual([]);
+    expect((await b.get(task.id))?.status).toBe("running");
 
-    const after = await b.getScreenerTask(task.id);
+    // The interrupted disposition itself is unchanged.
+    const recovered = await b.recoverInterrupted(REASON);
+    expect(recovered.map((t) => t.id)).toEqual([task.id]);
+
+    const after = await b.get(task.id);
     expect(after?.status).toBe("escalated");
     expect(after?.error).toContain("interrupted");
     expect(after?.history.map((h) => h.status)).toEqual([
@@ -135,31 +139,25 @@ describe("ScreenerAgent start-up recovery (#2733)", () => {
   });
 
   it("recovers a queued record too, and returns the recovered tasks", async () => {
-    const { storage } = makeInstanceStorage();
-    const a = makeAgent(storage);
-    const { task } = await a.createScreenerTask({
-      ...MANUAL,
-      idempotencyKey: "k-queued",
-    });
-    // Died between create and claim: still queued at restart.
+    const store = memStore();
+    const a = makeLedger(store);
+    const { task } = await a.create({ ...MANUAL, idempotencyKey: "k-queued" });
+    // Died between create and claim: still queued.
 
-    const b = makeAgent(storage);
-    const recovered = await b.recoverInterruptedScreenerTasks();
+    const b = makeLedger(store);
+    const recovered = await b.recoverInterrupted(REASON);
     expect(recovered.map((t) => t.id)).toEqual([task.id]);
     expect(recovered[0]?.status).toBe("escalated");
-    expect((await b.getScreenerTask(task.id))?.status).toBe("escalated");
+    expect((await b.get(task.id))?.status).toBe("escalated");
   });
 
   it("leaves terminal records byte-identical", async () => {
-    const { storage } = makeInstanceStorage();
-    const a = makeAgent(storage);
+    const store = memStore();
+    const a = makeLedger(store);
 
-    const done = await a.createScreenerTask({
-      ...MANUAL,
-      idempotencyKey: "k-done",
-    });
-    await a.beginScreenerTask(done.task.id);
-    await a.completeScreenerTask(done.task.id, {
+    const done = await a.create({ ...MANUAL, idempotencyKey: "k-done" });
+    await begin(a, done.task.id);
+    await a.complete(done.task.id, {
       runTimestamp: "2026-11-01T12:00:30.000Z",
       totalScanned: 100,
       matchedCount: 10,
@@ -168,105 +166,92 @@ describe("ScreenerAgent start-up recovery (#2733)", () => {
       evaluation: GOOD_EVAL,
     });
 
-    const cancelled = await a.createScreenerTask({
-      ...MANUAL,
-      idempotencyKey: "k-cancelled",
-    });
-    await a.cancelScreenerTask(cancelled.task.id, "duplicate suppressed");
+    const cancelled = await a.create({ ...MANUAL, idempotencyKey: "k-cancelled" });
+    await a.cancel(cancelled.task.id, "duplicate suppressed");
 
-    const failed = await a.createScreenerTask({
-      ...MANUAL,
-      idempotencyKey: "k-failed",
-    });
-    await a.beginScreenerTask(failed.task.id);
-    await a.failScreenerTask(failed.task.id, "provider down", true);
+    const failed = await a.create({ ...MANUAL, idempotencyKey: "k-failed" });
+    await begin(a, failed.task.id);
+    await a.fail(failed.task.id, "provider down");
+    await a.escalate(failed.task.id, "provider down");
 
     const ids = [done.task.id, cancelled.task.id, failed.task.id];
     const before = new Map<string, ScreenerTask | null>();
     for (const id of ids) {
-      before.set(id, JSON.parse(JSON.stringify(await a.getScreenerTask(id))));
+      before.set(id, JSON.parse(JSON.stringify(await a.get(id))));
     }
 
-    const b = makeAgent(storage);
-    await b.onStart();
+    const b = makeLedger(store);
+    expect(await b.recoverInterrupted(REASON)).toEqual([]);
 
     for (const id of ids) {
-      expect(await b.getScreenerTask(id)).toEqual(before.get(id));
+      expect(await b.get(id)).toEqual(before.get(id));
     }
   });
 
-  it("is replay-safe: a second start-up pass changes nothing", async () => {
-    const { storage } = makeInstanceStorage();
-    const a = makeAgent(storage);
-    const { task } = await a.createScreenerTask({
-      ...MANUAL,
-      idempotencyKey: "k-replay",
-    });
-    await a.beginScreenerTask(task.id);
+  it("is replay-safe: a second recovery pass changes nothing", async () => {
+    const store = memStore();
+    const a = makeLedger(store);
+    const { task } = await a.create({ ...MANUAL, idempotencyKey: "k-replay" });
+    await begin(a, task.id);
 
-    const b = makeAgent(storage);
-    await b.onStart();
-    const afterFirst = JSON.parse(
-      JSON.stringify(await b.getScreenerTask(task.id))
-    );
+    const b = makeLedger(store);
+    await b.recoverInterrupted(REASON);
+    const afterFirst = JSON.parse(JSON.stringify(await b.get(task.id)));
 
-    const c = makeAgent(storage);
-    await c.onStart();
-    expect(await c.getScreenerTask(task.id)).toEqual(afterFirst);
-    expect(await c.recoverInterruptedScreenerTasks()).toEqual([]);
+    const c = makeLedger(store);
+    expect(await c.recoverInterrupted(REASON)).toEqual([]);
+    expect(await c.get(task.id)).toEqual(afterFirst);
   });
 
   it("frees the idempotency slot: a genuinely new run creates a fresh task", async () => {
-    const { storage } = makeInstanceStorage();
-    const a = makeAgent(storage);
-    const first = await a.createScreenerTask({
-      ...MANUAL,
-      idempotencyKey: "k-slot",
-    });
-    await a.beginScreenerTask(first.task.id);
+    const store = memStore();
+    const a = makeLedger(store);
+    const first = await a.create({ ...MANUAL, idempotencyKey: "k-slot" });
+    await begin(a, first.task.id);
 
-    const b = makeAgent(storage);
-    await b.onStart();
+    const b = makeLedger(store);
+    await b.recoverInterrupted(REASON);
 
-    const second = await b.createScreenerTask({
-      ...MANUAL,
-      idempotencyKey: "k-slot",
-    });
+    const second = await b.create({ ...MANUAL, idempotencyKey: "k-slot" });
     expect(second.created).toBe(true);
     expect(second.task.id).not.toBe(first.task.id);
     expect(second.task.status).toBe("queued");
   });
 
   it("does not free a fresh run lock; the stale takeover still admits a new run and the recovered record stays terminal", async () => {
-    const { storage, sql } = makeInstanceStorage();
-    // The lock the agent itself composes (the family's one
-    // composition root) over the same instance storage.
+    const db = new DatabaseSync(":memory:");
+    const sql = {
+      exec: (query: string, ...args: unknown[]) => {
+        const stmt = db.prepare(query);
+        if (/^\s*(SELECT|PRAGMA)/i.test(query)) {
+          return stmt.all(...(args as never[])) as unknown[];
+        }
+        const info = stmt.run(...(args as never[]));
+        const out = [] as unknown[] & { rowsWritten?: number };
+        out.rowsWritten = Number(info.changes);
+        return out;
+      },
+    };
     const lock = createScreenRunLockPort(sql as any, { env: {} });
     const t0 = Date.now();
     const held = lock.acquire("alice", "nasdaq100", t0);
     expect(held.acquired).toBe(true);
 
-    const a = makeAgent(storage);
-    const { task } = await a.createScreenerTask({
-      ...MANUAL,
-      idempotencyKey: "k-lock",
-    });
-    await a.beginScreenerTask(task.id);
+    const store = memStore();
+    const a = makeLedger(store);
+    const { task } = await a.create({ ...MANUAL, idempotencyKey: "k-lock" });
+    await begin(a, task.id);
 
-    const b = makeAgent(storage);
-    await b.onStart();
-    expect((await b.getScreenerTask(task.id))?.status).toBe("escalated");
+    const b = makeLedger(store);
+    await b.recoverInterrupted(REASON);
+    expect((await b.get(task.id))?.status).toBe("escalated");
 
     // Recovery did NOT touch the lock: a fresh row still refuses.
-    expect(await b.isScreenRunning("nasdaq100", "alice")).toEqual({
+    expect(lock.isRunning("alice", "nasdaq100", t0)).toEqual({
       running: true,
       startedAt: t0,
-      runId: `screen:alice:nasdaq100:${t0}`,
-      status: "running",
     });
-    expect(lock.acquire("alice", "nasdaq100", t0 + 60_000).acquired).toBe(
-      false
-    );
+    expect(lock.acquire("alice", "nasdaq100", t0 + 60_000).acquired).toBe(false);
 
     // The lock's own stale takeover (#1993) is the release valve…
     const takeover = lock.acquire(
@@ -279,80 +264,37 @@ describe("ScreenerAgent start-up recovery (#2733)", () => {
 
     // …and it cannot resurrect the recovered record: no collision,
     // no double execution of the interrupted run.
-    expect((await b.getScreenerTask(task.id))?.status).toBe("escalated");
+    expect((await b.get(task.id))?.status).toBe("escalated");
   });
 
-  it("onStart never throws, even when the recovery write fails", async () => {
-    const { storage } = makeInstanceStorage();
-    const a = makeAgent(storage);
-    const { task } = await a.createScreenerTask({
-      ...MANUAL,
-      idempotencyKey: "k-broken",
-    });
-    await a.beginScreenerTask(task.id);
+  it("a recovery write failure surfaces to the caller (no onStart swallow)", async () => {
+    const store = memStore();
+    const a = makeLedger(store);
+    const { task } = await a.create({ ...MANUAL, idempotencyKey: "k-broken" });
+    await begin(a, task.id);
 
-    // #3515 S3: the onStart recovery failure now travels as a structured
-    // screenerAgent.on_start_recovery_failed event (level error) on the
-    // console-info JSON fallback, not a console.error line.
-    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
-    storage.put = async () => {
+    store.set = async () => {
       throw new Error("storage down");
     };
-    const b = makeAgent(storage);
-    await expect(b.onStart()).resolves.toBeUndefined();
-    const events: Array<{ operation: string; level: string; fields: Record<string, unknown> }> = [];
-    for (const call of infoSpy.mock.calls) {
-      try {
-        const parsed = JSON.parse(String(call[0])) as {
-          operation?: unknown;
-          level?: unknown;
-          fields?: unknown;
-        };
-        if (parsed && typeof parsed.operation === "string") {
-          events.push({
-            operation: parsed.operation,
-            level: typeof parsed.level === "string" ? parsed.level : "",
-            fields:
-              parsed.fields && typeof parsed.fields === "object"
-                ? (parsed.fields as Record<string, unknown>)
-                : {},
-          });
-        }
-      } catch {
-        // Non-JSON console.info lines are not structured events.
-      }
-    }
-    const failed = events.find((e) => e.operation === "screenerAgent.on_start_recovery_failed");
-    expect(failed).toBeDefined();
-    expect(failed?.level).toBe("error");
-    expect(String(failed?.fields.message ?? "")).toContain("[ScreenerAgent][onStart] Interrupted-run recovery failed:");
-    infoSpy.mockRestore();
+    const b = makeLedger(store);
+    await expect(b.recoverInterrupted(REASON)).rejects.toThrow("storage down");
   });
 
-  it("onStart on an empty ledger is a no-op", async () => {
-    const { storage } = makeInstanceStorage();
-    const b = makeAgent(storage);
-    await expect(b.onStart()).resolves.toBeUndefined();
-    expect(await b.listScreenerTasks()).toEqual([]);
+  it("the doors' sweep fails closed by name when AGENT_DB is unbound", async () => {
+    const doors = createScreenerDoors({}, { userLogin: "alice" });
+    await expect(doors.sweepStaleScreenerTasks()).rejects.toThrow(/AGENT_DB/);
+  });
+
+  it("recovery on an empty ledger is a no-op", async () => {
+    const b = makeLedger(memStore());
+    expect(await b.recoverInterrupted(REASON)).toEqual([]);
+    expect(await b.list()).toEqual([]);
   });
 });
 
 /* ------------------------------------------------------------------ */
 /* Ledger-level transition rules                                       */
 /* ------------------------------------------------------------------ */
-
-function memStore(): ScreenerTaskStore {
-  const raw = new Map<string, string>();
-  return {
-    get: async (k) => (raw.has(k) ? raw.get(k)! : null),
-    set: async (k, v) => void raw.set(k, v),
-    delete: async (k) => void raw.delete(k),
-    list: async (prefix) =>
-      [...raw.entries()]
-        .filter(([k]) => k.startsWith(prefix))
-        .map(([key, value]) => ({ key, value })),
-  };
-}
 
 let tick = 0;
 let ids = 0;

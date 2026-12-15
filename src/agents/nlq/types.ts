@@ -121,7 +121,7 @@ export interface NLQStockScreenRunResult {
 /**
  * Issue #982: narrow port over the stock screening service — the
  * ScreenerAgent pipeline the REST /etrade/screen route delegates to
- * (issue #261). The orchestrator binds its getScreenerAgent stub into
+ * (issue #261). The orchestrator binds its getScreenerDoors stub into
  * this shape and injects it through the NLQ execution deps, so NLQ
  * stock screens run through the same service (and persist like REST
  * runs) instead of the executor's local listings screener. Contexts
@@ -138,7 +138,7 @@ export interface NLQStockScreenPort {
 
 /** Issue #1077 Phase 5b slice 2: narrow port over the durable social
  *  brief store — the NLQ executor's only write path for briefs. The
- *  orchestrator binds it from SESSION_STORE for the trusted agent
+ *  orchestrator binds it from the D1 social brief store for the trusted agent
  *  /nlq route; contexts without a port (MCP facade, Slack, async
  *  jobs, the webhook-forwarded route) get honest failures from the
  *  executor instead of fabricated success. */

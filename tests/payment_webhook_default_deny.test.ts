@@ -259,7 +259,7 @@ describe("PayPal webhook id — explicit configuration only (#157)", () => {
   // verify-webhook-signature API. A client id is not a webhook id, so any
   // deployment without an explicitly passed webhook id had legitimate
   // webhooks rejected by PayPal. The webhook id now comes only from the
-  // explicit argument or PAYPAL_WEBHOOK_ID (declared in .dev.vars.example);
+  // explicit argument or PAYPAL_WEBHOOK_ID (declared in .env.master.example);
   // with neither configured, verification fails closed with a configuration
   // reason and NO remote call is made. Fail-closed behaviour is unchanged.
   let verdict = "SUCCESS";

@@ -14,31 +14,8 @@ import {
   verifyTastytradeAccount,
 } from "../src/trading";
 import type { Env } from "../src/types";
-
-function makeMemoryDoNamespace() {
-  const store = new Map<string, string>();
-  const stub = {
-    async fetch(request: Request): Promise<Response> {
-      const payload = (await request.json()) as { op: string; key: string; value?: string };
-      if (payload.op === "get") {
-        return Response.json({ ok: true, value: store.get(payload.key) ?? null });
-      }
-      if (payload.op === "put" && payload.value !== undefined) {
-        store.set(payload.key, payload.value);
-        return Response.json({ ok: true });
-      }
-      if (payload.op === "delete") {
-        store.delete(payload.key);
-        return Response.json({ ok: true });
-      }
-      return new Response("Bad request", { status: 400 });
-    },
-  };
-  return {
-    idFromName: () => "singleton" as unknown as DurableObjectId,
-    get: () => stub as unknown as DurableObjectStub,
-  };
-}
+import { randomBytes } from "node:crypto";
+import { MockD1Database } from "./mock-d1";
 
 describe("Issue #4675 (Gap 21) — Tastytrade catalog, OAuth2 seam & ITradingPlatform", () => {
   it("registers tastytrade in BROKER_CATALOG, brokerPresentation, and TradingPlatformRegistry", () => {
@@ -129,9 +106,12 @@ describe("Issue #4675 (Gap 21) — Tastytrade catalog, OAuth2 seam & ITradingPla
     });
   });
 
-  it("verifies, stores, resolves, and revokes per-user SessionStore credentials", async () => {
-    const ns = makeMemoryDoNamespace();
-    const env = { SESSION_STORE: ns } as unknown as Env;
+  it("verifies, stores, resolves, and revokes per-user D1 credentials", async () => {
+    // #7385 — credentials live in D1 iaaa_broker_tokens, encrypted at rest.
+    const env = {
+      AGENT_DB: new MockD1Database(),
+      IAAA_FIELD_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
+    } as unknown as Env;
 
     const verifyFetch = vi.fn(async (url: RequestInfo | URL) => {
       if (String(url).endsWith("/oauth/token")) {
@@ -164,6 +144,20 @@ describe("Issue #4675 (Gap 21) — Tastytrade catalog, OAuth2 seam & ITradingPla
     await revokeTastytradeCredentials(env, "alice@example.com");
     const afterRevoke = await resolveTastytradeCredentials(env, "alice@example.com", "TEST");
     expect(afterRevoke).toBeNull();
+  });
+
+  it("fails closed without AGENT_DB: store throws, resolve/revoke are null/no-op", async () => {
+    const env = {} as Env;
+    await expect(
+      storeTastytradeCredential(env, {
+        userLogin: "alice@example.com",
+        side: "paper",
+        clientSecret: "sec-1",
+        refreshToken: "rt-1234",
+      }),
+    ).rejects.toThrow(/AGENT_DB is not bound/);
+    expect(await resolveTastytradeCredentials(env, "alice@example.com", "TEST")).toBeNull();
+    await expect(revokeTastytradeCredentials(env, "alice@example.com")).resolves.toBeUndefined();
   });
 
   it("executes accounts, positions, quote, dry-run preview, placeOrder, cancel, and orderHistory", async () => {

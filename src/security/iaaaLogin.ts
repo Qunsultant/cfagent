@@ -145,7 +145,7 @@ import {
   authOutcomeLoginUrl,
   type AuthOutcomeCode,
 } from "./authOutcome";
-import { buildPostLoginRedirect } from "./returnTarget";
+import { buildPostLoginRedirect } from "@supra/sec";
 import {
   parseBootstrapListWithGenesis,
   resolveIaaaTenant,

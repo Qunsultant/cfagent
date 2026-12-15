@@ -61,7 +61,7 @@
  * database, session, and permission dependencies into this capability.
  *
  * Issue #6604 raises the baseline 211 → 213 with TWO rows in
- * `src/server/routes/handlers/catalog.ts`: `CatalogRouteDeps` (route, CANONICAL
+ * `src/supra/suprareg/api/catalogRoutes.ts`: `CatalogRouteDeps` (route, CANONICAL
  * — the route-module context for the catalog API, the same shape every
  * other route module carries) and `ScreenerExecutionContext`
  * (execution-identity, MIRROR — the structural mirror of the
@@ -249,7 +249,7 @@ const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/agents/mcpAdapter.ts", "AgentScheduleToolContext", "mcp", "CANONICAL"],
   ["src/agents/orchestrator/scheduleMaintenance.ts", "ScreenerExecutionContext", "execution-identity", "CANONICAL"],
   ["src/agents/pipeline.ts", "PipelineStageContext", "execution-identity", "CANONICAL"],
-  ["src/server/routes/handlers/catalog.ts", "ScreenerExecutionContext", "execution-identity", "MIRROR"],
+  ["src/supra/suprareg/api/catalogRoutes.ts", "ScreenerExecutionContext", "execution-identity", "MIRROR"],
   ["src/agents/trading-agent.ts", "TradingServiceContext", "execution-identity", "CANONICAL"],
   ["src/api/huntHonoApp.ts", "HuntAppContext", "route", "ALIAS"],
   ["src/api/honoAdapter.ts", "ContractAppContext", "route", "ALIAS"],
@@ -429,17 +429,18 @@ const CONFIG_JSON_FILES: string[] = [
   "config/public-data.json",
   "config/quality-gates.json",
   "config/session-limits.json",
-  "config/sessionstore.json",
+  "config/genesis.json", // #7385: sessionstore.json deleted with the agent
   "config/shard-pacing.json",
   "config/social-rewards.json",
   "config/system-schedules.json",
   "config/vocabulary.json",
+  "config/watchdogs.json",
   "config/webhook-endpoints.json",
 ];
 
 /** [file, name] — the 24 misc `*Config` objects named in survey §1.5 (superset check). */
 const MISC_CONFIG: Array<[string, string]> = [
-  ["src/config/sessionStoreConfig.ts", "SessionStoreConfig"],
+  ["src/config/genesisConfig.ts", "GenesisConfig"], // #7385: SessionStoreConfig deleted with the agent; genesis config is its deterministic remainder
   ["src/config/platformContext.ts", "PlatformContextCacheLimits"],
   ["src/config/commercialDefaults.ts", "CommercialDefaults"],
   ["src/config/jobCatalogue.ts", "JobCatalogueFile"],
@@ -455,7 +456,7 @@ const MISC_CONFIG: Array<[string, string]> = [
   // stored monthly schedules now), so the name no longer exists.
   ["src/config/lifecycleDefaults.ts", "LifecycleDefaults"],
   ["src/config/profileLimits.ts", "ProfileLimits"],
-  ["src/config/sessionLimits.ts", "SessionLimits"],
+  ["src/supra/suprasec/config/sessionLimits.ts", "SessionLimits"], // #7666 slice 1: moved from src/config/ into the SupraSec home
   ["src/config/vocabulary.ts", "Vocabulary"],
   ["src/config/channelBrokers.ts", "ChannelBrokersConfig"],
   ["src/config/idpProfile.ts", "IdpProfileConfigShape"],
@@ -485,7 +486,6 @@ const PLATFORM_PROVIDED: Array<[string, string, string]> = [
   ["src/server.ts", "Workers ExecutionContext", "async scheduled("],
   ["src/server.ts", "Workers ExecutionContext", "async queue("],
   ["src/server.ts", "Workers ExecutionContext", "async email("],
-  ["src/security/sessionStore.ts", "DurableObjectState", "constructor(ctx: DurableObjectState, env: Env)"],
   ["src/agents/aiSearchAgent.ts", "DurableObjectState", "constructor(ctx: DurableObjectState, env: Env)"],
   ["src/agents/research-agent.ts", "DurableObjectState", "constructor(ctx: DurableObjectState, env: Env)"],
   ["src/agents/orchestrator.ts", "Agents-SDK AgentContext", 'from "agents"'],
@@ -740,9 +740,9 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const file of CONFIG_JSON_FILES) {
       if (!existsSync(file)) missing.push(`${file}: config JSON`);
     }
-    expect(CONFIG_JSON_FILES.length).toBe(24);
+    expect(CONFIG_JSON_FILES.length).toBe(25);
     const jsonOnDisk = readdirSync("config").filter((f) => f.endsWith(".json"));
-    expect(jsonOnDisk.length).toBe(24);
+    expect(jsonOnDisk.length).toBe(25);
     expect(existsSync("src/config/environment.config.json")).toBe(true);
     expect(existsSync("wrangler.jsonc")).toBe(true);
     for (const [file, name] of MISC_CONFIG) {

@@ -236,7 +236,7 @@ describe("Issue #4610 (G15): Slack delivery goes only to the run tenant's mapped
     const portB = createFollowupDeliveryPort({
       env,
       getOrm: () => undefined as never,
-      getScreenerAgent: () => null as never,
+      getScreenerDoors: () => null as never,
       getTenantChannelGate: async () =>
         channelGateFromConfig("tenant-b", DEFAULT_TENANT_CHANNELS, null),
       audit: (type, payload) => audits.push({ type, payload }),

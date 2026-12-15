@@ -287,7 +287,6 @@ const STEP4D_DATA_LAYER_FILES: Array<[string, number]> = [
 /** The step-4e families: zero above-layer sites remain. */
 const STEP4E_SERVICE_FILES = [
   "src/agents/research-agent.ts",
-  "src/agents/screener-agent.ts",
 ] as const;
 
 /** The step-4e statements live in the data layer, exactly. */
@@ -918,44 +917,7 @@ function funnelCallSites(): Array<[string, string, string]> {
  *  composition, not the credential lifecycle family's (a
  *  follow-up, not this slice). */
 const STEP5_FUNNEL_SITES: Array<[string, string, string]> = [
-  ["src/data/createBucketPorts.ts", "createStoreKv", "<dynamic>"],
-  ["src/data/createBucketPorts.ts", "createStoreSender", "<dynamic>"],
-  ["src/data/createSessionPorts.ts", "createStoreKv", "sessions"],
-  ["src/data/createSessionPorts.ts", "createStoreKv", "sessions"],
-  ["src/data/createSessionPorts.ts", "listStoreEntries", "sessions"],
-  ["src/data/createSessionPorts.ts", "listStoreEntries", "sessions"],
-  ["src/data/createTokenPorts.ts", "createStoreKv", "<dynamic>"],
-  ["src/data/createTokenPorts.ts", "createStoreKv", "etrade"],
-  ["src/data/createTokenPorts.ts", "createStoreKv", "public"],
-  ["src/data/createTokenPorts.ts", "listStoreEntries", "etrade"],
-  ["src/payments/draftOwners.ts", "consumeStoreKey", "payments"],
-  ["src/payments/draftOwners.ts", "createStoreKv", "payments"],
-  // #7126 (#6803 Credentials family): the credential family's
-  // funnel sites are gone — serviceTokens.ts, apiKeys.ts,
-  // etradeOAuth.ts (createStoreKv, listStoreEntries AND the
-  // consumeStoreKey claim site, now composed through the
-  // bucket root's ClaimPort), ibkrOAuth.ts and publicOAuth.ts
-  // compose the D1 credential tables, not the funnel.
-  ["src/security/session.ts", "createStoreKv", "sessions"],
-  ["src/security/session.ts", "listStoreEntries", "sessions"],
-  // #6935 slice 4 (D18, 2026-12-03): the admin tenant-queues
-  // handler reads memberships + sessions from D1 now — its two
-  // listStoreEntries sites are gone with the move (no new funnel,
-  // no bypass).
-  ["src/server/routes/handlers/kvWipe.ts", "createStoreKv", "etrade"],
-  ["src/server/routes/handlers/kvWipe.ts", "listStoreEntries", "etrade"],
-  ["src/server/routes/handlers/kvWipe.ts", "listStoreEntries", "sessions"],
-  // Issue #6874: the account-bindings seam moved from the SessionStore
-  // DO to D1 — src/services/accountBindings.ts no longer calls
-  // createStoreKv (the DO read/write site is gone with the seam).
-  ["src/services/agenticPayments.ts", "consumeStoreKey", "payments"],
-  ["src/services/agenticPayments.ts", "createStoreKv", "payments"],
-  // Issue #3351: the per-user Alpaca credential record lives in its own bucket
-  ["src/trading/alpaca/credentialStore.ts", "createStoreKv", "alpaca"],
-  ["src/trading/channels/intake.ts", "consumeStoreKey", "slack_principal_links"],
-  ["src/trading/channels/intake.ts", "createStoreKv", "slack_principal_links"],
-  // Issue #4675: per-user Tastytrade OAuth2 refresh-token credentials in SessionStore DO.
-  ["src/trading/tastytrade/credentials.ts", "createStoreKv", "tastytrade"],
+  // #7385: the SessionStore agent is deleted; the funnel has zero sites.
 ];
 
 describe("global D-D census: step 5 — SessionStore funnel composition sites (#2432)", () => {
@@ -967,13 +929,13 @@ describe("global D-D census: step 5 — SessionStore funnel composition sites (#
 });
 
 describe("global D-D census: step 5 — kv_store writer set (#2432)", () => {
-  it("the only value writer is the SessionStore DO's statement adapter", () => {
+  it("no kv_store value writer remains (#7385)", () => {
     // Step 5e (#2436): the kv_store statements moved from the
     // SessionStore class into its data-layer adapter; the
     // class itself no longer names a kv_store write.
     const re = /(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|UPDATE|DELETE\s+FROM)\s+kv_store(?![\w])/gi;
     const actual = SRC_FILES.filter((f) => re.test(STRIPPED.get(f)!)).sort();
-    expect(actual).toEqual(["src/data/doSessionStoreAdapter.ts"]);
+    expect(actual).toEqual([]); // #7385: kv_store writer deleted with the agent
   });
 
   it("the only DDL ensurer is the SessionStore DO's statement adapter", () => {
@@ -1035,14 +997,12 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // /operators/remove guard each list the sessions-bucket membership
   // keys via the same listSessionFamilyEntries factory — no new
   // funnel, no bypass (both reuse the existing family listing).
-  ["src/data/createSessionPorts.ts", "createSessionPorts", 1],
   // Added for issue #6837 (#6803 Sessions family): the D1
   // Sessions-family composition root composes the DO-backed
   // ports once for the not-yet-moved families
   // (memberships/access-requests/kv) — the D1 adapter
   // delegates those to the DO ports, so this is the same
   // composition, not a new funnel or a bypass.
-  ["src/data/d1SessionAdapter.ts", "createSessionPorts", 1],
   // Added for issue #2840: the per-user session-cap enforcement
   // in the wired login tail lists the user's sessions via the
   // same listSessionFamilyEntries factory — no new funnel, no
@@ -1058,7 +1018,6 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // listSessionFamilyEntries factory — no new funnel, no bypass
   // (the login and principal variants share the one listing call).
   ["src/security/platformContextInvalidate.ts", "listSessionFamilyEntries", 1],
-  ["src/security/session.ts", "createSessionPorts", 1],
   ["src/security/session.ts", "listSessionFamilyEntries", 1],
   // #7036: memberships now route to D1 unconditionally, leaving
   // four sessionFamilyPorts sites in session.ts for the remaining
@@ -1070,7 +1029,6 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // composing sessionFamilyPorts), leaving three sites: the
   // sessionStore funnel, the definition, and the generic-family
   // listing fallback.
-  ["src/security/session.ts", "sessionFamilyPorts", 3],
   ["src/security/session.ts", "wiredAccessRequestStore", 1],
   // #7380: the wiredAliasKv definition site itself (the scanner
   // counts the definition).
@@ -1158,6 +1116,10 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // no new funnel, no bypass.
   ["src/server/routes/handlers/agenticPayments.ts", "wiredAliasKv", 5],
   ["src/server/routes/handlers/agenticPayments.ts", "wiredMembershipStore", 7],
+  // #7385 split-on-touch: dataLifecycle store composition extracted;
+  // kvWipe now lists/wipes the D1 system of record via the same factories.
+  ["src/server/routes/handlers/dataLifecycleStores.ts", "listSessionFamilyEntries", 1],
+  ["src/server/routes/handlers/dataLifecycleStores.ts", "wiredMembershipStore", 1],
   ["src/server/routes/handlers/dataProviders.ts", "wiredAliasKv", 1],
   ["src/server/routes/handlers/dataProviders.ts", "wiredMembershipStore", 1],
   // #7195 (#6803 DO-exit): the delegations handler builds its
@@ -1167,6 +1129,9 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   ["src/server/routes/handlers/delegations.ts", "wiredMembershipStore", 1],
   ["src/server/routes/handlers/dlq.ts", "wiredAliasKv", 1],
   ["src/server/routes/handlers/dlq.ts", "wiredMembershipStore", 1],
+  ["src/server/routes/handlers/kvWipe.ts", "listSessionFamilyEntries", 2],
+  ["src/server/routes/handlers/kvWipe.ts", "wiredAliasKv", 1],
+  ["src/server/routes/handlers/kvWipe.ts", "wiredMembershipStore", 1],
   ["src/server/routes/handlers/orchestratorMigration.ts", "wiredAliasKv", 1],
   ["src/server/routes/handlers/orchestratorMigration.ts", "wiredMembershipStore", 1],
   ["src/server/routes/handlers/platformAccounts.ts", "wiredAliasKv", 1],
@@ -1236,14 +1201,7 @@ describe("global D-D census: step 5b — session family port composition sites (
     const rest = funnelCallSites().filter(
       ([f, , bucket]) => bucket === "sessions" && !factories.has(f),
     );
-    expect(rest).toEqual([
-      ["src/server/routes/handlers/kvWipe.ts", "listStoreEntries", "sessions"],
-      // #3251 (O1): the audit root's listStoreEntries site retired —
-      // its list seam is the family's own `audit-list` op on the
-      // same shared createStoreSender. #7080 retires the audit
-      // family's funnel sites entirely (both the root's
-      // createStoreSender site and the façade's site are gone).
-    ].sort((a, b) => a.join("|").localeCompare(b.join("|"))));
+    expect(rest).toEqual([]); // #7385: funnel deleted, remainder empty
   });
 });
 
@@ -1284,9 +1242,7 @@ const STEP5C_PORT_SITES: Array<[string, string, number]> = [
   ["src/data/createTokenPorts.ts", "createTokenPorts", 1],
   ["src/security/etradeOAuth.ts", "createTokenPorts", 1],
   ["src/security/etradeOAuth.ts", "listTokenFamilyEntries", 2],
-  ["src/security/etradeOAuth.ts", "tokenFamilyPorts", 9],
-  ["src/security/publicOAuth.ts", "createTokenPorts", 1],
-  ["src/security/publicOAuth.ts", "publicTokenPort", 8],
+  ["src/security/etradeOAuth.ts", "tokenFamilyPorts", 2], // #7385 flag branches stripped
   // Slice 3 of Qunsultant/cfagent#2902 (2026-11-05): the single
   // listTokenFamilyEntries site moves verbatim from src/server.ts
   // to src/server/routes/auth.ts with the E*TRADE OAuth family;
@@ -1317,16 +1273,7 @@ describe("global D-D census: step 5c — token family port composition sites (#2
         (bucket === "etrade" || bucket === "public" || bucket === "<dynamic>") &&
         !factories.has(f),
     );
-    expect(rest).toEqual([
-      ["src/server/routes/handlers/kvWipe.ts", "createStoreKv", "etrade"],
-      ["src/server/routes/handlers/kvWipe.ts", "listStoreEntries", "etrade"],
-      // Step 5e (#2436): the residual-bucket family's
-      // composition root serves the etrade bucket too (the
-      // #1245 renewal ClaimPort) from its one shared builder,
-      // so its two sites classify "<dynamic>" here.
-      ["src/data/createBucketPorts.ts", "createStoreKv", "<dynamic>"],
-      ["src/data/createBucketPorts.ts", "createStoreSender", "<dynamic>"],
-    ].sort((a, b) => a.join("|").localeCompare(b.join("|"))));
+    expect(rest).toEqual([]); // #7385: funnel deleted
   });
 });
 
@@ -1386,9 +1333,7 @@ describe("global D-D census: step 5d — audit log family port composition sites
     const rest = funnelCallSites().filter(
       ([f, , bucket]) => bucket === "sessions" && !factories.has(f),
     );
-    expect(rest).toEqual([
-      ["src/server/routes/handlers/kvWipe.ts", "listStoreEntries", "sessions"],
-    ]);
+    expect(rest).toEqual([]); // #7385
   });
 });
 
@@ -1436,22 +1381,7 @@ function step5ePortSites(): Array<[string, string, number]> {
 }
 
 const STEP5E_PORT_SITES: Array<[string, string, number]> = [
-  ["src/data/bucketPorts.ts", "isBucketPortsEnabled", 1],
-  ["src/data/createBucketPorts.ts", "createBucketPorts", 1],
-  // #7195 (#6803 DO-exit): draftOwners' resolveDraftOwner reads
-  // the D1 claim directly (d1ClaimPortFromEnv) instead of going
-  // through createBucketPorts, so only registerDraftOwner still
-  // composes the bucket ports here: 2 -> 1.
-  ["src/payments/draftOwners.ts", "createBucketPorts", 1],
-  ["src/payments/draftOwners.ts", "isBucketPortsEnabled", 2],
-  // #7126 (#6803 Credentials family): apiKeys.ts and
-  // serviceTokens.ts no longer compose bucket ports, and
-  // etradeOAuth.ts no longer calls isBucketPortsEnabled.
-  ["src/security/etradeOAuth.ts", "createBucketPorts", 2],
-  ["src/services/agenticPayments.ts", "createBucketPorts", 1],
-  ["src/services/agenticPayments.ts", "isBucketPortsEnabled", 1],
-  ["src/trading/channels/intake.ts", "createBucketPorts", 1],
-  ["src/trading/channels/intake.ts", "isBucketPortsEnabled", 1],
+  // #7385: createBucketPorts/isBucketPortsEnabled deleted with the agent.
 ];
 
 describe("global D-D census: step 5e — residual bucket family port composition sites (#2436)", () => {
@@ -1517,77 +1447,14 @@ describe("global D-D census: step 5e — residual bucket family port composition
       scan(f, readFileSync(f, "utf8"));
     }
     pairs.sort((a, b) => a.join("|").localeCompare(b.join("|")));
-    expect(pairs).toEqual([
-      ["src/agents/orchestrator.ts", "../data/durableKv"],
-      ["src/agents/scheduled-agent.ts", "../data/durableKv"],
-      ["src/agents/social/briefStore.ts", "../../data/durableKv"],
-      ["src/agents/social/durableStores.ts", "../../data/durableKv"],
-      ["src/agents/social/pipeline.ts", "../../data/durableKv"],
-      ["src/data/auditLogStoreImpl.ts", "./durableKv"],
-      ["src/data/createBucketPorts.ts", "./durableKv"],
-      ["src/data/createSessionPorts.ts", "./durableKv"],
-      ["src/data/createTokenPorts.ts", "./durableKv"],
-      ["src/data/inMemoryAuditLogAdapter.ts", "./durableKv"],
-      ["src/payments/draftOwners.ts", "../data/durableKv"],
-      // #7126 (#6803 Credentials family): apiKeys.ts,
-      // ibkrOAuth.ts, publicOAuth.ts and serviceTokens.ts no
-      // longer import the durable-KV funnel at all — their
-      // stores are the D1 credential tables. etradeOAuth.ts
-      // REMAINS an importer for the ConsumeOutcome TYPE only
-      // (the renewal claim's outcome, composed through the
-      // bucket root's ClaimPort) — no storage import remains.
-      ["src/security/etradeOAuth.ts", "../data/durableKv"],
-      ["src/security/session.ts", "../data/durableKv"],
-      // #6935 slice 4 (D18, 2026-12-03): the admin tenant-queues
-      // handler no longer imports the durable-KV funnel — its
-      // membership + session reads moved to the D1 ports.
-      ["src/server/routes/handlers/kvWipe.ts", "../../../data/durableKv"],
-      // Slice 9 of Qunsultant/cfagent#2902 (2026-11-06): the
-      // ["src/server.ts", "./data/durableKv"] pair is REMOVED — the
-      // dead DoStubLike/DoNamespaceLike import is pruned from the
-      // entrypoint (its only use had already moved to queue.ts),
-      // so server.ts is no longer a durableKv importer at all.
-      // Slice 6 of Qunsultant/cfagent#2902 (2026-11-05): the moved
-      // social/slack handlers' SESSION_STORE casts import
-      // DoNamespaceLike from the data layer, as server.ts did inline.
-      ["src/server/routes/messaging.ts", "../../data/durableKv"],
-      // Slice 8 of Qunsultant/cfagent#2902 (2026-11-06): the moved
-      // queue/scheduled handlers' DoStubLike casts import
-      // DoStubLike from the data layer, as server.ts did inline.
-      ["src/server/routes/queue.ts", "../../data/durableKv"],
-      // Slice 5 of Qunsultant/cfagent#2902 (2026-11-05): the moved
-      // schedule handler's #3121 S1 audit wiring imports DoStubLike
-      // from the data layer, as server.ts did inline.
-      // REMOVED in #3121 S3: the route funnel is retired — the audit
-      // sink moved into the ScheduledAgent mutation methods, so the
-      // route no longer imports DoStubLike (it threads the session
-      // actor into the methods instead).
-      // Issue #6874: the account-bindings seam moved from the
-      // SessionStore DO to D1 — src/services/accountBindings.ts no
-      // longer imports the durable-KV funnel.
-      ["src/services/actorGatewayPorts.ts", "../data/durableKv"],
-      ["src/services/agenticPayments.ts", "../data/durableKv"],
-      // #7215 TYPE-only: the deprecated SupraTik DO adapters import
-      // DoStubLike for the stub generic only (the same pattern as
-      // the queue.ts / messaging.ts DoStubLike casts) — no storage
-      // import, no new funnel.
-      ["src/supra/supratik/adapters/do.ts", "../../../data/durableKv"],
-      ["src/trading/alpaca/credentialStore.ts", "../../data/durableKv"],
-      ["src/trading/channels/intake.ts", "../../data/durableKv"],
-      ["src/trading/tastytrade/credentials.ts", "../../data/durableKv"],
-      ["tests/durable_session_store.test.ts", "../src/data/durableKv"],
-      ["tests/payments_webhook_settlement.test.ts", "../src/data/durableKv"],
-      ["tests/step5a_characterization_2432.test.ts", "../src/data/durableKv"],
-      ["tests/store_op_metrics_v2_1819.test.ts", "../src/data/durableKv"],
-      ["tests/store_op_metrics.test.ts", "../src/data/durableKv"],
-    ]);
+    expect(pairs).toEqual([]); // #7385: durableKv deleted, zero importers
   });
 
-  it("the SessionStore class holds zero storage-exec sites; its data-layer adapter holds exactly 2", () => {
+  it("the SessionStore class and its adapter are deleted (#7385)", () => {
     // The constructor DDL site and the execCounted site that
     // were surface 1's sessionStore entry now live in the
     // adapter (its ensureSchema DDL + its exec funnel).
-    expect(countIn(STORAGE_EXEC_PATTERN, "src/security/sessionStore.ts")).toBe(0);
-    expect(countIn(STORAGE_EXEC_PATTERN, "src/data/doSessionStoreAdapter.ts")).toBe(2);
+    expect(SRC_FILES).not.toContain("src/security/sessionStore.ts");
+    expect(SRC_FILES).not.toContain("src/data/doSessionStoreAdapter.ts");
   });
 });

@@ -7,7 +7,6 @@ vi.mock("agents/mcp", () => ({ McpAgent: class MockMcpAgent {} }));
 vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 import worker from "../src/server";
 import type { Env } from "../src/types";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 import { TEST_TIMEOUTS } from "../config/timeouts";
@@ -33,14 +32,12 @@ describe("#6858 Permanent zero-API-in-DO CI boundary gate", () => {
 
   it("unmatched /api/* requests return 404 JSON in Worker with zero DO forwarding", async () => {
     const forwarded: string[] = [];
-    const { namespace: sessionStoreNs } = makeFakeSessionStore();
     // #6989: sessions live on D1 now — seed the fixed session id there
     // (the DO fake's session rows are never read) and bind AGENT_DB.
     const d1 = new MockD1Database();
     await seedD1Session(d1 as unknown as D1Database, SESSION_ID, { githubLogin: "alice", userLogin: "alice" });
     const env = {
       AGENT_DB: d1 as unknown as D1Database,
-      SESSION_STORE: sessionStoreNs,
       ORCHESTRATOR_AGENT: {
         idFromName: (name: string) => ({ name }),
         get: () => ({
@@ -188,12 +185,10 @@ describe("#6858 Permanent zero-API-in-DO CI boundary gate", () => {
     // empty-body POST; the test env is fully mocked (MockD1, fake
     // session store, mocked DO bindings), so no probe can reach a
     // real broker, store, or agent.
-    const { namespace: sessionStoreNs } = makeFakeSessionStore();
     const d1 = new MockD1Database();
     await seedD1Session(d1 as unknown as D1Database, SESSION_ID, { githubLogin: "alice", userLogin: "alice" });
     const env = {
       AGENT_DB: d1 as unknown as D1Database,
-      SESSION_STORE: sessionStoreNs,
       ORCHESTRATOR_AGENT: {
         idFromName: (name: string) => ({ name }),
         get: () => ({

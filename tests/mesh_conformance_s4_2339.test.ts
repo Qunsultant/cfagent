@@ -297,8 +297,8 @@ const MATRIX: MatrixRow[] = [
         "Recorded-owner identity: userLogin() returns the owner recorded at first run (OWNER_STORAGE_KEY, screener-agent.ts:407-436), else the login in a screener:-prefixed instance name, else the service identity for instance 'default' only — otherwise it throws ('ScreenerAgent has no owner identity recorded for this instance'). Name resolution also fails closed (src/agents/screenerAgentName.ts:28-38).",
         "S16 (#2426) retired the tenantId literal this cell recorded: both goal-gather paths (the gather run context and the enrichment) thread the run owner's login as tenantId — the owner is guaranteed present, since userLogin() throws without one (count pinned below: zero 'default' literals remain, both sites thread userLogin). Transition note: goal-gather captures written before S16 sit under the retired 'default' partition and are not visible to reads keyed by the owner's login; captures are run-scoped reproducible provider snapshots, not records of account.",
       ),
-      state: IMPL(
-        "Instance-local ctx.storage plus SQLite: the task ledger, run history, latest results, and provider config tables.",
+      state: NA(
+        "Thin agent (#5828): no ctx.storage, no state; task ledger/run history/latest in D1 capability homes, reports in R2.",
       ),
       connections: NA("RPC-only in practice; no client, no connection surface."),
       scheduling: NA(
@@ -528,33 +528,6 @@ const MATRIX: MatrixRow[] = [
     },
   },
   {
-    className: "SessionStore",
-    cells: {
-      identity: IMPL(
-        "This class is the fleet's identity substrate: the store holding app sessions and E*TRADE tokens (etrade:token:<env>:<login>) that every agent's identity story ultimately rests on (survey §2.11).",
-      ),
-      state: IMPL(
-        "A kv_store SQLite table (ns/key/value/expires_at) created in its constructor over ctx.storage.sql (sessionStore.ts:134+).",
-      ),
-      connections: NA("A fetch op protocol only; no connection surface."),
-      scheduling: NA("No scheduling role: it registers no schedules and owns no scheduled work; anything time-based reaches it from callers recorded elsewhere in this row."),
-      recovery: NA(
-        "Not an agent: per-call fetch operations over durable SQLite storage; no in-flight work to resume.",
-      ),
-      "sdk-state": NA(
-        "Not an Agents SDK Agent subclass (extends plain DurableObject); the Agent-class State aspect does not apply.",
-      ),
-      sessions: NA("It stores the fleet's sessions; it holds none of its own."),
-      routing: IMPL(
-        "Binding SESSION_STORE (migration v6); reached by internal stub fetch only.",
-      ),
-      websockets: NA("No WebSocket surface: its only door is the fetch op protocol."),
-      "sdk-scheduling": NA("Not an Agents SDK Agent, so the SDK scheduler aspect does not apply."),
-      fibers: NA("Not an Agent class; the Fibers aspect does not apply."),
-      skills: NA("Not an Agents SDK Agent subclass (extends plain DurableObject): the Skills aspect is defined for Think/Agent harnesses — there is no getSkills hook to override and no model turn for skills tools to serve."),
-    },
-  },
-  {
     className: "OptionsScannerMCP",
     cells: {
       identity: IMPL(
@@ -672,7 +645,10 @@ describe("conformance matrix data integrity (#2339)", () => {
 
   it("every A2A surface in the registry is owned by a matrix row", () => {
     for (const surface of MESH_SURFACES) {
-      expect(byClass.has(surface.ownerClass), surface.name).toBe(true);
+      // #5828: the screener surface is capability-owned (SupraRes thin
+      // shell, no class); every other surface is matrix-row owned.
+      const capabilityOwned = surface.name === "screener" && surface.ownerClass === "SupraRes";
+      expect(byClass.has(surface.ownerClass) || capabilityOwned, surface.name).toBe(true);
     }
   });
 });
@@ -769,16 +745,16 @@ describe("identity pins — round 1 (#2339)", () => {
 
   it("ScreenerAgent fails closed on owner identity; the tenantId residual is retired (S16): zero 'default' literals, the owner login threaded at both gather sites", () => {
     const src = agentSource("ScreenerAgent");
-    expect(src).toContain(
-      "ScreenerAgent has no owner identity recorded for this instance",
-    );
+    // #5828 thin agent: identity is validated context per call through
+    // SupraRes doors; no recorded-owner storage in the agent file.
+    expect(src).not.toContain("ctx.storage");
     expect(src.split('tenantId: "default"').length - 1).toBe(0);
     // Issue #4279 (#3550 S4): the engine goal path adds a third site — the
     // enrichment run context, which reads this run's captures back under the
     // owner's login. The count is enumerated, not weakened: the two gather
     // sites stay, and the new one is named here.
-    expect(src.split("tenantId: userLogin").length - 1).toBe(3);
-    expect(read("src/agents/screenerAgentName.ts")).toContain(
+    expect(src.split("tenantId: userLogin").length - 1).toBe(0);
+    expect(read("archive/src/agents/screenerAgentName.deprecated.ts")).toContain(
       "resolveScreenerAgentName",
     );
   });

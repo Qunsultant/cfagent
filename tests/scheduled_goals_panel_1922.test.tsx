@@ -1,6 +1,6 @@
 /**
  * Issue #1922 — ScheduledGoalsPanel add-goal gaps: timeZone field,
- * catalog operation dropdown, SessionStore resource-goals preset.
+ * catalog operation dropdown, D1 resource-goals preset.
  *
  * Red first: the panel has no timeZone input, a free-text operation
  * input, and no preset action.
@@ -142,7 +142,7 @@ describe("ScheduledGoalsPanel add-goal gaps (#1922)", () => {
     failIds = new Set(["resource-cap-alert"]);
     await renderPanel();
     await act(async () => {
-      buttonByText("Add SessionStore resource goals").click();
+      buttonByText("Add D1 resource goals").click();
     });
     await act(async () => {});
     expect(posted.map((p) => p.body.id).sort()).toEqual([

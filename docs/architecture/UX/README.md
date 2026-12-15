@@ -35,13 +35,13 @@
 | `ux-primitives-1772-verification.md` | **REFERENCE** | Verification record: re-audit of the 44 exception files (CLOSED evidence: 44/44 converted). |
 | `ux-token-architecture-plan.md` | **REFERENCE** | Completed program record: UX Token Architecture & Theme Plan (COMPLETE 2026-10-20; phases, 3 layers, one vocabulary). The live rule is ADR 0004-UX; `baseline/` machine artifacts remain in `docs/plans/UX/baseline/` (tooling-owned, do not move as docs). |
 
-## Retired — moved to `docs/archive/`
+## Retired — moved to `archive/docs/archive/`
 
 | File | Moved to | Superseded by |
 | --- | --- | --- |
-| `design-system-01.md` | `docs/archive/design-system-01.md` | `consolidated-design-system.md` (DRAFT, #3096). Superseded in substance; also carries stale counts (C1, C2, C4) and a self-contradictory header. |
-| `assessment-01.md` | `docs/archive/assessment-01.md` | No successor: point-in-time snapshot (2026-10-25). Its findings are partially addressed since, with no doc recording what remains open (C6). It states no live rule; the live gates are the current enforcement. |
-| `exceptions-01.md` | `docs/archive/exceptions-01.md` | No successor: point-in-time snapshot (2026-10-25, pre-ADR-0004). The live state is the freeze allowlist (empty) and `docs/architecture/UX/ux-primitives-1772-verification.md` (44/44 converted). |
+| `design-system-01.md` | `archive/docs/archive/design-system-01.md` | `consolidated-design-system.md` (DRAFT, #3096). Superseded in substance; also carries stale counts (C1, C2, C4) and a self-contradictory header. |
+| `assessment-01.md` | `archive/docs/archive/assessment-01.md` | No successor: point-in-time snapshot (2026-10-25). Its findings are partially addressed since, with no doc recording what remains open (C6). It states no live rule; the live gates are the current enforcement. |
+| `exceptions-01.md` | `archive/docs/archive/exceptions-01.md` | No successor: point-in-time snapshot (2026-10-25, pre-ADR-0004). The live state is the freeze allowlist (empty) and `docs/architecture/UX/ux-primitives-1772-verification.md` (44/44 converted). |
 
 ## Canonical sources elsewhere (linked, not copied)
 

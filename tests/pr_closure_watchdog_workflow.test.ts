@@ -2,9 +2,9 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const workflowPath = new URL("../.github/workflows/pr-closure-watchdog.yml", import.meta.url);
+const workflowPath = new URL("../.github/workflows/pr-closed.yml", import.meta.url);
 
-describe("pr-closure-watchdog.yml workflow configuration (#3444)", () => {
+describe("pr-closed.yml closure-watchdog job configuration (#3444, #7712)", () => {
   it("exists in .github/workflows", () => {
     expect(existsSync(workflowPath)).toBe(true);
   });

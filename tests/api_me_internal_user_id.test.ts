@@ -1,5 +1,4 @@
 import { describe, it, expect, vi } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 
@@ -46,7 +45,6 @@ const LEGACY_SESSION_ID = "0d9a3120-1c2b-4e3f-8a5b-312000000002";
 const INTERNAL_ID = "123e4567-e89b-12d3-a456-426614174000";
 
 async function makeEnv() {
-  const { namespace: sessionStoreNs } = makeFakeSessionStore();
   // #6989: sessions live on D1 now — seed both session ids there
   // (the DO fake's session rows are never read) and bind AGENT_DB.
   const d1 = new MockD1Database();
@@ -66,7 +64,6 @@ async function makeEnv() {
   // stays off explicitly.
   const env: any = {
     AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: sessionStoreNs,
     IAAA_WIRING_ENABLED: "0",
   };
   return env as Env;

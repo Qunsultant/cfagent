@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
-import { makeFakeSessionStore } from "./fake-session-store";
 import type { Env } from "../src/types";
 import { storeAccessTokens } from "../src/security/etradeOAuth";
 import { ETradeRestClient } from "../src/trading/etrade/client";
@@ -184,12 +183,10 @@ describe("outgoing throttle at the E*TRADE client seam (#3515 S1)", () => {
         delete kvStorage[k];
       }),
     } as any;
-    const { namespace: sessionStoreNs } = makeFakeSessionStore();
     env = {
       APP_NAME: "cfagent-test",
       APP_BASE_URL: "https://agent.openaimp.com",
       SESSION_SECRET: "test_session_secret_123",
-      SESSION_STORE: sessionStoreNs,
       // #7126 (#6803 Credentials family): the token store lives
       // on D1 — fresh MockD1Database plus the field-encryption key
       // (the client tests store tokens through the façade).

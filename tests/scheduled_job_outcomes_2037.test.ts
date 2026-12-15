@@ -345,7 +345,7 @@ describe("handler outcome audits (#2037 acceptance: a skip leaves a record)", ()
       const d1Mock = new MockD1Database();
       const d1Store = new D1AuditEventStore(createD1AuditEventDb(d1Mock as never));
       const ctx = {
-        getScreenerAgent: () => {
+        getScreenerDoors: () => {
           throw new Error("unused");
         },
         getScreenerExecutionContext: async () => undefined,
@@ -390,7 +390,7 @@ describe("handler outcome audits (#2037 acceptance: a skip leaves a record)", ()
         [WEIGHTS_LAST_RUN_WEEK_KEY, isoWeekKey(now)],
       ]);
       const ctx = {
-        getScreenerAgent: () => {
+        getScreenerDoors: () => {
           throw new Error("unused");
         },
         getScreenerExecutionContext: async () => undefined,

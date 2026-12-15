@@ -16,7 +16,6 @@
  * to later cases.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 
@@ -56,7 +55,6 @@ const NOW = () => Date.now();
 const HOUR = 60 * 60 * 1000;
 
 async function makeEnv() {
-  const { namespace } = makeFakeSessionStore();
   // #6989: sessions live on D1 now — the env binds a working
   // AGENT_DB and seedWired seeds sessions there (the DO fake's
   // session rows are never read). Memberships live on D1 since
@@ -65,7 +63,6 @@ async function makeEnv() {
   const d1 = new MockD1Database();
   const env: any = {
     AGENT_DB: d1 as unknown as D1Database,
-    SESSION_STORE: namespace,
     IAAA_WIRING_ENABLED: "1",
   };
   return { env: env as Env, d1 };

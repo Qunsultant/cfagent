@@ -57,6 +57,7 @@ import {
   RunsListResponseSchema,
   SeedCanonicalTombstoneResponseSchema,
   SemanticSearchQuerySchema,
+  ScreenerDoorResponseSchema,
   SemanticSearchResponseSchema,
 } from "../domainSchemas";
 import {
@@ -67,6 +68,31 @@ import {
   type DomainHonoEnv,
 } from "./domainBridge";
 import type { Env } from "../../../types";
+import { createScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
+import { getServiceUserLogin } from "../../../security/serviceIdentity";
+
+/**
+ * #5828 — screener latest/history/tasks V2 doors: one Zod schema
+ * per operation (strict envelope response), delegating to SupraRes
+ * doors over D1 run records. The same operations are the A2A/MCP
+ * surface; anything the thin agent can do is doable here without it.
+ */
+const screenerDoorHandler =
+  (op: "latest" | "history" | "tasks"): DomainHandlerFn =>
+  async (req, env, url) => {
+    const userLogin =
+      req.headers.get("x-user-login") ?? getServiceUserLogin(env as never) ?? undefined;
+    const doors = createScreenerDoors(env as never, { userLogin });
+    const limitParam = url.searchParams.get("limit");
+    const limit = limitParam ? Number(limitParam) : undefined;
+    const result =
+      op === "latest"
+        ? await doors.getLatest(userLogin)
+        : op === "history"
+          ? await doors.getHistory(userLogin, limit)
+          : await doors.listScreenerTasks(userLogin, limit);
+    return Response.json({ ok: true, result });
+  };
 
 const TAG = "Market data & screens";
 
@@ -382,6 +408,27 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
       handler: wrapBrokerScreener,
       requestQuery: ReportDownloadQuerySchema,
       responseSchema: PassthroughResponseSchema,
+    },
+    {
+      method: "get",
+      path: "/api/screener/latest",
+      summary: "Read latest screener run (SupraRes door, D1 run record)",
+      handler: screenerDoorHandler("latest"),
+      responseSchema: ScreenerDoorResponseSchema,
+    },
+    {
+      method: "get",
+      path: "/api/screener/history",
+      summary: "Read screener run history (SupraRes door, D1 run records)",
+      handler: screenerDoorHandler("history"),
+      responseSchema: ScreenerDoorResponseSchema,
+    },
+    {
+      method: "get",
+      path: "/api/screener/tasks",
+      summary: "List screener tasks (SupraRes door, D1 task ledger)",
+      handler: screenerDoorHandler("tasks"),
+      responseSchema: ScreenerDoorResponseSchema,
     },
     // POST /api/retrieval/populate-market-graph reads no body, so no
     // requestBody is declared — platform-admin gating runs first

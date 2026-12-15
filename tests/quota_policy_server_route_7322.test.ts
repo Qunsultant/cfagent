@@ -16,7 +16,6 @@ vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 
 import worker from "../src/server";
 import type { Env } from "../src/types";
-import { makeFakeSessionStore } from "./fake-session-store";
 import { MockD1Database as SharedMockD1 } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 
@@ -30,14 +29,12 @@ async function createServerEnv(): Promise<Env> {
       fetch: async () => Response.json({ ok: true }),
     }),
   };
-  const { namespace: sessionStoreNs } = makeFakeSessionStore();
   const sessionD1 = new SharedMockD1();
   await seedD1Session(sessionD1 as unknown as D1Database, SESSION_ID, {
     githubLogin: "alice",
     userLogin: "alice",
   });
   return {
-    SESSION_STORE: sessionStoreNs,
     ORCHESTRATOR_AGENT: doNamespace,
     AGENT_DB: sessionD1,
     SERVICE_API_TOKEN: "service-token-test",

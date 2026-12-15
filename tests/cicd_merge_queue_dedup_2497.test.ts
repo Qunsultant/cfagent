@@ -14,7 +14,7 @@
  *    load-environment, writes to $GITHUB_STEP_SUMMARY, and keeps test-and-verify on if: always().
  * 3. gitleaks.yml verifies the SHA-256 checksum of the OSS gitleaks binary, scans
  *    merge-base..HEAD on PR/merge_group, and includes a nightly full-history schedule backstop.
- * 4. auto-update-prs-app.yml is scoped to unqueued auto-merge PRs so Merge Queue is the sole updater for queued PRs (#2546).
+ * 4. Enrollment is scoped to unqueued labelled PRs so Merge Queue is the sole updater for queued PRs (#2546; auto-update-prs-app.yml retired in #7712).
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
@@ -31,13 +31,18 @@ const gitleaksYml = readFileSync(
   new URL("../.github/workflows/gitleaks.yml", import.meta.url),
   "utf-8"
 );
-const autoUpdateYml = readFileSync(
-  new URL("../.github/workflows/auto-update-prs-app.yml", import.meta.url),
-  "utf-8"
-);
+// #7712: auto-update-prs-app.yml is retired (.deprecated); its enrollment
+// scoping guards live in auto-merge-trusted.yml and are pinned below.
 const autoMergeTrustedYml = readFileSync(
   new URL("../.github/workflows/auto-merge-trusted.yml", import.meta.url),
   "utf-8"
+);
+const conflictLabelYml = readFileSync(
+  new URL("../.github/workflows/conflict-label-workflow.yml", import.meta.url),
+  "utf-8"
+);
+const autoMergeConfig = JSON.parse(
+  readFileSync(new URL("../config/auto-merge.json", import.meta.url), "utf-8")
 );
 
 describe("CI/CD Merge Queue + Policy Gate + Tree-Hash Deduplication (#2497, #2499)", () => {
@@ -58,6 +63,11 @@ describe("CI/CD Merge Queue + Policy Gate + Tree-Hash Deduplication (#2497, #249
     expect(ciYml).toContain("if: needs.load-environment.outputs.tree_already_verified != 'true'");
     expect(ciYml).toContain("if: always()");
     expect(ciYml).toContain("name: Test & Build (Node 22) [PROD]");
+    // #7712: the dedup wording is method-neutral — the merge_group tree is
+    // the queue's result tree for the configured mergeMethod.
+    expect(ciYml).toContain("updated onto main");
+    expect(ciYml).toContain("method-neutral (#7712)");
+    expect(ciYml).not.toContain("rebased onto main");
   });
 
   it("pins OSS gitleaks SHA-256 checksum, scans merge-base..HEAD, and runs a nightly full-history backstop", () => {
@@ -96,9 +106,12 @@ describe("CI/CD Merge Queue + Policy Gate + Tree-Hash Deduplication (#2497, #249
     expect(ciYml).toContain('Tests (PR|MQ)');
   });
 
-  it("keeps auto-update-prs-app.yml scoped to unqueued auto-merge PRs so Merge Queue is the sole updater for queued PRs (#2546)", () => {
-    expect(autoUpdateYml).toContain("isInMergeQueue");
-    expect(autoUpdateYml).toContain("hasAutoMerge");
+  it("keeps enrollment scoped to unqueued labelled PRs so Merge Queue is the sole updater for queued PRs (#2546, #7712)", () => {
+    // The retired updater's scoping (skip queued PRs, require the auto-merge
+    // label) is auto-merge-trusted.yml's enrollment contract now.
+    expect(autoMergeTrustedYml).toContain("isInMergeQueue");
+    expect(autoMergeTrustedYml).toContain("does not carry $LABEL yet");
+    expect(autoMergeTrustedYml).toContain("is already in the merge queue");
   });
 
   it("does not configure environment deployments on PR/MQ test shards to avoid manual approval gates (#2580)", () => {
@@ -108,17 +121,43 @@ describe("CI/CD Merge Queue + Policy Gate + Tree-Hash Deduplication (#2497, #249
     expect(testShardMqBlock).not.toContain("environment:");
   });
 
-  it("protects in-flight CI runs and skips clean/conflicting PRs in auto-update-prs-app.yml (#2580)", () => {
-    expect(autoUpdateYml).toContain("statusCheckRollup");
-    expect(autoUpdateYml).toContain("checkState === 'PENDING'");
-    expect(autoUpdateYml).toContain("mergeStateStatus === 'CLEAN'");
+  it("protects in-flight CI runs and skips conflicting PRs at enrollment (#2580, #7712)", () => {
+    // The whole-rollup verdict replaces the retired updater's per-PR state
+    // checks: pending checks are not a decision, conflicts never enroll.
+    expect(autoMergeTrustedYml).toContain("statusCheckRollup");
+    expect(autoMergeTrustedYml).toContain("checks are still running on the head");
+    expect(autoMergeTrustedYml).toContain("has merge conflicts");
   });
 
-  it("enrolls by queue entry, which is the only REBASE-safe path (#2580, #4305)", () => {
-    // The auto-merge method is coerced to the repository default (SQUASH), so a
-    // method-based enrollment never merges here; the queue entry does.
+  it("enrolls by queue entry, the method-agnostic path driven by config mergeMethod (#2580, #4305, #7712)", () => {
+    // GitHub records an auto-merge request's method as the repository
+    // default, so a request whose method differs from config mergeMethod
+    // can never merge; the queue entry is the enrollment, and the queue
+    // owns the configured strategy.
     expect(autoMergeTrustedYml).toContain("enqueuePullRequest(input: { pullRequestId: $id })");
     expect(autoMergeTrustedYml).not.toContain("enablePullRequestAutoMerge");
     expect(autoMergeTrustedYml).toContain("mergeQueueEntry");
+    // #7712: the method and dead-request handling come from config, and a
+    // dead request is disabled before enrollment under disable-and-enroll.
+    expect(autoMergeTrustedYml).toContain(".mergeMethod");
+    expect(autoMergeTrustedYml).toContain("disablePullRequestAutoMerge");
+    expect(autoMergeTrustedYml).toContain("disable-and-enroll");
+    expect(autoMergeTrustedYml).toContain("can never merge");
+  });
+
+  it("ships merge method as config (REBASE) and confirmed conflict labelling (#7712)", () => {
+    // Zero behavior change: the parameter ships at today's values; the
+    // squash flip is a later settings action on these values alone.
+    expect(autoMergeConfig.mergeMethod).toBe("REBASE");
+    expect(autoMergeConfig.deadMethodHandling).toBe("disable-and-enroll");
+    expect(autoMergeConfig.branchUpdateMode).toBe("rebase-required");
+    expect(autoMergeConfig.conflictLabelMode).toBe("confirmed");
+    expect(autoMergeConfig.squashMessage).toBe("title-and-body");
+    // Confirmed mode: label only on dirty AND mergeable === false, with
+    // the phantom guard logged; the mode is read from the default branch.
+    expect(conflictLabelYml).toContain("conflictLabelMode");
+    expect(conflictLabelYml).toContain("data.mergeable === false");
+    expect(conflictLabelYml).toContain("phantom guard");
+    expect(conflictLabelYml).toContain("config/auto-merge.json");
   });
 });

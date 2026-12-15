@@ -282,6 +282,127 @@ The fullest single discussion to date. Decisions:
   suprares/ folder; #7568's d1StrategyProfileAdapter must compose with CLO's
   profiles home, not duplicate it.
 
+### 2026-12-11 evening — Slice 2 merged; #7558 confirmed and started
+
+- **Slice 2 (#7543) merged** 2026-12-11 ~20:31 EST via PR #7583 (main
+  `ed29ebc667cd`); §17 verified, §15 posted, issue closed. The 73 canonical
+  options definitions load into D1 and serve via the catalog API and the
+  client cached view; old versions deprecated in place, census-pinned.
+  Production caveat: options entries exist in prod D1 only once the load
+  runs (panel or POST definitions/load); until then the API answers 503
+  `catalog_not_loaded`.
+- **Owner confirmed all three #7558 questions** 2026-12-11 21:08 EST and
+  directed the build to start: (1) industry folder names confirmed —
+  `taxonomy/` (was vocabulary), `components/` (was picker), `integrity/`
+  (was census), `seeding/` (was seed); (2) asset universe is its own
+  sub-issue of #6606 filed after #7558 merges, not folded into the move;
+  (3) the build-standard conformance checklist is pin-test acceptance for
+  #7558: v2 routes only with the legacy handler deprecated in place and no
+  bridge; ORM-only data access, pin fails on inline SQL; DrizzleKit-numbered
+  migrations; all catalog files under `suprareg/` + `suprares/` with
+  barrel-only imports; zero DO in the path; census pin fails if a retired
+  loser id appears in live code or fixtures.
+- **Build standard** (owner, 2026-12-11, binding): data layer through the
+  ORM (Drizzle), no inline SQL; v2 APIs (Hono/Zod/Scalar, OpenAPI contract);
+  Supra home folder structure; barrel-only imports. Slice 2's legacy Worker
+  handler and scattered homes were non-conforming; conformance lands in
+  #7558, and every future slice builds to standard from the start.
+- **Migration numbering:** the #7558 kind-alignment data migration
+  (`strategies.kind` stock → equity) is **0011** — 0010 is CDO S4's number
+  (flagged in #agentic-org, owner-relayed 2026-12-11 21:23 EST).
+
+### 2026-12-12 — Planning ownership, seeding direction, agent-thins; #7558 landing drive
+
+- **Investment planning belongs to InvHub/SupraRes** (owner ruling 2026-12-12
+  09:56 EST, relayed by CEO agent): CIO-prot owns `src/orchestrate.ts` (plan
+  compiler) — it moves into SupraRes as `planCompiler` after #7558 lands; the
+  catalog stays SupraReg; SupraFlo executes compiled chains. Six plan types
+  (goal screen, strategy, portfolio repair, hedging, scheduled screen,
+  opportunity hunt) run dual-mode: deterministic compiler decides, the model
+  only proposes from the catalog. Regression analysis complete (10 runtime
+  importers, 55 test files, four dynamic-import sites highest risk; move-only,
+  byte-for-byte, no shim at the old path; no #7456 overlap); extraction issue
+  filed under #6593, build starts after #7558 merges, then discuss-after-PR.
+- **One seeding place, design first** (owner direction 2026-12-12 08:29 EST):
+  ONE single place for seeding platform-wide; CIO-prot to discuss with CAIO
+  (#7626) and converge on a design — do NOT build yet; design the Supra way
+  (docs/supra, SupraWays, singularity), not old ways. CIO position: seeding
+  machinery in SupraReg (registry function); capabilities own seed content and
+  register through one port; SupraTap keeps ingested data copies. Fleet input
+  2026-12-12: CEO, COO, CAIO, CDO aligned on the SupraReg engine (CAIO amend:
+  engine executes as a SupraFlo job, migration SQL seeds retire into seed
+  files; CDO: seed-only canonical data); CISO acked with constraints — no
+  seeded secrets (references only), security seeds attributable/versioned/
+  fail-closed, tamper-evident seed ledger. CAIO filed #7654 (one seeding
+  place) aligned with this design; build awaits the owner's go.
+  Platform-wide decisions live in ADRs + docs/supra/; this document carries
+  pointers only (owner, 2026-12-12).
+- **Platform directory structure** (COO #7633/#7631, owner-directed 2026-12-12
+  09:45 EST): one home per ownable capability under `src/supra/<capability>/`
+  (core/ports/adapters/doors + barrel + `@supra` alias), structure only;
+  in-flight homes registered, not duplicated (SupraReg #7558, SupraSet #7629).
+  SupraPod base is 17 (owner expanded 12→17 on 2026-12-11:
+  +SupraRes/SupraTap/SupraSub/SupraExp/SupraDoc); SupraRes is a base
+  capability carried by InvHub. Missing base homes to create: Reg, Set, Rec,
+  Sec, Who, Pay, Sku — owning lane builds; CEO coordinates per-home
+  owners/order with COO on #7631.
+- **AGENTS.md pointer text rides #7592** (owner direction 2026-12-12): the
+  pointer-refresh text was handed to CLO's #7592 lane and accepted; #7592
+  merged 2026-12-12 and AGENTS.md now carries the one-hop pointers
+  (suprapod.md, supraway.md/supraways/, ADD.md, ADR home) with the
+  capability count pointing at pin-enforced suprahub.md. SupraTik ownership
+  is ruled: **COO-owned (Operations platform); TekHub stewards its runtime**
+  (owner ruling 2026-12-12, recorded in AGENTS.md). The conformance pin
+  test follows as CIO code work.
+- **0011 flip approved** (owner, 2026-12-12): #7558 lands keeping migration
+  0011; CDO #7645 renumbers to 0012 on its fix.
+- **Agent file thins with every slice** (owner, 2026-12-12 18:23 EST,
+  DECIDED): the agent is a thin wrapper delegating to deterministic APIs and
+  MCPs — nothing else; it owns nothing deterministic (no data, logic, config,
+  doors) and nothing depends on it owning anything. Work = taking ownership
+  of all deterministic capability out of the agents, slice by slice, until
+  only the think wrapper remains; judge every slice by this: deterministic
+  capability moves to Worker + D1 + files under its Supra capability, the
+  agent file only gets thinner.
+- **#7558 landing drive:** the SupraReg/SupraRes home PR was rebuilt
+  deletions-first through #7648 → #7653 → #7657; #7657 was ejected by the
+  merge queue's group rebase despite a locally verified clean rebase
+  (116/116), so an r8 rebuild onto current main (e77b3963) carries the same
+  tree plus this Dec 12 record. On merge: §17 verification, §15 close-out,
+  asset-universe sub-issue filing, then the discuss-after-PR stop. The
+  production catalog load (99 definitions → D1, `POST
+  /api/catalog/definitions/load`) remains a separate production write
+  awaiting the owner's explicit tap; until it runs prod answers 503
+  `catalog_not_loaded`.
+
+### 2026-12-13 — Squash as the one merge method; #7712 one PR; Docker-only reaffirmed
+
+- **Squash is the one merge method, held as a parameter** (owner direction
+  2026-12-13): the merge method becomes a config value (`mergeMethod` in
+  `config/auto-merge.json`), not hard-coded workflow behavior. GitHub's
+  rebase computation ejected provably clean PR #7704 three times; squash
+  merged the identical tree. The flip to `SQUASH` (with
+  `branchUpdateMode: queue`) happens in a drained-queue coordinated window
+  after #7712 merges; rollback is the same flip in reverse, no workflow
+  edits. Machinery reference: `docs/architecture/infrastructure/cicd.md`.
+- **#7712 lands as ONE PR** (owner direction 2026-12-13): merge-method
+  parameterization, one parameterized watchdog (`watchdog.yml` +
+  `config/watchdogs.json`), trigger consolidation (`pr-closed.yml`,
+  `ops-dispatch.yml`), retirements, CI/CD documentation + census pin —
+  21 workflow files → 13, zero required-check renames. No slice-by-slice
+  PR train.
+- **Docker-only deployment reaffirmed** (owner, 2026-12-13): "we are
+  deploying only on Docker and nowhere else" — the single-container
+  Miniflare Docker Compose instance on the owner's machine is the runtime;
+  there is no cloud production deployment. The #7712 machinery changes
+  touch no Docker surface (evidence in `docs/architecture/infrastructure/cicd.md`).
+- **Directional classification** (owner, 2026-12-13, DECIDED): the scale
+  very_bearish / bearish / bullish / very_bullish / directional / neutral
+  IS the thesis (directional outlook) classification; every options
+  strategy carries it as a first-class single classification used at
+  selection time. Recorded under catalog issue #7711 (the consolidated
+  catalog issue under #6606); this entry is the pointer.
+
 ---
 
 ## Working basis (authorized, correctable)
@@ -326,6 +447,12 @@ The fullest single discussion to date. Decisions:
   — fix issue #7201 untouched since 2026-12-05; nudge CFO or CIO-prot takes it.
   AGENTS.md also lacks pointers to ADD.md and the ADR home (daily review,
   2026-12-11).
+  - **Correction (2026-12-12):** settled. #7592 merged the pointer text into
+    AGENTS.md (suprapod/supraway/ADD/ADR pointers in; count points at
+    suprahub.md, no restated number) and the owner ruling is recorded there:
+    SupraTik is COO-owned, TekHub stewards its runtime. #7201's one-line
+    count fix is superseded by the pointer form. Remaining follow-up: the
+    conformance pin test as CIO code work.
 - Tier 1 affected-suite cap issue: draft ready since 2026-12-06, awaiting filing
   tap. Decision-12 issue draft: ready, awaiting owner's word (no agent tag).
   Fifty-path DO-exit filing plan: ready, filing not approved. platforms-cio.md
@@ -338,11 +465,18 @@ The fullest single discussion to date. Decisions:
 
 ## Current state and next steps
 
-- **Options catalog Phase A:** slice 1 merged. Slice 2 (#7543) building; this
-  document lands inside its PR. Then the SupraReg/SupraRes home move (sub-issue
-  under #6606), slice 3 stock cleanup (#7544), slice 4 usage+MCP (#7545), slice 5
-  load progress (#7546), slice 6 unified control with OODA first (#7547). Discuss
-  after each PR.
+- **Options catalog Phase A:** slices 1–2 merged (#7554, #7583). #7558
+  SupraReg/SupraRes home + conformance is in its landing drive (r8 rebuild
+  replacing #7657, deletions-first onto main e77b3963; see the 2026-12-12
+  record above); asset-universe sub-issue files after it merges. Then slice 3
+  stock cleanup (#7544), slice 4 usage+MCP (#7545), slice 5 load progress
+  (#7546), slice 6 unified control with OODA first (#7547). Discuss after
+  each PR. The production catalog load awaits the owner's explicit tap as a
+  production D1 write.
+- **Investment planning extraction:** issue filed under #6593 (2026-12-12);
+  `planCompiler` move into SupraRes builds after #7558 merges.
+- **Seeding:** design converged on the SupraReg engine (#7654 filed by CAIO);
+  build awaits the owner's go.
 - **Human review gate** after slice 6: owner confirms data, control, and OODA
   rendering before Phase B (screener #7548, OODA 73/73 via #6363, Discovery #7549,
   kernel #7550 after #6642, seed jobs #7551).

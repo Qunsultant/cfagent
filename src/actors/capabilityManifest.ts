@@ -379,7 +379,6 @@ export const PORT_THINK_CAPABILITY_BASE: Record<
       { requires: ["state"] },
     ),
   },
-  ScreenerAgent: {},
   ScheduledAgent: {},
   ReportAssetAgent: {},
   BrowserAgent: {
@@ -408,6 +407,9 @@ export const PORT_THINK_CAPABILITY_BASE: Record<
       "Fronts the AI Search instance (namespace \"default\", instance \"screener-search\"): the namespace-binding path is the live primary and REST is the fallback. Recorded degraded in the registry — the namespace path's end-to-end seed+probe verification under #1169 is still outstanding.",
     ),
   },
+  // #5828: retired tombstone — explicit record, no live capability;
+  // successor is SupraRes stage services over doors.
+  ScreenerAgent: {},
   TickerAgent: {},
   SandboxAgent: {
     sandbox: entry(

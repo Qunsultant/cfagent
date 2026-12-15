@@ -21,7 +21,6 @@
  * route, with assertions identical to the combined PR's first cut.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { makeFakeSessionStore } from "./fake-session-store";
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -70,14 +69,11 @@ const GOOGLE_PROFILE = {
 };
 
 function makeEnv(overrides: Record<string, unknown> = {}) {
-  const { namespace, store } = makeFakeSessionStore();
   const env: Record<string, unknown> = {
     // #6989: the wired callback mints its session on D1 — without
     // AGENT_DB the login fails at the session-cap listing and the
-    // callback redirects signin_failed. The DO fake stays bound:
-    // memberships still live there (their slice follows).
+    // callback redirects signin_failed.
     AGENT_DB: new MockD1Database(),
-    SESSION_STORE: namespace,
     ORCHESTRATOR_AGENT: {
       idFromName: (name: string) => name,
       get: () => ({ fetch: async () => Response.json({ ok: true }) }),
@@ -91,7 +87,7 @@ function makeEnv(overrides: Record<string, unknown> = {}) {
     GOOGLE_CLIENT_SECRET: "fake-google-client-secret",
     ...overrides,
   };
-  return { env: env as unknown as Env, store };
+  return { env: env as unknown as Env };
 }
 
 const req = (path: string) => new Request(`https://agent.test${path}`);
@@ -145,8 +141,7 @@ function stubUpstreams(impl: { ghProfileStatus?: number } = {}): CapturedCall[] 
 }
 
 // #6989: sessions live on D1 now, so the session list reads the
-// D1 family listing (bare-UUID keys, session-JSON values) — the
-// DO fake's session rows are never read.
+// D1 family listing (bare-UUID keys, session-JSON values).
 async function sessionEntries(env: Env): Promise<[string, any][]> {
   const entries = await listSessionFamilyEntries(env, "");
   return (entries ?? []).map(

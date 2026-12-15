@@ -33,9 +33,12 @@ decision travels in.
 ## 2. Security on main
 
 SecurityHub and IAAA are live: Workers identity/policy enforcement, D1
-non-secret policy/membership state, secret bindings for key material, and
-the `SessionStore` DO for sessions/credentials. No KV binding is declared.
-Threat detection and containment are incomplete.
+policy/membership/session/credential/audit state, and secret bindings for
+key material. SupraSec is deterministic only (#7385): no agent classes, no
+Durable Objects, no SessionStore, no chat/turn logic — the SessionStore
+agent was thinned to nothing (every deterministic responsibility extracted
+to D1/config) and deleted with no replacement agent. No KV binding is
+declared. Threat detection and containment are incomplete.
 
 ## 3. Boundaries
 
@@ -79,7 +82,7 @@ that reader's validation, not copied into this document as a second list.
 
 | Product | Complete features | Evidence |
 |---|---|---|
-| SecurityHub / IAAA | Identity; access; membership; policy enforcement | Workers identity/policy enforcement; D1 policy/membership state; `SessionStore`, supralab.md §3 |
+| SecurityHub / IAAA | Identity; access; membership; policy enforcement | Workers identity/policy enforcement; D1 policy/membership/session/credential/audit state; supralab.md §3 |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
 around the one capability boundary above, secure by fail-closed named refusals,

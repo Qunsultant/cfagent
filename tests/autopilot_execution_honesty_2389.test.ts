@@ -85,7 +85,7 @@ function seedPreviewedTrade(orm: DatabaseORM, overrides: Record<string, unknown>
   return id;
 }
 
-/** In-memory SESSION_STORE stand-in (same shape as the BAC preview test). */
+/** In-memory session-store stand-in (same shape as the BAC preview test). */
 function makeSessionStore() {
   const tokenStore = new Map<string, string>();
   return {
@@ -293,7 +293,6 @@ describe("#2389 honesty pins — no execution without broker evidence", () => {
       ETRADE_OAUTH_TOKEN: MOCK_TOKEN,
       ETRADE_OAUTH_TOKEN_SECRET: MOCK_TSECRET,
       ETRADE_ENVIRONMENT: "sandbox",
-      SESSION_STORE: makeSessionStore() as any,
       // #7126 (#6803 Credentials family): the token store lives
       // on D1 — fresh MockD1Database plus the field-encryption
       // key, so the façade seeds through the D1 broker adapter.

@@ -64,6 +64,9 @@ export default defineConfig({
       { find: "@supra/pub", replacement: configPath("./src/supra/suprapub/index.ts") },
       { find: "@supra/tik", replacement: configPath("./src/supra/supratik/index.ts") },
       { find: "@supra/rec", replacement: configPath("./src/supra/suprarec/index.ts") },
+      { find: "@supra/res/taxonomy", replacement: configPath("./src/supra/suprares/taxonomy/index.ts") },
+      { find: "@supra/reg/client", replacement: configPath("./src/supra/suprareg/client/index.ts") },
+      { find: "@supra/reg/seeding", replacement: configPath("./src/supra/suprareg/seeding/index.ts") },
       { find: "@supra/reg", replacement: configPath("./src/supra/suprareg/index.ts") },
       { find: "@supra/set", replacement: configPath("./src/supra/supraset/index.ts") },
       { find: "@supra/who", replacement: configPath("./src/supra/suprawho/index.ts") },
@@ -95,7 +98,7 @@ export default defineConfig({
     // them with TEST_TIMEOUT_DEFAULT_MS / TEST_TIMEOUT_HOOK_MS, no code edit.
     testTimeout: TEST_TIMEOUTS.defaultMs,
     hookTimeout: TEST_TIMEOUTS.hookMs,
-    exclude: ["**/node_modules/**", "**/.git/**", "**/.worktrees/**", "dist/**", "e2e/**"],
+    exclude: ["**/node_modules/**", "**/.git/**", "**/.worktrees/**", "dist/**", "e2e/**", "archive/**"],
     // #411: hermetic suite — block outbound fetch in tests by default;
     // suites stub the exact responses they need.
     setupFiles: ["./tests/netblock.setup.ts"],
@@ -115,6 +118,9 @@ export default defineConfig({
       "@supra/pub": configPath("./src/supra/suprapub/index.ts"),
       "@supra/tik": configPath("./src/supra/supratik/index.ts"),
       "@supra/rec": configPath("./src/supra/suprarec/index.ts"),
+      "@supra/res/taxonomy": configPath("./src/supra/suprares/taxonomy/index.ts"),
+      "@supra/reg/client": configPath("./src/supra/suprareg/client/index.ts"),
+      "@supra/reg/seeding": configPath("./src/supra/suprareg/seeding/index.ts"),
       "@supra/reg": configPath("./src/supra/suprareg/index.ts"),
       "@supra/set": configPath("./src/supra/supraset/index.ts"),
       "@supra/who": configPath("./src/supra/suprawho/index.ts"),

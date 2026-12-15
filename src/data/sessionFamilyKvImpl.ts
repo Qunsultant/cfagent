@@ -18,7 +18,7 @@
  *
  * #CDO-mha7
  */
-import { SESSION_LIMITS } from "../config/sessionLimits";
+import { SESSION_LIMITS } from "@supra/sec";
 import type { SessionData } from "../types";
 import type { KvLike } from "../security/kvResilience";
 import type { IdentityBinding } from "../security/identityBinding";
@@ -192,7 +192,6 @@ export function createKvBackedSessionFamily(
     bindings,
     memberships,
     accessRequests: createAccessRequestStore(kv),
-    kv,
     legacyFallback: false,
   };
 }

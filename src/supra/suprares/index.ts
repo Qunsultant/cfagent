@@ -28,6 +28,16 @@
  * to this barrel, so the files can move again with zero consumer
  * changes.
  *
+ * Catalog content (#7558): definitions live asset-class-first in
+ * assets/{equity/{indicators,patterns,signals,strategies},
+ * options/strategies} (99 live JSON + 2 tombstones), domain
+ * vocabulary in taxonomy/ (import via @supra/res/taxonomy — kept
+ * out of this barrel so profile importers do not bundle the
+ * definition JSON), the StrategyPicker home in components/
+ * (slice 6, #7547), and the migration generator in
+ * migration/generator/ (kept, nothing operational imports it).
+ * Registry machinery is SupraReg (src/supra/suprareg/, @supra/reg).
+ *
  * Client-bundle boundary: this barrel re-exports server-only
  * modules (Drizzle, the D1 adapter, the doors). Client-reachable
  * code must NOT import it — the profiles endpoint strings stay
@@ -37,3 +47,7 @@
 export * from "./ports/strategyProfilePorts";
 export * from "./adapters/d1StrategyProfileAdapter";
 export * from "./doors/strategyProfileDoors";
+// #5828: screenerDoors is NOT barrel-exported — it is server-only
+// (csv-stringify via SupraDoc tabular) and this barrel is re-exported
+// into the client bundle through trading/strategyProfileStore
+// (#7213 Buffer crash). Server consumers import the door directly.

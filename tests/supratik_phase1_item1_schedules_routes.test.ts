@@ -106,7 +106,6 @@ import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
 } from "../src/data/d1JobRunRecordAdapter";
-import { makeFakeSessionStore } from "./fake-session-store";
 import type { UnifiedScheduleRecord } from "../src/data/unifiedSchedulePorts";
 
 /** Minimal exec-only SqlStorage over in-memory SQLite (cf. schedule-3121-3311-webhook.test.ts). */
@@ -156,12 +155,10 @@ function makeAgentHarness() {
       executeScheduleCallback,
     }),
   };
-  const { namespace: sessionNamespace } = makeFakeSessionStore();
   const d1 = new MockD1Database();
   const env = {
     AGENT_DB: d1,
     ORCHESTRATOR_AGENT: orchestratorNamespace,
-    SESSION_STORE: sessionNamespace,
     // Phase 3 (#6550): PDP stays off here — these tests pin the
     // mount + delegation, not PDP.
     IAAA_PDP_ENABLED: "0",

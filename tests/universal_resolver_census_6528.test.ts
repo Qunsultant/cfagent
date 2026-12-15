@@ -483,6 +483,11 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/server/routes/handlers/dataLifecycle.ts", "resolveOperator", "standalone", 1, "DUPLICATE-NAME"],
   ["src/server/routes/handlers/dataLifecycle.ts", "resolveStores", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/dataLifecycle.ts", "resolveWiredCaller", "standalone", 1, "CANONICAL"],
+  // #7385 split-on-touch: store resolution extracted from dataLifecycle.ts
+  // into dataLifecycleStores.ts (D1 composition; no DO fallback).
+  ["src/server/routes/handlers/dataLifecycleStores.ts", "resolveDataLifecycleKv", "standalone", 1, "CANONICAL"],
+  ["src/server/routes/handlers/dataLifecycleStores.ts", "resolveDataLifecycleMembershipStore", "standalone", 1, "CANONICAL"],
+  ["src/server/routes/handlers/dataLifecycleStores.ts", "resolveDataLifecycleBindingStore", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/delegations.ts", "resolveDelegationCaller", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/etradeOptionsEvaluate.ts", "resolveEvaluateHostDispatch", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/kvWipe.ts", "resolveCaller", "standalone", 1, "DUPLICATE-NAME"],
@@ -518,7 +523,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/server/routes/handlers/serviceUser.ts", "resolveTokenServiceLogin", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/serviceUser.ts", "resolveTokenStore", "standalone", 1, "CANONICAL"],
   ["src/agents/scheduled-agent.ts", "resolveReaderHalt", "standalone", 1, "CANONICAL"],
-  ["src/agents/screenerAgentName.ts", "resolveScreenerAgentName", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprares/doors/screenerDoors.ts", "resolveLogin", "standalone", 1, "CANONICAL"], // #5828 bound-login resolution for doors
   ["src/supra/suprapub/adapters/settingsWebhookNotify.ts", "resolveSettingsWebhookTimeoutMs", "standalone", 1, "CANONICAL"],
   ["src/agents/social/briefStore.ts", "resolveBriefDate", "standalone", 1, "CANONICAL"],
   ["src/agents/social/config.ts", "resolveChannelDisposition", "standalone", 1, "CANONICAL"],
@@ -534,7 +539,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/client/ScreenersHub.tsx", "resolveSelectedRun", "standalone", 1, "DUPLICATE-NAME"],
   ["src/client/StockHub.tsx", "resolveSelectedRun", "standalone", 1, "DUPLICATE-NAME"],
   ["src/client/featureFlagClasses.ts", "resolveEffectiveFlags", "standalone", 1, "CANONICAL"],
-  ["src/client/options/strategyCatalogView.ts", "resolveCatalogStrategyLabels", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprareg/client/strategyCatalogView.ts", "resolveCatalogStrategyLabels", "standalone", 1, "CANONICAL"],
   ["src/client/options/strategyLibrary.deprecated.ts", "resolveCatalogStrategyLabels", "standalone", 1, "DUPLICATE-NAME"],
   ["src/client/pollingConfig.ts", "resolvePollingConfig", "standalone", 1, "CANONICAL"],
   ["src/client/pollingConfig.ts", "resolvePollingConfigFromEnv", "standalone", 1, "CANONICAL"],
@@ -670,9 +675,8 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/config/screenerModes.ts", "resolveScreenerNdGate", "standalone", 1, "CANONICAL"],
   ["src/config/screenerModes.ts", "resolveScreenerNdGateForHost", "standalone", 1, "CANONICAL"],
   ["src/config/screenerModes.ts", "resolveScreenerNdGateResolved", "standalone", 1, "CANONICAL"],
-  ["src/config/sessionLimits.ts", "resolveIdleTimeoutMs", "standalone", 1, "CANONICAL"],
-  ["src/config/sessionStoreConfig.ts", "resolvePositiveInteger", "standalone", 1, "CANONICAL"],
-  ["src/config/sessionStoreConfig.ts", "resolveSessionStoreConfig", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprasec/config/sessionLimits.ts", "resolveIdleTimeoutMs", "standalone", 1, "CANONICAL"], // #7666 slice 1: moved from src/config/ into the SupraSec home
+  ["src/config/genesisConfig.ts", "resolveGenesisConfig", "standalone", 1, "CANONICAL"], // #7385: replaces resolveSessionStoreConfig (deleted)
   ["src/config/shardPacing.ts", "resolveShardPacing", "standalone", 1, "CANONICAL"],
   ["src/config/sloThresholds.ts", "resolveSloThresholds", "standalone", 1, "CANONICAL"],
   ["src/config/staleAsyncJobReap.ts", "resolveStaleAsyncJobReapPolicy", "standalone", 1, "CANONICAL"],
@@ -1151,6 +1155,7 @@ const SCRIPTS_BASELINE: Array<[string, string]> = [
   ["scripts/ci/regenerate-d1-from-master.mjs", "resolveLocationFlags"],
   ["scripts/ci/regenerate-d1-from-master.mjs", "resolveRegenerateConfig"],
   ["scripts/lint-changed.mjs", "resolveBase"],
+  ["scripts/prDeliveryState.mjs", "resolveExpectedMethod"],
 ];
 
 /**
@@ -1588,10 +1593,11 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  651 → 656. #7627 adds ONE row (`resolveSettingFamily`, the
     //  SupraSet settings-family resolver; pipeline/manual-delivery
     //  rows move supraflo/config → supraset/core, net zero):
-    //  656 → 657. #7631 adds ONE new row (`resolvePlatformWorker`):
-    //  657 → 658. Implied copies: 658 − 318 = 340 … 658 − 283 = 375.
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(340);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(375);
+    //  656 → 657. #7385 net +2 (3 extracted, 2 deleted, 1 renamed):
+    //  657 → 659. #7631 adds ONE new row (`resolvePlatformWorker`):
+    //  659 → 660. Implied copies: 660 − 318 = 342 … 660 − 283 = 377.
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(342);
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(377);
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1652,12 +1658,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(658); // #7543 +1, #7523 +4 (651 → 656), #7627 +1 resolveSettingFamily, #7631 +1 resolvePlatformWorker (656 → 658).
+    expect(baselineTotal).toBe(660); // #7543 +1, #7523 +4 (651 → 656), #7627 +1 (656 → 657), #7385 net +2 (657 → 659), #7631 +1 resolvePlatformWorker (659 → 660).
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(624); // prior rows + #7543 1 + #7523 4 + #7627 1 + #7631 1 standalone rows
+    expect(byKind.get("standalone")).toBe(626); // prior rows + #7543 1 + #7523 4 + #7627 1 + #7385 net 2 + #7631 1 standalone rows
     expect(byKind.get("class-method")).toBe(20);
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);
