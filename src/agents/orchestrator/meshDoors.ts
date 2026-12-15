@@ -119,7 +119,7 @@ import {
   listSupraDocReportAssets,
   SupraDocReportAssetUnavailableError,
   type ReportAssetMeta,
-} from "../../supra/supradoc/reportAssets";
+} from "../../supra/supradoc/core/reportAssets";
 import type {
   JobDefinition,
   JobInstanceRecord,
