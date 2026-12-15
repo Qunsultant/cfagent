@@ -725,7 +725,7 @@ export class UnifiedOptionsService {
       : new ETradeService(this.env, undefined, this.userLogin, platformEnv);
     // Issue #1157 (E2): when platform deps are wired, the engines
     // run through the data-provider platform: bootstrap this
-    // storage (seed + enable etrade), resolve the optionsChains
+    // storage (seed + enable primary + gap-fill), resolve the named optionsChains provider
     // route — a resolution failure throws and surfaces as an
     // error; there is NO silent fallback to the direct client —
     // mint the run id BEFORE any fetch, and hand the engines a
@@ -768,8 +768,12 @@ export class UnifiedOptionsService {
       });
       const registry = new DataProviderRegistry();
       registry.register(provider);
-      const assignment = registry.resolveRoute(
+      // #7743: this path is bound to one broker; the seeded route
+      // names another provider primary, so resolve this adapter's
+      // named provider (route tier still gates the whole route).
+      const namedProvider = registry.resolveNamedProvider(
         "optionsChains",
+        provider.id,
         configPort
           ? await configPort.listProviderConfigs()
           : listProviderConfigs(legacySql()),
@@ -778,7 +782,7 @@ export class UnifiedOptionsService {
           : listCapabilityRoutes(legacySql()),
         this.callerTier
       );
-      engineClient = createPlatformOptionsClient(etrade.client, assignment.primary, {
+      engineClient = createPlatformOptionsClient(etrade.client, namedProvider, {
         runId: platformRunId,
         userLogin: this.userLogin,
       });

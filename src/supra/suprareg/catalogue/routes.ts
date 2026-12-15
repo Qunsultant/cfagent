@@ -6,8 +6,8 @@ export interface CapabilityRoute {
 }
 
 export const CAPABILITY_ROUTES: readonly CapabilityRoute[] = [
-  { capability: "quotes", primaryProviderId: "alpaca", gapFillProviderId: null },
-  { capability: "optionsChains", primaryProviderId: "alpaca", gapFillProviderId: null },
+  { capability: "quotes", primaryProviderId: "alpaca", gapFillProviderId: "etrade" },
+  { capability: "optionsChains", primaryProviderId: "alpaca", gapFillProviderId: "etrade" },
   { capability: "screenUniverse", primaryProviderId: "nasdaq", gapFillProviderId: "ishares" },
   { capability: "listings", primaryProviderId: "nasdaq", gapFillProviderId: null },
   { capability: "holdings", primaryProviderId: "ishares", gapFillProviderId: null },

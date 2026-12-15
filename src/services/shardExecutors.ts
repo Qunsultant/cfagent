@@ -342,9 +342,9 @@ async function feedEtrade(
   const symbols = await symbolsForUniverse(chain, nasdaq.listings);
   // Issue #1356: the feed shard binds the platform quote seam
   // (replacing the E2 LiveScreenerDeps binding): bootstrap this
-  // chain's platform store (seed + enable etrade), construct the
+  // chain's platform store (seed + enable primary + gap-fill), construct the
   // adapter over the chain's ETradeService, resolve the quotes
-  // route's etrade primary, and bind the etrade-only deps over it.
+  // route's named provider for this feed (#7743), and bind the etrade-only deps over it.
   // The chain id is the run id, so every quote the shard acquires
   // is captured under the chain's run.
   const {

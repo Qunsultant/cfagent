@@ -450,7 +450,9 @@ describe("deprovision: routes withdrawn, credential cleared, captures untouched"
     const quotes = listCapabilityRoutes(sql).find((r) => r.capability === "quotes");
     expect(quotes).toBeDefined();
     expect(quotes!.primaryProviderId).toBe("alpaca");
-    expect(quotes!.gapFillProviderId).toBeNull();
+    // #7743: quotes gap-fill is etrade, so deprovisioning yahoo
+    // leaves the quotes route (primary + gap-fill) intact.
+    expect(quotes!.gapFillProviderId).toBe("etrade");
   });
 });
 
@@ -527,7 +529,7 @@ describe("routes: reads", () => {
     // Nothing seeded enabled: nothing resolves yet.
     expect(body.routes.every((r: any) => r.resolves === false)).toBe(true);
 
-    // After bootstrap (etrade enabled), quotes + optionsChains resolve.
+    // After bootstrap (alpaca + etrade enabled, #7743), quotes + optionsChains resolve.
     bootstrapDataProviders(sql);
     const res2 = await callRoute(ctx, "GET", "/data-providers");
     const body2 = (await res2.json()) as any;
