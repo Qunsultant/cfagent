@@ -24,6 +24,10 @@ RUN npm ci --omit=dev
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 
 # wrangler dev bundles the worker from source at container start.
+# Single-stage parity (#7763): every .dockerignore-whitelisted path must be
+# copied into runtime below — the whitelist was the old single-stage image
+# contents, and silently dropping an entry breaks runtime file reads.
+# tests/docker_miniflare_container.test.ts pins this mechanically.
 COPY --from=build /app/src ./src
 COPY --from=build /app/scripts ./scripts
 COPY --from=build /app/config ./config

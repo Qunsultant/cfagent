@@ -1,2 +1,2 @@
 ### Fixed
-- Docker runtime image again ships `.env.master.example`, restoring the entrypoint env allowlist so Compose/.dev.vars secrets (SESSION_SECRET) reach Miniflare bindings; GitHub sign-in no longer fails with HMAC key length 0.
+- Docker runtime image again ships `.env.master.example`, restoring the entrypoint env allowlist so Compose/.dev.vars secrets (SESSION_SECRET) reach Miniflare bindings; GitHub sign-in no longer fails with HMAC key length 0. A parity pin now requires every `.dockerignore`-whitelisted path (the former single-stage image contents) to be copied into the multi-stage runtime image, so no future whitelist entry can be silently dropped.
