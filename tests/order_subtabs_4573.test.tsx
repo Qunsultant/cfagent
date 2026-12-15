@@ -45,7 +45,7 @@ function mockFetch() {
     "fetch",
     vi.fn(async (input: unknown) => {
       const url = String(input);
-      if (url.startsWith("/api/etrade/oauth/status")) return okJson({ authenticated: true, environment: "TEST", renewable: true });
+      if (url.startsWith("/api/v2/sec/etrade/oauth/status")) return okJson({ authenticated: true, environment: "TEST", renewable: true });
       if (url.startsWith("/api/etrade/status")) return okJson({ oauthAuthenticated: true, activeEnvironment: "TEST", environment: "TEST", configured: true, hasApiKey: true });
       if (url.startsWith("/api/etrade/positions")) return okJson({ account: null, positions: [] });
       if (url.startsWith("/api/broker/orders")) return okJson({ trades: [DRAFT] });

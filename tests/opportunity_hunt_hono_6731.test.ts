@@ -31,7 +31,7 @@ vi.mock("@supra/tap", () => ({
   FEED_PIPELINE_CATALOG: [],
 }));
 
-vi.mock("../src/server/resolveApiCaller", () => ({
+vi.mock("@supra/sec/doors/resolveApiCaller", () => ({
   resolveApiCaller: vi.fn(),
 }));
 
@@ -44,7 +44,7 @@ import {
   buildFeedJobRegistry,
   readPersistedTechnicalsBars,
 } from "@supra/tap";
-import { resolveApiCaller } from "../src/server/resolveApiCaller";
+import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import { runReportPipeline } from "../src/services/unifiedReportPipeline";
 import { handleHuntApiRoutes } from "../src/api/huntHonoApp";
 import {
@@ -312,9 +312,9 @@ describe("POST /api/opportunity-hunt/run (Hono, issue #6731)", () => {
 
   it("returns null for a non-hunt path so dispatch falls through", async () => {
     const res = await handleHuntApiRoutes(
-      huntReq("GET", "/api/me"),
+      huntReq("GET", "/api/v2/me"),
       HUNT_ENV,
-      "/api/me",
+      "/api/v2/me",
     );
     expect(res).toBeNull();
   });

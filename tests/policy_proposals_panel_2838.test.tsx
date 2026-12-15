@@ -32,14 +32,14 @@ const posted: Array<{ url: string; body: unknown }> = [];
 vi.mock("../src/client/v2/apiClient", () => ({
   platformApiClient: {
     GET: vi.fn(async (path: string) => {
-      if (path === "/api/iaaa/policy-proposals") {
+      if (path === "/api/v2/sec/iaaa/policy-proposals") {
         return {
           data: { ok: true, proposals: [], skippedCorrupt: 0 },
           error: undefined,
           response: Response.json({}),
         };
       }
-      if (path === "/api/iaaa/policy-proposals/active") {
+      if (path === "/api/v2/sec/iaaa/policy-proposals/active") {
         return {
           data: { ok: true, active: ACTIVE, source: "compiled" },
           error: undefined,
@@ -55,7 +55,7 @@ vi.mock("../src/client/v2/apiClient", () => ({
     POST: vi.fn(async (path: string, opts?: { body?: unknown }) => {
       const body = (opts?.body ?? {}) as { snapshot?: unknown };
       if (opts?.body !== undefined) posted.push({ url: path, body: opts.body });
-      if (path === "/api/iaaa/policy-proposals/propose") {
+      if (path === "/api/v2/sec/iaaa/policy-proposals/propose") {
         return {
           data: {
             ok: true,

@@ -97,7 +97,7 @@ describe("GET /openapi.json (spike)", () => {
     expect(res.headers.get("content-type")).toContain("application/json");
     const body = (await res.json()) as Record<string, unknown>;
     expect(typeof body.openapi).toBe("string");
-    expect((body.paths as Record<string, unknown>)["/api/me"]).toBeDefined();
+    expect((body.paths as Record<string, unknown>)["/api/v2/me"]).toBeDefined();
   });
 
   it("non-GET → 405 for an authenticated session", async () => {
@@ -121,7 +121,7 @@ describe("GET /api/docs (Scalar, issue #6801 — Swagger retired)", () => {
     expect(html).toContain("<title>ai-search-agent API</title>");
     // Platform surface, not just the hunt: the pilot, a stock route,
     // and the hunt's routes are all in the embedded document.
-    for (const p of ["/api/me", "/api/market-data/screen", "/api/opportunity-hunt/run"]) {
+    for (const p of ["/api/v2/me", "/api/market-data/screen", "/api/opportunity-hunt/run"]) {
       expect(html).toContain(p);
     }
     expect(html.toLowerCase()).not.toContain("swagger");

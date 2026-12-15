@@ -54,7 +54,7 @@ vi.mock("@supra/tap", () => ({
   FEED_PIPELINE_CATALOG: [],
 }));
 
-vi.mock("../src/server/resolveApiCaller", () => ({
+vi.mock("@supra/sec/doors/resolveApiCaller", () => ({
   resolveApiCaller: vi.fn(),
 }));
 
@@ -63,7 +63,7 @@ import {
   buildFeedJobRegistry,
   readPersistedTechnicalsBars,
 } from "@supra/tap";
-import { resolveApiCaller } from "../src/server/resolveApiCaller";
+import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import { handleHuntApiRoutes } from "../src/api/huntHonoApp";
 import { loadHuntCloses, executeOpportunityHunt } from "../src/services/opportunityHunt";
 import { MockD1Database } from "./mock-d1";

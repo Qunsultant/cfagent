@@ -5,7 +5,7 @@
  * tenant directory port (D1 + in-memory). Membership MANAGEMENT is out
  * of scope here by design: membership writes stay in the CISO-owned
  * IAAA surfaces, and this slice's membership view comes from the
- * existing IAAA read path (GET /api/iaaa/memberships, filtered by
+ * existing IAAA read path (GET /api/v2/sec/iaaa/memberships, filtered by
  * tenant on the client) — the server routes below never mutate IAAA
  * state. Tests inject every port: no DO, no D1, no network.
  *

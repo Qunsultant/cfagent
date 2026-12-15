@@ -2,15 +2,15 @@ import { describe, it, expect, vi } from "vitest";
 import {
   handleServiceUserRoutes,
   type ServiceUserRouteDeps,
-} from "../src/server/routes/handlers/serviceUser";
+} from "@supra/sec/doors/serviceUser";
 import { createMemoryMembershipStore, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
 import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec/identity/iaaaMigration";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
 import type { SessionData } from "../src/types";
 
-const PROVISION = "/api/admin/service-user/provision";
-const REVOKE = "/api/admin/service-user/revoke";
-const STATUS = "/api/admin/service-user/status";
+const PROVISION = "/api/v2/sec/admin/service-user/provision";
+const REVOKE = "/api/v2/sec/admin/service-user/revoke";
+const STATUS = "/api/v2/sec/admin/service-user/status";
 
 const ADMIN_LOGIN = "admin-user";
 const ADMIN_ID = "admin-id-1";
@@ -115,7 +115,7 @@ async function call(
   return { status: res.status, body: (await res.json()) as any };
 }
 
-describe("POST /api/admin/service-user/provision (#2331 slice 1)", () => {
+describe("POST /api/v2/sec/admin/service-user/provision (#2331 slice 1)", () => {
   it("rejects a non-admin caller with 403 and creates nothing", async () => {
     const { ctx, audit, store } = await makeCtx({ callerMemberships: [] });
     const { status } = await call(ctx, PROVISION, "POST", ADMIN_LOGIN, { tier: "platform" });
@@ -264,7 +264,7 @@ describe("POST /api/admin/service-user/provision (#2331 slice 1)", () => {
   });
 });
 
-describe("POST /api/admin/service-user/revoke (#2331 slice 1)", () => {
+describe("POST /api/v2/sec/admin/service-user/revoke (#2331 slice 1)", () => {
   async function provisioned() {
     const { ctx, audit, store } = await makeCtx({
       callerMemberships: [
@@ -316,7 +316,7 @@ describe("POST /api/admin/service-user/revoke (#2331 slice 1)", () => {
   });
 });
 
-describe("GET /api/admin/service-user/status (#2331 slice 1)", () => {
+describe("GET /api/v2/sec/admin/service-user/status (#2331 slice 1)", () => {
   it("reports provisioned tiers to a platform-admin and nothing to others", async () => {
     const { ctx } = await makeCtx({
       callerMemberships: [

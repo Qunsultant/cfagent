@@ -1,5 +1,5 @@
 /**
- * Issue #4653 — GET /api/security/pep: session-gated read of the PEP's
+ * Issue #4653 — GET /api/v2/sec/pep: session-gated read of the PEP's
  * live state: the gated-route inventory (every evaluateRoutePep /
  * evaluateAgentSchedulePdp call site, route + permission + gateway),
  * the enforcement state for the caller's session (shouldEnforcePdp /
@@ -110,28 +110,28 @@ function req(method: string, path: string, cookie?: string) {
 // in the order the gates are listed by the endpoint.
 const EXPECTED_GATES = [
   { route: "/auth/etrade/start", method: "GET", permission: "integration:connect", gateway: "evaluateRoutePep" },
-  { route: "/api/etrade/oauth/start", method: "GET", permission: "integration:connect", gateway: "evaluateRoutePep" },
-  { route: "/api/etrade/oauth/verifier", method: "POST", permission: "integration:connect", gateway: "evaluateRoutePep" },
+  { route: "/api/v2/sec/etrade/oauth/start", method: "GET", permission: "integration:connect", gateway: "evaluateRoutePep" },
+  { route: "/api/v2/sec/etrade/oauth/verifier", method: "POST", permission: "integration:connect", gateway: "evaluateRoutePep" },
   { route: "/auth/public/start", method: "GET", permission: "integration:connect", gateway: "evaluateRoutePep" },
-  { route: "/api/public/connect", method: "POST", permission: "integration:connect", gateway: "evaluateRoutePep" },
+  { route: "/api/v2/sec/public/connect", method: "POST", permission: "integration:connect", gateway: "evaluateRoutePep" },
   { route: "/api/schedule/goals/approvals/:id/(approve|reject)", method: "POST", permission: "action:approve", gateway: "evaluateRoutePep" },
   { route: "/api/schedules/webhook/followup", method: "POST", permission: "task:create", gateway: "evaluateAgentSchedulePdp" },
   { route: "/api/schedules/approvals/:id/(approve|reject)", method: "POST", permission: "action:approve", gateway: "evaluateAgentSchedulePdp" },
-  { route: "/api/admin/service-user/etrade/start", method: "POST", permission: "integration:connect", gateway: "evaluateRoutePep" },
-  { route: "/api/admin/service-user/etrade/verifier", method: "POST", permission: "integration:connect", gateway: "evaluateRoutePep" },
+  { route: "/api/v2/sec/admin/service-user/etrade/start", method: "POST", permission: "integration:connect", gateway: "evaluateRoutePep" },
+  { route: "/api/v2/sec/admin/service-user/etrade/verifier", method: "POST", permission: "integration:connect", gateway: "evaluateRoutePep" },
 ];
 
-describe("GET /api/security/pep (#4653)", () => {
+describe("GET /api/v2/sec/pep (#4653)", () => {
   it("refuses unauthenticated callers with 401", async () => {
     const { env } = await makeEnv();
-    const res = await worker.fetch(req("GET", "/api/security/pep"), env, {} as any);
+    const res = await worker.fetch(req("GET", "/api/v2/sec/pep"), env, {} as any);
     expect(res.status).toBe(401);
   });
 
   it("refuses non-platform callers with 403", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(
-      req("GET", "/api/security/pep", MEMBER_SESSION),
+      req("GET", "/api/v2/sec/pep", MEMBER_SESSION),
       env,
       {} as any,
     );
@@ -141,7 +141,7 @@ describe("GET /api/security/pep (#4653)", () => {
   it("refuses legacy (unwired) sessions with 403 — policy state needs a wired session", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(
-      req("GET", "/api/security/pep", LEGACY_SESSION),
+      req("GET", "/api/v2/sec/pep", LEGACY_SESSION),
       env,
       {} as any,
     );
@@ -154,7 +154,7 @@ describe("GET /api/security/pep (#4653)", () => {
     // longer means the PDP flag is off.
     const { env } = await makeEnv({ IAAA_PDP_ENABLED: "0" });
     const res = await worker.fetch(
-      req("GET", "/api/security/pep", PLATFORM_SESSION),
+      req("GET", "/api/v2/sec/pep", PLATFORM_SESSION),
       env,
       {} as any,
     );
@@ -191,7 +191,7 @@ describe("GET /api/security/pep (#4653)", () => {
   it("reports enforcement on for a wired platform admin when the flag is on", async () => {
     const { env } = await makeEnv({ IAAA_PDP_ENABLED: "1" });
     const res = await worker.fetch(
-      req("GET", "/api/security/pep", PLATFORM_SESSION),
+      req("GET", "/api/v2/sec/pep", PLATFORM_SESSION),
       env,
       {} as any,
     );
@@ -207,7 +207,7 @@ describe("GET /api/security/pep (#4653)", () => {
   it("refuses non-GET methods with 405", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(
-      req("POST", "/api/security/pep", PLATFORM_SESSION),
+      req("POST", "/api/v2/sec/pep", PLATFORM_SESSION),
       env,
       {} as any,
     );
@@ -222,7 +222,7 @@ describe("GET /api/security/pep (#4653)", () => {
     const { join } = await import("node:path");
     const { env } = await makeEnv();
     const res = await worker.fetch(
-      req("GET", "/api/security/pep", PLATFORM_SESSION),
+      req("GET", "/api/v2/sec/pep", PLATFORM_SESSION),
       env,
       {} as any,
     );
@@ -249,7 +249,7 @@ describe("GET /api/security/pep (#4653)", () => {
       if (!gate.route.includes("(") && !gate.route.includes(":")) {
         // The DO matches the /schedules/* suffix (endsWith), so the
         // edge-facing /api prefix need not appear in its file.
-        const stripped = gate.route.replace(/^\/api/, "");
+        const stripped = gate.route.replace(/^\/api(\/v2\/sec)?/, "");
         expect(
           src.includes(`"${gate.route}"`) || src.includes(`"${stripped}"`),
         ).toBe(true);

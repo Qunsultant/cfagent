@@ -11,7 +11,7 @@
  *  - credential presence is a reference name only, never a value;
  *  - the E*TRADE row shows token presence PER RESOLUTION SCOPE
  *    (login-scoped, unscoped, internal-id, alias-login) from
- *    GET /api/etrade/oauth/status presence data;
+ *    GET /api/v2/sec/etrade/oauth/status presence data;
  *  - the dashboard issues GET reads only: no Run/Analyze/Scan/Refresh/
  *    Verify/Test & Sync call on load (or on poll) — nothing here may
  *    enqueue, execute, or re-fire a run.
@@ -108,7 +108,7 @@ function stubFetch() {
     if (url.includes("/api/data-providers")) {
       return Response.json({ providers: PROVIDERS, routes: [] });
     }
-    if (url.includes("/api/etrade/oauth/status")) {
+    if (url.includes("/api/v2/sec/etrade/oauth/status")) {
       return Response.json({
         authenticated: true,
         environment: "PROD",
@@ -200,6 +200,6 @@ describe("ProviderConnectivityDashboard (#2438)", () => {
     const urls = fetchCalls.map((c) => c.url).join(" ");
     expect(urls).not.toMatch(/verify|test|sync|analyze|scan|run/i);
     expect(fetchCalls.some((c) => c.url.includes("/api/data-providers"))).toBe(true);
-    expect(fetchCalls.some((c) => c.url.includes("/api/etrade/oauth/status"))).toBe(true);
+    expect(fetchCalls.some((c) => c.url.includes("/api/v2/sec/etrade/oauth/status"))).toBe(true);
   });
 });

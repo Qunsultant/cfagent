@@ -17,7 +17,7 @@
  * (`src/agents/prompts/stockCopilotPrompt.ts`, model-facing copy),
  * service-composed links (`src/services/providerUxLinks.ts`,
  * `bizCopilot*.ts`, `productAccess.ts`, `productMarketing.ts`), and
- * server OAuth/callback redirects (`src/server/routes/auth.ts`,
+ * server OAuth/callback redirects (`src/supra/suprasec/doors/authHandlers.ts`,
  * `messaging.ts`, `trading.ts`) — each a named follow-up, not a
  * silent exclusion: converting them means teaching the prompt, the
  * service link maps, or the OAuth return paths to read the registry,

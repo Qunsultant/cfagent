@@ -2,11 +2,11 @@
  * Issue #2681 — service-token admin routes.
  *
  * The token routes extend handleServiceUserRoutes in
- * src/server/routes/handlers/serviceUser.ts (same gate, same audit funnel):
- * POST /api/admin/service-user/tokens (mint),
- * GET  /api/admin/service-user/tokens (list),
- * POST /api/admin/service-user/tokens/rotate,
- * POST /api/admin/service-user/tokens/revoke.
+ * src/supra/suprasec/doors/serviceUser.ts (same gate, same audit funnel):
+ * POST /api/v2/sec/admin/service-user/tokens (mint),
+ * GET  /api/v2/sec/admin/service-user/tokens (list),
+ * POST /api/v2/sec/admin/service-user/tokens/rotate,
+ * POST /api/v2/sec/admin/service-user/tokens/revoke.
  *
  * RED FIRST: the routes do not exist yet.
  */
@@ -14,15 +14,15 @@ import { describe, it, expect, vi } from "vitest";
 import {
   handleServiceUserRoutes,
   type ServiceUserRouteDeps,
-} from "../src/server/routes/handlers/serviceUser";
+} from "@supra/sec/doors/serviceUser";
 import { createMemoryMembershipStore, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
 import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec/identity/iaaaMigration";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
 
-const MINT = "/api/admin/service-user/tokens";
-const LIST = "/api/admin/service-user/tokens";
-const ROTATE = "/api/admin/service-user/tokens/rotate";
-const REVOKE = "/api/admin/service-user/tokens/revoke";
+const MINT = "/api/v2/sec/admin/service-user/tokens";
+const LIST = "/api/v2/sec/admin/service-user/tokens";
+const ROTATE = "/api/v2/sec/admin/service-user/tokens/rotate";
+const REVOKE = "/api/v2/sec/admin/service-user/tokens/revoke";
 
 const ADMIN_LOGIN = "admin-user";
 const ADMIN_ID = "admin-id-1";
@@ -197,7 +197,7 @@ describe("issue #2681: token admin routes — gate", () => {
       callerMemberships: [platformAdminMembership(ADMIN_ID)],
       serviceMemberships: [platformMemberMembership(SERVICE_ID)],
     });
-    const res = await call(ctx, "/api/admin/service-user/tokens/unknown", "GET", ADMIN_LOGIN);
+    const res = await call(ctx, "/api/v2/sec/admin/service-user/tokens/unknown", "GET", ADMIN_LOGIN);
     expect(res.status).toBeNull();
   });
 });

@@ -240,10 +240,10 @@ describe("GET /api/platform/nav-availability (#6151 S1)", () => {
   it("returns null for a non-nav path", async () => {
     const world = makeWorld();
     const res = await handleNavRoutes(
-      new Request("https://agent.test/api/me"),
+      new Request("https://agent.test/api/v2/me"),
       world.env,
-      new URL("https://agent.test/api/me"),
-      "/api/me",
+      new URL("https://agent.test/api/v2/me"),
+      "/api/v2/me",
     );
     expect(res).toBeNull();
   });

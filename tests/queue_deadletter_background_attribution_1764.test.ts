@@ -33,7 +33,7 @@ import type { MessageEnvelope } from "../src/messaging/messagingPorts";
 import {
   handleServiceUserRoutes,
   type ServiceUserRouteDeps,
-} from "../src/server/routes/handlers/serviceUser";
+} from "@supra/sec/doors/serviceUser";
 import { createMemoryMembershipStore, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
 import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec/identity/iaaaMigration";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
@@ -163,8 +163,8 @@ describe("dead-letter records (#1764)", () => {
 const ADMIN_LOGIN = "admin-user";
 const ADMIN_ID = "admin-id-1";
 const SERVICE_ID = "service:svc-background";
-const STATUS = "/api/admin/service-user/status";
-const PROVISION = "/api/admin/service-user/provision";
+const STATUS = "/api/v2/sec/admin/service-user/status";
+const PROVISION = "/api/v2/sec/admin/service-user/provision";
 
 function mapKv(seed: Record<string, string> = {}): KvLike {
   const map = new Map(Object.entries(seed));

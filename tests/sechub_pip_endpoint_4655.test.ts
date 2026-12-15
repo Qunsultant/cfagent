@@ -1,5 +1,5 @@
 /**
- * Issue #4655 — GET /api/security/pip: session-gated read of the PIP's
+ * Issue #4655 — GET /api/v2/sec/pip: session-gated read of the PIP's
  * live state: the attribute schema (Membership, RoleBinding,
  * PermissionDenial fields), the attribute sources (membership store
  * via membershipStoreToAttributeProvider; KV denial store), and the
@@ -129,17 +129,17 @@ function req(method: string, path: string, cookie?: string) {
   });
 }
 
-describe("GET /api/security/pip (#4655)", () => {
+describe("GET /api/v2/sec/pip (#4655)", () => {
   it("refuses unauthenticated callers with 401", async () => {
     const { env } = await makeEnv();
-    const res = await worker.fetch(req("GET", "/api/security/pip"), env, {} as any);
+    const res = await worker.fetch(req("GET", "/api/v2/sec/pip"), env, {} as any);
     expect(res.status).toBe(401);
   });
 
   it("refuses legacy (unwired) sessions with 403 — PIP state needs a wired session", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(
-      req("GET", "/api/security/pip", LEGACY_SESSION),
+      req("GET", "/api/v2/sec/pip", LEGACY_SESSION),
       env,
       {} as any,
     );
@@ -149,7 +149,7 @@ describe("GET /api/security/pip (#4655)", () => {
   it("returns the schema, sources, and the platform admin's own attributes — and no other user's", async () => {
     const { env, platformDenial, otherDenial } = await makeEnv();
     const res = await worker.fetch(
-      req("GET", "/api/security/pip", PLATFORM_SESSION),
+      req("GET", "/api/v2/sec/pip", PLATFORM_SESSION),
       env,
       {} as any,
     );
@@ -244,7 +244,7 @@ describe("GET /api/security/pip (#4655)", () => {
   it("returns a member's own attributes with an honest empty denials list", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(
-      req("GET", "/api/security/pip", MEMBER_SESSION),
+      req("GET", "/api/v2/sec/pip", MEMBER_SESSION),
       env,
       {} as any,
     );
@@ -264,7 +264,7 @@ describe("GET /api/security/pip (#4655)", () => {
   it("refuses non-GET methods with 405", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(
-      req("POST", "/api/security/pip", PLATFORM_SESSION),
+      req("POST", "/api/v2/sec/pip", PLATFORM_SESSION),
       env,
       {} as any,
     );
