@@ -340,7 +340,9 @@ describe("Issue #277 — source pins (no fabricated surfaces)", () => {
   const agentSrc = () => src("agents/orchestrator.ts");
 
   it("dispatch routes read the server setting through a single owner", () => {
-    expect(agentSrc()).toContain("getReportDispatchHitl");
+    // #7577 (g): HITL owner is SupraSet D1, not the Orchestrator.
+    expect(agentSrc()).not.toContain("setReportDispatchHitl");
+    expect(src("supra/supravia/routeDispatch.ts")).toContain("getReportDispatchHitlD1");
     // Issue #359-01: the routes live in the extracted reports module, wired
     // into routeRequest via handleReportsRoutes at the original position.
     const routesSrc = () => src("server/routes/handlers/reports.ts");
