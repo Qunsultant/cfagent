@@ -12,12 +12,12 @@ import {
   authenticateWorkerApiRequest,
   createWorkerAuditFn,
 } from "./workerApiDispatch";
-import { handlePlatformUsersRoutes } from "./handlers/platformUsers";
+import { handlePlatformUsersRoutes } from "@supra/sec/doors/platformUsers";
 import { handlePlatformTenantRoutes } from "./handlers/platformTenants";
 import { handlePlatformAccountRoutes } from "./handlers/platformAccounts";
 import { handlePlatformChannelRoutes } from "./handlers/platformChannels";
-import { handleServiceUserRoutes } from "./handlers/serviceUser";
-import { handleDelegationRoutes } from "./handlers/delegations";
+import { handleServiceUserRoutes } from "@supra/sec/doors/serviceUser";
+import { handleDelegationRoutes } from "@supra/sec/doors/delegations";
 import { handleAdminTenantQueueRoutes } from "./handlers/adminTenantQueues";
 import { handleKvWipeRoutes } from "./handlers/kvWipe";
 import { handleDataLifecycleRoutes } from "./handlers/dataLifecycle";
@@ -51,11 +51,11 @@ const PLATFORM_CATALOG_PREFIXES: readonly string[] = [
 
 const PLATFORM_ADMIN_PREFIXES = [
   "/api/platform/",
-  "/api/admin/service-user",
+  "/api/v2/sec/admin/service-user",
   "/api/admin/tenants",
   ...PLATFORM_CATALOG_PREFIXES,
   "/api/queues/",
-  "/api/iaaa/delegations",
+  "/api/v2/sec/iaaa/delegations",
   "/api/maintenance/kv-wipe",
   "/api/data-lifecycle/",
   "/api/ops/dlq/",
@@ -120,7 +120,7 @@ export async function handlePlatformAdminWorkerRoutes(
         audit,
       }, normalizedRequest, subUrl, subPath, userLogin),
     () =>
-      // delegations.ts matches `/api/iaaa/delegations*` unstripped.
+      // delegations.ts matches `/api/v2/sec/iaaa/delegations*` unstripped.
       handleDelegationRoutes(undefined, undefined, {
         env,
         audit,

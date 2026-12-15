@@ -9,7 +9,7 @@
  * learns "is admin" from the context — admin-ness is a server-side
  * computation, not a client-side flag (#1078 has no roles field).
  *
- * Permission gap (named, not invented): /api/me authorizes with
+ * Permission gap (named, not invented): /api/v2/me authorizes with
  * requireAuth only — there is NO session/profile-read permission in
  * PERMISSIONS, and no single PDP permission covers all personas
  * (platform-admin holds only role:assign/audit:read/audit:export at
@@ -97,7 +97,7 @@ import {
 } from "../../data/commercialPorts";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import { authenticateRequest } from "../auth";
+import { authenticateRequest } from "@supra/sec/doors/auth";
 import { resolvePlatformContext } from "@supra/sec/doors/platformContext";
 import { wiredMembershipStore } from "@supra/sec/sessions/session";
 import { holdsPlatformAdmin } from "@supra/sec/doors/iaaaGithubEndToEnd";

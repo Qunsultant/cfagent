@@ -38,7 +38,7 @@ import { handleOpenaimpMcpHttpRequest } from "./handler";
 import {
   createProductionMcpPermissionPort,
   type McpPrincipal,
-} from "./mcpPermissionPorts";
+} from "@supra/sec/authz/mcpPermissionPorts";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "mcps/openaimp/workerHandler",

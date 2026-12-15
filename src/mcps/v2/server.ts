@@ -17,7 +17,7 @@ import {
   lookupSupraFloId,
   submitSupraFloJob,
 } from "../../services/supraFloJobs";
-import type { V2CallerState, V2HonoEnv } from "../../api/v2/authMiddleware";
+import type { V2CallerState, V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import type { Env } from "../../types";
 import { supraViaDoorCatalogue } from "../../supra/supravia/doorCatalogue";
 import { supraFloAsyncJobsCatalogue } from "../../supra/supraflo/asyncJobCatalogue";
@@ -361,7 +361,7 @@ export async function registerLegacyMcpToolsOnV2Server(
     import("../openaimp/commands"),
     import("../openaimp/index"),
     import("@supra/sec"),
-    import("../openaimp/mcpPermissionPorts"),
+    import("@supra/sec/authz/mcpPermissionPorts"),
     import("../../observability/createObservabilityPorts"),
     import("@supra/sec"),
     import("../../services/executionTreeIds"),

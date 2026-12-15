@@ -33,7 +33,7 @@
  * onRequest branch (like the service-user provision route) so POSTs
  * are not async-queued into 202s.
  */
-import { resolveCaller, type ServiceUserRouteDeps } from "./serviceUser";
+import { resolveCaller, type ServiceUserRouteDeps } from "@supra/sec/doors/serviceUser";
 import { canonicalJson } from "../../../services/scheduleDedupe";
 import { wiredAliasKv, wiredMembershipStore } from "@supra/sec/sessions/session";
 import type { MembershipStore } from "@supra/sec/authz/authorization";
