@@ -7,7 +7,7 @@ import {
   TABULAR_CSV_CONTENT_TYPE,
   TABULAR_XLSX_CONTENT_TYPE,
   type TabularTable,
-} from "../src/supra/supradoc/tabular";
+} from "../src/supra/supradoc/core/tabular";
 
 // SupraDoc tabular renderer (#7152): the ONE tabular renderer —
 // csv-stringify/sync + OWASP formula-injection sanitization +
