@@ -23,17 +23,17 @@ describe("Compliance documentation layout (#1447)", () => {
     const controlsContent = fs.readFileSync(controlsPath, "utf8");
     expect(controlsContent).toContain("Architectural & UX Drift Analysis and Governance Framework");
 
-    // #3802 archive completion (2026-11-09): the §22 rename initially left a
-    // stale un-headered original at the old compliance path; on the user's
-    // direction it was moved to docs/archive/, so the old path must NOT
-    // resolve as a live document and the archive copy keeps the original.
-    const stalePath = path.join(newComplianceDir, "anti-drift-controls.md");
-    expect(fs.existsSync(stalePath)).toBe(false);
+    // #7743 (owner ruling 2026-12-14): the four archive/docs/archive/
+    // documents moved back into docs/ in the next code PR, so the
+    // un-headered original resolves live under docs/compliance and the
+    // archive copy is gone.
+    const restoredPath = path.join(newComplianceDir, "anti-drift-controls.md");
+    expect(fs.existsSync(restoredPath)).toBe(true);
+    const restoredContent = fs.readFileSync(restoredPath, "utf8");
+    expect(restoredContent).toContain("Architectural & UX Drift Analysis and Governance Framework");
+    expect(restoredContent).not.toContain("Deprecated 2026-11-08 (#3802)");
     const archivePath = path.join(root, "archive", "docs", "archive", "anti-drift-controls.md");
-    expect(fs.existsSync(archivePath)).toBe(true);
-    const archiveContent = fs.readFileSync(archivePath, "utf8");
-    expect(archiveContent).toContain("Architectural & UX Drift Analysis and Governance Framework");
-    expect(archiveContent).not.toContain("Deprecated 2026-11-08 (#3802)");
+    expect(fs.existsSync(archivePath)).toBe(false);
   });
 
   it("removes the deprecated docs/architecture/compliance directory", () => {
