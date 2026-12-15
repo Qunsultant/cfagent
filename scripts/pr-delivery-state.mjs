@@ -20,7 +20,7 @@
  * (`mergeMethod`), so a request whose method differs from the configured
  * one is reported dead. `MERGE_METHOD` in the environment overrides the
  * config for local runs; a missing or unreadable config falls back to
- * REBASE (the value this PR ships).
+ * SQUASH (queue default; REBASE also allowed, #7712).
  *
  * Exit 0 when there is nothing to do (queued / closed), 1 when an action is
  * required (draft, red, not-queued, dead auto-merge request). The advice line
@@ -42,9 +42,9 @@ import {
  * `config/auto-merge.json` beside this script's repo root, then the
  * default. A missing/unparseable config is tolerated (default applies).
  */
-function loadMergeMethod() {
+function loadMergeConfig() {
   const fromEnv = process.env.MERGE_METHOD;
-  if (typeof fromEnv === "string" && fromEnv.length > 0) return fromEnv;
+  if (typeof fromEnv === "string" && fromEnv.length > 0) return { expectedMethod: fromEnv, allowedMethods: [fromEnv] };
   try {
     const configPath = join(
       dirname(fileURLToPath(import.meta.url)),
@@ -54,12 +54,12 @@ function loadMergeMethod() {
     );
     const config = JSON.parse(readFileSync(configPath, "utf8"));
     if (typeof config?.mergeMethod === "string" && config.mergeMethod.length > 0) {
-      return config.mergeMethod;
+      return { expectedMethod: config.mergeMethod, allowedMethods: Array.isArray(config.allowedMergeMethods) ? config.allowedMergeMethods : [config.mergeMethod] };
     }
   } catch {
     // Tolerate a missing/unreadable config: the default below applies.
   }
-  return DEFAULT_MERGE_METHOD;
+  return { expectedMethod: DEFAULT_MERGE_METHOD, allowedMethods: ["SQUASH", "REBASE"] };
 }
 
 function readStdin() {
@@ -103,7 +103,7 @@ if (!pr) {
   process.exit(2);
 }
 
-const expectedMethod = loadMergeMethod();
-const state = classifyDeliveryState(pr, { expectedMethod });
-console.log(`${pr.number ? `#${pr.number}: ` : ""}${state} — ${deliveryAdvice(state, pr.number, { expectedMethod })}`);
+const mergeConfig = loadMergeConfig();
+const state = classifyDeliveryState(pr, mergeConfig);
+console.log(`${pr.number ? `#${pr.number}: ` : ""}${state} — ${deliveryAdvice(state, pr.number, mergeConfig)}`);
 process.exit(deliveryExitCode(state));

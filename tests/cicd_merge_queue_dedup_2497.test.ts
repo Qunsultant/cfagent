@@ -145,12 +145,13 @@ describe("CI/CD Merge Queue + Policy Gate + Tree-Hash Deduplication (#2497, #249
     expect(autoMergeTrustedYml).toContain("can never merge");
   });
 
-  it("ships merge method as config (REBASE) and confirmed conflict labelling (#7712)", () => {
+  it("ships merge method as config (SQUASH default, REBASE allowed) and confirmed conflict labelling (#7712)", () => {
     // Zero behavior change: the parameter ships at today's values; the
     // squash flip is a later settings action on these values alone.
-    expect(autoMergeConfig.mergeMethod).toBe("REBASE");
+    expect(autoMergeConfig.mergeMethod).toBe("SQUASH");
+    expect(autoMergeConfig.allowedMergeMethods).toEqual(["SQUASH", "REBASE"]);
     expect(autoMergeConfig.deadMethodHandling).toBe("disable-and-enroll");
-    expect(autoMergeConfig.branchUpdateMode).toBe("rebase-required");
+    expect(autoMergeConfig.branchUpdateMode).toBe("queue");
     expect(autoMergeConfig.conflictLabelMode).toBe("confirmed");
     expect(autoMergeConfig.squashMessage).toBe("title-and-body");
     // Confirmed mode: label only on dirty AND mergeable === false, with

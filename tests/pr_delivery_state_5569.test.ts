@@ -35,7 +35,7 @@ describe("Issue #5569 — PR delivery state", () => {
     expect(state).toBe(DELIVERY_STATES.DEAD_AUTO_MERGE);
     const advice = deliveryAdvice(state, 5531, { expectedMethod: "REBASE" });
     expect(advice).toContain("enqueuePullRequest");
-    expect(advice).toContain("non-REBASE");
+    expect(advice).toContain("allowedMergeMethods");
     expect(deliveryExitCode(state)).toBe(1);
   });
 
@@ -61,7 +61,7 @@ describe("Issue #5569 — PR delivery state", () => {
     );
     expect(dead).toBe(DELIVERY_STATES.DEAD_AUTO_MERGE);
     expect(deliveryAdvice(dead, 7, { expectedMethod: "SQUASH" })).toContain(
-      "non-SQUASH",
+      "allowedMergeMethods",
     );
     // The bare-string form resolves the same way, and omitting the
     // argument keeps the shipped default.
@@ -71,20 +71,24 @@ describe("Issue #5569 — PR delivery state", () => {
         "SQUASH",
       ),
     ).toBe(DELIVERY_STATES.DEAD_AUTO_MERGE);
-    expect(DEFAULT_MERGE_METHOD).toBe("REBASE");
+    expect(DEFAULT_MERGE_METHOD).toBe("SQUASH");
     expect(
       classifyDeliveryState({
         ...base,
         autoMergeRequest: { mergeMethod: "SQUASH" },
       }),
-    ).toBe(DELIVERY_STATES.DEAD_AUTO_MERGE);
+    ).toBe(DELIVERY_STATES.NOT_QUEUED);
+    // REBASE also live by default (allowed), MERGE dead.
+    expect(classifyDeliveryState({ ...base, autoMergeRequest: { mergeMethod: "REBASE" } })).toBe(DELIVERY_STATES.NOT_QUEUED);
+    expect(classifyDeliveryState({ ...base, autoMergeRequest: { mergeMethod: "MERGE" } })).toBe(DELIVERY_STATES.DEAD_AUTO_MERGE);
   });
 
-  it("ships the merge method as config with REBASE (zero behavior change, #7712)", () => {
+  it("ships merge method config SQUASH default, REBASE allowed (#7712)", () => {
     const config = JSON.parse(readFileSync("config/auto-merge.json", "utf8"));
     expect(config.mergeMethod).toBe(DEFAULT_MERGE_METHOD);
     expect(config.deadMethodHandling).toBe("disable-and-enroll");
-    expect(config.branchUpdateMode).toBe("rebase-required");
+    expect(config.branchUpdateMode).toBe("queue");
+    expect(config.allowedMergeMethods).toEqual(["SQUASH", "REBASE"]);
     expect(config.conflictLabelMode).toBe("confirmed");
     expect(config.squashMessage).toBe("title-and-body");
   });
