@@ -83,6 +83,19 @@ Moved to [`repository-reconnaissance.md`](repository-reconnaissance.md) under #7
 
 ### Always use an issue
 
+**Native GitHub issue types (owner direction 2026-12-15).** Every issue
+carries a native GitHub issue type, set at creation and verified by
+reading the issue back — labels/titles never substitute for the type.
+Mapping: **Epic** = program parent (e.g. Composable #7665) once the org
+enables an Epic type; **Feature** = capability program / new capability
+(e.g. SupraIVV #7770 and the 31 capability programs under #7665, typed
+Feature 2026-12-15); **Task** = slice/sub-issue work; **Bug** = defect.
+Verified 2026-12-15 via `list_issue_types`: only Task, Bug, Feature are
+enabled for Qunsultant/cfagent — no Epic type exists, so program parents
+carry Feature until an org admin creates Epic in organization settings,
+then parents are re-typed Epic in one sweep. Daily duty checks new issues
+for a native type; an untyped issue is a named governance failure.
+
 Before coding:
 
 1. Search for an existing matching issue.

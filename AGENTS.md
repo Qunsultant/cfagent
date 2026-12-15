@@ -65,7 +65,7 @@ First version — other lanes are invited to propose improvements to make the mo
 SupraHub is built as a composable suite of platforms: each Supra capability
 an independently deployable sub-platform (own home, registry, configuration,
 doors, Docker/Miniflare service), SupraHub their composition over APIs.
-Parent issue **#7665**; **31 capability programs** filed and linked under it
+Parent issue **#7665**; **32 capability programs** filed and linked under it
 (SupraSec #7666 pilot through SupraRSI #7698, incl. SupraPod #7697 base
 platform). Plan: `docs/plans/composable-platform-program.md`. Every agent
 files improvement sub-issues under its capability program every day;
