@@ -108,6 +108,7 @@ approved; every name is final; every entry states pattern and enforcement.
 | suprasim | [suprasim-supraway.md](supraways/suprasim-supraway.md) | 0 |
 | suprasku | [suprasku-supraway.md](supraways/suprasku-supraway.md) | 0 |
 | suprasoc | [suprasoc-supraway.md](supraways/suprasoc-supraway.md) | 0 |
+| suprasrv | [suprasrv-supraway.md](supraways/suprasrv-supraway.md) | 2 |
 | suprasub | [suprasub-supraway.md](supraways/suprasub-supraway.md) | 0 |
 | suprasyn | [suprasyn-supraway.md](supraways/suprasyn-supraway.md) | 2 |
 | supratap | [supratap-supraway.md](supraways/supratap-supraway.md) | 0 |
