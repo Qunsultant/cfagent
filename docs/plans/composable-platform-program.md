@@ -146,7 +146,7 @@ Then the 11-day rotation repeats in availability order.
 ## Filed issues (2026-12-13)
 
 - Parent program: #7665
-- Capability programs filed and linked as sub-issues of #7665: SupraSec #7666, SupraAud #7667, SupraSoc #7668, SupraMkt #7670, SupraSku #7671, SupraExp #7672, SupraExe #7673, SupraFlo #7674, SupraTik #7675, SupraQue #7676, SupraVia #7677, SupraPub #7678, SupraDoc #7679, SupraSet #7680, SupraReg #7681, SupraWho #7682, SupraTap #7683, SupraKno #7684, SupraLin #7685, SupraRec #7686, SupraSyn #7687, SupraPay #7688, SupraRev #7689, SupraSub #7690, SupraPre #7691, SupraCap #7692, SupraRes #7693, SupraSim #7694, SupraBox #7695, SupraPod #7697 (base platform, CEO-aimp), SupraRSI #7698 (RSIHub, CAIO-quns). All 31 capability programs filed and linked (verified 2026-12-13).
+- Capability programs filed and linked as sub-issues of #7665: SupraSec #7666, SupraAud #7667, SupraSoc #7668, SupraMkt #7670, SupraSku #7671, SupraExp #7672, SupraExe #7673, SupraFlo #7674, SupraTik #7675, SupraQue #7676, SupraVia #7677, SupraPub #7678, SupraDoc #7679, SupraSet #7680, SupraReg #7681, SupraWho #7682, SupraTap #7683, SupraKno #7684, SupraLin #7685, SupraRec #7686, SupraSyn #7687, SupraPay #7688, SupraRev #7689, SupraSub #7690, SupraPre #7691, SupraCap #7692, SupraRes #7693, SupraSim #7694, SupraBox #7695, SupraPod #7697 (base platform, CEO-aimp), SupraRSI #7698 (RSIHub, CAIO-quns). All 31 capability programs filed and linked (verified 2026-12-13). SupraIVV #7770 (SecHub, CISO-bhdm, owner-directed 2026-12-15) filed and linked under #7665 as the 32nd program; slices #7771–#7774.
 
 ## Documentation promotion rule (owner directive, 2026-12-13 19:25 EST)
 

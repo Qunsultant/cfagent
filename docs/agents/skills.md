@@ -20,7 +20,7 @@ SupraHub is hubs composing into one platform (suprahub.md §1, §5). Its ownable
 | FinHub | CFO | Finance and capital — SupraPay, SupraRev, SupraSub |
 | GRCHub | CLO | Legal and obligation — SupraPre |
 | InvHub | CIO | Investment and portfolio — SupraCap, SupraRes, SupraSim, SupraBox |
-| SecHub | CISO | Security and trust — SupraSec, SupraAud, SupraWho |
+| SecHub | CISO | Security and trust — SupraSec, SupraAud, SupraWho, SupraIVV |
 
 Capability inventory: groups by function in suprahub.md §3C; owner + consumers per capability in §3B; one doc per capability in `docs/supra/`, named after the capability. The inventory is single-sourced in suprahub.md — do not copy it here.
 
@@ -100,7 +100,7 @@ Not pointers: the ~500 survey/RCA/plan/completion-report files under `docs/` —
 - 2026-12-13: synced to AGENTS.md/suprahub.md inside the #7385 PR (owner directive): SupraTik COO/OpsHub-owned with TekHub runtime stewardship, SupraRSI under RSIHub, capability counts no longer restated, `src/supra/<capability>/` home stated as done, stale #7201 item removed.
 
 - **Composable Platform Program (#7665)** — SupraHub as a composable suite of
-  independently deployable sub-platforms; 31 capability programs, daily duty
+  independently deployable sub-platforms; 32 capability programs, daily duty
   chain of three in availability order, daily products. Plan:
   `docs/plans/composable-platform-program.md`. Governance summary:
   `docs/agentic-org/agentic-roles.md`.

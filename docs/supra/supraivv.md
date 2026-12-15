@@ -1,0 +1,65 @@
+# SupraIVV — independent verification & validation
+
+**Status:** Capability document, 2026-12-15. Hub: **SecHub** (quality/assurance).
+Owner: **CISO-bhdm**. Program: #7770 under Composable Platform Program
+parent #7665; extension capability composing on SupraPod base #7697
+(base-17 unchanged). Design: [`docs/architecture/design/supraivv-design.md`](../architecture/design/supraivv-design.md).
+Ways: [`supraways/supraivv-supraway.md`](supraways/supraivv-supraway.md).
+Governing quality way: suprahub-SW-21 in [`supraway.md`](supraway.md).
+
+SupraIVV owns independent verification & validation for SupraHub: proving,
+independently of the builder, that a change does what it claims and breaks
+nothing it should not — selective capability-suite testing, pin/census
+evidence, preflight, nightly full-suite verdicts, and first-attempt merge
+quality. Deterministic only: no agent classes, no Durable Objects, no
+chat/turn logic. A thin agent may drive IVV operations over MCP later; IVV
+itself never thinks.
+
+**Honest status:** capability defined and registered 2026-12-15 (owner
+direction). Mechanism already landed under #7748/PR #7761: affected-test
+selector, pin registry/catalogue, preflight gate, nightly full suite.
+No `src/supra/supraivv/` home yet and `tests/supra/` does not exist —
+home move (#7771) and mirrored-suite reorganization (#7772) are named
+slices, not claimed done.
+
+## 1. What SupraIVV owns
+- **Test selection** — affected-test classification per PR (import graph,
+  textual references, pin registry), fail-safe full fallback for
+  cross-cutting diffs, threshold in config.
+- **Capability suites** — `tests/supra/<capability>/` mirrors
+  `src/supra/<capability>/`; each capability owns its suite, IVV owns the
+  routing/census that proves a SupraFlo-only diff runs the SupraFlo suite
+  plus named consumers/pins, not the full suite.
+- **Pins & censuses** — pin registry/catalogue, conformance censuses,
+  stale-base and pin-impact preflight.
+- **Verdicts & metrics** — nightly full-suite result, first-attempt merge
+  rate, flaky quarantine; evaluated in daily Composable duty.
+- **Independence** — proposer ≠ approver: IVV evidence is produced by the
+  mechanism, not asserted by the builder.
+
+## 2. Boundaries
+- **vs SupraAud:** SupraAud judges performance/alpha-decay and keeps audit
+  verdict records; SupraIVV verifies change correctness before merge.
+  IVV verdicts record through SupraRec/SupraAud ports (#7774).
+- **vs SupraSec:** SupraSec decides trust (allowed); SupraIVV proves
+  quality (correct). Neither writes the other's state.
+- **vs SupraPod:** SupraPod is the base platform definition; SupraIVV is
+  an extension capability composing on it, filed under #7665 with
+  mechanism work tracked from #7748.
+- **Used:** SupraRec, SupraAud, SupraReg, SupraSet, SupraLin (ports).
+  **Not used:** SupraFlo execution, SupraPay, SupraExp surfaces.
+
+## 3. Slices
+Definition/docs/mappings (#7770, this PR) → home move by rename (#7771) →
+mirrored capability suites + routing proof (#7772) → selective-CI
+hardening + metrics (#7773) → evidence doors only with a real consumer
+(#7774). No fabricated surface: no API/MCP door is advertised before a
+consumer exists.
+
+## Platform qualities, products, and features
+| Product | Features | Evidence |
+|---|---|---|
+| Selective CI | Affected classification, pin triggers, full fallback, nightly full | #7761 on main |
+| Preflight | Stale-base, pin-impact, local CI replication | #7761 on main |
+| Capability suites | Mirrored tests per capability, routing proof | Design; #7772 |
+| IVV verdicts | Nightly/first-attempt metrics in daily duty | Design; #7773/#7774 |
