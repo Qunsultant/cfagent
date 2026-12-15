@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { AISearchAgentSearchCommand } from "../src/mcps/openaimp/cloudflareAgentCommands";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import * as aiSearchPaths from "../src/agents/aiSearchPaths";
 import type { AiSearchAgentSearchResult } from "../src/agents/aiSearchPaths";
 

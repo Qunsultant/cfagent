@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { handlePlatformTenantRoutes } from "../src/server/routes/handlers/platformTenants";
-import { handlePlatformUsersRoutes } from "../src/server/routes/handlers/platformUsers";
+import { handlePlatformUsersRoutes } from "@supra/sec/doors/platformUsers";
 import { InMemoryCommercialAdapter } from "../src/data/inMemoryCommercialAdapter";
 import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAdapter";
 import { InMemoryAuditPolicyAdapter } from "../src/data/inMemoryAuditPolicyAdapter";

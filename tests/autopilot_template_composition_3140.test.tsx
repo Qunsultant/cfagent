@@ -67,7 +67,7 @@ function stubFetch() {
     if (url.startsWith("/api/adaptation/candidates")) return jsonResponse({ candidates: [], evaluations: [], verdicts: [], approvals: [] });
     if (url.startsWith("/api/adaptation/weights")) return jsonResponse({ weights: {}, evaluation: null });
     if (url.startsWith("/api/reports")) return jsonResponse({ reports: [] });
-    if (url.startsWith("/api/etrade/oauth/status")) return jsonResponse({ connected: false });
+    if (url.startsWith("/api/v2/sec/etrade/oauth/status")) return jsonResponse({ connected: false });
     if (method === "POST" || method === "PUT") return jsonResponse({ success: true });
     return jsonResponse({});
   });

@@ -63,7 +63,7 @@ export function requiresStepUpForAction(
 }
 
 /**
- * Step-up gate for the API-key mint pilot (POST /api/api-keys).
+ * Step-up gate for the API-key mint pilot (POST /api/v2/sec/api-keys).
  * Wiring OFF never requires step-up; wiring ON fails closed: a
  * session without a fresh authTimeMs (including every legacy
  * session) must re-authenticate before minting a credential.

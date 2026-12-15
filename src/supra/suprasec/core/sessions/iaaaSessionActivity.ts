@@ -4,7 +4,7 @@
  * Pure helpers only. Phase 2b-part1 wires two call sites, and no
  * others: server.ts `requireAuth` validates wired sessions via
  * iaaaEnforcement.ts (fresh read, idle expiry, touch), and POST
- * /api/api-keys mints only when `sessionRequiresStepUp` (via the
+ * /api/v2/sec/api-keys mints only when `sessionRequiresStepUp` (via the
  * iaaaGates.ts pilot predicate) is false. No other route calls
  * these helpers; route PDP enforcement is still a later phase.
  *

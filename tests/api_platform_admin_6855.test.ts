@@ -40,10 +40,10 @@ describe("#6855 API Slice 2: Platform, Admin & Ops Worker routes", () => {
     ];
     // Non-catalog Worker routes, still matched by their prefixes.
     const otherPaths = [
-      "/api/admin/service-user/tokens",
+      "/api/v2/sec/admin/service-user/tokens",
       "/api/admin/tenants",
       "/api/queues/resolve",
-      "/api/iaaa/delegations",
+      "/api/v2/sec/iaaa/delegations",
       "/api/maintenance/kv-wipe",
       "/api/data-lifecycle/clean-state",
       "/api/ops/dlq/records",
