@@ -34,7 +34,6 @@ import {
   TelemetryAuditObserver,
   D1AuditObserver,
 } from "../src/patterns/observer";
-import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,
   D1AuditEventStore,
