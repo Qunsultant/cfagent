@@ -13,6 +13,7 @@ was the 29th.
 SupraWay remains the catalogue of operating patterns, not an ownable
 capability. Counted from `docs/supra/supralab.md` on main (naming
 hierarchy §1 and layer matrix §2.1). SupraHub itself is not a capability.
+- **Revision 2026-12-15:** SupraWho ownership transferred TekHub (CTO substrate stewardship) → SecHub (CISO-bhdm) by owner ratification; ownership re-derived everywhere in this doc (TekHub 7, SecHub 3). SupraWho is identity-context only, consumed via port; who→allowed via SupraSec, audit via SupraAud — one security boundary, no duplicate logic.
 - **Revision 2026-12-12 (#7634):** SupraSku ownership transferred ExpHub (CPO) → BizHub (CBO) on Ceos's direction; ownership re-derived everywhere in this doc (BizHub 3, ExpHub 1). ExpHub consumes SupraSku and renders its surfaces.
 - **Per-capability roles read from each capability's own doc** in `docs/supra/` on main the same day (29 files, `supra*.md`); each role below is quoted or closely paraphrased from its doc, not recalled from memory.
 - **Platform domains** from `docs/agentic-org/platforms.md` on main (316 lines), re-fetched 2026-12-02.
@@ -38,13 +39,13 @@ TekHub, 2026-12-03 — the 29th.) **Addition 2026-12-02:** new §12 Extensibilit
 | BizHub | CBO | Business architecture and commercial | SupraSoc, SupraMkt, SupraSku | — |
 | ExpHub | CPO | Product and experience | SupraExp | — |
 | OpsHub | COO | Operations and service-delivery | SupraExe, SupraTik | — |
-| TekHub | CTO | Technology and engineering | SupraFlo, SupraQue, SupraVia, SupraPub, SupraDoc (+ substrate stewardship of SupraSet, SupraReg, SupraWho) | — |
+| TekHub | CTO | Technology and engineering | SupraFlo, SupraQue, SupraVia, SupraPub, SupraDoc (+ substrate stewardship of SupraSet, SupraReg) | — |
 | WisHub | CDO | Data and knowledge | SupraTap, SupraKno, SupraLin, SupraRec | — |
 | RSIHub | CAIO | AI, agent, and improvement | SupraSyn, SupraRSI | — |
 | FinHub | CFO | Finance and capital | SupraPay, SupraRev, SupraSub | — |
 | GRCHub | CLO | Legal and obligation | SupraPre | Compliance, risk, gov |
 | InvHub | CIO | Investment and portfolio | SupraCap, SupraRes, SupraSim, SupraBox | Research |
-| SecHub | CISO | Security and trust | SupraSec (substrate steward), SupraAud | Quality/assurance | [hubs/sechub.md](hubs/sechub.md) |
+| SecHub | CISO | Security and trust | SupraSec (substrate steward), SupraAud, SupraWho (owner-ratified 2026-12-15) | Quality/assurance | [hubs/sechub.md](hubs/sechub.md) |
 
 > **Hub documents:** each hub is defined once in its own document (`docs/supra/hubs/<hub>.md`) — hub, capabilities owned, doors, deployment, ownership — indexed from this table. Capability detail stays in capability documents; nothing duplicated. First: [SecHub](hubs/sechub.md) (2026-12-13, consolidating platforms-ciso.md). Remaining hubs follow as their programs reach slice 1.
 
@@ -71,7 +72,7 @@ The five capabilities below are the shared substrate: common capabilities every 
 | SupraReg | "Registry discipline: every platform-selectable thing has one registered identity, one validating reader, and one resolution path." | **TekHub** — platform infrastructure; the capability registry is the platform's identity system for things |
 | SupraSet | "One canonical definition per configurable value, one resolution path per value, and operator-manageable settings instead of code edits." | **TekHub** — configuration resolution is shared runtime |
 | SupraRec | "The platform's single run-ledger contract: what a run record is, what each stage must record about its own work, where those records live." | **WisHub** — decided 2026-12-02: the ledger contract follows the data store, not the engine |
-| SupraWho | "The validated context that answers who is executing, by whom the work was initiated or delegated, whom the execution is for, and whose tenant/workspace/account scope it runs under." | **TekHub** — the carrier contract (`src/security/executionContext.ts`); SecHub decides the trust policy it carries |
+| SupraWho | "The validated context that answers who is executing, by whom the work was initiated or delegated, whom the execution is for, and whose tenant/workspace/account scope it runs under." | **SecHub** — owner-ratified 2026-12-15 (transferred from TekHub substrate stewardship); the carrier contract (`src/security/executionContext.ts`); SupraSec decides the trust policy it carries, SupraAud audits it |
 
 SupraWay for the substrate: SupraWay "owns the catalogue of ways of working in SupraHub: the named operating patterns by which SupraStack capabilities are combined for a run, a door, a schedule, a payment, a research loop, or a human approval." The substrate capabilities are built, maintained, and used under named patterns from that catalogue (determinism, dispatch, residency, exec-mode, attendance, agent-backed/HITL, paid/saga variations). The catalogue as read names patterns by combination (for example the paid way, and HITL as landed in specific payment/saga/trade flows). §11 now names one way per substrate capability (SW-12…SW-16, drafted 2026-12-02 — the names are a draft for the user to correct) alongside the ways per requirement area (SW-1…SW-11). SupraWay is the catalogue itself, not a capability: it has no implementation to own and no hub owns it as a capability; OrgHub stewards the list (§2.1).
 
@@ -143,7 +144,7 @@ Reading rules: **Owns** = the capability's home — the hub that defines, builds
 
 #### TekHub — CTO, technology and engineering
 
-- **Owns:** **SupraFlo** — "the entire workflow capability of SupraHub: durable, controllable execution of every job family as data — define once, run in a chosen residency, pause/resume/cancel/retry/replay with one ledger." platforms.md §3 names the one workflow engine "a shared Technology Platform product (owner: Technology Platform, the CTO shared runtime)." SupraFlo is the **only executor**. **SupraQue** — "event-driven transport: queues, events, and DLQs. Work signals travel through SupraQue… it never executes anything." **SupraVia** — "ingress: the gates through which work, requests, and signals enter SupraHub. A request enters through a named door." **SupraPub** — "the one delivery/publishing path for run outputs: resolving whether a completed run output should be published, sending it through the configured channels, and recording the outcome as evidence." Record home for the evidence is SupraRec. **SupraDoc** — "one report-generation capability: a parameterized engine producing reports in different formats and types" (#7152, the 29th ownable capability; every run's report outputs are generated through it). **SupraSet, SupraReg, SupraWho** — substrate stewardship (§2). **SupraTik** — runtime stewardship only; owned by OpsHub (COO), owner ruling 2026-12-12.
+- **Owns:** **SupraFlo** — "the entire workflow capability of SupraHub: durable, controllable execution of every job family as data — define once, run in a chosen residency, pause/resume/cancel/retry/replay with one ledger." platforms.md §3 names the one workflow engine "a shared Technology Platform product (owner: Technology Platform, the CTO shared runtime)." SupraFlo is the **only executor**. **SupraQue** — "event-driven transport: queues, events, and DLQs. Work signals travel through SupraQue… it never executes anything." **SupraVia** — "ingress: the gates through which work, requests, and signals enter SupraHub. A request enters through a named door." **SupraPub** — "the one delivery/publishing path for run outputs: resolving whether a completed run output should be published, sending it through the configured channels, and recording the outcome as evidence." Record home for the evidence is SupraRec. **SupraDoc** — "one report-generation capability: a parameterized engine producing reports in different formats and types" (#7152, the 29th ownable capability; every run's report outputs are generated through it). **SupraSet, SupraReg** — substrate stewardship (§2). SupraWho transferred to SecHub/CISO by owner ratification 2026-12-15. **SupraTik** — runtime stewardship only; owned by OpsHub (COO), owner ruling 2026-12-12.
 - **Consumes (domain-specific):** SupraPre (the engine honors refusals), SupraSyn (synthesized tools land in engineering), SupraLin (observability of the engine over SupraRec records).
 
 #### WisHub — CDO, data and knowledge
@@ -173,8 +174,8 @@ Reading rules: **Owns** = the capability's home — the hub that defines, builds
 
 #### SecHub — CISO, security and trust (owns quality/assurance)
 
-- **Owns:** **SupraSec** — substrate stewardship (§2): "security and trust: identity, access, membership, policy enforcement, and threat detection… that is the CISO boundary (platforms.md §2)." **SupraAud** — "performance evaluation and alpha-decay auditing: live vs simulated, drift detection. It judges — a verdict names whether a strategy, a run, or a track record performed, and by how much." platforms.md §2 (Chief Quality): "Maintain protected tests; evaluate candidates; verify claims; detect regression." Independent assurance is SecHub's per the consolidation ruling.
-- **Consumes (domain-specific):** SupraLin (observability for assurance), SupraRec (audit evidence), SupraWho (identity context under enforcement), SupraVia (ingress gates under enforcement), SupraBox (isolated sandboxes for assurance work).
+- **Owns:** **SupraSec** — substrate stewardship (§2): "security and trust: identity, access, membership, policy enforcement, and threat detection… that is the CISO boundary (platforms.md §2)." **SupraAud** — "performance evaluation and alpha-decay auditing: live vs simulated, drift detection. It judges — a verdict names whether a strategy, a run, or a track record performed, and by how much." platforms.md §2 (Chief Quality): "Maintain protected tests; evaluate candidates; verify claims; detect regression." Independent assurance is SecHub's per the consolidation ruling. **SupraWho** — "the validated execution-context carrier: who is executing, by whom initiated or delegated, for whom, under which tenant/workspace/account scope" (owner-ratified SecHub/CISO ownership 2026-12-15, program #7682; identity-context only, consumed via port — who→allowed via SupraSec, audit via SupraAud).
+- **Consumes (domain-specific):** SupraLin (observability for assurance), SupraRec (audit evidence), SupraVia (ingress gates under enforcement), SupraBox (isolated sandboxes for assurance work).
 
 ### 3B. Per capability: owner + consumers (reverse index)
 
@@ -200,7 +201,7 @@ Reading rules: **Owns** = the capability's home — the hub that defines, builds
 | SupraReg | Platform Core | TekHub | All hubs | One registry: registered identities, validating readers, canonical resolution |
 | SupraPub | Orchestration Core | TekHub | All hubs | One delivery/publishing path for run outputs |
 | SupraDoc | Orchestration Core | TekHub | All hubs | One report-generation capability: parameterized engine producing reports in different formats and types |
-| SupraWho | Platform Core | TekHub | All hubs | One execution-context carrier (validated actor/tenant/task/run/trace context) |
+| SupraWho | Platform Core | SecHub | All hubs | One execution-context carrier (validated actor/tenant/task/run/trace context) |
 | SupraPay | Live Execution | FinHub | BizHub, ExpHub, OpsHub | One payments path: gate, charge/cover, verify, receipt, compensate, reconcile |
 | SupraVia | Platform Core | TekHub | All hubs | One ingress discipline: named doors, explicit routes, fail-closed unmatched paths |
 | SupraLin | Safety & Audit | WisHub | GRCHub, SecHub, RSIHub, ExpHub, TekHub | Lineage, observability, audit trace *over* SupraRec records; never owns the ledger |
@@ -213,7 +214,7 @@ Reading rules: **Owns** = the capability's home — the hub that defines, builds
 | SupraSub | Live Execution | FinHub | BizHub, ExpHub | Billing servicing: subscriptions, invoices, refunds |
 | SupraMkt | Product Management | BizHub | ExpHub, OrgHub | Marketing: ads, curated partner marketplace, developer sponsorships, deal feed |
 
-Ownership count: 30 of 30 assigned; 0 open. Per hub: TekHub 8, WisHub 4, FinHub 3, ExpHub 1, BizHub 3, InvHub 4, SecHub 2, GRCHub 1, OpsHub 2, RSIHub 2, OrgHub 0 (OrgHub stewards the SupraWay catalogue, §2.1 — not a capability).
+Ownership count: 30 of 30 assigned; 0 open. Per hub: TekHub 7, WisHub 4, FinHub 3, ExpHub 1, BizHub 3, InvHub 4, SecHub 3, GRCHub 1, OpsHub 2, RSIHub 2, OrgHub 0 (OrgHub stewards the SupraWay catalogue, §2.1 — not a capability).
 
 ```mermaid
 flowchart TD
@@ -232,7 +233,7 @@ flowchart TD
     supraexe["SupraExe"]
     supratik["SupraTik"]
   end
-  subgraph tekhub["TekHub — CTO · 8 owned"]
+  subgraph tekhub["TekHub — CTO · 7 owned"]
     supraflo["SupraFlo"]   
     supraque["SupraQue"]
     supravia["SupraVia"]
@@ -240,7 +241,6 @@ flowchart TD
     supradoc["SupraDoc"]
     suprareg["SupraReg"]
     supraset["SupraSet"]
-    suprawho["SupraWho"]
   end
   subgraph wishub["WisHub — CDO · 4 owned"]
     supratap["SupraTap"]
@@ -266,9 +266,10 @@ flowchart TD
     suprasim["SupraSim"]
     suprabox["SupraBox"]
   end
-  subgraph sechub["SecHub — CISO · 2 owned"]
+  subgraph sechub["SecHub — CISO · 3 owned"]
     suprasec["SupraSec"]
     supraaud["SupraAud"]
+    suprawho["SupraWho"]
   end
 ```
 
@@ -585,7 +586,7 @@ Definitions:
 | SupraReg | TekHub | 11 | 11/11 | TBM | TBM |
 | SupraPub | TekHub | 11 | 11/11 | TBM | TBM |
 | SupraDoc | TekHub | 11 | 11/11 | TBM | TBM |
-| SupraWho | TekHub | 11 | 11/11 | TBM | TBM |
+| SupraWho | SecHub | 11 | 11/11 | TBM | TBM |
 | SupraPay | FinHub | 4 | 4/11 | TBM | TBM |
 | SupraVia | TekHub | 11 | 11/11 | TBM | TBM |
 | SupraLin | WisHub | 6 | 6/11 | TBM | TBM |
@@ -875,7 +876,7 @@ Implements: REQ-3.
 
 Combines: SupraSec, SupraWho, SupraRec, SupraTap.
 
-Owned by: SecHub (SupraSec), TekHub (SupraWho), WisHub (SupraRec, SupraTap).
+Owned by: SecHub (SupraSec, SupraWho), WisHub (SupraRec, SupraTap).
 
 ### SW-3 — the zero-trust way
 
@@ -885,7 +886,7 @@ Implements: REQ-4, REQ-13.
 
 Combines: SupraSec, SupraWho, SupraVia, SupraLin.
 
-Owned by: SecHub (SupraSec), TekHub (SupraWho, SupraVia), WisHub (SupraLin).
+Owned by: SecHub (SupraSec, SupraWho), TekHub (SupraVia), WisHub (SupraLin).
 
 ### SW-4 — the api-first way
 
@@ -925,7 +926,7 @@ Implements: REQ-8.
 
 Combines: SupraLin, SupraRec, SupraWho.
 
-Owned by: WisHub (SupraLin, SupraRec), TekHub (SupraWho).
+Owned by: WisHub (SupraLin, SupraRec), SecHub (SupraWho).
 
 ### SW-8 — the clean-core way
 
@@ -979,7 +980,7 @@ Implements: REQ-4, REQ-13.
 
 Combines: SupraSec, SupraWho, SupraVia.
 
-Owned by: SecHub (SupraSec), TekHub (SupraWho, SupraVia).
+Owned by: SecHub (SupraSec, SupraWho), TekHub (SupraVia).
 
 #### SW-13 — the registered way
 
@@ -1009,7 +1010,7 @@ Implements: REQ-3, REQ-8.
 
 Combines: SupraRec, SupraLin, SupraWho.
 
-Owned by: WisHub (SupraRec, SupraLin), TekHub (SupraWho).
+Owned by: WisHub (SupraRec, SupraLin), SecHub (SupraWho).
 
 #### SW-16 — the attributed way
 
@@ -1019,7 +1020,7 @@ Implements: REQ-3, REQ-8, REQ-11, REQ-13.
 
 Combines: SupraWho, SupraSec, SupraQue, SupraLin.
 
-Owned by: TekHub (SupraWho, SupraQue), SecHub (SupraSec — decides the trust policy), WisHub (SupraLin).
+Owned by: TekHub (SupraQue), SecHub (SupraWho, SupraSec — decides the trust policy), WisHub (SupraLin).
 
 ### SW-17 — the replacement way
 
@@ -1135,7 +1136,7 @@ Implements: REQ-4, REQ-13.
 
 Combines: SupraExp, SupraFlo, SupraWho.
 
-Owned by: ExpHub (SupraExp), TekHub (SupraFlo, SupraWho).
+Owned by: ExpHub (SupraExp), TekHub (SupraFlo), SecHub (SupraWho).
 
 ### SW-26 — the autopilot way
 

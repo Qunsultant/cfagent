@@ -1,6 +1,6 @@
 # SupraWho — the one execution-context carrier
 
-**Status:** Capability document, 2026-12-01. Issue: #7013.
+**Status:** Capability document, 2026-12-01. Issue: #7013. **Owner:** CISO-bhdm / SecHub (owner-ratified 2026-12-15; program #7682). Identity-context only, consumed via port; who→allowed via SupraSec, audit via SupraAud.
 **Capability map:** [`supralab.md`](supralab.md). **Contract:**
 `src/security/executionContext.ts`. **Consolidation programme:** #6998 (open).
 

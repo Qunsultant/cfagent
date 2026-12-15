@@ -1,7 +1,7 @@
 # SecHub — the security and trust platform
 
 **Status:** Hub document, 2026-12-13. Program: Composable Platform
-Program #7665; SupraSec #7666, SupraAud #7667.
+Program #7665; SupraSec #7666, SupraAud #7667, SupraWho #7682 (owner-ratified CISO/SecHub ownership 2026-12-15).
 **Capability map:** [`supralab.md`](supralab.md). **Platform definition:**
 [`suprahub.md`](suprahub.md) §1 (ownership), §3 (hub detail).
 
@@ -10,7 +10,7 @@ full-stack and platform-wide by default, defined and implemented once and
 only once, and reused without duplication; exceptions require named grounds.
 
 SecHub is the independently deployable security platform of SupraHub: one
-hub, two capabilities. It decides trust for the whole platform and keeps
+hub, three capabilities. It decides trust for the whole platform and keeps
 the audit record that proves those decisions. Every other hub consumes
 SecHub through doors; no hub reaches into its internals, and no security
 logic lives outside it.
@@ -28,6 +28,7 @@ the capabilities.
 |---|---|---|
 | SupraSec | [`suprasec.md`](suprasec.md) | Identity, sessions, membership, authorization (RBAC+FGA PDP), throttle, crypto, broker-credential custody. Deterministic only: no agent classes, no Durable Objects, no chat/turn logic. |
 | SupraAud | [`supraaud.md`](supraaud.md) | Audit store, hash-chain integrity, vault, audit reporting. Separated from SupraSec because retention, integrity, and read patterns differ from live security operations. |
+| SupraWho | [`../suprawho.md`](../suprawho.md) | Validated execution-context carrier (who / by whom / for whom / scope). Identity-context only, consumed via port; who→allowed via SupraSec, audit via SupraAud. Owner-ratified transfer from TekHub 2026-12-15. |
 
 Capability detail lives in those documents and is not repeated here.
 
@@ -67,13 +68,13 @@ the standalone service is a deployment change, not a rewrite.
   the human security-accountable executive.
 - **SupraSec home:** built with CBO under #7577; boundary agreed in
   #agentic-org before shared-surface slices.
-- **Daily governance:** SecHub capability programs (#7666, #7667) report
+- **Daily governance:** SecHub capability programs (#7666, #7667, #7682) report
   movement or named blockers daily under the Composable Platform Program
   rotation (#7665).
 
 ## 5. Boundaries
 
-- SecHub decides trust; SupraWho carries the validated context.
+- Within SecHub: SupraSec decides trust (allowed), SupraWho carries the validated context (who), SupraAud records the verdict — one security boundary, no duplicate logic.
 - SecHub enforces policy at the door; SupraPre refuses on safety
   invariants. A trust decision is not a risk refusal.
 - Sign-in gates every surface; SupraExp renders identity state, never
