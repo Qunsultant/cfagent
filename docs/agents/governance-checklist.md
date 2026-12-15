@@ -142,7 +142,7 @@ flowchart TD
 - If post-merge CI on `main` turns red, all merges are immediately paused until `main` is restored to green.
 
 ### Control 6: Linear History & Strategy Flags Prohibition
-- Always use `gh pr merge --auto` without strategy flags (`--rebase`, `--squash`, or `--merge`). The Merge Queue ruleset manages the rebase merge method.
+- Always use `gh pr merge --auto` without strategy flags (`--rebase`, `--squash`, or `--merge`). Merge Queue manages method from `config/auto-merge.json`: SQUASH default, REBASE allowed (#7712); never pass strategy flags.
 
 ---
 
