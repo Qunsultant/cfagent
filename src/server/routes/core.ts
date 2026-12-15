@@ -162,8 +162,15 @@ export async function handleCoreLateRoutes(
     });
     // #7706: legacy /openapi.json + /api/docs retired outright (no
     // bridge, no redirect) — the designated surface is
-    // /api/v2/openapi.json + /api/v2/docs. These paths now fall
-    // through to the fail-closed terminus like any unmatched path.
+    // /api/v2/openapi.json + /api/v2/docs. Retired paths answer a
+    // clean 404, never the static-asset fallthrough.
+    const RETIRED_DOCS_PATHS = new Set(["/openapi.json", "/api/docs"]);
+    if (RETIRED_DOCS_PATHS.has(path)) {
+      return Response.json(
+        { ok: false, error: "Not found — API specification: /api/v2/openapi.json, docs: /api/v2/docs" },
+        { status: 404 },
+      );
+    }
 
     // Issue #1024 P2 — the one Hono adapter claims its mounted
     // routes before the generic /api/* fallthrough to the DO:
