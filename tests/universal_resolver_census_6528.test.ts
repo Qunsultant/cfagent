@@ -1150,12 +1150,16 @@ const QUESTION_RANGE_HIGH = 318;
 /**
  * `scripts/` resolvers, excluded from production: the known CI lint helper
  * plus the #7375 regeneration script's resolvers (location flags and the
- * regenerate config). Recorded here with the issue, per the pin's convention.
+ * regenerate config) and the #7712 PR-delivery merge-method resolvers
+ * (allowed methods + expected method; disposition: scripts-only delivery
+ * state, not a production resolver). Recorded here with the issue, per
+ * the pin's convention.
  */
 const SCRIPTS_BASELINE: Array<[string, string]> = [
   ["scripts/ci/regenerate-d1-from-master.mjs", "resolveLocationFlags"],
   ["scripts/ci/regenerate-d1-from-master.mjs", "resolveRegenerateConfig"],
   ["scripts/lint-changed.mjs", "resolveBase"],
+  ["scripts/prDeliveryState.mjs", "resolveAllowedMethods"],
   ["scripts/prDeliveryState.mjs", "resolveExpectedMethod"],
 ];
 
