@@ -73,6 +73,8 @@ import {
   TelemetrySummaryResponseSchema,
   UsageEventsReconcileBodySchema,
   UsageEventsReconcileResponseSchema,
+  ApiKeyIdParamsSchema, ManagedWebhookParamsSchema,
+  ManagedWebhookResponseSchema, OkStatusResponseSchema,
 } from "../domainSchemas";
 import {
   createDomainOpenApiApp,
@@ -84,6 +86,10 @@ import {
 
 const TAG = "Observability & ops";
 
+import { createIngressThrottle } from "../../ingress";
+import { handleManagedWebhookRoutes } from "@supra/pub/edge";
+const wrapManagedWebhook: DomainHandlerFn = (req, env, url, path) =>
+  handleManagedWebhookRoutes(req, env, url, path, createIngressThrottle(req));
 const wrapTelemetry: DomainHandlerFn = (req, env, url, path) =>
   handlePlatformTelemetryRoutes(req, env, url, path);
 
@@ -336,6 +342,12 @@ export function registerOpsRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
       requestBody: ApiKeyMintBodySchema.partial(),
       responseSchema: ApiKeyMintResponseSchema,
     },
+    // #7706: live legacy ops routes registered.
+    { method: "delete", path: "/api/api-keys/{id}", summary: "Revoke a per-user API key", handler: (req, env, url, path) => handleAuthIaaaRoutes(req, env, url, path), requestParams: ApiKeyIdParamsSchema, responseSchema: OkStatusResponseSchema },
+    { method: "post", path: "/api/telemetry/decisions/{id}/apply", summary: "Apply an approved calibration decision", handler: wrapTelemetry, requestParams: TelemetryDecisionIdParamsSchema, responseSchema: TelemetryDecideResponseSchema },
+    { method: "post", path: "/api/telemetry/decisions/{id}/supersede", summary: "Supersede a calibration decision", handler: wrapTelemetry, requestParams: TelemetryDecisionIdParamsSchema, responseSchema: TelemetryDecideResponseSchema },
+    { method: "post", path: "/api/telemetry/decisions/{id}/expire", summary: "Expire a calibration decision", handler: wrapTelemetry, requestParams: TelemetryDecisionIdParamsSchema, responseSchema: TelemetryDecideResponseSchema },
+    { method: "post", path: "/api/webhooks/{endpointId}", summary: "Receive a managed webhook delivery", handler: wrapManagedWebhook, requestParams: ManagedWebhookParamsSchema, responseSchema: ManagedWebhookResponseSchema },
   ];
 
   for (const r of routes) {

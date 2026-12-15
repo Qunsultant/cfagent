@@ -1312,3 +1312,11 @@ unbound, rather than silently dropping bytes to legacy DO storage.
   served through the R2-only shim (no per-instance DO storage exists
   Worker-side) and are lost on retirement; only R2-backed report blobs
   (D1 metadata + R2 bytes) continue to serve.
+## 2026-12-15 — #7706 archives the bridge OpenAPI spec generator (SupraVia #7677)
+
+- File deprecated and archived: `src/supra/suprasec/doors/openapiSpec.ts` (conformed home on latest main; originally `src/security/openapiSpec.ts`) → `archive/src/supra/suprasec/doors/openapiSpec.deprecated.ts` (path mirrored, lossless, superseded-by header; gitops §22 lifecycle).
+- Date: 2026-12-15
+- Reason: two spec generators served two truths (bridge 305 ops, 164 schema-less, 241 ops of disagreement with the platform document). Designation recorded on #7677: platform surfaces canonical (`/api/v2/openapi.json` + `/api/v2/docs` from `getPlatformOpenApiDocument()`); legacy `/openapi.json` + `/api/docs` regenerate from the platform document; `/api/opportunity-hunt/docs` redirects to `/api/v2/docs`; REST explorer generates from the platform document. All 45 legacy-only census operations dispositioned by name (live ones registered in v2 route modules; wildcards retired; WebSocket/static documented non-REST).
+- Replacement: `getPlatformOpenApiDocument()` (`src/api/v2/platformApp.ts`); supravia-SW-8 (one spec surface way).
+- Consumers at deprecation: zero in `src/` — pin `tests/spec_completeness_7706.test.ts` asserts no bridge import remains and the legacy surface op set equals the platform op set.
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.

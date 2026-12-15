@@ -113,7 +113,7 @@ approved; every name is final; every entry states pattern and enforcement.
 | supratap | [supratap-supraway.md](supraways/supratap-supraway.md) | 0 |
 | supratik | [supratik-supraway.md](supraways/supratik-supraway.md) | 5 |
 | supraaud | [supraaud-supraway.md](supraways/supraaud-supraway.md) | 1 |
-| supravia | [supravia-supraway.md](supraways/supravia-supraway.md) | 7 |
+| supravia | [supravia-supraway.md](supraways/supravia-supraway.md) | 8 |
 | suprawho | [suprawho-supraway.md](supraways/suprawho-supraway.md) | 0 |
 
 ### Cross-cutting ways (index series)
