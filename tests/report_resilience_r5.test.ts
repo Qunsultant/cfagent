@@ -33,7 +33,7 @@ const hoisted = vi.hoisted(() => ({
 // The doors regenerate through the SupraDoc engine; mock it so the
 // success/failure outcomes are controlled exactly as the old
 // pipeline mock controlled them.
-vi.mock("../src/supra/supradoc/engine", () => ({
+vi.mock("../src/supra/supradoc/core/engine", () => ({
   generateReport: vi.fn(async (request: any) => {
     hoisted.engineCalls.push(request);
     return hoisted.engineResult;
