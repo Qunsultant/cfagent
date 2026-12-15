@@ -3,7 +3,7 @@
  */
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { getV2FoundationConfig } from "../../../config/v2Config";
-import { getV2SigningSecret, type V2HonoEnv } from "../authMiddleware";
+import { getV2SigningSecret, type V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import { V2HealthResponseSchema } from "../schemas";
 
 export function registerV2SystemRoutes(app: OpenAPIHono<V2HonoEnv>): void {

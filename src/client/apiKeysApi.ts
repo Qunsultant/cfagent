@@ -1,6 +1,6 @@
 /**
  * Client for the per-user API key endpoints (issue #180):
- * GET/POST /api/api-keys and DELETE /api/api-keys/:id.
+ * GET/POST /api/v2/sec/api-keys and DELETE /api/v2/sec/api-keys/:id.
  *
  * Keys authenticate EXTERNAL MCP clients to /mcp as the user who minted
  * them. The plaintext secret is returned exactly once, by the mint call;
@@ -29,7 +29,7 @@ async function send<T>(path: string, init?: RequestInit): Promise<T> {
 export async function fetchApiKeys(): Promise<ApiKeyInfo[]> {
   // #7390 slice 5: the typed client; `send` stays for the DELETE
   // (its path is not declared in the spec).
-  const { data, error, response } = await platformApiClient.GET("/api/api-keys");
+  const { data, error, response } = await platformApiClient.GET("/api/v2/sec/api-keys");
   if (!response.ok) {
     const message =
       typeof error === "object" && error !== null && typeof (error as { error?: unknown }).error === "string"
@@ -42,7 +42,7 @@ export async function fetchApiKeys(): Promise<ApiKeyInfo[]> {
 }
 
 export async function mintApiKey(label: string): Promise<{ key: ApiKeyInfo; secret: string }> {
-  const { data, error, response } = await platformApiClient.POST("/api/api-keys", {
+  const { data, error, response } = await platformApiClient.POST("/api/v2/sec/api-keys", {
     body: { label },
   });
   if (!response.ok) {
@@ -56,7 +56,7 @@ export async function mintApiKey(label: string): Promise<{ key: ApiKeyInfo; secr
 }
 
 export async function revokeApiKey(id: string): Promise<void> {
-  await send<{ ok: boolean }>(`/api/api-keys/${encodeURIComponent(id)}`, { method: "DELETE" });
+  await send<{ ok: boolean }>(`/api/v2/sec/api-keys/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
 /** "2026-10-20 · 14:32" style timestamp for the key list; "Never" for unused keys. */

@@ -33,6 +33,12 @@ export const V2MeResponseSchema = z
   .object({
     authenticated: z.boolean(),
     userLogin: z.string().nullable(),
+    // #7780: fields carried over from the removed duplicate
+    // GET /api/me contract route (present only for session callers).
+    login: z.string().nullable().optional(),
+    name: z.string().nullable().optional(),
+    avatar: z.string().nullable().optional(),
+    internalUserId: z.string().optional(),
     principalKind: z.string().nullable(),
     provider: z
       .object({

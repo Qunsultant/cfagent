@@ -9,7 +9,7 @@
  * them:
  * - Membership changes do NOT live here: the membership table
  *   below is read-only (from the existing IAAA read path, GET
- *   /api/iaaa/memberships filtered by tenant). Grants, revokes,
+ *   /api/v2/sec/iaaa/memberships filtered by tenant). Grants, revokes,
  *   and edits live on the IAAA Admin tab (CISO lane owns IAAA
  *   writes); this panel never calls a membership mutation.
  * - Tenant identity shown here agrees with the payment screen's

@@ -29,6 +29,35 @@ export type DomainHandlerFn = (
 
 const UNMATCHED_HEADER = "x-v2-domain-unmatched";
 
+/**
+ * #7780: registered bridged routes per app, so a request whose path
+ * matches a declared route with a different method reaches the
+ * handler (which answers its own 405) instead of falling through to
+ * a generic 404. Before the duplicate second dispatch was removed,
+ * the legacy chain caught these; the unified dispatch is now the
+ * one path and must preserve the method semantics itself.
+ */
+const BRIDGED_ROUTES = new WeakMap<
+  object,
+  Array<{ method: string; path: string; handler: DomainHandlerFn }>
+>();
+
+function bridgedPathMatches(pattern: string, path: string): boolean {
+  const rx = new RegExp(
+    "^" +
+      pattern
+        .split("/")
+        .map((seg) =>
+          seg.startsWith("{") && seg.endsWith("}")
+            ? "[^/]+"
+            : seg.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        )
+        .join("/") +
+      "$",
+  );
+  return rx.test(path);
+}
+
 /** Build an OpenAPIHono sub-app that tags unhandled paths cleanly for chainable dispatch. */
 export function createDomainOpenApiApp(): OpenAPIHono<DomainHonoEnv> {
   const app = new OpenAPIHono<DomainHonoEnv>({
@@ -76,6 +105,33 @@ export async function dispatchOpenApiDomainApp(
 ): Promise<Response | null> {
   const res = await app.fetch(request, env, ctx);
   if (res.headers.get(UNMATCHED_HEADER) === "1") {
+    const url = new URL(request.url);
+    const methodMismatch = (BRIDGED_ROUTES.get(app) ?? []).find(
+      (r) =>
+        r.method.toUpperCase() !== request.method.toUpperCase() &&
+        bridgedPathMatches(r.path, url.pathname),
+    );
+    if (methodMismatch) {
+      const waiter = ctx
+        ? (p: Promise<unknown>) => {
+            try {
+              ctx.waitUntil(p);
+            } catch {
+              // No ExecutionContext in direct unit tests.
+            }
+          }
+        : undefined;
+      const handlerRes = await methodMismatch.handler(
+        request,
+        env,
+        url,
+        url.pathname,
+        waiter,
+      );
+      // Null means the handler does not claim this method either;
+      // fall through exactly as an unmatched path does.
+      return handlerRes;
+    }
     return null;
   }
   return res;
@@ -132,6 +188,9 @@ export function registerBridgedDomainRoute(
   app: OpenAPIHono<DomainHonoEnv>,
   spec: BridgeRouteSpec,
 ): void {
+  const registered = BRIDGED_ROUTES.get(app) ?? [];
+  registered.push({ method: spec.method, path: spec.path, handler: spec.handler });
+  BRIDGED_ROUTES.set(app, registered);
   const requestSection: Record<string, unknown> = {};
   if (spec.requestParams) requestSection.params = spec.requestParams;
   if (spec.requestQuery) requestSection.query = spec.requestQuery;

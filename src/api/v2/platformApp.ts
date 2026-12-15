@@ -16,8 +16,8 @@ import { registerMcpMountRoutes, handleUnifiedMcpRoutes } from "./routes/mcpMoun
 import { registerOpportunityHuntRoutes } from "./routes/opportunityHuntRoutes";
 import { registerMarketDataRoutes, handleUnifiedMarketDataRoutes } from "./routes/marketDataRoutes";
 import { registerSchedulesRunsRoutes, handleUnifiedSchedulesRunsRoutes } from "./routes/schedulesRunsRoutes";
-import { registerIaaaRoutes, handleUnifiedIaaaRoutes } from "./routes/iaaaRoutes";
-import { registerAuthPublicRoutes, handleUnifiedAuthPublicRoutes } from "./routes/authPublicRoutes";
+import { registerIaaaRoutes, handleUnifiedIaaaRoutes } from "@supra/sec/doors/iaaaRoutes";
+import { registerAuthPublicRoutes, handleUnifiedAuthPublicRoutes } from "@supra/sec/doors/authPublicRoutes";
 import { registerCommercialRoutes, handleUnifiedCommercialRoutes } from "./routes/commercialRoutes";
 import { registerDataProvidersRoutes, handleUnifiedDataProvidersRoutes } from "./routes/dataProvidersRoutes";
 import { registerTradingRoutes, handleUnifiedTradingRoutes } from "./routes/tradingRoutes";

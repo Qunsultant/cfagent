@@ -85,7 +85,7 @@ export function SecurityHubHome({ userLogin, user }: SecurityHubHomeProps = {}) 
       // `createPlatformApiClient` client; the 201/409 branches read
       // `response.status`, as before.
       const { data, error, response } = await platformApiClient.POST(
-        "/api/iaaa/access-request",
+        "/api/v2/sec/iaaa/access-request",
         { body: { requestedRole: "tenant-admin" } },
       );
       const message =

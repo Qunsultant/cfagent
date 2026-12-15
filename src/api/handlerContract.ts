@@ -10,7 +10,7 @@
  * from zod, and maps errors to the one coded shape.
  */
 import type { Env } from "../types";
-import type { ApiCaller } from "../server/resolveApiCaller";
+import type { ApiCaller } from "@supra/sec/doors/resolveApiCaller";
 
 /**
  * The auth context, resolved once per request by the adapter with

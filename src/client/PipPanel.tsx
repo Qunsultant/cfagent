@@ -3,7 +3,7 @@
  * Point's live state, read-only.
  *
  * Reads live state only, from one real source:
- * - GET /api/security/pip (new, this slice) for the attribute
+ * - GET /api/v2/sec/pip (new, this slice) for the attribute
  *   schema (Membership, RoleBinding, PermissionDenial fields), the
  *   attribute sources (membership store via
  *   membershipStoreToAttributeProvider; KV denial store), and the

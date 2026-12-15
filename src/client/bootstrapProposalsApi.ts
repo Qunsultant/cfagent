@@ -1,7 +1,7 @@
 /**
  * Client for the bootstrap-proposal endpoints (issue 3077, 945 Q3):
- * GET /api/iaaa/bootstrap-proposals, GET /api/iaaa/bootstrap-proposals/current,
- * POST /api/iaaa/bootstrap-proposals/propose|approve|reject|confirm-applied.
+ * GET /api/v2/sec/iaaa/bootstrap-proposals, GET /api/v2/sec/iaaa/bootstrap-proposals/current,
+ * POST /api/v2/sec/iaaa/bootstrap-proposals/propose|approve|reject|confirm-applied.
  *
  * Nothing client-side decides authorization: every button calls a real
  * endpoint, and a server refusal surfaces as an error instead of a
@@ -134,7 +134,7 @@ async function apiTyped<T>(
 
 export async function fetchBootstrapProposals(): Promise<BootstrapProposalInfo[]> {
   const body = await apiTyped<{ proposals?: unknown }>(
-    platformApiClient.GET("/api/iaaa/bootstrap-proposals"),
+    platformApiClient.GET("/api/v2/sec/iaaa/bootstrap-proposals"),
     "Failed to load bootstrap proposals.",
   );
   if (!body || !Array.isArray(body.proposals)) {
@@ -145,7 +145,7 @@ export async function fetchBootstrapProposals(): Promise<BootstrapProposalInfo[]
 
 export async function fetchBootstrapCurrent(): Promise<BootstrapCurrentInfo> {
   const body = await apiTyped<Record<string, unknown>>(
-    platformApiClient.GET("/api/iaaa/bootstrap-proposals/current"),
+    platformApiClient.GET("/api/v2/sec/iaaa/bootstrap-proposals/current"),
     "Failed to load current bootstrap list.",
   );
   if (
@@ -183,10 +183,10 @@ export async function proposeBootstrapChange(
   reason: string,
 ): Promise<BootstrapProposalInfo> {
   const body = await apiTyped<{ proposal?: unknown }>(
-    platformApiClient.POST("/api/iaaa/bootstrap-proposals/propose", {
+    platformApiClient.POST("/api/v2/sec/iaaa/bootstrap-proposals/propose", {
       body: { action, identifier, reason },
     }),
-    "Request to /api/iaaa/bootstrap-proposals/propose failed.",
+    "Request to /api/v2/sec/iaaa/bootstrap-proposals/propose failed.",
   );
   return parseProposal(body.proposal);
 }
@@ -196,21 +196,21 @@ export async function approveBootstrapProposal(
   exceptionReason?: string,
 ): Promise<BootstrapProposalInfo> {
   const body = await apiTyped<{ proposal?: unknown }>(
-    platformApiClient.POST("/api/iaaa/bootstrap-proposals/approve", {
+    platformApiClient.POST("/api/v2/sec/iaaa/bootstrap-proposals/approve", {
       body: {
         proposalId,
         ...(exceptionReason !== undefined && exceptionReason !== "" ? { exceptionReason } : {}),
       },
     }),
-    "Request to /api/iaaa/bootstrap-proposals/approve failed.",
+    "Request to /api/v2/sec/iaaa/bootstrap-proposals/approve failed.",
   );
   return parseProposal(body.proposal);
 }
 
 export async function rejectBootstrapProposal(proposalId: string): Promise<BootstrapProposalInfo> {
   const body = await apiTyped<{ proposal?: unknown }>(
-    platformApiClient.POST("/api/iaaa/bootstrap-proposals/reject", { body: { proposalId } }),
-    "Request to /api/iaaa/bootstrap-proposals/reject failed.",
+    platformApiClient.POST("/api/v2/sec/iaaa/bootstrap-proposals/reject", { body: { proposalId } }),
+    "Request to /api/v2/sec/iaaa/bootstrap-proposals/reject failed.",
   );
   return parseProposal(body.proposal);
 }
@@ -220,13 +220,13 @@ export async function confirmBootstrapApplied(
   applicationNote?: string,
 ): Promise<BootstrapProposalInfo> {
   const body = await apiTyped<{ proposal?: unknown }>(
-    platformApiClient.POST("/api/iaaa/bootstrap-proposals/confirm-applied", {
+    platformApiClient.POST("/api/v2/sec/iaaa/bootstrap-proposals/confirm-applied", {
       body: {
         proposalId,
         ...(applicationNote !== undefined && applicationNote !== "" ? { applicationNote } : {}),
       },
     }),
-    "Request to /api/iaaa/bootstrap-proposals/confirm-applied failed.",
+    "Request to /api/v2/sec/iaaa/bootstrap-proposals/confirm-applied failed.",
   );
   return parseProposal(body.proposal);
 }

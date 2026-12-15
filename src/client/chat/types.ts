@@ -6,7 +6,7 @@ export interface User {
   avatar: string;
   /**
    * Issue #1759: the login provider id for this session (from the
-   * server-injected window.__USER__, same source as /api/me).
+   * server-injected window.__USER__, same source as /api/v2/me).
    * Absent for legacy sessions; the DID display then falls back
    * to the legacy GitHub derivation (see getDisplayUserDid).
    */

@@ -35,13 +35,13 @@ export const ERROR_CATALOG: Record<ETradeErrorCode, ErrorMetadata> = {
     code: ETradeErrorCode.AUTH_REQUIRED,
     httpStatus: 401,
     defaultMessage: "Authentication Required for E*TRADE Broker API. 3-legged OAuth 1.0a connection required.",
-    remediation: "Initiate OAuth handshake via /api/etrade/oauth/start and enter your verification PIN.",
+    remediation: "Initiate OAuth handshake via /api/v2/sec/etrade/oauth/start and enter your verification PIN.",
   },
   [ETradeErrorCode.TOKEN_EXPIRED]: {
     code: ETradeErrorCode.TOKEN_EXPIRED,
     httpStatus: 401,
     defaultMessage: "Your E*TRADE session expired at midnight US Eastern Time.",
-    remediation: "Renew token before midnight ET via /api/etrade/oauth/renew or re-authenticate.",
+    remediation: "Renew token before midnight ET via /api/v2/sec/etrade/oauth/renew or re-authenticate.",
   },
   [ETradeErrorCode.CREDENTIALS_MISSING]: {
     code: ETradeErrorCode.CREDENTIALS_MISSING,

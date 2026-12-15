@@ -248,7 +248,7 @@ async function apiTyped<T>(
 
 /** Fetch the overview; throws on 401/403/500 with the server message. */
 export async function fetchAdminOverview(): Promise<AdminOverview> {
-  const data = await apiTyped<unknown>(platformApiClient.GET("/api/iaaa/overview"));
+  const data = await apiTyped<unknown>(platformApiClient.GET("/api/v2/sec/iaaa/overview"));
   if (!isAdminOverview(data)) throw new Error("Unexpected IAAA overview response.");
   return data;
 }
@@ -287,7 +287,7 @@ function isAccessRequestView(value: unknown): value is AccessRequestView {
 
 export async function fetchAccessRequests(): Promise<AccessRequestView[]> {
   const data = await apiTyped<{ requests?: unknown }>(
-    platformApiClient.GET("/api/iaaa/access-requests"),
+    platformApiClient.GET("/api/v2/sec/iaaa/access-requests"),
   );
   if (!Array.isArray(data.requests) || !data.requests.every(isAccessRequestView)) {
     throw new Error("Unexpected access-request list response.");
@@ -309,7 +309,7 @@ export interface MembershipMutationBinding {
 
 export async function fetchMemberships(): Promise<AdminMembershipView[]> {
   const data = await apiTyped<{ memberships?: unknown }>(
-    platformApiClient.GET("/api/iaaa/memberships"),
+    platformApiClient.GET("/api/v2/sec/iaaa/memberships"),
   );
   if (!Array.isArray(data.memberships) || !data.memberships.every(isMembership)) {
     throw new Error("Unexpected membership list response.");
@@ -339,7 +339,7 @@ export async function grantMembershipApi(
     pending?: unknown;
     proposalId?: unknown;
   }>(
-    platformApiClient.POST("/api/iaaa/membership/grant", {
+    platformApiClient.POST("/api/v2/sec/iaaa/membership/grant", {
       body: {
         ...(isInternalUserId(target) ? { internalUserId: target } : { login: target }),
         roleBindings,
@@ -366,7 +366,7 @@ export async function grantMembershipApi(
 
 export async function revokeMembershipApi(membershipId: string): Promise<void> {
   await apiTyped<unknown>(
-    platformApiClient.POST("/api/iaaa/membership/revoke", { body: { membershipId } }),
+    platformApiClient.POST("/api/v2/sec/iaaa/membership/revoke", { body: { membershipId } }),
   );
 }
 
@@ -375,7 +375,7 @@ export async function editMembershipApi(
   roleBindings: MembershipMutationBinding[],
 ): Promise<{ membership: AdminMembershipView; oldRevoked: boolean }> {
   const data = await apiTyped<{ membership?: unknown; oldRevoked?: unknown }>(
-    platformApiClient.POST("/api/iaaa/membership/edit", {
+    platformApiClient.POST("/api/v2/sec/iaaa/membership/edit", {
       body: { membershipId, roleBindings },
     }),
   );
@@ -408,7 +408,7 @@ function isDeactivationReport(value: unknown): value is DeactivationReport {
 /** Self-service deactivation: the server always targets the caller's own session identity. */
 export async function deactivateSelf(): Promise<DeactivationReport> {
   const data = await apiTyped<unknown>(
-    platformApiClient.POST("/api/iaaa/deactivate", { body: { confirm: "deactivate" } }),
+    platformApiClient.POST("/api/v2/sec/iaaa/deactivate", { body: { confirm: "deactivate" } }),
   );
   if (!isDeactivationReport(data)) throw new Error("Unexpected deactivation response.");
   return data;
@@ -420,7 +420,7 @@ export async function offboardPrincipalApi(
   login?: string,
 ): Promise<DeactivationReport> {
   const data = await apiTyped<unknown>(
-    platformApiClient.POST("/api/iaaa/offboard", {
+    platformApiClient.POST("/api/v2/sec/iaaa/offboard", {
       body: {
         internalUserId,
         ...(login ? { login } : {}),
@@ -436,7 +436,7 @@ export async function decideAccessRequest(
   decision: "approve" | "deny",
 ): Promise<AccessRequestView> {
   const data = await apiTyped<{ request?: unknown; error?: string }>(
-    platformApiClient.POST("/api/iaaa/access-request/decision", {
+    platformApiClient.POST("/api/v2/sec/iaaa/access-request/decision", {
       body: { requestId, decision },
     }),
   );
