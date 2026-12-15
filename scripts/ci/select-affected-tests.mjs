@@ -159,6 +159,14 @@ export function selectAffected(changed, root) {
   }
   // Textual references (census/pin suites reading files via fs, and
   // importers of deleted/renamed modules absent from HEAD's graph).
+  // Pin registry: changed path/value -> pin/census tests (SW-21).
+  try {
+    const reg = JSON.parse(readFileSync(join(root, "config/pin-registry.json"), "utf8"));
+    for (const e of reg.entries ?? []) {
+      if (!fileSet.has(e.test)) continue;
+      if ((e.triggers ?? []).some((t) => changed.some((p) => p === t || p.startsWith(`${t.replace(/\/$/, "")}/`)))) selected.add(e.test);
+    }
+  } catch { /* registry optional; textual refs still apply */ }
   const needles = changed.flatMap((p) => {
     const stem = p.replace(/\.[^.]+$/, "");
     return [p, stem]; // no bare basename: common stems (index, config) over-select
