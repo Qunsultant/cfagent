@@ -1,7 +1,7 @@
 # SecHub — the security and trust platform
 
 **Status:** Hub document, 2026-12-13. Program: Composable Platform
-Program #7665; SupraSec #7666, SupraAud #7667.
+Program #7665; SupraSec #7666, SupraAud #7667, SupraWho #7682 (owner-ratified CISO/SecHub ownership 2026-12-15).
 **Capability map:** [`supralab.md`](supralab.md). **Platform definition:**
 [`suprahub.md`](suprahub.md) §1 (ownership), §3 (hub detail).
 
@@ -10,7 +10,7 @@ full-stack and platform-wide by default, defined and implemented once and
 only once, and reused without duplication; exceptions require named grounds.
 
 SecHub is the independently deployable security platform of SupraHub: one
-hub, two capabilities. It decides trust for the whole platform and keeps
+hub, three capabilities. It decides trust for the whole platform and keeps
 the audit record that proves those decisions. Every other hub consumes
 SecHub through doors; no hub reaches into its internals, and no security
 logic lives outside it.

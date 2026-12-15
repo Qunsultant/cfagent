@@ -14,13 +14,13 @@ SupraHub is hubs composing into one platform (suprahub.md §1, §5). Its ownable
 | BizHub | CBO | Business architecture and commercial — SupraSoc, SupraMkt, SupraSku |
 | ExpHub | CPO | Product and experience — SupraExp |
 | OpsHub | COO | Operations and service-delivery — SupraExe, SupraTik (COO-owned; TekHub stewards its runtime) |
-| TekHub | CTO | Technology and engineering — SupraFlo, SupraQue, SupraVia, SupraPub, SupraDoc (+ substrate stewardship of SupraSet, SupraReg, SupraWho; stewards the SupraTik runtime) |
+| TekHub | CTO | Technology and engineering — SupraFlo, SupraQue, SupraVia, SupraPub, SupraDoc (+ substrate stewardship of SupraSet, SupraReg; stewards the SupraTik runtime) |
 | WisHub | CDO | Data and knowledge — SupraTap, SupraKno, SupraLin, SupraRec |
 | RSIHub | CAIO | AI, agent, and improvement — SupraSyn, SupraRSI |
 | FinHub | CFO | Finance and capital — SupraPay, SupraRev, SupraSub |
 | GRCHub | CLO | Legal and obligation — SupraPre |
 | InvHub | CIO | Investment and portfolio — SupraCap, SupraRes, SupraSim, SupraBox |
-| SecHub | CISO | Security and trust — SupraSec, SupraAud |
+| SecHub | CISO | Security and trust — SupraSec, SupraAud, SupraWho |
 
 Capability inventory: groups by function in suprahub.md §3C; owner + consumers per capability in §3B; one doc per capability in `docs/supra/`, named after the capability. The inventory is single-sourced in suprahub.md — do not copy it here.
 
