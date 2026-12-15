@@ -95,6 +95,8 @@ import type { IndexListFetchService } from "../../../../services/indexListProduc
 import type { BrokerOptionChain, Env } from "../../../../types";
 import { createStructuredLogger } from "../../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
+import { feedPlatformContextFor } from "./feedPlatformContext";
+import type { PlatformContext } from "../../../supraset/core/platformContext";
 
 /** Module logger on the S2 structured-logging seam (#3515 S3 ratchet). */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -732,6 +734,10 @@ export interface RunFeedJobOptions {
   userLogin?: string;
   tenantId?: string;
   runId?: string;
+  /** #7743 — caller-resolved one PlatformContext; validated against the job source. */
+  platformContext?: PlatformContext;
+  /** #7743 — tenant broker account for the context broker tuple. */
+  accountId?: string;
   /**
    * #3930 — the run's universe input (a parameterized job
    * only — the gap-filling jobs): the stored index list the run
@@ -787,6 +793,8 @@ export interface RunFeedJobOptions {
 }
 
 export interface FeedRunResult {
+  /** #7743 — the one PlatformContext this run resolved/consumed. */
+  platformContext: PlatformContext;
   jobId: string;
   runId: string;
   status: FeedDatasetRunRecord["status"];
@@ -1058,6 +1066,11 @@ export async function runFeedJob(
   const now = opts.now ?? (() => new Date());
   const startedAt = now();
   const runId = opts.runId ?? `feed-${crypto.randomUUID()}`;
+  // #7743 — feed jobs first-consume the one PlatformContext/catalogue.
+  const platformContext = feedPlatformContextFor(def, {
+    tenantId: opts.tenantId, userLogin: opts.userLogin, runId,
+    accountId: opts.accountId, platformContext: opts.platformContext,
+  });
   const trigger = normalizeJobRunTrigger(opts.trigger);
   const kind = normalizeJobRunKind(opts.kind);
 
@@ -1143,6 +1156,7 @@ export async function runFeedJob(
       });
     }
     return {
+      platformContext,
       jobId: def.id,
       runId,
       status: settledRun.status,
@@ -1447,6 +1461,10 @@ export async function runFeedFundamentalsJob(
   const now = opts.now ?? (() => new Date());
   const startedAt = now();
   const runId = opts.runId ?? `feed-${crypto.randomUUID()}`;
+  const platformContext = feedPlatformContextFor(def, {
+    tenantId: opts.tenantId, userLogin: opts.userLogin, runId,
+    accountId: opts.accountId, platformContext: opts.platformContext,
+  });
   const trigger = normalizeJobRunTrigger(opts.trigger);
   const kind = normalizeJobRunKind(opts.kind);
 
@@ -1533,6 +1551,7 @@ export async function runFeedFundamentalsJob(
       });
     }
     return {
+      platformContext,
       jobId: def.id,
       runId,
       status: settledRun.status,
@@ -1746,6 +1765,10 @@ export async function runFeedTechnicalsJob(
   const now = opts.now ?? (() => new Date());
   const startedAt = now();
   const runId = opts.runId ?? `feed-${crypto.randomUUID()}`;
+  const platformContext = feedPlatformContextFor(def, {
+    tenantId: opts.tenantId, userLogin: opts.userLogin, runId,
+    accountId: opts.accountId, platformContext: opts.platformContext,
+  });
   const trigger = normalizeJobRunTrigger(opts.trigger);
   const kind = normalizeJobRunKind(opts.kind);
 
@@ -1832,6 +1855,7 @@ export async function runFeedTechnicalsJob(
       });
     }
     return {
+      platformContext,
       jobId: def.id,
       runId,
       status: settledRun.status,
@@ -2095,6 +2119,10 @@ export async function runFeedSentimentJob(
   const now = opts.now ?? (() => new Date());
   const startedAt = now();
   const runId = opts.runId ?? `feed-${crypto.randomUUID()}`;
+  const platformContext = feedPlatformContextFor(def, {
+    tenantId: opts.tenantId, userLogin: opts.userLogin, runId,
+    accountId: opts.accountId, platformContext: opts.platformContext,
+  });
   const trigger = normalizeJobRunTrigger(opts.trigger);
   const kind = normalizeJobRunKind(opts.kind);
 
@@ -2181,6 +2209,7 @@ export async function runFeedSentimentJob(
       });
     }
     return {
+      platformContext,
       jobId: def.id,
       runId,
       status: settledRun.status,
@@ -2540,6 +2569,10 @@ export async function runFeedOptionsChainsJob(
   const now = opts.now ?? (() => new Date());
   const startedAt = now();
   const runId = opts.runId ?? `feed-${crypto.randomUUID()}`;
+  const platformContext = feedPlatformContextFor(def, {
+    tenantId: opts.tenantId, userLogin: opts.userLogin, runId,
+    accountId: opts.accountId, platformContext: opts.platformContext,
+  });
   const trigger = normalizeJobRunTrigger(opts.trigger);
   const kind = normalizeJobRunKind(opts.kind);
 
@@ -2593,6 +2626,7 @@ export async function runFeedOptionsChainsJob(
       });
     }
     return {
+      platformContext,
       jobId: def.id,
       runId,
       status: args.status,

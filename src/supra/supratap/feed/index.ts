@@ -32,6 +32,7 @@ export * from "./config/feedJobTimeouts";
 export * from "./pipeline/feedDispatchShape";
 export * from "./pipeline/feedJobOutcomes";
 export * from "./pipeline/feedJobs";
+export * from "./pipeline/feedPlatformContext";
 export * from "./pipeline/feedOptionsChainSource";
 export * from "./pipeline/feedProviderWiring";
 export * from "./pipeline/feedRunSettledObserverWiring";

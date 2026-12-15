@@ -112,6 +112,7 @@ import {
   buildFeedStatus,
   readFeedQuotes,
   FEED_JOB_CODES,
+  feedPlatformContextFor,
   type FeedJobRegistry,
   type FeedRunResult,
 } from "@supra/tap";
@@ -972,6 +973,10 @@ function feedRunViewFromArtifacts(
   if (!newest) return null;
   const run = newest.run;
   return {
+    platformContext: feedPlatformContextFor(
+      { id: newest.jobId, sourceId: newest.sourceId, dataset: newest.dataset },
+      { runId },
+    ),
     jobId: newest.jobId,
     runId,
     status: run.status,
