@@ -106,6 +106,7 @@ const QUEUED_MCP_TOOLS = new Set<string>([
   "get_trading_accounts",
   "get_trading_positions",
   "get_trading_quote",
+  "generate_report_asset",
   "list_report_assets",
   "get_report_asset",
   "get_trade_approval_status",

@@ -882,6 +882,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "get_trading_accounts",
       "get_trading_positions",
       "get_trading_quote",
+      "generate_report_asset",
       "list_report_assets",
       "get_report_asset",
       "browser_snap_transaction",
@@ -1678,7 +1679,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     className: "SupraDoc",
     door: "chat-turn",
     status: "exposed",
-    operations: ["list_report_assets", "get_report_asset"],
+    operations: ["generate_report_asset", "list_report_assets", "get_report_asset"],
     gate: "Acting-login carrier required (fail-closed without one); owner-scoped in the SupraDoc seam.",
     notes:
       "Generation stays with the SupraDoc engine and the A2A door; the chat door is the read side. " +

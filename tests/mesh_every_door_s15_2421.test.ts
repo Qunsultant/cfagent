@@ -624,7 +624,7 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
       "decide_trade_approval",
       "get_trade_approval_status",
     ],
-    SupraDoc: ["list_report_assets", "get_report_asset"],
+    SupraDoc: ["generate_report_asset", "list_report_assets", "get_report_asset"],
     BrowserAgent: [
       "browser_snap_transaction",
       "browser_capture_page",
