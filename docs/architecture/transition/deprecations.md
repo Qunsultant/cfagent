@@ -1347,3 +1347,14 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `getPlatformOpenApiDocument()` (`src/api/v2/platformApp.ts`); supravia-SW-8 (one spec surface way).
 - Consumers at deprecation: zero in `src/` — pin `tests/spec_completeness_7706.test.ts` asserts no bridge import remains and the legacy surface op set equals the platform op set.
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+## 2026-12-12 — #7654 one seeding place
+
+- Deprecated in place: `scripts/ci/generate-job-definition-seeds.mjs`
+  (refuses by name; generated seed SQL retired, migration DDL-only).
+- Date: 2026-12-12
+- Reason: seeding job inserts catalogue definitions empty->insert
+  with verified counts; no generated migration inserts.
+- Replacement: `src/supra/supraflo/core/catalogueDefinitions.ts` +
+  SupraReg seed mechanism.
+- Consumers at deprecation: none.
+- Deletion condition: owner deletion decision + Policy Gate (i) amendment.
