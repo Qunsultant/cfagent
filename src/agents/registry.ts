@@ -99,7 +99,7 @@ export interface MeshChannelEntry {
 
 export interface MeshCommandSource {
   file: string;
-  kind: "readonly-name" | "deprecated-alias";
+  kind: "readonly-name" | "deprecated-alias" | "direct-tool";
 }
 
 export type MeshToolFamilyStatus = "live" | "degraded" | "absent";
