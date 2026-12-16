@@ -25,7 +25,7 @@ describe("research subtab dispositions #2890", () => {
   it("exactly one subtab screens, and it runs the canonical route", () => {
     const screening = screeningResearchSubtabs();
     expect(screening.map((s) => s.id)).toEqual(["screener"]);
-    expect(screening[0].dataPath).toBe("GET /api/market-data/screen");
+    expect(screening[0].dataPath).toBe("GET /api/screener/screen");
     expect(screening[0].canonical).toContain("stockScreenRunSpec");
     expect(screening[0].canonical).toContain("screenRunFinalize");
   });

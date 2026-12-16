@@ -528,7 +528,7 @@ describe("typed-client migration #7390 — slice 2 feeds", () => {
 
   it("slice 2: MarketDataResearchHub screen call goes through the typed client", () => {
     const src = read("MarketDataResearchHub.tsx");
-    expect(src).not.toContain("fetch(`/api/market-data/screen?");
+    expect(src).not.toContain("fetch(`/api/screener/screen?");
     expect(src).toContain("platformApiClient");
   });
 

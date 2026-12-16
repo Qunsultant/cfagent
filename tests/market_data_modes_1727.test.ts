@@ -167,6 +167,11 @@ vi.mock("../src/trading", async () => {
     // screenIntentInterpreter, which reads stockScreenerFilterSchema
     // from the barrel — re-export the real schema (leaf pattern).
     stockScreenerFilterSchema: schemas.stockScreenerFilterSchema,
+    // Issue #7835: the SupraRes screener door schemas read
+    // stockScreenerFilterFields + UNIVERSES from the barrel —
+    // re-export the real values (leaf pattern).
+    stockScreenerFilterFields: schemas.stockScreenerFilterFields,
+    UNIVERSES: (await vi.importActual<any>("../src/trading/universes")).UNIVERSES,
     ADVANCED_ORDER_TYPES: advanced.ADVANCED_ORDER_TYPES,
     SECTOR_IDS: membership.SECTOR_IDS,
     DATA_PROVIDER_IDS: contract.DATA_PROVIDER_IDS,

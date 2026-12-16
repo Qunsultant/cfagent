@@ -19,7 +19,7 @@
  * Group 2 (after the slice #359-13 handleAlpacaMarketDataRoutes delegation):
  *   POST|GET    /market-data/compare
  *   GET         /market-data/providers
- *   POST|GET    /market-data/screen, /yfinance/screen
+ *   POST|GET    /screener/screen, /yfinance/screen
  *
  * The alpaca-named market-data routes (/market-data/snapshot, /market-data/alpaca/*) stay owned
  * by slice #359-13's handleAlpacaMarketDataRoutes - this module never handles
@@ -421,7 +421,7 @@ export async function handleMarketDataCompareScreenRoutes(
   // in the body. Provider unavailable → the run fails visibly
   // (502, the REST screen idiom); no fallback to another
   // provider's data, no fabricated rows.
-  if ((path.endsWith("/market-data/screen") || path.endsWith("/foss/screen") || path.endsWith("/yfinance/screen")) && (request.method === "POST" || request.method === "GET")) {
+  if ((path.endsWith("/screener/screen") || path.endsWith("/foss/screen") || path.endsWith("/yfinance/screen")) && (request.method === "POST" || request.method === "GET")) {
     try {
       const filters = request.method === "POST" ? ((await request.json().catch(() => ({}))) as any) : {};
       if (request.method === "GET") {

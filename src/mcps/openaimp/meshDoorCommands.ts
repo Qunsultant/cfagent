@@ -84,7 +84,7 @@
  * Batch E (#2488, the NLQ-independent mesh) adds one command
  * over the mesh screen door (src/agents/orchestrator/
  * meshScreenDoor.ts), declaring mcp:write:
- *   - `run_stock_screen` (mcp:write) — run a universe stock
+ *   - `screener_screen_run` (mcp:write) — run a universe stock
  *     screen as a JobPipelineWorkflow run through the door:
  *     the door's own NLQ-free execution service (workflow start
  *     → awaited mas_reports read-back; the paid branch when
@@ -206,8 +206,10 @@ import {
 import type { StockCopilotEvaluationResult } from "../../services/stockCopilotEvaluation";
 import { COPILOT_SESSIONS } from "../../services/stockCopilotSessions";
 import { UNIVERSES, type UniverseId } from "../../trading";
+import { ScreenerScreenRunInputSchema } from "../../supra/suprares/doors/screenerSchemas";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
+import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../../supra/suprares/doors/screenerNames";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -1030,63 +1032,18 @@ export class SlackDispatchTransactionSnapCommand implements IMcpToolCommand<Slac
 }
 
 /* ------------------------------------------------------------------ */
-/* run_stock_screen (#2488)                                            */
+/* screener_screen_run (#2488)                                            */
 /* ------------------------------------------------------------------ */
 
 const SCREEN_UNIVERSE_IDS = Object.keys(UNIVERSES) as UniverseId[];
 
-export class RunStockScreenCommand implements IMcpToolCommand<MeshScreenDoorInput> {
-  readonly name = "run_stock_screen";
+export class ScreenerScreenRunCommand implements IMcpToolCommand<MeshScreenDoorInput> {
+  readonly name = SCREENER_SCREEN_RUN_MCP_TOOL;
   readonly description =
     "Run a stock screen over a named universe (NASDAQ100, SP500, SP100, RUSSELL2000, TECH, ETF, LEV_ETF, or ALL universes) through the mesh screen door: a durable JobPipelineWorkflow run whose standout picks are read back from the canonical report store. This is the universe-screen path — for raw listings rows by price/cap/gainers filters use etrade_market_scan instead. When monetization is on, the door runs the paid path (budget check, then a PaymentWorkflow run — one charge per run-request). A paid screen needs a receipt email: if none is known, ask the user for it in the chat turn instead of calling without one — pass the address the user replies with as receiptEmail. Requires the chat turn's acting identity; the result is the completed run's stored result. Issue #5921 — with delivery:\"async\" the result is a dispatch receipt with the run id and status link instead of the awaited run.";
-  readonly zodSchema = z.object({
-    universe: z
-      .enum(SCREEN_UNIVERSE_IDS as [UniverseId, ...UniverseId[]])
-      .optional()
-      .describe("The universe to screen (default NASDAQ100)"),
-    filters: z
-      .object({
-        sector: z.string().min(1).optional().describe("Sector filter"),
-        minPrice: z.number().nonnegative().optional().describe("Minimum last price"),
-        maxPrice: z.number().positive().optional().describe("Maximum last price"),
-        exchange: z.enum(["ALL", "NASDAQ", "NYSE", "AMEX"]).optional().describe("Exchange filter"),
-        minMarketCap: z.number().nonnegative().optional().describe("Minimum market cap"),
-        minRsi: z.number().min(0).max(100).optional().describe("Minimum 14-period RSI"),
-        maxRsi: z.number().min(0).max(100).optional().describe("Maximum 14-period RSI"),
-      })
-      .optional()
-      .describe("Optional structured screener filters"),
-    executionMode: z
-      .object({
-        concurrency: z.enum(["sequential", "parallel"]).optional(),
-        pacing: z.enum(["batch", "online"]).optional(),
-        delivery: z.enum(["sync", "async"]).optional(),
-        shape: z.enum(["monolith", "sharded"]).optional(),
-      })
-      .optional()
-      .describe("Issue #4363 — the run's execution mode; online+sync is refused. Issue #5921 — delivery async returns promptly with the run id and status link"),
-    presetId: z
-      .string()
-      .min(1)
-      .optional()
-      .describe("Issue #4434 — a stored screener preset id (the acting user's own preset)"),
-    screenMode: z
-      .enum(["deterministic", "non-deterministic"])
-      .optional()
-      .describe("Issue #4434 — the per-run mode selection; non-deterministic requires screenIntent"),
-    screenIntent: z
-      .string()
-      .optional()
-      .describe("Issue #4434 — the free-form screening intent for a non-deterministic run"),
-    receiptEmail: z
-      .string()
-      .trim()
-      .min(1)
-      .optional()
-      .describe(
-        "Issue #4435 — the receipt email for a paid screen, supplied by the user in the chat turn. When monetization is on and no receipt email is known, ask the user for it instead of calling without it; pass the address the user replies with.",
-      ),
-  });
+  // #7835: the one screener schema home defines this tool's input;
+  // the catalogue derives inputSchema from it (supravia-SW-2).
+  readonly zodSchema = ScreenerScreenRunInputSchema;
 
   async execute(
     input: MeshScreenDoorInput,
@@ -1099,7 +1056,7 @@ export class RunStockScreenCommand implements IMcpToolCommand<MeshScreenDoorInpu
       actingLogin,
       input, context.sessionId, context.asyncJobId,
     );
-    context.audit("run_stock_screen", "mcp", {
+    context.audit(SCREENER_SCREEN_RUN_MCP_TOOL, "mcp", {
       actingLogin: actingLogin ?? null,
       universe: result.universe,
       success: result.success,
