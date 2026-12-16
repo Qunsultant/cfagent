@@ -27,7 +27,9 @@ describe("Navbar Visible Tabs Settings", () => {
     }
   });
 
-  it("provides the eight decided presets and no retired keys", () => {
+  // #7838: the eight decided presets plus the four persona-
+  // composition presets (consumer/tenant/platform-composition/admin).
+  it("provides the twelve presets and no retired keys", () => {
     expect(NAV_PRESET_KEYS).toEqual([
       "alltabs",
       "research",
@@ -37,6 +39,10 @@ describe("Navbar Visible Tabs Settings", () => {
       "platform",
       "minimal",
       "none",
+      "consumer",
+      "tenant",
+      "platform-composition",
+      "admin",
     ]);
     expect(Object.keys(NAV_TAB_PRESETS).sort()).toEqual(
       [...NAV_PRESET_KEYS].sort(),
@@ -59,6 +65,12 @@ describe("Navbar Visible Tabs Settings", () => {
     expect(countOn(NAV_TAB_PRESETS.platform)).toBe(8);
     expect(countOn(NAV_TAB_PRESETS.minimal)).toBe(5);
     expect(countOn(NAV_TAB_PRESETS.none)).toBe(0);
+    // #7838 composition presets: top-level ids of each composition;
+    // admin is the whole menu, so its top map equals alltabs (26).
+    expect(countOn(NAV_TAB_PRESETS.consumer)).toBe(14);
+    expect(countOn(NAV_TAB_PRESETS.tenant)).toBe(20);
+    expect(countOn(NAV_TAB_PRESETS["platform-composition"])).toBe(23);
+    expect(countOn(NAV_TAB_PRESETS.admin)).toBe(26);
 
     // Every preset map is keyed by the config ids, nothing else.
     const configIds = leftNavConfigIds();

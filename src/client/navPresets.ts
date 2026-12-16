@@ -14,7 +14,12 @@
  * One home: NavigationMenu, Chat, NavSettingsPage and the tests all
  * import from here; no second copy of a preset map exists.
  */
-import { DEFAULT_LEFT_NAV_CONFIG, enumerateNavAvailabilityIds } from "./navConfig";
+import {
+  DEFAULT_LEFT_NAV_CONFIG,
+  compositionAvailabilityIds,
+  enumerateNavAvailabilityIds,
+  type PersonaCompositionKey,
+} from "./navConfig";
 import type { RouteCategory } from "./routes";
 
 /**
@@ -34,6 +39,15 @@ import type { RouteCategory } from "./routes";
  * Route ids with a navEntry but no config entry resolve through their
  * left-nav parent — see `routeOnlyNavParent` — so the map never has to
  * list them.
+ *
+ * The four composition presets (#7838) — `consumer`, `tenant`,
+ * `platform-composition`, `admin` — are the persona compositions
+ * from the registry (navConfig.ts PERSONA_COMPOSITIONS) exposed as
+ * presets: their top-level map is the composition's top-level ids,
+ * and expandPresetKey expands them at exact sub-item granularity
+ * instead of parent-follows. `platform-composition` is so named
+ * because `platform` already names the Platform-section preset.
+ * NAV_PRESET_KEYS order matches the registry `presetKeys` exactly.
  */
 export type NavPresetKey =
   | "alltabs"
@@ -43,7 +57,40 @@ export type NavPresetKey =
   | "marketing"
   | "platform"
   | "minimal"
-  | "none";
+  | "none"
+  | "consumer"
+  | "tenant"
+  | "platform-composition"
+  | "admin";
+
+/** The preset keys that name a persona composition (#7838). */
+export type CompositionPresetKey =
+  | "consumer"
+  | "tenant"
+  | "platform-composition"
+  | "admin";
+
+const COMPOSITION_KEY_BY_PRESET: Record<
+  CompositionPresetKey,
+  PersonaCompositionKey
+> = {
+  consumer: "consumer",
+  tenant: "tenant",
+  "platform-composition": "platform",
+  admin: "admin",
+};
+
+/**
+ * The persona composition a preset key names, or undefined for a
+ * non-composition (or unknown) preset key.
+ */
+export function compositionKeyForPresetKey(
+  key: string,
+): PersonaCompositionKey | undefined {
+  return Object.prototype.hasOwnProperty.call(COMPOSITION_KEY_BY_PRESET, key)
+    ? COMPOSITION_KEY_BY_PRESET[key as CompositionPresetKey]
+    : undefined;
+}
 
 export const NAV_PRESET_KEYS: NavPresetKey[] = [
   "alltabs",
@@ -54,6 +101,10 @@ export const NAV_PRESET_KEYS: NavPresetKey[] = [
   "platform",
   "minimal",
   "none",
+  "consumer",
+  "tenant",
+  "platform-composition",
+  "admin",
 ];
 
 export const NAV_PRESET_LABELS: Record<NavPresetKey, string> = {
@@ -65,6 +116,10 @@ export const NAV_PRESET_LABELS: Record<NavPresetKey, string> = {
   platform: "Platform",
   minimal: "Minimal",
   none: "None",
+  consumer: "Consumer",
+  tenant: "Tenant",
+  "platform-composition": "Platform Composition",
+  admin: "Admin",
 };
 
 /** localStorage key for the selected preset, written beside the map. */
@@ -97,6 +152,17 @@ export function buildPresetMap(key: NavPresetKey): Record<string, boolean> {
   const ids = leftNavConfigIds();
   const members = (members: string[]): Record<string, boolean> =>
     Object.fromEntries(ids.map((id) => [id, members.includes(id)]));
+  const compositionKey = compositionKeyForPresetKey(key);
+  if (compositionKey !== undefined) {
+    // A composition preset's top-level map is the composition's
+    // top-level ids (its sub-item keys shape expandPresetKey, not
+    // this map).
+    return members(
+      compositionAvailabilityIds(compositionKey).filter(
+        (id) => !id.includes(":"),
+      ),
+    );
+  }
   switch (key) {
     case "alltabs":
       return Object.fromEntries(ids.map((id) => [id, true]));
@@ -118,6 +184,9 @@ export function buildPresetMap(key: NavPresetKey): Record<string, boolean> {
       return members(MINIMAL_PRESET_IDS);
     case "none":
       return Object.fromEntries(ids.map((id) => [id, false]));
+    default:
+      // Composition keys returned above; unreachable for a typed key.
+      return Object.fromEntries(ids.map((id) => [id, false]));
   }
 }
 
@@ -130,6 +199,10 @@ export const NAV_TAB_PRESETS: Record<NavPresetKey, Record<string, boolean>> = {
   platform: buildPresetMap("platform"),
   minimal: buildPresetMap("minimal"),
   none: buildPresetMap("none"),
+  consumer: buildPresetMap("consumer"),
+  tenant: buildPresetMap("tenant"),
+  "platform-composition": buildPresetMap("platform-composition"),
+  admin: buildPresetMap("admin"),
 };
 
 export function isNavPresetKey(value: unknown): value is NavPresetKey {
@@ -192,8 +265,24 @@ export function completeVisibleTabs(
  * unknown key falls back to `alltabs`: availability is a UX
  * narrowing, never an authorization gate, so the permissive
  * fallback keeps the surface working.
+ *
+ * Composition presets (#7838) expand differently: the result is
+ * exactly the composition's availability ids — sub-item
+ * granularity, NOT parent-follows — so a parent the composition
+ * contains can still have sub-items outside it, and those read
+ * false here even though the preset's top-level map enables the
+ * parent.
  */
 export function expandPresetKey(key: string): Record<string, boolean> {
+  const compositionKey = compositionKeyForPresetKey(key);
+  if (compositionKey !== undefined) {
+    const included = new Set(compositionAvailabilityIds(compositionKey));
+    const out: Record<string, boolean> = {};
+    for (const id of enumerateNavAvailabilityIds()) {
+      out[id] = included.has(id);
+    }
+    return out;
+  }
   const map = isNavPresetKey(key) ? NAV_TAB_PRESETS[key] : NAV_TAB_PRESETS.alltabs;
   const out: Record<string, boolean> = {};
   for (const id of enumerateNavAvailabilityIds()) {
