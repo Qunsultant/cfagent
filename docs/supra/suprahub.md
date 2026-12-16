@@ -399,6 +399,11 @@ src/supra/<capability>/
   ports/       Named interfaces the capability exposes and consumes.
   adapters/    Implementations of ports against platform services
                (D1, R2 bucket, Workflow runtime, providers).
+  seeds/       Capability seed/reference/job-definition files (data,
+               travels with capability, #7827). Registered in SupraReg
+               generated seed index (id/owner/dependencies/version);
+               unregistered = not seeded, CI pin fails. Seeding process
+               is one engine/job in suprareg/seeding, SupraFlo R2.
   doors/       Ingress adapters (API, MCP, chat, schedule, webhook)
                that validate and route into core; doors execute nothing.
   index.ts     The capability surface other capabilities and hubs import.

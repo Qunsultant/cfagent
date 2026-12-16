@@ -66,3 +66,44 @@ export async function runSeedAreas(
   }
   return results;
 }
+
+/**
+ * #7827 smart seeding, one table: seed rows and operator rows
+ * live in the SAME table. Provenance per row: seedHash (hash of
+ * seed content last applied) + operatorModified flag.
+ * - operator-modified row: preserved untouched, always.
+ * - seed-owned unmodified row: updated when seed content changes.
+ * - removed seed row: deleted only if unmodified.
+ * - new seed row: inserted.
+ * - operator-created row (no seedHash): preserved.
+ */
+export interface SmartSeedRow {
+  id: string;
+  /** Hash of current content. */
+  hash: string;
+  /** Hash of seed content last applied; null = operator-created. */
+  seedHash: string | null;
+  operatorModified: boolean;
+}
+export interface SmartSeedPlan {
+  insert: string[];
+  update: string[];
+  delete: string[];
+  preserve: string[];
+}
+export function planSmartSeed(
+  desired: readonly { id: string; hash: string }[],
+  existing: readonly SmartSeedRow[],
+): SmartSeedPlan {
+  const plan: SmartSeedPlan = { insert: [], update: [], delete: [], preserve: [] };
+  const desiredById = new Map(desired.map((d) => [d.id, d]));
+  const existingIds = new Set(existing.map((e) => e.id));
+  for (const d of desired) if (!existingIds.has(d.id)) plan.insert.push(d.id);
+  for (const e of existing) {
+    const d = desiredById.get(e.id);
+    if (e.operatorModified || e.seedHash === null) { plan.preserve.push(e.id); continue; }
+    if (!d) { plan.delete.push(e.id); continue; }
+    if (d.hash !== e.hash) plan.update.push(e.id); else plan.preserve.push(e.id);
+  }
+  return plan;
+}
