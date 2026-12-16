@@ -131,6 +131,7 @@ import {
 } from "@supra/tap";
 import {
   buildSeedingJobDefinition,
+  ensureMigrationJobDefinition,
   ensureSeedingJobDefinition,
   seedingStepDepsForHost,
 } from "@supra/flo";
@@ -383,7 +384,7 @@ function pipelineStores(
   // builds its control and runs its ensures through this one
   // function, so this is the one decision point — no other site
   // chooses the definitions store.
-  const useStoredDefinitions = deps.feedJobConfig?.useStoredDefinitions ?? false;
+  const useStoredDefinitions = deps.feedJobConfig?.useStoredDefinitions ?? true;
   if (useStoredDefinitions) {
     // Issue #7523 (supratap-SW-1) — DB-first with file fallback: the D1
     // definitions store reads through to the file-composed store
@@ -432,7 +433,7 @@ export async function shardsForPipelineJob(
   // declare processing.shards (see buildFeedPipelineJobDefinition);
   // every other file definition carries none, so [] is exact for
   // them, not a fallback.
-  if (deps.feedJobConfig?.useStoredDefinitions !== true) {
+  if (deps.feedJobConfig?.useStoredDefinitions === false) {
     const entry = resolveFeedJob(jobId);
     if (!entry || entry.dataset !== "options-chains") return [];
     return optionsChainsShardKeys(
@@ -1097,6 +1098,10 @@ export async function ensureScheduledAgentPipelineJobs(
   // carry it like any other seeded definition. File-first this
   // composes in memory; switch ON the layered file fallback already
   // resolves it and the ensure defines nothing (no runtime D1 write).
+  const migration = await ensureMigrationJobDefinition(
+    control,
+    resolveSeedingCadenceMinutes(envStrings(deps.env)),
+  );
   const seeding = await ensureSeedingJobDefinition(
     control,
     resolveSeedingCadenceMinutes(envStrings(deps.env)),
@@ -1106,7 +1111,7 @@ export async function ensureScheduledAgentPipelineJobs(
   const generate = await ensureScheduledAgentGenerateJobs(execution, universal, deps, control);
   const deliver = await ensureScheduledAgentDeliverJobs(execution, universal, deps, control);
   const chains = await ensureScheduledAgentChainJobs(execution, universal, deps, control);
-  return [...feed, seeding, ...enrich, ...analyze, ...generate, ...deliver, ...chains];
+  return [migration, seeding, ...feed, ...enrich, ...analyze, ...generate, ...deliver, ...chains];
 }
 
 /**
@@ -2580,6 +2585,10 @@ export async function getPipelineRunStages(
   void execution;
   void universal;
   const control = createScheduledAgentPipelineControl(execution, universal, deps);
+  // #7654 — ensure definitions like every sibling door; without
+  // it getJobStages threw job_not_found before reading the D1
+  // checkpoint and the ledger showed Stages (0).
+  await ensurePipelineJobs(execution, universal, deps, control);
   const limit = resolveWorkflowRunsStageReadLimit({
     WORKFLOW_RUNS_STAGE_READ_LIMIT: (deps.env as unknown as Record<string, string | undefined>)
       .WORKFLOW_RUNS_STAGE_READ_LIMIT,
@@ -2587,7 +2596,41 @@ export async function getPipelineRunStages(
   const out: Record<string, JobStagesRead> = {};
   for (const jobId of [...new Set(jobIds)].slice(0, limit)) {
     try {
-      out[jobId] = await control.getJobStages(jobId);
+      const read = await control.getJobStages(jobId);
+      // Issue #7654 — detail Stages (0) fix: when the checkpoint
+      // carries no stage views, historical stages read from
+      // job_stage_events for the checkpoint run — recorded
+      // stages, never invented.
+      if (read.stages.length === 0 && read.checkpointRunId) {
+        const events = await listStageEvents(
+          execution, universal, deps, read.checkpointRunId,
+        ).catch(() => []);
+        const byStage = new Map<string, (typeof events)[number]>();
+        for (const event of events) byStage.set(event.stageId, event);
+        read.stages = [...byStage.values()].map((event) => ({
+          stageId: event.stageId,
+          nodePath: event.stageId.replace(/^job:/, ""),
+          kind: null,
+          startedAt: event.startedAt,
+          endedAt: event.endedAt,
+          durationMs:
+            event.startedAt && event.endedAt
+              ? Date.parse(event.endedAt) - Date.parse(event.startedAt)
+              : null,
+          resultRef: event.detail,
+          checkpointRunId: read.checkpointRunId,
+          checkpointKind: read.checkpointKind,
+          units: [{
+            unitId: event.unitId ?? event.stageId,
+            status: (event.action === "failed" ? "failed" : "completed") as never,
+            attempt: 1,
+            ...(event.startedAt ? { startedAt: event.startedAt } : {}),
+            ...(event.endedAt ? { endedAt: event.endedAt } : {}),
+            ...(event.detail ? { resultRef: event.detail } : {}),
+          }],
+        }));
+      }
+      out[jobId] = read;
     } catch {
       // Not an engine job (no definition on this host): no entry.
     }

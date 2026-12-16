@@ -42,7 +42,7 @@ export function universeOptions(kind: "screener" | "index"): AxisOption[] {
   const picked =
     kind === "screener"
       ? entries.filter((e) => e.kind === "screener")
-      : entries.filter((e) => e.kind === "index" || e.kind === "sector-list");
+      : entries.filter((e) => e.indexList);
   return picked.map((e) => ({
     // The stored-list family submits its canonical id (`dow`); the screener
     // family keeps the historical upper-case spelling the criteria schema and
