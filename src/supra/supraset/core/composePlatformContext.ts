@@ -19,7 +19,7 @@ import { BusinessError } from "../../../outcomes/outcomeAspects";
 import {
   capabilityRoute, pickerEntry, serviceDefaults,
 } from "../../suprareg/catalogue/index";
-import type { ExecutionContext } from "../../suprasec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors";
 import {
   createPlatformContext, validatePlatformContext, type PlatformContext,
 } from "./platformContext";

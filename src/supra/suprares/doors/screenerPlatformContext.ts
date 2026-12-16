@@ -6,7 +6,7 @@
  * constructs nothing.
  */
 import type { UniversalEnvContext } from "../../../config/environment";
-import type { ExecutionContext } from "../../suprasec/doors/executionContext";
+import type { ExecutionContext } from "@supra/sec/doors";
 import {
   composePlatformContext,
 } from "../../supraset/core/composePlatformContext";
