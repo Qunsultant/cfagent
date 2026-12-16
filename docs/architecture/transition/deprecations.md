@@ -1320,6 +1320,16 @@ unbound, rather than silently dropping bytes to legacy DO storage.
   served through the R2-only shim (no per-instance DO storage exists
   Worker-side) and are lost on retirement; only R2-backed report blobs
   (D1 metadata + R2 bytes) continue to serve.
+
+## 2026-12-15 — Orchestrator reconciles + audit door to SupraLin (#7790)
+
+- Files deprecated by rename: `src/agents/orchestrator/usageEventsReconcile.ts` → `archive/src/agents/orchestrator/usageEventsReconcile.deprecated.ts`; `src/agents/orchestrator/usageEventsDoors.ts` → `archive/src/agents/orchestrator/usageEventsDoors.deprecated.ts`; `src/agents/orchestrator/shardJobReconcile.ts` → `archive/src/agents/orchestrator/shardJobReconcile.deprecated.ts` (rename + archive move, path-mirrored)
+- Date: 2026-12-15
+- Reason: Issue #7790 (slice 4 of #7456) moves deterministic reconcile + audit ownership out of the Orchestrator agent into the WisHub/CDO-owned SupraLin service with API+MCP doors; the agent keeps only delegation.
+- Replacement: `src/supra/supralin/core/usageEventsReconcile.ts`, `src/supra/supralin/core/usageEventsDoors.ts`, `src/supra/supralin/core/shardJobReconcile.ts`, `src/supra/supralin/core/usageEventsFromD1.ts`, `src/supra/supralin/doors/auditDoor.ts`.
+- Consumers at deprecation: none — all consumers serve through the `@supra/lin` barrel / SupraLin doors.
+- Deletion condition: zero consumers (already met) plus an owner deletion decision; deletion is never part of this slice.
+
 ## 2026-12-15 — #7706 archives the bridge OpenAPI spec generator (SupraVia #7677)
 
 - File deprecated and archived: `src/supra/suprasec/doors/openapiSpec.ts` (conformed home on latest main; originally `src/security/openapiSpec.ts`) → `archive/src/supra/suprasec/doors/openapiSpec.deprecated.ts` (path mirrored, lossless, superseded-by header; gitops §22 lifecycle).
