@@ -52,6 +52,9 @@ import type { GoalScreenSubmissionInput } from "../../../services/goalScreenWork
 import type { StockScreenRunSpec } from "../../../workflows/stockScreenRunSpec";
 import type { ScreenerTask } from "../../../services/screenerTaskLedger";
 import { createScreenerDoors } from "../doors/screenerDoors";
+import type { PlatformContext } from "../../supraset/core/platformContext";
+import { screenerPlatformContextFor } from "./screenerPlatformContext";
+import { pickerEntry } from "../../suprareg/catalogue/index";
 import type { ScenarioDefinition } from "../../../services/goalScenarioEngine";
 
 /**
@@ -114,6 +117,8 @@ export interface ScreenerA2ADataResult {
   /** Stable AGENT_ERROR_CATALOG token when ok is false. */
   errorToken?: AgentErrorCode;
   correlationId: string;
+  /** #7743: the one PlatformContext this dispatch resolved. */
+  platformContext?: PlatformContext;
   result?: unknown;
   error?: string;
 }
@@ -295,8 +300,13 @@ async function executeOperation(
       const environment = environmentArg(args, operation);
       if (environment !== undefined) req.environment = environment;
       if (args.provider !== undefined) {
+        // #7743: provider selection validated against the SupraReg
+        // catalogue; the stock engine seam's provider set is unchanged.
+        if (typeof args.provider !== "string" || !pickerEntry("provider", args.provider)) {
+          throw new ScreenerA2AInputError(`Operation "${operation}" requires "provider" to be a SupraReg catalogue provider when present.`);
+        }
         if (args.provider !== "etrade" && args.provider !== "yahoo") {
-          throw new ScreenerA2AInputError(`Operation "${operation}" requires "provider" to be "etrade" or "yahoo" when present.`);
+          throw new ScreenerA2AInputError(`Operation "${operation}" provider "${args.provider}" is in the catalogue but not a stock-screen engine provider.`);
         }
         req.provider = args.provider;
       }
@@ -488,6 +498,13 @@ export async function dispatchScreenerA2A(
     };
   }
   const op = operation as ScreenerA2AOperation;
+  // #7743: resolve once per dispatch; service identity only, a
+  // caller-supplied login is never trusted (identity discipline).
+  const platformContext = screenerPlatformContextFor({
+    serviceId: op === "screener.run_goal_screen" ? "goalscr" : "stockscr",
+    userLogin: getServiceUserLogin(env) ?? undefined,
+    trigger: typeof args.trigger === "string" ? args.trigger : undefined,
+  });
   try {
     const { result, failureError } = await executeOperation(op, args, env, deps);
     if (failureError !== undefined) {
@@ -497,11 +514,12 @@ export async function dispatchScreenerA2A(
         code: "internal_error",
         errorToken: screenerErrorCatalogCode("internal_error"),
         correlationId,
+        platformContext,
         result,
         error: failureError,
       };
     }
-    return { ok: true, operation, correlationId, result };
+    return { ok: true, operation, correlationId, platformContext, result };
   } catch (err) {
     if (err instanceof ScreenerA2AInputError) {
       return {

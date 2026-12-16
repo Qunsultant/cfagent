@@ -41,6 +41,7 @@
     "FEED_PROVIDER_FUNDAMENTALS_UNSUPPORTED": "FAILURE_FEED_PROVIDER_FUNDAMENTALS_UNSUPPORTED",
     "FEED_PROVIDER_HISTORICAL_BARS_UNSUPPORTED": "FAILURE_FEED_PROVIDER_HISTORICAL_BARS_UNSUPPORTED",
     "FEED_PROVIDER_MISMATCH": "FAILURE_FEED_PROVIDER_MISMATCH",
+    "SCREENER_PROVIDER_MISMATCH": "FAILURE_SCREENER_PROVIDER_MISMATCH",
     "FEED_PROVIDER_NEWS_UNSUPPORTED": "FAILURE_FEED_PROVIDER_NEWS_UNSUPPORTED",
     "FEED_PROVIDER_OPTIONS_CHAINS_UNSUPPORTED": "FAILURE_FEED_PROVIDER_OPTIONS_CHAINS_UNSUPPORTED",
     "FEED_REFRESH_TIMEOUT": "FAILURE_FEED_REFRESH_TIMEOUT",
@@ -1419,6 +1420,15 @@
       "category": "system",
       "retryable": false,
       "httpStatus": 503
+    },
+    "FAILURE_SCREENER_PROVIDER_MISMATCH": {
+      "code": "FAILURE_SCREENER_PROVIDER_MISMATCH",
+      "outcome": "failure",
+      "businessMessage": "The screener provider selection does not match the platform context; the run was refused, not substituted.",
+      "technicalDetail": "Screener doors (#7743): unknown catalogue service/provider, or supplied PlatformContext does not name the selected provider.",
+      "category": "screener",
+      "retryable": false,
+      "httpStatus": 400
     },
     "FAILURE_SCREEN_NO_CONTRACTS_EVALUATED": {
       "businessMessage": "The options screen was discarded \u2014 no contracts could be evaluated.",

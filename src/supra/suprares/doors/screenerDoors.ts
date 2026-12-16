@@ -91,6 +91,8 @@ import {
 } from "../../../trading";
 import type { OptionScreenResult } from "../../../types";
 import type { ScreenerRunResult } from "../ports/screenerPorts";
+import type { PlatformContext } from "../../supraset/core/platformContext";
+import { screenerPlatformContextFor } from "./screenerPlatformContext";
 
 
 /** The bindings the doors read; everything else rides through untouched. */
@@ -113,6 +115,18 @@ export interface ScreenerArtifactRecordMeta {
 export interface ScreenerDoorsDeps {
   /** Bound login: the owner every no-arg read answers for. */
   userLogin?: string;
+  /** #7743: catalogue service id (default stockscr). */
+  serviceId?: string;
+  /** #7743: tenant for the one PlatformContext identity. */
+  tenantId?: string;
+  /** #7743: tenant broker account; absent ⇒ no broker tuple. */
+  accountId?: string;
+  /** #7743: caller-resolved context; validated, never substituted. */
+  platformContext?: PlatformContext;
+  /** #7743: SupraWho/SupraSec identity/PDP absorbed by shared resolver. */
+  execution?: import("@supra/sec/doors").ExecutionContext;
+  /** #7743: SupraSet env/modes absorbed by shared resolver. */
+  universal?: import("../../../config/environment").UniversalEnvContext;
   fetchArtifact?: (
     family: SupraDocArtifactFamily,
     key: string,
@@ -172,6 +186,16 @@ export function createScreenerDoors(
       : depsOrUserLogin;
   const bindings = env ?? {};
   const { AGENT_DB, REPORTS_BUCKET } = bindings;
+  // #7743: resolved once per doors instance from catalogue defaults.
+  const platformContext = screenerPlatformContextFor({
+    serviceId: deps.serviceId,
+    userLogin: deps.userLogin ?? getServiceUserLogin(bindings as never) ?? undefined,
+    tenantId: deps.tenantId,
+    accountId: deps.accountId,
+    platformContext: deps.platformContext,
+    execution: deps.execution,
+    universal: deps.universal,
+  });
 
   /**
    * The login a read answers for: per-call override, then the
@@ -357,6 +381,9 @@ export function createScreenerDoors(
   };
 
   return {
+    /** #7743: the one PlatformContext these doors resolved. */
+    platformContext,
+
     async getLatest(
       userLogin?: string | null,
     ): Promise<ScreenerRunResult | null> {
@@ -682,7 +709,7 @@ export function createScreenerDoors(
       runId: string;
     }): Promise<void> {
       const login = requireLogin(input.userLogin, "screener charge quota");
-      const tenantId = input.tenantId ?? login;
+      const tenantId = input.tenantId ?? ((deps.tenantId || deps.platformContext) ? platformContext.identity.tenantId : login);
       if (deps.chargeQuota) {
         return deps.chargeQuota({ userLogin: login, tenantId, runId: input.runId });
       }
