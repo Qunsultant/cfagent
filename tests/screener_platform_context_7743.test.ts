@@ -22,7 +22,7 @@ describe("#7743 screener doors consume PlatformContext/catalogue", () => {
       accountType: "margin", accountId: "a1",
     }]);
     expect(ctx.identity).toMatchObject({ tenantId: "t1", userLogin: "op", serviceId: "stockscr" });
-    expect(ctx.execution).toMatchObject({ runId: "r1", trigger: "manual" });
+    expect(ctx).not.toHaveProperty("execution");
     expect(ctx.delivery.channels.map((c) => c.channelId)).toEqual(["ui"]);
   });
 
@@ -46,7 +46,6 @@ describe("#7743 screener doors consume PlatformContext/catalogue", () => {
       identity: { tenantId: "t1", principalId: "p1", principalType: "user" },
       environment: { name: "prod" },
       providers: [{ providerId: "etrade" }],
-      execution: {}, observability: {},
     });
     expect(() => screenerPlatformContextFor({
       serviceId: "stockscr", userLogin: "op", providerId: "yahoo",
@@ -57,7 +56,7 @@ describe("#7743 screener doors consume PlatformContext/catalogue", () => {
       platformContext: supplied, runId: "r9",
     });
     expect(ok.providers.map((p) => p.providerId)).toEqual(["etrade"]);
-    expect(ok.execution.runId).toBe("r9");
+    expect(ok).toBe(supplied);
   });
 
   it("doors carry resolved platformContext; chargeQuota uses its identity", async () => {

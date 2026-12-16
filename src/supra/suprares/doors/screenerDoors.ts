@@ -123,6 +123,10 @@ export interface ScreenerDoorsDeps {
   accountId?: string;
   /** #7743: caller-resolved context; validated, never substituted. */
   platformContext?: PlatformContext;
+  /** #7743: SupraWho/SupraSec identity/PDP absorbed by shared resolver. */
+  execution?: import("../../suprasec/doors/executionContext").ExecutionContext;
+  /** #7743: SupraSet env/modes absorbed by shared resolver. */
+  universal?: import("../../../config/environment").UniversalEnvContext;
   fetchArtifact?: (
     family: SupraDocArtifactFamily,
     key: string,
@@ -189,6 +193,8 @@ export function createScreenerDoors(
     tenantId: deps.tenantId,
     accountId: deps.accountId,
     platformContext: deps.platformContext,
+    execution: deps.execution,
+    universal: deps.universal,
   });
 
   /**
