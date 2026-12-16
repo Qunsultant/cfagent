@@ -105,6 +105,10 @@ as `screener`.
   run on R2 (A3, #6798 merged and live).
 - Index-list hydration for Wikipedia lists through the feed job.
 - Assets Hub screeners-hub view inside TradeHub.
+- Stock-screener operations defined once in `src/supra/suprares/doors/`
+  (`screenerRoutes.ts` + `screenerSchemas.ts`, #7835), the SupraVia
+  reference implementation (supravia-SW-3): route, MCP tool schema,
+  OpenAPI and catalogue generated from that one definition.
 
 **Open:**
 

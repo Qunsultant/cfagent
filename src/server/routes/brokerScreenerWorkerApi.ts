@@ -39,6 +39,31 @@ const BROKER_SCREENER_WORKER_PREFIXES = [
   "/api/etrade",
 ] as const;
 
+/**
+ * #7835: the 12 stock-screener operations are defined once in
+ * SupraRes doors (src/supra/suprares/doors/screenerRoutes.ts) and
+ * served there — this prefix router no longer serves them, so no
+ * second dispatch path exists for a screener operation.
+ */
+const SCREENER_DOOR_OPERATIONS: ReadonlySet<string> = new Set([
+  "POST /api/market-data/screen",
+  "GET /api/market-data/screen",
+  "GET /api/screener/presets",
+  "POST /api/screener/presets",
+  "POST /api/screener/report/regenerate",
+  "GET /api/screener/report.pdf",
+  "GET /api/screener/report.xlsx",
+  "GET /api/screener/report.csv",
+  "GET /api/screener/latest",
+  "GET /api/screener/history",
+  "GET /api/screener/tasks",
+]);
+
+function isScreenerDoorOperation(method: string, path: string): boolean {
+  if (SCREENER_DOOR_OPERATIONS.has(`${method} ${path}`)) return true;
+  return method === "DELETE" && /^\/api\/screener\/presets\/[^/]+$/.test(path);
+}
+
 function isBrokerScreenerWorkerPath(path: string): boolean {
   return BROKER_SCREENER_WORKER_PREFIXES.some(
     (prefix) => path === prefix || path.startsWith(`${prefix}/`),
@@ -65,6 +90,7 @@ export async function handleBrokerScreenerWorkerRoutes(
   url: URL,
   path: string,
 ): Promise<Response | null> {
+  if (isScreenerDoorOperation(request.method, path)) return null;
   if (!isBrokerScreenerWorkerPath(path)) return null;
 
   const auth = await authenticateWorkerApiRequest(request, env, url, path);

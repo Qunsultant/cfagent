@@ -36,9 +36,53 @@ This way governs build time, not a run, so dispatch, residency, attendance, and 
 ### Route-building way (supravia-SW-3)
 
 
-The one way to build an API route (G2, #7056, programme #6439): the route is inventoried once in the API endpoint catalog (`API_ENDPOINT_CATALOG` in `src/client/iaaaEndpointCatalog.ts` — method + path + auth, verified from the handler branch, never from a second catalogue), its component schemas live once as zod schemas (`src/api/routeSchemas.ts` — the pilot + stock registry), and the served spec is generated from those two sources by the one generator (`buildOpenApiSpec()`). The explorer catalogue (`REST_APIS_CATALOG`) is a generated view of the same spec joined with a small presentation overlay (`src/client/restEndpointOverlay.ts` — which routes the explorer shows, their titles, and their runner samples) by `src/client/restCatalogGenerator.ts`, written by `scripts/generate-rest-catalog.mjs` (`npm run rest-catalog:gen`). No hand-written route schema or catalogue entry exists for a generated route: a pin test fails the build if a generated component differs from its frozen served shape (`tests/route_schemas_7056.test.ts`), if the checked-in catalogue drifts from the generator, or if an overlay entry names a route the spec does not carry (`tests/rest_catalog_generated_7056.test.ts`). A route the Worker does not serve cannot be inventoried and cannot appear in the explorer — four stale explorer entries retired with the hand-written catalogue for exactly that reason. The hunt stays the chanfana pattern: its routes are defined once in the chanfana app and the whole document is the hunt set (the hand-maintained `HUNT_SPEC_PATHS` gate is gone). The catalog itself cannot become generated without the #1024 router migration, which is out of scope for this slice — the inventory stays hand-read from the handlers, and the generated view is the explorer catalogue + the spec's schemas.
+The one way to build an API route (G2, #7056, programme #6439;
+generated-index model, #7835): an operation is defined once, in
+its owning capability's `doors/` home, as one strict zod schema
+per operation (drizzle-zod pick/omit/extend where the operation
+touches a table — never the raw row — plain zod otherwise).
+Everything else is generated from that one definition: the REST
+route registration, the MCP tool schema, the OpenAPI document
+(`getPlatformOpenApiDocument()`, supravia-SW-8) and the
+catalogue, which is a generated index of the definitions, never
+a hand-kept list. The REST explorer catalogue likewise generates
+from the platform document joined with its presentation overlay
+(`src/client/restCatalogGenerator.ts`); the overlay curates
+presentation only and names no operation the document does not
+carry. No hand-written route schema or catalogue entry exists
+for a generated operation: pin tests fail the build if a second
+schema or catalogue entry appears for it, if a generated output
+drifts from its definition, or if a response carries a field
+the declared schema does not (response projection strips
+undeclared fields at the door). Identity and audit live at the
+door: the verified caller is resolved once, never read from a
+caller header; schemas document, handlers enforce (auth-first).
+No bridge, wrapper, prefix/suffix dispatch, fallback, alias or
+redirect serves a generated operation; retired definitions move
+to their one home or archive lossless to repo-root `archive/`,
+never deleted. A route the Worker does not serve cannot be
+defined and cannot appear in any generated index.
 
-This way governs build time, not a run, so dispatch, residency, attendance, and exec-mode axes do not apply; its determinism is generation determinism — the same catalog entry and zod schema produce the same spec and explorer catalogue on every build. Evidence is the pin tests, the generated `/openapi.json`, and the generated explorer catalogue.
+**Reference implementation:** the stock screener (#7835) — its
+12 operations (screen run/read, presets list/create/delete,
+report regenerate + pdf/xlsx/csv downloads, latest/history/
+tasks) are defined once in
+`src/supra/suprares/doors/screenerRoutes.ts` from the strict
+schemas in `src/supra/suprares/doors/screenerSchemas.ts`
+(preset shapes are drizzle-zod projections of
+`mas_screener_presets`); route, MCP `run_stock_screen` schema,
+OpenAPI and `screenerCatalogue()` all derive from that
+definition, responses are projected at the door, and the
+domainBridge wrapper, `wrapBrokerScreener` prefix dispatch,
+split schema homes and hand MCP schema are gone for the
+screener. Evidence: `tests/screener_reference_7835.test.ts`
+(one definition, generated outputs match, projection strips,
+no hand schema/catalogue entry, no header identity), the
+generated `/api/v2/openapi.json`, and the served MCP catalogue.
+The broker-spelled screen operation is a distinct SupraTap
+operation, not a duplicate of the screener definition.
+
+This way governs build time, not a run, so dispatch, residency, attendance, and exec-mode axes do not apply; its determinism is generation determinism — the same definition produces the same route, tool, spec and catalogue on every build. Evidence is the pin tests and the generated outputs named above.
 
 
 ### API adapter way (supravia-SW-4)
