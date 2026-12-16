@@ -649,12 +649,15 @@ describe("the dataset-backed source serves fetchChains identically (#4065)", () 
       expiryDay: STUB_EXPIRIES[0]!.day,
     });
     expect(scoped?.selectedExpiry).toEqual(STUB_EXPIRIES[0]);
+    // A miss date between the served +30d/+90d expiries — derived,
+    // never a fixed calendar date the +30d expiry can drift onto.
+    const miss = expiryDaysOut(45);
     expect(
       await source.getOptionChains({
         symbol: "AAPL",
-        expiryYear: 2027,
-        expiryMonth: 1,
-        expiryDay: 15,
+        expiryYear: miss.year,
+        expiryMonth: miss.month,
+        expiryDay: miss.day,
       }),
     ).toBeNull();
     const unscoped = await source.getOptionChains({ symbol: "AAPL" });

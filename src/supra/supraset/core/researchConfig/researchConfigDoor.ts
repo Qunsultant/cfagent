@@ -9,7 +9,7 @@
  * reads or writes it after this slice. Fail-closed to defaults on
  * corrupt stored config or D1 outage (never a half-loaded filter
  * set); a D1 outage is loudly logged. No scheduling here: the
- * retired scheduleCron key stays refused by name (#6029).
+ * retired schedule key stays refused by name (#6029).
  */
 import { createResearchStorePortsFromD1 } from "../../../../data/createResearchStoreD1Ports";
 import type { Env } from "../../../../types";
