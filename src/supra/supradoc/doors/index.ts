@@ -5,7 +5,7 @@ import { SUPRADOC_OPERATIONS, type SupraDocOperation } from "./schema";
 export { SUPRADOC_OPERATIONS, type SupraDocOperation };
 export * from "./schema";
 async function dispatch(env: Env, actingLogin: string, op: SupraDocOperation, raw: unknown) {
-  if (!actingLogin?.trim()) throw new Error("SUPRADOC_IDENTITY_REQUIRED: acting identity is required (SupraWho)");
+  if (!actingLogin?.trim()) return { ok: false, code: "SUPRADOC_IDENTITY_REQUIRED", error: "acting identity is required (SupraWho)" };
   const input = SUPRADOC_OPERATIONS[op].input.parse(raw) as Record<string, unknown>;
   if (op === "generate_report_asset") {
     const payment = input.payment as { mode?: string; receiptId?: string } | undefined;

@@ -219,7 +219,7 @@ export async function generateSupraDocReportAsset(
     const generationId = crypto.randomUUID();
     const generateRequest = {
       type: request.type,
-      formats: (request.formats?.length ? [...request.formats] : ["pdf","json","markdown"]) as never,
+      formats: (request.formats?.length ? [...request.formats] : ["pdf"]) as never,
       analyzedArtifact: request.data,
       result: request.data,
       config: { ...(request.config ?? {}), ...(request.pdfOptions ? { pdfOptions: request.pdfOptions } : {}) },
