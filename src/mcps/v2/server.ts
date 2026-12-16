@@ -20,7 +20,7 @@ import {
 import type { V2CallerState, V2HonoEnv } from "../../api/v2/authMiddleware";
 import type { Env } from "../../types";
 import { supraViaDoorCatalogue } from "../../supra/supravia/doorCatalogue";
-import { supraFloAsyncJobsCatalogue } from "../../supra/supraflo/asyncJobCatalogue";
+import { supraFloAsyncJobsCatalogue } from "@supra/flo";
 import { supraPubDoorCatalogue, supraPubEmailChannel } from "@supra/pub/doors";
 import {
   SupraSetDoorRefusal,
