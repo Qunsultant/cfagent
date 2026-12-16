@@ -466,7 +466,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/agents/orchestrator/meshStockCopilotDoor.ts", "resolveStockCopilotActiveBinding", "standalone", 1, "CANONICAL"],
   ["src/agents/orchestrator/scheduleMaintenance.ts", "resolveScheduledLogin", "standalone", 1, "CANONICAL"],
   ["src/agents/orchestrator/scheduledCallbacks.ts", "resolveCallbackDispatch", "standalone", 1, "CANONICAL"],
-  ["src/agents/orchestrator/usageEventsReconcile.ts", "resolveBackfillTenant", "standalone", 1, "CANONICAL"],
+  ["src/supra/supralin/core/usageEventsReconcile.ts", "resolveBackfillTenant", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/adminTenantQueues.ts", "resolveCaller", "standalone", 1, "DUPLICATE-NAME"],
   ["src/server/routes/handlers/adsRevenueReferrals.ts", "resolveAdsViewer", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/adsRevenueReferrals.ts", "resolveRouteMode", "standalone", 1, "CANONICAL"],

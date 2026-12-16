@@ -3706,7 +3706,7 @@ export const UsageEventsReconcileBodySchema = z.object({
   limit: z.number(),
 });
 
-/** POST /api/ops/usage-events-reconcile response (usageEventsReconcile ReconcileUsageEventsResult). */
+/** POST /api/ops/usage-events-reconcile response (SupraLin ReconcileUsageEventsResult). */
 export const UsageEventsReconcileResponseSchema = z.object({
   checked: z.number(),
   reconciled: z.number(),
