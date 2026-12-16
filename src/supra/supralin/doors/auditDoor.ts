@@ -15,7 +15,7 @@ import {
   resolveAttributionEnvelope,
   type AttributionEnvelopeOverride,
 } from "@supra/sec/audit/attributionEnvelope";
-import { resolveAuditPlatformId } from "../../../config/auditPlatform";
+import { auditPlatformId } from "../../../config/auditPlatform";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { AuditEvent, Env } from "../../../types";
 import type { SupraLinAuditEventRecord } from "../config/reconcileSchemas";
@@ -39,7 +39,7 @@ export async function recordSupraLinAudit(
   const now = new Date().toISOString();
   const stamped = resolveAttributionEnvelope(
     {
-      platformId: resolveAuditPlatformId(env),
+      platformId: auditPlatformId(env),
       sessionId: context.sessionId,
       action: type,
       traceId: context.traceparent
