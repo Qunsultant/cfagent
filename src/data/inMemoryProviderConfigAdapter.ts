@@ -172,6 +172,7 @@ export class InMemoryProviderConfigAdapter implements ProviderConfigStore {
 
   async bootstrapDataProviders(): Promise<ProviderConfigRecord[]> {
     await this.seedProviderConfigs();
+    await this.seedCapabilityRoutes();
     // #7743: alpaca primary + etrade gap-fill both servable.
     for (const id of ["alpaca", "etrade"] as const) {
       const rec = this.providers.get(id);
