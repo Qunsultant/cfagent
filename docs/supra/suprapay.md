@@ -167,3 +167,5 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+Commercial doors (Phase B batch 1, #7388): 24 operations live in `src/supra/suprapay/doors/commercialRoutes.ts` behind the barrel, categorized as SupraPay in the catalogue with response projection enforced — rule supravia-SW-9 in [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md), programme state in [`supravia.md`](supravia.md).

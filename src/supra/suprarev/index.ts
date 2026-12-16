@@ -9,4 +9,4 @@
  * Consumers import via the barrel alias only;
  * no deep imports into capability internals.
  */
-export {};
+export { registerSupraRevCommercialRoutes } from "./doors/commercialRoutes"; // #7388 Phase B batch 1
