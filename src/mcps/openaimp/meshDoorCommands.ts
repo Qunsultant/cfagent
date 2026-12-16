@@ -136,7 +136,7 @@ import {
   decideTradeApprovalViaDoor,
   getTradeApprovalStatusViaDoor,
   listReportAssetsViaDoor,
-  getReportAssetViaDoor,
+  getReportAssetViaDoor, generateReportAssetViaDoor,
   sendTransactionSnapViaDoor,
   capturePageSnapshotViaDoor,
   scrapePageTablesViaDoor,
@@ -761,6 +761,19 @@ export class GetReportAssetCommand implements IMcpToolCommand<{ key: string }> {
       byteLength: result.byteLength,
     });
     return result;
+  }
+}
+
+export class GenerateReportAssetCommand implements IMcpToolCommand<Record<string, unknown>> {
+  readonly name = "generate_report_asset";
+  readonly description = "Generate a report asset through SupraDoc: canonical payload in (per-type data schema), selectable formats (pdf/xlsx/csv/json/markdown/ux/chat), owner-scoped store. Optional schedule (SupraTik), publish channels (SupraPub), payment mode (SupraPay). Requires acting identity.";
+  readonly zodSchema = z.object({ type: z.enum(["screener","options","research","opportunity-hunt","goal-screen","discovery"]), data: z.record(z.string(), z.unknown()), formats: z.array(z.enum(["pdf","xlsx","csv","json","markdown","ux","chat"])).optional(), config: z.object({title:z.string().optional(),summary:z.string().optional()}).optional(), schedule: z.object({cron:z.string(),timezone:z.string().optional()}).optional(), publish: z.object({channels:z.array(z.enum(["slack","email","webhook","chat"])),destination:z.string().optional()}).optional(), payment: z.object({mode:z.enum(["entitled","pay-to-publish","pay-to-send"]),receiptId:z.string().optional()}).optional(), queue: z.object({priority:z.enum(["low","normal","high"]).optional(),idempotencyKey:z.string().optional()}).optional() });
+  async execute(input: Record<string, unknown>, context: McpToolContext) {
+    const actingLogin = context.actingLogin?.();
+    await recordDoorHop(context, this.name, "SupraDoc");
+    const result = await generateReportAssetViaDoor(context.env, actingLogin, input);
+    context.audit("generate_report_asset", "mcp", { actingLogin: actingLogin ?? null });
+    return result as never;
   }
 }
 
