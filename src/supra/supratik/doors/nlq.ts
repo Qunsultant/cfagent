@@ -54,13 +54,13 @@ export const scheduledAgentNlqService = {
       cancelSchedule: (id) => this.host.cancelSchedule(id),
       listSchedules: () => this.host.listSchedules(),
       getScreenerDoors: (userLogin?: string) => this.getScreenerDoors(userLogin),
-      getSocialBriefStore: () => createSocialBriefStoreFromEnv(this.host.env),
+      getSocialBriefStore: () => createSocialBriefStoreFromEnv(this.host.workerEnv()),
       // Issue #2369: env + this instance's SQL for the chat
       // screen's workflow start and mas_reports read-back. The
       // reports table comes from the ORM schema ensure (step 8c);
       // getOrm() is sync and idempotent, and the routes/async
       // contexts already call it per request.
-      env: this.host.env,
+      env: this.host.workerEnv(),
       ensureTables: () => {
         this.getOrm();
         return this.host.sql;
@@ -113,7 +113,7 @@ export const scheduledAgentNlqService = {
    */
   agentScheduleExecutorDepsForDo(this: ScheduledAgentRuntime): AgentScheduleExecutorDeps {
     return createOrchestratorAgentScheduleExecutorDeps({
-      env: this.host.env,
+      env: this.host.workerEnv(),
       sql: this.host.sql,
       storage: this.host.storage,
       audit: (type, payload) => {
@@ -128,7 +128,7 @@ export const scheduledAgentNlqService = {
       schedulingPort: this.nlqSchedulingPort(),
       alarms: makeScheduleAlarmsPort(this, {
         resolveFloor: () =>
-          resolveEffectiveScheduleFloor(this.host.sql, this.host.env).seconds,
+          resolveEffectiveScheduleFloor(this.host.sql, this.host.workerEnv()).seconds,
       }),
       runCallback: makeRunScheduleCallback(this),
       goals: this.goalScheduleAdapter(),
@@ -141,8 +141,8 @@ export const scheduledAgentNlqService = {
   agentScheduleExecutorDeps(this: ScheduledAgentRuntime): AgentScheduleExecutorDeps {
     const goalsAdapter = this.goalScheduleAdapter();
     return {
-      pdp: (input) => evaluateAgentSchedulePdp(createAgentSchedulePdpDeps(this.host.env), input),
-      config: resolveEnvironmentConfig(this.host.env).agentSchedule,
+      pdp: (input) => evaluateAgentSchedulePdp(createAgentSchedulePdpDeps(this.host.workerEnv()), input),
+      config: resolveEnvironmentConfig(this.host.workerEnv()).agentSchedule,
       resolveAgentScheduleLoopSettings: async (login) =>
         (await this.getAgentScheduleLoopSettingsForLogin(login)).settings,
       nowMs: () => Date.now(),

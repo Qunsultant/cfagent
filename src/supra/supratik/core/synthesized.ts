@@ -7,6 +7,7 @@
  * (../ports/host.ts). Behaviour, records, and provenance are
  * unchanged; only the code home moved.
  */
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { ScheduledAgentRuntime } from "../ports/host";
 import {
   auditBlockedChainFiring,
@@ -72,14 +73,14 @@ export const scheduledAgentSynthesizedService = {
    * `materializeSynthesizedSchedule` below (#1517, Lane 1).
    */
   async getSynthesized(this: ScheduledAgentRuntime): Promise<SynthesizedSchedule[]> {
-    return loadSynthesizedRecords(this.host.env, resolveIaaaTenant(this.host.env));
+    return loadSynthesizedRecords(this.host.workerEnv(), resolveIaaaTenant(this.host.workerEnv()));
   },
 
   async saveSynthesized(this: ScheduledAgentRuntime, 
     records: SynthesizedSchedule[],
   ): Promise<void> {
-    const tenantId = resolveIaaaTenant(this.host.env);
-    await saveSynthesizedRecords(this.host.env, {
+    const tenantId = resolveIaaaTenant(this.host.workerEnv());
+    await saveSynthesizedRecords(this.host.workerEnv(), {
       tenantId,
       workspaceId: tenantId,
       records,
@@ -104,7 +105,7 @@ export const scheduledAgentSynthesizedService = {
     const records = await this.getSynthesized();
     const record = synthesizeChainSchedule(chain, opts);
     if (records.some((r) => r.id === record.id)) {
-      throw new Error(`Synthesized schedule already exists: ${record.id}`);
+      throw new BusinessError("FAILURE_SYNTHESIZED_SCHEDULE_EXISTS", { scheduleId: record.id });
     }
     records.push(record);
     await this.saveSynthesized(records);
@@ -130,7 +131,7 @@ export const scheduledAgentSynthesizedService = {
     record: SynthesizedSchedule,
     transition: ChainScheduleTransition,
   ): Promise<void> {
-    const tenantId = resolveIaaaTenant(this.host.env);
+    const tenantId = resolveIaaaTenant(this.host.workerEnv());
     structuredLog.info("scheduledAgent.tick_tenant_env_fallback", {
       site: "projectSynthesized",
       tenantId,
@@ -138,7 +139,7 @@ export const scheduledAgentSynthesizedService = {
       transition,
       reason: "no tenant context threaded through projection",
     });
-    await projectAfterTransition(this.host.env, {
+    await projectAfterTransition(this.host.workerEnv(), {
       tenantId,
       workspaceId: tenantId,
       record,
@@ -167,7 +168,7 @@ export const scheduledAgentSynthesizedService = {
     actor?: string,
   ): Promise<ReconcileReport> {
     const records = await this.getSynthesized();
-    return reconcileChainSchedulesFromSource(this.host.env, {
+    return reconcileChainSchedulesFromSource(this.host.workerEnv(), {
       tenantId,
       actor,
       records,
@@ -229,7 +230,7 @@ export const scheduledAgentSynthesizedService = {
     const records = await this.getSynthesized();
     const record = records.find((r) => r.id === id);
     if (!record) {
-      throw new Error(`Unknown synthesized schedule: ${id}.`);
+      throw new BusinessError("FAILURE_SYNTHESIZED_SCHEDULE_NOT_FOUND", { scheduleId: id });
     }
     // Issue #3121 Phase 2 (#3124) — single evaluation scan: the
     // save below reuses this load's snapshot.
@@ -237,7 +238,7 @@ export const scheduledAgentSynthesizedService = {
     const existing = goals.find((g) => g.id === id);
     if (existing) {
       if (existing.operation !== CHAIN_EXECUTE_OPERATION) {
-        throw new Error(`Goal id already exists for a non-chain goal: ${id}`);
+        throw new BusinessError("FAILURE_GOAL_ID_CONFLICT", { goalId: id });
       }
       return existing;
     }
@@ -280,7 +281,7 @@ export const scheduledAgentSynthesizedService = {
       ...(project
         ? {
             onLegOutcome: (leg: import("../../../services/goalChainRunner").ChainLegResult) =>
-              projectRunLegs(this.host.env, {
+              projectRunLegs(this.host.workerEnv(), {
                 tenantId: project.tenantId,
                 workspaceId: "primary",
                 chainId: project.chainId,
@@ -326,12 +327,13 @@ export const scheduledAgentSynthesizedService = {
     const records = await this.getSynthesized();
     const record = records.find((r) => r.id === id);
     if (!record) {
-      throw new Error(`Unknown synthesized schedule: ${id}.`);
+      throw new BusinessError("FAILURE_SYNTHESIZED_SCHEDULE_NOT_FOUND", { scheduleId: id });
     }
     if (record.kind !== "one-shot") {
-      throw new Error(
-        `Cannot fire synthesized schedule ${id} directly: recurring records must materialize first and fire via onCron (materializeSynthesizedSchedule).`,
-      );
+      throw new BusinessError("FAILURE_SYNTHESIZED_SCHEDULE_NOT_FIREABLE", {
+        scheduleId: id,
+        detail: "recurring records must materialize first and fire via onCron (materializeSynthesizedSchedule)",
+      });
     }
     const now = new Date();
     // Issue #3121 #3393 — every direct one-shot firing records a
@@ -386,7 +388,7 @@ export const scheduledAgentSynthesizedService = {
     // direct one-shot path sees the mirrored halt too. Issue
     // #3179: same explicit env-default fallback as onCron when
     // no tenant context is threaded in — never a silent literal.
-    const fireTenantId = opts?.tenantId ?? resolveIaaaTenant(this.host.env);
+    const fireTenantId = opts?.tenantId ?? resolveIaaaTenant(this.host.workerEnv());
     if (!opts?.tenantId) {
       structuredLog.info("scheduledAgent.tick_tenant_env_fallback", {
         site: "fireSynthesizedSchedule",
@@ -400,8 +402,8 @@ export const scheduledAgentSynthesizedService = {
         ? isGovernedHalted(opts.sql)
         : opts?.haltReader
           ? await resolveReaderHalt(opts.haltReader, fireTenantId)
-          : this.host.env.AGENT_DB
-            ? await readAgentDbHalt(this.host.env, fireTenantId)
+          : this.host.bindings.agentDb
+            ? await readAgentDbHalt(this.host.workerEnv(), fireTenantId)
             : false);
     const decision = decideChainFiring(record, now, { halted });
     if (!decision.fire) {
@@ -417,7 +419,7 @@ export const scheduledAgentSynthesizedService = {
     }
     // #1779: the budget check via the SupraTik budget port
     // (#7215) — same port as the onCron goal check (see the
-    // attribution note there). No env.PAYMENTS_AGENT here.
+    // attribution note there). No payments-agent binding read here.
     const budgetOk = await this.budgetCheckPort().check({
       operation: CHAIN_EXECUTE_OPERATION,
       amountCents: record.budgetCents,
@@ -468,7 +470,7 @@ export const scheduledAgentSynthesizedService = {
       }
     }
     const { createJob } = await import("../../../orchestrate");
-    const job = await createJob(this.host.env, {
+    const job = await createJob(this.host.workerEnv(), {
       goalId: record.id,
       goalName: record.goal,
       operation: CHAIN_EXECUTE_OPERATION,

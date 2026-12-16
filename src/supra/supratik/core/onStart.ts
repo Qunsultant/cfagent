@@ -107,7 +107,7 @@ export const scheduledAgentOnStartService = {
     try {
       const result = await boundedPipelineHostStartupLeg(
         this.feedEnvStrings(),
-        () => armHeartbeatAlarm(this, this.host.env),
+        () => armHeartbeatAlarm(this, this.host.workerEnv()),
       );
       structuredLog.info("scheduledAgent.on_start_heartbeat_alarm", {
         message: `[ScheduledAgent][onStart] Heartbeat alarm ${result.armed ? "armed" : "already armed"}.`,
@@ -146,11 +146,11 @@ export const scheduledAgentOnStartService = {
       // (retireSystemScheduleAlarms) — this host only ever sees its
       // own alarms.
       const context = await this.getScreenerExecutionContext().catch(() => undefined);
-      const floorSeconds = resolveEffectiveScheduleFloor(this.host.sql, this.host.env).seconds;
+      const floorSeconds = resolveEffectiveScheduleFloor(this.host.sql, this.host.workerEnv()).seconds;
       const reconciled = await reconcileSystemScheduleRecords(
         {
           store: createD1UnifiedSchedulePorts({
-            d1: this.host.env.AGENT_DB,
+            d1: this.host.bindings.agentDb,
           }).unifiedSchedules,
           alarms: makeScheduleAlarmsPort(
             {

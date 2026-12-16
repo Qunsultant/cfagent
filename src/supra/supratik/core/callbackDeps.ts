@@ -27,7 +27,7 @@ export const scheduledAgentCallbackDepsService = {
    */
   directScheduledCallbacksDeps(this: ScheduledAgentRuntime) {
     return createDirectScheduledCallbacksDeps({
-      env: this.host.env,
+      env: this.host.workerEnv(),
       agentCtx: this.host.ctx,
       self: this,
       getScreenerExecutionContext: () => this.getScreenerExecutionContext(),

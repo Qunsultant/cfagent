@@ -12,6 +12,6 @@ import { createScreenerDoors, type ScreenerDoors } from "../../suprares/doors/sc
 
 export const scheduledAgentScreenerService = {
   getScreenerDoors(this: ScheduledAgentRuntime, userLogin?: string): ScreenerDoors {
-    return createScreenerDoors(this.host.env as never, { userLogin });
+    return createScreenerDoors(this.host.workerEnv() as never, { userLogin });
   },
 };

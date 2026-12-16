@@ -37,7 +37,7 @@ import {
 export const scheduledAgentResearchService = {
   /** Issue #7215 — the ResearchAgent stub for this host (same null rule as the orchestrator: null for a missing/blank/"default" login). */
   getResearchAgent(this: ScheduledAgentRuntime, userLogin?: string) {
-    return researchAgentForLogin(this.host.env.RESEARCH_AGENT, userLogin);
+    return researchAgentForLogin(this.host.bindings.researchAgent, userLogin);
   },
 
   /**
@@ -48,14 +48,14 @@ export const scheduledAgentResearchService = {
    */
   reportDispatchContext(this: ScheduledAgentRuntime): ReportDispatchDeps {
     return {
-      env: this.host.env,
+      env: this.host.workerEnv(),
       ensureTables: () => {
         this.getOrm();
         return this.host.sql;
       },
       getOrm: () => this.getOrm(),
       storage: this.host.storage,
-      reportConfirmationStore: createReportConfirmationAdapter(this.host.env),
+      reportConfirmationStore: createReportConfirmationAdapter(this.host.workerEnv()),
       sendReportEmail: (recipient, title, fileName, attachmentBase64, userLogin) =>
         this.sendReportEmail(recipient, title, fileName, attachmentBase64, userLogin),
       sendReportWebhook: (title, query, sheets, userLogin) =>
@@ -91,7 +91,7 @@ export const scheduledAgentResearchService = {
    * the Orchestrator's composition.
    */
   async getReportDispatchHitl(this: ScheduledAgentRuntime): Promise<boolean> {
-    const services = resolveSupraSet(this.host.env);
+    const services = resolveSupraSet(this.host.workerEnv());
     return services ? services.getReportDispatchHitl() : true;
   },
 
@@ -113,7 +113,7 @@ export const scheduledAgentResearchService = {
    */
   researchPublishContext(this: ScheduledAgentRuntime): ResearchPublishDeps {
     return {
-      env: this.host.env,
+      env: this.host.workerEnv(),
       readSettingRaw: (key) => this.readSettingRaw(key),
       agentCtx: this.host.ctx,
       ensureTables: () => {
@@ -160,7 +160,7 @@ export const scheduledAgentResearchService = {
    */
   autopilotContext(this: ScheduledAgentRuntime): AutopilotDeps {
     return {
-      env: this.host.env,
+      env: this.host.workerEnv(),
       ensureTables: () => this.host.sql,
       getOrm: () => this.getOrm(),
       audit: (type, agent, payload) => this.audit(type, agent, payload),
@@ -180,7 +180,7 @@ export const scheduledAgentResearchService = {
   /** Issue #7215 — the direct research-run deps for this host (core/research.ts). */
   directResearchRunDeps(this: ScheduledAgentRuntime): ResearchScheduleRunDeps {
     return createResearchScheduleRunDeps({
-      env: this.host.env,
+      env: this.host.workerEnv(),
       getResearchAgent: (login: string) => this.getResearchAgent(login),
       getOrm: () => this.getOrm(),
       readSettingRaw: (key) => this.readSettingRaw(key),

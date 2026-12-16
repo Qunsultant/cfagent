@@ -7,6 +7,7 @@
  * (../ports/host.ts). Behaviour, records, and provenance are
  * unchanged; only the code home moved.
  */
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { ScheduledAgentRuntime } from "../ports/host";
 import type { CompletionFiringResult } from "../../../agents/scheduledTasksCompletion";
 import {
@@ -102,19 +103,19 @@ export const scheduledAgentPipelineService = {
 
   pipelineContext(this: ScheduledAgentRuntime): ScheduledTasksPipelineDeps {
     return {
-      env: this.host.env,
+      env: this.host.workerEnv(),
       // The AgentContext type itself is named in
       // ./scheduledTasksPipeline.ts — this class file never
       // imports the agents package directly (conformance #1738).
       agentCtx: this.host.ctx as unknown as ScheduledTasksPipelineDeps["agentCtx"],
-      doors: createPipelineDoDoors(this.host.env),
+      doors: createPipelineDoDoors(this.host.workerEnv()),
     };
   },
 
   /** String-valued env entries (the registries' knob source). */
   feedEnvStrings(this: ScheduledAgentRuntime): Record<string, string> {
     const out: Record<string, string> = {};
-    for (const [key, value] of Object.entries(this.host.env as Record<string, unknown>)) {
+    for (const [key, value] of Object.entries(this.host.workerEnv() as Record<string, unknown>)) {
       if (typeof value === "string") out[key] = value;
     }
     return out;
@@ -163,16 +164,14 @@ export const scheduledAgentPipelineService = {
     },
   ): Promise<{ jobId: string; dispatchId: string; residency: string }> {
     if (!this.isFeedPipelineJob(jobId)) {
-      throw new Error(
-        `feed_job_dispatch_start_refused: job "${jobId}" is not a feed job; no run was started.`,
-      );
+      throw new BusinessError("FAILURE_FEED_JOB_DISPATCH_REFUSED", { jobId });
     }
     // #6799 — the feed-job config resolves once per dispatch
     // and rides the dispatch context; a transport failure
     // reading the rows degrades to env + file defaults
     // (logged, never fails the dispatch).
     const feedJobConfig = await loadFeedJobConfigSnapshotOrDefaults(
-      this.host.env,
+      this.host.workerEnv(),
       (err) =>
         structuredLog.warn(
           "scheduledAgent.feed_job_config_load_failed",
@@ -221,9 +220,11 @@ export const scheduledAgentPipelineService = {
       );
     } catch (error) {
       if (error instanceof FeedJobTimeoutError) {
-        throw new Error(
-          `${FEED_JOB_CODES.deadlineExceeded}: feed job "${jobId}" dispatch start did not settle within ${doorBoundMs}ms at the pipeline host door.`,
-        );
+        throw new BusinessError("FAILURE_FEED_JOB_DISPATCH_DEADLINE", {
+          jobId,
+          doorBoundMs,
+          feedCode: FEED_JOB_CODES.deadlineExceeded,
+        });
       }
       throw error;
     }
@@ -241,9 +242,10 @@ export const scheduledAgentPipelineService = {
     residency?: string,
   ): Promise<{ jobId: string; runId: string; state: string; error?: string }> {
     if (!this.isFeedPipelineJob(jobId)) {
-      throw new Error(
-        `feed_job_dispatch_start_refused: job "${jobId}" is not a feed job; no run outcome was read.`,
-      );
+      throw new BusinessError("FAILURE_FEED_JOB_DISPATCH_REFUSED", {
+        jobId,
+        detail: "no run outcome was read",
+      });
     }
     const outcome = await awaitFeedJobDispatchOutcome(undefined, undefined, 
       this.pipelineContext(),

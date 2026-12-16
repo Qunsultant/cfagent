@@ -8,6 +8,7 @@
  * unchanged; only the code home moved.
  */
 import type { ScheduledAgentRuntime } from "../ports/host";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { ScheduleTick } from "../../../schedule";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import {
@@ -44,40 +45,42 @@ export const scheduledAgentApprovalsService = {
   }> {
     const all = await this.approvalsStore().load();
     const entry = resolvePendingScheduleApproval(all, id);
-    if (!entry) throw new Error(`Pending approval '${id}' was not found.`);
+    if (!entry) throw new BusinessError("FAILURE_PENDING_APPROVAL_NOT_FOUND", { approvalId: id });
     if (entry.status !== "pending") {
-      throw new Error(`Pending approval '${id}' is already decided (${entry.status}).`);
+      throw new BusinessError("FAILURE_PENDING_APPROVAL_ALREADY_DECIDED", { approvalId: id, status: entry.status });
     }
     const def = entry.definition as Record<string, unknown>;
     if (entry.kind === "agentic-loop") {
       if (def.purpose !== "continue-agentic-loop") {
-        throw new Error(`Pending approval '${id}' has an unsupported agentic-loop purpose.`);
+        throw new BusinessError("FAILURE_PENDING_APPROVAL_INVALID", { approvalId: id, detail: "unsupported agentic-loop purpose" });
       }
       const scheduleId =
         typeof def.scheduleId === "string" ? def.scheduleId : "";
       if (!scheduleId) {
-        throw new Error(`Pending approval '${id}' has no schedule id.`);
+        throw new BusinessError("FAILURE_PENDING_APPROVAL_INVALID", { approvalId: id, detail: "no schedule id" });
       }
       const goal = (await this.getGoals()).find((item) => item.id === scheduleId);
       if (!goal || !goal.enabled) {
-        throw new Error(
-          `Agentic-loop schedule '${scheduleId}' is missing or paused; approval was not consumed.`,
-        );
+        throw new BusinessError("FAILURE_AGENTIC_LOOP_UNAVAILABLE", {
+          scheduleId,
+          detail: "schedule missing or paused; approval was not consumed",
+        });
       }
       if (goal.provenance?.createdBy !== entry.requestedBy) {
-        throw new Error(
-          `Agentic-loop schedule '${scheduleId}' no longer belongs to the approval requester.`,
-        );
+        throw new BusinessError("FAILURE_AGENTIC_LOOP_UNAVAILABLE", {
+          scheduleId,
+          detail: "schedule no longer belongs to the approval requester",
+        });
       }
       const settings =
         await this.getAgentScheduleLoopSettingsForLogin(entry.requestedBy);
       if (!settings.settings?.enabled) {
-        throw new Error(
-          settings.settings
+        throw new BusinessError("FAILURE_AGENTIC_LOOP_UNAVAILABLE", {
+          detail: settings.settings
             ? "Agentic-loop scheduling is disabled by the owner-managed kill switch."
             : settings.issues.join("; ") ||
-                "Owner-managed agentic-loop bounds are unavailable.",
-        );
+              "Owner-managed agentic-loop bounds are unavailable.",
+        });
       }
       const approval = await this.approvalsStore().decide(
         id,
@@ -93,7 +96,7 @@ export const scheduledAgentApprovalsService = {
       };
     }
     if (entry.kind !== "goal") {
-      throw new Error(`Pending approval '${id}' is not a goal approval.`);
+      throw new BusinessError("FAILURE_PENDING_APPROVAL_INVALID", { approvalId: id, detail: "not a goal approval" });
     }
     const loopOriginRaw = def.loopOrigin as Record<string, unknown> | undefined;
     const loopOrigin: AgentScheduleLoopOrigin | undefined =
@@ -106,16 +109,16 @@ export const scheduledAgentApprovalsService = {
           }
         : undefined;
     if (def.loopOrigin !== undefined && !loopOrigin) {
-      throw new Error(`Pending approval '${id}' has an invalid loop origin.`);
+      throw new BusinessError("FAILURE_PENDING_APPROVAL_INVALID", { approvalId: id, detail: "invalid loop origin" });
     }
     const deps = this.agentScheduleExecutorDeps();
     const principal = { login: entry.requestedBy, agentId: entry.agentId };
-    const tenantId = resolveIaaaTenant(this.host.env);
+    const tenantId = resolveIaaaTenant(this.host.workerEnv());
     let armed: AgentScheduleActionResult;
     if (def.action === "resume") {
       const kind = def.kind;
       if (kind !== "goal" || !loopOrigin || typeof def.scheduleId !== "string") {
-        throw new Error(`Pending approval '${id}' has an invalid resume definition.`);
+        throw new BusinessError("FAILURE_PENDING_APPROVAL_INVALID", { approvalId: id, detail: "invalid resume definition" });
       }
       armed = await executeAgentScheduleAction(deps, {
         action: "resume",
@@ -150,7 +153,7 @@ export const scheduledAgentApprovalsService = {
       });
     }
     if (!armed.ok) {
-      throw new Error(`Approval could not be armed: ${armed.reason}`);
+      throw new BusinessError("FAILURE_APPROVAL_ARM_FAILED", { approvalId: id, detail: armed.reason });
     }
     const nowIso = new Date().toISOString();
     const approval = await this.approvalsStore().decide(id, "approved", decidedBy, nowIso);
@@ -164,9 +167,9 @@ export const scheduledAgentApprovalsService = {
   async rejectPendingGoalApproval(this: ScheduledAgentRuntime, id: string, decidedBy: string): Promise<PendingScheduleApproval> {
     const all = await this.approvalsStore().load();
     const entry = resolvePendingScheduleApproval(all, id);
-    if (!entry) throw new Error(`Pending approval '${id}' was not found.`);
+    if (!entry) throw new BusinessError("FAILURE_PENDING_APPROVAL_NOT_FOUND", { approvalId: id });
     if (entry.status !== "pending") {
-      throw new Error(`Pending approval '${id}' is already decided (${entry.status}).`);
+      throw new BusinessError("FAILURE_PENDING_APPROVAL_ALREADY_DECIDED", { approvalId: id, status: entry.status });
     }
     return this.approvalsStore().decide(
       id,

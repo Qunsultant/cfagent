@@ -95,7 +95,7 @@ export const scheduledAgentRequestService = {
    */
   schedulesRouteContext(this: ScheduledAgentRuntime): SchedulesRouteDeps {
     return {
-      env: this.host.env,
+      env: this.host.workerEnv(),
       agentCtx: this.host.ctx,
       audit: (type, agent, payload) => this.audit(type, agent, payload),
       listSchedules: (criteria) => this.host.listSchedules(criteria),
@@ -128,7 +128,7 @@ export const scheduledAgentRequestService = {
   scheduleMaintenanceContext(this: ScheduledAgentRuntime): ScheduleMaintenanceDeps {
     return {
       agentCtx: this.host.ctx,
-      env: this.host.env,
+      env: this.host.workerEnv(),
       listSchedules: () => this.host.listSchedules(),
       cancelSchedule: (id) => this.host.cancelSchedule(id),
       schedule: (when, callback, payload, options) =>

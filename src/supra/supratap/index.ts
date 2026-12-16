@@ -22,3 +22,12 @@
  * evidence of the commands/registry kind.
  */
 export * from "./feed/index";
+
+/** Home identity marker (#7631 directory structure). */
+export const SUPRATAP_IDENTITY = {
+  capability: "SupraTap",
+  alias: "@supra/tap",
+  hub: "WisHub",
+  group: "extension",
+  home: "src/supra/supratap",
+} as const;

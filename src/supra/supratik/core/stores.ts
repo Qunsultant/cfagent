@@ -7,6 +7,7 @@
  * (../ports/host.ts). Behaviour, records, and provenance are
  * unchanged; only the code home moved.
  */
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { ScheduledAgentRuntime } from "../ports/host";
 import type { ScheduleCallbackRecordFailure } from "../../../agents/orchestrator/scheduleCallbackRunRecords";
 import {
@@ -52,7 +53,7 @@ export const scheduledAgentStoresService = {
    * never read or written; D1 starts empty (NO-COPY).
    */
   async unifiedScheduleStore(this: ScheduledAgentRuntime): Promise<ScheduleStore> {
-    return createD1UnifiedSchedulePorts({ d1: this.host.env.AGENT_DB }).unifiedSchedules;
+    return createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb }).unifiedSchedules;
   },
 
   async getGoals(this: ScheduledAgentRuntime): Promise<ScheduledGoal[]> {
@@ -98,7 +99,7 @@ export const scheduledAgentStoresService = {
     agenticLoopGate?: AgentScheduleLoopSettingsResolution | null,
   ): Promise<GoalScheduleService> {
     return createGoalScheduleService({
-      env: this.host.env,
+      env: this.host.workerEnv(),
       store: await this.unifiedScheduleStore(),
       ...(agenticLoopGate !== undefined ? { agenticLoopGate } : {}),
     });
@@ -114,7 +115,7 @@ export const scheduledAgentStoresService = {
    */
   jobRunRecordCap(this: ScheduledAgentRuntime): number {
     return resolveGoalRunJobRunRecordCap({
-      env: (this.host.env as unknown as Record<string, unknown> | undefined)?.[
+      env: (this.host.workerEnv() as unknown as Record<string, unknown> | undefined)?.[
         GOAL_RUN_JOB_RUN_RECORD_CAP_ENV_VAR
       ],
     });
@@ -128,12 +129,12 @@ export const scheduledAgentStoresService = {
    * store, #6503).
    */
   tickHistoryStore(this: ScheduledAgentRuntime) {
-    return createD1ScheduleTickHistoryAdapter({ d1: this.host.env.AGENT_DB });
+    return createD1ScheduleTickHistoryAdapter({ d1: this.host.bindings.agentDb });
   },
 
   /** The D1 pending-approvals port (same fail-closed binding). */
   approvalsStore(this: ScheduledAgentRuntime) {
-    return createD1PendingScheduleApprovalPort({ d1: this.host.env.AGENT_DB });
+    return createD1PendingScheduleApprovalPort({ d1: this.host.bindings.agentDb });
   },
 
   /**
@@ -174,7 +175,7 @@ export const scheduledAgentStoresService = {
    * visible via the tick.
    */
   async getJobRuns(this: ScheduledAgentRuntime): Promise<JobRunRecord[]> {
-    const store = createJobRunRecordAdapter(this.host.env);
+    const store = createJobRunRecordAdapter(this.host.workerEnv());
     if (!store) return [];
     return store.listRecent(this.jobRunRecordCap());
   },
@@ -209,7 +210,7 @@ export const scheduledAgentStoresService = {
         bindingSource: record.bindingSource ?? null,
         ...record,
       });
-      const store = createJobRunRecordAdapter(this.host.env);
+      const store = createJobRunRecordAdapter(this.host.workerEnv());
       // Issue #6926 — the D1 run ledger is the only home: no
       // store, or a failed write, means the row did not land
       // (false + the hook), never a ledger-post row. The throw
@@ -220,14 +221,14 @@ export const scheduledAgentStoresService = {
       // (the row IS the claim for (goal, expected tick)) holds
       // exactly as it did on the ledger post.
       if (!store) {
-        throw new Error("no ledger store: AGENT_DB is not bound — the run ledger lives in D1 (issue #6926).");
+        throw new BusinessError("FAILURE_LEDGER_STORE_UNAVAILABLE");
       }
       // S1 (#6115, §4) — the scheduled agent's records carry no
       // tenant/platform; the attribution (resolveLedgerAttribution,
       // always total) fills both before the store write, so the NOT
       // NULL columns are never null. A direct store.record here
       // would stamp nulls and violate.
-      await recordLedgerRunD1(store, built, resolveLedgerAttribution(this.host.env));
+      await recordLedgerRunD1(store, built, resolveLedgerAttribution(this.host.workerEnv()));
       return true;
     } catch (err) {
       if (onRecordFailure) {

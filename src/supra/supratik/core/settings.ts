@@ -47,7 +47,7 @@ export const scheduledAgentSettingsService = {
    */
   getOrm(this: ScheduledAgentRuntime): DatabaseORM {
     const orm = new DatabaseORM(this.host.sql, {
-      resourceSink: createResourceUsagePort(this.host.env) ?? undefined,
+      resourceSink: createResourceUsagePort(this.host.workerEnv()) ?? undefined,
     });
     orm.initializeSchema(this.sessionKey());
     return orm;

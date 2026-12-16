@@ -70,7 +70,7 @@ export const scheduledAgentWatchdogService = {
     opts?: ScheduledAgentCronOpts,
   ): Promise<{ examined: number; missed: number; errors: string[] }> {
     const result = { examined: 0, missed: 0, errors: [] as string[] };
-    const graceMs = resolveMissedScheduleGraceMs(this.host.env as { MISSED_SCHEDULE_GRACE_MINUTES?: string });
+    const graceMs = resolveMissedScheduleGraceMs(this.host.workerEnv() as { MISSED_SCHEDULE_GRACE_MINUTES?: string });
     if (graceMs <= 0) return result;
     // Issue #5085 (S6): the audit half of the shared ledger-write
     // namer for this agent — the goal-schedule audit sink accepts
@@ -102,7 +102,7 @@ export const scheduledAgentWatchdogService = {
     let firstSeen: Record<string, string> = {};
     try {
       const firstSeenStore = createFirstSeenStoreD1(
-        createWatchdogMarkerDb(this.host.env.AGENT_DB),
+        createWatchdogMarkerDb(this.host.bindings.agentDb),
       );
       firstSeen = await firstSeenStore.load();
       let changed = false;
@@ -184,7 +184,7 @@ export const scheduledAgentWatchdogService = {
         );
         const delivered = await postSlackText({
           post: opts?.watchdogSlackPost ?? fetchSlackPost,
-          env: this.host.env,
+          env: this.host.slackEnv(),
           text,
         });
         if (!delivered.ok) {
@@ -235,7 +235,7 @@ export const scheduledAgentWatchdogService = {
   async scheduleWatchdogContext(this: ScheduledAgentRuntime): Promise<ScheduleWatchdogDeps> {
     const ownerLogin = (await this.getScreenerExecutionContext())?.userLogin;
     return {
-      env: this.host.env,
+      env: this.host.slackEnv(),
       sql: this.host.sql,
       storage: this.host.storage,
       // Issue #7424 — the first-seen map lives in D1 now; the sweep
@@ -243,7 +243,7 @@ export const scheduledAgentWatchdogService = {
       // deprecated DO-backed path, superseded by
       // `src/supra/supratik/core/goals.ts`) when it is absent.
       firstSeenStore: createFirstSeenStoreD1(
-        createWatchdogMarkerDb(this.host.env.AGENT_DB),
+        createWatchdogMarkerDb(this.host.bindings.agentDb),
       ),
       listSchedules: () => this.host.listSchedules(),
       audit: (type, agent, payload) => this.audit(type, agent, payload),
@@ -259,7 +259,7 @@ export const scheduledAgentWatchdogService = {
           expectedTick: info.expectedTick, lastRun: info.lastRun ?? "never",
           detail: formatMissedScheduleAlertDetail(info),
         }, "legacy_missed_schedule_alert");
-        const result = await postSlackText({ post: fetchSlackPost, env: this.host.env, text });
+        const result = await postSlackText({ post: fetchSlackPost, env: this.host.slackEnv(), text });
         this.audit(result.ok ? "schedule.missed_fire_alert" : "schedule.missed_fire_alert_failed", "orchestrator", {
           scheduleId: info.scheduleId,
           callback: info.callback,

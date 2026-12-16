@@ -145,7 +145,7 @@ export interface ScheduledAgentCronOpts {
    * that already owns a governance adapter). An explicit halted
    * flag still wins; a sql still wins over the reader. When
    * neither is present, the production tick reads the mirrored
-   * halt from this.host.env.AGENT_DB when bound — the DO's own env
+   * halt from this.host.bindings.agentDb when bound — the DO's own env
    * carries bindings, so no env crosses the RPC boundary (#1391).
    */
   haltReader?: HaltReader;

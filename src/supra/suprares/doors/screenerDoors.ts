@@ -59,20 +59,20 @@ import {
 } from "../../../services/screenerTaskLedger";
 import { withRetry } from "../../../services/resilience";
 import { resolvePipelinePolicy } from "../../supraset/core/pipelinePolicy";
-import { generateReport } from "../../supradoc/core/engine";
+import { generateReport } from "@supra/doc";
 import {
   fetchSupraDocArtifactForFamily,
   type SupraDocArtifactBytes,
   type SupraDocArtifactFamily,
-} from "../../supradoc/adapters/fetch";
+} from "@supra/doc";
 import {
   recordSupraDocArtifactKey,
   storeSupraDocArtifact,
-} from "../../supradoc/adapters/writer";
+} from "@supra/doc";
 import {
   SUPRADOC_NOT_CONFIGURED,
   SupraDocError,
-} from "../../supradoc/core/types";
+} from "@supra/doc";
 import {
   generateOptionsXlsx,
   optionsXlsxFileName,

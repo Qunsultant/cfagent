@@ -15,7 +15,7 @@ export const scheduledAgentBudgetService = {
   /**
    * Issue #7215 — the budget-check port for this host. The
    * engine gates spend through the port, never through
-   * `env.PAYMENTS_AGENT` directly. Wired to the deprecated DO
+   * the payments-agent binding directly. Wired to the deprecated DO
    * adapter for now: the D1-native derivation is blocked on
    * #7231 (the ledger read/write must move to D1 first — D1
    * `mas_transactions` is currently unwritten, so a D1 read
@@ -23,6 +23,6 @@ export const scheduledAgentBudgetService = {
    * port fails closed like the stub: any error denies.
    */
   budgetCheckPort(this: ScheduledAgentRuntime): BudgetCheckPort {
-    return createDeprecatedDoBudgetCheckPort(this.host.env);
+    return createDeprecatedDoBudgetCheckPort(this.host.workerEnv());
   },
 };

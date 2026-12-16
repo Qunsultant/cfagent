@@ -42,7 +42,7 @@ export const scheduledAgentA2aService = {
       typeof attribution?.caller === "string" && attribution.caller.trim()
         ? attribution.caller
         : undefined;
-    const data = await dispatchScheduledA2A(this.host.env, body, {
+    const data = await dispatchScheduledA2A(this.host.workerEnv(), body, {
       executor: {
         listGoals: () => this.listGoals(),
         getTickHistory: (limit) => this.getTickHistory(limit),

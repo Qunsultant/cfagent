@@ -7,6 +7,7 @@
  * (../ports/host.ts). Behaviour, records, and provenance are
  * unchanged; only the code home moved.
  */
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { ScheduledAgentRuntime } from "../ports/host";
 import {
   enforceScheduleBinding,
@@ -78,9 +79,10 @@ export const scheduledAgentCallbackExecutionService = {
       payload && typeof payload === "object" ? (payload as Record<string, unknown>) : {};
     const jobId = typeof record.jobId === "string" ? record.jobId.trim() : "";
     if (!jobId) {
-      throw new Error(
-        "Schedule callback 'runPipelineJobSchedule' requires a jobId in its payload; none was supplied, and no job is guessed or invented.",
-      );
+      throw new BusinessError("FAILURE_SCHEDULE_CALLBACK_PAYLOAD_INVALID", {
+        callback: "runPipelineJobSchedule",
+        detail: "requires a jobId in its payload; none was supplied, and no job is guessed or invented",
+      });
     }
     const userLogin =
       typeof record.userLogin === "string" && record.userLogin.trim()
@@ -106,7 +108,7 @@ export const scheduledAgentCallbackExecutionService = {
         return { outcome: "success", descriptor: `pipeline job ${jobId} dispatched` };
       },
       {
-        env: this.host.env,
+        env: this.host.workerEnv(),
         audit: (type, agent, body) => this.audit(type, agent, body),
       },
     );
@@ -154,7 +156,7 @@ export const scheduledAgentCallbackExecutionService = {
       return (outcome = executed ?? { outcome: "skipped", detail: "callback did not run" });
     };
     await recordScheduleCallbackRun(this.host.sql, "runResearchSchedule", payload, schedule, run, {
-      env: this.host.env,
+      env: this.host.workerEnv(),
       audit: (type, agent, body) => this.audit(type, agent, body),
     });
   },
@@ -180,7 +182,7 @@ export const scheduledAgentCallbackExecutionService = {
       payload,
       schedule,
       async () => {
-        const serviceUserLogin = getServiceUserLogin(this.host.env);
+        const serviceUserLogin = getServiceUserLogin(this.host.workerEnv());
         if (!serviceUserLogin) {
           return {
             outcome: "skipped",
@@ -192,7 +194,7 @@ export const scheduledAgentCallbackExecutionService = {
         // the firing records a skip (not a hollow success) when the
         // service user is not provisioned — the entry point itself
         // only logs and returns in that case.
-        const serviceProvisioned = await isPlatformServiceProvisioned(wiredMembershipStore(this.host.env), serviceUserLogin, Date.now());
+        const serviceProvisioned = await isPlatformServiceProvisioned(wiredMembershipStore(this.host.workerEnv()), serviceUserLogin, Date.now());
         if (!serviceProvisioned) {
           return {
             outcome: "skipped",
@@ -204,7 +206,7 @@ export const scheduledAgentCallbackExecutionService = {
         // dispatch, which the wrapper records as a failure): a
         // return here means the pass ran.
         await runRetentionDirect({
-          env: this.host.env,
+          env: this.host.workerEnv(),
           serviceUserLogin,
           serviceProvisioned,
           retentionFetch: async (request) => {
@@ -215,9 +217,9 @@ export const scheduledAgentCallbackExecutionService = {
           recordDispatch: async (input) => {
             try {
               await recordCronDispatchRun(
-                createJobRunRecordAdapter(this.host.env),
+                createJobRunRecordAdapter(this.host.workerEnv()),
                 input,
-                resolveLedgerAttribution(this.host.env),
+                resolveLedgerAttribution(this.host.workerEnv()),
               );
             } catch {
               // Best-effort dispatch row: the retention pass itself
@@ -232,7 +234,7 @@ export const scheduledAgentCallbackExecutionService = {
           descriptor: "retention pass complete",
         };
       },
-      { env: this.host.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
+      { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },
     );
   },
 
@@ -268,7 +270,7 @@ export const scheduledAgentCallbackExecutionService = {
         } as Parameters<typeof runWorkflowStageModule>[3]);
         return outcome ?? { outcome: "skipped", detail: "callback did not run" };
       },
-      { env: this.host.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
+      { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },
     );
   },
 
@@ -290,7 +292,7 @@ export const scheduledAgentCallbackExecutionService = {
         await autoRenewETradeTokensModule(undefined, undefined, this.directScheduledCallbacksDeps(), payload);
         return { outcome: "success", descriptor: "token renewal complete" };
       },
-      { env: this.host.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
+      { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },
     );
   },
 
@@ -346,7 +348,7 @@ export const scheduledAgentCallbackExecutionService = {
           ...(guard.modeSource ? { modeSource: guard.modeSource } : {}),
         });
       },
-      { env: this.host.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
+      { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },
     );
   },
 
@@ -394,7 +396,7 @@ export const scheduledAgentCallbackExecutionService = {
           ...(guard.modeSource ? { modeSource: guard.modeSource } : {}),
         });
       },
-      { env: this.host.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
+      { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },
     );
   },
 
@@ -497,7 +499,7 @@ export const scheduledAgentCallbackExecutionService = {
         }
         return runBroker ? outcomeWithBinding(outcome, runBroker) : outcome;
       },
-      { env: this.host.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
+      { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },
     );
   },
 
@@ -523,7 +525,7 @@ export const scheduledAgentCallbackExecutionService = {
           ...(guard.modeSource ? { modeSource: guard.modeSource } : {}),
         });
       },
-      { env: this.host.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
+      { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },
     );
   },
 
@@ -541,7 +543,7 @@ export const scheduledAgentCallbackExecutionService = {
         await collectIvHistoryModule(undefined, undefined, this.directScheduledCallbacksDeps(), payload);
         return { outcome: "success", descriptor: "IV collection complete" };
       },
-      { env: this.host.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
+      { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },
     );
   },
 
@@ -558,7 +560,7 @@ export const scheduledAgentCallbackExecutionService = {
         await this.executeScheduleCallbackOnOrchestrator("expireStaleOrderDraft", payload);
         return { outcome: "success", descriptor: "stale order draft expired" };
       },
-      { env: this.host.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
+      { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },
     );
   },
 
@@ -580,11 +582,11 @@ export const scheduledAgentCallbackExecutionService = {
         await this.executeScheduleCallbackOnOrchestrator("sendScheduledReminder", payload);
         return { outcome: "success", descriptor: "reminder dispatched" };
       },
-      { env: this.host.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
+      { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },
     );
   },
 
-  // Issue #992: extracted to ../supra/supraflo/asyncJobs.ts (executeAsyncJob);
+  // Issue #992: extracted to ../supra/supraflo/core/asyncJobs.ts (executeAsyncJob);
   // Issue #3788: records its own run — see the token-renewal wrapper above
   // (the #2964 carried gap for internal-only callbacks). Every
   // invocation of this method is a firing (SDK schedule or manual
@@ -618,11 +620,11 @@ export const scheduledAgentCallbackExecutionService = {
         }
         return { outcome: "success", descriptor: "async job executed" };
       },
-      { env: this.host.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
+      { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },
     );
   },
 
-  // Issue #3784: extracted to ../supra/supraflo/asyncJobs.ts
+  // Issue #3784: extracted to ../supra/supraflo/core/asyncJobs.ts
   // (sweepStaleAsyncJobs) — the scheduled callback that applies the
   // read path's reap + stuck alert to stale `running` rows without
   // a read. Armed from onStart beside the #618 ledger sweep.
@@ -663,7 +665,7 @@ export const scheduledAgentCallbackExecutionService = {
         };
         return staleAsyncJobSweepOutcome(result);
       },
-      { env: this.host.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
+      { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },
     );
     return result;
   },
@@ -689,7 +691,7 @@ export const scheduledAgentCallbackExecutionService = {
         }
         return staleLedgerSweepOutcome(result);
       },
-      { env: this.host.env, audit: (type, agent, payload) => this.audit(type, agent, payload) },
+      { env: this.host.workerEnv(), audit: (type, agent, payload) => this.audit(type, agent, payload) },
     );
     return result;
   },

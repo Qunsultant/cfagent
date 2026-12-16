@@ -7,6 +7,7 @@
  * (../ports/host.ts). Behaviour, records, and provenance are
  * unchanged; only the code home moved.
  */
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { ScheduledAgentRuntime } from "../ports/host";
 import {
   nlqSchedulingPort,
@@ -38,7 +39,7 @@ export const scheduledAgentAsyncJobsService = {
    */
   asyncJobsContext(this: ScheduledAgentRuntime): AsyncJobsDeps {
     return {
-      env: this.host.env,
+      env: this.host.workerEnv(),
       agentCtx: this.host.ctx,
       readSettingRaw: (key) => this.readSettingRaw(key),
       ensureTables: () => {
@@ -51,9 +52,10 @@ export const scheduledAgentAsyncJobsService = {
       audit: (type, agent, payload) => this.audit(type, agent, payload),
       getOrm: () => this.getOrm(),
       routeRequest: () => {
-        throw new Error(
-          "Async job routeRequest is not wired on ScheduledAgent (SupraTik phase 1, item 5): routeRequest stays on the orchestrator.",
-        );
+        throw new BusinessError("FAILURE_ASYNC_JOB_PORT_UNWIRED", {
+          port: "routeRequest",
+          detail: "routeRequest stays on the orchestrator (SupraTik phase 1, item 5)",
+        });
       },
       // Issue #3121 (SupraTik phase 1, item 7) — the NLQ ports are
       // wired on this host now (nlqPortsContext below): an async
@@ -63,14 +65,16 @@ export const scheduledAgentAsyncJobsService = {
       nlqSchedulingPort: () => this.nlqSchedulingPort(),
       nlqStockScreenPort: () => this.nlqStockScreenPort(),
       followupReportPort: () => {
-        throw new Error(
-          "Async job followupReportPort is not wired on ScheduledAgent (SupraTik phase 1, item 5): the ScreenerDoors PDFs live on the orchestrator.",
-        );
+        throw new BusinessError("FAILURE_ASYNC_JOB_PORT_UNWIRED", {
+          port: "followupReportPort",
+          detail: "the ScreenerDoors PDFs live on the orchestrator (SupraTik phase 1, item 5)",
+        });
       },
       followupDeliveryPort: () => {
-        throw new Error(
-          "Async job followupDeliveryPort is not wired on ScheduledAgent (SupraTik phase 1, item 5): the delivery transports live on the orchestrator.",
-        );
+        throw new BusinessError("FAILURE_ASYNC_JOB_PORT_UNWIRED", {
+          port: "followupDeliveryPort",
+          detail: "the delivery transports live on the orchestrator (SupraTik phase 1, item 5)",
+        });
       },
     };
   },

@@ -8,6 +8,7 @@
  * unchanged; only the code home moved.
  * Exit #7734: superseded by in-process rider doors in src/supra/supratik/doors/.
  */
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { ScheduledAgentRuntime } from "../ports/host";
 import {
   auditBlockedChainFiring,
@@ -105,7 +106,7 @@ export const scheduledAgentGoalExecutionService = {
    * triggers.crons tick. Evaluates due goals and dispatches work.
    *
    * Issue #1391: production calls onCron() with 0 arguments across the
-   * Durable Object RPC boundary; the agent reads this.host.env directly.
+   * Durable Object RPC boundary; the agent reads this.host.workerEnv() directly.
    * Passing the Worker Env across the DO RPC boundary throws DataCloneError
    * because binding objects cannot be serialized.
    *
@@ -116,7 +117,7 @@ export const scheduledAgentGoalExecutionService = {
     envOrOpts?: Env | ScheduledAgentCronOpts,
     maybeOpts?: ScheduledAgentCronOpts,
   ): Promise<ScheduleTick> {
-    let env: Env = this.host.env;
+    let env: Env = this.host.workerEnv();
     let opts: ScheduledAgentCronOpts | undefined = maybeOpts;
 
     if (envOrOpts) {
@@ -135,7 +136,7 @@ export const scheduledAgentGoalExecutionService = {
     // #7215 port); the DO key goalFiring:<goalId> is orphaned dead
     // data. Built once per tick; claim and release share it.
     const goalFiringMarkers = createGoalFiringMarkerStoreD1(
-      createWatchdogMarkerDb(this.host.env.AGENT_DB),
+      createWatchdogMarkerDb(this.host.bindings.agentDb),
     );
 
     // Issue #4234 (ADR 0030) — the heartbeat alarm tick: the SDK
@@ -198,7 +199,7 @@ export const scheduledAgentGoalExecutionService = {
         // halted:true is never overridden by a sql read.
         // #1548 (slice 0): the bare tick finally sees the global
         // halt: an injected reader wins over the binding read, and
-        // the binding read (this.host.env.AGENT_DB, the DO's own env) is
+        // the binding read (this.host.bindings.agentDb, the DO's own env) is
         // the production path. Unbound + no reader = legacy
         // behavior (false). The governed predicate stays the
         // decision-maker.
@@ -212,7 +213,7 @@ export const scheduledAgentGoalExecutionService = {
         // record. The engine resolves this after the goal load, so
         // a load failure never reaches this log or the halt read.
         resolveTickContext: async () => {
-          const tickTenantId = opts?.tenantId ?? resolveIaaaTenant(this.host.env);
+          const tickTenantId = opts?.tenantId ?? resolveIaaaTenant(this.host.workerEnv());
           if (!opts?.tenantId) {
             structuredLog.info("scheduledAgent.tick_tenant_env_fallback", {
               site: "onCron",
@@ -226,8 +227,8 @@ export const scheduledAgentGoalExecutionService = {
               ? isGovernedHalted(opts.sql)
               : opts?.haltReader
                 ? await resolveReaderHalt(opts.haltReader, tickTenantId)
-                : this.host.env.AGENT_DB
-                  ? await readAgentDbHalt(this.host.env, tickTenantId)
+                : this.host.bindings.agentDb
+                  ? await readAgentDbHalt(this.host.workerEnv(), tickTenantId)
                   : false);
           return { tenantId: tickTenantId, governedHalted };
         },
@@ -797,7 +798,9 @@ export const scheduledAgentGoalExecutionService = {
             // the loop's catch below records the failure and the
             // goal stays due (the feed job's rule).
             if (result.outcome.outcome !== "success") {
-              throw new Error(result.outcome.error ?? result.outcome.descriptor);
+              throw new BusinessError("FAILURE_DISCRETE_JOB_DISPATCH_FAILED", {
+                detail: result.outcome.error ?? result.outcome.descriptor,
+              });
             }
             goal.lastRun = now.toISOString();
             tick.jobsCreated++;
@@ -852,7 +855,7 @@ export const scheduledAgentGoalExecutionService = {
    * when the stored schedule fires, never from this tick.
    */
   async runAlarmTickWork(this: ScheduledAgentRuntime, userLogin: string): Promise<void> {
-    const env = this.host.env;
+    const env = this.host.workerEnv();
     // Issue #7215 — the riders reach their doors directly now
     // (core/tick.ts): reflection, the reports-index backfill, the
     // lifecycle digest and the outcome recorder run in-process on
@@ -876,14 +879,14 @@ export const scheduledAgentGoalExecutionService = {
         schedule: (when, callback, payload) =>
           this.host.schedule(when, callback as never, payload),
         cancelSchedule: (id) => this.host.cancelSchedule(id),
-        legacyFetch: createDeprecatedOrchestratorLegacyFetch(env),
+        legacyFetch: createDeprecatedOrchestratorLegacyFetch(this.host.bindings.orchestratorAgent),
       }),
       createSink: () => createObservabilitySink(env),
       dispatchAndAwait: async (promise) => {
         await promise;
       },
       slackPoster: async (text: string) => {
-        await postSlackText({ post: fetchSlackPost, env, text });
+        await postSlackText({ post: fetchSlackPost, env: this.host.slackEnv(), text });
       },
     });
   },
@@ -931,9 +934,9 @@ export const scheduledAgentGoalExecutionService = {
     opts?: { force?: boolean },
   ): Promise<{ armed: boolean; alreadyArmed: boolean }> {
     if (!Number.isFinite(intervalSeconds) || intervalSeconds <= 0) {
-      throw new Error(
-        "heartbeat interval must be a positive number of seconds",
-      );
+      throw new BusinessError("FAILURE_HEARTBEAT_INTERVAL_INVALID", {
+        intervalSeconds,
+      });
     }
     const existing = await this.host.listSchedules();
     const heartbeat = existing.filter(
@@ -979,7 +982,7 @@ export const scheduledAgentGoalExecutionService = {
     payload: Record<string, unknown>;
   }): Promise<void> {
     await postScheduleAuditEventDirect(
-      { env: this.host.env, sessionKey: () => this.sessionKey() },
+      { env: this.host.workerEnv(), sessionKey: () => this.sessionKey() },
       event,
     );
   },
@@ -1088,7 +1091,7 @@ export const scheduledAgentGoalExecutionService = {
       const provenance = provenanceFromPayload(goal);
       const ownerLogin = provenance?.createdBy;
       if (typeof ownerLogin !== "string" || !ownerLogin.trim()) {
-        throw new Error("Agentic-loop schedules require a recorded owner login.");
+        throw new BusinessError("FAILURE_AGENTIC_LOOP_OWNER_REQUIRED", { goalId: goal.id });
       }
       gate = await this.getAgentScheduleLoopSettingsForLogin(ownerLogin);
     }
@@ -1122,7 +1125,7 @@ export const scheduledAgentGoalExecutionService = {
    * Manually trigger evaluation of a single goal.
    *
    * Issue #1391:
-   * 1. env is optional over the DO RPC boundary; if omitted, reads this.host.env.
+   * 1. env is optional over the DO RPC boundary; if omitted, reads this.host.workerEnv().
    * 2. Evaluates the goal even if it is currently disabled (e.g. daily-social-post
    *    shipped disabled by default). It temporarily enables the goal in storage
    *    for this firing, and restores its original enabled state afterwards so
@@ -1153,7 +1156,7 @@ export const scheduledAgentGoalExecutionService = {
     const targetEnv =
       env && typeof env === "object" && ("PAYMENTS_AGENT" in env || "AGENT_DB" in env)
         ? env
-        : this.host.env;
+        : this.host.workerEnv();
 
     const tick = await this.onCron(targetEnv, {
       forceGoalId: id,

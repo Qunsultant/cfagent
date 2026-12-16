@@ -31,7 +31,7 @@ export const scheduledAgentContextsService = {
   scheduledTasksObserveContext(this: ScheduledAgentRuntime): ScheduledTasksObserveDeps {
     return {
       agentCtx: this.host.ctx,
-      env: this.host.env,
+      env: this.host.workerEnv(),
       getScreenerExecutionContext: () => this.getScreenerExecutionContext(),
       audit: (type, agent, payload) => this.audit(type, agent, payload),
     };
@@ -40,7 +40,7 @@ export const scheduledAgentContextsService = {
   /** Issue #3121 (SupraTik phase 1, item 4) — ports for the copilot declaration (./orchestrator/scheduledTasksCopilot.ts), moved as-is from OrchestratorAgent. Issue #7215 — the execute port is the direct in-process executor below now: the one Stock Copilot loop runs on this host through `runStockCopilotCycleCore`, not through the orchestrator RPC. */
   scheduledTasksCopilotContext(this: ScheduledAgentRuntime): ScheduledTasksCopilotDeps {
     return {
-      env: this.host.env,
+      env: this.host.workerEnv(),
       agentCtx: this.host.ctx,
       getScreenerExecutionContext: () => this.getScreenerExecutionContext(),
       getOrm: () => this.getOrm(),
@@ -62,7 +62,7 @@ export const scheduledAgentContextsService = {
   ): Promise<ScheduledCallbackOutcome> {
     return executeCopilotCycleDirectCore(
       {
-        env: this.host.env,
+        env: this.host.workerEnv(),
         agentCtx: this.host.ctx,
         storage: this.host.storage,
         getScreenerExecutionContext: () => this.getScreenerExecutionContext(),
@@ -98,7 +98,7 @@ export const scheduledAgentContextsService = {
   /** The host surface the binding guard reads: env, the ORM, the saved screener context. */
   scheduleBindingGuardDeps(this: ScheduledAgentRuntime): ScheduleBindingGuardDeps {
     return {
-      env: this.host.env,
+      env: this.host.workerEnv(),
       getOrm: () => this.getOrm(),
       getScreenerExecutionContext: () => this.getScreenerExecutionContext(),
     };

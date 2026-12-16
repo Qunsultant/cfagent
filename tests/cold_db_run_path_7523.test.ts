@@ -2,7 +2,8 @@
 /**
  * #7523 — cold-database run-path proof.
  *
- * Empty D1 -> real migrations (incl. 0007 seed rows) -> FK
+ * Empty D1 -> real migrations (DDL-only, #7654) -> seeding
+ * job inserts every area (empty->insert, verified) -> FK
  * enforcement ON -> D1 limits enforced (100 bound params, 2 MB
  * value) -> seeding job through the engine -> feed job against a
  * cold 101-member universe -> chain -> deliver with no input.
@@ -41,7 +42,7 @@ import { ensureAnalyzePipelineJobs } from "../src/services/analyzePipelineJobs";
 import { ensureGeneratePipelineJobs } from "../src/services/generatePipelineJobs";
 import { ensureDeliverPipelineJobs } from "../src/services/deliverPipelineJobs";
 import { ensureChainPipelineJobs } from "../src/services/chainPipelineJobs";
-import { ensureSeedingJobDefinition, seedingStepDepsForHost, SEEDING_JOB_ID } from "../src/supra/supraflo/core/seeding/seedingJob";
+import { ensureSeedingJobDefinition, runSeedingJob, seedingStepDepsForHost, SEEDING_JOB_ID } from "../src/supra/supraflo/core/seeding/seedingJob";
 import { resolveSeedingCadenceMinutes } from "@supra/set";
 import { getPipelineDispatcher } from "../src/agents/pipelineDispatcher";
 import type { DataProvider, DataResult, NewsResult, QuoteResult } from "../src/trading/dataProviders/contract";
@@ -51,8 +52,8 @@ const MIG = path.resolve(__dirname, "../src/data/migrations");
 const T0 = Date.parse("2026-12-11T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
 const SYMBOLS = Array.from({ length: 101 }, (_, i) => `S${i}`);
-const FEED_ID = "yahoo-nasdaq100-quotes";
-const CHAIN_ID = "pipe:yahoo-nasdaq100-quotes";
+const FEED_ID = "yahoo-quotes";
+const CHAIN_ID = "pipe:yahoo-quotes";
 
 class ColdD1 extends MockD1Database {
   maxBound = 0;
@@ -115,6 +116,11 @@ async function makeCold() {
     source: "wikipedia", sourceLabel: "Wikipedia (index table)",
     derivedFromHoldings: false, nowIso: iso(T0 - 3600_000),
   } as never);
+  // #7654 startup gate seeding leg: empty tables -> insert.
+  const seeded = await runSeedingJob(
+    seedingStepDepsForHost({ AGENT_DB: db }, stores.definitions, {}),
+  );
+  expect(seeded.definitionsTotal).toBe(53);
   const messaging = new InMemoryMessagingAdapter();
   const fakeProvider = (id: DataProvider["id"]): DataProvider => ({
     id, name: id,
@@ -170,11 +176,11 @@ async function makeCold() {
 }
 
 describe("#7523 cold database run path", () => {
-  it("migrations seed every parent the run path references", async () => {
+  it("migration DDL-only + seeding inserts every parent the run path references", async () => {
     const { d1 } = await makeCold();
     expect(d1.sqlite.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
-    expect(d1.count("job_pipeline_definitions")).toBe(52);
-    expect(d1.count("job_pipeline_definition_versions")).toBe(52);
+    expect(d1.count("job_pipeline_definitions")).toBe(53);
+    expect(d1.count("job_pipeline_definition_versions")).toBe(53);
     expect(d1.count("users", "WHERE user_login='system'")).toBe(2);
     expect(d1.count("mas_index_members")).toBe(101);
   });
@@ -214,7 +220,7 @@ describe("#7523 cold database run path", () => {
   it("owner example shape: manual screener dispatch with timestamped chain identity stores, async FK null, ledger joined", async () => {
     const h = await makeCold();
     const chainId = "screener:manual:NASDAQ100:2026-12-11T02:44:04.821Z";
-    // The screener definition is migration-seeded; dispatch a
+    // The screener definition is seeding-inserted; dispatch a
     // no-op-shaped run through the instance store exactly as the
     // engine stamps it, then the ledger row the settle writes.
     await h.stores.instances.saveInstance({

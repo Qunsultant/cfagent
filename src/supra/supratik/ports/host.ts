@@ -125,12 +125,29 @@ import type { PendingScheduleApprovalPort } from "../../../data/d1PendingSchedul
 import type { ScheduledCallbacksDeps } from "../core/callbacks";
 import type { ResearchAgent } from "../../../agents/research-agent";
 
+/**
+ * Worker bindings the extracted services may read, named and typed
+ * (#7606 refactor on touch): services never read the raw Worker
+ * env or name a binding directly — the DO host adapter resolves
+ * each binding here, and whole-env downstream factories receive it
+ * only through workerEnv() below.
+ */
+export interface ScheduledAgentBindings {
+  readonly agentDb: D1Database;
+  readonly orchestratorAgent: DurableObjectNamespace;
+  readonly researchAgent: DurableObjectNamespace | undefined;
+}
+
 /** The DO/Think surfaces the extracted services may touch, and nothing else. */
 export interface ScheduledAgentHostPort {
-  // The DO env arrives untyped at this boundary, exactly as the
-  // original class read it through Think<any>; services narrow
-  // it at their own seams.
-  readonly env: any;
+  readonly bindings: ScheduledAgentBindings;
+  /**
+   * The whole Worker env, for downstream factories that still take
+   * it whole. Direct binding reads go through `bindings` above.
+   */
+  workerEnv(): Env & Record<string, unknown>;
+  /** String-valued Worker env entries (Slack delivery config). */
+  slackEnv(): Record<string, string | undefined>;
   readonly ctx: AgentContext;
   readonly storage: DurableObjectStorage;
   readonly sql: SqlStorage;
@@ -418,14 +435,14 @@ export interface ScheduledAgentServiceSurface {
   // stamped scheduleId instead). The delegate reports no outcome, so a
   // completed invocation records success; a throw records failure and rethrows.
   sendScheduledReminder(payload: { reminderId: string; message: string; userLogin?: string }, schedule?: { id?: unknown }): Promise<void>;
-  // Issue #992: extracted to ../supra/supraflo/asyncJobs.ts (executeAsyncJob);
+  // Issue #992: extracted to ../supra/supraflo/core/asyncJobs.ts (executeAsyncJob);
   // Issue #3788: records its own run — see the token-renewal wrapper above
   // (the #2964 carried gap for internal-only callbacks). Every
   // invocation of this method is a firing (SDK schedule or manual
   // trigger route), so recording here cannot double-record: the
   // trigger route treats recorded callbacks as self-recording.
   executeAsyncJob(payload: AsyncJobPayload, schedule?: { id?: unknown }): Promise<void>;
-  // Issue #3784: extracted to ../supra/supraflo/asyncJobs.ts
+  // Issue #3784: extracted to ../supra/supraflo/core/asyncJobs.ts
   // (sweepStaleAsyncJobs) — the scheduled callback that applies the
   // read path's reap + stuck alert to stale `running` rows without
   // a read. Armed from onStart beside the #618 ledger sweep.

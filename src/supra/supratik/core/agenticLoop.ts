@@ -7,6 +7,7 @@
  * (../ports/host.ts). Behaviour, records, and provenance are
  * unchanged; only the code home moved.
  */
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { ScheduledAgentRuntime } from "../ports/host";
 import type {
   ThinkStepContext,
@@ -47,12 +48,12 @@ export const scheduledAgentAgenticLoopService = {
     if (!ctx.requestId) {
       active.stopReason = "settings-unavailable";
       active.controller.abort("agentic-loop request identity unavailable");
-      throw new Error("Agentic-loop request identity is required for metered execution.");
+      throw new BusinessError("FAILURE_AGENTIC_LOOP_IDENTITY_REQUIRED");
     }
     active.requestId = ctx.requestId;
 
     const scheduleTool = createAgentScheduleManagementTool({
-      env: this.host.env,
+      env: this.host.workerEnv(),
       actingLogin: () => active.login,
       loopOrigin: () => ({
         scheduleId: active.scheduleId,
@@ -178,14 +179,14 @@ export const scheduledAgentAgenticLoopService = {
   ): Promise<AgentScheduleLoopSettingsResolution> {
     try {
       const adapter = createD1AgentScheduleLoopSettingsAdapter({
-        d1: this.host.env.AGENT_DB,
+        d1: this.host.bindings.agentDb,
       });
       const resolution = await resolveAgentConfigAsync(
         AGENT_SCHEDULE_LOOP_SETTINGS_ENTRY,
         { className: "ScheduledAgent" },
         {
           readSettingRawAsync: () => adapter.getRaw(login),
-          env: this.host.env,
+          env: this.host.workerEnv(),
         },
       );
       return {

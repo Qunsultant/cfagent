@@ -103,9 +103,21 @@ function hostMethod(agent: AgentLike, name: string): (...args: any[]) => any {
 function createHostPort(agent: AgentLike): ScheduledAgentHostPort {
   const base = basePrototype(agent);
   return {
-    get env() {
-      return agent.env;
+    get bindings() {
+      const workerEnv = agent.env ?? {};
+      return {
+        agentDb: workerEnv.AGENT_DB,
+        orchestratorAgent: workerEnv.ORCHESTRATOR_AGENT,
+        researchAgent: workerEnv.RESEARCH_AGENT,
+      };
     },
+    workerEnv: () => agent.env,
+    slackEnv: () =>
+      Object.fromEntries(
+        Object.entries(agent.env ?? {}).filter(
+          (entry): entry is [string, string] => typeof entry[1] === "string",
+        ),
+      ),
     get ctx() {
       return agent.ctx;
     },

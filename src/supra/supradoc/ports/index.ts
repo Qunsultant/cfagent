@@ -17,3 +17,4 @@ export const SUPRADOC_EXTRACTION_MAP = {
   scheduling: "SupraTik", queue: "SupraQue", publish: "SupraPub", payment: "SupraPay",
   executionLater: "SupraFlo",
 } as const;
+export const SUPRADOC_PORTS = [] as const;

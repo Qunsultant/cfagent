@@ -40,7 +40,7 @@ export const scheduledAgentDeprecatedDelegationService = {
   ledgerPost(this: ScheduledAgentRuntime): ((req: Request) => Promise<Response>) | null {
     try {
       const stub = actorGateway.stub<DoStubLike>(
-        this.host.env.ORCHESTRATOR_AGENT,
+        this.host.bindings.orchestratorAgent,
         SHARED_ORCHESTRATOR_INSTANCE,
       );
       return (req: Request) => stub.fetch(req);
@@ -60,7 +60,7 @@ export const scheduledAgentDeprecatedDelegationService = {
     args: CopilotCycleExecutionArgs,
   ): Promise<ScheduledCallbackOutcome> {
     const stub = actorGateway.stub<OrchestratorCopilotExecutionStub>(
-      this.host.env.ORCHESTRATOR_AGENT,
+      this.host.bindings.orchestratorAgent,
       SHARED_ORCHESTRATOR_INSTANCE,
     );
     return stub.executeCopilotCycle(args);
@@ -87,7 +87,7 @@ export const scheduledAgentDeprecatedDelegationService = {
     payload?: unknown,
   ): Promise<ScheduleCallbackExecutionResult> {
     const stub = actorGateway.stub<OrchestratorScheduleExecutionStub>(
-      this.host.env.ORCHESTRATOR_AGENT,
+      this.host.bindings.orchestratorAgent,
       SHARED_ORCHESTRATOR_INSTANCE,
     );
     return stub.executeScheduleCallback(callback, payload);
@@ -111,7 +111,7 @@ export const scheduledAgentDeprecatedDelegationService = {
   async delegateScheduleExecutionToOrchestrator(this: ScheduledAgentRuntime, request: Request): Promise<Response> {
     const url = new URL(request.url);
     const stub = actorGateway.stub<DoStubLike>(
-      this.host.env.ORCHESTRATOR_AGENT,
+      this.host.bindings.orchestratorAgent,
       SHARED_ORCHESTRATOR_INSTANCE,
     );
     return stub.fetch(
@@ -128,12 +128,12 @@ export const scheduledAgentDeprecatedDelegationService = {
  * place, never deleted, until they land.
  */
 export function createDeprecatedOrchestratorLegacyFetch(
-  env: { ORCHESTRATOR_AGENT?: unknown },
+  orchestratorAgent: DurableObjectNamespace | undefined,
 ): (request: Request) => Promise<unknown> {
   return (request: Request) =>
     actorGateway
       .stub<DoStubLike>(
-        env.ORCHESTRATOR_AGENT as never,
+        orchestratorAgent as never,
         SHARED_ORCHESTRATOR_INSTANCE,
       )
       .fetch(request);
