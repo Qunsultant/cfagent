@@ -304,12 +304,16 @@ function getParsed(): ParsedExternalDdl {
     tableIndexes,
     doFrameworkIndexes,
     bookkeepingStatements: splitSqlBreakpoints(RUNNER_BOOKKEEPING_SQL),
-    seedStatements: splitSqlBreakpoints(SEEDS_SQL).map((s) =>
-      s.trim().replace(/;+$/, ""),
-    ),
-    recreateSeedStatements: splitSqlBreakpoints(RECREATE_SEEDS_SQL).map((s) =>
-      s.trim().replace(/;+$/, ""),
-    ),
+    // Issue #7654 — migrations are DDL-only; seed statements in
+    // migration/recreate files are retired (seeding job inserts).
+    // Only actual DML classifies as seed; comment-only files
+    // contribute none.
+    seedStatements: splitSqlBreakpoints(SEEDS_SQL)
+      .map((s) => s.trim().replace(/;+$/, ""))
+      .filter((s) => classifyDdlStatement(s).kind === "seed"),
+    recreateSeedStatements: splitSqlBreakpoints(RECREATE_SEEDS_SQL)
+      .map((s) => s.trim().replace(/;+$/, ""))
+      .filter((s) => classifyDdlStatement(s).kind === "seed"),
     // Issue #7353, #7320 slice 2 — post-0001 migrations enter the
     // catalogue as seed entries under their migration version (see
     // buildExternalD1CatalogueEntries), but ONLY their data (seed-kind)
