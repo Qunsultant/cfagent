@@ -1,4 +1,12 @@
 /**
+ * @deprecated Superseded by the capability commercial doors
+ * (SupraVia Phase B batch 1, #7388): src/supra/suprasku/doors/,
+ * suprasub/doors/, suprapay/doors/, suprasoc/doors/,
+ * supramkt/doors/, suprarev/doors/, suprasec/doors/
+ * (commercialRoutes.ts in each). Archived lossless per gitops
+ * §22 — nothing deleted, no bridge/fallback/alias kept.
+ */
+/**
  * Unified OpenAPIHono Commercial, Billing, Subscriptions & Payments routes
  * (Domain #5 of docs/architecture/application/api-domains.md; #7347 / #7352 Wave 3B).
  *

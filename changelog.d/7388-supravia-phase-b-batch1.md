@@ -1,0 +1,2 @@
+### Changed
+- **SupraVia Phase B batch 1 (#7388):** the commercial/billing/payments API family (144 operations) moves from `src/api/v2/routes/commercialRoutes.ts` (archived lossless) into existing capability doors — SupraSku (27), SupraSub (21), SupraPay (24), SupraSoc (24), SupraMkt (10), SupraRev (1), SupraSec (37) — categorized by owning capability in the catalogue, with response projection enforced at the door (declared fields only, undeclared stripped; supravia-SW-9).
