@@ -1,8 +1,9 @@
+// @vitest-environment node
 /**
  * Issue #7056 (G2) — the REST explorer catalogue is a generated view.
  *
  * REST_APIS_CATALOG (src/client/restEndpointsData.ts) is generated
- * from the served OpenAPI spec (buildOpenApiSpec) joined with the
+ * from the platform OpenAPI document (#7706) joined with the
  * small presentation overlay (src/client/restEndpointOverlay.ts) by
  * src/client/restCatalogGenerator.ts — it is not a hand-written
  * source. This pin enforces the generation:
@@ -23,7 +24,11 @@
  * One correction lands with the generation:
  * - /api/mcp requires auth (session cookie or cfk_ API key), not public.
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+vi.mock("@cloudflare/ai-chat", () => ({ AIChatAgent: class {} }));
+vi.mock("agents", () => ({ routeAgentRequest: async () => null, Agent: class {} }));
+vi.mock("agents/mcp", () => ({ McpAgent: class {} }));
+vi.mock("agents/x402", () => ({ withX402: (c: any) => c }));
 import { readFileSync } from "node:fs";
 import { REST_APIS_CATALOG } from "../src/client/restEndpointsData";
 import {
@@ -31,7 +36,7 @@ import {
   generateRestCatalogSource,
 } from "../src/client/restCatalogGenerator";
 import { REST_ENDPOINT_OVERLAY } from "../src/client/restEndpointOverlay";
-import { buildOpenApiSpec } from "@supra/sec/doors/openapiSpec";
+import { getPlatformOpenApiDocument } from "../src/api/v2/platformApp";
 import { API_ENDPOINT_CATALOG } from "../src/client/iaaaEndpointCatalog";
 
 const EXPECTED_IDS = [
@@ -77,7 +82,7 @@ function basePath(path: string): string {
 }
 
 function specOperations(): Map<string, Record<string, unknown>> {
-  const spec = buildOpenApiSpec() as unknown as {
+  const spec = getPlatformOpenApiDocument() as unknown as {
     paths: Record<string, Record<string, unknown>>;
   };
   const out = new Map<string, Record<string, unknown>>();

@@ -37,7 +37,6 @@ import {
   routeComponentSchemas,
 } from "../src/api/routeSchemas";
 import { screenerUniverseSpellings } from "../src/config/vocabulary";
-import { buildOpenApiSpec } from "@supra/sec/doors/openapiSpec";
 
 const EXPECTED_NAMES = Object.keys(expected).sort();
 
@@ -123,29 +122,9 @@ describe("route schemas generated from zod (#7056)", () => {
     }
   });
 
-  it("the served spec components for the 29 names ARE the registry output", () => {
-    const spec = buildOpenApiSpec() as unknown as {
-      components: { schemas: Record<string, unknown> };
-    };
-    const generated = routeComponentSchemas();
-    for (const name of EXPECTED_NAMES) {
-      expect(spec.components.schemas[name], `served component ${name} is not the registry output`).toEqual(
-        generated[name],
-      );
-    }
-  });
 
-  it("no hand-written pilot/stock component literal remains in openapiSpec.ts", () => {
-    const source = readFileSync("src/supra/suprasec/doors/openapiSpec.ts", "utf8");
-    expect(source).not.toContain("export function stockSchemas");
-    for (const name of EXPECTED_NAMES) {
-      // The hand-written literals were 8-space-indented object keys
-      // inside the components.schemas block (e.g. `        MeResponse: {`).
-      expect(
-        source.includes(`        ${name}: {`),
-        `hand-written component literal ${name} still in openapiSpec.ts`,
-      ).toBe(false);
-    }
+  it("the bridge generator is archived out of src/ (#7706)", () => {
+    expect(() => readFileSync("src/supra/suprasec/doors/openapiSpec.ts", "utf8")).toThrow();
   });
 
   it("StockScreenRequest rejects TECH as a universe (#6683): it is a sector, not a universe (#5515)", () => {

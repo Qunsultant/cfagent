@@ -45,9 +45,22 @@ await build({
   // the AI SDK) use dynamic require, which breaks inside an ESM
   // bundle but works as a plain node import.
   packages: "external",
+  // #7706: platform document graph reaches .sql imports (data layer).
+  loader: { ".sql": "text" },
   outfile: bundle,
   logLevel: "error",
 });
+// #7706: agent-runtime deps import cloudflare: protocol modules at
+// load; stub them — the generator only reads route registrations.
+import { register } from "node:module";
+register(
+  "data:text/javascript," +
+    encodeURIComponent(`
+      export async function resolve(spec, ctx, next) {
+        if (spec.startsWith("cloudflare:")) return { url: "data:text/javascript,export class DurableObject {} export class WorkerEntrypoint {} export class WorkflowEntrypoint {} export class RpcTarget {} export const env = {}; export class EmailMessage {} export class Socket {} export const connect = () => {}; export class exports {} export default {};", shortCircuit: true };
+        return next(spec, ctx);
+      }`),
+);
 const { generateRestCatalogSource } = await import(pathToFileURL(bundle).href);
 await rm(bundle, { force: true });
 

@@ -2038,8 +2038,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprasec/registry.ts", "etrade", 1],
   ["src/supra/suprasec/registry.ts", "interactive brokers / ibkr", 1],
   ["src/supra/suprasec/core/identity/oauth2Core.ts", "etrade", 2],
-  ["src/supra/suprasec/doors/openapiSpec.ts", "nasdaq", 1],
-  ["src/supra/suprasec/doors/openapiSpec.ts", "yahoo", 4],
   ["src/supra/suprasec/core/throttle/outboundRateLimiter.ts", "alpaca", 7],
   ["src/supra/suprasec/core/throttle/outboundRateLimiter.ts", "etrade", 8],
   ["src/supra/suprasec/core/authz/pepGateway.ts", "etrade", 8],
@@ -3449,7 +3447,6 @@ const BASELINE: Array<[string, string, number]> = [
   // the inventory. The conceptual model's Broker Account prose was
   // neutralized in the same PR (no brand name). Totals move
   // 1590/12792 -> 1592/12794.
-  ["src/api/platformDocsApp.ts", "etrade", 1],
   ["docs/architecture/application/api-domains.md", "etrade", 1],
   // Baseline update (#1024 P2, 2026-12-04): the CTO lane's Technology
   // platform doc (`docs/agentic-org/platforms-cto.md`, landed with this
@@ -3526,7 +3523,8 @@ const BASELINE: Array<[string, string, number]> = [
   // handler-served routes document; the route paths themselves carry
   // the provider segment, so neutralizing the names would falsify
   // the contract. Rows move 14 -> 24.
-  ["src/api/v2/domainSchemas.ts", "etrade", 24],
+  // #7706: count verified 26 on the slice head (IaaaEtrade* names).
+  ["src/api/v2/domainSchemas.ts", "etrade", 26],
   // #7388 slice 7 INTEGRATION: the iaaa route file declares the
   // service-user E*TRADE routes (paths, summaries, response schemas)
   // the handlers serve; the provider segment is the route's own
@@ -3539,7 +3537,14 @@ const BASELINE: Array<[string, string, number]> = [
   // #7388 slice 4 INTEGRATION: the enrichment provider/mode enums
   // name the providers the handler itself returns/accepts; each enum
   // is declared once and reused, so the rows move 2 -> 4.
-  ["src/api/v2/domainSchemas.ts", "alpaca", 4],
+  // #7706: market-data provider enums/describes name the wire values
+  // the handlers return/accept (yfinance/alpaca/hybrid); rows 4 -> 9.
+  ["src/api/v2/domainSchemas.ts", "alpaca", 9],
+  // #7706: exchange describe names the wire values (ALL/NASDAQ/...).
+  ["src/api/v2/domainSchemas.ts", "nasdaq", 1],
+  // #7706: legacy broker routes registered under their served
+  // /api/etrade/* paths; the provider segment is the route name.
+  ["src/api/v2/routes/tradingRoutes.ts", "etrade", 9],
   ["src/api/v2/domainSchemas.ts", "yahoo", 4],
   // #7353 INTEGRATION: the restored Stock Market Screen schedule row
   // re-creates the DO-era definition (Alpaca paper) through the

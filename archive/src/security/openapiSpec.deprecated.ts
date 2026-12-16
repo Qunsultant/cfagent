@@ -2,7 +2,7 @@
  * @deprecated Superseded by `src/api/v2/platformApp.ts` (`getPlatformOpenApiDocument()`,
  * #7347 / #7352 Wave 3C), which generates the full OpenAPI 3.1 schema surface across
  * all 11 API domains and `/api/v2/*` directly from `@hono/zod-openapi` routes with zero
- * `"not yet specified"` gaps. Retained temporarily as a compatibility bridge for `/openapi.json`.
+ * `"not yet specified"` gaps. Archived 2026-12-15 (#7706, SupraVia #7677): legacy surfaces regenerate from the platform document; zero consumers in src/. Lossless archive per gitops §22 — do not import.
  *
  * OpenAPI spec (issue #1024 Phase 1 — no framework change; Scalar docs
  * since #6801, Swagger retired).
@@ -60,22 +60,22 @@
 import {
   API_ENDPOINT_CATALOG,
   type ApiEndpointEntry,
-} from "../../../client/iaaaEndpointCatalog";
+} from "../client/iaaaEndpointCatalog";
 import {
   COMMERCIAL_ROUTES,
   type CommercialRoute,
-} from "../../../data/commercialUrlCatalog";
+} from "../data/commercialUrlCatalog";
 import {
   PLATFORM_ROUTES,
   type PlatformRoute,
-} from "../../../data/platformUrlCatalog";
+} from "../data/platformUrlCatalog";
 import {
   cboSchemasFor,
   zodSchemaToJsonSchema,
-} from "../../../api/commercialSchemas";
-import { routeComponentSchemas } from "../../../api/routeSchemas";
-import { huntOpenApiDocument } from "../../../api/huntHonoApp";
-import { contractOpenApiDocument } from "../../../api/honoAdapter";
+} from "../api/commercialSchemas";
+import { routeComponentSchemas } from "../api/routeSchemas";
+import { huntOpenApiDocument } from "../api/huntHonoApp";
+import { contractOpenApiDocument } from "../api/honoAdapter";
 
 export const OPENAPI_NOT_SPECIFIED =
   "schema: not yet specified (spike pilot coverage)";
@@ -909,7 +909,7 @@ export function buildOpenApiSpec(): Record<string, unknown> {
           in: "cookie",
           name: "session_id",
           description:
-            "Worker session cookie (src/supra/suprasec/core/sessions/session.ts COOKIE_NAME). " +
+            "Worker session cookie (src/security/session.ts COOKIE_NAME). " +
             "Same-origin try-it requests from the Scalar docs page carry it automatically " +
             "(the page renders the spec inline).",
         },

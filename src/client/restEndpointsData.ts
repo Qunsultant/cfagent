@@ -2,7 +2,7 @@
  * REST endpoint catalogue for the API explorer and the Tools tab.
  *
  * GENERATED — do not edit by hand. Generated from the served OpenAPI
- * spec (buildOpenApiSpec) joined with the presentation overlay
+ * platform document joined with the presentation overlay
  * (src/client/restEndpointOverlay.ts) by
  * src/client/restCatalogGenerator.ts (issue #7056, G2).
  * Regenerate with: npm run rest-catalog:gen

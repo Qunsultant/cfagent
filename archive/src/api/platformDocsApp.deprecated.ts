@@ -1,4 +1,9 @@
 /**
+ * @deprecated Legacy docs app retired 2026-12-15 (#7706, SupraVia #7677): one spec
+ * surface (`/api/v2/openapi.json` + Scalar `/api/v2/docs`); legacy `/api/docs` retired
+ * outright. Lossless archive — do not import.
+ */
+/**
  * Issue #6801 — Scalar docs at /api/docs (Swagger retired).
  *
  * GET /api/docs serves the Scalar API Reference listing ALL platform APIs
