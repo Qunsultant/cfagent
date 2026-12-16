@@ -40,7 +40,7 @@ import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import { createJob } from "../src/orchestrate";
 import { createSocialStoresFromEnv } from "../src/data/d1SocialAdapter";
 import { approveDraft } from "../src/agents/social/approvals";
-import { createMemoryDryRunSink } from "../src/agents/social/publisher";
+import { createMemoryDryRunSink } from "@supra/pub";
 
 // Monday 2026-10-26 09:00 EDT = 13:00Z; Saturday 2026-10-24 09:00 EDT.
 const MON_0900 = "2026-10-26T13:00:00Z";

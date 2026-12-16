@@ -365,7 +365,16 @@ import {
   SOCIAL_DAILY_PIPELINE_ID,
 } from "./social/pipeline";
 import { executeSocialGoal, priorDates } from "./social/goalExecutor";
-import { buildSocialEnv } from "./social/config";
+import {
+  buildSocialEnv,
+  deliverPendingApprovals,
+  fetchSlackPost,
+  type SlackPostFn,
+  createMemoryDryRunSink,
+  type DryRunSink,
+  type SocialTransport,
+  createFetchSocialTransport,
+} from "@supra/pub";
 import {
   postSlackText,
   runResourceCapAlert,
@@ -374,17 +383,6 @@ import {
 } from "./resourceGoals";
 import { createOtelMetrics } from "../observability/otelMetricsProvider";
 import { createD1ResourceDb } from "../data/d1ResourceUsageAdapter";
-import {
-  deliverPendingApprovals,
-  fetchSlackPost,
-  type SlackPostFn,
-} from "./social/delivery";
-import {
-  createMemoryDryRunSink,
-  type DryRunSink,
-  type SocialTransport,
-} from "./social/publisher";
-import { createFetchSocialTransport } from "./social/liveTransport";
 import { readAgentDbHalt } from "../data/createGovernancePorts";
 import type { HaltReader } from "../data/governancePorts";
 import {

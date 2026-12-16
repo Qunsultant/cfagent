@@ -154,7 +154,7 @@ describe("suprapub deliver-once (#7165)", () => {
   });
 
   it("the channel registry is exactly slack, email, webhook", () => {
-    expect([...SUPRAPUB_CHANNELS]).toEqual(["slack", "email", "webhook"]);
+    expect([...SUPRAPUB_CHANNELS]).toEqual(["slack", "email", "webhook", "social"]);
     expect(isSupraPubChannel("slack")).toBe(true);
     expect(isSupraPubChannel("sms")).toBe(false);
   });

@@ -26,7 +26,7 @@ import {
   approveDraft,
 } from "../src/agents/social/approvals";
 import type { SocialBriefStore } from "../src/agents/social/briefStore";
-import { createMemoryDryRunSink } from "../src/agents/social/publisher";
+import { createMemoryDryRunSink } from "@supra/pub";
 import { OPERATION_CATALOG } from "../src/orchestrate";
 
 // Monday 2026-10-26 09:00 EDT = 13:00Z.

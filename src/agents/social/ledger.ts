@@ -17,7 +17,7 @@
  *   storage to DoStorageLike; Phase 4 itself binds nothing.
  */
 
-import type { SocialDraft } from "./draft";
+import type { SocialDraft } from "@supra/pub";
 
 export type { SocialDraft };
 

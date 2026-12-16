@@ -25,8 +25,10 @@ import {
   priorDates,
   SOCIAL_CATCH_UP_LOOKBACK_DAYS,
 } from "../src/agents/social/goalExecutor";
-import { createMemoryDryRunSink } from "../src/agents/social/publisher";
-import type { SocialDraft } from "../src/agents/social/draft";
+import {
+  createMemoryDryRunSink,
+  type SocialDraft,
+} from "@supra/pub";
 
 const DAY = "2026-10-26"; // Monday
 const DAY_MS = Date.parse("2026-10-26T13:00:00Z"); // 09:00 EDT

@@ -42,7 +42,10 @@ import { consumeCfBatch, dispatchSubscriberBatch } from "../../messaging/cfQueue
 import { createMessagingPorts } from "../../messaging/createMessagingPorts";
 import { createJobPipelineEventsHandler } from "../../messaging/jobPipelineEventsConsumer";
 import { auditEventPort } from "../../data/createAuditEventPorts";
-import { WebhookNoHandlerError } from "@supra/pub";
+import {
+  WebhookNoHandlerError,
+  type SlackDeliveryEnv,
+} from "@supra/pub";
 import { getPipelineDispatcher } from "../../agents/pipelineDispatcher";
 import { fireDuePipelineSchedules } from "../../services/pipelineTick";
 import type { JobStageEventRecord } from "../../data/jobStageEventPorts";
@@ -52,7 +55,6 @@ import { resolveDlqDepthAlertThreshold } from "../../config/dlqDepthAlert";
 import { resolveHeartbeatWatchdogConfig } from "../../config/heartbeatWatchdog";
 import { persistDeadLetterLanding } from "../../messaging/deadLetterPersist";
 import { postSlackText, resourceSlackPost } from "../../agents/resourceGoals";
-import type { SlackDeliveryEnv } from "../../agents/social/delivery";
 import { isMessageEnvelope, type MessageEnvelope, type SubscriberHandlers } from "../../messaging/messagingPorts";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";

@@ -27,7 +27,7 @@
  * approved autonomous draft as publishable, exactly like a fresh one.
  */
 
-import type { SocialDraft } from "./draft";
+import type { SocialDraft } from "@supra/pub";
 import type { SocialLedger } from "./ledger";
 
 export interface PendingApproval {

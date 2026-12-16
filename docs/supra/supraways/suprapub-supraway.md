@@ -42,6 +42,26 @@ and rate limits are externalized config (SupraSet) managed through the one
 delivery UX; webhook signing and replay are SupraSec, consumed via port.
 Adding a channel means one adapter + one registry entry + pin tests; it
 never means a new service, agent, or send path.
+Social landed as the fourth channel in #7579 slice 4 (#7647):
+`createSocialTransport` behind the transport port, `social` in the
+registry, `pub_social_channel` door, zero old-path imports pinned by
+`tests/suprapub_social_7647.test.ts`.
+
+Door mechanism (slice 4, owner challenge 2026-12-16): every SupraPub
+door operation is ONE entry in the operations registry
+(`src/supra/suprapub/doors/operations.ts`) carrying one strict
+field-level Zod input schema and one strict output schema. The REST
+route + OpenAPI and the MCP tool registration + inputSchema are both
+generated from that entry (`registerSupraPubMcpTools`); the door
+catalogue is derived from the registry. No hand-registered `pub_*`
+tools in `src/mcps/v2/server.ts`, no hand-listed doors array — pinned
+by `tests/suprapub_door_registry_7647.test.ts`. Doors are read-only
+descriptors today; a real delivery-send door (with its authorization
+design) is a mandatory slice-6 item. The tekhub worker serving
+`/api/v2/pub/door` is internal-only (no published port, no subdomain,
+`workers_dev: false`); authentication is enforced at the suprahub
+composition entry (`/api/v2/platforms/tekhub/pub/door`, 401 without a
+caller) — pinned in the same test.
 
 **Intent:** channels stay interchangeable transports so the delivery
 contract never forks per channel. **Determinism:** deterministic registry

@@ -15,7 +15,7 @@
  *   #1171); autonomous drafts when status is "draft", "approved",
  *   or "dry-run-posted" (approval never blocks an autonomous
  *   channel). Posted/failed drafts are never republished.
- * - Publication resolves per channel through publisher.ts: dry-run by
+ * - Publication resolves per channel through the SupraPub social publisher: dry-run by
  *   default; live only when posting is on, SOCIAL_LIVE_PUBLISHING is
  *   "1"/"true", and the channel token (and account id, where
  *   required) is present. A failed live gate is an error entry, never
@@ -43,7 +43,7 @@
  *   written idempotently: a second build the same day returns the first
  *   draft set, never duplicates.
  * - Channel disposition follows the fail-closed resolution in
- *   social/config.ts (both lists → approval; unknown → approval).
+ *   SupraPub socialConfig (both lists → approval; unknown → approval).
  * - Unknown configured channels produce an error entry, never a draft,
  *   and never throw.
  */
@@ -54,20 +54,19 @@ import {
   resolveChannelDisposition,
   KNOWN_SOCIAL_CHANNELS,
   type SocialEnv,
-} from "./social/config";
-import { createDraft, type SocialDraft } from "./social/draft";
-import { getOrCreateDraft, type SocialLedger } from "./social/ledger";
-import { zonedDateParts } from "../schedule";
-import { resolveEnvironmentConfig } from "../config/environment";
-import type { Env } from "../types";
-import type { PendingApprovalStore } from "./social/approvals";
-import {
+  createDraft,
+  type SocialDraft,
   resolvePublishTarget,
   publishWithPublisher,
   type DryRunSink,
   type PublishEnv,
   type SocialTransport,
-} from "./social/publisher";
+} from "@supra/pub";
+import { getOrCreateDraft, type SocialLedger } from "./social/ledger";
+import { zonedDateParts } from "../schedule";
+import { resolveEnvironmentConfig } from "../config/environment";
+import type { Env } from "../types";
+import type { PendingApprovalStore } from "./social/approvals";
 
 export type BuildStatus = "postingDisabled" | "noBrief" | "drafts";
 

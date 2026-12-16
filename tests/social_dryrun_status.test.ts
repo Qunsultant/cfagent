@@ -29,8 +29,10 @@ import {
 } from "../src/agents/social/approvals";
 import { buildDailyDrafts, publishDueDrafts } from "../src/agents/socialAgent";
 import { executeSocialGoal } from "../src/agents/social/goalExecutor";
-import { createMemoryDryRunSink } from "../src/agents/social/publisher";
-import type { SocialDraft } from "../src/agents/social/draft";
+import {
+  createMemoryDryRunSink,
+  type SocialDraft,
+} from "@supra/pub";
 
 const DATE = "2026-10-26";
 const MON_0900 = Date.parse("2026-10-26T13:00:00Z");
