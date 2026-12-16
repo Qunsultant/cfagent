@@ -306,17 +306,17 @@ describe("goal definition builder (#5873)", () => {
       paramsByKind.set(n.kind, n.steps?.[0]?.params ?? {});
       n = n.children?.[0];
     }
-    expect(paramsByKind.get("feed")!.feedJobId).toBe("yahoo-nasdaq100-quotes");
+    expect(paramsByKind.get("feed")!.feedJobId).toBe("yahoo-quotes");
     expect(paramsByKind.get("feed")!.universe).toBeUndefined();
-    expect(paramsByKind.get("analyze")!.feedJobId).toBe("yahoo-nasdaq100-quotes");
+    expect(paramsByKind.get("analyze")!.feedJobId).toBe("yahoo-quotes");
     expect(paramsByKind.get("analyze")!.enrichJobId).toBe(
-      "yahoo-nasdaq100-quotes-enrich",
+      "yahoo-quotes-enrich",
     );
     expect(paramsByKind.get("analyze")!.analyzeJobId).toBe(
-      "yahoo-nasdaq100-quotes-enrich-analyze",
+      "yahoo-quotes-enrich-analyze",
     );
     expect(paramsByKind.get("analyze")!.generateJobId).toBe(
-      "yahoo-nasdaq100-quotes-enrich-analyze-generate",
+      "yahoo-quotes-enrich-analyze-generate",
     );
     expect(paramsByKind.get("analyze")!.stockLegAnalyzeParams).toEqual({
       ruleSets: ["screen", "factors"],
@@ -343,10 +343,10 @@ describe("goal definition builder (#5873)", () => {
       n = n.children?.[0];
     }
     expect(paramsByKind.get("feed")!.universe).toBe("nasdaq100");
-    expect(paramsByKind.get("feed")!.feedJobId).toBe("yahoo-nasdaq100-quotes");
+    expect(paramsByKind.get("feed")!.feedJobId).toBe("yahoo-quotes");
     expect(paramsByKind.get("analyze")!.stockLegUniverse).toBe("nasdaq100");
     expect(paramsByKind.get("analyze")!.analyzeJobId).toBe(
-      "yahoo-nasdaq100-quotes-enrich-analyze",
+      "yahoo-quotes-enrich-analyze",
     );
   });
 

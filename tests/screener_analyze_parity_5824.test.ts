@@ -193,14 +193,14 @@ function handOff(quotes: ETradeQuote[]) {
   };
 }
 
-const ENRICH_JOB = "yahoo-nasdaq100-quotes-enrich";
+const ENRICH_JOB = "yahoo-quotes-enrich";
 const JOB = `${ENRICH_JOB}-analyze`;
 
 function def(overrides: Partial<AnalyzeJobDefinition> = {}): AnalyzeJobDefinition {
   return {
     id: JOB,
     enrichJobId: ENRICH_JOB,
-    feedJobId: "yahoo-nasdaq100-quotes",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo" as DataProviderId,
     dataset: "quotes",
     universe: { kind: "index", index: "nasdaq100" as IndexId, label: "Nasdaq-100" },

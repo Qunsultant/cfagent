@@ -65,7 +65,7 @@ function bodyText(): string {
 
 const OLD_SUCCESS = {
   system: "orchestrator-schedule",
-  jobId: "etrade-nasdaq100-quotes",
+  jobId: "etrade-quotes",
   operation: "feed",
   started: "2026-11-20T10:00:00.000Z",
   finished: "2026-11-20T10:00:30.000Z",
@@ -80,7 +80,7 @@ const OLD_SUCCESS = {
 
 const NEW_FAILURE = {
   system: "orchestrator-schedule",
-  jobId: "etrade-nasdaq100-quotes",
+  jobId: "etrade-quotes",
   operation: "feed",
   started: "2026-11-30T11:19:00.000Z",
   finished: "2026-11-30T11:19:30.000Z",
@@ -102,7 +102,7 @@ describe("run ledger newest row per job (#6926)", () => {
     await settle();
     const text = bodyText();
     // One row for the job: the job id appears once (its Job cell).
-    expect(text.match(/etrade-nasdaq100-quotes/g)?.length).toBe(1);
+    expect(text.match(/etrade-quotes/g)?.length).toBe(1);
     // The shown row is the latest run: its failure error is visible…
     expect(text).toContain("FEED_FETCH_FAILED: 101 requested, 0 received");
     // …and the stale success row's descriptor is not.
