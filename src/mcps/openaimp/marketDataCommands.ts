@@ -26,7 +26,7 @@
 
 import { z } from "zod";
 import { alpacaModeFromEnv, recordTradingRunOutcome } from "../../services/tradingRunOutcome";
-import { notifyOrderExecution } from "../../services/orderExecutionNotifier";
+import { notifyOrderExecution } from "@supra/pub/delivery";
 import { COPILOT_BROKER_ID } from "../../agents/copilotTradingMode";
 import { ADVANCED_ORDER_TYPES, computeBracketExits } from "../../trading";
 import { getUserDid } from "../../agents/did";

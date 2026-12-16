@@ -23,13 +23,9 @@ import type { GoalKind } from "../../../services/goalScenarioStore";
 import type { FalsificationInput } from "../../../services/researchFalsification";
 import type { StrategyCandidate } from "../../../trading";
 import { sharedCorrelationService } from "../../../services/correlationService";
-import { resolveTenantChannelGate } from "../../../services/tenantChannelGate";
+import { resolveTenantChannelGate, type ScreeningChannel, type ScreeningChannelResult } from "@supra/pub/delivery";
 import type { ETradeService } from "../../../services/etrade";
 import type { RepairAnalysis } from "../../../services/repairProposals";
-import type {
-  ScreeningChannel,
-  ScreeningChannelResult,
-} from "../../../services/screeningDelivery";
 
 export interface BundleCompletionBody {
   persist?: boolean;
@@ -130,7 +126,7 @@ export async function completeBundleRoute(
     : null;
   let delivery: ScreeningChannelResult[] | null = null;
   if (Array.isArray(body.deliver?.channels) && body.deliver.channels.length > 0) {
-    const { deliverScreeningContent, formatBundleDelivery, createScreeningDeliverySenders } = await import("../../../services/screeningDelivery");
+    const { deliverScreeningContent, formatBundleDelivery, createScreeningDeliverySenders } = await import("@supra/pub/delivery");
     const formatted = formatBundleDelivery(bundle);
     // Issue #3169: the tenant channel gate, resolved best-effort
     // (null = ungated, prior behavior — see tenantChannelGate).

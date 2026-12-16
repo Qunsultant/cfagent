@@ -13,7 +13,7 @@ import type { AgentScheduleItem, Env, StockScreenerFilter } from "../../types";
 import type { NLQSchedulingPort, NLQSocialBriefPort, NLQStockScreenPort, NLQStockScreenRunResult } from "../nlq";
 import type { ScreenerRunRequest } from "../../supra/suprares/ports/screenerPorts";
 import type { ScreenerDoors } from "../../supra/suprares/doors/screenerDoors";
-import type { SocialBriefStore } from "../social/briefStore";
+import type { SocialBriefStore } from "@supra/pub/delivery";
 import type { SchedulesRouteDeps } from "../../server/routes/handlers/schedules";
 import {
   buildParentScreenCommand,

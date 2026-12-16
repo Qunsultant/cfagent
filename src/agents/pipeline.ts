@@ -33,7 +33,7 @@
  *
  * The executor is store-agnostic: it takes a PipelineLedger. The
  * durable SessionQuota-backed ledger lives with the social pipeline
- * (src/agents/social/pipeline.ts); MemoryPipelineLedger is the
+ * (src/supra/suprapub/adapters/socialPipeline.ts); MemoryPipelineLedger is the
  * in-memory implementation (tests).
  *
  * Budget and tick accounting are the caller's job (ScheduledAgent

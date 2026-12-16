@@ -290,7 +290,7 @@ export interface ScheduledCallbacksDeps {
   /** Issue #1123 S5b: follow-up bridge for scheduled screener runs
    *  (recorded main job + report/delivery/notification chain). */
   scheduleScreenerFollowups?: (
-    outcome: import("../../services/screenerFollowups").ScreenerRunOutcome,
+    outcome: import("@supra/pub/delivery").ScreenerRunOutcome,
     userLogin: string,
     chainReport?: boolean,
   ) => Promise<void>;

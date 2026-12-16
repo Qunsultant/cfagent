@@ -136,7 +136,7 @@ export interface ScreenerCompletedEvent {
   workflowId?: string;
   /** Issue #4608: tenant + run recipient binding carried on the event. */
   tenantId?: string | null;
-  recipientBinding?: import("../services/channelRecipientVerification").ChannelRecipientBinding | null;
+  recipientBinding?: import("@supra/pub/delivery").ChannelRecipientBinding | null;
   /** Issue #4609 (G14): optional owner email bound to the run's tenant+owner. */
   ownerEmail?: string | null;
 }
@@ -161,7 +161,7 @@ export interface ScreenerFailedEvent {
   workflowId?: string;
   /** Issue #4608: tenant + run recipient binding carried on the event. */
   tenantId?: string | null;
-  recipientBinding?: import("../services/channelRecipientVerification").ChannelRecipientBinding | null;
+  recipientBinding?: import("@supra/pub/delivery").ChannelRecipientBinding | null;
   /** Issue #4609 (G14): optional owner email bound to the run's tenant+owner. */
   ownerEmail?: string | null;
 }

@@ -160,7 +160,7 @@ export interface ReportsRouteDeps {
    *  approval (the resubmitted job carries the approval marker). */
   submitFollowupDelivery?: (
     delivery: {
-      outcome: import("../../../services/screenerFollowups").ScreenerRunOutcome;
+      outcome: import("@supra/pub/delivery").ScreenerRunOutcome;
       userLogin: string;
       channel: import("../../../types").AsyncJobChannel;
       artifacts: Array<{ key: string; fileName: string }>;

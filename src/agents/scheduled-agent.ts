@@ -353,18 +353,10 @@ import { createGeneratedDatasetPorts } from "../data/createGeneratedDatasetPorts
 // Issue #3539 (Pipeline J6): the deliver jobs' surface on this
 // host — the merged status view's composition pieces (the RPCs
 // below delegate to the same ONE control plane).
-import { buildDeliverJobRegistry } from "../services/deliverJobs";
-import {
-  buildDeliverJobSurfaceView,
-  DELIVER_PIPELINE_CATALOG,
-  type DeliverJobSurfaceView,
-} from "../services/deliverPipelineJobs";
+import { buildDeliverJobRegistry, buildDeliverJobSurfaceView, DELIVER_PIPELINE_CATALOG, type DeliverJobSurfaceView } from "@supra/pub/jobs";
+import { runSocialDailyPipeline, SOCIAL_DAILY_PIPELINE_ID, executeSocialGoal, priorDates } from "@supra/pub/delivery";
+import { runResearchAndPublish as runResearchAndPublishModule, type ResearchPublishDeps, createReportConfirmation as createReportConfirmationModule, persistScreenerReportCanonical as persistScreenerReportCanonicalModule, sendReportEmail as sendReportEmailModule, sendReportWebhook as sendReportWebhookModule, type ReportDispatchDeps } from "@supra/pub/research";
 import { createDeliveryDatasetPorts } from "../data/createDeliveryDatasetPorts";
-import {
-  runSocialDailyPipeline,
-  SOCIAL_DAILY_PIPELINE_ID,
-} from "./social/pipeline";
-import { executeSocialGoal, priorDates } from "./social/goalExecutor";
 import {
   buildSocialEnv,
   deliverPendingApprovals,
@@ -397,17 +389,6 @@ import { projectRunLegs } from "../data/createShardJobPorts";
 
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
-import {
-  runResearchAndPublish as runResearchAndPublishModule,
-  type ResearchPublishDeps,
-} from "./orchestrator/researchPublish";
-import {
-  createReportConfirmation as createReportConfirmationModule,
-  persistScreenerReportCanonical as persistScreenerReportCanonicalModule,
-  sendReportEmail as sendReportEmailModule,
-  sendReportWebhook as sendReportWebhookModule,
-  type ReportDispatchDeps,
-} from "./orchestrator/reportDispatch";
 import {
   AUTOPILOT_STATE_KEY,
   getAutopilotState as getAutopilotStateModule,
@@ -1996,7 +1977,7 @@ export class ScheduledAgent extends PortThink {
     return {
       env: this.env,
       readSettingRaw: (key) => this.readSettingRaw(key),
-      agentCtx: this.ctx,
+      usageSql: this.ctx.storage.sql,
       ensureTables: () => {
         this.getOrm();
         return this.ctx.storage.sql;

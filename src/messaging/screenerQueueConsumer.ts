@@ -20,7 +20,7 @@ import {
   ScreenerEventBus,
   type ScreenerEvent,
 } from "../events/screenerEvents";
-import { registerScreenerPublishers } from "../events/screenerPublishers";
+import { registerScreenerPublishers } from "@supra/pub/delivery";
 import type { Env } from "../types";
 import { fromScreenerEnvelope } from "./screenerEventEnvelope";
 import type { ConsumeOutcome, MessageHandler } from "./messagingPorts";

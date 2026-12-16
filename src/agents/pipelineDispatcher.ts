@@ -79,7 +79,7 @@ import type { FeedJobSurfaceView } from "@supra/tap";
 import type { EnrichJobSurfaceView } from "../services/enrichPipelineJobs";
 import type { AnalyzeJobSurfaceView } from "../services/analyzePipelineJobs";
 import type { GenerateJobSurfaceView } from "../services/generatePipelineJobs";
-import type { DeliverJobSurfaceView } from "../services/deliverPipelineJobs";
+import type { DeliverJobSurfaceView } from "@supra/pub/jobs";
 import type { PipelineChainSurfaceView } from "../services/chainPipelineJobs";
 import type { CompletionEvent } from "../services/completionTrigger";
 import type { CompletionFiringResult } from "./scheduledTasksCompletion";

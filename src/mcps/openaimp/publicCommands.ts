@@ -30,7 +30,7 @@ import { z } from "zod";
 import { createTradePorts } from "../../data/createTradePorts";
 import { markDraftRowCancelledIfPresent } from "../../services/orderCancellation";
 import { recordTradingRunOutcome } from "../../services/tradingRunOutcome";
-import { notifyOrderExecution } from "../../services/orderExecutionNotifier";
+import { notifyOrderExecution } from "@supra/pub/delivery";
 import { getUserDid } from "../../agents/did";
 import { getPublicCredentialSource } from "@supra/sec/identity/publicOAuth";
 import { marketDataQuoteAuditEvent } from "../../config/marketDataModes";

@@ -34,7 +34,7 @@ import {
   checkEtradeExecuteGate,
   resolveEtradeAuthorizerDid,
 } from "../../services/etradeExecutionGate";
-import { notifyOrderExecution } from "../../services/orderExecutionNotifier";
+import { notifyOrderExecution } from "@supra/pub/delivery";
 import { orderPayloadHash, parseStrategyOrder } from "../../server/routes/handlers/orderPayloadHash";
 import { createTradePorts } from "../../data/createTradePorts";
 import { BrowserService } from "../../services/browserAgent";

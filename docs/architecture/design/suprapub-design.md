@@ -129,7 +129,7 @@ consumer only).
 | 2 | Foundation + webhook | merged PR #7623: core/ports/doors created, Slack behind the transport port, webhook transports + doors moved, V2 API/MCP door catalogue consuming the merged door pattern |
 | 3 | Email | this slice (#7642): email sender/port, lifecycle email, digest pass/content, provisioning welcome, options-run email, user email destination moved into adapters/ports behind the transport port; `pub_email_channel` door (REST `/api/v2/pub/email` + MCP); old `src/services/` homes deleted, zero old-path imports pinned |
 | 4 | Social | this slice (#7647): publishers/live transport/config/draft/approval-card delivery/token-health moved from `src/agents/social/`, `createSocialTransport` behind the transport port, channel registry gains `social`, `pub_social_channel` door (REST `GET /api/v2/pub/social` + MCP); stores/orchestration remain slice 5 |
-| 5 | Agent-resident remainder | not started |
+| 5 | Agent-resident remainder | this slice (#7579): research publish/dispatch, deliver jobs/pipeline, screening/followup/workflow delivery, screener publishers, recipient verification, tenant gate, identity/claims, order/saga notices, social approval/ledger/brief/goal/pipeline moved to core/ports/adapters/doors behind `@supra/pub` + `@supra/pub/delivery`; document publish to SupraDoc; old homes archived, zero old-path imports pinned |
 | 6 | Config/UX convergence | not started |
 
 Order is owner-directed: Slack first (verified working before and after

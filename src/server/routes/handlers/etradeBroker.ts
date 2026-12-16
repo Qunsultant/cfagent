@@ -34,7 +34,7 @@ import { generateHedgeProposals } from "../../../services/hedgeProposals";
 import { normalizeBundleCandidates } from "../../../services/recommendationBundle";
 import { executeBundleRoute, type BundleRouteRequestBody } from "./etradeBrokerBundle";
 import { orderPayloadHash, parseStrategyOrder } from "./orderPayloadHash";
-import type { ScreeningChannel, ScreeningChannelResult } from "../../../services/screeningDelivery";
+import type { ScreeningChannel, ScreeningChannelResult } from "@supra/pub/delivery";
 import { ETradeService } from "../../../services/etrade";
 import { etradeIdentityFromLogin } from "@supra/sec/identity/etradeOAuth";
 import { getUserDid } from "../../../agents/did";
@@ -96,7 +96,7 @@ export interface EtradeBrokerRouteDeps {
    *  deliveries + notifications). Preferred over the inline
    *  publishers whenever the host provides it. */
   scheduleScreenerFollowups?: (
-    outcome: import("../../../services/screenerFollowups").ScreenerRunOutcome,
+    outcome: import("@supra/pub/delivery").ScreenerRunOutcome,
     userLogin: string,
   ) => Promise<void>;
   /** ORM accessor (owner: OrchestratorAgent - was `this.getOrm()`). */

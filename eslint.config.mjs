@@ -313,7 +313,13 @@ const STRUCTURE_BOUNDARY_PATTERNS = [
       "@supra/syn/*",
       "@supra/pre/*",
       "@supra/aud/*",
-      "@supra/doc/*",
+      // @supra/doc/publish is a named composition entry (#7579
+      // slice 5, @supra/pub/edge precedent), not a deep import.
+      "@supra/doc/core/*",
+      "@supra/doc/ports/*",
+      "@supra/doc/adapters/*",
+      "@supra/doc/doors/*",
+      "@supra/doc/config/*",
     ],
     message:
       "Capability boundary (#7631): no deep imports through a @supra/<alias> alias — use the barrel.",
