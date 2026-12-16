@@ -17,3 +17,9 @@ Door mechanism fixed in the same slice: every SupraPub operation is
 one operations-registry entry whose strict Zod schemas generate the
 REST route + OpenAPI and the MCP registration; the catalogue is
 derived, with no hand-registered `pub_*` tools.
+Docker fix (owner-direct): `wrangler.tekhub.jsonc` added to the
+`.dockerignore` whitelist and Dockerfile runtime COPY (tekhub
+ENOENT crash-loop), pinned by compose-config packaging test.
+Migration runner batch path now converges on already-applied
+effects (0008 backtick `ADD` duplicate-column wedge / startup
+health 503), pinned by batch retry test.

@@ -39,7 +39,7 @@ COPY --from=build /app/dist ./dist
 # .env.master.example is the entrypoint's env allowlist source (devVarsTemplatePath);
 # without it in the runtime image, Compose/.dev.vars secrets (e.g. SESSION_SECRET)
 # are filtered out of the wrangler --env-file and bindings arrive empty.
-COPY --from=build /app/index.html /app/tsconfig.json /app/vite.config.ts /app/wrangler.jsonc /app/drizzle.config.ts /app/.nvmrc /app/.env.master.example /app/.dev.vars.example ./
+COPY --from=build /app/index.html /app/tsconfig.json /app/vite.config.ts /app/wrangler.jsonc /app/wrangler.tekhub.jsonc /app/drizzle.config.ts /app/.nvmrc /app/.env.master.example /app/.dev.vars.example ./
 RUN mkdir -p /app/.wrangler/state
 
 EXPOSE 8787

@@ -68,8 +68,9 @@ export interface SlackDeliveryEnv {
 }
 
 /** Channel resolution: social-specific first, then the shared Slack channel names. Never a hardcoded id. */
-export function resolveSocialSlackChannel(env: SlackDeliveryEnv): string | undefined {
-  return env.SOCIAL_SLACK_CHANNEL || env.SLACK_CHANNEL_ID || env.SLACK_CHANNEL || undefined;
+export function resolveSocialSlackChannel(config: SlackDeliveryEnv): string | undefined {
+  const { SOCIAL_SLACK_CHANNEL, SLACK_CHANNEL_ID, SLACK_CHANNEL } = config;
+  return SOCIAL_SLACK_CHANNEL || SLACK_CHANNEL_ID || SLACK_CHANNEL || undefined;
 }
 
 export type SlackTextResult =
@@ -99,7 +100,7 @@ export async function postSlackText(deps: {
   text: string;
   channel?: string;
 }): Promise<SlackTextResult> {
-  const webhookUrl = deps.env.SLACK_WEBHOOK_URL;
+  const { SLACK_WEBHOOK_URL: webhookUrl } = deps.env;
   let webhookError: string | undefined;
   if (webhookUrl) {
     try {
@@ -114,7 +115,7 @@ export async function postSlackText(deps: {
       webhookError = `Slack webhook delivery failed: ${err instanceof Error ? err.message : String(err)}`;
     }
   }
-  const token = deps.env.SLACK_BOT_TOKEN;
+  const { SLACK_BOT_TOKEN: token } = deps.env;
   const channel = deps.channel || resolveSocialSlackChannel(deps.env);
   if (!token) {
     return {
@@ -252,7 +253,7 @@ export async function deliverApprovalCard(input: {
 }): Promise<ApprovalDeliveryResult> {
   const blocks = buildApprovalCard(input.card);
   const text = `Social post awaiting approval — ${input.card.channel} — ${input.card.date}`;
-  const webhookUrl = input.env.SLACK_WEBHOOK_URL;
+  const { SLACK_WEBHOOK_URL: webhookUrl } = input.env;
   let webhookError: string | undefined;
   if (webhookUrl) {
     try {
@@ -267,7 +268,7 @@ export async function deliverApprovalCard(input: {
       webhookError = `Slack webhook delivery failed: ${err instanceof Error ? err.message : String(err)}`;
     }
   }
-  const token = input.env.SLACK_BOT_TOKEN;
+  const { SLACK_BOT_TOKEN: token } = input.env;
   const channel = resolveSocialSlackChannel(input.env);
   if (!token) {
     return {
