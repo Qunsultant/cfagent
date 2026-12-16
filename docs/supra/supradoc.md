@@ -324,3 +324,6 @@ it — the options evaluated then are:
 No second PDF engine is added in this PR; adding one without the
 revisit decision + evaluation would violate the libraries-first rule
 and the no-second-engine constraint of this PR.
+
+## Standalone input door (owner ruling 2026-12-15)
+One input path: canonical payload -> SupraDoc core. Doors over it: MCP `generate_report_asset`/`list_report_assets`/`get_report_asset` (agents/Copilot/Autopilot), V2 `/api/v2/supradoc/generate|assets|assets/{key}` (UX/external), same one Zod schema, per-type data contract for all 6 types, formats selectable subset of 7. Optional schedule (SupraTik), publish channels (SupraPub), payment mode entitled/pay-to-publish/pay-to-send (SupraPay), queue-ready envelope (SupraQue). Runs in-process today; SupraFlo job registration later consumes the same stage shape (generate -> store -> serve-register -> publish). Substrate SupraSec/Reg/Set/Rec/Who + shared SupraQue/Tik/Via/Pub/Srv/Pay/Flo via ports; extraction map in ports. Serve seed home: `src/supra/suprasrv/`.

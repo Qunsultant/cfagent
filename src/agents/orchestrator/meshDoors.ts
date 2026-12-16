@@ -116,7 +116,7 @@ import { getUserDid } from "../did";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import {
   getSupraDocReportAsset,
-  listSupraDocReportAssets,
+  listSupraDocReportAssets, generateSupraDocReportAsset,
   SupraDocReportAssetUnavailableError,
   type ReportAssetMeta,
 } from "../../supra/supradoc/core/reportAssets";
@@ -2270,6 +2270,12 @@ export async function getReportAssetViaDoor(
     byteLength: stored.bytes.length,
     bytesBase64: bytesToBase64(stored.bytes),
   };
+}
+
+export async function generateReportAssetViaDoor(env: Env, actingLogin: string | undefined | null, input: Record<string, unknown>) {
+  const login = requireActingLogin(actingLogin);
+  const { supraDocMcpDoor } = await import("../../supra/supradoc/doors/index");
+  return supraDocMcpDoor.dispatch(env, login, "generate_report_asset", input);
 }
 
 // ---------------------------------------------------------------------------

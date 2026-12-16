@@ -40487,6 +40487,390 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/supradoc/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate report asset from canonical payload (formats selectable; optional schedule/publish/payment) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        type: "screener";
+                        data: {
+                            title?: string;
+                            summary?: string;
+                            opportunities: {
+                                [key: string]: unknown;
+                            }[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                        config?: {
+                            title?: string;
+                            summary?: string;
+                        };
+                        schedule?: {
+                            cron: string;
+                            timezone?: string;
+                        };
+                        publish?: {
+                            channels: ("slack" | "email" | "webhook" | "chat")[];
+                            destination?: string;
+                        };
+                        payment?: {
+                            /** @enum {string} */
+                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                            receiptId?: string;
+                        };
+                        queue?: {
+                            /** @enum {string} */
+                            priority?: "low" | "normal" | "high";
+                            idempotencyKey?: string;
+                        };
+                        key?: string;
+                        fileName?: string;
+                    } | {
+                        /** @enum {string} */
+                        type: "options";
+                        data: {
+                            title?: string;
+                            summary?: string;
+                            scannedAt?: string;
+                            generatedAt?: string;
+                            contracts?: {
+                                [key: string]: unknown;
+                            }[];
+                            opportunities?: {
+                                [key: string]: unknown;
+                            }[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                        config?: {
+                            title?: string;
+                            summary?: string;
+                        };
+                        schedule?: {
+                            cron: string;
+                            timezone?: string;
+                        };
+                        publish?: {
+                            channels: ("slack" | "email" | "webhook" | "chat")[];
+                            destination?: string;
+                        };
+                        payment?: {
+                            /** @enum {string} */
+                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                            receiptId?: string;
+                        };
+                        queue?: {
+                            /** @enum {string} */
+                            priority?: "low" | "normal" | "high";
+                            idempotencyKey?: string;
+                        };
+                        key?: string;
+                        fileName?: string;
+                    } | {
+                        /** @enum {string} */
+                        type: "research";
+                        data: {
+                            title?: string;
+                            summary?: string;
+                            runId: string;
+                            ideas: {
+                                [key: string]: unknown;
+                            }[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                        config?: {
+                            title?: string;
+                            summary?: string;
+                        };
+                        schedule?: {
+                            cron: string;
+                            timezone?: string;
+                        };
+                        publish?: {
+                            channels: ("slack" | "email" | "webhook" | "chat")[];
+                            destination?: string;
+                        };
+                        payment?: {
+                            /** @enum {string} */
+                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                            receiptId?: string;
+                        };
+                        queue?: {
+                            /** @enum {string} */
+                            priority?: "low" | "normal" | "high";
+                            idempotencyKey?: string;
+                        };
+                        key?: string;
+                        fileName?: string;
+                    } | {
+                        /** @enum {string} */
+                        type: "opportunity-hunt";
+                        data: {
+                            title?: string;
+                            summary?: string;
+                            setups: {
+                                [key: string]: unknown;
+                            }[];
+                            asOf: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                        config?: {
+                            title?: string;
+                            summary?: string;
+                        };
+                        schedule?: {
+                            cron: string;
+                            timezone?: string;
+                        };
+                        publish?: {
+                            channels: ("slack" | "email" | "webhook" | "chat")[];
+                            destination?: string;
+                        };
+                        payment?: {
+                            /** @enum {string} */
+                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                            receiptId?: string;
+                        };
+                        queue?: {
+                            /** @enum {string} */
+                            priority?: "low" | "normal" | "high";
+                            idempotencyKey?: string;
+                        };
+                        key?: string;
+                        fileName?: string;
+                    } | {
+                        /** @enum {string} */
+                        type: "goal-screen";
+                        data: {
+                            title?: string;
+                            summary?: string;
+                            goalKind: string;
+                            hits: {
+                                [key: string]: unknown;
+                            }[];
+                            counts: {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                        config?: {
+                            title?: string;
+                            summary?: string;
+                        };
+                        schedule?: {
+                            cron: string;
+                            timezone?: string;
+                        };
+                        publish?: {
+                            channels: ("slack" | "email" | "webhook" | "chat")[];
+                            destination?: string;
+                        };
+                        payment?: {
+                            /** @enum {string} */
+                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                            receiptId?: string;
+                        };
+                        queue?: {
+                            /** @enum {string} */
+                            priority?: "low" | "normal" | "high";
+                            idempotencyKey?: string;
+                        };
+                        key?: string;
+                        fileName?: string;
+                    } | {
+                        /** @enum {string} */
+                        type: "discovery";
+                        data: {
+                            title?: string;
+                            summary?: string;
+                            symbols: string[];
+                            outcomes: {
+                                [key: string]: unknown;
+                            }[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                        config?: {
+                            title?: string;
+                            summary?: string;
+                        };
+                        schedule?: {
+                            cron: string;
+                            timezone?: string;
+                        };
+                        publish?: {
+                            channels: ("slack" | "email" | "webhook" | "chat")[];
+                            destination?: string;
+                        };
+                        payment?: {
+                            /** @enum {string} */
+                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                            receiptId?: string;
+                        };
+                        queue?: {
+                            /** @enum {string} */
+                            priority?: "low" | "normal" | "high";
+                            idempotencyKey?: string;
+                        };
+                        key?: string;
+                        fileName?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Generated asset outcomes */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupraDocGenerateResponse"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/supradoc/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List acting user report assets */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Assets */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupraDocListResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/supradoc/assets/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one report asset by key */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Asset */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupraDocGetResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/set/settings/{family}": {
         parameters: {
             query?: never;
@@ -42815,6 +43199,43 @@ export interface components {
             error: string;
             details?: unknown;
         };
+        SupraDocGenerateResponse: {
+            /** @enum {boolean} */
+            ok: true;
+            key: string;
+            fileName: string;
+            outcomes?: components["schemas"]["SupraDocOutcome"][];
+        } | components["schemas"]["SupraDocFailure"];
+        SupraDocOutcome: {
+            format: string;
+            status: string;
+            key?: string;
+            fileName?: string;
+            error?: string;
+        };
+        SupraDocFailure: {
+            /** @enum {boolean} */
+            ok: false;
+            code: string;
+            error: string;
+        };
+        SupraDocListResponse: {
+            /** @enum {boolean} */
+            ok: true;
+            assets: components["schemas"]["SupraDocAssetMeta"][];
+        } | components["schemas"]["SupraDocFailure"];
+        SupraDocAssetMeta: {
+            key: string;
+            fileName: string;
+            storedAt: string;
+        };
+        SupraDocGetResponse: {
+            /** @enum {boolean} */
+            ok: true;
+            fileName: string;
+            byteLength: number;
+            base64: string;
+        } | components["schemas"]["SupraDocFailure"];
         V2MeResponse: {
             authenticated: boolean;
             userLogin: string | null;

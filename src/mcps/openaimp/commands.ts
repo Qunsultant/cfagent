@@ -168,7 +168,7 @@ import {
   DecideTradeApprovalCommand,
   GetTradeApprovalStatusCommand,
   ListReportAssetsCommand,
-  GetReportAssetCommand,
+  GetReportAssetCommand, GenerateReportAssetCommand,
   BrowserSnapTransactionCommand,
   BrowserCapturePageCommand,
   BrowserScrapeTablesCommand,
@@ -1564,6 +1564,7 @@ export const McpToolFactory = PlatformCommandRegistry;
     self.registerTool(new GetTradingQuoteCommand());
     self.registerTool(new ListReportAssetsCommand());
     self.registerTool(new GetReportAssetCommand());
+    self.registerTool(new GenerateReportAssetCommand());
 
     // Agent Mesh S9/G4 (#2375, batch D): the chat turn crosses the
     // TradingAgent approval-door boundary — through the door, not
