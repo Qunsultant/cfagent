@@ -286,3 +286,145 @@ way; no capability is dropped. Positions/KPI cards do not exist today
 (mock-only) — new custom sections in Slice 2. Singularity debt:
 ScreenersHub stock helpers duplicated verbatim in StockHub — consolidate
 in Slice 2.
+
+### Itemized verification (2026-12-16, fresh origin/main f7fbf150)
+
+**Correction: 57 / 38 / 19 does not reconcile at section granularity.**
+Itemized count: **114 section-occurrences — 82 generated / 32 custom
+(71.9% generated)**. Core stocks+new-screen+presets reconciles exactly
+(27, 19 generated). Patterns/hunt/research = 51 (33/18);
+ScreenersHub+adjacent Reports = 36 (30/6). §9 evidently grouped
+Research/Reports far more coarsely. Preservation checklist is this
+114-row list (shared components counted once in core; cross-surface
+duplicates such as pending queue, replay, artifact downloads,
+regenerate, UpgradeOffer appear per surface and are consolidation
+candidates). Generated share conditional on typed row schemas.
+
+| # | Capability | Where | G/C | CTO #7836 door / GAP |
+|---|---|---|---|---|
+| 1 | Morning digest run summary + per-run cards | stocks, MorningDigest.tsx | C | latest/history data; composition client-side |
+| 2 | Held-for-review list + queue link | stocks, MorningDigest.tsx | G | GAP reports pending |
+| 3 | Autonomous run history selectable list, polling | stocks, StockHub.tsx | G | GET latest/history |
+| 4 | Selected run detail outcome header | stocks, StockHub.tsx | G | GET latest/history |
+| 5 | Export toolbar CSV/JSON/PDF/XLSX + regenerate | stocks, ScreenerResultsView.tsx | G | report.pdf/.xlsx + regenerate; CSV/JSON client |
+| 6 | Standout opportunities sortable table | stocks, ScreenerResultsView.tsx | G | screen/latest/history, typed rows required |
+| 7 | All screened symbols table | stocks, ScreenerResultsView.tsx | G | screen/latest/history, typed rows required |
+| 8 | Run diagnostics partial/quoteTrace/failed banners | stocks, ScreenerResultsView.tsx | C | fields must survive projection |
+| 9 | Run-detail artifacts PDF/XLSX/CSV status | stocks, RunDetailView.tsx | G | report.pdf/.xlsx/.csv |
+| 10 | Run-detail patternRef + guardrail qualifications | stocks, RunDetailView.tsx | C | fields must survive projection |
+| 11 | Replay persisted report | stocks, RunDetailView.tsx | G | GAP reports replay |
+| 12 | Delivery status/confirmations list | stocks, RunDetailView.tsx | G | GAP reports confirmations |
+| 13 | Navigation cards new screen / provider health | stocks, StockHub.tsx | C | GAP tenant providers |
+| 14 | Context notices provider/pattern/fell-back | new-screen, StockHub.tsx | C | GAP tenant providers |
+| 15 | Universe & filters form | new-screen, StockHub.tsx | G | POST screen (1 of 3 run endpoints); GAP catalogue lists, broker variants |
+| 16 | Stock criteria panel, 7 toggles | new-screen, StockCriteriaPanel.tsx | G | POST screen; extra keys survive |
+| 17 | Last run criteria read-back grid | new-screen, StockCriteriaPanel.tsx | G | client state |
+| 18 | Delivery & report form Slack/email/webhook/PDF | new-screen, StockHub.tsx | G | POST screen delivery envelope |
+| 19 | Run action + summary/error/recovery | new-screen, StockHub.tsx | G | POST screen; MCP run_stock_screen |
+| 20 | Schedule this screen capture + cadence form | new-screen, StockHub.tsx | G | GAP schedules create |
+| 21 | Monetization/payment/402 UpgradeOffer flow | new-screen, StockHub.tsx | C | GAP commercial pricing/offer/check-payment |
+| 22 | Manual + sharded ALL-universes results | new-screen, StockHub.tsx | C | POST screen sharded shape survives |
+| 23 | Presets-vs-patterns explainer | presets, PresetsPanel.tsx | C | static |
+| 24 | My Presets list + Load | presets, ScreenerPresetManager.tsx | G | GET presets |
+| 25 | Save preset | presets, ScreenerPresetManager.tsx | G | POST presets |
+| 26 | Delete preset confirmation | presets, ScreenerPresetManager.tsx | G | DELETE presets/{id} |
+| 27 | Starter presets cards + Copy | presets, PresetsPanel.tsx | G | POST presets; GAP starter catalogue door |
+| 28 | Pattern/strategy catalog cards | patterns, PatternsPanel.tsx | G | GAP catalog entries |
+| 29 | Apply pattern to New Screen | patterns, PatternsPanel.tsx | C | GAP handoff |
+| 30 | Indicators & signals cards | patterns, PatternsPanel.tsx | G | GAP catalog entries |
+| 31 | Activate draft entry | patterns, PatternsPanel.tsx | G | GAP catalog status |
+| 32 | Export catalog JSON | patterns, PatternsPanel.tsx | C | client download |
+| 33 | Create catalog entry form | patterns, PatternsPanel.tsx | G | GAP catalog entries create |
+| 34 | Load file definitions sync | patterns, PatternsPanel.tsx | G | GAP catalog definitions/load |
+| 35 | Run hunt now | opportunity-hunt, OpportunityHuntPanel.tsx | G | GAP hunt run |
+| 36 | Hunt PDF download + report/share links | opportunity-hunt | C | GAP hunt report |
+| 37 | Hunt report summary/as-of/holdings note | opportunity-hunt, ReportView | C | GAP hunt run result |
+| 38 | Hunt counts heading/no-setups notice | opportunity-hunt, ReportView | G | GAP hunt run result |
+| 39 | Symbols-with-patterns table + sparkline | opportunity-hunt, ReportView | G | GAP hunt run result |
+| 40 | Symbols-with-no-patterns table | opportunity-hunt, ReportView | G | GAP hunt run result |
+| 41 | Per-symbol recommendations modal | opportunity-hunt, ReportView | C | GAP hunt run result |
+| 42 | Price chart with levels | opportunity-hunt, Chart | C | GAP hunt run result |
+| 43 | Hunt methodology list | opportunity-hunt, ReportView | C | GAP hunt run result |
+| 44 | Latest scheduled hunt run + ledger link | opportunity-hunt, Panel | G | GAP ledger runs |
+| 45 | Provider badges + Research Agent DID card | research shell, MarketDataResearchHub.tsx | C | GAP hardcoded |
+| 46 | Active-symbol search / Analyze Ticker | research shell | G | GAP fan-out doors |
+| 47 | Trade on E*TRADE handoff | research shell | C | GAP navigation |
+| 48 | Research screener filter form + Run Scan | research/screener | G | GET screen |
+| 49 | Research results meta/filter summary | research/screener | G | GET screen |
+| 50 | Research 402 UpgradeOffer | research/screener | C | GAP commercial offer |
+| 51 | Research screener results table | research/screener | G | GET screen, typed rows required |
+| 52 | Research row actions inspect/report/ratios | research/screener | C | GAP handoffs |
+| 53 | Active-ticker dual-feed card Yahoo vs Alpaca | research/screener | C | GAP quote + snapshot |
+| 54 | Deep-dive quick actions + drawer toggle | research/screener | C | GAP composition |
+| 55 | Alpaca snapshot drawer detail | research/screener | G | GAP snapshot |
+| 56 | Export 8-sheet .xlsx workbook | research/screener | C | client-built |
+| 57 | Email workbook form | research/screener | G | GAP trading reports email |
+| 58 | Submit NLQ to Slack form | research/screener | G | GAP slack test |
+| 59 | Ask voice agent form | research/screener | G | GAP voice turn |
+| 60 | Publish recommendations webhook | research/screener | G | GAP trading reports webhook |
+| 61 | Replay stored research report | research/report | G | GAP reports replay |
+| 62 | Report header + key metrics | research/report | G | GAP market-data research |
+| 63 | AI research synthesis narrative | research/report | C | GAP research door |
+| 64 | Technical summary cards RSI/MACD/SMA/S-R | research/report | C | GAP research door |
+| 65 | DID attestation stamp | research/report | C | GAP research door |
+| 66 | Wall Street consensus/profile rating | research/report | G | GAP research door |
+| 67 | Business overview | research/report | G | GAP research door |
+| 68 | Yahoo quote card | research/quoting | G | GAP quote yfinance |
+| 69 | Alpaca quote card | research/quoting | G | GAP quote alpaca |
+| 70 | Valuation multiples | research/fundamentals | G | GAP fundamentals |
+| 71 | Financial performance & margins | research/fundamentals | G | GAP fundamentals |
+| 72 | Bars controls feed/timeframe/limit | research/bars | G | GAP bars |
+| 73 | Bars provenance + OHLCV table | research/bars | G | GAP bars |
+| 74 | Alpaca snapshot detail card | research/snapshot | G | GAP snapshot |
+| 75 | Agentic tracing/provenance ledger | research/snapshot | G | GAP audit |
+| 76 | MCP server config guide + copy | research/snapshot | C | GAP hardcoded |
+| 77 | Peer comparison form | research/compare | G | GAP compare |
+| 78 | Peer comparison table | research/compare | G | GAP compare |
+| 79 | Forex Screener Planned tab | ScreenersHub.tsx | G | GAP no adapter |
+| 80 | Futures Screener Planned tab | ScreenersHub.tsx | G | GAP no adapter |
+| 81 | Commodities Screener Planned tab | ScreenersHub.tsx | G | GAP no adapter |
+| 82 | Bonds & Yields Planned tab | ScreenersHub.tsx | G | GAP no adapter |
+| 83 | Ask Copilot header button | ScreenersHub.tsx | C | GAP not wired to MCP |
+| 84 | Pending-review queue | Reports, PendingReviewQueue.tsx | G | GAP reports pending |
+| 85 | Pending approve/let-expire decision | Reports, PendingReviewQueue.tsx | C | GAP reports confirm |
+| 86 | Keyword search over runs | Reports, ReportsPanel.tsx | G | GAP runs |
+| 87 | Semantic search | Reports, ReportsPanel.tsx | G | GAP semantic-search |
+| 88 | Source filter pills | Reports, ReportsPanel.tsx | G | GAP runs kind |
+| 89 | Run/report card list | Reports, ReportsPanel.tsx | G | GAP runs (history screener-only) |
+| 90 | Per-run artifact downloads/status | Reports, ReportsPanel.tsx | G | GAP per-run artifacts (CTO latest-only) |
+| 91 | Regenerate failed PDF | Reports, RegeneratePdfButton.tsx | G | POST report/regenerate |
+| 92 | Replay persisted report + provenance notice | Reports, ReportsPanel.tsx | C | GAP reports replay |
+| 93 | Ranked ideas table + badges | Reports detail, ResearchRunDetail.tsx | G | GAP reports/{id} |
+| 94 | Per-idea trade cards thesis/legs/evidence | Reports detail | C | GAP reports/{id} |
+| 95 | Filter/config snapshot list | Reports detail | G | GAP reports/{id} |
+| 96 | Watchlist list | Reports detail | G | GAP reports/{id} |
+| 97 | Rejected list | Reports detail | G | GAP reports/{id} |
+| 98 | Sheets-report dynamic tables | Reports detail | G | GAP reports/{id} |
+| 99 | Watchlist/Rejected browser filters | Reports ideas, ResearchIdeasBrowser.tsx | G | GAP research/browse |
+| 100 | Ideas table | Reports ideas | G | GAP research/browse |
+| 101 | Track-record KPI badges | Reports track, ResearchTrackRecord.tsx | C | GAP track-record |
+| 102 | Track-record by-strategy table | Reports track | G | GAP track-record |
+| 103 | Track-record by-period table | Reports track | G | GAP track-record |
+| 104 | Published ideas vs outcomes table | Reports track | G | GAP track-record |
+| 105 | Document index table | Docs, DocsAndReportsPanel.tsx | G | GAP runs |
+| 106 | Document index sortable columns | Docs | G | GAP runs |
+| 107 | Per-run artifact links (duplicate of 90) | Docs | G | GAP per-run artifacts |
+| 108 | Run Details level filter | Docs | G | GAP runs/details |
+| 109 | Run Details request + defaults tables | Docs | G | GAP runs/details |
+| 110 | Run Details provenance table | Docs | G | GAP runs/details |
+| 111 | Run Details lineage | Docs | G | GAP runs/details |
+| 112 | Run Details stage trace table | Docs | G | GAP runs/details |
+| 113 | Why-no-data reasons | Docs | C | GAP runs/details |
+| 114 | Run Details formats table | Docs | G | GAP runs/details |
+
+## 10. Structure first, EquityHub (2026-12-16)
+
+Ceos direction: create frontend structure first, files move in later;
+Stock -> Equity, EquityHub. Skeleton under `src/supra/supraexp/`:
+shell/, registry/, composition/, seam/, generated/,
+hubs/equityhub/{new-screen,run-report,presets,patterns,
+opportunity-hunt,research}/, each with barrel. Existing
+core/adapters/doors/ports/config retained (one home). Equity naming
+registered over existing surface ids; routes/labels not renamed yet.
+Gate pin tests/supraexp_structure_7838.test.ts: no flat files, exact
+structure folders, barrels present.

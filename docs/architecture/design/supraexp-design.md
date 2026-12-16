@@ -67,3 +67,14 @@ serves documents only, where a surface serves documents.
 (66.7%), 19 custom (33.3%); core screener 70.4% generated. Full inventory,
 CTO door mapping, and gaps: plan doc §9. No current capability is dropped
 in the composed model.
+
+## Structure-first rule and EquityHub (#7838)
+
+Create the folder structure first, bring files in later. SupraExp home
+`src/supra/supraexp/`: shell, registry, composition, seam, generated,
+hubs/<hub> (existing core/adapters/doors/ports/config retained, one
+home, no duplicates). EquityHub (`hubs/equityhub/`: new-screen,
+run-report, presets, patterns, opportunity-hunt, research) replaces
+StockHub naming in structure; route/label migration is a later slice.
+Gate pin: no flat files added under supraexp/, every structure folder
+carries a barrel.

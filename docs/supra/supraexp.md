@@ -799,3 +799,15 @@ their own issue/PR, not a docs PR.**
 - **Primitive count:** #3082 Phase 2 cites "the 26 components in `src/client/components/ui/`";
   the directory now holds 43 files. Not an error — the set grew — but a doc citing "26"
   would be stale. §12 cites 43.
+
+## Structure first, EquityHub naming (#7838, 2026-12-16)
+
+Frontend folder structure is created before files move into it. One home
+under `src/supra/supraexp/`: `shell/`, `registry/`, `composition/`,
+`seam/`, `generated/`, `hubs/<hub>/` (plus existing `core/`, `adapters/`,
+`doors/`, `ports/`, `config/`). No flat files: new SupraExp files land in
+structure folders, gate-pinned. Stock is renamed **Equity** in structure
+and naming: `hubs/equityhub/` with `new-screen/`, `run-report/`,
+`presets/`, `patterns/`, `opportunity-hunt/`, `research/`. Existing
+routes/labels (stock-hub etc.) are not renamed yet; migration follows in
+later slices, files move into the structure on touch.
