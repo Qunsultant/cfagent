@@ -1395,12 +1395,12 @@ export async function maybeAlertStuckRunning(
     heartbeatAgeMs: info.heartbeatAgeMs,
   });
   if (typeof deps.notifyStuckRun === "function") {
-    void Promise.resolve()
-      .then(() => deps.notifyStuckRun!(info))
-      .catch(() => {
-        // Delivery failures are audited by the hook itself; a
-        // throwing hook must never surface on the read path.
-      });
+    // Await delivery (never throw): fire-and-forget here settles
+    // after worker teardown under load and fails the whole test
+    // shard with an unhandled EnvironmentTeardownError (#7654).
+    // Delivery failures are audited by the hook itself; a
+    // throwing hook must never surface on the read path.
+    await deps.notifyStuckRun(info).catch(() => {});
   }
   return true;
 }
