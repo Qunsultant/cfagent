@@ -299,7 +299,7 @@ export const PROJECTION_CENSUS: Record<string, readonly string[]> = {
   // here from scheduled-agent.ts — the agent method now delegates to
   // this Worker-side service, which owns the audit write.
   "src/services/privacyReconcileService.ts": ["recordAuditEventBestEffort"],
-  "src/agents/orchestrator/shardJobReconcile.ts": ["recordAuditEventBestEffort"],
+  "src/supra/supralin/core/shardJobReconcile.ts": ["recordAuditEventBestEffort"],
   "src/data/createChainSchedulePorts.ts": [
     "projectTransition",
     "recordAuditEventBestEffort",
@@ -590,7 +590,7 @@ export const RECONCILE_NAMES = [
 export const RECONCILE_ALLOWLIST: Record<string, readonly string[]> = {
   reconcileShardJobProjection: [
     "src/agents/orchestrator.ts",
-    "src/agents/orchestrator/shardJobReconcile.ts",
+    "src/supra/supralin/core/shardJobReconcile.ts",
     "src/server/routes/privacy.ts",
   ],
   reconcileChainSchedules: [
@@ -598,7 +598,7 @@ export const RECONCILE_ALLOWLIST: Record<string, readonly string[]> = {
     "src/services/privacyReconcileService.ts",
   ],
   reconcileShardJobs: [
-    "src/agents/orchestrator/shardJobReconcile.ts",
+    "src/supra/supralin/core/shardJobReconcile.ts",
     "src/data/shardJobProjection.ts",
   ],
   reconcileChainScheduleProjection: [

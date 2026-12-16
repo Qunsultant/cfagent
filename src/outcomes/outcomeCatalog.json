@@ -1474,6 +1474,15 @@
       "retryable": false,
       "httpStatus": 400
     },
+    "FAILURE_AUDIT_STORE_UNAVAILABLE": {
+      "code": "FAILURE_AUDIT_STORE_UNAVAILABLE",
+      "outcome": "failure",
+      "businessMessage": "The audit store is unavailable right now.",
+      "technicalDetail": "AGENT_DB unbound; SupraLin audit door cannot compose the D1 mas_events port (#7790).",
+      "category": "platform",
+      "retryable": true,
+      "httpStatus": 503
+    },
     "FAILURE_SETTINGS_STORE_UNAVAILABLE": {
       "code": "FAILURE_SETTINGS_STORE_UNAVAILABLE",
       "outcome": "failure",
