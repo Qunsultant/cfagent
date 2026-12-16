@@ -276,10 +276,10 @@ describe("stockscr #7146 pins", () => {
       true,
     );
     const migration = read("src/data/migrations/0004_spine_default_parents.sql");
-    expect(migration).toContain("INSERT OR IGNORE INTO tenants");
-    expect(migration).toContain("'primary'");
-    expect(migration).toContain("INSERT OR IGNORE INTO platforms");
-    expect(migration).toContain("'cfagent'");
+    expect(migration).not.toContain("INSERT INTO"); // #7654 DDL-only
+    const seedRows = read("src/supra/suprareg/core/seedRows.ts");
+    expect(seedRows).toContain('"primary"');
+    expect(seedRows).toContain('"cfagent"');
     // The journal carries the new migration and the index maps it,
     // so the runner applies it to existing databases (appending to
     // 0001_seeds.sql would not re-apply — per-tag application).
