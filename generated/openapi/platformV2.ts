@@ -5625,8 +5625,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Read latest screener run (SupraRes door, D1 run record)
-         * @description Read latest screener run (SupraRes door, D1 run record)
+         * Read latest screener runs (SupraRes door, StockHub contract)
+         * @description Read latest screener runs (SupraRes door, StockHub contract)
          */
         get: {
             parameters: {
@@ -5637,16 +5637,22 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Read latest screener run (SupraRes door, D1 run record) response */
+                /** @description Read latest screener runs (SupraRes door, StockHub contract) response */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
                         "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            result?: unknown;
+                            count: number;
+                            runs: {
+                                [key: string]: unknown;
+                            }[];
+                            latest: {
+                                [key: string]: unknown;
+                            } | null;
+                            historyLimit: number;
+                            timestamp: string;
                         };
                     };
                 };
@@ -5720,9 +5726,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            result?: unknown;
+                            count: number;
+                            runs: {
+                                [key: string]: unknown;
+                            }[];
+                            latest: {
+                                [key: string]: unknown;
+                            } | null;
+                            historyLimit: number;
+                            timestamp: string;
                         };
                     };
                 };

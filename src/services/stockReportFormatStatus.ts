@@ -23,10 +23,13 @@
  *                       the resolver passes a recorded "skipped" through
  *                       so the vocabulary stays shared.
  *
- * Resolution order: a recorded vocabulary status wins; then
- * not-requested; then a stored key; then a failed run with no key; else
- * missing. An unrecognized recorded status is not trusted — the stored
- * key is ground truth.
+ * Resolution order: a recorded vocabulary status wins — except
+ * "generated", which is trusted only with a stored key (issue
+ * #7146: a format rendered inline with no wired artifact store
+ * recorded "generated" and no key, and every download 404'd);
+ * then not-requested; then a stored key; then a failed run with
+ * no key; else missing. An unrecognized recorded status is not
+ * trusted — the stored key is ground truth.
  *
  * This module imports nothing, so the client can share it with the
  * server without pulling server dependencies into the bundle.
@@ -57,8 +60,11 @@ export function resolveStockReportFormatStatus(input: {
   requested?: boolean;
   runFailed?: boolean;
 }): StockReportFormatStatus {
-  if (isStockReportFormatStatus(input.status)) return input.status;
-  if (input.requested === false) return "never-attempted";
+  if (isStockReportFormatStatus(input.status) && input.status !== "generated") {
+    return input.status;
+  }
+  if (input.status === "generated" && input.key) return "generated";
+  if (input.requested === false && !input.key) return "never-attempted";
   if (input.key) return "generated";
   if (input.runFailed) return "failed";
   return "missing";

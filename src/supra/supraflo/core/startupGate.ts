@@ -5,6 +5,13 @@
  * once per isolate/env before the health/catalogue surfaces
  * answer; a gate failure refuses serving by name (503), never
  * serves an unseeded database silently. No deploy.yml reliance.
+ * Issue #7146: the gate also covers the stock-screen entry
+ * surfaces (screen dispatch, latest/history reads, schedule
+ * trigger) and the scheduled/queue entry points
+ * (ensureStartupGate at handleScheduledEvent/handleQueueBatch) —
+ * a screen must never dispatch against an unmigrated/unseeded
+ * database because health was never probed first. The WeakMap
+ * promise is the once-per-isolate mechanism every entry shares.
  */
 import { runMigrationJob } from "@supra/pod";
 import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
@@ -48,9 +55,28 @@ export function ensureStartupGate(
   return gate;
 }
 
-/** Paths that must not answer before the gate passes. */
+/**
+ * Paths that must not answer before the gate passes: health and
+ * catalogue (the original surfaces) plus every stock-screen
+ * entry/read surface (#7146). Screen dispatch paths are the ones
+ * the screener handlers own; the schedule trigger is the manual
+ * scheduled-screen entry.
+ */
+const STARTUP_GATE_PATHS: ReadonlySet<string> = new Set([
+  "/api/v2/health",
+  "/api/workflow-runs/catalogue",
+  "/api/market-data/screen",
+  "/api/broker/screen",
+  "/api/foss/screen",
+  "/api/yfinance/screen",
+  "/api/screener/latest",
+  "/api/screener/history",
+  "/api/screener/tasks",
+  "/api/schedules/trigger-screen",
+]);
+
 export function isStartupGatePath(path: string): boolean {
-  return path === "/api/v2/health" || path === "/api/workflow-runs/catalogue";
+  return STARTUP_GATE_PATHS.has(path);
 }
 
 /** Gate response for a gated path, or null to serve (#7654). */

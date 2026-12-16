@@ -114,14 +114,28 @@ export const ScheduleMutationBodySchema = z.object({
 export const PassthroughResponseSchema = z.object({}).catchall(z.unknown());
 
 /**
- * #5828 screener door envelope: GET /api/screener/latest|history|tasks
- * answer `{ ok: true, result }` where result is the SupraRes door's
- * D1 run-record / task-ledger payload. The envelope is strict; the
- * payload is the door's own record shape.
+ * #5828 screener door envelope: GET /api/screener/tasks answers
+ * `{ ok: true, result }` where result is the SupraRes door's
+ * task-ledger payload. The envelope is strict; the payload is the
+ * door's own record shape.
  */
 export const ScreenerDoorResponseSchema = z.object({
   ok: z.literal(true),
   result: z.unknown(),
+});
+
+/**
+ * #7146 — GET /api/screener/latest|history: the StockHub contract
+ * over the one SupraRes door read path. `runs` are the door's run
+ * records projected to the hub's ScreenRun shape (parent collation
+ * runs included, child shards absorbed); `latest` is runs[0].
+ */
+export const ScreenerRunsResponseSchema = z.object({
+  count: z.number(),
+  runs: z.array(z.record(z.string(), z.unknown())),
+  latest: z.record(z.string(), z.unknown()).nullable(),
+  historyLimit: z.number(),
+  timestamp: z.string(),
 });
 
 // --- Saga (#2041 handlers: src/server/routes/handlers/saga*.ts) ---

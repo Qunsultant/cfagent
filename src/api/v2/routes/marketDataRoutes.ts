@@ -70,6 +70,7 @@ import {
   SeedCanonicalTombstoneResponseSchema,
   SemanticSearchQuerySchema,
   ScreenerDoorResponseSchema,
+  ScreenerRunsResponseSchema,
   SemanticSearchResponseSchema,
 } from "../domainSchemas";
 import {
@@ -81,29 +82,116 @@ import {
 } from "./domainBridge";
 import type { Env } from "../../../types";
 import { createScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
-import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
+import { authenticateWorkerApiRequest } from "../../../server/routes/workerApiDispatch";
+import { getScreenerConfig } from "../../../trading";
+import type { ScreenerRunResult } from "../../../supra/suprares/ports/screenerPorts";
 
 /**
- * #5828 — screener latest/history/tasks V2 doors: one Zod schema
- * per operation (strict envelope response), delegating to SupraRes
- * doors over D1 run records. The same operations are the A2A/MCP
- * surface; anything the thin agent can do is doable here without it.
+ * #5828/#7146 — screener latest/history/tasks doors: the ONE
+ * SupraRes door read path over D1 run records (parent collation
+ * rows are runs, child shards absorbed — screenerDoors). The same
+ * operations are the A2A/MCP surface; anything the thin agent can
+ * do is doable here without it.
+ *
+ * Contract (the one StockHub/CPO consumes): latest and history
+ * answer `{ count, runs, latest, historyLimit, timestamp }` —
+ * NOT the { ok, result } envelope this handler once answered,
+ * which shadowed the legacy handler StockHub was built against
+ * and left the hub permanently empty. Tasks keep the envelope.
+ * Authentication is the worker API auth every bridged legacy
+ * handler runs; a caller-supplied x-user-login is never trusted.
  */
+function screenRunView(run: ScreenerRunResult) {
+  return {
+    timestamp: run.timestamp,
+    ...(run.pdfKey
+      ? {
+          pdfKey: run.pdfKey,
+          reportUrl: `/api/screener/report.pdf?key=${encodeURIComponent(run.pdfKey)}`,
+        }
+      : {}),
+    ...(run.pdfStatus ? { pdfStatus: run.pdfStatus } : {}),
+    ...(run.pdfError ? { pdfError: run.pdfError } : {}),
+    ...(run.xlsxKey ? { xlsxKey: run.xlsxKey } : {}),
+    ...(run.xlsxStatus ? { xlsxStatus: run.xlsxStatus } : {}),
+    ...(run.xlsxError ? { xlsxError: run.xlsxError } : {}),
+    ...(run.csvKey ? { csvKey: run.csvKey } : {}),
+    ...(run.csvStatus ? { csvStatus: run.csvStatus } : {}),
+    ...(run.csvError ? { csvError: run.csvError } : {}),
+    ...(run.trigger === "manual" || run.trigger === "scheduled"
+      ? { trigger: run.trigger }
+      : {}),
+    ...(run.universe ? { universe: run.universe } : {}),
+    sector: typeof run.sector === "string" && run.sector ? run.sector : "ALL",
+    success: run.success === true,
+    totalScanned: typeof run.totalScanned === "number" ? run.totalScanned : 0,
+    matchedCount: typeof run.matchedCount === "number" ? run.matchedCount : 0,
+    ...(run.partial ? { partial: run.partial } : {}),
+    opportunities: (Array.isArray(run.opportunities) ? run.opportunities : []).map(
+      (o) => ({
+        symbol: typeof o.symbol === "string" ? o.symbol : "",
+        companyName: typeof o.companyName === "string" ? o.companyName : "",
+        signal: typeof o.signal === "string" ? o.signal : "",
+        momentumScore: typeof o.momentumScore === "number" ? o.momentumScore : 0,
+        lastPrice: typeof o.lastPrice === "number" ? o.lastPrice : 0,
+        changePercent: typeof o.changePercent === "number" ? o.changePercent : 0,
+      }),
+    ),
+    ...(Array.isArray(run.allStocks) && run.allStocks.length > 0
+      ? {
+          allStocks: run.allStocks.map((stock) => ({
+            symbol: typeof stock.symbol === "string" ? stock.symbol : "",
+            companyName: typeof stock.companyName === "string" ? stock.companyName : "",
+            signal: typeof stock.signal === "string" ? stock.signal : "",
+            momentumScore:
+              typeof stock.momentumScore === "number" ? stock.momentumScore : 0,
+            lastPrice: typeof stock.lastPrice === "number" ? stock.lastPrice : 0,
+            changePercent:
+              typeof stock.changePercent === "number" ? stock.changePercent : 0,
+            rsi14: typeof stock.rsi14 === "number" ? stock.rsi14 : null,
+            source: typeof stock.source === "string" ? stock.source : "",
+          })),
+        }
+      : {}),
+    ...(run.error ? { error: run.error } : {}),
+  };
+}
+
 const screenerDoorHandler =
   (op: "latest" | "history" | "tasks"): DomainHandlerFn =>
-  async (req, env, url) => {
-    const userLogin =
-      req.headers.get("x-user-login") ?? getServiceUserLogin(env as never) ?? undefined;
+  async (req, env, url, path) => {
+    const auth = await authenticateWorkerApiRequest(req, env, url, path);
+    if (!auth.ok) return auth.response;
+    const userLogin = auth.userLogin;
     const doors = createScreenerDoors(env as never, { userLogin });
     const limitParam = url.searchParams.get("limit");
     const limit = limitParam ? Number(limitParam) : undefined;
-    const result =
-      op === "latest"
-        ? await doors.getLatest(userLogin)
-        : op === "history"
-          ? await doors.getHistory(userLogin, limit)
-          : await doors.listScreenerTasks(userLogin, limit);
-    return Response.json({ ok: true, result });
+    try {
+      if (op === "tasks") {
+        const result = await doors.listScreenerTasks(userLogin, limit);
+        return Response.json({ ok: true, result });
+      }
+      const historyLimit = getScreenerConfig(env as never).acquisition.historyLimit;
+      const wanted =
+        op === "history" && limit !== undefined && Number.isFinite(limit)
+          ? Math.max(1, Math.min(Math.floor(limit), historyLimit))
+          : historyLimit;
+      const runs = (await doors.getHistory(userLogin, wanted)).map(screenRunView);
+      return Response.json({
+        count: runs.length,
+        runs,
+        latest: runs[0] ?? null,
+        historyLimit,
+        timestamp: new Date().toISOString(),
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to load screener runs";
+      const unavailable = /AGENT_DB|SUPRADOC_NOT_CONFIGURED/.test(message);
+      return Response.json(
+        { error: message, runs: [] },
+        { status: unavailable ? 503 : 500 },
+      );
+    }
   };
 
 const TAG = "Market data & screens";
@@ -520,16 +608,16 @@ export function registerMarketDataRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
     {
       method: "get",
       path: "/api/screener/latest",
-      summary: "Read latest screener run (SupraRes door, D1 run record)",
+      summary: "Read latest screener runs (SupraRes door, StockHub contract)",
       handler: screenerDoorHandler("latest"),
-      responseSchema: ScreenerDoorResponseSchema,
+      responseSchema: ScreenerRunsResponseSchema,
     },
     {
       method: "get",
       path: "/api/screener/history",
       summary: "Read screener run history (SupraRes door, D1 run records)",
       handler: screenerDoorHandler("history"),
-      responseSchema: ScreenerDoorResponseSchema,
+      responseSchema: ScreenerRunsResponseSchema,
     },
     {
       method: "get",

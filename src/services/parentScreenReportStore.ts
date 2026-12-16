@@ -68,9 +68,11 @@ export async function storeParentScreenReportCanonical(
   // from the shard outcomes — capture ids/provider, counts,
   // generated artifact + canonical evidence, and the stage
   // trace in the body.stages shape existing readers consume.
-  // Format statuses name a format generated only when the
-  // generate run actually rendered it (formatsGenerated);
-  // keys stay null for inline formats (#6087 owns downloads).
+  // Issue #7146: a format status names "generated" ONLY with a
+  // stored key. A format the generate run rendered
+  // (formatsGenerated) with no key was rendered without a wired
+  // artifact store — a named failure, never a keyless generated
+  // whose download cannot resolve.
   const captureIds = [...new Set(c.shards.flatMap((s) => s.captureIds ?? []))];
   const provider = c.shards.find((s) => s.provider)?.provider ?? null;
   const generatedArtifactIds = [
@@ -85,22 +87,35 @@ export async function storeParentScreenReportCanonical(
   const genericFormatStatus = (format: string, keys: string[] | undefined): string =>
     keys && keys.length > 0
       ? "generated"
-      : success && canonicalStored && formatsGenerated.includes(format)
-        ? "generated"
+      : formatsGenerated.includes(format)
+        ? "failed"
         : formatStatus(keys);
+  const artifactKeyMissingError = (format: string, keys: string[] | undefined): string | null =>
+    (!keys || keys.length === 0) && formatsGenerated.includes(format)
+      ? `ARTIFACT_KEY_MISSING: the ${format} artifact was rendered but has no stored artifact key — the artifact store was not wired for this run, so there is nothing to download.`
+      : null;
   const pdfStatus = genericFormatStatus("pdf", c.reportKeys);
   const xlsxStatus = genericFormatStatus("xlsx", c.xlsxKeys);
   const csvStatus = genericFormatStatus("csv", c.csvKeys);
+  const pdfArtifactError = artifactKeyMissingError("pdf", c.reportKeys);
+  const xlsxArtifactError = artifactKeyMissingError("xlsx", c.xlsxKeys);
+  const csvArtifactError = artifactKeyMissingError("csv", c.csvKeys);
   const transitionStatus = (...stages: string[]): string | null => {
     const t = c.stageTransitions.find((x) => stages.includes(x.stage));
     return t ? t.outcome : null;
   };
+  const anyArtifactKeyMissing =
+    pdfArtifactError !== null || xlsxArtifactError !== null || csvArtifactError !== null;
   const generationStatus =
-    pdfStatus === "generated" || csvStatus === "generated" || c.reportKeys.length > 0 || canonicalStored
+    pdfStatus === "generated" || xlsxStatus === "generated" || csvStatus === "generated"
       ? "completed"
-      : success
-        ? "unknown"
-        : "failed";
+      : anyArtifactKeyMissing
+        ? "failed"
+        : canonicalStored
+          ? "completed"
+          : success
+            ? "unknown"
+            : "failed";
   // Issue #6761: a skipped delivery records its coded reason
   // on the parent stage (skipped + reason + evidence), never
   // an unexplained unknown.
@@ -231,11 +246,17 @@ export async function storeParentScreenReportCanonical(
       stages,
       pdfKey: c.reportKeys[0] ?? null,
       pdfStatus,
-      ...(success ? {} : { pdfError: c.error ?? "Parent run failed." }),
+      ...(pdfArtifactError
+        ? { pdfError: pdfArtifactError }
+        : success
+          ? {}
+          : { pdfError: c.error ?? "Parent run failed." }),
       xlsxKey: (c.xlsxKeys ?? [])[0] ?? null,
       xlsxStatus,
+      ...(xlsxArtifactError ? { xlsxError: xlsxArtifactError } : {}),
       csvKey: (c.csvKeys ?? [])[0] ?? null,
       csvStatus,
+      ...(csvArtifactError ? { csvError: csvArtifactError } : {}),
       error: c.error,
     },
     createdAt: input.createdAt,

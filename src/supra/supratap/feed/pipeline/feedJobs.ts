@@ -944,15 +944,29 @@ async function resolveUniverseListWithHydration(
   const list = await deps.universeStore.latest(universeIndex);
   const usable = !!list && symbolsOfList(list).length > 0;
   const refresh = deps.indexRefresh ?? null;
+  // #7146 — the configured member floor is a usability condition,
+  // not only a refresh-parse guard: a FRESH list below the floor
+  // (a partial store that landed before the floor existed, or a
+  // truncated write) refreshes inline exactly like a stale one,
+  // and a refresh that cannot lift it above the floor fails
+  // named below — it never scans silently at partial universe.
+  const floor = refresh?.minMembersByIndex?.[universeIndex] ?? 0;
+  const belowFloor = (candidate: StoredIndexList): boolean =>
+    floor > 0 &&
+    !!candidate &&
+    symbolsOfList(candidate).length < floor;
+  const belowFloorNote = belowFloor(list)
+    ? `the stored ${universeIndex} index list is below the configured member floor (${symbolsOfList(list).length} members, floor ${floor})`
+    : null;
   // #7358 — a fresh usable list returns as-is; a stale one
   // refreshes inline exactly like a missing one, and a stale
   // list with no refresh wired fails named, never silently.
-  if (usable && isFreshStoredList(deps, list)) return { list };
+  if (usable && !belowFloor(list) && isFreshStoredList(deps, list)) return { list };
   if (!refresh) {
     return usable
       ? {
           list,
-          refreshError: `the stored ${universeIndex} index list is stale (snapshot ${list.snapshotDate}) and no index refresh is wired for this host — refusing to scan a stale universe`,
+          refreshError: `${belowFloorNote ?? `the stored ${universeIndex} index list is stale (snapshot ${list.snapshotDate})`} and no index refresh is wired for this host — refusing to scan a stale or below-floor universe`,
         }
       : { list };
   }
@@ -975,23 +989,27 @@ async function resolveUniverseListWithHydration(
     }
     return {
       list,
-      refreshError: scrubFailureMessage(
-        err instanceof Error ? err.message : String(err),
-      ),
+      refreshError: belowFloorNote
+        ? `${belowFloorNote}; the index-list refresh failed: ${scrubFailureMessage(err instanceof Error ? err.message : String(err))} — refusing to scan a below-floor universe`
+        : scrubFailureMessage(
+            err instanceof Error ? err.message : String(err),
+          ),
     };
   }
   const refreshed = await deps.universeStore.latest(universeIndex);
   if (
     refreshed &&
     symbolsOfList(refreshed).length > 0 &&
+    !belowFloor(refreshed) &&
     isFreshStoredList(deps, refreshed)
   ) {
     return { list: refreshed };
   }
   return {
     list: refreshed ?? list,
-    refreshError:
-      "the index-list refresh completed but produced no usable list for this index",
+    refreshError: belowFloor(refreshed ?? list)
+      ? `the index-list refresh completed but the ${universeIndex} list is still below the configured member floor (${symbolsOfList(refreshed ?? list).length} members, floor ${floor}) — refusing to scan a below-floor universe`
+      : "the index-list refresh completed but produced no usable list for this index",
   };
 }
 
