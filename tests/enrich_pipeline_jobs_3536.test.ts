@@ -68,7 +68,7 @@ import type {
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
 const SYMBOLS = ["AAPL", "MSFT", "NVDA", "AMZN"];
-const ENRICH_ID = "yahoo-nasdaq100-quotes-enrich";
+const ENRICH_ID = "yahoo-quotes-enrich";
 
 function quote(symbol: string, price = 100): MarketDataResearchQuote {
   return {
@@ -191,7 +191,7 @@ async function makeHarness(opts: { enrichedStore?: InMemoryEnrichedDatasetStore 
   };
 }
 
-async function runFeed(h: Harness, jobId = "yahoo-nasdaq100-quotes") {
+async function runFeed(h: Harness, jobId = "yahoo-quotes") {
   const dispatch = await h.control.runJob(jobId);
   const outcome = await dispatch.completion!;
   expect(outcome.state).toBe("completed");
@@ -204,17 +204,17 @@ describe("enrich pipeline catalog + resolution (#3536)", () => {
     // dataset); the retired lineages run through the parameterized
     // job with the universe riding the feed input artifact.
     expect(ENRICH_PIPELINE_CATALOG.map((e) => e.jobId)).toEqual([
-      "yahoo-nasdaq100-quotes-enrich",
-      "alpaca-nasdaq100-quotes-enrich",
-      "etrade-nasdaq100-quotes-enrich",
-      "public-nasdaq100-quotes-enrich",
+      "yahoo-quotes-enrich",
+      "alpaca-quotes-enrich",
+      "etrade-quotes-enrich",
+      "public-quotes-enrich",
     ]);
     expect(resolveEnrichJob("yahoo nasdaq100 enrich")?.jobId).toBe(ENRICH_ID);
     // #7523 — a retired lineage name refuses: the SP100 enrich job
     // is served by the parameterized Yahoo enrich job, whose universe
     // rides its feed input artifact.
     expect(resolveEnrichJob("sp100 enrich")).toBeNull();
-    expect(resolveEnrichJob("enrich alpaca")?.jobId).toBe("alpaca-nasdaq100-quotes-enrich");
+    expect(resolveEnrichJob("enrich alpaca")?.jobId).toBe("alpaca-quotes-enrich");
     expect(resolveEnrichJob(ENRICH_ID)?.jobId).toBe(ENRICH_ID);
     // The bare source name inherits the FEED catalog's own
     // resolution ("yahoo" is the Nasdaq-100 quotes job's exact
@@ -247,7 +247,7 @@ describe("enrich pipeline catalog + resolution (#3536)", () => {
     const yahooParams = yahoo.root.steps[0]?.params as {
       enrichFrom?: Array<{ feedJobId: string }>;
     };
-    expect(yahooParams.enrichFrom?.[0]?.feedJobId).toBe("yahoo-nasdaq100-fundamentals");
+    expect(yahooParams.enrichFrom?.[0]?.feedJobId).toBe("yahoo-fundamentals");
   });
 
   it("registerSchedules registers feed + enrich jobs (the full plane)", async () => {
@@ -272,7 +272,7 @@ describe("the feed → enrich chain on the plane (#3536)", () => {
     const h = await makeHarness();
     const feedDispatch = await runFeed(h);
     // The fundamentals join source runs too (the yahoo enrich joins it).
-    await runFeed(h, "yahoo-nasdaq100-fundamentals");
+    await runFeed(h, "yahoo-fundamentals");
     const dispatch = await h.control.runJob(ENRICH_ID);
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("completed");

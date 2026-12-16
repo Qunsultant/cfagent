@@ -110,14 +110,14 @@ describe("#6609 ScheduledAgent feed path D1-only", () => {
     // #7523: no runtime code loads seed/definition data into D1 —
     // the seeding job/migration own that write; ensure resolves
     // the definition through the layered file fallback instead.
-    const definition = await stores.definitions.getDefinition("yahoo-nasdaq100-quotes");
+    const definition = await stores.definitions.getDefinition("yahoo-quotes");
     expect(definition).toBeNull();
 
     const feedDeps = feedStepDepsForScheduledAgent(undefined, undefined, ctx);
-    const def = feedDeps.registry.get("yahoo-nasdaq100-quotes")!;
+    const def = feedDeps.registry.get("yahoo-quotes")!;
     expect(def).toBeTruthy();
     expect(feedDeps.providerFor(def)).toBeTruthy();
-    expect(await feedDeps.shardsFor?.("yahoo-nasdaq100-quotes")).toBeDefined();
+    expect(await feedDeps.shardsFor?.("yahoo-quotes")).toBeDefined();
   });
 
   it("records ScheduledAgent stage events in D1", async () => {
@@ -128,7 +128,7 @@ describe("#6609 ScheduledAgent feed path D1-only", () => {
       eventKey: "r-6609:job:0:terminal",
       claimKey: "r-6609::job:0",
       runId: "r-6609",
-      jobId: "yahoo-nasdaq100-quotes",
+      jobId: "yahoo-quotes",
       stageId: "feed",
       unitId: null,
       action: "terminal",
@@ -146,7 +146,7 @@ describe("#6609 ScheduledAgent feed path D1-only", () => {
 
     const rows = await createD1JobStageEventStore(d1 as never).listByRun("r-6609");
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ jobId: "yahoo-nasdaq100-quotes", stageId: "feed" });
+    expect(rows[0]).toMatchObject({ jobId: "yahoo-quotes", stageId: "feed" });
   });
 
   it("refuses by name when AGENT_DB is unbound", () => {

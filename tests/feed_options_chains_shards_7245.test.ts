@@ -235,6 +235,11 @@ async function makeHarness(args: {
   });
   const env = args.env ?? {};
   const config = resolveFeedJobConfig(env, []);
+  // #7654 stored definitions mandatory: seeding owns D1 rows;
+  // the harness seeds the catalogue definitions directly.
+  for (const raw of buildAllFeedPipelineJobDefinitions(env, config)) {
+    await control.defineJob(raw);
+  }
   await ensureFeedPipelineJobs(control, stores, env, config);
   return { control, stores, runStore, datasetStore };
 }
@@ -390,11 +395,11 @@ describe("options-chains definitions (#7245)", () => {
   it("quotes / fundamentals / technicals / sentiment jobs stay monolith", () => {
     const defs = buildAllFeedPipelineJobDefinitions({});
     for (const jobId of [
-      "yahoo-nasdaq100-quotes",
-      "yahoo-nasdaq100-fundamentals",
-      "yahoo-nasdaq100-technicals",
-      "yahoo-nasdaq100-sentiment",
-      "alpaca-nasdaq100-quotes",
+      "yahoo-quotes",
+      "yahoo-fundamentals",
+      "yahoo-technicals",
+      "yahoo-sentiment",
+      "alpaca-quotes",
     ]) {
       const raw = chainsDef(defs, jobId);
       const root = raw.root as Record<string, unknown>;

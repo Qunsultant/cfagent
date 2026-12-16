@@ -11,7 +11,7 @@
  * host composing the runners without the step) had no refresh
  * capability at all, so a cold universe state — e.g. a fresh
  * database with no stored Nasdaq-100 list — failed
- * yahoo-nasdaq100-quotes with FEED_UNIVERSE_MISSING even though
+ * yahoo-quotes with FEED_UNIVERSE_MISSING even though
  * the refresh wiring existed on the host.
  *
  * Pins:
@@ -131,7 +131,7 @@ describe("Issue #3976 — feed-runner universe auto-hydrate (incident)", () => {
         datasetStore,
         indexRefresh: { store: universeStore, service: memberService() },
       },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { runId: "feed-3976-hydrate" },
     );
 
@@ -161,7 +161,7 @@ describe("Issue #3976 — feed-runner universe auto-hydrate (incident)", () => {
           service: throwingService("wikipedia fetch exploded"),
         },
       },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { runId: "feed-3976-refresh-throws" },
     );
 
@@ -190,7 +190,7 @@ describe("Issue #3976 — feed-runner universe auto-hydrate (incident)", () => {
         datasetStore,
         indexRefresh: { store: refreshStore, service: memberService() },
       },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { runId: "feed-3976-refresh-no-list" },
     );
 
@@ -209,7 +209,7 @@ describe("Issue #3976 — feed-runner universe auto-hydrate (incident)", () => {
     const result = await runFeedJob(
       registry,
       { provider: quotesProvider(), universeStore, datasetStore },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { runId: "feed-3976-unwired" },
     );
 
@@ -237,7 +237,7 @@ describe("Issue #3976 — feed-runner universe auto-hydrate (incident)", () => {
           service: throwingService("holdings feed unavailable"),
         },
       },
-      "yahoo-nasdaq100-fundamentals",
+      "yahoo-fundamentals",
       { runId: "feed-3976-fundamentals-refresh-throws" },
     );
 
@@ -272,7 +272,7 @@ describe("Issue #3976 — feed-runner universe auto-hydrate (incident)", () => {
     });
     await ensureFeedPipelineJobs(control, stores, {});
 
-    const dispatch = await control.runJob("yahoo-nasdaq100-quotes", {
+    const dispatch = await control.runJob("yahoo-quotes", {
       trigger: "manual",
     });
     const outcome = await dispatch.completion!;

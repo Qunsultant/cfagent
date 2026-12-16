@@ -94,7 +94,7 @@ function makeAgent() {
     routeRequestCalls.push(request);
     if (request.headers.get("x-feed-dispatch-start-only") === "1") {
       return Response.json(
-        { jobId: "alpaca-nasdaq100-quotes", dispatchId: "wf-feed-6715", residency: "workflow", status: "queued" },
+        { jobId: "alpaca-quotes", dispatchId: "wf-feed-6715", residency: "workflow", status: "queued" },
         { status: 202 },
       );
     }
@@ -184,7 +184,7 @@ describe("feed dispatch entry selection (#6715)", () => {
     const retry = makeAgent();
     const retryRes = await postFeed(
       retry.agent,
-      "/data-providers/yahoo/feed-jobs/yahoo-nasdaq100-technicals/retry",
+      "/data-providers/yahoo/feed-jobs/yahoo-technicals/retry",
     );
     expect(retryRes.status).toBe(202);
     expect(retry.routeRequestCalls).toHaveLength(1);
@@ -195,7 +195,7 @@ describe("feed dispatch entry selection (#6715)", () => {
     const pause = makeAgent();
     const pauseRes = await postFeed(
       pause.agent,
-      "/data-providers/yahoo/feed-jobs/yahoo-nasdaq100-technicals/pause",
+      "/data-providers/yahoo/feed-jobs/yahoo-technicals/pause",
     );
     expect(pauseRes.status).toBe(202);
     expect(pause.routeRequestCalls).toHaveLength(0);
@@ -247,7 +247,7 @@ describe("feed route start/await modes (#6715)", () => {
     expect(body.dispatchId).toBe("wf-route-6715");
     expect(body.residency).toBe("host");
     expect(starts).toHaveLength(1);
-    expect((starts[0] as any).jobId).toBe("alpaca-nasdaq100-quotes");
+    expect((starts[0] as any).jobId).toBe("alpaca-quotes");
     expect((starts[0] as any).opts.runInputs).toEqual({ symbols: ["AAPL"] });
   });
 
@@ -271,7 +271,7 @@ describe("feed route start/await modes (#6715)", () => {
     expect(res.status).toBe(500);
     const body = (await res.json()) as Record<string, unknown>;
     expect(body.code).toBe("FEED_JOB_NOT_CONFIGURED");
-    expect(awaits).toEqual([{ jobId: "alpaca-nasdaq100-quotes", instanceId: "wf-route-6715", residency: "host" }]);
+    expect(awaits).toEqual([{ jobId: "alpaca-quotes", instanceId: "wf-route-6715", residency: "host" }]);
   });
 });
 
@@ -414,7 +414,7 @@ describe("async executor, retry, and recovery (#6715)", () => {
         throw new Error("retry must start before submit");
       }
       return Response.json(
-        { jobId: "alpaca-nasdaq100-quotes", dispatchId: "wf-retry-6715", residency: "host", status: "queued" },
+        { jobId: "alpaca-quotes", dispatchId: "wf-retry-6715", residency: "host", status: "queued" },
         { status: 202 },
       );
     });
