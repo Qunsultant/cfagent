@@ -6,7 +6,7 @@ import {
   createPlatformContext, PlatformContextError,
 } from "../src/supra/supraset/core/platformContext";
 import { DEFAULT_PROVIDER_SEEDS } from "../src/supra/supratap/seeds/providers";
-import { DEFAULT_CAPABILITY_ROUTES } from "../src/supra/supratap/seeds/capabilityRoutes";
+import { DEFAULT_CAPABILITY_ROUTES } from "../src/supra/suprareg/core/capabilityRoutes";
 
 describe("#7743 one catalogue + one PlatformContext", () => {
   it("every broker is also a provider; provider-only sources present", () => {

@@ -34,8 +34,8 @@ const iso = (ms: number) => new Date(ms).toISOString();
 
 function def(overrides: Partial<EnrichJobDefinition> = {}): EnrichJobDefinition {
   return {
-    id: "yahoo-nasdaq100-quotes-enrich",
-    feedJobId: "yahoo-nasdaq100-quotes",
+    id: "yahoo-quotes-enrich",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo" as DataProviderId,
     dataset: "quotes",
     universe: { kind: "index", index: "nasdaq100" as IndexId, label: "Nasdaq-100" },
@@ -80,7 +80,7 @@ function feedInput(
   return {
     sourceId: "yahoo" as DataProviderId,
     dataset: "quotes",
-    jobId: "yahoo-nasdaq100-quotes",
+    jobId: "yahoo-quotes",
     universe: {
       kind: "index",
       index: "nasdaq100",
@@ -131,16 +131,16 @@ describe("the element vocabulary (#3536)", () => {
     // enrich jobs collapse 19 → 4: one parameterized job per
     // (source, dataset), universe per run.
     expect(ids).toEqual([
-      "alpaca-nasdaq100-quotes-enrich",
-      "etrade-nasdaq100-quotes-enrich",
-      "public-nasdaq100-quotes-enrich",
-      "yahoo-nasdaq100-quotes-enrich",
+      "alpaca-quotes-enrich",
+      "etrade-quotes-enrich",
+      "public-quotes-enrich",
+      "yahoo-quotes-enrich",
     ]);
-    const yahoo = registry.get("yahoo-nasdaq100-quotes-enrich")!;
+    const yahoo = registry.get("yahoo-quotes-enrich")!;
     expect(yahoo.enrichFrom).toEqual([
-      { feedJobId: "yahoo-nasdaq100-fundamentals", sourceId: "yahoo", dataset: "fundamentals", universe: "nasdaq100" },
-      { feedJobId: "yahoo-nasdaq100-technicals", sourceId: "yahoo", dataset: "technicals", universe: "nasdaq100" },
-      { feedJobId: "yahoo-nasdaq100-sentiment", sourceId: "yahoo", dataset: "sentiment", universe: "nasdaq100" },
+      { feedJobId: "yahoo-fundamentals", sourceId: "yahoo", dataset: "fundamentals", universe: "nasdaq100" },
+      { feedJobId: "yahoo-technicals", sourceId: "yahoo", dataset: "technicals", universe: "nasdaq100" },
+      { feedJobId: "yahoo-sentiment", sourceId: "yahoo", dataset: "sentiment", universe: "nasdaq100" },
     ]);
     expect(yahoo.elements).toContain("peTrailing");
     // #3930: every quotes enrich job joins the parameterized
@@ -148,27 +148,27 @@ describe("the element vocabulary (#3536)", () => {
     // included — the join is no longer Yahoo-only).
     // #3931: and the parameterized technicals dataset, the same way.
     // #3932: and the parameterized sentiment dataset, the same way.
-    expect(registry.get("alpaca-nasdaq100-quotes-enrich")!.enrichFrom).toEqual([
-      { feedJobId: "yahoo-nasdaq100-fundamentals", sourceId: "yahoo", dataset: "fundamentals", universe: "nasdaq100" },
-      { feedJobId: "yahoo-nasdaq100-technicals", sourceId: "yahoo", dataset: "technicals", universe: "nasdaq100" },
-      { feedJobId: "yahoo-nasdaq100-sentiment", sourceId: "yahoo", dataset: "sentiment", universe: "nasdaq100" },
+    expect(registry.get("alpaca-quotes-enrich")!.enrichFrom).toEqual([
+      { feedJobId: "yahoo-fundamentals", sourceId: "yahoo", dataset: "fundamentals", universe: "nasdaq100" },
+      { feedJobId: "yahoo-technicals", sourceId: "yahoo", dataset: "technicals", universe: "nasdaq100" },
+      { feedJobId: "yahoo-sentiment", sourceId: "yahoo", dataset: "sentiment", universe: "nasdaq100" },
     ]);
     // #7523 — a retired lineage has no enrich job: the SP100
     // quotes job is served by the parameterized Yahoo quotes
     // enrich job with a universe run input, not by its own job.
     expect(registry.get("yahoo-sp100-quotes-enrich")).toBeUndefined();
-    expect(registry.forFeedJob("yahoo-nasdaq100-quotes")?.id).toBe(
-      "yahoo-nasdaq100-quotes-enrich",
+    expect(registry.forFeedJob("yahoo-quotes")?.id).toBe(
+      "yahoo-quotes-enrich",
     );
-    expect(registry.forFeedJob("yahoo-nasdaq100-fundamentals")).toBeUndefined();
+    expect(registry.forFeedJob("yahoo-fundamentals")).toBeUndefined();
   });
 
   it("env knobs externalize cadence and elements", () => {
     const registry = buildEnrichJobRegistry({
-      ENRICH_JOB_YAHOO_NASDAQ100_QUOTES_ENRICH_CADENCE_MINUTES: "15",
-      ENRICH_JOB_YAHOO_NASDAQ100_QUOTES_ENRICH_ELEMENTS: "momentum,rsi",
+      ENRICH_JOB_YAHOO_QUOTES_ENRICH_CADENCE_MINUTES: "15",
+      ENRICH_JOB_YAHOO_QUOTES_ENRICH_ELEMENTS: "momentum,rsi",
     });
-    const yahoo = registry.get("yahoo-nasdaq100-quotes-enrich")!;
+    const yahoo = registry.get("yahoo-quotes-enrich")!;
     expect(yahoo.cadenceMinutes).toBe(15);
     expect(yahoo.elements).toEqual(["momentum", "rsi"]);
   });
@@ -306,7 +306,7 @@ describe("the computation (#3536)", () => {
     await datasetStore.store(feedInput("feed-q", T0));
     await datasetStore.store(
       feedInput("feed-f", T0, {
-        jobId: "yahoo-nasdaq100-fundamentals",
+        jobId: "yahoo-fundamentals",
         dataset: "fundamentals",
         quotes: [],
         fundamentals: [
@@ -325,23 +325,23 @@ describe("the computation (#3536)", () => {
     );
     const input = await resolveFeedInputArtifact(
       datasetStore,
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       "yahoo",
       "quotes",
     );
     const join = await resolveFeedInputArtifact(
       datasetStore,
-      "yahoo-nasdaq100-fundamentals",
+      "yahoo-fundamentals",
       "yahoo",
       "fundamentals",
     );
     const out = computeEnrichment({
       inputArtifact: input!,
       seriesArtifacts: [input!],
-      joinArtifacts: new Map([["yahoo-nasdaq100-fundamentals", join!]]),
+      joinArtifacts: new Map([["yahoo-fundamentals", join!]]),
       elements: ["peTrailing", "analystUpsidePercent", "recommendationKey"],
       enrichFrom: [
-        { feedJobId: "yahoo-nasdaq100-fundamentals", sourceId: "yahoo", dataset: "fundamentals" },
+        { feedJobId: "yahoo-fundamentals", sourceId: "yahoo", dataset: "fundamentals" },
       ],
     });
     const aapl = out.rows.find((r) => r.symbol === "AAPL")!;
@@ -437,7 +437,7 @@ describe("the run service (#3536)", () => {
       def({
         elements: ["peTrailing"],
         enrichFrom: [
-          { feedJobId: "yahoo-nasdaq100-fundamentals", sourceId: "yahoo", dataset: "fundamentals" },
+          { feedJobId: "yahoo-fundamentals", sourceId: "yahoo", dataset: "fundamentals" },
         ],
       }),
     );
@@ -487,7 +487,7 @@ describe("the run service (#3536)", () => {
     }) as unknown as FeedDatasetStoreInput["fundamentals"][number];
     await datasetStore.store(
       feedInput("feed-f-sp500", T0, {
-        jobId: "yahoo-nasdaq100-fundamentals",
+        jobId: "yahoo-fundamentals",
         dataset: "fundamentals",
         quotes: [],
         universe: {
@@ -503,7 +503,7 @@ describe("the run service (#3536)", () => {
     );
     await datasetStore.store(
       feedInput("feed-f-nasdaq100", T0, {
-        jobId: "yahoo-nasdaq100-fundamentals",
+        jobId: "yahoo-fundamentals",
         dataset: "fundamentals",
         quotes: [],
         fundamentals: [fundamentalsRow(28.5)],
@@ -516,7 +516,7 @@ describe("the run service (#3536)", () => {
         elements: ["peTrailing"],
         enrichFrom: [
           {
-            feedJobId: "yahoo-nasdaq100-fundamentals",
+            feedJobId: "yahoo-fundamentals",
             sourceId: "yahoo",
             dataset: "fundamentals",
             universe: "nasdaq100",

@@ -57,6 +57,6 @@ export const SUPRAQUE_REGISTRY_ENTRY = {
 export const SUPRAREC_REGISTRY_ENTRY = {
   name: "suprarec",
   alias: "@supra/rec",
-  module: "src/supra/supraflo/asyncJobCatalogue.ts",
+  module: "src/supra/supraflo/core/asyncJobCatalogue.ts",
   surfaces: ["api", "mcp"],
 } as const;

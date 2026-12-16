@@ -73,6 +73,7 @@ import { handleScheduledEvent, handleQueueBatch } from "./server/routes/queue";
 import { createStructuredLogger } from "./observability/structuredLogger";
 import { createObservabilitySink } from "./observability/createObservabilityPorts";
 import { recordServerApiRequest } from "./observability/serverMetrics";
+import { startupGateResponse } from "./supra/supraflo/core/startupGate";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -111,6 +112,9 @@ async function handleFetch(request: Request, env: Env, ctx?: ExecutionContext): 
     ensureBreakerDurability(env);
     const url = new URL(request.url);
     const path = url.pathname;
+    // #7654 startup gate (migration -> seeding -> serve; named 503).
+    const gateResponse = await startupGateResponse(path, env as unknown as Record<string, unknown>);
+    if (gateResponse) return gateResponse;
 
     // Issue #329: static assets never need a session, but `run_worker_first`
     // routes them through this handler anyway — so serve them from the ASSETS

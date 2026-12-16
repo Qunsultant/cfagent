@@ -8,7 +8,7 @@
  *   artifact (failed runs included), missing-table reads resolve to
  *   undefined rather than throwing or inventing a row.
  * - Job contract + registry: the built-in Yahoo job
- *   (yahoo-nasdaq100-quotes: quotes over the stored Nasdaq-100 index
+ *   (yahoo-quotes: quotes over the stored Nasdaq-100 index
  *   list), duplicate registration refuses, unknown job is a typed
  *   FeedJobError, cadence/staleness knobs resolve from env with
  *   defaults and garbage-tolerant parsing.
@@ -137,7 +137,7 @@ function artifactInput(overrides?: Partial<FeedDatasetArtifact>): {
   run: FeedDatasetArtifact["run"];
 } {
   return {
-    jobId: "yahoo-nasdaq100-quotes",
+    jobId: "yahoo-quotes",
     sourceId: "yahoo",
     dataset: "quotes",
     elements: ["quotes"],
@@ -331,15 +331,15 @@ describe("feed job contract + registry (#3530 S1)", () => {
     // one parameterized Yahoo quotes job serves every universe
     // through a `universe` run input.
     expect(jobs.map((j) => j.id)).toEqual([
-      "yahoo-nasdaq100-quotes",
-      "yahoo-nasdaq100-fundamentals",
-      "yahoo-nasdaq100-technicals",
+      "yahoo-quotes",
+      "yahoo-fundamentals",
+      "yahoo-technicals",
       // #3932: one parameterized sentiment job (one definition,
       // parameterized by universe — no per-universe copies).
-      "yahoo-nasdaq100-sentiment",
-      "alpaca-nasdaq100-quotes",
-      "etrade-nasdaq100-quotes",
-      "public-nasdaq100-quotes",
+      "yahoo-sentiment",
+      "alpaca-quotes",
+      "etrade-quotes",
+      "public-quotes",
       // #4065: one options-chains job per optionsChains-serving
       // source (one definition each, parameterized by universe).
       "etrade-options-chains",
@@ -347,16 +347,16 @@ describe("feed job contract + registry (#3530 S1)", () => {
       "public-options-chains",
     ]);
     const job = jobs[0];
-    expect(job.id).toBe("yahoo-nasdaq100-quotes");
+    expect(job.id).toBe("yahoo-quotes");
     expect(job.sourceId).toBe("yahoo");
     expect(job.dataset).toBe("quotes");
     expect(job.elements).toEqual(["quotes"]);
     expect(job.universe).toMatchObject({ kind: "index", index: "nasdaq100" });
     expect(job.cadenceMinutes).toBeGreaterThan(0);
     expect(job.staleAfterMinutes).toBeGreaterThan(job.cadenceMinutes);
-    expect(registry.forSource("yahoo")?.id).toBe("yahoo-nasdaq100-quotes");
-    expect(registry.forSource("etrade")?.id).toBe("etrade-nasdaq100-quotes");
-    expect(registry.get("yahoo-nasdaq100-fundamentals")).toMatchObject({
+    expect(registry.forSource("yahoo")?.id).toBe("yahoo-quotes");
+    expect(registry.forSource("etrade")?.id).toBe("etrade-quotes");
+    expect(registry.get("yahoo-fundamentals")).toMatchObject({
       sourceId: "yahoo",
       dataset: "fundamentals",
       elements: ["fundamentals"],
@@ -364,46 +364,46 @@ describe("feed job contract + registry (#3530 S1)", () => {
     // #7523: the retired "yahoo-sp100-quotes" name resolves to the
     // one parameterized Yahoo quotes job with its universe.
     expect(resolveFeedJobWithUniverse("yahoo-sp100-quotes")).toMatchObject({
-      entry: { jobId: "yahoo-nasdaq100-quotes" },
+      entry: { jobId: "yahoo-quotes" },
       universe: "sp100",
     });
   });
 
   it("duplicate registration refuses (registry idiom: provenance ids stay unambiguous)", () => {
     const registry = buildFeedJobRegistry({});
-    const job = registry.get("yahoo-nasdaq100-quotes")!;
+    const job = registry.get("yahoo-quotes")!;
     expect(() => registry.register(job)).toThrow(/already registered/);
   });
 
   it("cadence knobs: defaults hold, env overrides win, garbage falls back to the default", () => {
-    expect(resolveFeedJobCadenceMinutes({}, "yahoo-nasdaq100-quotes", 60)).toBe(60);
+    expect(resolveFeedJobCadenceMinutes({}, "yahoo-quotes", 60)).toBe(60);
     expect(
       resolveFeedJobCadenceMinutes(
-        { FEED_JOB_YAHOO_NASDAQ100_QUOTES_CADENCE_MINUTES: "15" },
-        "yahoo-nasdaq100-quotes",
+        { FEED_JOB_YAHOO_QUOTES_CADENCE_MINUTES: "15" },
+        "yahoo-quotes",
         60,
       ),
     ).toBe(15);
     expect(
       resolveFeedJobCadenceMinutes(
-        { FEED_JOB_YAHOO_NASDAQ100_QUOTES_CADENCE_MINUTES: "soon" },
-        "yahoo-nasdaq100-quotes",
+        { FEED_JOB_YAHOO_QUOTES_CADENCE_MINUTES: "soon" },
+        "yahoo-quotes",
         60,
       ),
     ).toBe(60);
     expect(
       resolveFeedJobCadenceMinutes(
-        { FEED_JOB_YAHOO_NASDAQ100_QUOTES_CADENCE_MINUTES: "-5" },
-        "yahoo-nasdaq100-quotes",
+        { FEED_JOB_YAHOO_QUOTES_CADENCE_MINUTES: "-5" },
+        "yahoo-quotes",
         60,
       ),
     ).toBe(60);
     const registry = buildFeedJobRegistry({
-      FEED_JOB_YAHOO_NASDAQ100_QUOTES_CADENCE_MINUTES: "30",
-      FEED_JOB_YAHOO_NASDAQ100_QUOTES_STALE_MINUTES: "90",
+      FEED_JOB_YAHOO_QUOTES_CADENCE_MINUTES: "30",
+      FEED_JOB_YAHOO_QUOTES_STALE_MINUTES: "90",
     });
-    expect(registry.get("yahoo-nasdaq100-quotes")?.cadenceMinutes).toBe(30);
-    expect(registry.get("yahoo-nasdaq100-quotes")?.staleAfterMinutes).toBe(90);
+    expect(registry.get("yahoo-quotes")?.cadenceMinutes).toBe(30);
+    expect(registry.get("yahoo-quotes")?.staleAfterMinutes).toBe(90);
   });
 });
 
@@ -420,7 +420,7 @@ describe("runFeedJob (#3530 S1)", () => {
     const result = await runFeedJob(
       registry,
       { provider, universeStore: await universeStore(), datasetStore },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { runId: "feed-run-happy", now: () => new Date(T0) },
     );
     expect(result.status).toBe("completed");
@@ -469,7 +469,7 @@ describe("runFeedJob (#3530 S1)", () => {
     const result = await runFeedJob(
       registry,
       { provider, universeStore: await universeStore(), datasetStore },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { runId: "feed-run-capture", now: () => new Date(T0) },
     );
     expect(result.status).toBe("completed");
@@ -491,7 +491,7 @@ describe("runFeedJob (#3530 S1)", () => {
     const result = await runFeedJob(
       registry,
       { provider, universeStore: await universeStore(), datasetStore },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { runId: "feed-run-partial", now: () => new Date(T0) },
     );
     expect(result.status).toBe("partial");
@@ -509,7 +509,7 @@ describe("runFeedJob (#3530 S1)", () => {
     const result = await runFeedJob(
       registry,
       { provider, universeStore: await universeStore(), datasetStore },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { runId: "feed-run-empty", now: () => new Date(T0) },
     );
     expect(result.status).toBe("failed");
@@ -527,7 +527,7 @@ describe("runFeedJob (#3530 S1)", () => {
     const result = await runFeedJob(
       registry,
       { provider, universeStore: await universeStore(), datasetStore },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { runId: "feed-run-throw", now: () => new Date(T0) },
     );
     expect(result.status).toBe("failed");
@@ -543,7 +543,7 @@ describe("runFeedJob (#3530 S1)", () => {
     const result = await runFeedJob(
       registry,
       { provider, universeStore: new InMemoryIndexListStore(), datasetStore },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { runId: "feed-run-nouniverse", now: () => new Date(T0) },
     );
     expect(result.status).toBe("failed");
@@ -570,7 +570,7 @@ describe("runFeedJob (#3530 S1)", () => {
     const result = await runFeedJob(
       registry,
       { provider: lying, universeStore: await universeStore(), datasetStore },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { runId: "feed-run-liar", now: () => new Date(T0) },
     );
     expect(result.status).toBe("failed");
@@ -591,7 +591,7 @@ describe("runFeedJob (#3530 S1)", () => {
     const result = await runFeedJob(
       registry,
       { provider: noBatch, universeStore: await universeStore(), datasetStore },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { runId: "feed-run-nobatch", now: () => new Date(T0) },
     );
     expect(result.status).toBe("failed");
@@ -626,7 +626,7 @@ describe("feed read path + status (#3530 S1)", () => {
     await runFeedJob(
       registry,
       { provider, universeStore: await universeStore(), datasetStore },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { runId: "feed-run-read", now: () => new Date(T0) },
     );
     return datasetStore;
@@ -675,7 +675,7 @@ describe("feed read path + status (#3530 S1)", () => {
     await runFeedJob(
       registry,
       { provider, universeStore: await universeStore(), datasetStore },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { runId: "feed-run-later-fail", now: () => new Date(T0 + 7200_000) },
     );
     const read = await readFeedQuotes(datasetStore, {
@@ -701,7 +701,7 @@ describe("feed read path + status (#3530 S1)", () => {
   });
 
   it("status: never-run before the first run; last run + snapshot age after", async () => {
-    const def = registry.get("yahoo-nasdaq100-quotes")!;
+    const def = registry.get("yahoo-quotes")!;
     const empty = await buildFeedStatus(new InMemoryFeedDatasetStore(), def, T0);
     expect(empty.state).toBe("never-run");
     expect(empty.lastRun).toBeNull();

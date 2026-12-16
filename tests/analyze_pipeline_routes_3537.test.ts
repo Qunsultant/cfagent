@@ -61,7 +61,7 @@ import type { Env } from "../src/types";
 
 const ACTOR = "octocat";
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
-const ENRICH_ID = "yahoo-nasdaq100-quotes-enrich";
+const ENRICH_ID = "yahoo-quotes-enrich";
 const ANALYZE_ID = `${ENRICH_ID}-analyze`;
 
 function quote(symbol: string): MarketDataResearchQuote {
@@ -265,11 +265,11 @@ describe("pipeline analyze-jobs routes (#3537)", () => {
     // remains; the retired lineages run through it with the universe
     // riding the enriched input artifact.
     expect(body.jobs.map((j) => j.jobId)).toEqual([
-      "yahoo-nasdaq100-quotes-enrich-analyze",
+      "yahoo-quotes-enrich-analyze",
     ]);
     const alpaca = await callRoute(ctx, "GET", "/data-providers/alpaca/analyze-jobs");
     const alpacaBody = (await alpaca.json()) as { jobs: AnalyzeJobSurfaceView[] };
-    expect(alpacaBody.jobs.map((j) => j.jobId)).toEqual(["alpaca-nasdaq100-quotes-enrich-analyze"]);
+    expect(alpacaBody.jobs.map((j) => j.jobId)).toEqual(["alpaca-quotes-enrich-analyze"]);
   });
 
   it("the provider list view carries the analyzeJobs array", async () => {
@@ -286,7 +286,7 @@ describe("pipeline analyze-jobs routes (#3537)", () => {
   it("POST run analyzes the persisted enriched copy through the door and audits", async () => {
     const { ctx, auditRows, door } = await makeCtx();
     // The chain's persisted copies are the analyze run's input.
-    await door.runPipelineJob("yahoo-nasdaq100-quotes");
+    await door.runPipelineJob("yahoo-quotes");
     await door.runPipelineJob(ENRICH_ID);
     const res = await callRoute(
       ctx,

@@ -1,28 +1,10 @@
-/**
- * Issue #992: Async jobs (submit / recover / read / execute the mas_async_jobs queue) — moved to the SupraFlo home (#7504) from
- * src/agents/orchestrator/asyncJobs.ts with no behaviour
- * change. The class keeps state/lifecycle ownership and composes
- * these functions through the context builder in orchestrator.ts;
- * each function receives its dependencies explicitly via
- * AsyncJobsContext.
- *
- * Issue #2358 (#1976 step 4a): every storage statement of this
- * module now serves through the async-job ports
- * (src/data/asyncJobPorts.ts — Queue / Read / Maintenance roles,
- * composed by src/data/createAsyncJobPorts.ts over the context's
- * sql handle). This module keeps the domain logic: display-name
- * derivation, chain stamping, follow-up planning, the executor's
- * capability dispatch, and the claim's orchestration. The claim
- * itself is the port's guarded UPDATE (audit R-7: NOT
- * transaction-wrapped — serialization + the guard + the
- * rowsWritten verification are the mechanism, pinned as-is).
- */
+/** #7654 — single implementation in core (§4 layout); cataloged errors, config ports. */
 
-import { getPipelineDispatcher } from "../../agents/pipelineDispatcher";
+import { getPipelineDispatcher } from "../../../agents/pipelineDispatcher";
 import type { AgentContext, ScheduleOptions } from "agents";
-import type { DatabaseORM } from "../../orm";
-import { TradingPlatformRegistry } from "../../trading";
-import { resolveTenantBroker } from "../../services/tenantProviders";
+import type { DatabaseORM } from "../../../orm";
+import { TradingPlatformRegistry } from "../../../trading";
+import { resolveTenantBroker } from "../../../services/tenantProviders";
 import type {
   AgentName,
   AsyncJobChannel,
@@ -34,34 +16,34 @@ import type {
   AsyncJobTrigger,
   Env,
   PipelineStage,
-} from "../../types";
-import { recordScreeningActivity } from "../../services/screeningActivity";
+} from "../../../types";
+import { recordScreeningActivity } from "../../../services/screeningActivity";
 import {
   createAgentScheduleExecutorDepsForDo,
   nlqPortToAgentSdkAdapter,
   nlqPortToScheduleAlarms,
-} from "../../services/agentScheduleCapability";
-import { resolveEffectiveScheduleFloor, resolveEffectiveSchedulePausedTriggerEnabled, resolveEffectiveScheduleStartPaused } from "../../services/scheduleControls";
+} from "../../../services/agentScheduleCapability";
+import { resolveEffectiveScheduleFloor, resolveEffectiveSchedulePausedTriggerEnabled, resolveEffectiveScheduleStartPaused } from "../../../services/scheduleControls";
 import {
   isFeedDispatchShape,
   parseRowPayload,
   resolveFeedDispatchJobId,
 } from "@supra/tap";
 import type { AsyncJobRecoveryResult } from "@supra/tik";
-import { createJobRunRecordAdapter } from "../../data/createJobRunRecordPorts";
+import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
-import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
+import { resolveUniversalContext } from "../../../config/environment";
 import {
   buildLedgerLinkage,
   recoveryProvenance,
   restampLedgerLinkageAsyncJobId,
   stampLedgerLinkageIntoResult,
   systemProvenance,
-} from "../../services/consolidatedScheduling";
-import type { NLQSchedulingPort, NLQStockScreenPort } from "../../agents/nlq";
-import { BusinessError, codedMessage, resolveOutcome } from "../../outcomes/outcomeAspects";
+} from "../../../services/consolidatedScheduling";
+import type { NLQSchedulingPort, NLQStockScreenPort } from "../../../agents/nlq";
+import { BusinessError, codedMessage, resolveOutcome } from "../../../outcomes/outcomeAspects";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
-import { auditEventPort } from "../../data/createAuditEventPorts";
+import { auditEventPort } from "../../../data/createAuditEventPorts";
 import type { AttributionEnvelopeOverride } from "@supra/sec/audit/attributionEnvelope";
 import { enforceServiceDispatch, resolveAsyncJobIdentity } from "@supra/sec/authz/serviceDispatch";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
@@ -69,20 +51,20 @@ import type { MembershipStore } from "@supra/sec/authz/authorization";
 import { enforceOwnerDispatch } from "@supra/sec/authz/runRevocationGate";
 import { wiredAliasKv } from "@supra/sec/sessions/session";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
-import { executePlatformCommand } from "../../services/platformCommandRegistry";
-import "../../services/platformDomainCommands";
-import { recordTraceHopBestEffort } from "../../data/createMeshTracePorts";
-import { childContextOfTraceparent } from "../../observability/meshTrace";
-import { executeNaturalLanguageQuery } from "../../agents/nlq";
-import { newAsyncJobId } from "../../services/executionTreeIds";
+import { executePlatformCommand } from "../../../services/platformCommandRegistry";
+import "../../../services/platformDomainCommands";
+import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
+import { childContextOfTraceparent } from "../../../observability/meshTrace";
+import { executeNaturalLanguageQuery } from "../../../agents/nlq";
+import { newAsyncJobId } from "../../../services/executionTreeIds";
 import {
   NLQ_MODE_SWITCH,
   levelsForNlq,
   nlqConfigErrorEvent,
   resolveNlqMode,
-} from "../../config/nlqModes";
-import { getUserDid } from "../../agents/did";
-import { resolveStuckRunAlertThresholdMs } from "../../config/stuckRunAlert";
+} from "../../../config/nlqModes";
+import { getUserDid } from "../../../agents/did";
+import { resolveStuckRunAlertThresholdMs } from "../../../config/stuckRunAlert";
 import {
   DEFAULT_STALE_RUNNING_REAP_MS,
   STALE_RUNNING_REAP_ENV_VAR,
@@ -90,27 +72,27 @@ import {
   STALE_SWEEP_BATCH_LIMIT_ENV_VAR,
   STALE_SWEEP_BATCH_LIMIT_SETTING_KEY,
   resolveStaleAsyncJobReapPolicy,
-} from "../../config/staleAsyncJobReap";
-import { maybeAlertServeFailure } from "../../observability/alertingList";
-import { postSlackText } from "../../agents/resourceGoals";
-import { fetchSlackPost, type SlackDeliveryEnv } from "../../agents/social/delivery";
-import { createAsyncJobPorts, type AsyncJobPorts } from "../../data/createAsyncJobPorts";
-import { createInMemoryJobPipelineStores } from "../../data/inMemoryJobPipelineAdapter";
-import { InMemoryJobRunRecordStore } from "../../data/inMemoryJobRunRecordAdapter";
-import type { JobPipelineStores } from "../../data/jobPipelinePorts";
-import type { JobRunTrigger } from "../../data/jobRunRecordPorts";
-import { createJobPipelineControl } from "../../services/jobPipelineControlFactory";
+} from "../../../config/staleAsyncJobReap";
+import { maybeAlertServeFailure } from "../../../observability/alertingList";
+import { postSlackText } from "../../../agents/resourceGoals";
+import { fetchSlackPost, type SlackDeliveryEnv } from "../../../agents/social/delivery";
+import { createAsyncJobPorts, type AsyncJobPorts } from "../../../data/createAsyncJobPorts";
+import { createInMemoryJobPipelineStores } from "../../../data/inMemoryJobPipelineAdapter";
+import { InMemoryJobRunRecordStore } from "../../../data/inMemoryJobRunRecordAdapter";
+import type { JobPipelineStores } from "../../../data/jobPipelinePorts";
+import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
+import { createJobPipelineControl } from "../../../services/jobPipelineControlFactory";
 import {
   jobRunRecorderFromStore,
   type JobPipelineControl,
-} from "../../services/jobPipelineEngine";
+} from "../../../services/jobPipelineEngine";
 import {
   createAsyncCapabilityStepRegistry,
   type AsyncCapability,
   type AsyncCapabilityExecution,
   type AsyncCapabilityStepHandler,
   type AsyncCapabilityStepResult,
-} from "../../services/asyncCapabilitySteps";
+} from "../../../services/asyncCapabilitySteps";
 import {
   createDeliverySuppressor,
   deliveryDestinationFor,
@@ -123,14 +105,14 @@ import {
   resolveAndVerifyWebhookRecipientAtDelivery,
   resolveEnvChannelRecipientBinding,
   verifyEmailRecipientAtDelivery,
-} from "../../services/channelRecipientVerification";
-import { buildOptionsDiscoveryPorts, createOptionsDiscoveryPorts } from "../../data/createOptionsDiscoveryPorts";
-import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
-import { createDiscoveryService } from "../../services/discoveryService";
-import { buildDataProviderPorts } from "../../data/buildDataProviderPorts";
-import { createFitDiscoveryRunner } from "../../services/fitDiscoveryRunner";
-import { getOtelJobPipelineObservers } from "../../observability/otelJobPipelineObservers";
-import { normalizeJobRunTrigger } from "../../data/jobRunRecordPorts";
+} from "../../../services/channelRecipientVerification";
+import { buildOptionsDiscoveryPorts, createOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
+import { createD1UnifiedSchedulePortsFromEnv } from "../../../data/createUnifiedSchedulePorts";
+import { createDiscoveryService } from "../../../services/discoveryService";
+import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
+import { createFitDiscoveryRunner } from "../../../services/fitDiscoveryRunner";
+import { getOtelJobPipelineObservers } from "../../../observability/otelJobPipelineObservers";
+import { normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
 import {
   followupChannelLabel,
   formatLifecycleNotification,
@@ -148,7 +130,7 @@ import {
   type FollowupLifecycleEvent,
   type FollowupReportResult,
   type ScreenerRunOutcome,
-} from "../../services/screenerFollowups";
+} from "../../../services/screenerFollowups";
 import { readPipelineSettings, resolvePipelinePolicy, shouldNotify } from "@supra/set";
 import {
   recordKeylessOptionsServeWith,
@@ -156,15 +138,15 @@ import {
   runFollowupNotify,
   runFollowupReport,
   type FollowupChainPorts,
-} from "../../services/followupChainServices";
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import type { UniversalEnvContext } from "../../config/environment";
+} from "../../../services/followupChainServices";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "supra/supraflo/asyncJobs",
+  component: "supra/supraflo/core/asyncJobs",
 });
 
 /**
@@ -173,6 +155,15 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  * class's own); executeAsyncJob re-enters the class's routeRequest for
  * queued HTTP jobs exactly as before.
  */
+
+/** #7654: cataloged async-job refusal (ADD.md AOP). */
+function asyncJobError(code: string, detail: string, context: Record<string, unknown> = {}): BusinessError {
+  const resolved = resolveOutcome(code).resolved ? code : "FAILURE_ASYNC_JOB_FAILED";
+  const error = new BusinessError(resolved, { ...context, detail });
+  error.message = codedMessage(resolved, detail);
+  return error;
+}
+
 export interface AsyncJobsDeps {
   env: Env;
   agentCtx: AgentContext;
@@ -254,7 +245,7 @@ export interface AsyncJobsDeps {
     deliver: (input: {
       channel: AsyncJobChannel;
       userLogin: string;
-      outcome: import("../../services/screenerFollowups").ScreenerRunOutcome;
+      outcome: import("../../../services/screenerFollowups").ScreenerRunOutcome;
       artifacts: Array<{ key: string; fileName: string }>;
       /** #6558: the execution deadline's abort signal. The
        *  transports behind the port do not consume it yet
@@ -520,9 +511,9 @@ async function resolveSubmissionTenant(
   let accountStoreAbsent = false;
   try {
     const { createCommercialAdapter, ensureCommercialSchema } = await import(
-      "../../data/createCommercialPorts"
+      "../../../data/createCommercialPorts"
     );
-    const { resolveTickTenant } = await import("../../services/paidScreenSubmission");
+    const { resolveTickTenant } = await import("../../../services/paidScreenSubmission");
     const commercial = createCommercialAdapter(env as { AGENT_DB?: unknown });
     if (commercial) {
       await ensureCommercialSchema(commercial.db);
@@ -579,7 +570,7 @@ export async function submitAsyncJob(
   // linkage, restamping only the id to the retry's own job.
   const payloadJson = JSON.stringify(restampLedgerLinkageAsyncJobId(job.payload, jobId));
   if (new TextEncoder().encode(payloadJson).byteLength > 17_000_000) {
-    throw new Error("Async job payload exceeds the 17 MB serialized storage limit.");
+    throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", "Async job payload exceeds the 17 MB serialized storage limit.");
   }
   const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
   await queue.pruneTerminalBefore(deps.sessionKey(), cutoff);
@@ -1404,12 +1395,12 @@ export async function maybeAlertStuckRunning(
     heartbeatAgeMs: info.heartbeatAgeMs,
   });
   if (typeof deps.notifyStuckRun === "function") {
-    void Promise.resolve()
-      .then(() => deps.notifyStuckRun!(info))
-      .catch(() => {
-        // Delivery failures are audited by the hook itself; a
-        // throwing hook must never surface on the read path.
-      });
+    // Await delivery (never throw): fire-and-forget here settles
+    // after worker teardown under load and fails the whole test
+    // shard with an unhandled EnvironmentTeardownError (#7654).
+    // Delivery failures are audited by the hook itself; a
+    // throwing hook must never surface on the read path.
+    await deps.notifyStuckRun(info).catch(() => {});
   }
   return true;
 }
@@ -1458,7 +1449,7 @@ export async function getAsyncJob(
     try {
       result = JSON.parse(row.result_json);
     } catch (error) {
-      throw new Error(`Stored result for async job ${jobId} is invalid JSON: ${error instanceof Error ? error.message : String(error)}`);
+      throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Stored result for async job ${jobId} is invalid JSON: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
   return {
@@ -2167,7 +2158,7 @@ export async function recordScreenerRunMainJob(
     // ledger is the named error, logged by the catch below.
     const ledgerStore = createJobRunRecordAdapter(deps.env);
     if (!ledgerStore) {
-      throw new Error("[run-ledger] D1 run-ledger binding unbound (AGENT_DB) (#6101).");
+      throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", "[run-ledger] D1 run-ledger binding unbound (AGENT_DB) (#6101).");
     }
     await ledgerStore.foldJobOutcome(
       {
@@ -2186,7 +2177,7 @@ export async function recordScreenerRunMainJob(
         createdAt: now,
       },
       resolveIaaaTenant(deps.env),
-      resolvePlatformId(deps.env.PLATFORM_ID),
+      resolveUniversalContext(deps.env).platform.id,
       Date.now(),
     );
   } catch (err) {
@@ -2369,7 +2360,7 @@ async function startFeedDispatchForHttpRetry(
     typeof parsed?.error === "string" && parsed.error
       ? parsed.error
       : text || "feed dispatch start was refused";
-  throw new Error(`${code}: ${error}`);
+  throw asyncJobError(code, error);
 }
 
 export async function retryAsyncJob(
@@ -2386,10 +2377,10 @@ export async function retryAsyncJob(
     | Record<string, unknown>
     | undefined;
   if (!row) {
-    throw new Error(`Async job ${jobId} was not found in this session.`);
+    throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Async job ${jobId} was not found in this session.`);
   }
   if (row.status !== "failed") {
-    throw new Error(`Only a failed job can be retried; job ${jobId} is ${String(row.status)}.`);
+    throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Only a failed job can be retried; job ${jobId} is ${String(row.status)}.`);
   }
   const prior = await ports(execution, universal, deps).read.listSessionPayloads(deps.sessionKey()) as unknown as Array<Record<string, unknown>>;
   for (const candidate of prior) {
@@ -2398,7 +2389,7 @@ export async function retryAsyncJob(
     try {
       const parsed = JSON.parse(String(candidate.payload_json)) as { retryOf?: unknown };
       if (parsed?.retryOf === jobId) {
-        throw new Error(
+        throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", 
           `Job ${jobId} was already retried as job ${String(candidate.job_id)} (status ${String(candidate.status)}); refusing a duplicate retry.`,
         );
       }
@@ -2411,7 +2402,7 @@ export async function retryAsyncJob(
   try {
     payload = JSON.parse(String(row.payload_json)) as Record<string, unknown>;
   } catch {
-    throw new Error(`Stored payload for async job ${jobId} is invalid JSON; it cannot be retried.`);
+    throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Stored payload for async job ${jobId} is invalid JSON; it cannot be retried.`);
   }
   // Issue #3907: a paid job cannot be retried from its recorded
   // payload — the x402 paymentSignature it carries was consumed
@@ -2429,7 +2420,7 @@ export async function retryAsyncJob(
       ? (retryArgs as Record<string, unknown>).paymentSignature
       : undefined;
   if (typeof retrySignature === "string" && retrySignature.trim() !== "") {
-    throw new Error(
+    throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", 
       "This paid job cannot be retried from its recorded payload: its payment was already consumed. Submit a new call with a fresh payment.",
     );
   }
@@ -2482,12 +2473,12 @@ async function recordKeylessOptionsServe(
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: AsyncJobsDeps,
-  outcome: import("../../services/screenerFollowups").ScreenerRunOutcome,
+  outcome: import("../../../services/screenerFollowups").ScreenerRunOutcome,
   reason: string,
 ): Promise<void> {
   void execution;
   void universal;
-  const { recordOptionsServeReport } = await import("../../services/optionsServeRecord");
+  const { recordOptionsServeReport } = await import("../../../services/optionsServeRecord");
   await recordKeylessOptionsServeWith(
     (record) =>
       recordOptionsServeReport(
@@ -2584,7 +2575,7 @@ if (job.capability === "http.request") {
   ]);
   const responseBody = await response.text();
   if (new TextEncoder().encode(responseBody).byteLength > 5_000_000) {
-    throw new Error("Async API response exceeds the 5 MB job-result limit.");
+    throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", "Async API response exceeds the 5 MB job-result limit.");
   }
   responseStatus = response.status;
   result = {
@@ -2607,7 +2598,7 @@ async function executeMcpToolCapability(
   // never under a minted-after-the-fact trace.
   const traceChild = childContextOfTraceparent(payload.traceparent);
   if (traceChild) {
-    const executeHop: import("../../data/meshTracePorts").MeshTraceHop = {
+    const executeHop: import("../../../data/meshTracePorts").MeshTraceHop = {
       traceId: traceChild.traceId,
       spanId: traceChild.spanId,
       parentSpanId: traceChild.parentSpanId,
@@ -2724,7 +2715,7 @@ function followupChainPortsFor(
     },
     findCanonicalReport: async (id: string) => deps.getOrm().reports.findById(id),
     recordOptionsServeReport: async (outcome) => {
-      const { recordOptionsServeReport } = await import("../../services/optionsServeRecord");
+      const { recordOptionsServeReport } = await import("../../../services/optionsServeRecord");
       return recordOptionsServeReport(
         { orm: deps.getOrm() as never, storage: deps.agentCtx.storage },
         outcome,
@@ -2797,17 +2788,17 @@ async function executeShardExecuteCapability(
   // completing a scan the new path never sees. Stock rows execute
   // below, unchanged. The refusal runs before any import or
   // executor touch, so it needs nothing but the payload.
-  const shardPayload = payload as unknown as import("../../services/shardJobs").ShardPayload;
+  const shardPayload = payload as unknown as import("../../../services/shardJobs").ShardPayload;
   if (shardPayload?.chain?.screenType === "options") {
-    throw new Error(
+    throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", 
       `options_shard_retired: shard.execute for options chains is retired (#7012) — the options chain runs as engine units on the options-chain:${shardPayload.chain.chainId} job; re-dispatch through startOptionsChainWorkflow, do not retry this row.`,
     );
   }
   // Issue #1355: one shard of a sharded scheduled screen. The
   // executor owns policy + job state; the handler owns the
   // shard's work (providers, pipeline, store seams).
-  const { executeShardJob, resolveShardChainSource } = await import("../../services/shardExecutors");
-  const { ETradeService } = await import("../../services/etrade");
+  const { executeShardJob, resolveShardChainSource } = await import("../../../services/shardExecutors");
+  const { ETradeService } = await import("../../../services/etrade");
   // Issue #3655: one E*TRADE factory closure, shared by the legacy
   // executor seam and the broker-aware chain-source resolver
   // below — a second inline construction would trip the #291
@@ -2871,9 +2862,9 @@ async function executeFeedSnapshotCapability(
   // Consolidation #1236 (feed seam): the feed stage job. The
   // executor owns job state; the handler owns the work
   // (providers, producer, store seams) — the shard.execute idiom.
-  const { executeFeedSnapshotJob } = await import("../../services/feedSnapshotJob");
-  const { ETradeService } = await import("../../services/etrade");
-  const feedPayload = payload as unknown as import("../../services/feedSnapshotJob").FeedSnapshotJobPayload;
+  const { executeFeedSnapshotJob } = await import("../../../services/feedSnapshotJob");
+  const { ETradeService } = await import("../../../services/etrade");
+  const feedPayload = payload as unknown as import("../../../services/feedSnapshotJob").FeedSnapshotJobPayload;
   result = await Promise.race([
     executeFeedSnapshotJob(
     {
@@ -2903,7 +2894,7 @@ async function executeNlqExecuteCapability(
   let result: unknown;
   let responseStatus: number | undefined;
   const query = String(payload.query || "").trim();
-  if (!query) throw new Error("NLQ job requires a non-empty query.");
+  if (!query) throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", "NLQ job requires a non-empty query.");
   // #1722: NLQ_MODE, run (payload `mode`) > session > user
   // (payload scopedNlqModes, set by the job submitter) > global
   // env > built-in "rest". An invalid winning value fails closed
@@ -2956,7 +2947,7 @@ async function executeNlqExecuteCapability(
         ctx.env,
         jobUserLoginForNlq,
         getUserDid(ctx.sessionKey()),
-        { scanRunStore: (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).scanRuns, profileStore: (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).strategyProfiles, schedulingPort: ctx.nlqSchedulingPort(), agentScheduleCapability: createAgentScheduleExecutorDepsForDo(ctx.env, ctx.agentCtx.storage.sql, (type, payload) => ctx.audit(type, "orchestrator", payload), { sdk: nlqPortToAgentSdkAdapter(ctx.nlqSchedulingPort(), createD1UnifiedSchedulePorts({ d1: ctx.env.AGENT_DB }).unifiedSchedules, {
+        { scanRunStore: (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).scanRuns, profileStore: (await buildOptionsDiscoveryPorts(ctx.env, { sql: ctx.agentCtx.storage.sql, storage: ctx.agentCtx.storage })).strategyProfiles, schedulingPort: ctx.nlqSchedulingPort(), agentScheduleCapability: createAgentScheduleExecutorDepsForDo(ctx.env, ctx.agentCtx.storage.sql, (type, payload) => ctx.audit(type, "orchestrator", payload), { sdk: nlqPortToAgentSdkAdapter(ctx.nlqSchedulingPort(), createD1UnifiedSchedulePortsFromEnv(ctx.env).unifiedSchedules, {
             // Issue #6503 — the start-paused control, resolved here so
             // a schedule created through chat/NLQ starts active when
             // the control is off (resume arms it through the NLQ
@@ -3082,7 +3073,7 @@ export async function executeAsyncJob(
   if (!(await family.queue.claim(jobId, deps.sessionKey(), now, hostVersion))) return;
 
   const job = await family.read.getClaimed(jobId, deps.sessionKey());
-  if (!job) throw new Error(`Async job ${jobId} disappeared after it was claimed.`);
+  if (!job) throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Async job ${jobId} disappeared after it was claimed.`);
   // #3309 (15-factor F14 Telemetry): the claim is the point the live
   // job's trail went dark — queued was audited at submit, completed /
   // failed at the end, but nothing marked the start. Audit the start
@@ -3167,7 +3158,7 @@ export async function executeAsyncJob(
         capability: job.capability,
         reason: identity.reason,
       });
-      throw new Error(`Async job dispatch denied: ${identity.reason}`);
+      throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Async job dispatch denied: ${identity.reason}`);
     }
     if (identity.kind === "service") {
       const store = deps.serviceMembershipStore;
@@ -3189,7 +3180,7 @@ export async function executeAsyncJob(
           reason: decision.reason,
           ...(decision.detail ? { detail: decision.detail } : {}),
         });
-        throw new Error(`Async job dispatch denied: ${decision.reason}`);
+        throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Async job dispatch denied: ${decision.reason}`);
       }
     }
     // #3154 (Q6): revocation-mid-run consumer — an owner job
@@ -3222,7 +3213,7 @@ export async function executeAsyncJob(
           reason: owner.reason,
           ...(owner.detail ? { detail: owner.detail } : {}),
         });
-        throw new Error(`Async job dispatch denied: ${owner.reason}`);
+        throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", `Async job dispatch denied: ${owner.reason}`);
       }
     }
 
@@ -3260,13 +3251,9 @@ export async function executeAsyncJob(
       // generic FAILURE_ASYNC_JOB_FAILED the bare message would
       // resolve to. A deadline-fired leg lands as
       // FAILURE_ASYNC_JOB_TIMEOUT, exactly as before F1.
-      throw new Error(
-        unit.errorCode
-          ? codedMessage(
-              unit.errorCode,
-              unit.error ?? `Async capability ${job.capability} failed.`,
-            )
-          : (unit.error ?? `Async capability ${job.capability} failed.`),
+      throw asyncJobError(
+        unit.errorCode ?? resolveJobFailureCode(new Error(unit.error ?? "")),
+        unit.error ?? `Async capability ${job.capability} failed.`,
       );
     }
     const stepOutput = unit.output as
@@ -3285,7 +3272,7 @@ export async function executeAsyncJob(
       stampLedgerLinkageIntoResult(payload, result, jobId),
     );
     if (new TextEncoder().encode(serializedResult).byteLength > 12_000_000) {
-      throw new Error("Async job result exceeds the 12 MB serialized result limit.");
+      throw asyncJobError("FAILURE_ASYNC_JOB_FAILED", "Async job result exceeds the 12 MB serialized result limit.");
     }
     const completedAt = new Date().toISOString();
     await family.queue.complete(jobId, serializedResult, responseStatus ?? null, completedAt);
@@ -3314,8 +3301,8 @@ export async function executeAsyncJob(
     // never fail the completed shard.
     if (job.capability === "shard.execute" && jobStage && jobChainId) {
       try {
-        const { planShardAdvance, chainRowsFromSql } = await import("../../services/shardJobs");
-        const shardPayload = payload as unknown as import("../../services/shardJobs").ShardPayload;
+        const { planShardAdvance, chainRowsFromSql } = await import("../../../services/shardJobs");
+        const shardPayload = payload as unknown as import("../../../services/shardJobs").ShardPayload;
         if (shardPayload?.chain) {
           const rows = await chainRowsFromSql(deps.env, jobChainId, deps.sessionKey());
           const completed = rows.find((r) => r.jobId === jobId);
@@ -3363,9 +3350,9 @@ export async function executeAsyncJob(
     // this hook — it is the chain's stop point.
     if (job.capability === "feed.snapshot" && jobStage === "feed" && jobChainId) {
       try {
-        const { planFeedGenerateJobs } = await import("../../services/feedSnapshotJob");
-        const feedResult = result as unknown as import("../../services/feedSnapshotJob").FeedSnapshotJobResult;
-        const feedPayload = payload as unknown as import("../../services/feedSnapshotJob").FeedSnapshotJobPayload;
+        const { planFeedGenerateJobs } = await import("../../../services/feedSnapshotJob");
+        const feedResult = result as unknown as import("../../../services/feedSnapshotJob").FeedSnapshotJobResult;
+        const feedPayload = payload as unknown as import("../../../services/feedSnapshotJob").FeedSnapshotJobPayload;
         const specs = planFeedGenerateJobs({
           feedJobId: jobId,
           chainId: jobChainId,
@@ -3413,7 +3400,7 @@ export async function executeAsyncJob(
           // keep the legacy behavior (no outcome ⇒ no specs).
           const httpChain = resolveHttpJobChain(
             { stage: job.stage, chainId: job.chain_id },
-            payload as { stageChain?: import("../../types").StageChainConfig },
+            payload as { stageChain?: import("../../../types").StageChainConfig },
           );
           if (httpChain) outcome.stageChain = httpChain.stageChain;
           const initialSpecs = planInitialFollowups(
@@ -3459,7 +3446,7 @@ export async function executeAsyncJob(
     if (job.capability === "followup.report") {
       try {
         const config = resolveScreenerFollowupConfig(deps.env as unknown as Record<string, unknown>);
-        const outcome = (payload as { outcome?: import("../../services/screenerFollowups").ScreenerRunOutcome }).outcome;
+        const outcome = (payload as { outcome?: import("../../../services/screenerFollowups").ScreenerRunOutcome }).outcome;
         const userLogin = typeof (payload as { userLogin?: unknown }).userLogin === "string"
           ? (payload as { userLogin: string }).userLogin
           : deps.sessionKey();
@@ -3617,9 +3604,9 @@ export async function executeAsyncJob(
     // partial report is never silently produced downstream.
     if (job.capability === "shard.execute" && jobStage === "feed" && jobChainId) {
       let shardKey = "unknown";
-      let failedPayload: import("../../services/shardJobs").ShardPayload | undefined;
+      let failedPayload: import("../../../services/shardJobs").ShardPayload | undefined;
       try {
-        const parsed = JSON.parse(job.payload_json) as import("../../services/shardJobs").ShardPayload;
+        const parsed = JSON.parse(job.payload_json) as import("../../../services/shardJobs").ShardPayload;
         failedPayload = parsed;
         if (typeof parsed?.shard?.key === "string") shardKey = parsed.shard.key;
       } catch {
@@ -3636,7 +3623,7 @@ export async function executeAsyncJob(
         // reached a terminal state, assemble the qualified results even
         // when one or more symbols exhausted their retries.
         try {
-          const { planShardAdvance, chainRowsFromSql } = await import("../../services/shardJobs");
+          const { planShardAdvance, chainRowsFromSql } = await import("../../../services/shardJobs");
           const rows = await chainRowsFromSql(deps.env, jobChainId, deps.sessionKey());
           for (const spec of planShardAdvance({
             chain: failedPayload.chain,

@@ -301,7 +301,8 @@ export class D1ProviderConfigAdapter implements ProviderConfigStore {
         await this.upsertProviderConfig(seed);
       }
     }
-    await this.seedCapabilityRoutes();
+    // #7654: routes are their own SupraReg seed area, inserted
+    // by the seeding job — not a side effect of provider seeding.
     return this.listProviderConfigs();
   }
 
@@ -316,6 +317,7 @@ export class D1ProviderConfigAdapter implements ProviderConfigStore {
 
   async bootstrapDataProviders(): Promise<ProviderConfigRecord[]> {
     await this.seedProviderConfigs();
+    await this.seedCapabilityRoutes();
     // #7743: alpaca primary + etrade gap-fill both servable.
     for (const id of ["alpaca", "etrade"] as const) {
       const rec = await this.getProviderConfig(id);

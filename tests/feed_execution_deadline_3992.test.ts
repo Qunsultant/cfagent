@@ -205,45 +205,45 @@ async function makeHarness(feedExecutionDeadlineMs?: number): Promise<{
 describe("feed execution deadline (#3992 PR-4)", () => {
   it("a feed run whose fetch never settles settles FAILED at the bound, naming FEED_DEADLINE_EXCEEDED, with exactly one terminal record", async () => {
     const { harness: h } = await makeHarness(DEADLINE_MS);
-    const dispatch = await h.control.runJob("yahoo-nasdaq100-quotes", { trigger: "manual" });
+    const dispatch = await h.control.runJob("yahoo-quotes", { trigger: "manual" });
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("failed");
     expect(outcome.error).toContain("FEED_DEADLINE_EXCEEDED");
 
-    const runs = h.runStore.listByJob("yahoo-nasdaq100-quotes");
+    const runs = h.runStore.listByJob("yahoo-quotes");
     expect(runs).toHaveLength(1);
     expect(runs[0]?.outcome).toBe("failure");
     expect(runs[0]?.error).toContain("FEED_DEADLINE_EXCEEDED");
 
-    const instance = await h.stores.instances.getInstance("yahoo-nasdaq100-quotes");
+    const instance = await h.stores.instances.getInstance("yahoo-quotes");
     expect(instance?.state).toBe("failed");
     expect(instance?.lastError).toContain("FEED_DEADLINE_EXCEEDED");
   });
 
   it("exactly once under the zombie: the abandoned fetch resolving late flips nothing", async () => {
     const { harness: h, switched } = await makeHarness(DEADLINE_MS);
-    const dispatch = await h.control.runJob("yahoo-nasdaq100-quotes", { trigger: "manual" });
+    const dispatch = await h.control.runJob("yahoo-quotes", { trigger: "manual" });
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("failed");
 
     switched.releaseFirst();
     await sleep(PAST_DEADLINE_MS);
 
-    const runs = h.runStore.listByJob("yahoo-nasdaq100-quotes");
+    const runs = h.runStore.listByJob("yahoo-quotes");
     expect(runs).toHaveLength(1);
     expect(runs[0]?.outcome).toBe("failure");
     expect(runs[0]?.error).toContain("FEED_DEADLINE_EXCEEDED");
-    const instance = await h.stores.instances.getInstance("yahoo-nasdaq100-quotes");
+    const instance = await h.stores.instances.getInstance("yahoo-quotes");
     expect(instance?.state).toBe("failed");
     expect(instance?.lastError).toContain("FEED_DEADLINE_EXCEEDED");
   });
 
   it("busy truthfulness: a live run refuses a second dispatch, and after a deadline settle a new run dispatches and completes", async () => {
     const { harness: h } = await makeHarness(DEADLINE_MS);
-    const first = await h.control.runJob("yahoo-nasdaq100-quotes", { trigger: "manual" });
+    const first = await h.control.runJob("yahoo-quotes", { trigger: "manual" });
     // The first run is genuinely live (its fetch never settles):
     // a second dispatch is refused while it runs.
-    await expect(h.control.runJob("yahoo-nasdaq100-quotes")).rejects.toMatchObject({
+    await expect(h.control.runJob("yahoo-quotes")).rejects.toMatchObject({
       code: "job_already_running",
     });
     const firstOutcome = await first.completion!;
@@ -253,12 +253,12 @@ describe("feed execution deadline (#3992 PR-4)", () => {
     // The deadline settled the durable instance state, so the
     // job is not wedged: a new dispatch runs — a NEW run id —
     // and completes against the now-healthy provider.
-    const second = await h.control.runJob("yahoo-nasdaq100-quotes", { trigger: "manual" });
+    const second = await h.control.runJob("yahoo-quotes", { trigger: "manual" });
     expect(second.runId).not.toBe(first.runId);
     const secondOutcome = await second.completion!;
     expect(secondOutcome.state).toBe("completed");
 
-    const runs = h.runStore.listByJob("yahoo-nasdaq100-quotes");
+    const runs = h.runStore.listByJob("yahoo-quotes");
     expect(runs).toHaveLength(2);
     expect(runs.map((r) => r.outcome).sort()).toEqual(["failure", "success"]);
   });
@@ -315,16 +315,16 @@ describe("feed execution deadline (#3992 PR-4)", () => {
       feedExecutionDeadlineMs: DEADLINE_MS,
     });
     await ensureFeedPipelineJobs(control, stores, {});
-    const dispatch = await control.runJob("yahoo-nasdaq100-quotes", { trigger: "manual" });
+    const dispatch = await control.runJob("yahoo-quotes", { trigger: "manual" });
     const outcome = await dispatch.completion!;
     expect(outcome.state).toBe("completed");
     expect(outcome.error).toBeUndefined();
-    const runs = runStore.listByJob("yahoo-nasdaq100-quotes");
+    const runs = runStore.listByJob("yahoo-quotes");
     expect(runs).toHaveLength(1);
     expect(runs[0]?.outcome).toBe("success");
     expect(runs[0]?.error).toBeUndefined();
     expect(JSON.stringify(runs)).not.toContain("FEED_DEADLINE_EXCEEDED");
-    const instance = await stores.instances.getInstance("yahoo-nasdaq100-quotes");
+    const instance = await stores.instances.getInstance("yahoo-quotes");
     expect(instance?.state).toBe("completed");
     const artifact = await datasetStore.latest("yahoo", "quotes");
     expect(artifact?.quotes).toHaveLength(SYMBOLS.length);

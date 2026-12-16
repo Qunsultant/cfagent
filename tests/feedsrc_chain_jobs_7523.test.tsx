@@ -14,9 +14,9 @@ afterEach(cleanupJobs);
 const chain = {
   label: "feedsrc — Yahoo Finance quotes",
   stages: [
-    { stage: "feed", jobId: "yahoo-nasdaq100-quotes", status: "completed", error: null },
-    { stage: "enrich", jobId: "yahoo-nasdaq100-quotes-enrich", status: "running", error: "enrich slow" },
-    { stage: "analyze", jobId: "yahoo-nasdaq100-quotes-enrich-analyze", status: "not-run", error: null },
+    { stage: "feed", jobId: "yahoo-quotes", status: "completed", error: null },
+    { stage: "enrich", jobId: "yahoo-quotes-enrich", status: "running", error: "enrich slow" },
+    { stage: "analyze", jobId: "yahoo-quotes-enrich-analyze", status: "not-run", error: null },
     { stage: "generate", jobId: "g", status: "not-run", error: null },
     { stage: "deliver", jobId: "d", status: "not-run", error: null },
   ],
@@ -30,7 +30,7 @@ describe("#7523 feedsrc chain on Workflows Jobs", () => {
   it("stages, frontier, errors, trigger/kind render; frontier pause posts stage_pause to the one door", async () => {
     const c = await renderJobs([
       jobRow({
-        jobId: "pipe:yahoo-nasdaq100-quotes",
+        jobId: "pipe:yahoo-quotes",
         name: "feedsrc — yahoo quotes (Nasdaq-100)",
         state: "running",
         currentRunId: "r1",
@@ -52,15 +52,15 @@ describe("#7523 feedsrc chain on Workflows Jobs", () => {
     await act(async () => { pause!.click(); await new Promise((r) => setTimeout(r, 30)); });
     const post = calls.find((x) => x.url.includes("/api/workflow-runs/control") && x.method === "POST");
     expect(JSON.parse(post!.body!)).toEqual({
-      jobId: "pipe:yahoo-nasdaq100-quotes", action: "stage_pause", stage: "enrich",
+      jobId: "pipe:yahoo-quotes", action: "stage_pause", stage: "enrich",
     });
-    expect(c.textContent).toContain('feedsrc chain "pipe:yahoo-nasdaq100-quotes" stage_pause (enrich)');
+    expect(c.textContent).toContain('feedsrc chain "pipe:yahoo-quotes" stage_pause (enrich)');
   });
 
   it("a never-run chain still shows its frontier, with no stage controls for a not-run frontier", async () => {
     const c = await renderJobs([
       jobRow({
-        jobId: "pipe:alpaca-nasdaq100-quotes",
+        jobId: "pipe:alpaca-quotes",
         name: "feedsrc — alpaca quotes (Nasdaq-100)",
         state: "never-run",
         chain: { ...chain, frontier: "feed", lastRunTrigger: null, lastRunKind: null,

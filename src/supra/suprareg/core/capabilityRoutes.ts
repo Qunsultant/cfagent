@@ -1,17 +1,10 @@
 /**
- * Issue #7523 — the capability-route seed file: the ONE canonical list
- * of the five capability routes (owner correction, comment 6358714200
- * on #1116) — the routes the current stock/options screeners actually
- * run.
- *
- * This file is the seed source (supratap-SW-1): the SupraFlo seeding job
- * reads these rows and writes them into D1 (agent_data_provider_routes)
- * idempotently. No route for `news`: nothing serves it yet, and
- * resolution fails explicitly rather than inventing an assignment.
- *
- * Moved verbatim from `src/data/providerConfigPorts.ts` (#7523):
- * the canonical definition lives here now; that module re-exports
- * it so existing importers keep resolving to the same symbols.
+ * Issue #7654 — capability routes are SupraReg registry bindings
+ * (moved from the SupraTap seed file, #7523): the ONE canonical
+ * list of the five capability routes the stock/options screeners
+ * run. The seeding mechanism (SupraReg) inserts them empty->insert
+ * into agent_data_provider_routes; SupraFlo executes. No route
+ * for `news`: nothing serves it yet, resolution fails explicitly.
  */
 import type {
   CapabilityRouteInput,

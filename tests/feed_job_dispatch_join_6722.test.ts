@@ -20,7 +20,7 @@ import { feedJobDispatchBridgeFromContext } from "@supra/tap/commands";
 import type { FeedJobSurfaceView } from "@supra/tap";
 import type { McpToolContext } from "../src/patterns/interfaces";
 
-const JOB_ID = "yahoo-nasdaq100-technicals";
+const JOB_ID = "yahoo-technicals";
 const SESSION_ID = "test-session";
 const STARTED_AT = "2026-11-28T12:00:00.000Z";
 const NOW_45M = Date.parse("2026-11-28T12:45:00.000Z");
@@ -179,7 +179,7 @@ describe("6722 attachFeedJobDispatch", () => {
     const other = dispatchRow({
       payload_json: JSON.stringify({
         method: "POST",
-        pathAndQuery: "/data-providers/yahoo/feed-jobs/yahoo-nasdaq100-quotes/run",
+        pathAndQuery: "/data-providers/yahoo/feed-jobs/yahoo-quotes/run",
       }),
     });
     const input = view();

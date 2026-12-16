@@ -261,11 +261,11 @@ afterAll(() => {
 });
 
 function yahooDef() {
-  return buildFeedJobRegistry({}).get("yahoo-nasdaq100-quotes")!;
+  return buildFeedJobRegistry({}).get("yahoo-quotes")!;
 }
 
 function etradeDef() {
-  return buildFeedJobRegistry({}).get("etrade-nasdaq100-quotes")!;
+  return buildFeedJobRegistry({}).get("etrade-quotes")!;
 }
 
 describe("R2 capture-blob storage (#3941)", () => {
@@ -315,7 +315,7 @@ describe("capture-wired provider factory honesty (#3941)", () => {
     });
     expect(provider?.id).toBe("yahoo");
     const alpaca = createCaptureWiredFeedProvider(
-      buildFeedJobRegistry({}).get("alpaca-nasdaq100-quotes")!,
+      buildFeedJobRegistry({}).get("alpaca-quotes")!,
       {
         env,
         capturePort: new InMemoryProviderCaptureAdapter(),
@@ -336,7 +336,7 @@ describe("capture-wired provider factory honesty (#3941)", () => {
     expect(
       createCaptureWiredFeedProvider(etradeDef(), { ...base, userLogin: "svc-test" })?.id,
     ).toBe("etrade");
-    const pub = buildFeedJobRegistry({}).get("public-nasdaq100-quotes")!;
+    const pub = buildFeedJobRegistry({}).get("public-quotes")!;
     expect(createCaptureWiredFeedProvider(pub, base)).toBeUndefined();
     expect(createCaptureWiredFeedProvider(pub, { ...base, userLogin: "svc-test" })?.id).toBe(
       "public",
@@ -467,7 +467,7 @@ describe("workflow-residency feed wiring (#3941)", () => {
     deps: ReturnType<typeof feedStepDepsForWorkflow>,
   ) {
     const control = await makeControl(createFeedStepRegistry(deps));
-    const dispatch = await control.runJob("yahoo-nasdaq100-quotes", { trigger: "manual" });
+    const dispatch = await control.runJob("yahoo-quotes", { trigger: "manual" });
     const outcome = await dispatch.completion!;
     return { dispatch, outcome };
   }

@@ -33,7 +33,7 @@ import {
 const SOURCE_PROPERTY = {
   type: "string",
   description:
-    "The generate job's source or name: a qualified source + universe (\"yahoo nasdaq100 generate\", \"sp100 generate\"), \"generate\" plus a single-job source (\"generate alpaca\", \"generate etrade\", \"generate public\"), or an exact generate job id (e.g. yahoo-nasdaq100-quotes-enrich-analyze-generate).",
+    "The generate job's source or name: a qualified source + universe (\"yahoo nasdaq100 generate\", \"sp100 generate\"), \"generate\" plus a single-job source (\"generate alpaca\", \"generate etrade\", \"generate public\"), or an exact generate job id (e.g. yahoo-quotes-enrich-analyze-generate).",
 } as const;
 
 export class RunGenerateJobCommand
