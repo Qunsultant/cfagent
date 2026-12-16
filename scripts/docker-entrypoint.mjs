@@ -4,7 +4,11 @@
  * Pure-Node container entrypoint (immune to Windows CRLF issues) that boots the
  * full SupraHub platform inside one local Miniflare (`wrangler dev`) container:
  *   1. Reads externalized defaults from `src/config/environment.config.json` (`defaults.containerDev`).
- *   2. Optionally applies local D1 migrations via `scripts/ci/predeploy-d1-migrate.mjs --local --persist-to <path>`.
+ *   2. Startup gate (#7654): migration (DDL-only) -> seeding
+ *      (empty->insert, via the Worker's health gate) -> serve.
+ *      Applies local D1 migrations, starts Miniflare, then polls
+ *      the health path until the gate passes; a gate failure
+ *      fails the container instead of serving unseeded.
  *   3. Bridges `.dev.vars` / Compose env variables into `--env-file` for `wrangler dev`.
  *   4. Launches `wrangler dev --ip <host> --port <port> --persist-to <path> --test-scheduled`.
  *   5. Periodically ticks `/__scheduled` for configured cron expressions so Worker crons fire locally.
@@ -188,6 +192,30 @@ export async function runContainerEntrypoint(env = process.env) {
   );
 
   const child = spawn(process.execPath, wranglerArgs, { stdio: "inherit", env });
+
+  // #7654 startup gate: poll health until migration+seeding pass.
+  void (async () => {
+    const healthUrl = `http://127.0.0.1:${cfg.port}${cfg.healthcheckPath}`;
+    for (let attempt = 1; attempt <= 60; attempt += 1) {
+      try {
+        const res = await fetch(healthUrl);
+        if (res.ok) {
+          console.log("[docker-entrypoint] Startup gate passed (migration -> seeding -> serve).");
+          return;
+        }
+        const body = await res.text().catch(() => "");
+        if (body.includes("STARTUP_GATE_FAILED")) {
+          console.error(`[docker-entrypoint] Startup gate failed: ${body.slice(0, 500)}`);
+          child.kill("SIGTERM");
+          process.exit(1);
+        }
+      } catch { /* worker not up yet */ }
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+    console.error("[docker-entrypoint] Startup gate did not pass within 120s — refusing to serve unseeded.");
+    child.kill("SIGTERM");
+    process.exit(1);
+  })();
 
   let cronTimer = null;
   let startupTimer = null;

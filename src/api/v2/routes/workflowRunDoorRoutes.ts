@@ -29,7 +29,8 @@
  */
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { getPipelineDispatcher } from "../../../agents/pipelineDispatcher";
-import { axisValueIds } from "../../../config/vocabulary";
+import { universeValues } from "../../../config/vocabulary";
+import { sortByLogicalSequence } from "../../../supra/supraflo/core/jobSequence";
 import { resolveStuckRunAlertThresholdMs } from "../../../config/stuckRunAlert";
 import { authenticateWorkerApiRequest } from "../../../server/routes/workerApiDispatch";
 import { resolveScheduleControlCaller } from "../../../server/routes/handlers/schedules";
@@ -167,7 +168,7 @@ export function declaredRunInputs(jobId: string): RunInputField[] {
       name: "universe",
       label: "Universe",
       type: "select",
-      options: axisValueIds("universe"),
+      options: universeValues().filter((e) => e.indexList).map((e) => e.id),
     });
   }
   if (seed.dataset === "quotes") {
@@ -306,8 +307,10 @@ export function registerWorkflowRunDoorRoutes(
           } : null,
         });
       }
-      jobs.sort((a, b) => a.family.localeCompare(b.family) || a.jobId.localeCompare(b.jobId));
-      return c.json({ count: jobs.length, jobs }, 200);
+      // #7654 — logical pipeline sequence, not alphabetical:
+      // migrate -> seed -> feed -> enrich -> analyze -> generate
+      // -> evaluate -> deliver -> store -> serve, then the rest.
+      return c.json({ count: jobs.length, jobs: sortByLogicalSequence(jobs) }, 200);
     },
   );
 
