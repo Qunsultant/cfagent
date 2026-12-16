@@ -1,3 +1,4 @@
+// @deprecated Archived 2026-12-15 (#7706): bridge spec surface retired; lossless archive.
 import { describe, it, expect } from "vitest";
 import { buildOpenApiSpec, HUNT_SPEC_PATHS, STOCK_SPEC_PATHS } from "@supra/sec/doors/openapiSpec";
 import { API_ENDPOINT_CATALOG } from "../src/client/iaaaEndpointCatalog";

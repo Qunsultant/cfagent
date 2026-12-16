@@ -1,3 +1,4 @@
+// @deprecated Archived 2026-12-15 (#7706): bridge spec surface retired; lossless archive.
 /**
  * Issue #6801 — Scalar docs at /api/docs (Swagger retired).
  *

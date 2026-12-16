@@ -72,7 +72,7 @@ const wrapQaMemory: DomainHandlerFn = (req, env, url, path) =>
 
 export function registerPrivacyUserRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
   const routes: Array<{
-    method: "get" | "post" | "put";
+    method: "get" | "post" | "put" | "delete";
     path: string;
     summary: string;
     handler: DomainHandlerFn;
@@ -178,6 +178,7 @@ export function registerPrivacyUserRoutes(app: OpenAPIHono<DomainHonoEnv>): void
       requestQuery: MemoryListQuerySchema,
       responseSchema: MemoryListResponseSchema,
     },
+    { method: "delete", path: "/api/user/email-destination", summary: "Clear email delivery destination", handler: wrapUserEmail, responseSchema: EmailDestinationResponseSchema },
   ];
 
   for (const r of routes) {

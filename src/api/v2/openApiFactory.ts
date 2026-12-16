@@ -3,7 +3,7 @@
  *
  * One composition helper for `v2`, migrated contract routes (`honoAdapter.ts`),
  * migrated Opportunity Hunt routes (`opportunityHuntRoutes.ts`), and Scalar docs
- * (`platformDocsApp.ts`, `/api/v2/docs`, `/api/opportunity-hunt/docs`).
+ * (`/api/v2/docs` — the one designated docs surface, #7706).
  * Zero `chanfana` dependencies.
  */
 import { OpenAPIHono } from "@hono/zod-openapi";

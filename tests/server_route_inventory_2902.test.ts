@@ -661,8 +661,6 @@ const EXPECTED_ROUTES: string[] = [
   "ANY /api/clear",
   "ANY /api/reset",
   "ANY PREFIX /api/options/flows/",
-  "ANY /openapi.json",
-  "ANY /api/docs",
   "ANY PREFIX /api/opportunity-hunt/",
   "POST /api/chat",
   "ANY PREFIX /api/",
@@ -884,9 +882,9 @@ describe("core dispatch smoke (#2902 Slice 2)", () => {
     expect(await res.text()).toContain("Payment Terminal");
   });
 
-  it("GET /openapi.json and /api/docs still 401 without a session", async () => {
-    expect((await fetchWorker("/openapi.json")).status).toBe(401);
-    expect((await fetchWorker("/api/docs")).status).toBe(401);
+  it("GET /openapi.json and /api/docs retired (#7706) — not served without a session", async () => {
+    expect((await fetchWorker("/openapi.json")).status).toBe(404);
+    expect((await fetchWorker("/api/docs")).status).toBe(404);
   });
 
   it("unknown /api/* still 401s at the fallthrough without a session", async () => {
