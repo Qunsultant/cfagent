@@ -34,6 +34,7 @@ import { registerV2SupraSetRoutes } from "./routes/suprasetRoutes";
 import { registerV2SupraSetRoutes as registerV2SupraSetSettingsRoutes } from "./routes/settingsRoutes";
 import { registerV2SupraSecRoutes } from "./routes/securitySettingsRoutes";
 import { registerV2SupraLinRoutes } from "./routes/supralinRoutes";
+import { registerV2PlatformRoutes } from "./routes/platformRoutes";
 import { V2ErrorSchema } from "./schemas";
 
 export function createV2App(): OpenAPIHono<V2HonoEnv> {
@@ -76,6 +77,7 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
   registerV2SupraSetSettingsRoutes(app);
   registerV2SupraSecRoutes(app);
   registerV2SupraLinRoutes(app);
+  registerV2PlatformRoutes(app);
   registerV2IdentityRoutes(app);
   registerV2OAuthRoutes(app);
   registerV2JobRoutes(app);

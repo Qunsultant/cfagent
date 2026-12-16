@@ -37,7 +37,7 @@ import type { GeneratedDatasetStore } from "../data/generatedDatasetPorts";
 // SupraDoc #7152 — type-only: the generate step's writer wiring.
 // (import type is erased at runtime, so this cannot create a
 // runtime import cycle with the SupraDoc engine.)
-import type { SupraDocWriterDeps } from "../supra/supradoc/adapters/writer";
+import type { SupraDocWriterDeps } from "@supra/doc";
 import {
   buildGenerateJobRegistry,
   buildGenerateStatus,

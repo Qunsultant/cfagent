@@ -1124,7 +1124,7 @@ export class ResearchAgent extends PortThink {
     key: string
   ): Promise<{ bytes: Uint8Array; fileName: string } | null> {
     try {
-      const { fetchSupraDocArtifact } = await import("../supra/supradoc/adapters/fetch");
+      const { fetchSupraDocArtifact } = await import("@supra/doc");
       const found = await fetchSupraDocArtifact(
         { env: this.env, storage: this.ctx.storage },
         key,
@@ -1144,7 +1144,7 @@ export class ResearchAgent extends PortThink {
     key: string
   ): Promise<{ bytes: Uint8Array; fileName: string } | null> {
     try {
-      const { fetchSupraDocArtifact } = await import("../supra/supradoc/adapters/fetch");
+      const { fetchSupraDocArtifact } = await import("@supra/doc");
       const found = await fetchSupraDocArtifact(
         { env: this.env, storage: this.ctx.storage },
         key,

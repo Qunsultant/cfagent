@@ -84,6 +84,51 @@ SupraWho carries who the execution is.
   exists for schedule maintenance. It is a legacy local carrier to converge,
   not a second SupraWho contract.
 
+## 2A. How it is used — door flow and consumers
+
+The door flow, step by step:
+
+1. A request hits a capability door: REST `/api/v2/<slug>/*` or MCP
+   `<slug>_<operation>`.
+2. SupraWho resolves the caller (session token, API key, or agent identity)
+   from server-side authoritative sources into a principal: user, tenant,
+   platform, workspace, roles. Client-supplied identifiers are requests to
+   be checked, never facts.
+3. SupraSec authorizes: SupraWho says *who*, SupraSec says *allowed or not*
+   (memberships, bindings, privileges — IAAA) and owns secrets.
+4. The principal travels with the call across every boundary as data and is
+   revalidated at point of use; revocation or a swapped tenant denies.
+5. No principal means refusal at the door, by name. No capability does its
+   own auth lookup; no surface invents its own identity tuple.
+
+Who consumes it, and how:
+
+- **Every capability door** — resolves who is calling before SupraSec
+  authorizes.
+- **SupraSec** — authorization input (memberships/bindings/privileges) and
+  scoped secret issuance against the principal.
+- **SupraRec** — actor attribution stamped on every ledger/run record.
+- **SupraSet** — config reads/writes scoped by tenant/workspace from the
+  principal.
+- **SupraPub** — sender identity stamped on delivery; recipient resolution
+  scoped to the principal's tenant.
+- **SupraPay / SupraSub** — payer/subscriber identity on charges and
+  subscriptions.
+- **SupraFlo / SupraTik** — run/schedule ownership: who initiated, delegated,
+  and whom the run is for; delegation narrows, never widens.
+- **Agents** — lane identity (for example COO-spr9) plus user context,
+  carried into every tool/API call the agent makes.
+- **Login/session flows** — GitHub/Google sign-in maps to a SupraWho
+  principal; sessions are references to it, not a second identity store.
+
+Identity is consumed without authorization too (SupraRec attribution,
+SupraPub sender, SupraPay payer) — which is why SupraWho stays an
+independent capability rather than folding into SupraSec. Its home hub is
+SecHub (owner-ratified 2026-12-15, program #7682; COO recommended SecHub,
+CISO confirmed): identity is a security primitive, and one hub owns
+who → allowed → secret with one audit surface. Consumers read through the
+port either way, so the home costs no consumer change.
+
 ## 3. Boundaries
 
 - **SupraWho vs SupraSec:** SupraSec owns identity/access policy and the PDP

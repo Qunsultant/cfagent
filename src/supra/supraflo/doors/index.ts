@@ -4,3 +4,4 @@
  * registrations are the engine doors.
  */
 export { registerSeedingStep } from "../core/seeding/seedingStep";
+export const SUPRAFLO_DOORS = [] as const;
