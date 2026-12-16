@@ -6,8 +6,10 @@ import {
   rejectDraft,
 } from "../src/agents/social/approvals";
 import { publishDueDrafts } from "../src/agents/socialAgent";
-import { createMemoryDryRunSink } from "../src/agents/social/publisher";
-import type { SocialDraft } from "../src/agents/social/draft";
+import {
+  createMemoryDryRunSink,
+  type SocialDraft,
+} from "@supra/pub";
 
 const DATE = "2026-10-26";
 const ENABLED = { SOCIAL_POSTING_ENABLED: "1" };

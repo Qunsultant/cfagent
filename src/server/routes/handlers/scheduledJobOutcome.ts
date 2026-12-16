@@ -28,7 +28,7 @@ import type { Env } from "../../../types";
 import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobAlert";
 import { auditEventPort } from "../../../data/createAuditEventPorts";
 import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
-import type { SlackDeliveryEnv } from "../../../agents/social/delivery";
+import type { SlackDeliveryEnv } from "@supra/pub";
 import {
   SCHEDULED_JOB_OUTCOME_TYPE,
   buildScheduledJobOutcomePayload,

@@ -2,6 +2,7 @@ import { screenerEventsQueue } from "../config/screenerEventsQueue";
 import {
   ETradeWebhookService,
   createDeliverySuppressor,
+  fetchSlackPost,
 } from "@supra/pub";
 import type { TradingMode } from "../config/modeSwitch";
 import type { AgentContext, Schedule } from "agents";
@@ -133,7 +134,6 @@ import { createAlertingPort } from "../observability/otelAlerting";
 import { OBS_ALERTING_STUCK_RUN } from "../observability/otelMessages";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
 import { createSocialBriefStoreFromEnv } from "../data/d1SocialAdapter";
-import { fetchSlackPost } from "./social/delivery";
 import { postSlackText } from "./resourceGoals";
 import { renderChannelText } from "../outcomes/outcomeAspects";
 import { readResearchConfigD1, writeResearchConfigD1 } from "@supra/set";

@@ -75,7 +75,14 @@ import {
 } from "../../../config/staleAsyncJobReap";
 import { maybeAlertServeFailure } from "../../../observability/alertingList";
 import { postSlackText } from "../../../agents/resourceGoals";
-import { fetchSlackPost, type SlackDeliveryEnv } from "../../../agents/social/delivery";
+import {
+  fetchSlackPost,
+  type SlackDeliveryEnv,
+  createDeliverySuppressor,
+  deliveryDestinationFor,
+  scopedDeliveryClaimRunId,
+  type DeliverySuppressor,
+} from "@supra/pub";
 import { createAsyncJobPorts, type AsyncJobPorts } from "../../../data/createAsyncJobPorts";
 import { createInMemoryJobPipelineStores } from "../../../data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../../../data/inMemoryJobRunRecordAdapter";
@@ -93,12 +100,6 @@ import {
   type AsyncCapabilityStepHandler,
   type AsyncCapabilityStepResult,
 } from "../../../services/asyncCapabilitySteps";
-import {
-  createDeliverySuppressor,
-  deliveryDestinationFor,
-  scopedDeliveryClaimRunId,
-  type DeliverySuppressor,
-} from "@supra/pub";
 import {
   inferTenantFromDeliveryId,
   resolveAndVerifySlackRecipientAtDelivery,

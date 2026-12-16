@@ -88,7 +88,7 @@ import {
   postSlackText,
   type SlackDeliveryEnv,
   type SlackPostFn,
-} from "../agents/social/delivery";
+} from "@supra/pub";
 
 /**
  * The alert source — the consumer that raised the report.

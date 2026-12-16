@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { formatDraftText, createDraft, CHANNEL_LIMITS } from "../src/agents/social/draft";
+import { formatDraftText, createDraft, CHANNEL_LIMITS } from "@supra/pub";
 
 function longText(words: number): string {
   return Array.from({ length: words }, (_, i) => `word${i}`).join(" ");

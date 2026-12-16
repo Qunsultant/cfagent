@@ -48682,7 +48682,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** SupraPub delivery door catalogue (channels, API + MCP surfaces) */
+        /** SupraPub delivery door catalogue (channels, API + MCP surfaces). */
         get: {
             parameters: {
                 query?: never;
@@ -48692,7 +48692,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description SupraPub delivery door catalogue */
+                /** @description SupraPub delivery door catalogue (channels, API + MCP surfaces). */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -48703,7 +48703,7 @@ export interface paths {
                             ok: true;
                             /** @enum {string} */
                             capability: "SupraPub";
-                            channels: ("slack" | "email" | "webhook")[];
+                            channels: ("slack" | "email" | "webhook" | "social")[];
                             doors: {
                                 name: string;
                                 /** @enum {string} */
@@ -48740,7 +48740,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** SupraPub email channel descriptor (configured transports, API + MCP surfaces) */
+        /** SupraPub email channel descriptor (configured transports, API + MCP surfaces). */
         get: {
             parameters: {
                 query?: never;
@@ -48750,7 +48750,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description SupraPub email channel descriptor */
+                /** @description SupraPub email channel descriptor (configured transports, API + MCP surfaces). */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -48767,6 +48767,75 @@ export interface paths {
                                 cloudflareEmailBinding: boolean;
                                 cfpayEmail: boolean;
                             };
+                            doors: {
+                                name: string;
+                                /** @enum {string} */
+                                surface: "api" | "mcp";
+                                path: string;
+                                description: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/pub/social": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SupraPub social channel descriptor (posting flags, platform disposition and token presence, API + MCP surfaces). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description SupraPub social channel descriptor (posting flags, platform disposition and token presence, API + MCP surfaces). */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            /** @enum {string} */
+                            capability: "SupraPub";
+                            /** @enum {string} */
+                            channel: "social";
+                            postingEnabled: boolean;
+                            livePublishing: boolean;
+                            platforms: {
+                                /** @enum {string} */
+                                platform: "threads" | "x" | "facebook" | "instagram" | "linkedin";
+                                /** @enum {string} */
+                                disposition: "autonomous" | "approval";
+                                tokenConfigured: boolean;
+                                accountConfigured?: boolean;
+                            }[];
                             doors: {
                                 name: string;
                                 /** @enum {string} */
@@ -50878,7 +50947,7 @@ export interface paths {
                             ok: true;
                             /** @enum {string} */
                             capability: "SupraPub";
-                            channels: ("slack" | "email" | "webhook")[];
+                            channels: ("slack" | "email" | "webhook" | "social")[];
                             doors: {
                                 name: string;
                                 /** @enum {string} */

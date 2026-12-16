@@ -15,21 +15,15 @@
  */
 
 import { zonedDateParts } from "../../schedule";
+import { isBriefDate } from "@supra/pub";
+
+export { isBriefDate };
 
 /** NLQ query cap, shared with the NLQ webhook (server.ts): briefs longer than this are refused, not truncated. */
 export const SOCIAL_BRIEF_MAX_CHARS = 4000;
 
 export function briefKey(date: string): string {
   return `social-brief:${date}`;
-}
-
-/** YYYY-MM-DD with real month/day ranges. A key is just a namespaced string, so this guards junk, not existence. */
-export function isBriefDate(value: string): boolean {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!m) return false;
-  const month = Number(m[2]);
-  const day = Number(m[3]);
-  return month >= 1 && month <= 12 && day >= 1 && day <= 31;
 }
 
 /**

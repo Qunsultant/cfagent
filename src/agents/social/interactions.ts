@@ -35,7 +35,7 @@
  *   outcome, fields, draft text as plain_text, outcome context).
  */
 
-import { parseApprovalCardValue } from "./delivery";
+import { parseApprovalCardValue } from "@supra/pub";
 import { approveAndPublish, rejectSocialDraft, type ApprovePublishDeps } from "./approvalActions";
 import type { ChannelPrincipal } from "../../trading";
 

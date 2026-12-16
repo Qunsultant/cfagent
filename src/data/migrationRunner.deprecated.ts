@@ -323,7 +323,20 @@ async function applyDrizzleMigration(
     if (recheck.has(migration.tag)) {
       return false;
     }
-    throw error;
+    if (!client || migration.tag === "0006_key_atomization_6117") {
+      throw error;
+    }
+    // Batch path has no statement-level already-achieved skip: a DB
+    // whose schema already carries a migration's effect (e.g. local
+    // D1 reconciled by predeploy, 0008 parent_job_id present, tag
+    // unrecorded) fails the whole atomic batch on duplicate column
+    // and wedges every retry / startup health gate. Converge by
+    // replaying statement-by-statement through the verified
+    // already-achieved skip, then record the tag.
+    for (const stmt of statements) {
+      await runMigrationStatement(db, stmt);
+    }
+    await recordDrizzleTag(db, migration.tag, nowMs);
   }
   return true;
 }
@@ -411,7 +424,7 @@ async function readMigrationMarker(
 const SAFE_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 function unquoteIdentifier(raw: string): string | null {
-  const name = raw.replace(/^"|"$/g, "");
+  const name = raw.replace(/^[`"]|[`"]$/g, "");
   return SAFE_IDENTIFIER.test(name) ? name : null;
 }
 
@@ -462,7 +475,7 @@ async function isAlreadyAchieved(
   const lowerError = errorMessage.toLowerCase();
   try {
     const addColumn =
-      /^ALTER TABLE\s+("?[A-Za-z_][A-Za-z0-9_]*"?)\s+ADD COLUMN\s+("?[A-Za-z_][A-Za-z0-9_]*"?)(?:\s|$)/i.exec(
+      /^ALTER TABLE\s+([`"]?[A-Za-z_][A-Za-z0-9_]*[`"]?)\s+ADD\s+(?:COLUMN\s+)?([`"]?[A-Za-z_][A-Za-z0-9_]*[`"]?)(?:\s|$)/i.exec(
         normalized,
       );
     if (addColumn) {
@@ -689,7 +702,12 @@ async function applyOneCustomMigration(
       }
       return;
     }
-    throw error;
+    // Same batch convergence as the Drizzle path: replay through
+    // the verified already-achieved skip, then record the marker.
+    for (const statement of statements) {
+      await runMigrationStatement(db, statement);
+    }
+    await recordMigrationMarker(db, migration, nowMs);
   }
 }
 

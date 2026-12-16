@@ -24,12 +24,16 @@
  */
 
 import { approveDraft, rejectDraft, type ApprovalResult } from "./approvals";
-import type { SocialDraft } from "./draft";
+import {
+  type SocialDraft,
+  parseSocialConfig,
+  type SocialEnv,
+  type DryRunSink,
+  type SocialTransport,
+} from "@supra/pub";
 import type { SocialLedger } from "./ledger";
 import type { PendingApprovalStore } from "./approvals";
 import { publishDueDrafts, type ChannelPublishResult, type PublishDueResult } from "../socialAgent";
-import { parseSocialConfig, type SocialEnv } from "./config";
-import type { DryRunSink, SocialTransport } from "./publisher";
 
 export interface ApprovePublishDeps {
   env: SocialEnv & { SOCIAL_LIVE_PUBLISHING?: string };

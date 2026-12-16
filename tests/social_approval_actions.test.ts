@@ -29,8 +29,8 @@ import {
 import {
   createMemoryDryRunSink,
   type DryRunSink,
-} from "../src/agents/social/publisher";
-import type { SocialDraft } from "../src/agents/social/draft";
+  type SocialDraft,
+} from "@supra/pub";
 
 const DATE = "2026-10-26";
 const NOW = 1_769_000_000_000;
