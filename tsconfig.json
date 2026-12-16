@@ -186,7 +186,9 @@
       "@supra/sec": ["./src/supra/suprasec/index.ts"],
       "@supra/kno": ["./src/supra/suprakno/index.ts"],
       "@supra/lin": ["./src/supra/supralin/index.ts"],
-      "@supra/aud": ["./src/supra/supraaud/index.ts"]
+      "@supra/aud": ["./src/supra/supraaud/index.ts"],
+      "@supra/pod": ["./src/supra/suprapod/index.ts"],
+      "@supra/doc": ["./src/supra/supradoc/index.ts"]
     }
   },
   "include": [

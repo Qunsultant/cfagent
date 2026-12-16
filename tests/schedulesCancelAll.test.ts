@@ -238,13 +238,13 @@ describe("POST /api/schedules/cancel-all (#2280)", () => {
     expect(body.cancelled).toBe(2);
     expect(body.cancelledIds).toEqual(["v95599sHp", "_D6hWyU_S"]);
     expect(body.failed).toEqual([]);
-    expect(body.pausedPreserved).toBe(1);
+    expect(body.pausedPreserved).toBe(5); // paused-1 + 4 paused system seeds (#7654)
     expect(cancelled).toEqual(["v95599sHp", "_D6hWyU_S"]);
     expect(ctx.audit).toHaveBeenCalledTimes(1);
     const audit = (ctx.audit as any).mock.calls[0];
     expect(audit[0]).toBe("schedules.cancelled.all");
     expect(audit[2].cancelledCount).toBe(2);
-    expect(audit[2].pausedPreserved).toBe(1);
+    expect(audit[2].pausedPreserved).toBe(5);
   });
 
   it("a failed cancel is reported, the rest still cancel", async () => {

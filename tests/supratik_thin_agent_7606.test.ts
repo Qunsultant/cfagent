@@ -133,14 +133,14 @@ describe("SupraTik thin agent (#7606)", () => {
 describe("synthesized records D1 home (#7617)", () => {
   it("fails closed when AGENT_DB is unbound (no DO KV fallback)", async () => {
     await expect(loadSynthesizedRecords({}, "tenant")).rejects.toThrow(
-      /synthesized_records_unavailable/,
+      /Synthesized records are unavailable/,
     );
     await expect(
       saveSynthesizedRecords(
         {},
         { tenantId: "t", workspaceId: "t", records: [], nowMs: 0 },
       ),
-    ).rejects.toThrow(/synthesized_records_unavailable/);
+    ).rejects.toThrow(/Synthesized records are unavailable/);
   });
 
   it("the synthesized service no longer reads or writes the DO KV key", () => {

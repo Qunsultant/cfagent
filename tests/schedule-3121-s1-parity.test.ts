@@ -807,7 +807,7 @@ describe("S1-P09 provenance — origin travels in the payload (#3121, #2366)", (
     expect(source("src/server/routes/handlers/schedules.ts")).toContain(
       "stampScheduleProvenance",
     );
-    expect(source("src/supra/supraflo/asyncJobs.ts")).toContain(
+    expect(source("src/supra/supraflo/core/asyncJobs.ts")).toContain(
       "recoveryProvenance",
     );
     expect(source("src/supra/supratik/core/goalExecution.ts")).toContain(

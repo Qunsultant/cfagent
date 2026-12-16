@@ -1382,7 +1382,7 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
     // index-refresh goals are retired), so the store holds 8 with the
     // created row.
     const rows = await d1Store(mockD1).list();
-    expect(rows).toHaveLength(8);
+    expect(rows).toHaveLength(13); // #7654: +5 seeded system schedules
     expect(rows.filter((row) => row.id === (first.body.schedule as Record<string, unknown>).id)).toHaveLength(1);
   });
 });
