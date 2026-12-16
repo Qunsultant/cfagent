@@ -6,13 +6,13 @@
  * "yahoo-sp500-quotes" job is retired; one parameterized Yahoo
  * quotes job serves every universe through a `universe` run input):
  * - Registry: buildFeedJobRegistry lists the parameterized
- *   "yahoo-nasdaq100-quotes" job (source yahoo, dataset quotes,
+ *   "yahoo-quotes" job (source yahoo, dataset quotes,
  *   default universe index "nasdaq100"); the sp500 name resolves
  *   through the retired-alias map to that job with universe
  *   "sp500".
  * - Lineage derivation: the enrich registry derives
- *   "yahoo-nasdaq100-quotes-enrich" and the analyze registry
- *   derives "yahoo-nasdaq100-quotes-enrich-analyze" from it — the
+ *   "yahoo-quotes-enrich" and the analyze registry
+ *   derives "yahoo-quotes-enrich-analyze" from it — the
  *   sp500 run flows through the pipeline families by derivation,
  *   never by a second literal.
  * - Surface resolution: resolveFeedJobWithUniverse("sp500") and
@@ -124,9 +124,9 @@ describe("yahoo-sp500-quotes feed job (#3876)", () => {
     // of its own; the retired name resolves to the parameterized
     // job with its universe.
     expect(registry.get(YAHOO_SP500_QUOTES_JOB_ID)).toBeUndefined();
-    const job = registry.get("yahoo-nasdaq100-quotes");
+    const job = registry.get("yahoo-quotes");
     expect(job).toBeDefined();
-    expect(job?.id).toBe("yahoo-nasdaq100-quotes");
+    expect(job?.id).toBe("yahoo-quotes");
     expect(job?.sourceId).toBe("yahoo");
     expect(job?.dataset).toBe("quotes");
     expect(job?.elements).toEqual(["quotes"]);
@@ -140,36 +140,36 @@ describe("yahoo-sp500-quotes feed job (#3876)", () => {
     expect(registry.list().map((j) => j.id)).not.toContain("yahoo-sp500-quotes");
   });
 
-  it("the enrich registry derives yahoo-nasdaq100-quotes-enrich from the parameterized feed job", () => {
+  it("the enrich registry derives yahoo-quotes-enrich from the parameterized feed job", () => {
     const enrich = buildEnrichJobRegistry({});
-    const job = enrich.get("yahoo-nasdaq100-quotes-enrich");
+    const job = enrich.get("yahoo-quotes-enrich");
     expect(job).toBeDefined();
-    expect(job?.feedJobId).toBe("yahoo-nasdaq100-quotes");
+    expect(job?.feedJobId).toBe("yahoo-quotes");
   });
 
-  it("the analyze registry derives yahoo-nasdaq100-quotes-enrich-analyze from the enrich job", () => {
+  it("the analyze registry derives yahoo-quotes-enrich-analyze from the enrich job", () => {
     const analyze = buildAnalyzeJobRegistry({});
-    const job = analyze.get("yahoo-nasdaq100-quotes-enrich-analyze");
+    const job = analyze.get("yahoo-quotes-enrich-analyze");
     expect(job).toBeDefined();
-    expect(job?.enrichJobId).toBe("yahoo-nasdaq100-quotes-enrich");
+    expect(job?.enrichJobId).toBe("yahoo-quotes-enrich");
   });
 
   it("surface resolution: sp500 names resolve to the parameterized job with universe sp500; existing resolutions are unchanged", () => {
     expect(resolveFeedJobWithUniverse("sp500")).toMatchObject({
-      entry: { jobId: "yahoo-nasdaq100-quotes" },
+      entry: { jobId: "yahoo-quotes" },
       universe: "sp500",
     });
     expect(resolveFeedJobWithUniverse("SP500")).toMatchObject({
-      entry: { jobId: "yahoo-nasdaq100-quotes" },
+      entry: { jobId: "yahoo-quotes" },
       universe: "sp500",
     });
     expect(resolveFeedJobWithUniverse("SP100")).toMatchObject({
-      entry: { jobId: "yahoo-nasdaq100-quotes" },
+      entry: { jobId: "yahoo-quotes" },
       universe: "sp100",
     });
-    expect(resolveFeedJob("yahoo")?.jobId).toBe("yahoo-nasdaq100-quotes");
+    expect(resolveFeedJob("yahoo")?.jobId).toBe("yahoo-quotes");
     expect(resolveFeedJob("yahoo quotes")?.jobId).toBe(
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
     );
   });
 });
@@ -187,7 +187,7 @@ describe("runFeedJob yahoo-sp500-quotes (#3876)", () => {
     const result = await runFeedJob(
       registry,
       { provider, universeStore: await sp500UniverseStore(), datasetStore },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { universe: "sp500", runId: "feed-run-sp500-happy", now: () => new Date(T0) },
     );
     expect(result.status).toBe("completed");
@@ -197,7 +197,7 @@ describe("runFeedJob yahoo-sp500-quotes (#3876)", () => {
     expect(calls).toHaveLength(1);
     expect(calls[0].symbols).toEqual(SYMBOLS);
     const artifact = await datasetStore.latest("yahoo", "quotes");
-    expect(artifact?.jobId).toBe("yahoo-nasdaq100-quotes");
+    expect(artifact?.jobId).toBe("yahoo-quotes");
     expect(
       artifact?.quotes.map((q) => (q as MarketDataResearchQuote).symbol),
     ).toEqual(SYMBOLS);
@@ -218,7 +218,7 @@ describe("runFeedJob yahoo-sp500-quotes (#3876)", () => {
     const result = await runFeedJob(
       registry,
       { provider, universeStore: new InMemoryIndexListStore(), datasetStore },
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       { universe: "sp500", runId: "feed-run-sp500-nouniverse", now: () => new Date(T0) },
     );
     expect(result.status).toBe("failed");

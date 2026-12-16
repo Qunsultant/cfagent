@@ -51,7 +51,7 @@ import type { QuoteResult } from "../src/trading";
 const T0 = Date.now();
 const iso = (ms: number) => new Date(ms).toISOString();
 
-const QUOTES_JOB_ID = "yahoo-nasdaq100-quotes";
+const QUOTES_JOB_ID = "yahoo-quotes";
 
 /** The ALL shard table, exactly as `shardsForUniverse("ALL")` builds it. */
 const ALL_SHARDS = [
@@ -322,10 +322,10 @@ describe("feed.pull — per-shard universe (#5955 6b1)", () => {
   it("the four nasdaq100 quotes jobs are parameterized (the #3930 idiom)", () => {
     const registry = buildFeedJobRegistry({});
     for (const jobId of [
-      "yahoo-nasdaq100-quotes",
-      "alpaca-nasdaq100-quotes",
-      "etrade-nasdaq100-quotes",
-      "public-nasdaq100-quotes",
+      "yahoo-quotes",
+      "alpaca-quotes",
+      "etrade-quotes",
+      "public-quotes",
     ]) {
       expect(registry.get(jobId)?.parameterizedUniverse).toBe(true);
     }
