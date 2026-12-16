@@ -2521,13 +2521,18 @@ export class OrchestratorAgent extends PortThink {
   /** #7790: audit execution lives in the SupraLin audit door; this
    * stays sync and fire-and-forgets, registering the settled
    * promise on waitUntil — a failed write never fails execution. */
+  /** #7790: one-line delegation; route deps bind this name. */
+  private recordAudit(type: string, agent: string, payload: Record<string, unknown>, envelope?: AttributionEnvelopeOverride) {
+    return recordSupraLinAudit(this.env, { sessionId: this.sessionKey(), traceparent: this.turnTraceparent(), principalId: this.pendingTurn?.userLogin ?? null }, type, agent, payload, envelope);
+  }
+
   private audit(
     type: string,
     agent: AgentName | "judge" | "nlq" | "orchestrator",
     payload: Record<string, unknown>,
     envelope?: AttributionEnvelopeOverride,
   ) {
-    const settled = recordSupraLinAudit(this.env, { sessionId: this.sessionKey(), traceparent: this.turnTraceparent(), principalId: this.pendingTurn?.userLogin ?? null }, type, agent, payload, envelope).catch(
+    const settled = this.recordAudit(type, agent, payload, envelope).catch(
       () => undefined,
     );
     this.ctx.waitUntil?.(settled);
@@ -2840,7 +2845,7 @@ export class OrchestratorAgent extends PortThink {
     validation: { ok: boolean; reasons?: string[] };
     effectiveFilters?: Record<string, unknown>;
   }): Promise<void> {
-    await recordSupraLinAudit(this.env, { sessionId: this.sessionKey(), traceparent: this.turnTraceparent(), principalId: this.pendingTurn?.userLogin ?? null }, "screener.interpretation", "orchestrator", {
+    await this.recordAudit("screener.interpretation", "orchestrator", {
       jobId: record.jobId,
       userLogin: record.userLogin,
       mode: "non-deterministic",
