@@ -404,9 +404,7 @@ import {
   type ResearchPublishDeps,
 } from "./orchestrator/researchPublish";
 import {
-  REPORT_DISPATCH_HITL_KEY,
   createReportConfirmation as createReportConfirmationModule,
-  getReportDispatchHitl as getReportDispatchHitlModule,
   persistScreenerReportCanonical as persistScreenerReportCanonicalModule,
   sendReportEmail as sendReportEmailModule,
   sendReportWebhook as sendReportWebhookModule,
@@ -419,6 +417,7 @@ import {
   type AutopilotDeps,
 } from "./orchestrator/autopilot";
 import { createReportConfirmationAdapter } from "../data/createReportConfirmationPorts";
+import { resolveSupraSet } from "@supra/set";
 import { REPORT_CONFIRMATION_TTL_MS } from "./orchestrator/reportConfirmationTtl";
 import { RESEARCH_TASK_HEARTBEAT_MS } from "./orchestrator";
 // Issue #7215 — the SupraTik capability surface. ScheduledAgent is
@@ -1968,9 +1967,15 @@ export class ScheduledAgent extends PortThink {
     return sendReportWebhookModule(undefined, undefined, this.reportDispatchContext(), title, query, sheets, userLogin);
   }
 
-  /** Issue #992: extracted to ./orchestrator/reportDispatch.ts (getReportDispatchHitl); Issue #7215 — the same read on this host, for the direct research publish. */
-  private getReportDispatchHitl(): boolean {
-    return getReportDispatchHitlModule(undefined, undefined, this.reportDispatchContext(), REPORT_DISPATCH_HITL_KEY);
+  /**
+   * Issue #7577 — the report-dispatch HITL flag is SupraSet-owned
+   * (D1); this host only delegates, for the direct research
+   * publish. Fail-closed ON when the store is unbound, mirroring
+   * the Orchestrator's composition.
+   */
+  private async getReportDispatchHitl(): Promise<boolean> {
+    const services = resolveSupraSet(this.env);
+    return services ? services.getReportDispatchHitl() : true;
   }
 
   /** Issue #992: extracted to ./orchestrator/reportDispatch.ts (createReportConfirmation); Issue #7215 — the same write on this host, for the direct research publish. */

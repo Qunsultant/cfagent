@@ -1447,6 +1447,51 @@
       "retryable": true,
       "technicalDetail": "Screener run completed with success=false; see the run error detail"
     },
+    "FAILURE_SETTINGS_KEY_FORBIDDEN": {
+      "code": "FAILURE_SETTINGS_KEY_FORBIDDEN",
+      "outcome": "failure",
+      "businessMessage": "That setting cannot be changed through the generic settings door.",
+      "technicalDetail": "adaptation.killSwitch is writable only through setGovernedHaltD1 (SupraSec) — never through the generic settings port (#7577).",
+      "category": "security",
+      "retryable": false,
+      "httpStatus": 403
+    },
+    "FAILURE_SETTINGS_LOGIN_INVALID": {
+      "code": "FAILURE_SETTINGS_LOGIN_INVALID",
+      "outcome": "failure",
+      "businessMessage": "That login cannot be used for scoped settings.",
+      "technicalDetail": "LoginIdSchema rejected the login for a login-scoped settings key (#7577).",
+      "category": "validation",
+      "retryable": false,
+      "httpStatus": 400
+    },
+    "FAILURE_SETTINGS_LOGIN_UNRESOLVED": {
+      "code": "FAILURE_SETTINGS_LOGIN_UNRESOLVED",
+      "outcome": "failure",
+      "businessMessage": "We could not resolve your login to save that setting.",
+      "technicalDetail": "No acting login resolved for a login-scoped settings write (#7577).",
+      "category": "validation",
+      "retryable": false,
+      "httpStatus": 400
+    },
+    "FAILURE_SETTINGS_STORE_UNAVAILABLE": {
+      "code": "FAILURE_SETTINGS_STORE_UNAVAILABLE",
+      "outcome": "failure",
+      "businessMessage": "The settings store is unavailable right now.",
+      "technicalDetail": "AGENT_DB unbound; settings/governance D1 store cannot be composed (#7577).",
+      "category": "platform",
+      "retryable": true,
+      "httpStatus": 503
+    },
+    "FAILURE_SETTINGS_TTL_INVALID": {
+      "code": "FAILURE_SETTINGS_TTL_INVALID",
+      "outcome": "failure",
+      "businessMessage": "The confirmation window must be a positive number of milliseconds.",
+      "technicalDetail": "report_confirmation_ttl_ms must be a positive integer (#7577).",
+      "category": "validation",
+      "retryable": false,
+      "httpStatus": 400
+    },
     "FAILURE_SOCIAL_REWARD_CAP_REACHED": {
       "code": "FAILURE_SOCIAL_REWARD_CAP_REACHED",
       "outcome": "failure",

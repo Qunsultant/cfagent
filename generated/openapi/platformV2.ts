@@ -40629,6 +40629,1236 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/set/door": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SupraSet door catalogue (settings estate, API + MCP surfaces) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description SupraSet door catalogue */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            capability: "supraset";
+                            /** @enum {string} */
+                            alias: "@supra/set";
+                            surfaces: ("api" | "mcp")[];
+                            apiEndpoints: string[];
+                            mcpTools: string[];
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/set/managed-settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one global managed setting (D1 mas_settings) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Stored value, or null when absent */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            key: string;
+                            value: string | null;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/set/managed-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write one global managed setting (platform-admin only) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        key: string;
+                        value: string;
+                        /**
+                         * @default global
+                         * @enum {string}
+                         */
+                        scope?: "global" | "tenant" | "login";
+                        scopeId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Stored value */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            key: string;
+                            value: string;
+                        };
+                    };
+                };
+                /** @description Unsupported scope or missing scopeId */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Platform-admin membership required, or the key is not writable through the generic port */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/set/copilot/{login}/settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one per-login stock-copilot setting (own login, or platform admin) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    login: string;
+                    key: "stock_copilot:cadence" | "stock_copilot:execution_mode" | "stock_copilot:chat_execution_mode" | "stock_copilot:rsi_mode" | "stock_copilot:sessions" | "stock_copilot:strategies" | "stock_copilot:universe" | "stock_copilot:pause_until" | "stock_copilot:around_the_clock" | "stock_copilot:invocation_mode" | "etrade:environment";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Stored value, or null when absent (defaulted names the fallback) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            key: "stock_copilot:cadence" | "stock_copilot:execution_mode" | "stock_copilot:chat_execution_mode" | "stock_copilot:rsi_mode" | "stock_copilot:sessions" | "stock_copilot:strategies" | "stock_copilot:universe" | "stock_copilot:pause_until" | "stock_copilot:around_the_clock" | "stock_copilot:invocation_mode" | "etrade:environment";
+                            value: string | null;
+                            login: string;
+                            defaulted: boolean;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description A caller reads only their own login's settings (unless platform admin) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/set/copilot/{login}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write one per-login stock-copilot setting (own login, or platform admin) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    login: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        key: "stock_copilot:cadence" | "stock_copilot:execution_mode" | "stock_copilot:chat_execution_mode" | "stock_copilot:rsi_mode" | "stock_copilot:sessions" | "stock_copilot:strategies" | "stock_copilot:universe" | "stock_copilot:pause_until" | "stock_copilot:around_the_clock" | "stock_copilot:invocation_mode" | "etrade:environment";
+                        value: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Stored value */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            key: "stock_copilot:cadence" | "stock_copilot:execution_mode" | "stock_copilot:chat_execution_mode" | "stock_copilot:rsi_mode" | "stock_copilot:sessions" | "stock_copilot:strategies" | "stock_copilot:universe" | "stock_copilot:pause_until" | "stock_copilot:around_the_clock" | "stock_copilot:invocation_mode" | "etrade:environment";
+                            value: string | null;
+                            login: string;
+                            defaulted: boolean;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description A caller writes only their own login's settings (unless platform admin) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/set/report-dispatch/hitl": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the report-dispatch HITL flag (default ON) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description HITL enabled state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Set the report-dispatch HITL flag (platform-admin only) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        enabled: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description HITL enabled state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Platform-admin membership required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/set/report-confirmation/ttl": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the report-confirmation TTL (default 24h) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description TTL in ms; defaulted names the 24h default */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ttlMs: number;
+                            defaulted: boolean;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Set the report-confirmation TTL (platform-admin only) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        ttlMs: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description TTL in ms */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ttlMs: number;
+                            defaulted: boolean;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Platform-admin membership required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/set/research-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the effective research config (stored overrides over defaults) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Effective research config */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            marketCapMin: number;
+                            priceCap: number | null;
+                            universe: string;
+                            etfsIncluded: boolean;
+                            maxIdeas: number;
+                            quoteFreshnessSeconds: number;
+                            maxQuoteAgeSeconds: number;
+                            maxSpreadPct: number;
+                            minOptionVolume: number;
+                            minOpenInterest: number;
+                            minDte: number;
+                            nearExpiryMinDte: number;
+                            nearExpiryMaxDte: number;
+                            leapsExpiryMinDte: number;
+                            maxExpiriesPerBand: number;
+                            calibratedNearMaxDte: number;
+                            calibratedLeapsMaxDte: number;
+                            assignmentRiskDte: number;
+                            ownershipStrategiesAllowed: boolean;
+                            pmccEnabled: boolean;
+                            autoEmail: boolean;
+                            emailTo: string;
+                            riskFreeRate: number;
+                            dividendYield: number;
+                            feePerContract: number;
+                            slippagePerContract: number;
+                            maxCandidates: number;
+                            maxChainsPerRun: number;
+                            oodaMaxIterations: number;
+                            rulesVersion: string;
+                            stageModes: {
+                                [key: string]: unknown;
+                            };
+                            rules: {
+                                [key: string]: unknown;
+                            };
+                            stageTimeouts: {
+                                [key: string]: unknown;
+                            };
+                            stageRetryBuckets: {
+                                [key: string]: unknown;
+                            };
+                            settlementWaitMs: number | null;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Write a research-config patch (platform-admin only; unknown keys are refused) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        marketCapMin?: number;
+                        priceCap?: number | null;
+                        universe?: string;
+                        etfsIncluded?: boolean;
+                        maxIdeas?: number;
+                        quoteFreshnessSeconds?: number;
+                        maxQuoteAgeSeconds?: number;
+                        maxSpreadPct?: number;
+                        minOptionVolume?: number;
+                        minOpenInterest?: number;
+                        minDte?: number;
+                        nearExpiryMinDte?: number;
+                        nearExpiryMaxDte?: number;
+                        leapsExpiryMinDte?: number;
+                        maxExpiriesPerBand?: number;
+                        calibratedNearMaxDte?: number;
+                        calibratedLeapsMaxDte?: number;
+                        assignmentRiskDte?: number;
+                        ownershipStrategiesAllowed?: boolean;
+                        pmccEnabled?: boolean;
+                        autoEmail?: boolean;
+                        emailTo?: string;
+                        riskFreeRate?: number;
+                        dividendYield?: number;
+                        feePerContract?: number;
+                        slippagePerContract?: number;
+                        maxCandidates?: number;
+                        maxChainsPerRun?: number;
+                        oodaMaxIterations?: number;
+                        rulesVersion?: string;
+                        stageModes?: {
+                            [key: string]: unknown;
+                        };
+                        rules?: {
+                            [key: string]: unknown;
+                        };
+                        stageTimeouts?: {
+                            [key: string]: unknown;
+                        };
+                        stageRetryBuckets?: {
+                            [key: string]: unknown;
+                        };
+                        settlementWaitMs?: number | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Effective research config after the patch */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            marketCapMin: number;
+                            priceCap: number | null;
+                            universe: string;
+                            etfsIncluded: boolean;
+                            maxIdeas: number;
+                            quoteFreshnessSeconds: number;
+                            maxQuoteAgeSeconds: number;
+                            maxSpreadPct: number;
+                            minOptionVolume: number;
+                            minOpenInterest: number;
+                            minDte: number;
+                            nearExpiryMinDte: number;
+                            nearExpiryMaxDte: number;
+                            leapsExpiryMinDte: number;
+                            maxExpiriesPerBand: number;
+                            calibratedNearMaxDte: number;
+                            calibratedLeapsMaxDte: number;
+                            assignmentRiskDte: number;
+                            ownershipStrategiesAllowed: boolean;
+                            pmccEnabled: boolean;
+                            autoEmail: boolean;
+                            emailTo: string;
+                            riskFreeRate: number;
+                            dividendYield: number;
+                            feePerContract: number;
+                            slippagePerContract: number;
+                            maxCandidates: number;
+                            maxChainsPerRun: number;
+                            oodaMaxIterations: number;
+                            rulesVersion: string;
+                            stageModes: {
+                                [key: string]: unknown;
+                            };
+                            rules: {
+                                [key: string]: unknown;
+                            };
+                            stageTimeouts: {
+                                [key: string]: unknown;
+                            };
+                            stageRetryBuckets: {
+                                [key: string]: unknown;
+                            };
+                            settlementWaitMs: number | null;
+                        };
+                    };
+                };
+                /** @description The patch was refused (unknown key, rules change without a version bump, invalid value) — nothing was written */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Platform-admin membership required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/set/settings-changed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deliver a settings-change notification (fact only — the subscriber re-resolves the selection) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "broker_selection_changed" | "mode_changed";
+                        login: string;
+                        /** Format: date-time */
+                        changedAt: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Notification accepted (the subscriber never throws for a bad payload — it logs and ignores it) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            accepted: boolean;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description A caller notifies only for their own login (unless platform admin) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/door": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SupraSec door catalogue (security settings estate, API + MCP surfaces) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description SupraSec door catalogue */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            capability: "suprasec";
+                            /** @enum {string} */
+                            alias: "@supra/sec";
+                            surfaces: ("api" | "mcp")[];
+                            apiEndpoints: string[];
+                            mcpTools: string[];
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/idp-profile/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the effective IdP profile config (defaults, then D1 overrides) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Effective IdP profile config */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            storeAll: boolean;
+                            excludedAttributes: string[];
+                            retentionDays: number;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Write the IdP profile config (platform-admin only; invalid values are refused) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        storeAll: boolean;
+                        excludedAttributes: string[];
+                        retentionDays: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Effective IdP profile config after the write */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            storeAll: boolean;
+                            excludedAttributes: string[];
+                            retentionDays: number;
+                        };
+                    };
+                };
+                /** @description The config was refused (invalid value) — nothing was written */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Platform-admin membership required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/governance/halt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the governed-halt mirror state for the tenant (fail-closed: an unreadable mirror reads halted) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Mirror halt state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            /** @enum {string} */
+                            state: "halted" | "clear";
+                            halted: boolean;
+                            row: {
+                                eventId: string;
+                                tenantId: string;
+                                /** @enum {string} */
+                                scope: "global" | "chain";
+                                scopeId: string | null;
+                                /** @enum {string} */
+                                state: "halted" | "clear";
+                                setBy: string;
+                                setAtMs: number;
+                                reason: string;
+                                version: number;
+                                provenance: string;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Set the governed halt — D1 mirror only, single leg (platform-admin only) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        state: "halted" | "clear";
+                        setBy: string;
+                        reason: string;
+                        /**
+                         * @default global
+                         * @enum {string}
+                         */
+                        scope?: "global" | "chain";
+                        scopeId?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description The recorded halt row */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            eventId: string;
+                            tenantId: string;
+                            /** @enum {string} */
+                            scope: "global" | "chain";
+                            scopeId: string | null;
+                            /** @enum {string} */
+                            state: "halted" | "clear";
+                            setBy: string;
+                            setAtMs: number;
+                            reason: string;
+                            version: number;
+                            provenance: string;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Platform-admin membership required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/me": {
         parameters: {
             query?: never;

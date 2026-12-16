@@ -68,7 +68,11 @@ import { resolveTenantBroker } from "../../../services/tenantProviders";
 import type { DatabaseORM } from "../../../orm";
 import type { EtradeBrokerRouteDeps } from "./etradeBroker";
 import { unauthenticatedResponse } from "./routeIdentity";
-import { resolveTradeEnvironmentFromSettings } from "./brokerEnvironment";
+import {
+  BROKER_ENVIRONMENT_SETTING_KEY,
+  readBrokerEnvironmentStored,
+  resolveTradeEnvironmentFromSettings,
+} from "./brokerEnvironment";
 import {
   completeEtradeOrderPreview,
   completeEtradeOrderRejection,
@@ -227,8 +231,15 @@ export async function handleBrokerOrderRoutes(
   sessionId: string,
   ctx: BrokerOrderRouteDeps,
 ): Promise<Response | null> {
+  // #7577 (f): the stored env comes from D1 when the host supplies the
+  // D1 reader (ctx is the broker route deps, which carries the field);
+  // the sync resolver is fed the awaited value.
+  const storedEnv = await readBrokerEnvironmentStored(ctx);
   const requestedEnv: TradingMode | undefined =
-    resolveTradeEnvironmentFromSettings(ctx.readSettingRaw, ctx.env);
+    resolveTradeEnvironmentFromSettings(
+      (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
+      ctx.env,
+    );
 
   // Issue #7221 (#6935 S7 pre-work): the trades port for this
   // request, resolved once through the composition root — the D1
