@@ -11,6 +11,7 @@
  * save caller — it is logged and reported, and the next save
  * re-syncs the full array, so a partial sync self-heals.
  */
+import { BusinessError } from "../outcomes/outcomeAspects";
 import {
   createD1SynthesizedSourceDb,
   D1SynthesizedSourceAdapter,
@@ -141,9 +142,7 @@ export async function loadSynthesizedRecords(
 ): Promise<SynthesizedSchedule[]> {
   const adapter = createSynthesizedSourceAdapter(env);
   if (!adapter) {
-    throw new Error(
-      "synthesized_records_unavailable: AGENT_DB is not bound — synthesized records live in D1 (issue #7617).",
-    );
+    throw new BusinessError("FAILURE_SYNTHESIZED_RECORDS_UNAVAILABLE");
   }
   await ensureSynthesizedSourceSchema(adapter.db);
   const rows = await adapter.listSource(tenantId);
@@ -156,9 +155,7 @@ export async function saveSynthesizedRecords(
 ): Promise<void> {
   const adapter = createSynthesizedSourceAdapter(env);
   if (!adapter) {
-    throw new Error(
-      "synthesized_records_unavailable: AGENT_DB is not bound — synthesized records live in D1 (issue #7617).",
-    );
+    throw new BusinessError("FAILURE_SYNTHESIZED_RECORDS_UNAVAILABLE");
   }
   await ensureSynthesizedSourceSchema(adapter.db);
   const rows = input.records.map((record) =>
