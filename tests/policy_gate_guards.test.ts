@@ -146,6 +146,13 @@ describe("REST foss routes", () => {
 `
     );
 
+    fs.mkdirSync(path.join(tempRepoDir, "docs", "plans"), { recursive: true });
+    for (let i = 1; i <= 7; i++) {
+      fs.writeFileSync(
+        path.join(tempRepoDir, "docs", "plans", `report-${i}.md`),
+        `# Report ${i}\n\ncompletion record ${i}\n`
+      );
+    }
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "chore: initial commit"]);
 
@@ -238,6 +245,55 @@ describe("REST foss routes", () => {
     );
     runGit(tempRepoDir, ["add", "-A"]);
     runGit(tempRepoDir, ["commit", "-m", "refactor: archive emptied src file"]);
+
+    // Branch 8c: snapshot-style archive move — identical copies added at
+    // mirrored archive/ paths in one commit, then one delete-only commit
+    // per old path (7 > guard limit 5). Paired moves are renames.
+    runGit(tempRepoDir, ["checkout", "main"]);
+    runGit(tempRepoDir, ["checkout", "-b", "branch-archive-paired"]);
+    fs.mkdirSync(path.join(tempRepoDir, "archive", "docs", "plans"), { recursive: true });
+    for (let i = 1; i <= 7; i++) {
+      fs.copyFileSync(
+        path.join(tempRepoDir, "docs", "plans", `report-${i}.md`),
+        path.join(tempRepoDir, "archive", "docs", "plans", `report-${i}.md`)
+      );
+    }
+    fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
+    fs.writeFileSync(
+      path.join(tempRepoDir, "changelog.d", "7808-archive-paired.md"),
+      "### Added\n\n- **Archive paired fixture (#7808):** batched-rename guard test\n"
+    );
+    runGit(tempRepoDir, ["add", "-A"]);
+    runGit(tempRepoDir, ["commit", "-m", "refactor: add archive copies"]);
+    for (let i = 1; i <= 7; i++) {
+      fs.unlinkSync(path.join(tempRepoDir, "docs", "plans", `report-${i}.md`));
+      runGit(tempRepoDir, ["add", "-A"]);
+      runGit(tempRepoDir, ["commit", "-m", `refactor: archive report ${i}`]);
+    }
+
+    // Branch 8d: same shape but archive copies are edited — not identical
+    // paired moves, so the batched-rename guard must still fail.
+    runGit(tempRepoDir, ["checkout", "main"]);
+    runGit(tempRepoDir, ["checkout", "-b", "branch-archive-edited"]);
+    fs.mkdirSync(path.join(tempRepoDir, "archive", "docs", "plans"), { recursive: true });
+    for (let i = 1; i <= 7; i++) {
+      fs.writeFileSync(
+        path.join(tempRepoDir, "archive", "docs", "plans", `report-${i}.md`),
+        `# Report ${i}\n\nedited summary only\n`
+      );
+    }
+    fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
+    fs.writeFileSync(
+      path.join(tempRepoDir, "changelog.d", "7808-archive-edited.md"),
+      "### Added\n\n- **Archive edited fixture (#7808):** batched-rename guard test\n"
+    );
+    runGit(tempRepoDir, ["add", "-A"]);
+    runGit(tempRepoDir, ["commit", "-m", "refactor: add edited archive copies"]);
+    for (let i = 1; i <= 7; i++) {
+      fs.unlinkSync(path.join(tempRepoDir, "docs", "plans", `report-${i}.md`));
+      runGit(tempRepoDir, ["add", "-A"]);
+      runGit(tempRepoDir, ["commit", "-m", `refactor: archive edited report ${i}`]);
+    }
 
     // Branch 9: deprecation that names its superseding module.
     runGit(tempRepoDir, ["checkout", "main"]);
@@ -850,6 +906,32 @@ describe("rewritten wrapper", () => {
     );
     expect(res.stdout).not.toContain("(i) no deletion");
     expect(res.status).toBe(0);
+  });
+
+  it("passes >5 delete-only commits paired with identical mirrored archive copies", () => {
+    const res = runPolicyGate(
+      {
+        PR_TITLE: "refactor: archive plans reports (#7808) #ceo-aimp",
+        PR_BODY: "Fixes #7785\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_LABELS: "lane:ceo-aimp",
+      },
+      ["--base", "main", "--head", "branch-archive-paired"]
+    );
+    expect(res.stdout).not.toContain("batched-rename guard");
+    expect(res.status).toBe(0);
+  });
+
+  it("rejects >5 delete-only commits whose archive copies are edited", () => {
+    const res = runPolicyGate(
+      {
+        PR_TITLE: "refactor: archive edited plans reports (#7808) #ceo-aimp",
+        PR_BODY: "Fixes #7785\n\n## Agent\n#ceo-aimp\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_LABELS: "lane:ceo-aimp",
+      },
+      ["--base", "main", "--head", "branch-archive-edited"]
+    );
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("batched-rename guard");
   });
 
   it("passes a deprecation that names its superseding module", () => {
