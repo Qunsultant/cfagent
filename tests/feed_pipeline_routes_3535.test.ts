@@ -28,7 +28,7 @@ import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipeline
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {
   buildFeedJobRegistry,
-  YAHOO_NASDAQ100_QUOTES_JOB_ID,
+  YAHOO_QUOTES_JOB_ID,
   type FeedJobDefinition,
 } from "@supra/tap";
 import {
@@ -220,16 +220,16 @@ describe("pipeline feed-jobs routes (#3535)", () => {
     const body = (await res.json()) as { jobs: FeedJobSurfaceView[] };
     // #7523: 19 fixed-universe Yahoo jobs -> 4 parameterized jobs.
     expect(body.jobs.map((j) => j.jobId)).toEqual([
-      "yahoo-nasdaq100-quotes",
-      "yahoo-nasdaq100-fundamentals",
-      "yahoo-nasdaq100-technicals",
-      "yahoo-nasdaq100-sentiment",
+      "yahoo-quotes",
+      "yahoo-fundamentals",
+      "yahoo-technicals",
+      "yahoo-sentiment",
     ]);
     const alpaca = await callRoute(ctx, "GET", "/data-providers/alpaca/feed-jobs");
     const alpacaBody = (await alpaca.json()) as { jobs: FeedJobSurfaceView[] };
     // #4065: the Alpaca options-chains job joins the provider's jobs.
     expect(alpacaBody.jobs.map((j) => j.jobId)).toEqual([
-      "alpaca-nasdaq100-quotes",
+      "alpaca-quotes",
       "alpaca-options-chains",
     ]);
   });
@@ -242,7 +242,7 @@ describe("pipeline feed-jobs routes (#3535)", () => {
     const yahoo = body.providers.find((p: any) => p.id === "yahoo");
     expect(Array.isArray(yahoo.feedJobs)).toBe(true);
     expect(yahoo.feedJobs).toHaveLength(4); // #7523 parameterized
-    expect(yahoo.feedJobs[0]).toMatchObject({ jobId: YAHOO_NASDAQ100_QUOTES_JOB_ID, feed: { state: "never-run" } });
+    expect(yahoo.feedJobs[0]).toMatchObject({ jobId: YAHOO_QUOTES_JOB_ID, feed: { state: "never-run" } });
   });
 
   it("POST run dispatches through the door with the session login and audits", async () => {
@@ -250,7 +250,7 @@ describe("pipeline feed-jobs routes (#3535)", () => {
     const res = await callRoute(
       ctx,
       "POST",
-      `/data-providers/yahoo/feed-jobs/${YAHOO_NASDAQ100_QUOTES_JOB_ID}/run`,
+      `/data-providers/yahoo/feed-jobs/${YAHOO_QUOTES_JOB_ID}/run`,
       {},
     );
     const body = (await res.json()) as any;
@@ -270,7 +270,7 @@ describe("pipeline feed-jobs routes (#3535)", () => {
     const res = await callRoute(
       ctx,
       "POST",
-      `/data-providers/yahoo/feed-jobs/${YAHOO_NASDAQ100_QUOTES_JOB_ID}/run`,
+      `/data-providers/yahoo/feed-jobs/${YAHOO_QUOTES_JOB_ID}/run`,
       {},
     );
     expect(res.status).toBe(401);
@@ -281,7 +281,7 @@ describe("pipeline feed-jobs routes (#3535)", () => {
     const res = await callRoute(
       ctx,
       "POST",
-      "/data-providers/alpaca/feed-jobs/yahoo-nasdaq100-quotes/run",
+      "/data-providers/alpaca/feed-jobs/yahoo-quotes/run",
       {},
     );
     expect(res.status).toBe(404);
@@ -294,7 +294,7 @@ describe("pipeline feed-jobs routes (#3535)", () => {
     const res = await callRoute(
       ctx,
       "POST",
-      `/data-providers/yahoo/feed-jobs/${YAHOO_NASDAQ100_QUOTES_JOB_ID}/pause`,
+      `/data-providers/yahoo/feed-jobs/${YAHOO_QUOTES_JOB_ID}/pause`,
       {},
     );
     expect(res.status).toBe(409);
@@ -319,7 +319,7 @@ describe("pipeline feed-jobs routes (#3535)", () => {
     const post = await callRoute(
       ctx,
       "POST",
-      `/data-providers/yahoo/feed-jobs/${YAHOO_NASDAQ100_QUOTES_JOB_ID}/run`,
+      `/data-providers/yahoo/feed-jobs/${YAHOO_QUOTES_JOB_ID}/run`,
       {},
     );
     expect(post.status).toBe(500);

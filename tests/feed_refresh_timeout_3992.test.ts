@@ -46,9 +46,9 @@ import {
   runFeedTechnicalsJob,
   runFeedSentimentJob,
   FEED_JOB_CODES,
-  YAHOO_NASDAQ100_FUNDAMENTALS_JOB_ID,
-  YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
-  YAHOO_NASDAQ100_SENTIMENT_JOB_ID,
+  YAHOO_FUNDAMENTALS_JOB_ID,
+  YAHOO_TECHNICALS_JOB_ID,
+  YAHOO_SENTIMENT_JOB_ID,
 } from "@supra/tap";
 import { FEED_JOB_TIMEOUTS } from "@supra/tap";
 import type {
@@ -69,9 +69,9 @@ const MEMBERS = ["AAPL", "MSFT", "NVDA"];
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
 const REFRESH_MS = FEED_JOB_TIMEOUTS.refreshMs;
-const FUND_ID = YAHOO_NASDAQ100_FUNDAMENTALS_JOB_ID;
-const TECH_ID = YAHOO_NASDAQ100_TECHNICALS_JOB_ID;
-const SENT_ID = YAHOO_NASDAQ100_SENTIMENT_JOB_ID;
+const FUND_ID = YAHOO_FUNDAMENTALS_JOB_ID;
+const TECH_ID = YAHOO_TECHNICALS_JOB_ID;
+const SENT_ID = YAHOO_SENTIMENT_JOB_ID;
 
 type MembersResult = Awaited<ReturnType<IndexListFetchService["getMembers"]>>;
 
@@ -246,7 +246,7 @@ describe("Issue #3992 PR-2 — refresh-leg timeout (FEED_REFRESH_TIMEOUT)", () =
           datasetStore,
           indexRefresh: { store: universeStore, service: neverService() },
         },
-        "yahoo-nasdaq100-quotes",
+        "yahoo-quotes",
         { runId: "feed-3992-quotes-never" },
       );
       let settled = false;
@@ -290,7 +290,7 @@ describe("Issue #3992 PR-2 — refresh-leg timeout (FEED_REFRESH_TIMEOUT)", () =
           datasetStore,
           indexRefresh: { store: universeStore, service: deferred.service },
         },
-        "yahoo-nasdaq100-quotes",
+        "yahoo-quotes",
         { runId: "feed-3992-quotes-late" },
       );
       await flushMicrotasks();
@@ -323,7 +323,7 @@ describe("Issue #3992 PR-2 — refresh-leg timeout (FEED_REFRESH_TIMEOUT)", () =
           datasetStore,
           indexRefresh: { store: universeStore, service: memberService() },
         },
-        "yahoo-nasdaq100-quotes",
+        "yahoo-quotes",
         { runId: "feed-3992-quotes-in-time" },
       );
 
@@ -350,7 +350,7 @@ describe("Issue #3992 PR-2 — refresh-leg timeout (FEED_REFRESH_TIMEOUT)", () =
             service: throwingService("wikipedia fetch exploded"),
           },
         },
-        "yahoo-nasdaq100-quotes",
+        "yahoo-quotes",
         { runId: "feed-3992-quotes-throws" },
       );
 
@@ -373,7 +373,7 @@ describe("Issue #3992 PR-2 — refresh-leg timeout (FEED_REFRESH_TIMEOUT)", () =
           universeStore,
           datasetStore,
         },
-        "yahoo-nasdaq100-quotes",
+        "yahoo-quotes",
         { runId: "feed-3992-quotes-unwired" },
       );
 

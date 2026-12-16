@@ -28,7 +28,7 @@ import {
   buildFeedJobRegistry,
   runFeedTechnicalsJob,
   FEED_JOB_CODES,
-  YAHOO_NASDAQ100_TECHNICALS_JOB_ID,
+  YAHOO_TECHNICALS_JOB_ID,
 } from "@supra/tap";
 import type {
   DataProvider,
@@ -41,7 +41,7 @@ import type { MarketDataResearchHistoricalBar } from "../src/types";
 const MEMBERS = ["AAPL", "MSFT", "NVDA"];
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
-const TECH_ID = YAHOO_NASDAQ100_TECHNICALS_JOB_ID;
+const TECH_ID = YAHOO_TECHNICALS_JOB_ID;
 
 function memberService(symbols: string[] = MEMBERS): IndexListFetchService {
   return {
