@@ -10,4 +10,6 @@
  * capability has its folder defined; consumers import via
  * the barrel alias only, no deep imports into internals.
  */
-export {};
+
+/** SupraSrv barrel: one serve (pull) capability, OpsHub-owned. Seed extracted from SupraDoc serve adapter; store everything served. */
+export * from "./core/serve";
