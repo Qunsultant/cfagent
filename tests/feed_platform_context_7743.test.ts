@@ -17,7 +17,7 @@ describe("#7743 feed jobs consume PlatformContext/catalogue", () => {
     expect(ctx.providers.map((p) => p.providerId)).toEqual(["alpaca", "etrade"]);
     expect(ctx.brokers).toEqual([{ brokerId: "alpaca", mode: "paper", assetType: "stock", accountType: "margin", accountId: "a1" }]);
     expect(ctx.identity).toMatchObject({ tenantId: "t1", userLogin: "op" });
-    expect(ctx.execution).toMatchObject({ jobId: def.id, runId: "r1" });
+    expect(ctx).not.toHaveProperty("execution");
   });
 
   it("provider-only job has no broker tuple; defaults tenant/principal", () => {
@@ -35,7 +35,6 @@ describe("#7743 feed jobs consume PlatformContext/catalogue", () => {
       identity: { tenantId: "t1", principalId: "p1", principalType: "user" },
       environment: { name: "prod" },
       providers: [{ providerId: "yahoo" }],
-      execution: {}, observability: {},
     });
     expect(() => feedPlatformContextFor(def, { platformContext: supplied }))
       .toThrowError(expect.objectContaining({ code: "FAILURE_FEED_PROVIDER_MISMATCH" }));
@@ -62,6 +61,6 @@ describe("#7743 feed jobs consume PlatformContext/catalogue", () => {
       "yahoo-nasdaq100-quotes", { runId: "feed-ctx-1", tenantId: "t9" });
     expect(result.platformContext.providers.map((p) => p.providerId)).toEqual(["yahoo", "etrade"]);
     expect(result.platformContext.identity.tenantId).toBe("t9");
-    expect(result.platformContext.execution).toMatchObject({ jobId: "yahoo-nasdaq100-quotes", runId: "feed-ctx-1" });
+    expect(result.platformContext).not.toHaveProperty("execution");
   });
 });

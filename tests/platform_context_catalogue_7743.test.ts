@@ -78,9 +78,7 @@ describe("#7743 one catalogue + one PlatformContext", () => {
         { brokerId: "etrade", mode: "live", assetType: "stock", accountType: "cash", accountId: "a2" },
       ],
       providers: [{ providerId: "alpaca" }, { providerId: "yahoo" }],
-      execution: { runId: "r1" },
       delivery: { channels: [{ channelId: "email", target: "x@y.z" }, { channelId: "slack" }] },
-      observability: { traceId: "tr1" },
     });
     expect(ctx.version).toBe(1);
     expect(ctx.brokers).toHaveLength(2);
@@ -88,7 +86,6 @@ describe("#7743 one catalogue + one PlatformContext", () => {
       identity: { tenantId: "t", principalId: "p", principalType: "user" },
       environment: { name: "paper" },
       brokers: [{ brokerId: "nope", mode: "paper", assetType: "stock", accountType: "cash", accountId: "a" }],
-      execution: {}, observability: {},
     })).toThrow(PlatformContextError);
   });
 });
