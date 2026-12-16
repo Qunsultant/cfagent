@@ -541,7 +541,12 @@
         "JWT_SECRET",
         "OTEL_INGEST_TOKEN",
         "GRAFANA_CLOUD_API_KEY",
-        "FEATURE_FLAGS"
+        "FEATURE_FLAGS",
+        "MODEL_PROVIDER",
+        "MODEL_BASE_URL",
+        "AI_MODEL",
+        "MODEL_CONTEXT_WINDOW",
+        "MODEL_API_KEY_ENV"
       ],
       "passthroughEnvPrefixes": ["FEATURE_"]
     }
