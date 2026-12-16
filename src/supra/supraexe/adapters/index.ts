@@ -5,3 +5,4 @@
  * the @supra/exe barrel.
  */
 export const SUPRAEXE_ADAPTERS = [] as const;
+export * from "./d1LadderStateAdapter";
