@@ -94,8 +94,8 @@ import type { Env } from "../src/types";
 
 const ACTOR = "octocat";
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
-const FEED_ID = "yahoo-nasdaq100-quotes";
-const CHAIN_ID = "pipe:yahoo-nasdaq100-quotes";
+const FEED_ID = "yahoo-quotes";
+const CHAIN_ID = "pipe:yahoo-quotes";
 
 function quote(symbol: string): MarketDataResearchQuote {
   return {
@@ -456,13 +456,13 @@ describe("pipeline-chain routes (#3540)", () => {
     // remains; the retired lineages run through it with the universe
     // riding the feed input artifact.
     expect(body.jobs.map((j) => j.jobId)).toEqual([
-      "pipe:yahoo-nasdaq100-quotes",
+      "pipe:yahoo-quotes",
     ]);
     expect(body.jobs[0].frontier).toBe("feed");
     expect(body.jobs[0].stages).toHaveLength(5);
     const alpaca = await callRoute(ctx, "GET", "/data-providers/alpaca/pipeline-chains");
     const alpacaBody = (await alpaca.json()) as { jobs: PipelineChainSurfaceView[] };
-    expect(alpacaBody.jobs.map((j) => j.jobId)).toEqual(["pipe:alpaca-nasdaq100-quotes"]);
+    expect(alpacaBody.jobs.map((j) => j.jobId)).toEqual(["pipe:alpaca-quotes"]);
   });
 
   it("the provider list view carries the pipelineChains array", async () => {
@@ -472,7 +472,7 @@ describe("pipeline-chain routes (#3540)", () => {
     const body = (await res.json()) as any;
     const yahoo = body.providers.find((p: any) => p.id === "yahoo");
     expect(yahoo.pipelineChains.map((j: any) => j.jobId)).toEqual([
-      "pipe:yahoo-nasdaq100-quotes",
+      "pipe:yahoo-quotes",
     ]); // #7523: 16 → 1.
   });
 
@@ -549,7 +549,7 @@ describe("pipeline-chain routes (#3540)", () => {
     const cross = await callRoute(
       ctx,
       "POST",
-      "/data-providers/yahoo/pipeline-chains/pipe:alpaca-nasdaq100-quotes/run",
+      "/data-providers/yahoo/pipeline-chains/pipe:alpaca-quotes/run",
     );
     expect(cross.status).toBe(404);
     const badAction = await callRoute(

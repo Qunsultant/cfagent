@@ -440,7 +440,7 @@ describe("deadline-fired leg stops (#6558, transferred from #6546)", () => {
 
 describe("deadline race-site pin (#6558)", () => {
   const EXECUTOR_SOURCE = readFileSync(
-    join(process.cwd(), "src/supra/supraflo/asyncJobs.ts"),
+    join(process.cwd(), "src/supra/supraflo/core/asyncJobs.ts"),
     "utf8",
   );
   const ENGINE_SOURCE = readFileSync(

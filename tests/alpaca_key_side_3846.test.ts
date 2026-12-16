@@ -62,3 +62,11 @@ describe("Alpaca credential side (#3846)", () => {
     expect(legacy.getApiSecret()).toBe("LEGACY_SECRET");
   });
 });
+
+describe("#7654 credential pair atomicity (Alpaca 401)", () => {
+  it("never mixes a paper key with a generic/live secret", () => {
+    const p = new AlpacaMarketDataProvider({ ALPACA_PAPER_API_KEY: "paper-key", ALPACA_SECRET_KEY: "generic-secret", ALPACA_LIVE_API_KEY: "live-key", ALPACA_LIVE_SECRET_KEY: "live-secret" } as never);
+    expect(p.getApiKey()).toBe("live-key");
+    expect(p.getApiSecret()).toBe("live-secret");
+  });
+});

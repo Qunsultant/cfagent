@@ -49,6 +49,7 @@ import {
   ensureApprovedFreeQuotaSchema,
 } from "../src/data/d1ApprovedFreeQuotaAdapter";
 import { InMemoryApprovedFreeQuotaAdapter } from "../src/data/inMemoryApprovedFreeQuotaAdapter";
+import { SPINE_SEED_AREAS } from "../src/supra/suprareg/core/seedRows";
 
 const NOV_15 = Date.UTC(2026, 10, 15, 12, 0, 0);
 const NOV_16 = Date.UTC(2026, 10, 16, 0, 0, 0);
@@ -198,14 +199,17 @@ describe("approved-free quota: externalized seed rows (#3263)", () => {
     expect(DRIZZLE_MIGRATIONS.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
   });
 
-  it("seeds every family at the decided default (10) with INSERT OR IGNORE, plus the default settings row", () => {
-    const sql = SEEDS_SQL;
-    expect(sql).toContain("INSERT OR IGNORE INTO agent_approved_free_quotas");
-    for (const family of ["stock", "goal", "options", "strategy"]) {
-      expect(sql).toContain(`('${family}', 10, 0, NULL)`);
-    }
-    expect(sql).toContain("INSERT OR IGNORE INTO agent_approved_free_quota_settings");
-    expect(sql).toContain(`('default', 'month', 'upgrade_or_buy_credits', 0, NULL)`);
+  it("seeds every family at the decided default (10) via seedRows, plus the default settings row (#7654)", () => {
+    expect(SEEDS_SQL.replace(/--.*$/gm, "")).not.toMatch(/INSERT/i);
+    const quotas = SPINE_SEED_AREAS.find((a) => a.table === "agent_approved_free_quotas")!;
+    expect(quotas.rows).toEqual([
+      ["stock", 10, 0, null],
+      ["goal", 10, 0, null],
+      ["options", 10, 0, null],
+      ["strategy", 10, 0, null],
+    ]);
+    const settings = SPINE_SEED_AREAS.find((a) => a.table === "agent_approved_free_quota_settings")!;
+    expect(settings.rows).toEqual([["default", "month", "upgrade_or_buy_credits", 0, null]]);
   });
 });
 
@@ -385,6 +389,14 @@ describe("approved-free quota: D1 ensure (#3263)", () => {
     expect(applied).toContain(2);
     expect(applied).toContain(3);
     expect(applied).toContain(4);
+    // #7654 seeding leg inserts spine rows after DDL migration.
+    const sqlite = (mock as unknown as { sqlite: DatabaseSync }).sqlite;
+    for (const area of SPINE_SEED_AREAS) {
+      const stmt = sqlite.prepare(
+        `INSERT OR IGNORE INTO ${area.table} (${area.columns.join(", ")}) VALUES (${area.columns.map(() => "?").join(", ")})`,
+      );
+      for (const row of area.rows) stmt.run(...(row as never[]));
+    }
     const quota = new D1ApprovedFreeQuotaAdapter(db);
     await quota.setCap({ family: "goal", capRuns: 3 });
     const reapplied = await applyMigrations(db as never);

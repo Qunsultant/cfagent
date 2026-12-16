@@ -271,8 +271,8 @@ describe("conformance — the turn tool set at the SDK seam (#2705)", () => {
       .filter((f) => f.endsWith(".js"))
       .map((f) => readFileSync(join(distDir, f), "utf8"))
       .join("\n");
-    expect(runtime).toContain("if (sources.length === 0) return false;");
-    expect(runtime).toContain("createSkillTools(_classPrivateFieldGet2(_catalog, this)");
+    expect(runtime).toContain("if (sources.length === 0) return;");
+    expect(runtime).toContain("createSkillTools(this._skillCatalog");
     expect(runtime).toContain("getSkills() {");
   });
 });
