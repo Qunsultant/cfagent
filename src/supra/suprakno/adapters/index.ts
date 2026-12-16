@@ -1,2 +1,2 @@
-/** SupraKno adapters — landing home per DO-exit census 2026-12-15 (#7530). */
-export {};
+/** SupraKno adapters — DO-exit #7530. */
+export * from "./d1LearningsAdapter";

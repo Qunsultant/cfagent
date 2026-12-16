@@ -1,2 +1,3 @@
-/** SupraLin adapters — landing home per DO-exit census 2026-12-15 (#7530). */
-export {};
+/** SupraLin adapters — DO-exit #7530. */
+export * from "./d1ComparisonLedgerAdapter";
+export * from "./d1AdaptationAuditAdapter";
