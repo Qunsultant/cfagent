@@ -936,6 +936,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     ],
     commandSources: [
       { file: "src/mcps/openaimp/meshDoorCommands.ts", kind: "readonly-name" },
+      { file: "src/supra/supradoc/doors/mcpTools.ts", kind: "direct-tool" },
       { file: "src/supra/supratap/feed/commands/feedJobCommands.ts", kind: "readonly-name" },
       { file: "src/mcps/openaimp/enrichJobCommands.ts", kind: "readonly-name" },
       { file: "src/mcps/openaimp/analyzeJobCommands.ts", kind: "readonly-name" },
