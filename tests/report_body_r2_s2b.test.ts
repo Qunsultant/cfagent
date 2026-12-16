@@ -16,10 +16,7 @@ import {
   listScheduledReports,
   reportBodyR2Key,
 } from "../src/services/scheduledReports";
-import {
-  persistScreenerReportCanonical,
-  type ReportDispatchDeps,
-} from "../src/agents/orchestrator/reportDispatch";
+import { persistScreenerReportCanonical, type ReportDispatchDeps } from "@supra/pub/research";
 
 type D1Database = any;
 

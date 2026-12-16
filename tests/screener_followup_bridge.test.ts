@@ -8,10 +8,7 @@
 import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import {
-  screenerOutcomeFromRunResult,
-  type ScreenerRunOutcome,
-} from "../src/services/screenerFollowups";
+import { screenerOutcomeFromRunResult, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import {
   executeAsyncJob,
   recordScreenerRunMainJob,

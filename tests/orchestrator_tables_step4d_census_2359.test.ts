@@ -205,7 +205,7 @@ describe("4d family census: surface-1 execution sites", () => {
     // pair (one read + delete/insert), untouched by 4d.
     // #2390 (step 4g) pin update: the pair delegates to the
     // settings port — 3 -> 0.
-    expect(count(read("src/agents/orchestrator/reportDispatch.ts"), STORAGE_EXEC_PATTERN)).toBe(0);
+    expect(count(read("src/supra/suprapub/adapters/reportDispatch.ts"), STORAGE_EXEC_PATTERN)).toBe(0);
   });
 
   it("the data layer carries exactly the moved statements; ports and in-memory adapters carry none", () => {

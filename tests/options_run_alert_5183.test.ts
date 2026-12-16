@@ -6,7 +6,7 @@
  * because "no one ran this" is what an unattributed alert produces.
  */
 import { describe, expect, it } from "vitest";
-import { ensureCodedOutcome, optionsFailureAlertText, optionsRunContextLine } from "../src/services/optionsRunAlertFormat";
+import { ensureCodedOutcome, optionsFailureAlertText, optionsRunContextLine } from "@supra/pub/delivery";
 
 describe("options run alert format (#5183, #5232)", () => {
   it("names every field the reader needs", () => {

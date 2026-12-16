@@ -55,11 +55,7 @@ import {
   overlayEngineDelivery,
 } from "../src/services/screenerPipelineJobs";
 import { shardCommandFor } from "../src/workflows/screenerCollation";
-import {
-  planInitialFollowups,
-  resolveScreenerFollowupConfig,
-  type ScreenerRunOutcome,
-} from "../src/services/screenerFollowups";
+import { planInitialFollowups, resolveScreenerFollowupConfig, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import {
   recordScreenerRunMainJob,
   type AsyncJobsDeps,

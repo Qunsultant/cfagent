@@ -178,7 +178,7 @@ describe("stockscr #7146 pins", () => {
     expect(reports).toContain("pendingConfirmationToItem");
     expect(reports).toContain("runConfirmationToItem");
     // Creation writes D1-first (async) with the DO port only as fallback.
-    const dispatch = read("src/agents/orchestrator/reportDispatch.ts");
+    const dispatch = read("src/supra/suprapub/adapters/reportDispatch.ts");
     expect(dispatch).toContain("async function createReportConfirmation(");
     expect(dispatch).toContain("reportConfirmationStore");
     expect(read("src/agents/orchestrator.ts")).toContain("createReportConfirmationAdapter");

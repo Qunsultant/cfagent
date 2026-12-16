@@ -22,11 +22,7 @@ import {
   canonicalResearchEmailBody,
   reportBodyR2Key,
 } from "../src/services/scheduledReports";
-import {
-  storeResearchReportCanonicalAsync,
-  deliverStoredReportEmail,
-  type ReportDispatchDeps,
-} from "../src/agents/orchestrator/reportDispatch";
+import { storeResearchReportCanonicalAsync, deliverStoredReportEmail, type ReportDispatchDeps } from "@supra/pub/research";
 
 type D1Database = any;
 

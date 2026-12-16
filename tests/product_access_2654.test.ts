@@ -38,10 +38,7 @@ import { PROPOSED_SEED_PRICES } from "../src/data/priceCataloguePorts";
 import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import { InMemoryMeshTraceStore } from "../src/data/inMemoryMeshTraceAdapter";
-import {
-  persistScreenerReportCanonical,
-  type ReportDispatchDeps,
-} from "../src/agents/orchestrator/reportDispatch";
+import { persistScreenerReportCanonical, type ReportDispatchDeps } from "@supra/pub/research";
 import { recordWorkflowTraceHop } from "../src/observability/meshTrace";
 import type {
   ScreenerWorkflowDeps,

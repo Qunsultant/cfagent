@@ -62,13 +62,7 @@ import {
   buildGenerateJobSurfaceView,
   ensureGeneratePipelineJobs,
 } from "../src/services/generatePipelineJobs";
-import { buildDeliverJobRegistry } from "../src/services/deliverJobs";
-import {
-  DELIVER_PIPELINE_CATALOG,
-  buildDeliverJobSurfaceView,
-  ensureDeliverPipelineJobs,
-  type DeliverJobSurfaceView,
-} from "../src/services/deliverPipelineJobs";
+import { buildDeliverJobRegistry, DELIVER_PIPELINE_CATALOG, buildDeliverJobSurfaceView, ensureDeliverPipelineJobs, type DeliverJobSurfaceView } from "@supra/pub/jobs";
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";

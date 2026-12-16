@@ -1,10 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  MemorySocialLedger,
-  getOrCreateDraft,
-  createDoSocialLedger,
-  type SocialDraft,
-} from "../src/agents/social/ledger";
+import { MemorySocialLedger, getOrCreateDraft, createDoSocialLedger, type SocialDraft } from "@supra/pub/delivery";
 
 function draft(date: string, channel: string, text = "hi"): SocialDraft {
   return {

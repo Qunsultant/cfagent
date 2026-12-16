@@ -12,7 +12,7 @@ import {
   ScreenerEventBus,
   type ScreenerCompletedEvent,
 } from "../src/events/screenerEvents";
-import { registerScreenerPublishers } from "../src/events/screenerPublishers";
+import { registerScreenerPublishers } from "@supra/pub/delivery";
 
 const completedEvent: ScreenerCompletedEvent = {
   type: "screener.completed",

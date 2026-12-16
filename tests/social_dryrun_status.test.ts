@@ -21,14 +21,7 @@
  * only — no test touches a real platform.
  */
 import { describe, it, expect } from "vitest";
-import { MemorySocialLedger, isSocialDraft } from "../src/agents/social/ledger";
-import {
-  MemoryPendingApprovalStore,
-  approveDraft,
-  rejectDraft,
-} from "../src/agents/social/approvals";
-import { buildDailyDrafts, publishDueDrafts } from "../src/agents/socialAgent";
-import { executeSocialGoal } from "../src/agents/social/goalExecutor";
+import { MemorySocialLedger, isSocialDraft, MemoryPendingApprovalStore, approveDraft, rejectDraft, buildDailyDrafts, publishDueDrafts, executeSocialGoal } from "@supra/pub/delivery";
 import {
   createMemoryDryRunSink,
   type SocialDraft,

@@ -37,7 +37,7 @@ import { MockSqlStorage } from "./mock-sql";
 import type { Env } from "../src/types";
 import type { GoalDrivenScreenResult } from "../src/services/goalDrivenScreen";
 import { STOCK_SCREENING_PROVIDER_ID } from "../src/trading/screeningProvider";
-import { persistWorkflowGoalScreenReport } from "../src/agents/orchestrator/goalScreenDispatch";
+import { persistWorkflowGoalScreenReport } from "@supra/pub/screen";
 
 vi.mock("../src/services/goalScreenWorkflowSubmission", () => ({
   buildGoalScreenCommand: vi.fn(() => ({ __cannedGoalCommand: true })),

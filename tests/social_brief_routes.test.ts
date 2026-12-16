@@ -28,7 +28,7 @@ import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 import { zonedDateParts } from "../src/schedule";
-import { SOCIAL_BRIEF_MAX_CHARS } from "../src/agents/social/briefStore";
+import { SOCIAL_BRIEF_MAX_CHARS } from "@supra/pub/delivery";
 
 const SESSION_ID = "0d9a3120-1c2b-4e3f-8a5b-312000000009";
 

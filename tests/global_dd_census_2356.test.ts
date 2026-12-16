@@ -303,7 +303,7 @@ const STEP4E_DATA_LAYER_FILES: Array<[string, number]> = [
 
 /** The step-4g settings doors: zero above-layer sites remain. */
 const STEP4G_SERVICE_FILES = [
-  "src/agents/orchestrator/reportDispatch.ts",
+  "src/supra/suprapub/adapters/reportDispatch.ts",
   "src/services/screeningFlags.ts",
 ] as const;
 

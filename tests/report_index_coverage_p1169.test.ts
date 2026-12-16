@@ -25,10 +25,7 @@ import {
   indexCanonicalReport,
   buildCanonicalIndexText,
 } from "../src/services/reportSemanticIndex";
-import {
-  persistScreenerReportCanonical,
-  storeResearchReportCanonicalAsync,
-} from "../src/agents/orchestrator/reportDispatch";
+import { persistScreenerReportCanonical, storeResearchReportCanonicalAsync } from "@supra/pub/research";
 import { handleReportsRoutes } from "../src/server/routes/handlers/reports";
 
 type Upserted = {

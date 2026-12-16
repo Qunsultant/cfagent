@@ -457,7 +457,7 @@ describe("deadline race-site pin (#6558)", () => {
   // executor's executionDeadline.promise races plus the chain
   // services' raceDeadline(ports, …) calls.
   const FOLLOWUP_SOURCE = readFileSync(
-    join(process.cwd(), "src/services/followupChainServices.ts"),
+    join(process.cwd(), "src/supra/suprapub/adapters/followupChainServices.ts"),
     "utf8",
   );
   const RACE_SITES =

@@ -2,7 +2,7 @@
  * Issue #3527 S3 — the corpus publishes through the stage.
  *
  * S1/S2 put the reports' publish legs behind publishDocument
- * (src/services/documentPublish.ts). The corpus still fired its
+ * (src/supra/supradoc/adapters/documentPublish.ts). The corpus still fired its
  * AI Search items leg (#3345) by calling the hook
  * (indexCorpusDocInAiSearch) directly from its two call sites.
  * S3 adds the corpus member to the stage's document union and
@@ -85,12 +85,7 @@
  * #CDO-mha7
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import {
-  publishDocument,
-  type CorpusPublishDocument,
-  type PublishDeps,
-  type PublishTargetOutcome,
-} from "../src/services/documentPublish";
+import { publishDocument, type CorpusPublishDocument, type PublishDeps, type PublishTargetOutcome } from "@supra/doc/publish";
 import {
   indexCorpusDocInAiSearch,
   runCorpusAiSearchIndexBackfill,

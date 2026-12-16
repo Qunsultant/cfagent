@@ -30,11 +30,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { DatabaseSync } from "node:sqlite";
-import {
-  readSettingRaw,
-  writeSetting,
-  type ReportDispatchDeps,
-} from "../src/agents/orchestrator/reportDispatch";
+import { readSettingRaw, writeSetting, type ReportDispatchDeps } from "@supra/pub/research";
 import {
   getReportDispatchHitlD1,
   setReportDispatchHitlD1,

@@ -45,7 +45,7 @@ import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { DatabaseORM } from "../src/orm";
 import type { Env } from "../src/types";
 import { screenerProvenanceLines } from "../src/trading/screenerReportPdf";
-import { screenerOutcomeFromEvent } from "../src/services/screenerFollowups";
+import { screenerOutcomeFromEvent } from "@supra/pub/delivery";
 
 const YAHOO_MODE = "full-dataset" as const;
 

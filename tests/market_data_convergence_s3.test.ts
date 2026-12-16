@@ -40,7 +40,7 @@ import {
   handleMarketDataCompareScreenRoutes,
   type MarketDataResearchRouteDeps,
 } from "../src/server/routes/handlers/marketDataResearch";
-import { persistScreenerReportCanonical } from "../src/agents/orchestrator/reportDispatch";
+import { persistScreenerReportCanonical } from "@supra/pub/research";
 import {
   handlePremiumRoutes,
   type PremiumRouteDeps,

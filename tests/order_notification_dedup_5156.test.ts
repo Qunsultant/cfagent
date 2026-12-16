@@ -1,8 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  notifyOrderExecution,
-  resetOrderNotificationDedupForTests,
-} from "../src/services/orderExecutionNotifier";
+import { notifyOrderExecution, resetOrderNotificationDedupForTests } from "@supra/pub/delivery";
 
 describe("Issue #5156 (Sub-issue 2 of #5154) — Idempotent Order Notification Delivery", () => {
   beforeEach(() => {

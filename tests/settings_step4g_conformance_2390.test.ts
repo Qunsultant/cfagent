@@ -238,7 +238,7 @@ describe("step-4g family census (surface-1 pattern, exact counts)", () => {
 
   const EXPECTED: Array<[string, number]> = [
     // The four writers, post-rewire:
-    ["src/agents/orchestrator/reportDispatch.ts", 0],
+    ["src/supra/suprapub/adapters/reportDispatch.ts", 0],
     ["src/services/screeningFlags.ts", 0],
     ["src/data/governedHalt.ts", 0],
     // The ensurer retirement in orchestrator.ts (4 -> 3: the

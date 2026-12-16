@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
  * Issue #3527 S2 — NEW pins for the publish stage's R2 body
- * leg (src/services/documentPublish.ts) and for the
+ * leg (src/supra/supradoc/adapters/documentPublish.ts) and for the
  * storeReportAtGenerationWithR2 seam delegation. S1 put the
  * two report INDEX legs behind publishDocument; the canonical
  * body put stayed inline in the WithR2 seam, so "which
@@ -76,13 +76,7 @@ vi.mock("../src/actors/thinkAdapter", () => ({
   },
 }));
 
-import {
-  publishDocument,
-  reportBodyR2Key,
-  type PublishDeps,
-  type PublishDocumentInput,
-  type PublishTargetOutcome,
-} from "../src/services/documentPublish";
+import { publishDocument, reportBodyR2Key, type PublishDeps, type PublishDocumentInput, type PublishTargetOutcome } from "@supra/doc/publish";
 import { MockD1Database } from "./mock-d1";
 import {
   getCanonicalReport,

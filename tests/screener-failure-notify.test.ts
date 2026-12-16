@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { publishScreenerFailed } from "../src/events/screenerPublishers";
+import { publishScreenerFailed } from "@supra/pub/delivery";
 import { MockD1Database } from "./mock-d1";
 
 /**

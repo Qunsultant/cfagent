@@ -10,7 +10,7 @@ import {
   type NLQSocialBriefPort,
 } from "../src/agents/nlq";
 import type { Env } from "../src/types";
-import { SOCIAL_BRIEF_MAX_CHARS } from "../src/agents/social/briefStore";
+import { SOCIAL_BRIEF_MAX_CHARS } from "@supra/pub/delivery";
 
 class FakeSocialBriefPort implements NLQSocialBriefPort {
   writes: Array<{ date: string; text: string }> = [];

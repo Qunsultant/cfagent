@@ -45,12 +45,11 @@ import { buildFeedJobRegistry } from "@supra/tap";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import { buildGenerateJobRegistry } from "../src/services/generateJobs";
-import { buildDeliverJobRegistry } from "../src/services/deliverJobs";
+import { buildDeliverJobRegistry, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import { ensureFeedPipelineJobs } from "@supra/tap";
 import { ensureEnrichPipelineJobs } from "../src/services/enrichPipelineJobs";
 import { ensureAnalyzePipelineJobs } from "../src/services/analyzePipelineJobs";
 import { ensureGeneratePipelineJobs } from "../src/services/generatePipelineJobs";
-import { ensureDeliverPipelineJobs } from "../src/services/deliverPipelineJobs";
 import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
 import type {
   MarketDataResearchHistoricalBar,

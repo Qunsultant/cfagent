@@ -7,12 +7,7 @@
  */
 import { asyncJobTestDb } from "./async-job-test-db";
 import { describe, expect, it } from "vitest";
-import {
-  formatLifecycleNotification,
-  planLifecycleNotifications,
-  resolveScreenerFollowupConfig,
-  type ScreenerRunOutcome,
-} from "../src/services/screenerFollowups";
+import { formatLifecycleNotification, planLifecycleNotifications, resolveScreenerFollowupConfig, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import {
   executeAsyncJob,
   getAsyncJob,

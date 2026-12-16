@@ -4,7 +4,7 @@
  * not two runs.
  */
 import { describe, expect, it } from "vitest";
-import { claimNoticeDelivery } from "../src/services/optionsRunAlertFormat";
+import { claimNoticeDelivery } from "@supra/pub/delivery";
 
 describe("claimNoticeDelivery (#5182)", () => {
   it("lets the first notice through and suppresses the identical second", () => {

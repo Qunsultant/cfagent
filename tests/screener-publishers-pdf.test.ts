@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { fetchScreenerPdf } from "../src/events/screenerPublishers";
+import { fetchScreenerPdf } from "@supra/pub/delivery";
 
 /**
  * #333: fetchScreenerPdf must return a real PDF on a healthy path —

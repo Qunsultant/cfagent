@@ -16,7 +16,7 @@
  *  3. A failed PDF never fabricates a report URL.
  */
 import { describe, expect, it } from "vitest";
-import { screenerOutcomeFromEvent } from "../src/services/screenerFollowups";
+import { screenerOutcomeFromEvent } from "@supra/pub/delivery";
 
 function completedEvent(overrides: Record<string, unknown> = {}) {
   return {

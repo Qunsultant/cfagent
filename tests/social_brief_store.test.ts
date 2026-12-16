@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MockD1Database } from "./mock-d1";
-import {
-  SOCIAL_BRIEF_MAX_CHARS,
-  isBriefDate,
-  resolveBriefDate,
-} from "../src/agents/social/briefStore";
+import { SOCIAL_BRIEF_MAX_CHARS, isBriefDate, resolveBriefDate } from "@supra/pub/delivery";
 import {
   createD1SocialBriefStore,
   createD1SocialDb,

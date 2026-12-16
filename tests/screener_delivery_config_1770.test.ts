@@ -5,8 +5,8 @@
  * set-but-unconsumed, since no sender on current main reads them.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { checkScreenerDeliveryConfig } from "../src/services/screenerDeliveryConfig";
-import { publishScreenerCompleted, publishScreenerFailed } from "../src/events/screenerPublishers";
+import { checkScreenerDeliveryConfig } from "@supra/pub/delivery";
+import { publishScreenerCompleted, publishScreenerFailed } from "@supra/pub/delivery";
 import { MockD1Database } from "./mock-d1";
 import type { ScreenerCompletedEvent, ScreenerFailedEvent } from "../src/events/screenerEvents";
 

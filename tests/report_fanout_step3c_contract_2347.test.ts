@@ -455,7 +455,7 @@ describe("3c contract: seam-parity source pins", () => {
   it("no index leg is fired with a discarded (bare void) result anymore", () => {
     // ADAPTED for #3527 S1 (§7 — in-file justification): the
     // leg invocations moved out of the seam into the publish
-    // stage (src/services/documentPublish.ts); the seam's
+    // stage (src/supra/supradoc/adapters/documentPublish.ts); the seam's
     // fireFanoutIndexLegs now delegates to publishDocument and
     // consumes the stage's per-target settled outcomes.
     // ADAPTED for #6101 step 8: the outcomes are NO LONGER
@@ -464,7 +464,7 @@ describe("3c contract: seam-parity source pins", () => {
     // log-only handler, which is the consumption this pin now
     // asserts: every leg invocation's result still reaches a
     // named sink, none is discarded.
-    const stageSrc = readFileSync("src/services/documentPublish.ts", "utf8");
+    const stageSrc = readFileSync("src/supra/supradoc/adapters/documentPublish.ts", "utf8");
     expect(scheduledSrc).not.toMatch(/void indexCanonicalReport/);
     expect(scheduledSrc).not.toContain("indexCanonicalReport(");
     expect(scheduledSrc).not.toContain("indexCanonicalReportInAiSearch(");

@@ -7,14 +7,7 @@
  * result "no artifact to deliver", and no adapter registry exists.
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import {
-  planDeliveryFollowups,
-  plannedDeliveryChannels,
-  resolveScreenerFollowupConfig,
-  screenerOutcomeFromHttpJob,
-  registerHttpOutcomeAdapter,
-  type ScreenerRunOutcome,
-} from "../src/services/screenerFollowups";
+import { planDeliveryFollowups, plannedDeliveryChannels, resolveScreenerFollowupConfig, screenerOutcomeFromHttpJob, registerHttpOutcomeAdapter, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";

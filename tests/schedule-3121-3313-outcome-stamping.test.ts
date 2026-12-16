@@ -21,11 +21,7 @@
  *   scheduleId (lives in tests/etrade_auth_preflight.test.ts).
  */
 import { describe, expect, it } from "vitest";
-import {
-  followupLedgerLinkage,
-  screenerOutcomeFromEvent,
-  screenerOutcomeFromRunResult,
-} from "../src/services/screenerFollowups";
+import { followupLedgerLinkage, screenerOutcomeFromEvent, screenerOutcomeFromRunResult } from "@supra/pub/delivery";
 import { buildDiscoveryDeliveryOutcome } from "../src/services/scheduledTasks";
 import type { DiscoverySymbolOutcome } from "../src/trading";
 import type { ScreenerEvent } from "../src/events/screenerEvents";

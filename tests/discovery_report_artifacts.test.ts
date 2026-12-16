@@ -24,10 +24,7 @@ import {
 import { generateDiscoveryReportCsv } from "../src/trading/discoveryReportCsv";
 import { generateDiscoveryReportXlsx } from "../src/trading/discoveryReportXlsx";
 import { generateDiscoveryReportPdf } from "../src/trading/discoveryReportPdf";
-import {
-  buildDiscoveryCanonicalBody,
-  generateAndStoreDiscoveryReport,
-} from "../src/services/discoveryReportPublish";
+import { buildDiscoveryCanonicalBody, generateAndStoreDiscoveryReport } from "@supra/doc/publish";
 import { runSummaryFromReport } from "../src/services/runSummaries";
 import { scheduledReportPdfUrl } from "../src/services/scheduledReports";
 import type { DiscoveryReportInput } from "../src/trading/discoveryReportData";

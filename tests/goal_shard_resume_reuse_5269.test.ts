@@ -47,7 +47,7 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import type { JobPipelineStores } from "../src/data/jobPipelinePorts";
-import { persistWorkflowGoalScreenReport } from "../src/agents/orchestrator/goalScreenDispatch";
+import { persistWorkflowGoalScreenReport } from "@supra/pub/screen";
 import {
   jobRunRecorderFromStore,
   type JobPipelineDeps,
