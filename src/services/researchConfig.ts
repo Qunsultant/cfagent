@@ -12,7 +12,7 @@
  */
 
 // Issue #6032 — the accepted universe set lives in the registry, not here.
-import { normalizeResearchUniverseId, researchUniverseIds } from "../trading/universes";
+import { normalizeResearchUniverseId, researchUniverseIds } from "../trading";
 import { validateResearchRules, type ResearchRules } from "../config/researchRules";
 // Issue #5975 - the per-stage mode map and its one validator live in the job
 // config, so the deployment default and the stored configuration are judged

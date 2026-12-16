@@ -9,7 +9,7 @@
  * record, then prune the login's log to the newest
  * COPILOT_ACTIVITY_RETENTION (100) records.
  */
-import { desc, eq, inArray } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { stockCopilotActivity } from "./drizzleSchema";
@@ -55,15 +55,11 @@ export async function appendStockCopilotActivityD1(
     .where(eq(stockCopilotActivity.userLogin, record.userLogin))
     .orderBy(desc(stockCopilotActivity.cycleAt), desc(stockCopilotActivity.id))
     .limit(COPILOT_ACTIVITY_RETENTION + 1);
-  const overflow = rows.slice(COPILOT_ACTIVITY_RETENTION);
-  if (overflow.length > 0) {
+  // The limit above bounds overflow to at most one row; delete by
+  // id one at a time so no bound id list is ever built (#7523).
+  for (const row of rows.slice(COPILOT_ACTIVITY_RETENTION)) {
     await db
       .delete(stockCopilotActivity)
-      .where(
-        inArray(
-          stockCopilotActivity.id,
-          overflow.map((row) => row.id),
-        ),
-      );
+      .where(eq(stockCopilotActivity.id, row.id));
   }
 }
