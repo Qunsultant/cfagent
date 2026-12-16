@@ -181,6 +181,7 @@ export default defineConfig({
       { find: "@supra/sec/doors", replacement: configPath("./src/supra/suprasec/doors/index.ts") },
       { find: "@supra/sec/ports", replacement: configPath("./src/supra/suprasec/ports/index.ts") },
       { find: "@supra/sec", replacement: configPath("./src/supra/suprasec/index.ts") },
+      { find: "@supra/pod", replacement: configPath("./src/supra/suprapod/index.ts") },
       { find: "@", replacement: configPath("./src") },
     ],
   },
@@ -328,6 +329,7 @@ export default defineConfig({
       "@supra/sec/doors": configPath("./src/supra/suprasec/doors/index.ts"),
       "@supra/sec/ports": configPath("./src/supra/suprasec/ports/index.ts"),
       "@supra/sec": configPath("./src/supra/suprasec/index.ts"),
+      "@supra/pod": configPath("./src/supra/suprapod/index.ts"),
       "cloudflare:workers": configPath("./tests/stubs/cloudflareWorkers.ts"),
       // The /workflows alias stays: both workflow classes are
       // still ThinkWorkflow by ADR 0004 W13.
