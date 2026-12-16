@@ -690,6 +690,24 @@ def evaluate_policy(
             deleted_all = remaining
         # Batched-rename guard (2026-12-14): per-file delete commits on a
         # stale branch fire one workflow run (and failure email) each.
+        # Paired archive moves (2026-12-16, owner): a delete-only commit
+        # whose path reappears with identical content at the mirrored
+        # archive/ path in the same PR is a rename, not a deletion —
+        # snapshot publishing cannot batch the rename, so the guard
+        # recognizes the pair. Edited archive copies do not pair.
+        def _paired_archive_move(deleted: str) -> bool:
+            _stem, _dot, _ext = deleted.rpartition(".")
+            _candidates = {
+                f"archive/{deleted}",
+                f"archive/{_stem}.deprecated.{_ext}" if _dot else f"archive/{deleted}.deprecated",
+            }
+            _old = _show(merge_base, deleted)
+            if _old is None:
+                return False
+            # Not gated on added_all: git rename detection (-M) pairs
+            # identical copies itself, so they never appear as adds.
+            return any(_show(head, candidate) == _old for candidate in _candidates)
+
         _commits = subprocess.run(
             ["git", "rev-list", "--no-merges", f"{merge_base}..{head}"],
             capture_output=True, text=True, check=True,
@@ -701,13 +719,16 @@ def evaluate_policy(
                 capture_output=True, text=True, check=True,
             ).stdout.splitlines()
             if len(_st) == 1 and _st[0].startswith("D\t"):
-                _delete_only += 1
+                if not _paired_archive_move(_st[0].split("\t", 1)[1]):
+                    _delete_only += 1
         if _delete_only > 5:
             failures.append(
                 f"(i) batched-rename guard: PR contains {_delete_only} single-file "
-                "delete-only commits. Moves land as one batched rename commit "
-                "(deprecate in place, archive path-mirrored, or rename to the "
-                "live successor) — never per-file deletions."
+                "delete-only commits not paired with an identical mirrored "
+                "archive/ copy. Moves land as one batched rename commit "
+                "(deprecate in place, archive path-mirrored with identical "
+                "content, or rename to the live successor) — never per-file "
+                "deletions."
             )
         if deleted_all:
             sample = ", ".join(sorted(deleted_all)[:5])

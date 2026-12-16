@@ -1750,7 +1750,9 @@ implement.
   4. `archive/` is the end state; deletion from `archive/` only via a
      Policy Gate amendment.
   Policy Gate checks (i) and (j) enforce this mechanically: pure
-  renames pass (i), and a deprecation marker without a superseding
+  renames pass (i) — including snapshot-published archive moves whose
+  delete-only commits pair with identical content at the mirrored
+  `archive/` path — and a deprecation marker without a superseding
   reference fails (j). Deprecated files are frozen — no new features,
   refactoring only to migrate consumers off them — and gain no new
   consumers (no new imports of `*.deprecated.*` files). The earlier
