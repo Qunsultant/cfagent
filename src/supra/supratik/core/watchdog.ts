@@ -18,7 +18,7 @@ import {
   type ScheduleWatchdogSweepResult,
 } from "../../../agents/orchestrator/scheduleWatchdog";
 import { postSlackText } from "../../../agents/resourceGoals";
-import { fetchSlackPost } from "../../../agents/social/delivery";
+import { fetchSlackPost } from "@supra/pub";
 import { resolveMissedScheduleGraceMs } from "../../../config/missedScheduleAlert";
 import { renderChannelText } from "../../../outcomes/outcomeAspects";
 import type { ScheduledGoal } from "../../../schedule";
@@ -235,7 +235,10 @@ export const scheduledAgentWatchdogService = {
   async scheduleWatchdogContext(this: ScheduledAgentRuntime): Promise<ScheduleWatchdogDeps> {
     const ownerLogin = (await this.getScreenerExecutionContext())?.userLogin;
     return {
-      env: this.host.slackEnv(),
+      // String env plus the typed D1 binding: the sweep resolves
+      // its ledger/paused-state stores from the D1 binding, which
+      // the string-only Slack env alone would strip.
+      env: { ...this.host.slackEnv(), AGENT_DB: this.host.bindings.agentDb },
       sql: this.host.sql,
       storage: this.host.storage,
       // Issue #7424 — the first-seen map lives in D1 now; the sweep

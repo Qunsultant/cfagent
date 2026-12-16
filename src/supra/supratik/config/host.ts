@@ -6,11 +6,11 @@
  * services share live here, behind the barrel.
  */
 import type { SynthesizedSchedule } from "../../../agentic/jobSynthesis";
-import type { SlackPostFn } from "../../../agents/social/delivery";
 import type {
   DryRunSink,
+  SlackPostFn,
   SocialTransport,
-} from "../../../agents/social/publisher";
+} from "@supra/pub";
 import type { HaltReader } from "../../../data/governancePorts";
 import type { UnifiedScheduleRecord } from "../../../data/unifiedSchedulePorts";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";

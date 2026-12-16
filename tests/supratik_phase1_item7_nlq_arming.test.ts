@@ -347,7 +347,7 @@ describe("SupraTik phase 1 item 7 — NLQ arming re-point (#3121)", () => {
     expect(scheduleCalls).toHaveLength(1);
     const screenPort = ctx.nlqStockScreenPort();
     expect(typeof screenPort.runScreen).toBe("function");
-    expect(() => ctx.routeRequest()).toThrow("routeRequest is not wired on ScheduledAgent");
+    expect(() => ctx.routeRequest()).toThrow("async-job port is not wired on this host");
   });
 
   it("ScheduledAgent's nlqPortsContext ensureTables creates mas_reports on this host", async () => {

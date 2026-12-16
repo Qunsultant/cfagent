@@ -263,7 +263,7 @@ describe("SupraTik phase 1 item 2 — callback dispatch on ScheduledAgent (#3121
     const { agent, executeScheduleCallback, d1 } = makeAgentHarness();
     (agent as any).runPipelineJob = vi.fn();
     await expect(agent.runPipelineJobSchedule({ userLogin: "octocat" }, { id: "sched-pipeline-2" })).rejects.toThrow(
-      /requires a jobId/,
+      /schedule callback payload is invalid/,
     );
     expect(executeScheduleCallback).not.toHaveBeenCalled();
     expect(await listRunRows(d1)).toHaveLength(0);
