@@ -28,10 +28,17 @@ const orchestrator = fs.readFileSync(
   "utf8"
 );
 
-const scheduler = fs.readFileSync(
-  path.join(process.cwd(), "src/agents/scheduled-agent.ts"),
-  "utf8"
-);
+// #7606: onStart + callback wrappers live in the SupraTik core.
+const scheduler =
+  fs.readFileSync(
+    path.join(process.cwd(), "src/supra/supratik/core/onStart.ts"),
+    "utf8"
+  ) +
+  "\n" +
+  fs.readFileSync(
+    path.join(process.cwd(), "src/supra/supratik/core/callbackExecution.ts"),
+    "utf8"
+  );
 
 const management = fs.readFileSync(
   path.join(process.cwd(), "src/services/unifiedScheduleManagement.ts"),

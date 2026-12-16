@@ -1125,7 +1125,6 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // funnel, no bypass.
   ["src/agents/orchestrator.ts", "wiredMembershipStore", 2],
   ["src/agents/orchestrator/scheduledCallbacks.ts", "wiredAliasKv", 1],
-  ["src/agents/scheduled-agent.ts", "wiredMembershipStore", 2],
   ["src/api/v2/authMiddleware.ts", "wiredMembershipStore", 1],
   ["src/server/resolveApiCaller.ts", "wiredMembershipStore", 1],
   ["src/server/routes/auth.ts", "listSessionFamilyEntries", 24],
@@ -1184,7 +1183,10 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // #7215: the SupraTik direct-callbacks module builds its deps
   // through the same membership factory — same factory, no new
   // funnel, no bypass.
+  // #7606: the scheduled-agent sites moved into these services.
+  ["src/supra/supratik/core/callbackExecution.ts", "wiredMembershipStore", 1],
   ["src/supra/supratik/core/callbacks.ts", "wiredMembershipStore", 1],
+  ["src/supra/supratik/core/goalExecution.ts", "wiredMembershipStore", 1],
 ];
 
 describe("global D-D census: step 5b — session family port composition sites (#2433)", () => {

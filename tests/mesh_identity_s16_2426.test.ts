@@ -100,6 +100,7 @@ import { ScheduledAgent, SCHEDULED_AGENT_AUDIT_ACTOR } from "../src/agents/sched
 import { handleReconcileChainsRoute } from "../src/data/chainStatusRoute";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
+import { MockD1Database } from "./mock-d1";
 import { handleAgenticPaymentsRoutes } from "../src/server/routes/handlers/agenticPayments";
 import type { Membership, MembershipStore } from "@supra/sec/authz/authorization";
 import { serviceUserInternalUserId } from "@supra/sec/identity/serviceIdentity";
@@ -406,7 +407,11 @@ describe("synthetic identities — ScreenerAgent tenant + ScheduledAgent actor (
   });
 
   it("the scheduled-agent reconcile audit actor is no longer the 'system' literal", () => {
-    const src = read("src/agents/scheduled-agent.ts");
+    // #7606: the actor constant lives in SupraTik config; the
+    // reconcile service carries the audit row.
+    const src =
+      read("src/supra/supratik/config/host.ts") +
+      read("src/supra/supratik/core/synthesized.ts");
     expect(src).not.toContain('actor: "system"');
     expect(SCHEDULED_AGENT_AUDIT_ACTOR).toBe("scheduled-agent");
     expect(src).toContain("SCHEDULED_AGENT_AUDIT_ACTOR");
@@ -431,7 +436,8 @@ describe("synthetic identities — ScreenerAgent tenant + ScheduledAgent actor (
 
   it("the agent's reconcile audit row carries the threaded actor, or the named agent identity when none is supplied", async () => {
     const agent = Object.create(ScheduledAgent.prototype) as any;
-    agent.env = {};
+    // #7617: synthesized records live in D1 (fail-closed).
+    agent.env = { AGENT_DB: new MockD1Database() };
     agent.ctx = {
       storage: {
         get: async () => undefined,

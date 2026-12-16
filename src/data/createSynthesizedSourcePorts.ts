@@ -11,6 +11,7 @@
  * save caller — it is logged and reported, and the next save
  * re-syncs the full array, so a partial sync self-heals.
  */
+import { BusinessError } from "../outcomes/outcomeAspects";
 import {
   createD1SynthesizedSourceDb,
   D1SynthesizedSourceAdapter,
@@ -127,3 +128,42 @@ export async function syncSynthesizedSource(
 }
 
 export type { SynthesizedSourceStore } from "./synthesizedSourcePorts";
+
+/**
+ * Issue #7617 (#7606 host-surface slice) — D1 is now the authoritative
+ * home for synthesized records. Load/save fail closed when AGENT_DB is
+ * unbound: no DO KV fallback, no silent empty set. Existing DO KV rows
+ * are not copied (no-copy rule); the D1 source home has been dual-written
+ * since #7167, so records saved since then are already present.
+ */
+export async function loadSynthesizedRecords(
+  env: { AGENT_DB?: unknown },
+  tenantId: string,
+): Promise<SynthesizedSchedule[]> {
+  const adapter = createSynthesizedSourceAdapter(env);
+  if (!adapter) {
+    throw new BusinessError("FAILURE_SYNTHESIZED_RECORDS_UNAVAILABLE");
+  }
+  await ensureSynthesizedSourceSchema(adapter.db);
+  const rows = await adapter.listSource(tenantId);
+  return rows.map((row) => JSON.parse(row.recordJson) as SynthesizedSchedule);
+}
+
+export async function saveSynthesizedRecords(
+  env: { AGENT_DB?: unknown },
+  input: SyncSynthesizedSourceInput,
+): Promise<void> {
+  const adapter = createSynthesizedSourceAdapter(env);
+  if (!adapter) {
+    throw new BusinessError("FAILURE_SYNTHESIZED_RECORDS_UNAVAILABLE");
+  }
+  await ensureSynthesizedSourceSchema(adapter.db);
+  const rows = input.records.map((record) =>
+    sourceRowFromRecord(record, {
+      tenantId: input.tenantId,
+      workspaceId: input.workspaceId,
+      nowMs: input.nowMs,
+    }),
+  );
+  await adapter.syncRecords(input.tenantId, rows);
+}
