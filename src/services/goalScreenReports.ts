@@ -22,7 +22,7 @@ import {
   renderTabularCsv,
   renderTabularXlsx,
   type TabularTable,
-} from "../supra/supradoc/core/tabular";
+} from "@supra/doc";
 import type { GoalDrivenScreenResult } from "./goalDrivenScreen";
 import type { Env } from "../types";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";

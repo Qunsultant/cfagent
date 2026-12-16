@@ -10,4 +10,4 @@
  * CanonicalReportStore, ResearchStore, Learnings, WorkspaceStore, StockCopilotStore, StockCopilotSurface. Consumers import via the barrel alias only;
  * no deep imports into capability internals.
  */
-export {};
+export { SUPRAKNO_IDENTITY } from "./core/identity";

@@ -58,3 +58,4 @@ export {
   type SupraLinDoorCatalogue,
 } from "./doorCatalogue";
 export { registerSupraLinMcpTools } from "./mcp/reconcileTools";
+export { SUPRALIN_IDENTITY } from "./core/identity";

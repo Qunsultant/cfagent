@@ -20,7 +20,7 @@ import type { OpportunityScanResult } from "./options/opportunityScanner";
 import type { StrategyCandidate } from "./options/strategyEngine";
 import { buildNamesByStrategyRows } from "./optionsReportMatrix";
 import { buildOptionsTable } from "./screenerReportCsv";
-import { renderTabularXlsx } from "../supra/supradoc/core/tabular";
+import { renderTabularXlsx } from "@supra/doc";
 
 /**
  * SupraDoc (#7152) — Tab 1 ("Screened Contracts") renders through

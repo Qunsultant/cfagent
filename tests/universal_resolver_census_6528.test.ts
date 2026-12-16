@@ -762,6 +762,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/orchestrations/socialDigestFeed.ts", "resolveSocialFeedSource", "standalone", 1, "CANONICAL"],
   ["src/outcomes/outcomeAspects.ts", "resolveOutcome", "standalone", 1, "CANONICAL"],
   ["src/outcomes/outcomeAspects.ts", "resolveRunDetailMessage", "standalone", 1, "DUPLICATE-NAME"],
+  ["src/platforms/suprahub/contractClient.ts", "resolvePlatformWorker", "standalone", 1, "CANONICAL"], // #7631 platform-worker contract resolution
   ["src/patterns/paymentStrategies.ts", "resolveApiKey", "class-method", 1, "CANONICAL"],
   ["src/payments/draftOwners.ts", "resolveDraftOwner", "standalone", 1, "CANONICAL"],
   ["src/privacy/privacyDsar.ts", "resolvePrivacyDsarMode", "standalone", 1, "CANONICAL"],
@@ -1612,8 +1613,8 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  656 → 657. #7385 net +2 (3 extracted, 2 deleted, 1 renamed):
     //  657 → 659. #7743 adds ONE row (`resolveNamedProvider`): 659 → 660.
     //  #7577 adds SEVEN rows: 660 → 667. Implied copies: 667 − 318 = 349 … 667 − 283 = 384.
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(349);
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(384);
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(350); // #7631 +1
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(385); // #7631 +1
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1674,12 +1675,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(667); // #7543 +1, #7523 +4 (651 → 656), #7627 +1 (656 → 657), #7385 net +2 (657 → 659), #7743 +1 (659 → 660), #7577 +7 (660 → 667).
+    expect(baselineTotal).toBe(668); // #7543 +1, #7523 +4 (651 → 656), #7627 +1 (656 → 657), #7385 net +2 (657 → 659), #7743 +1 (659 → 660), #7577 +7 (660 → 667), #7631 +1 resolvePlatformWorker (667 → 668).
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(632); // prior rows + #7543 1 + #7523 4 + #7627 1 + #7385 net 2 + #7577 7 standalone rows
+    expect(byKind.get("standalone")).toBe(633); // prior rows + #7543 1 + #7523 4 + #7627 1 + #7385 net 2 + #7577 7 standalone rows
     expect(byKind.get("class-method")).toBe(21); // #7743 +1 class-method row.
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);

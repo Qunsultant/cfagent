@@ -1,7 +1,7 @@
 /** SupraDoc V2 door: same one schema as MCP generate/get/list. UX/external surface. */
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
-import { supraDocV2Door } from "../../../supra/supradoc/doors/index";
-import { SupraDocGenerateInput } from "../../../supra/supradoc/doors/schema";
+import { supraDocV2Door } from "@supra/doc";
+import { SupraDocGenerateInput } from "@supra/doc";
 import type { V2HonoEnv } from "../authMiddleware";
 import { V2ErrorSchema } from "../schemas";
 const SupraDocFailure = z.object({ ok: z.literal(false), code: z.string(), error: z.string() }).openapi("SupraDocFailure");

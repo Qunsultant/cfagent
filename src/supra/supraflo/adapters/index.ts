@@ -5,4 +5,4 @@
  * hosts (Workflow runtime R2, D1 stores); no adapter is
  * constructed in core. This barrel names the seam.
  */
-export {};
+export const SUPRAFLO_ADAPTERS = [] as const;

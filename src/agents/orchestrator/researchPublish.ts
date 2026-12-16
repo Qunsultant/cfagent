@@ -111,7 +111,7 @@ async function runSupraDocResearchGenerate(
   const { JobStepRegistry, directStepContextFields } = await import("../../services/jobPipelineSteps");
   const { GenerateJobRegistry } = await import("../../services/generateJobs");
   const { GENERATE_APPLY_STEP, registerSupraDocGenerateStep } = await import(
-    "../../supra/supradoc/core/generateApply"
+    "@supra/doc"
   );
   const registry = new JobStepRegistry();
   registerSupraDocGenerateStep(registry, {

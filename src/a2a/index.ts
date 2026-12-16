@@ -11,7 +11,7 @@ import {
   dispatchReportAssetA2A,
   reportAssetA2AOutcome,
 } from "./reportAssetDispatch";
-import { createSupraDocReportAssetExecutor } from "../supra/supradoc/core/reportAssets";
+import { createSupraDocReportAssetExecutor } from "@supra/doc";
 import { ScreenerAgent } from "../agents/screenerAgent";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
