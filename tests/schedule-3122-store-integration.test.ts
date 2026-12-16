@@ -246,7 +246,9 @@ describe("3122-P18..P21 SDK adapter adopts into the unified store", () => {
 
 describe("3122-P22 goals adapter operates on the unified store", () => {
   it("the ScheduledAgent goals adapter delegates to getGoals/addGoal, which read/write unified records", () => {
-    const src = readFileSync(join(process.cwd(), "src/agents/scheduled-agent.ts"), "utf8");
+    const src =
+      readFileSync(join(process.cwd(), "src/supra/supratik/doors/nlq.ts"), "utf8") +
+      readFileSync(join(process.cwd(), "src/supra/supratik/core/goalExecution.ts"), "utf8");
     // The capability's goals adapter is built over the DO's goal funnel.
     expect(src).toContain("list: async () => (await this.getGoals())");
     expect(src).toContain("const created = await this.addGoal(");

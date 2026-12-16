@@ -421,13 +421,24 @@ describe("SupraTik goal-tick engine (#7603)", () => {
       );
       expect(src, `${file} must not arm an alarm`).not.toMatch(/\balarm\s*\(/);
     }
-    // The host consumes the engine through the barrel only.
+    // #7606: the agent file is a thin wrapper; the goal-execution
+    // service consumes the engine, and the host imports SupraTik
+    // through the barrel only.
     const host = readFileSync(
       path.resolve(__dirname, "..", "src/agents/scheduled-agent.ts"),
       "utf8",
     );
-    expect(host).toContain("runGoalTick");
+    expect(host).toContain('from "@supra/tik"');
     expect(host).not.toMatch(/from ["']\.\.\/supra\/supratik\//);
+    const goalExecution = readFileSync(
+      path.resolve(
+        __dirname,
+        "..",
+        "src/supra/supratik/core/goalExecution.ts",
+      ),
+      "utf8",
+    );
+    expect(goalExecution).toContain("runGoalTick");
     const barrel = readFileSync(
       path.resolve(__dirname, "..", "src/supra/supratik/index.ts"),
       "utf8",

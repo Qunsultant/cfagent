@@ -33,7 +33,10 @@ describe("scheduled wrapper wiring (#1965)", () => {
   // Issue #3121 (SupraTik phase 1, item 2) — the two orchestrator-side
   // wrappers that resolved the login moved to ScheduledAgent with the
   // dispatch; the delegates module still holds its four.
-  const scheduler = readFileSync("src/agents/scheduled-agent.ts", "utf8");
+  const scheduler = readFileSync(
+    "src/supra/supratik/core/callbackExecution.ts",
+    "utf8",
+  );
 
   it("every scheduled wrapper resolves login through the helper, payload first", () => {
     const helperCall =

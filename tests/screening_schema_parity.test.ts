@@ -1172,7 +1172,7 @@ describe("#959 single definition site", () => {
   });
 
   it("ScheduledAgent documents its explicit non-screening scope (D10)", () => {
-    const src = read("../src/agents/scheduled-agent.ts");
+    const src = read("../src/supra/supratik/config/host.ts");
     expect(src).toMatch(/NOT a screening scheduler/);
   });
 });

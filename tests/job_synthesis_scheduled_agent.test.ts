@@ -1,13 +1,14 @@
 /**
- * Issue #1446 ([AGENTIC] Phase 3, sub-issue of #1362) — DO persistence
+ * Issue #1446 ([AGENTIC] Phase 3, sub-issue of #1362) — persistence
  * pin test for synthesized schedules.
  *
  * The structural confirmation gate, pinned at the storage level:
- * synthesized records live under the `synthesizedSchedules` DO key,
- * NEVER under the `goals` key that `onCron`/`triggerGoal` read — so
- * a pending record cannot fire through the existing firing paths
- * even if a caller errs. Approval persists on exactly that record
- * and never creates a goals-list entry.
+ * synthesized records live in the D1 synthesized-source home
+ * (#7617 — no DO KV), NEVER in the goals store that
+ * `onCron`/`triggerGoal` read — so a pending record cannot fire
+ * through the existing firing paths even if a caller errs.
+ * Approval persists on exactly that record and never creates a
+ * goals-list entry.
  */
 import { describe, it, expect, vi } from "vitest";
 
@@ -53,8 +54,8 @@ function makeEnv() {
   } as any;
 }
 
-describe("synthesized schedules in ScheduledAgent DO storage (#1446)", () => {
-  it("synthesis persists a PENDING record under a separate key, invisible to listGoals", async () => {
+describe("synthesized schedules in the D1 synthesized-source home (#1446, #7617)", () => {
+  it("synthesis persists a PENDING record in D1, invisible to listGoals", async () => {
     const { ctx, store } = makeCtx();
     const agent = new (ScheduledAgent as any)(ctx, makeEnv());
     const chain = compileGoal("Create a NASDAQ100 screen and send it to Slack", {
@@ -69,9 +70,8 @@ describe("synthesized schedules in ScheduledAgent DO storage (#1446)", () => {
     expect(record.kind).toBe("recurring");
     expect(record.deliveryChannels).toEqual(["slack"]);
 
-    // Stored under the synthesized key, never under "goals".
-    const stored = store.get(SYNTHESIZED_SCHEDULES_KEY) as any[];
-    expect(stored.some((r: any) => r.id === "synth-do-nasdaq")).toBe(true);
+    // Stored in D1, never under the DO synthesized key or "goals".
+    expect(store.get(SYNTHESIZED_SCHEDULES_KEY)).toBeUndefined();
     const goals = store.get("goals") as any[] | undefined;
     expect(goals ?? []).not.toContainEqual(
       expect.objectContaining({ id: "synth-do-nasdaq" }),
