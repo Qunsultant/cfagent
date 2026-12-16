@@ -12,7 +12,7 @@ const registry = () => buildFeedJobRegistry({});
 
 describe("#7743 feed jobs consume PlatformContext/catalogue", () => {
   it("alpaca quotes job resolves catalogue providers + stockscr broker default", () => {
-    const def = registry().get("alpaca-nasdaq100-quotes")!;
+    const def = registry().get("alpaca-quotes")!;
     const ctx = feedPlatformContextFor(def, { tenantId: "t1", userLogin: "op", runId: "r1", accountId: "a1" });
     expect(ctx.providers.map((p) => p.providerId)).toEqual(["alpaca", "etrade"]);
     expect(ctx.brokers).toEqual([{ brokerId: "alpaca", mode: "paper", assetType: "stock", accountType: "margin", accountId: "a1" }]);
@@ -21,7 +21,7 @@ describe("#7743 feed jobs consume PlatformContext/catalogue", () => {
   });
 
   it("provider-only job has no broker tuple; defaults tenant/principal", () => {
-    const def = registry().get("yahoo-nasdaq100-fundamentals")!;
+    const def = registry().get("yahoo-fundamentals")!;
     const ctx = feedPlatformContextFor(def, {});
     expect(ctx.providers.map((p) => p.providerId)).toEqual(["yahoo"]);
     expect(ctx.brokers).toEqual([]);
@@ -30,7 +30,7 @@ describe("#7743 feed jobs consume PlatformContext/catalogue", () => {
   });
 
   it("supplied context naming other providers refuses FEED_PROVIDER_MISMATCH", () => {
-    const def = registry().get("alpaca-nasdaq100-quotes")!;
+    const def = registry().get("alpaca-quotes")!;
     const supplied = createPlatformContext({
       identity: { tenantId: "t1", principalId: "p1", principalType: "user" },
       environment: { name: "prod" },
@@ -58,7 +58,7 @@ describe("#7743 feed jobs consume PlatformContext/catalogue", () => {
     };
     const result = await runFeedJob(registry(),
       { provider, universeStore, datasetStore: new InMemoryFeedDatasetStore() },
-      "yahoo-nasdaq100-quotes", { runId: "feed-ctx-1", tenantId: "t9" });
+      "yahoo-quotes", { runId: "feed-ctx-1", tenantId: "t9" });
     expect(result.platformContext.providers.map((p) => p.providerId)).toEqual(["yahoo", "etrade"]);
     expect(result.platformContext.identity.tenantId).toBe("t9");
     expect(result.platformContext).not.toHaveProperty("execution");
