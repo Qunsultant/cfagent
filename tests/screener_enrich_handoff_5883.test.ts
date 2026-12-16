@@ -78,7 +78,7 @@ import type { DataProviderId, IndexId, QuoteResult } from "../src/trading";
 const T0 = Date.now();
 const iso = (ms: number) => new Date(ms).toISOString();
 
-const ENRICH_ID = "yahoo-nasdaq100-quotes-enrich";
+const ENRICH_ID = "yahoo-quotes-enrich";
 const ANALYZE_ID = `${ENRICH_ID}-analyze`;
 
 /** The #5824 3a universe: six quotes spanning every screen signal; one carries no P/E. */
@@ -205,7 +205,7 @@ function feedInput(
   return {
     sourceId: "yahoo" as DataProviderId,
     dataset: "quotes",
-    jobId: "yahoo-nasdaq100-quotes",
+    jobId: "yahoo-quotes",
     universe: {
       kind: "index",
       index: "nasdaq100",
@@ -237,7 +237,7 @@ function analyzeDef(): AnalyzeJobDefinition {
   return {
     id: ANALYZE_ID,
     enrichJobId: ENRICH_ID,
-    feedJobId: "yahoo-nasdaq100-quotes",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo" as DataProviderId,
     dataset: "quotes",
     universe: { kind: "index", index: "nasdaq100" as IndexId, label: "Nasdaq-100" },
@@ -357,7 +357,7 @@ describe("enrich.apply hand-off — the analyze node's parent hand-off (#5883 6a
     // The enrich summary rides along (what enrich.apply records).
     expect(output).toMatchObject({
       enrichJobId: ENRICH_ID,
-      feedJobId: "yahoo-nasdaq100-quotes",
+      feedJobId: "yahoo-quotes",
       sourceId: "yahoo",
       dataset: "quotes",
       status: "completed",

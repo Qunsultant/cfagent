@@ -317,7 +317,8 @@ describe("POST /api/schedules/create (#111)", () => {
     // orchestrator, the per-request migration retired the legacy
     // token-renewal / IV alarms before the list ran; on this host
     // those alarms never exist — see the sweep suite.)
-    expect(body.schedules.map((schedule: any) => schedule.id)).toEqual(["legacy-stock-screen", "legacy-options-screen"]);
+    // #7654 seeding inserts the system schedule rows into the fixture store.
+    expect(body.schedules.map((schedule: any) => schedule.id)).toEqual(["legacy-stock-screen", "legacy-options-screen", "retention", "schedule-watchdog", "sweep-stale-async-jobs", "token-renewal"]);
   });
 
   it.each([

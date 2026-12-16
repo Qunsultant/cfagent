@@ -16,7 +16,7 @@
  * confirmer can own the credit.
  */
 import { DatabaseSync } from "node:sqlite";
-import { initTestD1Sqlite } from "./mock-d1";
+import { initTestD1Sqlite, seedSpineRows } from "./mock-d1";
 import { describe, expect, it } from "vitest";
 import { externalTableSql } from "../src/data/externalDdl";
 import {
@@ -505,6 +505,7 @@ describe("migration 0063 — runs packs (#3246 slice 3)", () => {
     // chain is the precondition now, as ensureRunsPackSchema
     // applies it.
     await applyMigrations(db as unknown as MigrationDb);
+    seedSpineRows(mock.sqlite); // #7654 seeding leg
     const products = new D1ProductAdapter(createD1ProductDb(mock as unknown as D1Database));
     expect((await products.listProducts()).map((p) => p.id)).toContain("prod-free");
     const versions = new D1RunsPackVersionAdapter(db);

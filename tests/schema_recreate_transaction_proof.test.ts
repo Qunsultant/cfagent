@@ -56,7 +56,7 @@ import {
 import { emptySchemaModel } from "../src/data/schemaComponent/equalityHarness";
 
 const REBUILD_CREATE_CODE = "schema.d1.agent_price_catalogue.create_table";
-const LEGACY_SEED_CODE = "seed.d1.job_pipeline_definition_versions.seed_3";
+const LEGACY_SEED_CODE = "seed.d1.strategies.v13_seed_1";
 const GENERATION_INDEX_CODE =
   "schema.d1.mas_reports.create_unique_index_idx_mas_reports_generation";
 
@@ -233,7 +233,7 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     // #7402 S3 adds migration 0008 (broker ALTER entry, one step): 632 → 633;
     // #7424 adds migration 0010: watchdog markers, 2 tables: 647 → 649;
     // #6118 S4 adds migration 0011: join tables + reverse indexes: 651 → 657 (#7523 base 651).)
-    expect(chunks.length).toBe(14);
+    expect(chunks.length).toBe(11);
     expect(chunks.every((c) => c.length <= 50)).toBe(true);
     expect(d1.batchCalls).toBe(chunks.length);
     expect(rec.outcomes.map((o) => o.code)).toEqual(
@@ -364,8 +364,8 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     expect(report.executed).toEqual(chunks[0].map((s) => s.code));
     expect(report.failed).toHaveLength(1);
     expect(report.failed[0].code).toBe("schema.recreate.d1");
-    expect(report.failed[0].error).toContain("chunk 2 of 14");
-    expect(report.failed[0].error).toContain("steps 51-100 of 664");
+    expect(report.failed[0].error).toContain("chunk 2 of 11");
+    expect(report.failed[0].error).toContain("steps 51-100 of 534");
     expect(report.rolledBack).toEqual(chunks[1].map((s) => s.code));
     expect(report.skipped).toEqual(
       chunks
@@ -477,9 +477,6 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     // The target table exists, but the source table job_pipeline_definitions
     // does not — so the backfill seed fails at its SELECT, after the DDL step
     // was buffered.
-    d1.sqlite.exec(
-      `CREATE TABLE job_pipeline_definition_versions (id TEXT PRIMARY KEY, job_id TEXT NOT NULL, version INTEGER NOT NULL, definition_json TEXT NOT NULL, updated_at TEXT NOT NULL)`,
-    );
     const plan = resolveRecreatePlan();
     const ddl = stepByCode(
       plan,
@@ -522,15 +519,8 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     expect(d1.batchCalls).toBe(1); // the failed batch ran once
     // Repair: the source table now exists with a row to backfill, and
     // the target table exists — so the seed can run.
-    d1.sqlite.exec(
-      `CREATE TABLE job_pipeline_definition_versions (id TEXT PRIMARY KEY, job_id TEXT NOT NULL, version INTEGER NOT NULL, definition_json TEXT NOT NULL, updated_at TEXT NOT NULL)`,
-    );
-    d1.sqlite.exec(
-      `CREATE TABLE job_pipeline_definitions (job_id TEXT PRIMARY KEY, name TEXT NOT NULL, definition_json TEXT NOT NULL, version INTEGER NOT NULL, updated_at TEXT NOT NULL)`,
-    );
-    d1.sqlite.exec(
-      `INSERT INTO job_pipeline_definitions VALUES ('job-1', 'Test', '{}', 1, '2026-11-20T00:00:00.000Z')`,
-    );
+    d1.sqlite.exec(`CREATE TABLE strategies (id TEXT PRIMARY KEY, kind TEXT NOT NULL)`);
+    d1.sqlite.exec(`INSERT INTO strategies VALUES ('s1', 'stock')`);
     const retried = await executeD1Leg(
       d1 as any,
       buildCombinedCatalogue(),
@@ -541,7 +531,7 @@ describe("#4383 proof — D1 leg commits in chunked batches", () => {
     expect(tableExists(d1, "agent_referral_rules")).toBe(true);
     expect(
       d1.sqlite
-        .prepare(`SELECT COUNT(*) AS n FROM job_pipeline_definition_versions`)
+        .prepare(`SELECT COUNT(*) AS n FROM strategies WHERE kind = 'equity'`)
         .get() as { n: number },
     ).toMatchObject({ n: 1 });
   });
