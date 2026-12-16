@@ -110,6 +110,7 @@ import {
 import { createScreenerDoors } from "../src/supra/suprares/doors/screenerDoors";
 import { createScreenerStageServices } from "../src/services/screenerStageServices";
 import { SCREENER_A2A_OPERATIONS } from "../src/agents/screenerA2aDispatch";
+import { MockD1Database } from "./mock-d1";
 import { evaluateResearchOutcome } from "../src/services/researchTaskLedger";
 import {
   SCREEN_RUN_LOCK_STALE_MS,
@@ -157,8 +158,11 @@ function makeCtx(sql: SqliteTestStorage): any {
   };
 }
 
-function makeResearchAgent(sql = new SqliteTestStorage()): ResearchAgent {
-  return new ResearchAgent(makeCtx(sql), {} as any);
+function makeResearchAgent(
+  sql = new SqliteTestStorage(),
+  env: Record<string, unknown> = {},
+): ResearchAgent {
+  return new ResearchAgent(makeCtx(sql), env as any);
 }
 
 /** The lock module's callback shape, bound to a storage double. */
@@ -224,18 +228,18 @@ describe("characterization 4e: ResearchAgent's private tables", () => {
     expect(names.some((n) => n.startsWith("screener"))).toBe(false);
   });
 
-  it("settings and task stores are fail-soft before any ensure (missing table reads as empty)", () => {
+  it("discovery-marker and task stores are fail-soft before any ensure (missing table reads as empty)", () => {
     const agent = makeResearchAgent();
-    expect((agent as any).settingsStore().get("anything")).toBeNull();
+    expect((agent as any).discoveryMarkerStore().get("anything")).toBeNull();
     expect((agent as any).taskStore().get("anything")).toBeNull();
     expect((agent as any).taskStore().list("research:task:")).toEqual([]);
   });
 
-  it("settings writes are single-row overwrites carrying an updated_at stamp", () => {
+  it("discovery-marker writes are single-row overwrites carrying an updated_at stamp", () => {
     const sql = new SqliteTestStorage();
     const agent = makeResearchAgent(sql);
     (agent as any).ensureTables();
-    const store = (agent as any).settingsStore();
+    const store = (agent as any).discoveryMarkerStore();
     store.set("k1", "v1");
     store.set("k1", "v2");
     expect(store.get("k1")).toBe("v2");
@@ -249,7 +253,10 @@ describe("characterization 4e: ResearchAgent's private tables", () => {
   });
 
   it("config service round-trips through the public methods; an invalid patch is rejected atomically", async () => {
-    const agent = makeResearchAgent();
+    // #7577: research config is D1-owned (SupraSet); the agent delegates.
+    const agent = makeResearchAgent(new SqliteTestStorage(), {
+      AGENT_DB: new MockD1Database(),
+    });
     (agent as any).ensureTables();
     expect((await agent.getResearchConfig()).maxIdeas).toBe(5);
     const saved = await agent.saveConfig({ maxIdeas: 7 });
@@ -460,7 +467,7 @@ describe("characterization 4e: ResearchAgent's private tables", () => {
     expect(result).toEqual({ evaluated: [], failed: ["due-1"] });
   });
 
-  it("runDiscoveryIfDue no-fire paths read the marker from the agent's own settings store", async () => {
+  it("runDiscoveryIfDue no-fire paths read the marker from the discovery-marker store", async () => {
     const sql = new SqliteTestStorage();
     const agent = makeResearchAgent(sql);
     // Fresh store, no tables yet: the marker read must not throw.
@@ -477,7 +484,7 @@ describe("characterization 4e: ResearchAgent's private tables", () => {
     // Marker already written for the day → already-fired, at fire hour.
     (agent as any).ensureTables();
     (agent as any)
-      .settingsStore()
+      .discoveryMarkerStore()
       .set(RESEARCH_DISCOVERY_LAST_RUN_KEY, "2026-11-02");
     const already = await agent.runDiscoveryIfDue(
       new Date("2026-11-02T22:30:00.000Z"),

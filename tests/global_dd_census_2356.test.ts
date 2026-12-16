@@ -1126,6 +1126,7 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   ["src/agents/orchestrator.ts", "wiredMembershipStore", 2],
   ["src/agents/orchestrator/scheduledCallbacks.ts", "wiredAliasKv", 1],
   ["src/agents/scheduled-agent.ts", "wiredMembershipStore", 2],
+  ["src/api/v2/authMiddleware.ts", "wiredMembershipStore", 1],
   ["src/server/resolveApiCaller.ts", "wiredMembershipStore", 1],
   ["src/server/routes/auth.ts", "listSessionFamilyEntries", 24],
   ["src/server/routes/auth.ts", "wiredAccessRequestStore", 1],

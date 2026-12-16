@@ -101,3 +101,48 @@ export * from "./doors/platformContext";
 export * from "./doors/platformContextInvalidate";
 export * from "./doors/staticAssets";
 export * from "./doors/workerErrorBoundary";
+
+// Settings estate (#7577): IdP profile + governed halt composed
+// into the CISO-owned SupraSec home (Mars ruling 2026-12-13).
+export {
+  IdpProfileConfigSchema,
+  IdpProfileConfigWriteSchema,
+  type IdpProfileConfigShape,
+  type IdpProfileConfigWrite,
+} from "./config/idpSchemas";
+export {
+  GovernedHaltStateSchema,
+  GovernedHaltWriteSchema,
+  GovernedHaltRowSchema,
+  GovernedHaltStateResponseSchema,
+  SupraSecEmptyInputSchema,
+  type GovernedHaltState,
+  type GovernedHaltWrite,
+  type GovernedHaltRowShape,
+} from "./config/governanceSchemas";
+export {
+  readIdpProfileConfigD1,
+  writeIdpProfileConfigD1,
+} from "./core/idpProfile/idpProfileConfig";
+export {
+  setGovernedHaltD1,
+  getGovernedHaltD1,
+  isGovernedHaltedD1,
+  createSupraSecGovernanceDb,
+  type SetGovernedHaltD1Input,
+} from "./core/governance/governedHalt";
+export {
+  resolveSupraSec,
+  type SupraSecServices,
+  type EnvWithAgentDb,
+} from "./service/securitySettingsService";
+export { registerSupraSecMcpTools } from "./mcp/securitySettingsTools";
+export {
+  SUPRASEC_API_ENDPOINTS,
+  SUPRASEC_MCP_TOOLS,
+  SupraSecDoorCatalogueSchema,
+  supraSecDoorCatalogue,
+  SUPRASEC_REGISTRY_ENTRY,
+  type SupraSecDoorCatalogue,
+} from "./doorCatalogue";
+export * from "./core/seedingDispatch";

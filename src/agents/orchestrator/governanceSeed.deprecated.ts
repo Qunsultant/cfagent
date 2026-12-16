@@ -1,3 +1,4 @@
+/** @deprecated #7577 §22 rename. Superseded by `src/supra/suprasec/core/governance/governedHalt.ts`. Frozen, zero consumers. */
 /**
  * Issue #1559 ([AGENTIC] slice-0 cutover) — the governance halt
  * seed's execution, extracted from OrchestratorAgent following
@@ -13,6 +14,7 @@
  * the error, never a fabricated result.
  */
 import { createGovernanceAdapter } from "../../data/createGovernancePorts";
+import { BusinessError } from "../../outcomes/outcomeAspects";
 import { ensureGovernanceSchema } from "../../data/d1GovernanceAdapter";
 import {
   seedGovernanceHalt,
@@ -43,9 +45,7 @@ export async function runGovernanceSeed(
   void universal;
   const adapter = createGovernanceAdapter(deps.env);
   if (!adapter) {
-    throw new Error(
-      "[data-foundation] AGENT_DB is not bound; cannot seed governance halt",
-    );
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE");
   }
   await ensureGovernanceSchema(adapter.db);
   return seedGovernanceHalt({

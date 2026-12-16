@@ -35,8 +35,8 @@ describe("Issue #5056 — self-RSI mode gate", () => {
     expect(isSelfRsiPipelineImplemented()).toBe(false);
   });
 
-  it("gates a stored `self` request to governed, with the notice", () => {
-    const state = resolveStockCopilotRsiModeState({
+  it("gates a stored `self` request to governed, with the notice", async () => {
+    const state = await resolveStockCopilotRsiModeState({
       readSettingRaw: (key) =>
         key === COPILOT_RSI_MODE_SETTING_KEY ? "self" : null,
     });
@@ -47,15 +47,15 @@ describe("Issue #5056 — self-RSI mode gate", () => {
     expect(state.notice).toContain("§7");
     // The legacy accessor reports the mode in effect, never the request.
     expect(
-      resolveStockCopilotRsiMode({
+      await resolveStockCopilotRsiMode({
         readSettingRaw: (key) =>
           key === COPILOT_RSI_MODE_SETTING_KEY ? "self" : null,
       }),
     ).toBe("governed");
   });
 
-  it("gates the env-declared `self` default too", () => {
-    const state = resolveStockCopilotRsiModeState({
+  it("gates the env-declared `self` default too", async () => {
+    const state = await resolveStockCopilotRsiModeState({
       env: { STOCK_COPILOT_RSI_MODE: "self" } as any,
     });
     expect(state.requested).toBe("self");
@@ -63,8 +63,8 @@ describe("Issue #5056 — self-RSI mode gate", () => {
     expect(state.notice).toBeTruthy();
   });
 
-  it("leaves governed unresolved and unnoted", () => {
-    const state = resolveStockCopilotRsiModeState({
+  it("leaves governed unresolved and unnoted", async () => {
+    const state = await resolveStockCopilotRsiModeState({
       readSettingRaw: () => null,
       env: {} as any,
     });

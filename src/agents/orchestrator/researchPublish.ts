@@ -24,7 +24,8 @@ import type { ResearchFeedStageOutput } from "../../services/researchFeedHandoff
 import type { ResearchReportArtifactOutcome } from "../../trading";
 import { resolveCopilotTradingSelection } from "../copilotTradingMode";
 import { resolveTenantBroker } from "../../services/tenantProviders";
-import { resolveSharedTradingEnvironment } from "../../server/routes/handlers/brokerEnvironment";
+import { resolveSharedTradingEnvironmentAsync } from "../../server/routes/handlers/brokerEnvironment";
+import type { SettingsReader } from "../../data/settingsReadPorts";
 import { tradingTypeFor } from "../../trading";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
@@ -58,7 +59,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  */
 export interface ResearchPublishDeps {
   env: Env;
-  readSettingRaw?: (key: string) => string | null;
+  readSettingRaw?: SettingsReader;
   agentCtx: AgentContext;
   ensureTables: () => AgentContext["storage"]["sql"];
   getOrm: () => DatabaseORM;
@@ -77,7 +78,7 @@ export interface ResearchPublishDeps {
       };
     }
   ) => Promise<{ status: string; error?: string; summary?: string; output?: unknown }>;
-  getReportDispatchHitl: () => boolean;
+  getReportDispatchHitl: () => Promise<boolean>;
   createReportConfirmation: (kind: "email" | "webhook", payloadJson: string, reportId?: string | null, createdBy?: string | null) => string | Promise<string>;
 }
 
@@ -288,10 +289,7 @@ export async function runResearchAndPublish(
           // unbound, use the platform's documented broker default and the
           // shared TEST/paper trade-environment default; never deployment PROD.
           const brokerId = await resolveTenantBroker(deps.env);
-          const environment = resolveSharedTradingEnvironment(
-            deps.readSettingRaw,
-            deps.env,
-          );
+          const environment = await resolveSharedTradingEnvironmentAsync(deps.readSettingRaw, deps.env);
           return {
             brokerId,
             mode: tradingTypeFor(brokerId, environment),

@@ -1,3 +1,4 @@
+/** @deprecated #7577 §22 rename. Superseded by `src/supra/suprasec/core/idpProfile/idpProfileConfig.ts`. Frozen, zero consumers. */
 /**
  * Issue #5160 — the IDP profile config's orchestrator-side
  * execution, extracted from OrchestratorAgent following the #992
@@ -17,8 +18,15 @@
  * invalid (fail closed: an operator typo can never silently stop
  * attribute storage or delete profiles).
  */
+import { BusinessError } from "../../outcomes/outcomeAspects";
 import { createOrmPorts } from "../../data/createOrmPorts";
-import { IDP_PROFILE_ATTRIBUTE_SET_KEY, IDP_PROFILE_RETENTION_DAYS_KEY, loadIdpProfileConfig, validateIdpProfileConfig, type IdpProfileConfig } from "@supra/sec/config/idpProfileConfig";
+import {
+  IDP_PROFILE_ATTRIBUTE_SET_KEY,
+  IDP_PROFILE_RETENTION_DAYS_KEY,
+  loadIdpProfileConfig,
+  validateIdpProfileConfig,
+  type IdpProfileConfig,
+} from "@supra/sec/config/idpProfileConfig";
 import type { UniversalEnvContext } from "../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
@@ -60,7 +68,7 @@ export function runSetIdpProfileConfig(
   void universal;
   const checked = validateIdpProfileConfig(value);
   if (!checked.ok) {
-    throw new Error(`Invalid IDP profile config: ${checked.reason}`);
+    throw new BusinessError("FAILURE_IDP_PROFILE_CONFIG_INVALID", { reason: checked.reason });
   }
   const settings = createOrmPorts(deps.sql).settings;
   settings.ensureSchema();

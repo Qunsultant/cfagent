@@ -1,3 +1,4 @@
+/** @deprecated #7577 §22 rename. Superseded by `src/supra/supraset/core/webhook/settingsWebhook.ts`. Frozen, zero consumers. */
 /**
  * Issue #3471 — the Stock Copilot push leg, receiving half: the
  * OrchestratorAgent's onWebhook implementation for the `settings`

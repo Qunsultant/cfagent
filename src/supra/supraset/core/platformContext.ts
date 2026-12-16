@@ -1,7 +1,14 @@
 /**
  * Issue #7743 — the ONE PlatformContext.
  *
- * Resolved once per request/run, passed everywhere; every other
+ * STABLE context only: identity scope, environment/modes and
+ * broker/provider/channel selections. Created once, cached and
+ * reused throughout the platform; run state (run/job/chain/
+ * schedule/trigger/trace/correlation) is run record/parameters,
+ * never context. Invalidated only on identity/tenant/role/
+ * subscription/config/selection change. Authorization
+ * revalidation is separate (PDP at point of use).
+ * Every other
  * context folds into these sections or stops being a context
  * (run state, injected dependencies and domain payload are
  * parameters/records, not context). Versioned and additive: new
@@ -44,21 +51,8 @@ export interface PlatformContext {
   };
   brokers: PlatformBrokerSelection[];
   providers: Array<{ providerId: string }>;
-  execution: {
-    runId?: string;
-    jobId?: string;
-    chainId?: string;
-    scheduleId?: string;
-    trigger?: string;
-    correlationId?: string;
-  };
   delivery: {
     channels: Array<{ channelId: string; target?: string }>;
-  };
-  observability: {
-    traceId?: string;
-    spanId?: string;
-    audit?: boolean;
   };
 }
 
@@ -95,11 +89,16 @@ export function createPlatformContext(
   input: Omit<PlatformContext, "version" | "brokers" | "providers" | "delivery"> &
     Partial<Pick<PlatformContext, "brokers" | "providers" | "delivery">>,
 ): PlatformContext {
-  return validatePlatformContext({
+  const ctx = validatePlatformContext({
     version: 1,
     brokers: [],
     providers: [],
     delivery: { channels: [] },
     ...input,
   });
+  // Stable context is immutable: reuse, never derive/mutate per run.
+  Object.freeze(ctx.identity); Object.freeze(ctx.environment);
+  Object.freeze(ctx.brokers); Object.freeze(ctx.providers);
+  Object.freeze(ctx.delivery); Object.freeze(ctx.delivery.channels);
+  return Object.freeze(ctx);
 }
