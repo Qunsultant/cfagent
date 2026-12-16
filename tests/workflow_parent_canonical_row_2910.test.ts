@@ -50,8 +50,7 @@ import type { ShardJobStore } from "../src/data/shardJobPorts";
 import { MockD1Database } from "./mock-d1";
 
 type D1Database = any;
-import type { ReportDispatchDeps } from "../src/agents/orchestrator/reportDispatch";
-import { persistParentScreenReportCanonical } from "../src/agents/orchestrator/reportDispatch";
+import { type ReportDispatchDeps, persistParentScreenReportCanonical } from "@supra/pub/research";
 import {
   getCanonicalReport,
   listScheduledReports,

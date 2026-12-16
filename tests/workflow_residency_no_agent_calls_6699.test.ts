@@ -149,10 +149,10 @@ describe("#6699 workflow-resident builders wire no agent stub (source)", () => {
   it("workflow-resident service modules the builders delegate to", () => {
     for (const rel of [
       "src/services/screenerStageServices.ts",
-      "src/services/workflowScreenDelivery.ts",
-      "src/services/followupChainServices.ts",
+      "src/supra/suprapub/adapters/workflowScreenDelivery.ts",
+      "src/supra/suprapub/adapters/followupChainServices.ts",
       "src/services/researchWorkflowStageServices.ts",
-      "src/services/researchPublication.ts",
+      "src/supra/suprapub/core/researchPublication.ts",
       "src/data/d1DeliveryClaimsAdapter.ts",
       "src/data/d1UserRequestQuotaAdapter.ts",
     ]) {
