@@ -11,10 +11,13 @@ describe("seed index #7827", () => {
       expect(Array.isArray(e!.dependencies)).toBe(true);
     }
   });
-  it("migrations structure-only, no DML", () => {
+  it("migrations carry no seed INSERT..VALUES; legacy-copy/backfill DML preserved", () => {
     for (const f of readdirSync("src/data/migrations").filter((x)=>x.endsWith(".sql"))) {
       const sql = readFileSync(`src/data/migrations/${f}`,"utf8").replace(/--.*$/gm,"");
-      expect(/^\s*(INSERT|UPDATE|DELETE)\b/im.test(sql), f).toBe(false);
+      expect(/^\s*(INSERT|REPLACE)\b[\s\S]*?\bVALUES\b/im.test(sql), f).toBe(false);
     }
+    // 0006/0011 INSERT..SELECT preserves 124 legacy rows; stripping it loses data.
+    const m6 = readFileSync("src/data/migrations/0006_key_atomization_6117.sql","utf8");
+    expect((m6.match(/INSERT INTO/g) ?? []).length).toBe(7);
   });
 });

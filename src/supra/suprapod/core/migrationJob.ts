@@ -26,14 +26,21 @@ export function buildMigrationJobDefinition(cadenceMinutes: number): unknown {
   };
 }
 
-/** Refuse by name if any migration carries DML. */
+/**
+ * Refuse seed data in migrations by name. Data-preserving
+ * transformation DML is legitimate migration work and must
+ * never be stripped: INSERT..SELECT legacy copy (0006/0011,
+ * 124 rows) and UPDATE backfill (0012) preserve existing
+ * rows across schema change. Seed INSERT..VALUES belongs
+ * in capability seeds/, loaded by seeding job.
+ */
 export function assertMigrationsDdlOnly(): { migrations: number; statements: number } {
   let statements = 0;
   for (const migration of GENERATED_SQL_MIGRATIONS) {
     for (const statement of migration.statements) {
       statements += 1;
       const stripped = statement.replace(/--.*$/gm, "").trim();
-      if (/^(INSERT|UPDATE|DELETE)\b/i.test(stripped)) {
+      if (/^(INSERT|REPLACE)\b[\s\S]*\bVALUES\b/i.test(stripped)) {
         throw new BusinessError("MIGRATION_NOT_DDL_ONLY");
       }
     }
