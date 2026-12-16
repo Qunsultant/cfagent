@@ -1,3 +1,4 @@
+/** @deprecated #7790 §22 rename. Superseded by `src/supra/supralin/core/usageEventsDoors.ts`. Frozen, zero consumers. */
 /**
  * Issue #3185 (bridge slice) — the usage-events doors, moved out of
  * src/agents/orchestrator.ts per the #992 post-refactor size budget:

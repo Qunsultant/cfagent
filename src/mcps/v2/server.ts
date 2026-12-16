@@ -31,6 +31,7 @@ import {
 } from "@supra/set";
 import { registerSupraSetMcpTools } from "@supra/set";
 import { registerSupraSecMcpTools } from "@supra/sec";
+import { registerSupraLinMcpTools } from "@supra/lin";
 
 export interface V2McpToolMeta {
   name: string;
@@ -183,6 +184,30 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
     scope: "mcp:write",
     executionMode: "sync",
     description: "Set the governed halt — D1 mirror only, single leg (platform-admin only).",
+  },
+  {
+    name: "lin_door_catalogue",
+    scope: "mcp:read",
+    executionMode: "sync",
+    description: "SupraLin door catalogue (reconciles + audit estate, API + MCP surfaces).",
+  },
+  {
+    name: "lin_record_audit_event",
+    scope: "mcp:write",
+    executionMode: "sync",
+    description: "Record one audit event in D1 mas_events through the SupraLin audit door (platform-admin only).",
+  },
+  {
+    name: "lin_reconcile_usage_events",
+    scope: "mcp:write",
+    executionMode: "sync",
+    description: "Reconcile usage events Worker-side over the D1 primary store (platform-admin only).",
+  },
+  {
+    name: "lin_reconcile_shard_jobs",
+    scope: "mcp:write",
+    executionMode: "sync",
+    description: "Reconcile terminal rails jobs into the shard-job projection (platform-admin only).",
   },
   {
     name: "v2_whoami",
@@ -411,6 +436,7 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
   // (same zod schemas as the v2 Hono API — one schema, two surfaces).
   registerSupraSetMcpTools(server, env, caller);
   registerSupraSecMcpTools(server, env, caller);
+  registerSupraLinMcpTools(server, env, caller);
 
   return server;
 }

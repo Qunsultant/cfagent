@@ -1,3 +1,4 @@
+/** @deprecated #7790 §22 rename. Superseded by `src/supra/supralin/core/shardJobReconcile.ts`. Frozen, zero consumers. */
 /**
  * Issue #1676 ([AGENTIC] Slice 2, shard jobs projection) — the
  * shard job reconcile's execution, extracted from

@@ -1,3 +1,4 @@
+/** @deprecated #7790 §22 rename. Superseded by `src/supra/supralin/core/usageEventsReconcile.ts`. Frozen, zero consumers. */
 /**
  * Issue #3185 (bridge slice) — the sweep carrier: a one-off
  * backfill + repair pass that projects this DO instance's
