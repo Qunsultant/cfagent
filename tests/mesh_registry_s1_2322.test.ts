@@ -298,6 +298,8 @@ describe("registry vs MCP catalog (#2322)", () => {
         const src = read(source.file);
         if (source.kind === "readonly-name") {
           for (const m of src.matchAll(/readonly\s+name\s*=\s*"([^"]+)"/g)) literals.add(m[1]);
+        } else if (source.kind === "direct-tool") {
+          for (const m of src.matchAll(/\btool\("([^"]+)"/g)) literals.add(m[1]);
         } else {
           for (const m of src.matchAll(/DeprecatedToolAlias\("([^"]+)"/g)) literals.add(m[1]);
         }
