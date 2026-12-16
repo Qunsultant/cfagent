@@ -69,7 +69,7 @@ const T0 = Date.now();
 const iso = (ms: number) => new Date(ms).toISOString();
 const TODAY = iso(T0).slice(0, 10);
 
-const QUOTES_JOB_ID = "yahoo-nasdaq100-quotes";
+const QUOTES_JOB_ID = "yahoo-quotes";
 
 /** Fixture listings: every selector's membership is decided here. */
 const FIXTURE_LISTINGS: NasdaqStockListing[] = [

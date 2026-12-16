@@ -448,7 +448,7 @@ describe("options chain onto R2 (#6797)", () => {
 
 const T0 = Date.now();
 const iso = (ms: number) => new Date(ms).toISOString();
-const SCREENER_ENRICH_ID = "yahoo-nasdaq100-quotes-enrich";
+const SCREENER_ENRICH_ID = "yahoo-quotes-enrich";
 const SCREENER_ANALYZE_ID = `${SCREENER_ENRICH_ID}-analyze`;
 
 function screenerQuote(overrides: Record<string, unknown>): QuoteResult {
@@ -481,7 +481,7 @@ function screenerFeedInput(runId: string, atMs: number, quotes: QuoteResult[]): 
   return {
     sourceId: "yahoo" as DataProviderId,
     dataset: "quotes",
-    jobId: "yahoo-nasdaq100-quotes",
+    jobId: "yahoo-quotes",
     universe: {
       kind: "index",
       index: "nasdaq100",
@@ -513,7 +513,7 @@ function screenerAnalyzeDef(): AnalyzeJobDefinition {
   return {
     id: SCREENER_ANALYZE_ID,
     enrichJobId: SCREENER_ENRICH_ID,
-    feedJobId: "yahoo-nasdaq100-quotes",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo" as DataProviderId,
     dataset: "quotes",
     universe: { kind: "index", index: "nasdaq100" as IndexId, label: "Nasdaq-100" },

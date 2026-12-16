@@ -116,7 +116,7 @@ class SqliteTestStorage {
   }
 }
 
-const GENERATE_JOB = "yahoo-nasdaq100-quotes-enrich-analyze-generate";
+const GENERATE_JOB = "yahoo-quotes-enrich-analyze-generate";
 const JOB = `${GENERATE_JOB}-deliver`;
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -129,9 +129,9 @@ function input(
   return {
     jobId: JOB,
     generateJobId: GENERATE_JOB,
-    analyzeJobId: "yahoo-nasdaq100-quotes-enrich-analyze",
-    enrichJobId: "yahoo-nasdaq100-quotes-enrich",
-    feedJobId: "yahoo-nasdaq100-quotes",
+    analyzeJobId: "yahoo-quotes-enrich-analyze",
+    enrichJobId: "yahoo-quotes-enrich",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo",
     dataset: "quotes",
     universe: {
@@ -263,7 +263,7 @@ async function conformance(make: () => DeliveryDatasetStore) {
   expect((await store.latest(JOB))?.run.runId).toBe("run-3");
   expect((await store.latestUsable(JOB))?.run.runId).toBe("run-2");
   // Jobs are keyed independently.
-  expect(await store.latest("alpaca-nasdaq100-quotes-enrich-analyze-generate-deliver")).toBeUndefined();
+  expect(await store.latest("alpaca-quotes-enrich-analyze-generate-deliver")).toBeUndefined();
 
   // An all-already_delivered resume artifact IS usable even
   // though this run delivered nothing itself (rows_persisted 0

@@ -198,7 +198,7 @@ function measure(): Map<string, number> {
  * 1101/8582 -> 1105/8641.
  * Baseline update (#3787, 2026-11-09): the screener-chain repair's
  * durable doc names the feed jobs by their provider ids
- * (`yahoo/alpaca/etrade/public-nasdaq100-quotes`) — naming the
+ * (`yahoo/alpaca/etrade/public-quotes`) — naming the
  * provider is the feed integrations' job, so the doc's 3 provider
  * rows are dispositioned INTEGRATION and its NASDAQ-100 index row
  * NOT-PROVIDER (the index name, per the post-census precedent).
@@ -410,7 +410,7 @@ function measure(): Map<string, number> {
  *
  * Baseline update (#3992 PR-5, 2026-11-11): the feed-run residency
  * decision doc names the #3976 incident job by its exact id
- * (`yahoo-nasdaq100-quotes`) — a data-bearing identifier, the job's
+ * (`yahoo-quotes`) — a data-bearing identifier, the job's
  * registered name, not platform framing; the #3911/#4002 precedent
  * (a job id named verbatim is baselined, its prose neutralized, never
  * the id rewritten). One new row, dispositioned INTEGRATION:
@@ -1222,7 +1222,7 @@ function measure(): Map<string, number> {
  * records.) Totals move 1619/12917 -> 1622/12936.
  * Baseline update (#7146, 2026-12-10): the job-definition seed
  * migration names the feed jobs by their file-based ids, which ARE
- * the provider brands (yahoo/alpaca/etrade-nasdaq100-quotes and
+ * the provider brands (yahoo/alpaca/etrade-quotes and
  * their derivatives) — data-bearing identifiers and the FK parents
  * the seed exists to create, dispositioned INTEGRATION.
  * 4 new rows (0007_job_definition_seeds.sql etrade 10, alpaca 10,
@@ -1555,7 +1555,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/nlqOptionsStrategy.ts", "alpaca", 2],
   ["src/agents/nlqOptionsStrategy.ts", "etrade", 21],
   ["src/agents/orchestrator.ts", "etrade", 20],
-  ["src/supra/supraflo/asyncJobs.ts", "etrade", 12],
+  ["src/supra/supraflo/core/asyncJobs.ts", "etrade", 12],
+  ["src/supra/suprareg/core/capabilityRoutes.ts", "alpaca", 2],
   ["src/agents/orchestrator/autopilot.ts", "etrade", 7],
   ["src/agents/orchestrator/goalScreenDispatch.ts", "yahoo", 1],
   ["src/agents/orchestrator/meshDoors.ts", "alpaca", 12],
@@ -2449,7 +2450,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/BrokerDynamicMenu.tsx", "yahoo", 7],
   ["src/trading/voice/stockCopilotVoiceActivation.ts", "etrade", 2],
   ["docs/architecture/application/client-assets.md", "etrade", 1],
-  ["src/supra/supraflo/asyncJobs.ts", "alpaca", 1],
+  ["src/supra/supraflo/core/asyncJobs.ts", "alpaca", 1],
   ["src/client/AdminQueueWipePanel.tsx", "alpaca", 1],
   ["src/client/ScheduleRunLedgerPanel.deprecated.tsx", "alpaca", 1],
   ["src/client/ScheduleRunLedgerPanel.deprecated.tsx", "etrade", 1],
@@ -3574,7 +3575,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/data/migrations/0009_strategy_profiles_broker.sql", "etrade", 1],
   // #7146 INTEGRATION: the job-definition seed migration names the
   // feed jobs by their file-based ids, which ARE the provider
-  // brands (yahoo/alpaca/etrade-nasdaq100-quotes and their
+  // brands (yahoo/alpaca/etrade-quotes and their
   // derivatives) — data-bearing identifiers, and the FK parents
   // the seed exists to create. Neutralizing them would rename the
   // jobs and break the seed's purpose.
@@ -3722,14 +3723,23 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supratap/seeds/providers.ts", "alpaca", 4],
   ["src/supra/supratap/seeds/providers.ts", "yahoo", 2],
   ["src/supra/supratap/seeds/providers.ts", "nasdaq", 2],
-  ["src/supra/supratap/seeds/feedJobs.ts", "etrade", 8],
-  ["src/supra/supratap/seeds/feedJobs.ts", "public.com", 3],
-  ["src/supra/supratap/seeds/feedJobs.ts", "alpaca", 8],
-  ["src/supra/supratap/seeds/feedJobs.ts", "yahoo", 37],
-  ["src/supra/supratap/seeds/feedJobs.ts", "nasdaq", 15],
-  ["src/supra/supratap/seeds/capabilityRoutes.ts", "etrade", 2],
-  ["src/supra/supratap/seeds/capabilityRoutes.ts", "yahoo", 2],
-  ["src/supra/supratap/seeds/capabilityRoutes.ts", "nasdaq", 1],
+  // Baseline update (#7654, 2026-12-12): provider x dataset
+  // renames + routes to SupraReg + spine seed rows. Disposition
+  // INTEGRATION — naming the provider is the seed file's job:
+  // feedJobs raises are the retired universe-baked alias map
+  // (yahoo-nasdaq100-* -> yahoo-*), capabilityRoutes rows move
+  // path unchanged, seedRows spine schedules name the token
+  // renewal providers (etrade/alpaca).
+  ["src/supra/supratap/seeds/feedJobs.ts", "etrade", 9],
+  ["src/supra/supratap/seeds/feedJobs.ts", "public.com", 4],
+  ["src/supra/supratap/seeds/feedJobs.ts", "alpaca", 9],
+  ["src/supra/supratap/seeds/feedJobs.ts", "yahoo", 40],
+  ["src/supra/supratap/seeds/feedJobs.ts", "nasdaq", 22],
+  ["src/supra/suprareg/core/capabilityRoutes.ts", "etrade", 2],
+  ["src/supra/suprareg/core/capabilityRoutes.ts", "yahoo", 2],
+  ["src/supra/suprareg/core/capabilityRoutes.ts", "nasdaq", 1],
+  ["src/supra/suprareg/core/seedRows.ts", "etrade", 2],
+  ["src/supra/suprareg/core/seedRows.ts", "alpaca", 2],
   ["src/client/FeedJobConfigSection.tsx", "alpaca", 1],
   ["src/supra/supratap/feed/config/feedJobConfig.ts", "alpaca", 1],
   ["src/supra/supratap/feed/ports/feedJobConfigPorts.ts", "alpaca", 2],
@@ -3743,7 +3753,8 @@ const BASELINE: Array<[string, string, number]> = [
   // coupling (the #4791/#3121 dated-record precedent). 4 rows.
   ["docs/plans/CAIO/7523-feed-jobs-and-supratap-decisions.md", "etrade", 2],
   ["docs/plans/CAIO/7523-feed-jobs-and-supratap-decisions.md", "alpaca", 3],
-  ["docs/plans/CAIO/7523-feed-jobs-and-supratap-decisions.md", "yahoo", 2],
+  // #7654 decisions entry names yahoo-quotes (disposition INTEGRATION).
+  ["docs/plans/CAIO/7523-feed-jobs-and-supratap-decisions.md", "yahoo", 3],
   ["docs/plans/CAIO/7523-feed-jobs-and-supratap-decisions.md", "nasdaq", 2],
   // #7523 INTEGRATION: the SupraTap standard-layout folder READMEs
   // (suprahub.md section 4, owner 2026-12-11). A provider folder's
@@ -3800,7 +3811,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprareg/catalogue/serviceDefaults.ts", "yahoo", 20],
   ["src/supra/suprareg/catalogue/serviceDefaults.ts", "nasdaq", 11],
   ["src/supra/suprareg/catalogue/universes.ts", "nasdaq", 1],
-  ["src/supra/supratap/seeds/capabilityRoutes.ts", "alpaca", 2],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

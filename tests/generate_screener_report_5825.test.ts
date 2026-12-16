@@ -49,15 +49,15 @@ import type { ScreenerRunResult } from "../src/supra/suprares/ports/screenerPort
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
-const ANALYZE_JOB = "yahoo-nasdaq100-quotes-enrich-analyze";
+const ANALYZE_JOB = "yahoo-quotes-enrich-analyze";
 const JOB = `${ANALYZE_JOB}-generate`;
 
 function def(overrides: Partial<GenerateJobDefinition> = {}): GenerateJobDefinition {
   return {
     id: JOB,
     analyzeJobId: ANALYZE_JOB,
-    enrichJobId: "yahoo-nasdaq100-quotes-enrich",
-    feedJobId: "yahoo-nasdaq100-quotes",
+    enrichJobId: "yahoo-quotes-enrich",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo" as DataProviderId,
     dataset: "quotes",
     universe: { kind: "index", index: "nasdaq100" as IndexId, label: "Nasdaq-100" },
@@ -80,8 +80,8 @@ function analyzedInput(
 ): AnalyzedDatasetStoreInput {
   return {
     jobId: ANALYZE_JOB,
-    enrichJobId: "yahoo-nasdaq100-quotes-enrich",
-    feedJobId: "yahoo-nasdaq100-quotes",
+    enrichJobId: "yahoo-quotes-enrich",
+    feedJobId: "yahoo-quotes",
     sourceId: "yahoo" as DataProviderId,
     dataset: "quotes",
     universe: {
@@ -226,7 +226,7 @@ describe("the screener-report kind (#5825)", () => {
     expect(buildGenerateJobRegistry({}).get(JOB)).toMatchObject({ reports: ["analysis"] });
     expect(
       buildGenerateJobRegistry({
-        GENERATE_JOB_YAHOO_NASDAQ100_QUOTES_ENRICH_ANALYZE_GENERATE_REPORTS:
+        GENERATE_JOB_YAHOO_QUOTES_ENRICH_ANALYZE_GENERATE_REPORTS:
           "screener-report",
       }).get(JOB),
     ).toMatchObject({ reports: ["screener-report"] });
@@ -308,7 +308,7 @@ describe("the screener-report kind (#5825)", () => {
     expect(calls[0]?.userLogin).toBe("octocat");
     expect(calls[0]?.source).toBe("pipeline_generate");
     expect(calls[0]?.generationId).toMatch(
-      /^pipeline-generate:yahoo-nasdaq100-quotes-enrich-analyze-generate:/,
+      /^pipeline-generate:yahoo-quotes-enrich-analyze-generate:/,
     );
     expect((calls[0]?.body as { kind?: string }).kind).toBe("screener-report");
     const artifact = await generatedStore.latestUsable(JOB);
