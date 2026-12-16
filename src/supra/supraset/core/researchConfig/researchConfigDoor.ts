@@ -13,12 +13,16 @@
  */
 import { createResearchStorePortsFromD1 } from "../../../../data/createResearchStoreD1Ports";
 import type { Env } from "../../../../types";
-import {
-  RESEARCH_CONFIG_DEFAULTS,
-  loadResearchConfig,
-  saveResearchConfig,
-  type ResearchConfig,
-} from "../../../../services/researchConfig";
+import type { ResearchConfig } from "../../../../services/researchConfig";
+
+// The research-config service is loaded lazily: it imports
+// config/researchJobConfig, which imports the @supra/set barrel that
+// exports this door — a static import here closes that cycle and
+// leaves JobPipelineError undefined at class-definition time in
+// workflows/optionsStepPorts (pin suites, #7577).
+async function researchConfigService() {
+  return import("../../../../services/researchConfig");
+}
 import { createStructuredLogger } from "../../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../../observability/createObservabilityPorts";
 
@@ -33,6 +37,8 @@ export async function readResearchConfigD1(
   env: EnvWithAgentDb,
 ): Promise<ResearchConfig> {
   const ports = createResearchStorePortsFromD1(env);
+  const { RESEARCH_CONFIG_DEFAULTS, loadResearchConfig } =
+    await researchConfigService();
   if (!ports) {
     structuredLog.warn("supraset.research_config_d1_unbound", {
       message:
@@ -52,6 +58,8 @@ export async function writeResearchConfigD1(
   patch: Partial<ResearchConfig>,
 ): Promise<{ config: ResearchConfig; errors: string[] }> {
   const ports = createResearchStorePortsFromD1(env);
+  const { RESEARCH_CONFIG_DEFAULTS, saveResearchConfig } =
+    await researchConfigService();
   if (!ports) {
     return {
       config: { ...RESEARCH_CONFIG_DEFAULTS },
