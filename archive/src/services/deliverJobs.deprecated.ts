@@ -1,8 +1,4 @@
 /**
- * @deprecated Superseded by src/supra/suprapub/adapters/deliverJobs.ts (SupraPub slice 5, #7579).
- * Archived path-mirrored per gitops §22; zero callers.
- */
-/**
  * Issue #3539 (Pipeline J6, epic #3533) — deliver jobs: the
  * contract, the registry, the channel dispatch, and the
  * run/read/status service. The final hand-off of the

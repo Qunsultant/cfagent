@@ -1,8 +1,4 @@
 /**
- * @deprecated Superseded by src/supra/suprapub/doors/socialInteractions.ts (SupraPub slice 5, #7579).
- * Archived path-mirrored per gitops §22; zero callers.
- */
-/**
  * #1077 Phase 5b slice 3 — Slack interaction handling for social approvals.
  *
  * The social half of POST /slack/interactions. The Worker route

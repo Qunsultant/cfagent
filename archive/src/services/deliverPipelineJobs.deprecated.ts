@@ -1,8 +1,4 @@
 /**
- * @deprecated Superseded by src/supra/suprapub/adapters/deliverPipelineJobs.ts (SupraPub slice 5, #7579).
- * Archived path-mirrored per gitops §22; zero callers.
- */
-/**
  * Issue #3539 (Pipeline J6, epic #3533) — the deliver jobs as
  * J1 pipeline jobs: definitions, the step the runs execute,
  * name resolution for the copilot/UX surfaces, and the merged

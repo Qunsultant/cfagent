@@ -1,8 +1,4 @@
 /**
- * @deprecated Superseded by src/supra/suprapub/core/deliveryIdentity.ts (SupraPub slice 5, #7579).
- * Archived path-mirrored per gitops §22; zero callers.
- */
-/**
  * Issue #4624 — the delivery identity.
  *
  * A "delivery identity" is the stable id a screener run is delivered under.

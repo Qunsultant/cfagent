@@ -1,8 +1,4 @@
 /**
- * @deprecated Superseded by src/supra/suprapub/adapters/screenerFollowupDelivery.ts (SupraPub slice 5, #7579).
- * Archived path-mirrored per gitops §22; zero callers.
- */
-/**
  * Issue #1123 S3: the delivery port behind followup.deliver jobs —
  * content + transport for one channel, sharing the single report
  * artifact the report sub-job secured. Kept out of orchestrator.ts

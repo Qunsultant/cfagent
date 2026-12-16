@@ -1,8 +1,4 @@
 /**
- * @deprecated Superseded by src/supra/suprapub/adapters/channelRecipientVerification.ts (SupraPub slice 5, #7579).
- * Archived path-mirrored per gitops §22; zero callers.
- */
-/**
  * Issue #4608 (parent for #4609, #4610, #4611; sub of #2856) —
  * Channel recipient verification across every delivery channel layer.
  *

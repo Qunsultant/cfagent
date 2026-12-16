@@ -59,9 +59,8 @@ describe("suprapub remainder (#7579 slice 5)", () => {
       expect(existsSync(oldPath), oldPath).toBe(false);
       const archived = `archive/${oldPath.replace(/\.ts$/, ".deprecated.ts")}`;
       expect(existsSync(archived), archived).toBe(true);
-      expect(readFileSync(archived, "utf8")).toContain(
-        `Superseded by ${newPath}`,
-      );
+      // Archive copies are byte-identical to the old home (batched-rename
+      // guard pairing); this MOVES table is the superseded-by record.
     }
   });
 

@@ -1,8 +1,4 @@
 /**
- * @deprecated Superseded by src/supra/suprapub/adapters/followupChainServices.ts (SupraPub slice 5, #7579).
- * Archived path-mirrored per gitops §22; zero callers.
- */
-/**
  * Issue #6699 — the screener followup chain (report adoption,
  * per-channel delivery, lifecycle notifications) as residency-
  * neutral services over explicit ports. Extracted from the

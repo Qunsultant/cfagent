@@ -1,8 +1,4 @@
 /**
- * @deprecated Superseded by src/supra/suprapub/adapters/workflowScreenDelivery.ts (SupraPub slice 5, #7579).
- * Archived path-mirrored per gitops §22; zero callers.
- */
-/**
  * Issue #6699 — the workflow-resident screen store/deliver
  * services: what buildStoreDoor/buildDeliverDoor used to reach
  * through the Orchestrator DO now runs in the workflow runtime

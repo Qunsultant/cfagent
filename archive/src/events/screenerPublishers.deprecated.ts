@@ -1,8 +1,4 @@
 /**
- * @deprecated Superseded by src/supra/suprapub/adapters/screenerPublishers.ts (SupraPub slice 5, #7579).
- * Archived path-mirrored per gitops §22; zero callers.
- */
-/**
  * Issue #210: Screener result publishers (Slack, email, webhook).
  *
  * These are the pub/sub subscribers that harvest the screener's value.

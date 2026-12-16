@@ -1,8 +1,4 @@
 /**
- * @deprecated Superseded by src/supra/suprapub/doors/goalScreenDispatch.ts (SupraPub slice 5, #7579).
- * Archived path-mirrored per gitops §22; zero callers.
- */
-/**
  * Issue #1996 (#1972 slice 1) — the workflow child's goal
  * store/deliver doors, mirroring executeGoalScreenRun's
  * canonical seams (services/screeningRuntime.ts) for runs

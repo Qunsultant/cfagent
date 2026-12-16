@@ -1,8 +1,4 @@
 /**
- * @deprecated Superseded by src/supra/suprapub/adapters/screeningDelivery.ts (SupraPub slice 5, #7579).
- * Archived path-mirrored per gitops §22; zero callers.
- */
-/**
  * Screening channel delivery (issue #1162, Phase 6 of epic #1096).
  *
  * Channel parity for the screening system — discovery results,

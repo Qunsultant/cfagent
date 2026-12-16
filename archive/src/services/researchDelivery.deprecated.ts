@@ -1,8 +1,4 @@
 /**
- * @deprecated Superseded by src/supra/suprapub/adapters/researchDelivery.ts (SupraPub slice 5, #7579).
- * Archived path-mirrored per gitops §22; zero callers.
- */
-/**
  * Research report delivery shared by the agent and workflow paths.
  * Kept in services so workflow residency can reuse delivery behavior
  * without importing the orchestrator's Durable Object composition.
