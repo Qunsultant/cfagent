@@ -188,10 +188,10 @@ describe("schedules have no DO dependency except alarms (#7320 slice 2)", () => 
     expect(agent).toContain("this.approvalsStore().load()");
     expect(agent).toContain("this.tickHistoryStore().listRecent(limit)");
     expect(agent).toContain(
-      "createD1PendingScheduleApprovalPort({ d1: this.host.env.AGENT_DB })",
+      "createD1PendingScheduleApprovalPort({ d1: this.host.bindings.agentDb })",
     );
     expect(agent).toContain(
-      "createD1ScheduleTickHistoryAdapter({ d1: this.host.env.AGENT_DB })",
+      "createD1ScheduleTickHistoryAdapter({ d1: this.host.bindings.agentDb })",
     );
     // The agent's remaining ctx.storage touches are the staying
     // branches only (watchdog first-seen, firing markers,
