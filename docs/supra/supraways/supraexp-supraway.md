@@ -85,3 +85,26 @@ migration and schemas, the registry entry, the ledger measures.
 **Enforcement:** barrel/import pins, generated-migration discipline,
 door-schema pins, and the #5828 inventory naming every converted
 variation. Added 2026-12-12 by #5828.
+
+### The Fluent seam way (supraexp-SW-5)
+
+Microsoft Fluent is the adopted component library (owner ruling
+2026-12-15: GUI is not our differentiator; longevity governs — a
+decade-old Microsoft system over small-company kits), wrapped once
+behind the SupraExp barrel. `src/supra/supraexp/fluent.tsx` is the
+only file that imports `@fluentui/*`; pages and capabilities consume
+SupraExp components from `@supra/exp`, so the library stays swappable
+underneath the seam. This overturns the #2150 no-external-system
+stance for surfaces built on the seam; existing primitive-built
+surfaces are untouched until they migrate slice by slice. First
+surface: Stock Screener v2 (#7788), an additive page over the v2
+screener/broker/schedules doors via `platformApiClient`, consuming
+PlatformContext and the SupraReg catalogue — chat consumes the same
+operations through the MCP door (built-in MCP client, #7793).
+**Intent:** adopt, don't build, the visual layer; one seam, one
+library. **Determinism:** deterministic rendering; real door data
+only, null renders as not reported. **Dispatch:** REST via the typed
+client (supraexp-SW-2). **Residency:** client over Worker doors.
+**Evidence:** the seam pin in `tests/stock_screener_v2_7788.test.tsx`
+(only the seam imports @fluentui) and the rendered-page test over
+mocked v2 doors. Added 2026-12-15 by #7788.

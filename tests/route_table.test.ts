@@ -88,6 +88,9 @@ const EXPECTED_IDS = [
   "security-hub",
   "social",
   "stock-hub",
+  // Issue #7788: Stock Screener v2 (Fluent pilot), grouped under
+  // stock-hub with no navEntry of its own; 47 → 48 routes.
+  "stock-screener-v2",
   "track-record",
   "trading",
   "voice",

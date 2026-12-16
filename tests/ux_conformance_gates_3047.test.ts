@@ -313,6 +313,9 @@ const CONFORMING_ROUTES: Record<string, string> = {
   docs: "src/client/DocsAndReportsPanel.tsx",
   billing: "src/client/BillingServicingPanel.tsx",
   "risk-analysis": "src/client/RiskAnalysisPanel.tsx",
+  // Issue #7788: Stock Screener v2 renders PageTemplate with the
+  // Fluent seam inside, from the shell TAB_CONTENT entry.
+  "stock-screener-v2": "src/client/StockScreenerV2Page.tsx",
 };
 
 /** Routes rendered inline in Chat.tsx's TAB_CONTENT (entry-slice check). */
@@ -395,6 +398,8 @@ const EXPECTED_TAB_CONTENT_KEYS = [
   // Issues 3696/3697: the Navigation Settings page renders from the
   // shell — its TAB_CONTENT entry joins the shell-conforming keys.
   "nav-settings",
+  // Issue #7788: Stock Screener v2 TAB_CONTENT entry.
+  "stock-screener-v2",
 ];
 
 const EXPECTED_SUB_TABS = [
@@ -556,6 +561,9 @@ const CONFORMING_INTERIORS: string[] = [
   "src/client/AlpacaSignInCard.tsx",
   "src/client/FreeRunAllowanceSection.tsx",
   "src/client/ScheduleQueueView.tsx",
+  // Issue #7788: Stock Screener v2 — PageTemplate kpiRibbon slot,
+  // Fluent seam interior, zero bespoke classes.
+  "src/client/StockScreenerV2Page.tsx",
 ]
 
 /** Every routable surface file (measured 2026-11-10 on main 299f2aa4):
@@ -602,6 +610,8 @@ const INTERIOR_SURFACE_FILES: string[] = [
   "src/client/DocsAndReportsPanel.tsx",
   "src/client/BillingServicingPanel.tsx",
   "src/client/RiskAnalysisPanel.tsx",
+  // Issue #7788: Stock Screener v2 route file.
+  "src/client/StockScreenerV2Page.tsx",
   // Trading sub-tabs (CONFORMING_SUB_TABS).
   "src/client/TrackRecordPanel.tsx",
   "src/client/OrderTicketPanel.tsx",

@@ -15,6 +15,7 @@ import { FirstRunGate } from "./FirstRunGate";
 import { type BrokerDynamicMenuProps, type SettingsMenuProps } from "./BrokerDynamicMenu";
 import { useBrokerEnvironment, switchBrokerEnvironment, fetchBrokerEnvironment, brokerModeLabel } from "./brokerEnvironment";
 import { OptionsScreenerPage } from "./OptionsScreenerPage";
+import { StockScreenerV2Page } from "./StockScreenerV2Page";
 import { OodaResearchPage } from "./OodaResearchPage";
 import { PlatformAdminPage } from "./PlatformAdminPage";
 import { WorkflowsHub } from "./WorkflowsHub";
@@ -1320,6 +1321,13 @@ export function Chat({ user }: { user: User }) {
     // schedules surface. De-hubbed: it renders directly from the shell,
     // not through the retained TradeHub (a broker-neutral home
     // cannot live inside a broker hub, #3216).
+    // Issue #7788: Stock Screener v2 — the Fluent pilot page,
+    // additive beside the Stock Hub (which is untouched).
+    "stock-screener-v2": (
+      <ErrorBoundary label="Stock Screener v2">
+        <StockScreenerV2Page userLogin={user.login} />
+      </ErrorBoundary>
+    ),
     schedules: (
       <SchedulesHome userLogin={user.login} onPreviewTrade={handleSchedulesPreviewTrade} />
     ),

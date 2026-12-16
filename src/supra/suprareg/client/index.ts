@@ -10,3 +10,18 @@
 export * from "./catalogApi";
 export * from "./strategyCatalogView";
 export type { CatalogFileDefinition } from "../seeding/fileDefinitions";
+
+/**
+ * The one platform catalogue (#7743) — pure picker data, safe for
+ * the client bundle. Consumers select by id; no consumer hardcodes
+ * its own provider/universe list (#7788 first client consumer).
+ */
+export {
+  pickerEntries,
+  pickerEntry,
+  PLATFORM_CATALOGUE,
+  UNIVERSES,
+  PROVIDERS,
+  BROKERS,
+} from "../catalogue/index";
+export type { PickerEntry, PickerKind } from "../catalogue/index";

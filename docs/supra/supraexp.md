@@ -610,7 +610,7 @@ be verified in code, it is flagged as such (§14.8) rather than asserted.
 | `@cloudflare/voice` | `^0.5.0`; latest 0.5.0 — current | Voice trading |
 | MCP SDK (`@modelcontextprotocol/sdk`) | `1.32.2` exact; latest 1.32.2 — current | Agent→tool, server-side; never spoken by the UX |
 | Vercel AI SDK (`ai` 7.0.123, `@ai-sdk/react` 4.0.126) | Latest 7.0.186 / 4.0.191 — behind, patch | AI SDK React bindings |
-| Fluent UI (`@fluentui/react-components`) | `^9.75.1` in `package.json` — **REMOVED, 0 imports, dead dependency** (#5843, 2026-11-20; pinned by `tests/template_rule_of_three_4913.test.ts:471`) | Nothing — the dependency remains but is unused |
+| Fluent UI (`@fluentui/react-components` `^9.75.3`, `@fluentui/react-icons` `2.0.345`) | **ADOPTED 2026-12-15 (#7788, owner ruling: GUI is not our differentiator; longevity governs)** — wrapped once behind the SupraExp seam (`src/supra/supraexp/fluent.tsx`, the only @fluentui importer, pin-enforced); this overturns the #2150 no-external-system stance for seam-built surfaces | Stock Screener v2 pilot page; capabilities consume SupraExp components, library swappable underneath |
 | Radix Primitives | **DECIDED, NOT ADOPTED** — 0 usage, not in `package.json` | Intended behavior layer under the primitives (survey verdict; incremental, new/changed interactive primitives only; program #3132–#3133) |
 | Carbon Design System | **REFERENCE ONLY** — no components in use | Governance + documentation patterns only |
 | shadcn/ui | NO as a whole; patterns only | Semantic CSS-variable tokens, cva-style variants, `cn()` merging, data-slot hooks |

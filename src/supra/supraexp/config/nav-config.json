@@ -752,6 +752,19 @@
       "defaultView": "stocks"
     },
     {
+      "id": "stock-screener-v2",
+      "navGroup": "stock-hub",
+      "crumb": "Stock Screener v2",
+      "category": "Intelligence",
+      "icon": "Screeners",
+      "description": "Stock Screener v2: the Microsoft Fluent pilot surface over the v2 screener, broker, and schedules doors; the existing Stock Hub is unchanged (#7788)",
+      "url": "?tab=stock-screener-v2",
+      "surface": "template",
+      "surfaceReason": "Renders PageTemplate with the Fluent seam inside (#7788).",
+      "surfaceFile": "src/client/StockScreenerV2Page.tsx",
+      "defaultView": "opportunities"
+    },
+    {
       "id": "track-record",
       "retain": true,
       "navGroup": "workflow-runs",
@@ -897,6 +910,16 @@
         "badgeType": "pro",
         "description": "Multi-factor equity screener and fundamental valuation filters",
         "url": "?tab=stock-hub&view=stocks"
+      },
+      {
+        "id": "stock-screener-v2",
+        "label": "Stock Screener v2",
+        "shortLabel": "Screener v2",
+        "icon": "Screeners",
+        "badge": "New",
+        "badgeType": "ai",
+        "description": "Fluent pilot screener over the v2 doors — opportunities, positions, schedules",
+        "url": "?tab=stock-screener-v2"
       },
       {
         "id": "new-screen",
