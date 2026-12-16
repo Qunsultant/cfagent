@@ -16,7 +16,7 @@
  */
 import { asyncJobTestDb, ensureAsyncJobTestSchema } from "./async-job-test-db";
 import { DatabaseSync } from "node:sqlite";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   sweepStaleAsyncJobs,
@@ -125,6 +125,10 @@ function rowStatus(db: DatabaseSync, jobId: string): { status: string; error: st
 }
 
 describe("stale async-job sweep (#3784)", () => {
+  // Fire-and-forget alert delivery + audit logging must settle
+  // before worker teardown, else vitest reports an unhandled
+  // EnvironmentTeardownError and fails the whole shard (#7654).
+  afterEach(async () => { await new Promise((r) => setTimeout(r, 100)); });
   it("flags a run past the threshold: alert + stuck_detected audit, row stays running", async () => {
     const h = makeHarness();
     await seedRow(h.db, { jobId: "job-stuck-1", startedAt: isoAgo(45 * MIN) });

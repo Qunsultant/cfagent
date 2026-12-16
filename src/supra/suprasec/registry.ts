@@ -86,7 +86,7 @@ export const SUPRASEC_FAMILIES: readonly SupraSecFamily[] = [
     folder: "doors",
     slice: 2,
     status: "landed",
-    occupants: ["apiRequestContext.ts", "commercialExecutionContext.ts", "doRoutePlatformContext.ts", "executionContext.ts", "iaaaAdminOverview.ts", "iaaaGithubEndToEnd.ts", "mcpToolContext.ts", "openapiSpec.ts", "platformContext.ts", "platformContextInvalidate.ts", "staticAssets.ts", "workerErrorBoundary.ts"],
+    occupants: ["apiRequestContext.ts", "commercialExecutionContext.ts", "doRoutePlatformContext.ts", "executionContext.ts", "iaaaAdminOverview.ts", "iaaaGithubEndToEnd.ts", "mcpToolContext.ts", "platformContext.ts", "platformContextInvalidate.ts", "staticAssets.ts", "workerErrorBoundary.ts"],
   },
   {
     family: "ports",

@@ -205,6 +205,13 @@ const PASSTHROUGH_OPERATIONS = new Set([
   "GET /api/research/report.pdf",
   "GET /api/research/report.xlsx",
   "GET /api/research/report.csv",
+  // #7706: screener report downloads answer binary like research;
+  // GET /api/market-data/snapshot is a dead route (handler exists,
+  // no Worker router reaches it) kept declared passthrough.
+  "GET /api/screener/report.pdf",
+  "GET /api/screener/report.xlsx",
+  "GET /api/screener/report.csv",
+  "GET /api/market-data/snapshot",
   // Slice 3 (privacy + commercial): the billing webhook's request
   // body is raw and signature-verified (z.unknown() by design in the
   // shared CBO registry); the refund-policy write takes the raw
@@ -300,7 +307,10 @@ const TOTAL_FREE_FORM_AFTER_SLICE_6 = 188;
 /** Total free-form spec slots after slice 7 on the rebased tree
  * (110 − 67): slice 5 landed first and took the total to 110, so the
  * rebased slice-7 target is 43, measured on the rebased head. */
-const TOTAL_FREE_FORM_AFTER_SLICE_7 = 43;
+// #7706: +4 documented passthroughs (3 binary screener reports,
+// 1 dead snapshot), -1 dead GET journey-decision spelling retired:
+// 43 -> 46.
+const TOTAL_FREE_FORM_AFTER_SLICE_7 = 46;
 /** #7523 data-providers ceilings as landed (137 / 228 on its base);
  * slices 5 + 7 supersede them (0 / 43) — kept as the #7523 block's
  * historical ceilings. Restored 2026-12-12: the #7523 landing had

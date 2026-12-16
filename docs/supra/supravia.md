@@ -1,6 +1,6 @@
 # SupraVia — the one ingress discipline
 
-**Status:** Capability document, 2026-12-01. Issue: #7013.
+**Status:** Capability document, updated 2026-12-15 (#7706, SupraVia programme #7677 slice 1). Issue: #7013.
 **Capability map:** [`supralab.md`](supralab.md). **Explicit-route programme:**
 #6924 (open).
 
@@ -93,6 +93,29 @@ verifies the HMAC signature fail-closed before parsing, validates the
 registered event type and timestamp window, claims the replay nonce, records
 the receipt, and hands a claim-check envelope to SupraQue. Every refusal is
 coded by name; an unverified or unregistered event is never queued.
+
+
+### Designated API surface (one spec, one docs UI)
+
+The platform document is the ONE API specification: generated from the
+registered v2 routes (`getPlatformOpenApiDocument()`), served at
+`/api/v2/openapi.json` with Scalar at `/api/v2/docs`. Legacy surfaces are
+retired outright — `/openapi.json`, `/api/docs`, and
+`/api/opportunity-hunt/docs` no longer serve or redirect (no bridges,
+no fallbacks, no aliases); consumers use the designated surface. The
+REST explorer catalog regenerates from the platform document. The bridge generator that once
+produced a second spec from the endpoint catalog is archived
+(`archive/src/supra/suprasec/doors/openapiSpec.deprecated.ts`, #7706); no code in
+`src/` imports it. The rule is supravia-SW-8 in
+[`supraways/supravia-supraway.md`](supraways/supravia-supraway.md), pinned
+by `tests/spec_completeness_7706.test.ts` (served spec == registered
+routes; every live legacy operation registered). WebSocket surfaces are
+not REST operations and stay out of the document by design.
+
+Programme state (#7677): slice 1 (#7706) retires the bridge generator
+and registers the live legacy-only operations; slices 2–5 (#7707 path
+convention, #7708 schema completeness, #7709 client unification, #7710
+catalog spec registration) follow in order.
 
 ## 3. Landed vs open
 
