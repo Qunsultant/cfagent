@@ -22,7 +22,7 @@ import { d1MigrationSql } from "../src/data/schemaComponent/d1Catalogue.deprecat
 
 function definition(version: number, marker: string): JobDefinition {
   return {
-    jobId: "yahoo-nasdaq100-technicals",
+    jobId: "yahoo-technicals",
     name: "NASDAQ100 technicals",
     root: { kind: "stage", stage: "feed", children: [] } as never,
     rawConfig: { marker },
@@ -38,15 +38,15 @@ describe("5865-P01 versions accumulate while the pointer moves", () => {
     await stores.definitions.saveDefinition(definition(1, "first"));
     await stores.definitions.saveDefinition(definition(2, "second"));
 
-    const current = await stores.definitions.getDefinition("yahoo-nasdaq100-technicals");
+    const current = await stores.definitions.getDefinition("yahoo-technicals");
     expect((current as { version: number }).version).toBe(2);
 
     const v1 = await stores.definitions.getDefinitionVersion(
-      "yahoo-nasdaq100-technicals",
+      "yahoo-technicals",
       1,
     );
     const v2 = await stores.definitions.getDefinitionVersion(
-      "yahoo-nasdaq100-technicals",
+      "yahoo-technicals",
       2,
     );
     expect((v1 as { config: { marker: string } }).config.marker).toBe("first");
@@ -61,7 +61,7 @@ describe("5865-P02 a version is immutable", () => {
     await stores.definitions.saveDefinition(definition(1, "tampered"));
 
     const v1 = await stores.definitions.getDefinitionVersion(
-      "yahoo-nasdaq100-technicals",
+      "yahoo-technicals",
       1,
     );
     expect((v1 as { config: { marker: string } }).config.marker).toBe("original");
@@ -73,7 +73,7 @@ describe("5865-P03 an unknown version is null, never today's definition", () => 
     const stores = createInMemoryJobPipelineStores();
     await stores.definitions.saveDefinition(definition(1, "only"));
     const missing = await stores.definitions.getDefinitionVersion(
-      "yahoo-nasdaq100-technicals",
+      "yahoo-technicals",
       99,
     );
     expect(missing).toBeNull();
@@ -112,11 +112,10 @@ describe("5865-P05 the D1 consolidated schema creates the table", () => {
 });
 
 describe("5865-P06 the D1 residency backfills too, not just the DO one", () => {
-  it("seed migration 0001 carries the idempotent backfill after 0000 CREATE", () => {
+  it("migration DDL-only; seeding writes definition + version rows (#7654)", () => {
     const schemaSql = d1MigrationSql(1);
     const seedSql = d1MigrationSql(2);
     expect(schemaSql).toMatch(/CREATE TABLE(?:\s+IF NOT EXISTS)? `?job_pipeline_definition_versions`?/i);
-    expect(seedSql).toContain("INSERT OR IGNORE INTO job_pipeline_definition_versions");
-    expect(seedSql).toContain("FROM job_pipeline_definitions");
+    expect(seedSql).not.toMatch(/INSERT/i);
   });
 });

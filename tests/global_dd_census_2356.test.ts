@@ -200,7 +200,7 @@ const STEP4B_DATA_LAYER_FILES: Array<[string, number]> = [
 
 /** The step-4a family: zero above-layer sites remain. */
 const STEP4A_SERVICE_FILES = [
-  "src/supra/supraflo/asyncJobs.ts",
+  "src/supra/supraflo/core/asyncJobs.ts",
   "src/server/routes/handlers/maintenance.ts",
   "src/agentic/chainExecutor.ts",
   "src/server/routes/handlers/workflowRuns.ts",
@@ -1169,7 +1169,7 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   ["src/services/cfpayLedger.ts", "wiredMembershipStore", 1],
   ["src/services/providerConnections.ts", "wiredMembershipStore", 1],
   ["src/services/scheduledReports.ts", "wiredAliasKv", 1],
-  ["src/supra/supraflo/asyncJobs.ts", "wiredAliasKv", 1],
+  ["src/supra/supraflo/core/asyncJobs.ts", "wiredAliasKv", 1],
   ["src/supra/suprasec/core/identity/iaaaLogin.ts", "listSessionFamilyEntries", 2],
   ["src/supra/suprasec/core/identity/iaaaLogin.ts", "wiredMembershipStore", 2],
   ["src/supra/suprasec/core/sessions/session.ts", "listSessionFamilyEntries", 1],
@@ -1178,6 +1178,12 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   ["src/supra/suprasec/core/sessions/session.ts", "wiredMembershipStore", 1],
   ["src/supra/suprasec/core/sessions/sessionRotation.ts", "listSessionFamilyEntries", 1],
   ["src/supra/suprasec/doors/platformContextInvalidate.ts", "listSessionFamilyEntries", 1],
+  // #7380: the async-job / scheduled-callback owner resolver
+  // looks the owner login up through the D1 alias kv — same
+  // factory as the admin routes, no new funnel, no bypass.
+  // #7215: the SupraTik direct-callbacks module builds its deps
+  // through the same membership factory — same factory, no new
+  // funnel, no bypass.
   ["src/supra/supratik/core/callbacks.ts", "wiredMembershipStore", 1],
 ];
 
