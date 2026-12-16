@@ -29,7 +29,7 @@ const artifact = { id: "art-9", asOf: "2026-11-19T00:00:05.000Z" } as never;
 
 function barsInput(symbols: Array<{ symbol: string; bars: unknown[] }>) {
   return {
-    jobId: "yahoo-nasdaq100-technicals",
+    jobId: "yahoo-technicals",
     sourceId: "yahoo",
     dataset: "technicals",
     elements: [],
@@ -115,7 +115,7 @@ describe("5816-P02 one event per (run, symbol)", () => {
     expect(nvda.table).toBe("market_data.technicals_bars");
     expect(nvda.payload).toMatchObject({
       artifactId: "art-9",
-      jobId: "yahoo-nasdaq100-technicals",
+      jobId: "yahoo-technicals",
       dataset: "technicals",
       runId: "run:abc-1",
       symbol: "NVDA",

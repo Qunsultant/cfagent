@@ -7,7 +7,7 @@
  */
 export interface SeedArea {
   /** The logical name SupraReg registers for this area. */
-  name: "providers" | "capabilityRoutes" | "feedJobs" | "seedingJob";
+  name: "providers" | "capabilityRoutes" | "feedJobs" | "seedingJob" | "spine";
   /** The seed file that lists the area's rows. */
   seedFile: string;
   /** The D1 table the area's rows land in. */
@@ -25,21 +25,23 @@ export const SEED_AREAS: readonly SeedArea[] = [
   },
   {
     name: "capabilityRoutes",
-    seedFile: "src/supra/supratap/seeds/capabilityRoutes.ts",
+    seedFile: "src/supra/suprareg/core/capabilityRoutes.ts",
     table: "agent_data_provider_routes",
     rows: 5,
   },
   {
-    name: "feedJobs",
-    seedFile: "src/supra/supratap/seeds/feedJobs.ts",
-    table: "job_pipeline_definitions",
-    rows: 13,
+    name: "spine",
+    seedFile: "src/supra/suprareg/core/seedRows.ts",
+    table: "tenants/platforms/products/quotas/schedules",
+    rows: 38,
   },
   {
-    name: "seedingJob",
-    seedFile: "src/supra/supraflo/core/seeding/seedingJob.ts",
+    // #7654: the whole catalogue (specs + feed/family/chain +
+    // maintenance + seeding + migration), one definitions area.
+    name: "feedJobs",
+    seedFile: "src/supra/supraflo/core/catalogueDefinitions.ts",
     table: "job_pipeline_definitions",
-    rows: 1,
+    rows: 53,
   },
 ];
 
