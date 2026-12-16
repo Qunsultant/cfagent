@@ -148,6 +148,7 @@ if [ "$LIST_ONLY" = "1" ]; then
   exit 0
 fi
 
+step "Seed index generated check (#7827)" node scripts/generate-seed-index.mjs --check
 step "TypeScript strict type check" npm run typecheck
 
 if [ "$AFFECTED_COUNT" = "0" ]; then

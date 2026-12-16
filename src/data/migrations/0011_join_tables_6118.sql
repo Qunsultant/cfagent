@@ -26,9 +26,6 @@ CREATE TABLE `agent_product_bundles` (
 	`updated_at_ms` integer NOT NULL
 );
 --> statement-breakpoint
-INSERT INTO `agent_product_bundles` (`id`, `name`, `price_usd`, `period_days`, `included_runs_per_member`, `approval_status`, `approved_by`, `approved_at_ms`, `active`, `created_at_ms`, `updated_at_ms`)
-SELECT `id`, `name`, `price_usd`, `period_days`, `included_runs_per_member`, `approval_status`, `approved_by`, `approved_at_ms`, `active`, `created_at_ms`, `updated_at_ms` FROM `agent_product_bundles_6118_legacy`;
---> statement-breakpoint
 DROP TABLE `agent_product_bundles_6118_legacy`;
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS `agent_bundle_members` (
@@ -66,9 +63,6 @@ CREATE TABLE `agent_calibration_decisions` (
 	`updated_at_ms` integer NOT NULL
 );
 --> statement-breakpoint
-INSERT INTO `agent_calibration_decisions` (`id`, `tenant_id`, `actor_key`, `prompt_key`, `dimension`, `slice_key`, `snapshot_json`, `calibration_note`, `proposed_by`, `proposed_at_ms`, `status`, `decided_by`, `decided_at_ms`, `applied_by`, `applied_at_ms`, `prior_note`, `superseded_by`, `expired_by`, `expired_at_ms`, `created_at_ms`, `updated_at_ms`)
-SELECT `id`, `tenant_id`, `actor_key`, `prompt_key`, `dimension`, `slice_key`, `snapshot_json`, `calibration_note`, `proposed_by`, `proposed_at_ms`, `status`, `decided_by`, `decided_at_ms`, `applied_by`, `applied_at_ms`, `prior_note`, `superseded_by`, `expired_by`, `expired_at_ms`, `created_at_ms`, `updated_at_ms` FROM `agent_calibration_decisions_6118_legacy`;
---> statement-breakpoint
 DROP TABLE `agent_calibration_decisions_6118_legacy`;
 --> statement-breakpoint
 CREATE INDEX `agent_calibration_decisions_tenant_actor_prompt_idx` ON `agent_calibration_decisions` (`tenant_id`,`actor_key`,`prompt_key`,`status`);--> statement-breakpoint
@@ -98,9 +92,6 @@ CREATE TABLE `agent_bulk_moves` (
 	`finished_at_ms` integer,
 	FOREIGN KEY (`product_id`) REFERENCES `agent_products`(`id`) ON UPDATE no action ON DELETE no action
 );
---> statement-breakpoint
-INSERT INTO `agent_bulk_moves` (`id`, `product_id`, `segment_scope`, `moved_by`, `reason`, `status`, `moved_count`, `skipped_count`, `failed_count`, `started_at_ms`, `finished_at_ms`)
-SELECT `id`, `product_id`, `segment_scope`, `moved_by`, `reason`, `status`, `moved_count`, `skipped_count`, `failed_count`, `started_at_ms`, `finished_at_ms` FROM `agent_bulk_moves_6118_legacy`;
 --> statement-breakpoint
 DROP TABLE `agent_bulk_moves_6118_legacy`;
 --> statement-breakpoint

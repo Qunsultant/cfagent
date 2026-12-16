@@ -1,1 +1,1 @@
-UPDATE `strategies` SET `kind` = 'equity' WHERE `kind` = 'stock';
+-- #7827 structure-only: DML moved to seeds/pristine model; no statements.
