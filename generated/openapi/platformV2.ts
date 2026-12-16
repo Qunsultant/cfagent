@@ -40507,7 +40507,239 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        [key: string]: unknown;
+                        /** @enum {string} */
+                        type: "screener";
+                        data: {
+                            title?: string;
+                            summary?: string;
+                            opportunities: {
+                                [key: string]: unknown;
+                            }[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                        config?: {
+                            title?: string;
+                            summary?: string;
+                        };
+                        schedule?: {
+                            cron: string;
+                            timezone?: string;
+                        };
+                        publish?: {
+                            channels: ("slack" | "email" | "webhook" | "chat")[];
+                            destination?: string;
+                        };
+                        payment?: {
+                            /** @enum {string} */
+                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                            receiptId?: string;
+                        };
+                        queue?: {
+                            /** @enum {string} */
+                            priority?: "low" | "normal" | "high";
+                            idempotencyKey?: string;
+                        };
+                        key?: string;
+                        fileName?: string;
+                    } | {
+                        /** @enum {string} */
+                        type: "options";
+                        data: {
+                            title?: string;
+                            summary?: string;
+                            scannedAt?: string;
+                            generatedAt?: string;
+                            contracts?: {
+                                [key: string]: unknown;
+                            }[];
+                            opportunities?: {
+                                [key: string]: unknown;
+                            }[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                        config?: {
+                            title?: string;
+                            summary?: string;
+                        };
+                        schedule?: {
+                            cron: string;
+                            timezone?: string;
+                        };
+                        publish?: {
+                            channels: ("slack" | "email" | "webhook" | "chat")[];
+                            destination?: string;
+                        };
+                        payment?: {
+                            /** @enum {string} */
+                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                            receiptId?: string;
+                        };
+                        queue?: {
+                            /** @enum {string} */
+                            priority?: "low" | "normal" | "high";
+                            idempotencyKey?: string;
+                        };
+                        key?: string;
+                        fileName?: string;
+                    } | {
+                        /** @enum {string} */
+                        type: "research";
+                        data: {
+                            title?: string;
+                            summary?: string;
+                            runId: string;
+                            ideas: {
+                                [key: string]: unknown;
+                            }[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                        config?: {
+                            title?: string;
+                            summary?: string;
+                        };
+                        schedule?: {
+                            cron: string;
+                            timezone?: string;
+                        };
+                        publish?: {
+                            channels: ("slack" | "email" | "webhook" | "chat")[];
+                            destination?: string;
+                        };
+                        payment?: {
+                            /** @enum {string} */
+                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                            receiptId?: string;
+                        };
+                        queue?: {
+                            /** @enum {string} */
+                            priority?: "low" | "normal" | "high";
+                            idempotencyKey?: string;
+                        };
+                        key?: string;
+                        fileName?: string;
+                    } | {
+                        /** @enum {string} */
+                        type: "opportunity-hunt";
+                        data: {
+                            title?: string;
+                            summary?: string;
+                            setups: {
+                                [key: string]: unknown;
+                            }[];
+                            asOf: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                        config?: {
+                            title?: string;
+                            summary?: string;
+                        };
+                        schedule?: {
+                            cron: string;
+                            timezone?: string;
+                        };
+                        publish?: {
+                            channels: ("slack" | "email" | "webhook" | "chat")[];
+                            destination?: string;
+                        };
+                        payment?: {
+                            /** @enum {string} */
+                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                            receiptId?: string;
+                        };
+                        queue?: {
+                            /** @enum {string} */
+                            priority?: "low" | "normal" | "high";
+                            idempotencyKey?: string;
+                        };
+                        key?: string;
+                        fileName?: string;
+                    } | {
+                        /** @enum {string} */
+                        type: "goal-screen";
+                        data: {
+                            title?: string;
+                            summary?: string;
+                            goalKind: string;
+                            hits: {
+                                [key: string]: unknown;
+                            }[];
+                            counts: {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                        config?: {
+                            title?: string;
+                            summary?: string;
+                        };
+                        schedule?: {
+                            cron: string;
+                            timezone?: string;
+                        };
+                        publish?: {
+                            channels: ("slack" | "email" | "webhook" | "chat")[];
+                            destination?: string;
+                        };
+                        payment?: {
+                            /** @enum {string} */
+                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                            receiptId?: string;
+                        };
+                        queue?: {
+                            /** @enum {string} */
+                            priority?: "low" | "normal" | "high";
+                            idempotencyKey?: string;
+                        };
+                        key?: string;
+                        fileName?: string;
+                    } | {
+                        /** @enum {string} */
+                        type: "discovery";
+                        data: {
+                            title?: string;
+                            summary?: string;
+                            symbols: string[];
+                            outcomes: {
+                                [key: string]: unknown;
+                            }[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                        config?: {
+                            title?: string;
+                            summary?: string;
+                        };
+                        schedule?: {
+                            cron: string;
+                            timezone?: string;
+                        };
+                        publish?: {
+                            channels: ("slack" | "email" | "webhook" | "chat")[];
+                            destination?: string;
+                        };
+                        payment?: {
+                            /** @enum {string} */
+                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                            receiptId?: string;
+                        };
+                        queue?: {
+                            /** @enum {string} */
+                            priority?: "low" | "normal" | "high";
+                            idempotencyKey?: string;
+                        };
+                        key?: string;
+                        fileName?: string;
                     };
                 };
             };
@@ -40518,9 +40750,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
+                        "application/json": components["schemas"]["SupraDocGenerateResponse"];
                     };
                 };
                 /** @description Invalid input */
@@ -40572,9 +40802,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
+                        "application/json": components["schemas"]["SupraDocListResponse"];
                     };
                 };
                 /** @description Authentication required */
@@ -40621,9 +40849,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
+                        "application/json": components["schemas"]["SupraDocGetResponse"];
                     };
                 };
                 /** @description Authentication required */
@@ -42973,6 +43199,43 @@ export interface components {
             error: string;
             details?: unknown;
         };
+        SupraDocGenerateResponse: {
+            /** @enum {boolean} */
+            ok: true;
+            key: string;
+            fileName: string;
+            outcomes?: components["schemas"]["SupraDocOutcome"][];
+        } | components["schemas"]["SupraDocFailure"];
+        SupraDocOutcome: {
+            format: string;
+            status: string;
+            key?: string;
+            fileName?: string;
+            error?: string;
+        };
+        SupraDocFailure: {
+            /** @enum {boolean} */
+            ok: false;
+            code: string;
+            error: string;
+        };
+        SupraDocListResponse: {
+            /** @enum {boolean} */
+            ok: true;
+            assets: components["schemas"]["SupraDocAssetMeta"][];
+        } | components["schemas"]["SupraDocFailure"];
+        SupraDocAssetMeta: {
+            key: string;
+            fileName: string;
+            storedAt: string;
+        };
+        SupraDocGetResponse: {
+            /** @enum {boolean} */
+            ok: true;
+            fileName: string;
+            byteLength: number;
+            base64: string;
+        } | components["schemas"]["SupraDocFailure"];
         V2MeResponse: {
             authenticated: boolean;
             userLogin: string | null;
