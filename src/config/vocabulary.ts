@@ -60,6 +60,14 @@ export interface VocabularyEntry {
    * mapping, so the provider × dataset matrix never restates it.
    */
   capability?: string;
+  /**
+   * universe entries only (#7654): true when the entry is one of
+   * the 22 stored index lists (IndexId, sectors included) — the
+   * ONE universe list the picker and feed run inputs read.
+   */
+  indexList?: boolean;
+  /** universe index-list entries: refresh source (wikipedia/holdings/listings). */
+  source?: string;
 }
 
 export interface VocabularyPointer {
@@ -258,7 +266,10 @@ export function validateVocabulary(candidate: Vocabulary): Vocabulary {
   }
   const conflicts = candidate.conflations ?? [];
   for (const c of conflicts) {
-    if (!axes[c.axis].some((e) => canon(e.id) === canon(c.value))) continue;
+    // #7654: exact-id shadow only — the screener spelling "TECH"
+    // is a conflation while the index-list id "tech" is a real
+    // universe (22 IndexId one list); case distinguishes them.
+    if (!axes[c.axis].some((e) => e.id === c.value)) continue;
     throw new Error(
       `[vocabulary] conflation "${c.axis}=${c.value}" shadows a real value — a conflation names a value that is NOT on that axis`,
     );
@@ -353,6 +364,8 @@ export function universeValues(): VocabularyEntry[] {
     label: `${s.label} (sector list)`,
     kind: "sector-list",
     aliases: [],
+    indexList: true,
+    source: "wikipedia",
   }));
   return [...vocab.axes.universe.map((e) => ({ ...e })), ...sectors];
 }

@@ -1320,3 +1320,14 @@ unbound, rather than silently dropping bytes to legacy DO storage.
   served through the R2-only shim (no per-instance DO storage exists
   Worker-side) and are lost on retirement; only R2-backed report blobs
   (D1 metadata + R2 bytes) continue to serve.
+## 2026-12-12 — #7654 one seeding place
+
+- Deprecated in place: `scripts/ci/generate-job-definition-seeds.mjs`
+  (refuses by name; generated seed SQL retired, migration DDL-only).
+- Date: 2026-12-12
+- Reason: seeding job inserts catalogue definitions empty->insert
+  with verified counts; no generated migration inserts.
+- Replacement: `src/supra/supraflo/core/catalogueDefinitions.ts` +
+  SupraReg seed mechanism.
+- Consumers at deprecation: none.
+- Deletion condition: owner deletion decision + Policy Gate (i) amendment.
