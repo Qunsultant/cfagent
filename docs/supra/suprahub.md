@@ -4,6 +4,16 @@
 
 **SupraHub is an agentic (RSI/ASI) platform: a fleet of artificially super-intelligent agents, under full recursive self-improvement, operating over a deterministic core.** Every capability is both deterministic and agentic: a deterministic core, with a thin agent managing it over its doors — SupraPay's gate computes and authorizes deterministically in D1 while an agent manages catalogue, pricing, and operations through the same doors; arithmetic and authorization are never agent-decided. The deterministic model comes first — every capability is built as deterministic logic with deterministic API/MCP doors, data in D1, execution on SupraFlo, and records in SupraRec — and the agentic layer goes over that model after its doors exist. Agents are thin: they carry judgment and delegation only, with no logic, data, schema, or state of their own, and anything an agent can do is doable without the agent through its deterministic door. Dependence runs one way: agents depend on deterministic work, never the reverse — deterministic code never calls, waits on, or requires an agent. Recursive self-improvement is a governed loop: independent evaluation against criteria fixed before judging, promotion only on verified net benefit, and never judged by criteria the candidate itself changed. The fleet coordinates through the registry, ports, and structured handoffs, with one capability owned by one lane and no duplication. These are the cross-cutting ways suprahub-SW-15 (agent-independence), suprahub-SW-16 (deterministic-first), suprahub-SW-17 (thin-agent), suprahub-SW-18 (dependence-direction), suprahub-SW-19 (RSI governed loop), and suprahub-SW-20 (fleet coordination), defined in [`supraway.md`](supraway.md) §2.
 
+**Definition (owner, 2026-12-16).** SupraHub is:
+
+- research/screening engines and strategies;
+- the SupraReg catalogue and the SupraSet one-context/one-resolver model — one stable `PlatformContext`, one shared resolver mechanism, registered definitions in SupraReg;
+- deterministic financial, authorization, and execution rules — arithmetic, gates, and authorization are never agent-decided;
+- a thin agentic layer over API/MCP/A2A doors — agents carry judgment and delegation only, and anything an agent can do is doable without the agent;
+- product workflows, reports, and user experience.
+
+Generic platform plumbing is leveraged from open source behind replaceable adapters; it is not SupraHub's differentiating core.
+
 ## Verification note
 
 - **Ownable capability count: 32.** SupraRSI (the agentic capability, RSIHub,

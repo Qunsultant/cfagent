@@ -83,7 +83,18 @@ No lane's work is included in this overall plan.
 - **Issue discipline:** every issue names the five runtime answers (rule 18), the SupraHub title fields (rule 19), and carries the SupraHub title format (#7017); every PR body carries the SupraHub fields, Surface checklist, Systemic check, Loose-ends register, Full-stack proof, Live verification; §15 cannot PASS while any out-of-scope item lacks a filed sub-issue link.
 - **One RCA per set of related changes; one of everything; reuse first; never duplicate.**
 
-## 11. Next steps
+## 11. Delivery model (owner, 2026-12-16)
+
+How one piece of work moves from product need to live proof. This section is the one delivery model; `docs/agents/gitops.md` owns GitHub mechanics and `docs/supra/supraway.md` owns the named ways, and both point here rather than restating these rules.
+
+- **Product-first vertical slices.** Deliver a slice that works live end-to-end — user surface, doors, deterministic core, records, and report/delivery — before widening. A slice is done on live proof, not on merged code.
+- **Platform work only when it unblocks multiple consumers.** A platform mechanism earns its slice by naming the consumers it unblocks; single-consumer platform work waits or ships inside that consumer's vertical slice.
+- **WIP limits and strict fleet merge sequencing.** One active merge window at a time across the fleet; lanes hold non-urgent merges behind the window and post MERGE WINDOW at enrollment and CLEAR at merge. Work in progress is limited so main stays mergeable and rebases stay small.
+- **Every slice deletes duplication and lowers census counts.** One of everything: a slice that adds a mechanism retires the duplicate it replaces in the same change, and the relevant census/pin counts move down, never up.
+- **No foundation-only PR presented as completion.** A foundation, catalogue, or template with no live consumer is a step, named as such with its first consumer and live proof still owed — never completion.
+- **Build-versus-adopt recorded before each new capability.** The decision is recorded in the issue before building: reuse what exists, adopt a maintained open-source tool behind a replaceable adapter for generic platform plumbing, or build only where the capability differentiates SupraHub. Generic plumbing leverages open source; SupraHub keeps the domain, catalogue, context, and deterministic rules.
+
+## 12. Next steps
 
 1. **This PR (one PR for all documentation):** this plan as `docs/agentic-org/operating-plan.md` + `docs/agentic-org/platforms-coo.md` + the `AGENTS.md` pointer line below — one branch, one PR, pre-flight green, auto-merge. The `AGENTS.md` update is part of this PR, not a follow-up.
 2. File the six #7048 sub-issues proposed in `platforms-coo.md` (parent #7048, `lane:coo-spr9`).
