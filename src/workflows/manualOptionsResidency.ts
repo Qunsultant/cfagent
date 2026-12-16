@@ -55,18 +55,16 @@ import {
   createDeliverySuppressor,
   deliveryDestinationFor,
   type DeliverySuppressor,
+  resolveOptionsRunEmailRecipient,
+  sendOptionsRunEmail,
 } from "@supra/pub";
 import { recordUnifiedOptionsRunThroughLeg } from "./optionsCanonicalLeg";
-import { createD1DeliverySuppressor } from "../services/workflowScreenDelivery";
+import { createD1DeliverySuppressor } from "@supra/pub/screen";
 import {
   cfpaySendEmail,
   cfpaySendEmailWithAttachments,
   getCfpayConfig,
 } from "../services/cfpayA2A";
-import {
-  resolveOptionsRunEmailRecipient,
-  sendOptionsRunEmail,
-} from "@supra/pub";
 import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
 import type { CanonicalReportStoreSeam } from "../services/generateJobs";
 import type { Env, OptionScreenerFilter } from "../types";

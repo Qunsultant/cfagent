@@ -35,7 +35,7 @@ import { resolveSeedingCadenceMinutes } from "@supra/set";
 import { ensureEnrichPipelineJobs } from "../services/enrichPipelineJobs";
 import { ensureAnalyzePipelineJobs } from "../services/analyzePipelineJobs";
 import { ensureGeneratePipelineJobs } from "../services/generatePipelineJobs";
-import { ensureDeliverPipelineJobs } from "../services/deliverPipelineJobs";
+import { ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import { ensureChainPipelineJobs } from "../services/chainPipelineJobs";
 import { envStrings as envStringsFromEnv } from "./envStrings";
 import type { Env } from "../types";

@@ -292,3 +292,24 @@ export {
   type SupraPubSocialChannel,
   type SupraPubSocialChannelEnv,
 } from "./doors/socialDoors";
+
+// Slice 5 (#7579): agent/service-resident delivery remainder moved
+// into core/ports/adapters/doors; heavy composition modules export
+// through @supra/pub/delivery (edge precedent, init cycle), light
+// core identity/publication/config also on this barrel.
+export {
+  UNRESOLVED_DELIVERY_TENANT,
+  scheduledDeliveryIdentity,
+  manualDeliveryIdentity,
+  deliveryIdentityIsTenantScoped,
+} from "./core/deliveryIdentity";
+export {
+  type ResearchPublication,
+  publicationFromGenerateStageOutput,
+  failedPublication,
+} from "./core/researchPublication";
+export {
+  type ScreenerEmailTransport,
+  type ScreenerDeliveryConfigStatus,
+  checkScreenerDeliveryConfig,
+} from "./core/screenerDeliveryConfig";

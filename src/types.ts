@@ -3336,7 +3336,7 @@ export type AsyncJobSubmission =
        *  delivery/notification capabilities arrive with S3/S4). */
       capability: "followup.report";
       payload: {
-        outcome: import("./services/screenerFollowups").ScreenerRunOutcome;
+        outcome: import("@supra/pub/delivery").ScreenerRunOutcome;
         userLogin: string;
         /**
          * Issue #3121 S1 — the §4 linkage for this chain step
@@ -3364,7 +3364,7 @@ export type AsyncJobSubmission =
        *  #277 hold — the executor sends it without re-holding. */
       capability: "followup.deliver";
       payload: {
-        outcome: import("./services/screenerFollowups").ScreenerRunOutcome;
+        outcome: import("@supra/pub/delivery").ScreenerRunOutcome;
         userLogin: string;
         channel: AsyncJobChannel;
         artifacts: Array<{ key: string; fileName: string }>;
@@ -3382,8 +3382,8 @@ export type AsyncJobSubmission =
        *  completed / failed / delivered) on one channel. */
       capability: "followup.notify";
       payload: {
-        event: import("./services/screenerFollowups").FollowupLifecycleEvent;
-        outcome: import("./services/screenerFollowups").ScreenerRunOutcome;
+        event: import("@supra/pub/delivery").FollowupLifecycleEvent;
+        outcome: import("@supra/pub/delivery").ScreenerRunOutcome;
         userLogin: string;
         channel: AsyncJobChannel;
         detail?: string;

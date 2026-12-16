@@ -46,7 +46,7 @@ import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import { buildGenerateJobRegistry } from "../src/services/generateJobs";
-import { buildDeliverJobRegistry } from "../src/services/deliverJobs";
+import { buildDeliverJobRegistry, DELIVER_APPLY_STEP, ensureDeliverPipelineJobs, type DeliverStepDeps } from "@supra/pub/jobs";
 import {
   buildFeedJobRegistry as buildFeedRegistry,
   type FeedJobDefinition,
@@ -68,11 +68,6 @@ import {
   ensureGeneratePipelineJobs,
   type GenerateStepDeps,
 } from "../src/services/generatePipelineJobs";
-import {
-  DELIVER_APPLY_STEP,
-  ensureDeliverPipelineJobs,
-  type DeliverStepDeps,
-} from "../src/services/deliverPipelineJobs";
 import {
   buildPipelineChainRegistry,
   chainStageNodePath,

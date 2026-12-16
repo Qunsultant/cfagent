@@ -125,11 +125,7 @@ import { runFromJobRunRecord } from "../src/services/workflowRuns";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import { InMemoryDeliveryDatasetStore } from "../src/data/inMemoryDeliveryDatasetAdapter";
 import type { GeneratedDatasetStoreInput } from "../src/data/generatedDatasetPorts";
-import {
-  buildDeliverJobRegistry,
-  runDeliverJob,
-  type DeliverChannelSenders,
-} from "../src/services/deliverJobs";
+import { buildDeliverJobRegistry, runDeliverJob, type DeliverChannelSenders } from "@supra/pub/jobs";
 import { makeLedgerStub } from "./ledger-stub";
 
 /** Minimal D1Database stand-in over node:sqlite (the foundation tests' double). */

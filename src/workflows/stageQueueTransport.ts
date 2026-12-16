@@ -4,7 +4,7 @@
  *
  * What this slice is, precisely:
  * - AFTER the canonical report row lands (persistScreenerReportCanonical
- *   in src/agents/orchestrator/reportDispatch.ts — the one recorder),
+ *   in src/supra/suprapub/adapters/reportDispatch.ts — the one recorder),
  *   the analysis-done StageMessage is published to the SHARED
  *   #2621 runtime: the Cloudflare Queue `screener-events` (producer
  *   binding SCREENER_EVENTS, already declared in wrangler.jsonc with

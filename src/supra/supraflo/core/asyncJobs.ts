@@ -100,13 +100,8 @@ import {
   type AsyncCapabilityStepHandler,
   type AsyncCapabilityStepResult,
 } from "../../../services/asyncCapabilitySteps";
-import {
-  inferTenantFromDeliveryId,
-  resolveAndVerifySlackRecipientAtDelivery,
-  resolveAndVerifyWebhookRecipientAtDelivery,
-  resolveEnvChannelRecipientBinding,
-  verifyEmailRecipientAtDelivery,
-} from "../../../services/channelRecipientVerification";
+import { inferTenantFromDeliveryId, resolveAndVerifySlackRecipientAtDelivery, resolveAndVerifyWebhookRecipientAtDelivery, resolveEnvChannelRecipientBinding, verifyEmailRecipientAtDelivery, recordKeylessOptionsServeWith, runFollowupDeliver, runFollowupNotify, runFollowupReport, type FollowupChainPorts } from "@supra/pub/delivery";
+import { followupChannelLabel, formatLifecycleNotification, formatUndeliverableNotification, isEmailAllowed, planDeliveryFollowups, planInitialFollowups, planLifecycleNotifications, plannedDeliveryChannels, resolveHttpJobChain, resolveScreenerFollowupConfig, screenerKindForPath, screenerKindLabel, screenerOutcomeFromHttpJob, type FollowupLifecycleEvent, type FollowupReportResult, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { buildOptionsDiscoveryPorts, createOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import { createD1UnifiedSchedulePortsFromEnv } from "../../../data/createUnifiedSchedulePorts";
 import { createDiscoveryService } from "../../../services/discoveryService";
@@ -114,32 +109,7 @@ import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
 import { createFitDiscoveryRunner } from "../../../services/fitDiscoveryRunner";
 import { getOtelJobPipelineObservers } from "../../../observability/otelJobPipelineObservers";
 import { normalizeJobRunTrigger } from "../../../data/jobRunRecordPorts";
-import {
-  followupChannelLabel,
-  formatLifecycleNotification,
-  formatUndeliverableNotification,
-  isEmailAllowed,
-  planDeliveryFollowups,
-  planInitialFollowups,
-  planLifecycleNotifications,
-  plannedDeliveryChannels,
-  resolveHttpJobChain,
-  resolveScreenerFollowupConfig,
-  screenerKindForPath,
-  screenerKindLabel,
-  screenerOutcomeFromHttpJob,
-  type FollowupLifecycleEvent,
-  type FollowupReportResult,
-  type ScreenerRunOutcome,
-} from "../../../services/screenerFollowups";
 import { readPipelineSettings, resolvePipelinePolicy, shouldNotify } from "@supra/set";
-import {
-  recordKeylessOptionsServeWith,
-  runFollowupDeliver,
-  runFollowupNotify,
-  runFollowupReport,
-  type FollowupChainPorts,
-} from "../../../services/followupChainServices";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../../config/environment";
@@ -246,7 +216,7 @@ export interface AsyncJobsDeps {
     deliver: (input: {
       channel: AsyncJobChannel;
       userLogin: string;
-      outcome: import("../../../services/screenerFollowups").ScreenerRunOutcome;
+      outcome: import("@supra/pub/delivery").ScreenerRunOutcome;
       artifacts: Array<{ key: string; fileName: string }>;
       /** #6558: the execution deadline's abort signal. The
        *  transports behind the port do not consume it yet
@@ -2474,7 +2444,7 @@ async function recordKeylessOptionsServe(
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: AsyncJobsDeps,
-  outcome: import("../../../services/screenerFollowups").ScreenerRunOutcome,
+  outcome: import("@supra/pub/delivery").ScreenerRunOutcome,
   reason: string,
 ): Promise<void> {
   void execution;
@@ -3447,7 +3417,7 @@ export async function executeAsyncJob(
     if (job.capability === "followup.report") {
       try {
         const config = resolveScreenerFollowupConfig(deps.env as unknown as Record<string, unknown>);
-        const outcome = (payload as { outcome?: import("../../../services/screenerFollowups").ScreenerRunOutcome }).outcome;
+        const outcome = (payload as { outcome?: import("@supra/pub/delivery").ScreenerRunOutcome }).outcome;
         const userLogin = typeof (payload as { userLogin?: unknown }).userLogin === "string"
           ? (payload as { userLogin: string }).userLogin
           : deps.sessionKey();

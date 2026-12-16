@@ -32,7 +32,7 @@ import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import { buildGenerateJobRegistry } from "../src/services/generateJobs";
-import { buildDeliverJobRegistry } from "../src/services/deliverJobs";
+import { buildDeliverJobRegistry, ensureDeliverPipelineJobs, type DeliverStepDeps } from "@supra/pub/jobs";
 import {
   buildFeedJobRegistry as buildFeedRegistry,
   YAHOO_SENTIMENT_JOB_ID,
@@ -56,10 +56,6 @@ import {
   ensureGeneratePipelineJobs,
   type GenerateStepDeps,
 } from "../src/services/generatePipelineJobs";
-import {
-  ensureDeliverPipelineJobs,
-  type DeliverStepDeps,
-} from "../src/services/deliverPipelineJobs";
 import {
   buildPipelineChainRegistry,
   chainStageNodePath,

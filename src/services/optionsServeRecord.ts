@@ -34,7 +34,7 @@ import {
   type ChainFreshness,
 } from "./optionsAuthFreshness";
 import type { SqlStorage } from "../orm";
-import type { ScreenerRunOutcome } from "./screenerFollowups";
+import type { ScreenerRunOutcome } from "@supra/pub/delivery";
 import type { ResolvedRunContext, ScheduledReportInput } from "./scheduledReports";
 import { normalizeJobRunTrigger, type JobRunTrigger } from "../data/jobRunRecordPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";

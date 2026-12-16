@@ -31,11 +31,7 @@ import type { LedgerLinkage } from "../data/jobRunRecordPorts";
 import type { JobRunRecord } from "../data/jobRunRecordPorts";
 import type { AsyncJobSubmission } from "../types";
 import type { ScheduleWebhookFollowupBody } from "../api/ingressSchemas";
-import {
-  followupChannelLabel,
-  screenerKindLabel,
-  type ScreenerRunOutcome,
-} from "../services/screenerFollowups";
+import { followupChannelLabel, screenerKindLabel, type ScreenerRunOutcome } from "@supra/pub/delivery";
 
 /** Audit events for the webhook path (emitted via ctx.audit at the DO route). */
 export const SCHEDULE_WEBHOOK_AUDIT_EVENTS = {

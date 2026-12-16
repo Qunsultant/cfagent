@@ -108,7 +108,7 @@ export function createDeliverySuppressor(
  * the module ownership are unchanged — only the backing
  * call is awaited. The sync seam above stays the seam for
  * DO residencies with local SQLite; the door-backed
- * suppressor (src/services/deliveryClaimsDoor.ts) is the
+ * suppressor (src/supra/suprapub/doors/deliveryClaimsDoor.ts) is the
  * async seam's production backing.
  */
 export function createAsyncDeliverySuppressor(

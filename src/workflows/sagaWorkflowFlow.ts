@@ -138,10 +138,7 @@ import {
   type SagaTradeIntent,
   type SagaTradeOutcome,
 } from "./sagaTradeLeg";
-import type {
-  SagaOutcomeNotice,
-  SagaOutcomeNoticeReceipts,
-} from "./sagaOutcomeNotice";
+import type { SagaOutcomeNotice, SagaOutcomeNoticeReceipts } from "@supra/pub/delivery";
 
 /** Minimal structural step surface the flow needs (fakeable in tests). */
 export interface SagaWorkflowStep {

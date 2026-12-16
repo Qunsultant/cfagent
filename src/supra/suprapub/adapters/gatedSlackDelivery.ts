@@ -28,14 +28,9 @@
  * throws for a refusal or a failed send, and a throwing gate
  * resolution is treated as a null gate (fail-open).
  */
-import { channelDisabledError, resolveTenantChannelGate } from "../../../services/tenantChannelGate";
+import { channelDisabledError, resolveTenantChannelGate } from "../core/tenantChannelGate";
 import { deliverScreenerToSlack, type ScreenerSlackDelivery } from "./screenerSlackDelivery";
-import {
-  resolveAndVerifySlackRecipientAtDelivery,
-  resolveEnvChannelRecipientBinding,
-  type ChannelRecipientAuditFn,
-  type ChannelRecipientBinding,
-} from "../../../services/channelRecipientVerification";
+import { resolveAndVerifySlackRecipientAtDelivery, resolveEnvChannelRecipientBinding, type ChannelRecipientAuditFn, type ChannelRecipientBinding } from "./channelRecipientVerification";
 
 export interface GatedSlackDelivery extends ScreenerSlackDelivery {
   /**

@@ -438,7 +438,7 @@ describe("Agent conformance (issue #1738)", () => {
     const orchestrator = read("src/agents/orchestrator.ts");
     // The dispatch call itself lives in the extracted researchPublish
     // module (#992 subset 2); the class wires that module in.
-    const researchPublish = read("src/agents/orchestrator/researchPublish.ts");
+    const researchPublish = read("src/supra/suprapub/adapters/researchPublish.ts");
     // Per-tenant instance resolution off the DO binding…
     expect(orchestrator).toContain("this.env.RESEARCH_AGENT");
     expect(orchestrator).toContain("research:${login}");

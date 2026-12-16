@@ -41,7 +41,7 @@ export interface SupraPubDeliverRequest {
    * The stable per-run delivery identity, shared by every path that
    * delivers this run (the scheduled identity
    * `<trigger>:<tenant>:<universe>:<minute>` or the manual identity
-   * `manual:<timestamp>:<universe>` — src/services/deliveryIdentity.ts).
+   * `manual:<timestamp>:<universe>` — src/supra/suprapub/core/deliveryIdentity.ts).
    * Two paths delivering the same run MUST pass the same key; that is
    * what makes the second invocation a no-op instead of a duplicate.
    */

@@ -12,11 +12,7 @@
  * isEnding() to avoid double-recording when endSaga itself throws.
  */
 
-import {
-  buildSagaOutcomeNotice,
-  type SagaOutcomeNotice,
-  type SagaOutcomeNoticeReceipts,
-} from "./sagaOutcomeNotice";
+import { buildSagaOutcomeNotice, type SagaOutcomeNotice, type SagaOutcomeNoticeReceipts } from "@supra/pub/delivery";
 import type {
   SagaAuditEvent,
   SagaWorkflowOutcome,

@@ -229,7 +229,7 @@ export function normalizeLedgerLinkage(
  *
  * The planners stamp `ledgerLinkage` with the chain-parent main job
  * id — the only id that exists at plan time (see
- * `followupLedgerLinkage` in `src/services/screenerFollowups.ts`).
+ * `followupLedgerLinkage` in `src/supra/suprapub/core/screenerFollowups.ts`).
  * The minter knows the row's own id, so the id is restamped here,
  * at submit time, before the payload is serialized. The other three
  * fields pass through verbatim — this restamps the id only, it never

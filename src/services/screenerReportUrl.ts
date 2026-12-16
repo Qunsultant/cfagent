@@ -1,9 +1,9 @@
 /**
  * Issue #1943: the single construction for screener report URLs.
  *
- * The event-bus path (src/events/screenerPublishers.ts) already builds
+ * The event-bus path (src/supra/suprapub/adapters/screenerPublishers.ts) already builds
  * absolute URLs from APP_BASE_URL with a production fallback, while the
- * follow-up chain (src/services/screenerFollowups.ts) built bare
+ * follow-up chain (src/supra/suprapub/core/screenerFollowups.ts) built bare
  * relative paths — which are not working links in Slack. Both paths
  * now build through here, so a report link is absolute wherever it
  * is rendered. An already-absolute URL passes through unchanged.

@@ -25,12 +25,9 @@ import { handleCoreHealthRoutes } from "../../server/routes/core";
 import { handleAuthLoginRoutes } from "../../server/routes/auth";
 import { isAllowedOrigin, requireAuth } from "../auth";
 import { zonedDateParts } from "../../schedule";
-import { SOCIAL_BRIEF_MAX_CHARS, isBriefDate } from "../../agents/social/briefStore";
+import { SOCIAL_BRIEF_MAX_CHARS, approveAndPublish, rejectSocialDraft, handleSocialSlackInteraction, parseSocialAction } from "@supra/pub/delivery";
 import {
-  createSocialBriefStoreFromEnv,
-  createSocialStoresFromEnv,
-} from "../../data/d1SocialAdapter";
-import {
+  isBriefDate,
   buildSocialEnv,
   KNOWN_SOCIAL_CHANNELS,
   parseSocialConfig,
@@ -39,15 +36,17 @@ import {
   resolveSubmissionEndpoint,
   createFetchSocialTransport,
   checkAllTokenHealth,
+  ETradeWebhookService,
 } from "@supra/pub";
-import { approveAndPublish, rejectSocialDraft } from "../../agents/social/approvalActions";
-import { handleSocialSlackInteraction, parseSocialAction } from "../../agents/social/interactions";
+import {
+  createSocialBriefStoreFromEnv,
+  createSocialStoresFromEnv,
+} from "../../data/d1SocialAdapter";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { ETradeSlackTradingService, resolvePrincipal, slackPrincipalLinkStoreFromEnv, ETradeEmailTradingService } from "../../trading";
 import { sanitizeInboundText } from "@supra/sec/throttle/promptInjectionSanitize";
 import { nlqWebhookBodySchema } from "../../api/ingressSchemas";
 import { deriveNlqNonce, sharedMemoryReplayStore, validateEmailRecipient } from "@supra/sec/throttle/webhookReplay";
-import { ETradeWebhookService } from "@supra/pub";
 
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";

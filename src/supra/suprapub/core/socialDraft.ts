@@ -3,7 +3,7 @@
  *
  * A draft is a post that has been composed and stored but NOT published.
  * Phase 4 creates drafts only; publishing is Phase 5 and must refuse
- * (see publishDraft in src/agents/socialAgent.ts).
+ * (see publishDraft in src/supra/suprapub/adapters/socialAgent.ts).
  *
  * Formatting limits are conservative, documented here, and chosen below
  * each platform's commonly published maximum so a draft never needs a
@@ -136,7 +136,7 @@ export function createDraft(input: {
 
 /**
  * Strict YYYY-MM-DD posting-day check (#7579 slice 4: moved from
- * src/agents/social/briefStore.ts with the social delivery code;
+ * src/supra/suprapub/ports/socialBriefStore.ts with the social delivery code;
  * briefStore re-exports it through the @supra/pub barrel).
  */
 export function isBriefDate(value: string): boolean {

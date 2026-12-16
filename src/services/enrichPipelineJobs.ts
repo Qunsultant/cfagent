@@ -69,10 +69,7 @@ import {
   registerStoreStep,
   type StoreStepDeps,
 } from "./storePipelineJobs";
-import {
-  registerDeliverStep,
-  type DeliverStepDeps,
-} from "./deliverPipelineJobs";
+import { registerDeliverStep, type DeliverStepDeps } from "@supra/pub/jobs";
 import {
   registerScreenerSteps,
   type ScreenerStepDeps,

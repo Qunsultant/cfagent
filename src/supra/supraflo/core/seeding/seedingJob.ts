@@ -59,7 +59,7 @@ import {
 import { buildAllEnrichPipelineJobDefinitions } from "../../../../services/enrichPipelineJobs";
 import { buildAllAnalyzePipelineJobDefinitions } from "../../../../services/analyzePipelineJobs";
 import { buildAllGeneratePipelineJobDefinitions } from "../../../../services/generatePipelineJobs";
-import { buildAllDeliverPipelineJobDefinitions } from "../../../../services/deliverPipelineJobs";
+import { buildAllDeliverPipelineJobDefinitions } from "@supra/pub/jobs";
 import { buildAllChainPipelineJobDefinitions } from "../../../../services/chainPipelineJobs";
 import { buildMigrationJobDefinition, MIGRATION_JOB_ID } from "@supra/pod";
 import { buildJobDefinitionSeedRows } from "../catalogueDefinitions";

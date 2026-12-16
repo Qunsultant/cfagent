@@ -63,10 +63,9 @@ import { createProviderConfigAdapter } from "../data/createProviderConfigPorts";
 import { createProviderCaptureAdapter } from "../data/createProviderCapturePorts";
 import { buildTrackRecord } from "./researchTrackRecord";
 import { loadResearchConfig } from "./researchConfig";
-import {
-  deliverResearchReport,
-  type ResearchDeliverDeps,
-} from "./researchDelivery";
+import { type ResearchDeliverDeps } from "@supra/pub/delivery";
+import { deliverResearchReport } from "@supra/pub/delivery";
+import { failedPublication, publicationFromGenerateStageOutput } from "@supra/pub/delivery";
 import { createReportConfirmationAdapter } from "../data/createReportConfirmationPorts";
 import { createReportConfirmationInD1 } from "../data/createReportConfirmationPorts";
 import { REPORT_CONFIRMATION_TTL_MS } from "../agents/orchestrator/reportConfirmationTtl";
@@ -77,10 +76,6 @@ import {
   GENERATE_APPLY_STEP,
   registerSupraDocGenerateStep,
 } from "@supra/doc";
-import {
-  failedPublication,
-  publicationFromGenerateStageOutput,
-} from "./researchPublication";
 import {
   IDEM_PREFIX,
   TASK_PREFIX,

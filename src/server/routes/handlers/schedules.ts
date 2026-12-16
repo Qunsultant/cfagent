@@ -333,7 +333,7 @@ export interface SchedulesRouteDeps {
    *  through the schedule routes (optional — hosts without it keep
    *  the service's event-bus behavior). */
   scheduleScreenerFollowups?: (
-    outcome: import("../../../services/screenerFollowups").ScreenerRunOutcome,
+    outcome: import("@supra/pub/delivery").ScreenerRunOutcome,
     userLogin: string,
     chainReport?: boolean,
   ) => Promise<void>;
