@@ -12,6 +12,9 @@
  *   (src/config/missedScheduleAlert).
  * - Heartbeat: the alarm cadence + origin (src/config/heartbeatWatchdog).
  * - Built-in goals: the seeded goal catalogue (src/config/builtinScheduledGoals).
+ * - Host config/types (#7606): cron options, audit actor,
+ *   agentic-loop types, bounded startup leg (./host.ts). The
+ *   agent file owns no config.
  */
 export { resolveEffectiveScheduleFloor } from "../../../services/scheduleControls";
 export {
@@ -23,3 +26,11 @@ export {
 export { resolveMissedScheduleGraceMs } from "../../../config/missedScheduleAlert";
 export { HEARTBEAT_ALARM_CALLBACK } from "../../../config/heartbeatWatchdog";
 export { isBuiltinScheduledGoalId } from "../../../config/builtinScheduledGoals";
+export {
+  SCHEDULED_AGENT_AUDIT_ACTOR,
+  boundedPipelineHostStartupLeg,
+  type ActiveAgenticLoop,
+  type AgenticLoopRunOutcome,
+  type AgenticLoopStopReason,
+  type ScheduledAgentCronOpts,
+} from "./host";

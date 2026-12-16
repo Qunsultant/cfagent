@@ -9,24 +9,36 @@
  *
  * The capability's shape:
  * - ports/ — the engine's seams (tick dispatch, budget check,
- *   D1 schedule store, D1 run ledger). The engine never calls a
- *   Durable Object, never reads `ctx.storage`, never touches an
- *   `*_AGENT` binding, never arms an alarm — the host adapter
- *   wires the ports, the engine only consumes them.
- * - adapters/ — D1 first (production), DO deprecated (the drain).
- * - config/ — the externalized configuration, one home per value.
- * - core/ — the direct doors: callbacks, research, copilot,
- *   retention, tick, tickEngine (the portable goal-tick
- *   loop, #7603), audit, jobs, goals, autopilot.
- * - doors/ — schedules routes, discrete-job dispatch, MCP.
+ *   D1 schedule store, D1 run ledger, and the ScheduledAgent
+ *   host port, #7606). The engine never calls a Durable Object,
+ *   never reads DO storage, never touches an `*_AGENT` binding,
+ *   never arms an alarm — the host adapter wires the ports, the
+ *   engine only consumes them.
+ * - adapters/ — D1 first (production), DO deprecated (the
+ *   drain), the DO host adapter that wires the extracted
+ *   services to the ScheduledAgent DO, and the deprecated
+ *   orchestrator delegations (never deleted).
+ * - config/ — the externalized configuration, one home per
+ *   value, plus the host config/types the agent file no longer
+ *   owns (#7606).
+ * - core/ — the deterministic services: tick/tickEngine,
+ *   callbacks and callback execution, goals/stores, synthesized
+ *   schedules, approvals, agentic loop, watchdog, onStart,
+ *   async jobs, settings, contexts, research, copilot,
+ *   retention, audit, jobs, autopilot.
+ * - doors/ — schedules routes, discrete-job dispatch, MCP,
+ *   pipeline delegates, request hosting, research/report,
+ *   A2A, NLQ, and the ScreenerAgent door.
  *
- * The DO host stays in this slice (dispatcher move deferred):
- * the ScheduledAgent DO class is a thin host adapter
- * (alarm()/fetch() → engine with DO-wired ports for now); data
- * flows through the D1 adapters. The non-scheduling pieces
- * (copilot cycle, autopilot evaluate, NLQ ports, A2A, budget
- * checks) move out to their owning capabilities/services — the
- * core modules here are the direct doors those moves land on.
+ * The ScheduledAgent DO class is a thin wrapper (#7606): it
+ * installs delegates into these services and owns nothing
+ * deterministic. Residency, stated plainly: until the firer
+ * cutover (#7604), the alarm plane (#7605), and host
+ * retirement (#7607) — all owner-gated — alarm/RPC-invoked
+ * service code still executes in the DO isolate, and DO
+ * storage/SQL/settings/ORM surfaces still arrive through the
+ * host adapter. The extraction makes those swaps wiring
+ * changes, not rewrites.
  */
 export * from "./ports";
 /**
@@ -35,7 +47,8 @@ export * from "./ports";
  * would collide on `createD1UnifiedSchedulePorts` and silently
  * drop it from the barrel. The barrel therefore names the
  * adapter exports that live ONLY in the adapters: the D1
- * discovery-family factories and the deprecated DO adapters.
+ * discovery-family factories, the deprecated DO adapters, the
+ * DO host adapter, and the deprecated delegations.
  */
 export {
   createD1DiscoveryRunDb,
@@ -48,6 +61,17 @@ export {
   createDeprecatedDoTickDispatchPort,
   DoSqliteUnifiedScheduleStore,
 } from "./adapters/do";
+export {
+  installScheduledAgentDelegates,
+  scheduledAgentRuntime,
+  scheduledAgentService,
+  SCHEDULED_AGENT_SERVICE_METHODS,
+} from "./adapters/doHost";
+export { scheduledAgentBudgetService } from "./adapters/budget";
+export {
+  scheduledAgentDeprecatedDelegationService,
+  createDeprecatedOrchestratorLegacyFetch,
+} from "./adapters/orchestratorDelegation.deprecated";
 export * from "./config";
 export * from "./core/callbacks";
 export * from "./core/research";
@@ -60,9 +84,27 @@ export * from "./core/jobs";
 export * from "./core/goals";
 export * from "./core/autopilot";
 export * from "./core/feedSchedules";
+export { scheduledAgentStoresService } from "./core/stores";
+export { scheduledAgentWatchdogService } from "./core/watchdog";
+export { scheduledAgentOnStartService } from "./core/onStart";
+export { scheduledAgentContextsService } from "./core/contexts";
+export { scheduledAgentAsyncJobsService } from "./core/asyncJobsHost";
+export { scheduledAgentSettingsService } from "./core/settings";
+export { scheduledAgentCallbackDepsService } from "./core/callbackDeps";
+export { scheduledAgentCallbackExecutionService } from "./core/callbackExecution";
+export { scheduledAgentAgenticLoopService } from "./core/agenticLoop";
+export { scheduledAgentGoalExecutionService } from "./core/goalExecution";
+export { scheduledAgentSynthesizedService } from "./core/synthesized";
+export { scheduledAgentApprovalsService } from "./core/approvals";
 export * from "./doors/schedules";
 export * from "./doors/jobs";
 export * from "./doors/mcp";
+export { scheduledAgentPipelineService } from "./doors/pipeline";
+export { scheduledAgentRequestService } from "./doors/request";
+export { scheduledAgentResearchService } from "./doors/research";
+export { scheduledAgentA2aService } from "./doors/a2a";
+export { scheduledAgentNlqService } from "./doors/nlq";
+export { scheduledAgentScreenerService } from "./doors/screener";
 export {
   retireAsyncJobAlarms,
   retireAsyncJobAlarmsOnStart,
@@ -73,8 +115,8 @@ export {
   type AsyncJobAlarmRetirement,
   type AsyncJobAlarmRetirementHost,
   type AsyncJobAlarmRetirementOnStartHost,
-} from "./asyncJobAlarmRetirement";
-export { createLazyScheduledAgentStub } from "./scheduledAgentDoor";
+} from "./core/asyncJobAlarmRetirement";
+export { createLazyScheduledAgentStub } from "./doors/scheduledAgentDoor";
 export {
   SUPRATIK_ASYNC_JOB_ALARM_OPERATIONS,
   SupraTikAsyncJobAlarmCatalogueSchema,

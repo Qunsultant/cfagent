@@ -59,28 +59,41 @@ scattered implementation, and a DO dependency under deterministic work.
 
 ## Structure
 
-Built on main today (`src/supra/supratik/`, 22 files, landed via #7572):
+Built on main today (`src/supra/supratik/`, landed via #7572 and the
+#7606 one-PR thin-agent extraction):
 
 ```
 src/supra/supratik/
   index.ts                  barrel — only import surface (@supra/tik)
-  config/index.ts           externalized configuration, one home per value
+  config/                   host config, audit actor, loop types
   core/                     tick, callbacks, jobs, goals, retention,
-                            research, copilot, autopilot, audit
-  ports/                    tick, scheduleStore, runLedger, budget
-  adapters/                 d1 (production), do (deprecated, the drain)
-  doors/                    schedules routes, jobs dispatch, MCP
+                            research, copilot, autopilot, audit,
+                            callback execution, goal execution,
+                            synthesized, approvals, agentic loop,
+                            async-jobs host context, settings,
+                            stores, watchdog, onStart, contexts
+  ports/                    tick, scheduleStore, runLedger, budget,
+                            host (the ScheduledAgent host port)
+  adapters/                 d1 (production), do (deprecated, the drain),
+                            doHost (thin-agent delegate installer),
+                            budget wiring,
+                            orchestratorDelegation.deprecated
+  doors/                    schedules routes, jobs dispatch, MCP,
+                            pipeline, request, research, a2a, nlq,
+                            screener
 ```
 
-The filed final state is #7406: `config/` split by concern, `core/` split by
-subdomain (tick, callbacks, jobs, goals, controls, tasks, maintenance,
-census), the full ports/adapters set, and the doors. The gap is named
-honestly: the built tree is the first slice. The controls, tasks,
-maintenance, and census modules still live in `src/services/` and
-`src/agents/orchestrator/`, re-pointed at the capability rather than moved;
-the full move and the #7260 import migration are still ahead. The tick host
-adapter is still the ScheduledAgent DO; the dispatcher move that swaps it
-for Worker Cron / Queues / croner is un-deferred and not yet filed. Wiring
+The agent file (`src/agents/scheduled-agent.ts`) is a thin Think
+wrapper — a few dozen lines delegating every deterministic surface
+to this tree through the host port (#7606); it owns no data, logic,
+config, or doors. Synthesized records are D1-authoritative (#7617).
+Alarm/RPC-invoked service code still executes in the DO isolate
+until the firer cutover (#7604), the alarm plane (#7605), and host
+retirement (#7607), which remain owner-gated; the dispatcher move
+is filed as #7602 and its tick-engine slice merged (#7603).
+The filed final state remains #7406: `config/` split by concern and
+`core/` split by subdomain; the #7260 import migration is still
+ahead. Wiring
 outside the tree: the `@supra/tik` alias (tsconfig + vite), the SupraReg
 module-binding entry, D1 tables in `src/data/drizzleSchema.ts`, externalized
 config (`config/system-schedules.json`), and the Schedules panels.
@@ -211,7 +224,8 @@ never SupraTik's).
 | #7585 — one job catalogue with default schedules | open, filed |
 | #7594 — schedules actions work from the Worker handler | open, filed; references #7421 |
 | #7406 — full directory move | open; first slice landed, full move ahead |
-| #7602 — dispatcher move, tick off the ScheduledAgent DO | filed; first slice #7603 portable goal-tick engine extraction in progress; firer cutover pending separate approval |
+| #7602 — dispatcher move, tick off the ScheduledAgent DO | filed; #7603 portable goal-tick engine merged (PR #7641); firer cutover (#7604) and host retirement (#7607) pending separate approval |
+| #7606 — one-PR thin-agent extraction (#7614–#7622 surfaces, #7617 D1 synthesized records) | this slice: agent file 5,586 lines to a thin wrapper; surfaces extracted verbatim into the folders; isolate execution remains until #7604/#7605/#7607 |
 | #7596 — this design record and the SupraWays | merged (PR #7597) |
 
 Merges are sequenced one PR at a time through the Merge Queue, never over
