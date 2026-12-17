@@ -35,7 +35,6 @@ import {
   SUPRASEC_MCP_TOOL_METADATA,
   registerSupraSecMcpTools,
 } from "@supra/sec";
-import { registerSupraTikMcpTools } from "@supra/tik";
 import { registerSupraLinMcpTools } from "@supra/lin";
 
 export interface V2McpToolMeta {
