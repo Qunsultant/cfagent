@@ -56,7 +56,7 @@ function mockFetch() {
   const fetchMock = vi.fn(async (input: any, init?: any) => {
     const url = String(input);
     fetchCalls.push({ url, method: init?.method ?? "GET" });
-    if (url.startsWith("/api/etrade/oauth/status")) {
+    if (url.startsWith("/api/v2/sec/etrade/oauth/status")) {
       return okJson({ authenticated: true, environment: "TEST", renewable: true });
     }
     if (url.startsWith("/api/etrade/status")) {

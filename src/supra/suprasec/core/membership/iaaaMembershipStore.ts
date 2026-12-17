@@ -56,7 +56,7 @@
  * fix, so the store also carries the reconciliation pass:
  * `repairMembershipIndexes` rebuilds every per-user index from
  * the record scan (`listMembershipsFromEntries`), through the
- * application (the route is `POST /api/iaaa/membership-index/
+ * application (the route is `POST /api/v2/sec/iaaa/membership-index/
  * repair`). It writes index keys only, never membership
  * records.
  *

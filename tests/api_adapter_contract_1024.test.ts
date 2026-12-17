@@ -7,7 +7,7 @@
  * mounts contract routes on one Hono (chanfana) app, resolves the auth
  * context once per request, validates JSON bodies from zod, maps errors
  * to the one coded shape, and merges the mounted routes into the served
- * spec. The proof route is GET /api/me, ported verbatim from the old
+ * spec. The proof route is GET /api/v2/me, ported verbatim from the old
  * router branch (deleted in this slice — clean cutover, no fallback).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -20,11 +20,11 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-vi.mock("../src/server/resolveApiCaller", () => ({
+vi.mock("@supra/sec/doors/resolveApiCaller", () => ({
   resolveApiCaller: vi.fn(),
 }));
 
-import { resolveApiCaller } from "../src/server/resolveApiCaller";
+import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import {
   createContractApp,
   handleContractApiRoutes,
@@ -34,7 +34,6 @@ import {
 import { CONTRACT_ROUTES } from "../src/api/contractRoutes";
 import { ROUTE_SCHEMAS } from "../src/api/routeSchemas";
 import { getPlatformOpenApiDocument } from "../src/api/v2/platformApp";
-import { handleCoreLateRoutes } from "../src/server/routes/core";
 import { ApiError } from "../src/api/handlerContract";
 
 const SESSION_CALLER = {
@@ -248,73 +247,28 @@ describe("the adapter maps errors to the one coded shape (#1024 P2)", () => {
   });
 });
 
-describe("GET /api/me through the adapter (#1024 P2, proof route)", () => {
-  it("returns the session's fields for an authenticated caller", async () => {
+describe("duplicate caller-status route removed (#7780)", () => {
+  it("the contract table is empty and the adapter claims nothing", async () => {
+    expect(CONTRACT_ROUTES).toEqual([]);
     const res = await handleContractApiRoutes(
-      req("GET", "/api/me"),
+      req("GET", "/api/v2/me"),
       {} as never,
-      "/api/me",
-    );
-    expect(res).not.toBeNull();
-    expect(res!.status).toBe(200);
-    const body = (await res!.json()) as Record<string, unknown>;
-    expect(body.authenticated).toBe(true);
-    expect(body.login).toBe("octocat");
-    expect(body.name).toBe("Octocat");
-    expect(body.avatar).toBe("https://avatars.test/octocat");
-    expect("internalUserId" in body).toBe(false);
-  });
-
-  it("returns { authenticated: false } with 200 when no caller resolves", async () => {
-    vi.mocked(resolveApiCaller).mockResolvedValue(null);
-    const res = await handleContractApiRoutes(
-      req("GET", "/api/me"),
-      {} as never,
-      "/api/me",
-    );
-    expect(res!.status).toBe(200);
-    expect(await res!.json()).toEqual({ authenticated: false });
-  });
-
-  it("returns { authenticated: false } for a service-token caller (no session)", async () => {
-    vi.mocked(resolveApiCaller).mockResolvedValue(TOKEN_CALLER as never);
-    const res = await handleContractApiRoutes(
-      req("GET", "/api/me"),
-      {} as never,
-      "/api/me",
-    );
-    expect(res!.status).toBe(200);
-    expect(await res!.json()).toEqual({ authenticated: false });
-  });
-});
-
-describe("the mount (#1024 P2)", () => {
-  it("returns null for a path no contract route defines, so dispatch falls through", async () => {
-    const res = await handleContractApiRoutes(
-      req("GET", "/api/other"),
-      {} as never,
-      "/api/other",
+      "/api/v2/me",
     );
     expect(res).toBeNull();
   });
 
-  it("claims /api/me in handleCoreLateRoutes, before the DO fallthrough", async () => {
-    const res = await handleCoreLateRoutes(
-      req("GET", "/api/me"),
-      { ENVIRONMENT: "TEST" } as never,
-      new URL("https://agent.openaimp.com/api/me"),
-      "/api/me",
+  it("core late routes no longer dispatch the contract adapter", () => {
+    const src = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), "..", "src", "server", "routes", "core.ts"),
+      "utf8",
     );
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as Record<string, unknown>;
-    expect(body.authenticated).toBe(true);
-    expect(body.login).toBe("octocat");
+    expect(src).not.toContain("handleContractApiRoutes");
   });
 });
 
 describe("one registry (#1024 P2)", () => {
   it("every contract route's response schema is the registry's schema, by name", () => {
-    expect(CONTRACT_ROUTES.length).toBeGreaterThan(0);
     for (const def of CONTRACT_ROUTES) {
       expect(
         def.responseSchemaName in ROUTE_SCHEMAS,
@@ -334,8 +288,14 @@ describe("no framework in handlers (#1024 P2)", () => {
       "api",
       "handlers",
     );
-    const files = readdirSync(root).filter((f) => f.endsWith(".ts"));
-    expect(files.length).toBeGreaterThan(0);
+    // #7780: the sole handler (me) is archived with its route; the
+    // directory may be absent or empty.
+    let files: string[] = [];
+    try {
+      files = readdirSync(root).filter((f) => f.endsWith(".ts"));
+    } catch {
+      files = [];
+    }
     for (const file of files) {
       const src = readFileSync(join(root, file), "utf8");
       for (const banned of ['"hono"', "'hono'", '"chanfana"', "'chanfana'", "@scalar"]) {
@@ -346,31 +306,38 @@ describe("no framework in handlers (#1024 P2)", () => {
 });
 
 describe("no fallback to the old router (#1024 P2)", () => {
-  it("the old /api/me branch is gone from src/server/routes/auth.ts", () => {
+  it("the old duplicate branch is gone from the SupraSec auth handlers", () => {
     const src = readFileSync(
       join(
         dirname(fileURLToPath(import.meta.url)),
         "..",
         "src",
-        "server",
-        "routes",
-        "auth.ts",
+        "supra",
+        "suprasec",
+        "doors",
+        "authHandlers.ts",
       ),
       "utf8",
     );
-    expect(src).not.toContain('"/api/me"');
+    expect(src).not.toContain('"/api/' + 'me"');
   });
 });
 
-describe("the platform document (#7706)", () => {
-  it("carries /api/me with a schema-bearing 200 response", () => {
+describe("the platform document (#7706/#7780)", () => {
+  it("adapter document is empty; platform carries /api/v2/me with a schema-bearing 200", () => {
+    // #7780: contract table empty (duplicate caller-status route
+    // removed); #7706: the one platform document is the spec.
     const doc = contractOpenApiDocument();
-    expect(Object.keys(doc.paths)).toContain("/api/me");
+    expect(Object.keys(doc.paths)).toEqual([]);
     const spec = getPlatformOpenApiDocument();
     const paths = spec.paths as Record<string, Record<string, any>>;
-    const me = paths["/api/me"].get;
+    expect(paths["/api/" + "me"]).toBeUndefined();
+    const me = paths["/api/v2/me"].get;
     expect(me).toBeDefined();
     expect(me.responses["200"]).toBeDefined();
+    expect(me.responses["200"].content["application/json"].schema.$ref).toBe(
+      "#/components/schemas/V2MeResponse",
+    );
     expect(JSON.stringify(me)).not.toContain("not yet specified");
   });
 });

@@ -24,14 +24,14 @@ const posted: Array<{ url: string; body: unknown }> = [];
 vi.mock("../src/client/v2/apiClient", () => ({
   platformApiClient: {
     GET: vi.fn(async (path: string) => {
-      if (path === "/api/iaaa/bootstrap-proposals") {
+      if (path === "/api/v2/sec/iaaa/bootstrap-proposals") {
         return {
           data: { ok: true, proposals: [], skippedCorrupt: 0 },
           error: undefined,
           response: Response.json({}),
         };
       }
-      if (path === "/api/iaaa/bootstrap-proposals/current") {
+      if (path === "/api/v2/sec/iaaa/bootstrap-proposals/current") {
         return {
           data: {
             ok: true,
@@ -64,7 +64,7 @@ vi.mock("../src/client/v2/apiClient", () => ({
         reason?: string;
       };
       if (opts?.body !== undefined) posted.push({ url: path, body: opts.body });
-      if (path === "/api/iaaa/bootstrap-proposals/propose") {
+      if (path === "/api/v2/sec/iaaa/bootstrap-proposals/propose") {
         return {
           data: {
             ok: true,
