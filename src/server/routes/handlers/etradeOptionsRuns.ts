@@ -27,9 +27,9 @@ import {
 } from "../../../data/createOptionsDiscoveryPorts";
 import { getCuratedStockUniverse } from "../../../config/curatedStockUniverse";
 import type { SqlStorage } from "../../../orm";
-import type { EtradeOptionsRouteDeps } from "./etradeOptions";
+import type { EtradeOptionsRouteDeps as OptionsRouteDeps } from "./etradeOptions";
 
-export async function handleOptionsLatestRuns(ctx: EtradeOptionsRouteDeps): Promise<Response> {
+export async function handleOptionsLatestRuns(ctx: OptionsRouteDeps): Promise<Response> {
   try {
     const runs = await readOptionsRuns((ctx.agentCtx as { storage?: unknown } | undefined)?.storage);
     return Response.json({
@@ -50,7 +50,7 @@ export async function handleOptionsScansList(
   url: URL,
   sessionId: string,
   sql: SqlStorage,
-  ctx: EtradeOptionsRouteDeps,
+  ctx: OptionsRouteDeps,
 ): Promise<Response> {
   try {
     const limit = url.searchParams.get("limit") ? Number(url.searchParams.get("limit")) : 25;
@@ -72,7 +72,7 @@ export async function handleOptionsScansList(
   }
 }
 
-export async function handleOptionsScansDiff(request: Request, url: URL, sessionId: string, sql: SqlStorage, ctx: EtradeOptionsRouteDeps): Promise<Response> {
+export async function handleOptionsScansDiff(request: Request, url: URL, sessionId: string, sql: SqlStorage, ctx: OptionsRouteDeps): Promise<Response> {
   try {
     const fromId = url.searchParams.get("from") || "";
     const toId = url.searchParams.get("to") || "";
@@ -100,7 +100,7 @@ export async function handleOptionsScansDiff(request: Request, url: URL, session
   }
 }
 
-export async function handleOptionsScanRunById(request: Request, sessionId: string, sql: SqlStorage, scanRunIdMatch: RegExpMatchArray, ctx: EtradeOptionsRouteDeps): Promise<Response> {
+export async function handleOptionsScanRunById(request: Request, sessionId: string, sql: SqlStorage, scanRunIdMatch: RegExpMatchArray, ctx: OptionsRouteDeps): Promise<Response> {
   try {
     // Issue #103: scoped like the list — another user's run is
     // indistinguishable from a pruned one (same 404).
@@ -122,7 +122,7 @@ export async function handleOptionsDiscoveryRunsList(
   url: URL,
   sessionId: string,
   sql: SqlStorage,
-  ctx: EtradeOptionsRouteDeps,
+  ctx: OptionsRouteDeps,
 ): Promise<Response> {
   try {
     // Issue #3374: discovery runs are produced by an engine wired to ONE
@@ -158,7 +158,7 @@ export async function handleOptionsDiscoveryRunById(
   sessionId: string,
   sql: SqlStorage,
   discoveryRunIdMatch: RegExpMatchArray,
-  ctx: EtradeOptionsRouteDeps,
+  ctx: OptionsRouteDeps,
 ): Promise<Response> {
   try {
     // Issue #3374: same rule as the list — a broker that cannot produce runs
@@ -198,7 +198,7 @@ export async function handleOptionsDiscoveryRunById(
  * answers with the selected broker's rows only. An Alpaca tenant therefore sees
  * Alpaca's own (possibly still warming up) series — never E*TRADE's relabelled.
  */
-export async function handleOptionsIvHistory(url: URL, ctx: EtradeOptionsRouteDeps, sql: SqlStorage): Promise<Response> {
+export async function handleOptionsIvHistory(url: URL, ctx: OptionsRouteDeps, sql: SqlStorage): Promise<Response> {
   try {
     const broker = await resolveTenantBroker(ctx.env);
     if (!brokerSupports(broker, "ivHistory")) {
