@@ -97,3 +97,12 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+## Failed-delivery retry (#7890, #7859)
+
+The claim-check envelope (`core/deliveryRetryEnvelope.ts`,
+`suprapub.delivery_retry`) rides the existing `screener-events`
+work queue through the existing `MessageProducer` port; exhausted
+retries land in the named DLQ `screener-events-dlq`. The envelope
+carries references only (Rec record id, claim identity, channel,
+attempt) — payloads never cross the bus.

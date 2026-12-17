@@ -269,3 +269,37 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+## Slice C real wiring (#7890, refs #7861/#7859/#7860)
+
+- **SupraRec:** `deliverOnce`/`pub_send` outcomes are recorded in the
+  Rec-owned `DeliveryOutcomeRecord` shape (`@supra/rec/ports`) through
+  the event-log adapter (`suprapub.delivery_outcome`, mas_events) —
+  no Pub-local record shape, no new table. Panel evidence surface is
+  a named loose end (client slice owns the panel).
+- **SupraWho:** the REST door threads the validated `ExecutionContext`
+  (`@supra/sec/doors/executionContext`, carried by
+  `requestExecutionContext`) through `suprapubRoutes` into the send
+  door; tenant/principal come from the context and the gated Slack
+  gate resolves by tenant (`resolveTenantChannelGateForTenant`) —
+  no login re-resolution when a tenant is carried. MCP caller and
+  legacy sessions carry no validated context yet: login path remains,
+  named loose end. SupraSec is consumed through its doors only.
+- **SupraQue:** a failed send publishes a claim-check envelope
+  (`suprapub.delivery_retry`, record reference only — no message text
+  on the bus) through the existing `MessageProducer`; the
+  screener-events consumer re-invokes the send door/`deliverOnce`
+  idempotently under the same claim; exhausted attempts dead-letter
+  by name into `screener-events-dlq`. Retry policy is the SupraSet
+  `pub.retry.*` family (sequence: B1 #7885 deliver-job keys union
+  into the same `pub` family, whichever merges second).
+- **SupraTik/Flo:** scheduled delivery already fires registered
+  deliver pipeline job definitions (schedule config on the
+  definition, in the Flo catalogue) — adapters run inside the job
+  step, never called by the scheduler directly. Verified + pinned,
+  no new registration invented.
+- **SupraVia/Reg:** the Via door-catalogue entry
+  (`SUPRAPUB_REGISTRY_ENTRY`) already exists; the capability-registry
+  move into the SupraReg home remains #7628 — no fake entry.
+- **SupraPay/SupraSku:** not wired; named loose end (no payment/sku
+  fact in a send).

@@ -84,7 +84,7 @@ describe("SupraSet foundation (#7627)", () => {
   });
 
   it("families declare the one key lists", () => {
-    expect(SUPRASET_SETTING_FAMILIES.map((f) => f.id)).toEqual(["pipeline", "quota"]);
+    expect(SUPRASET_SETTING_FAMILIES.map((f) => f.id)).toEqual(["pipeline", "pub", "quota"]);
     expect(resolveSettingFamily("pipeline").keys).toBe(PIPELINE_POLICY_SETTING_KEYS);
     expect(resolveSettingFamily("quota").keys).toBe(QUOTA_POLICY_SETTING_KEYS);
     expect(() => resolveSettingFamily("nope")).toThrow(

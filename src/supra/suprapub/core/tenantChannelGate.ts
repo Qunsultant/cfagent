@@ -114,28 +114,50 @@ export async function resolveTenantChannelGate(
     const e = (env ?? {}) as { AGENT_DB?: unknown };
     const commercial = adapters?.commercial ?? createCommercialAdapter(e);
     const subscriptions = adapters?.subscriptions ?? createSubscriptionAdapter(e);
-    const channels = adapters?.channels ?? createTenantChannelAdapter(e);
-    if (!commercial || !subscriptions || !channels) return null;
+    if (!commercial || !subscriptions) return null;
     const identity = await resolvePlatformIdentity(
       { commercial, subscriptions },
       { userId: userLogin, nowMs: Date.now() },
     );
     if (!identity.tenantId) return null;
-    const config = await channels.getTenantChannels(identity.tenantId);
+    return resolveTenantChannelGateForTenant(env, identity.tenantId, adapters);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resolve the gate for an already-validated tenant (#7890
+ * slice C): the caller carries the tenant from the validated
+ * ExecutionContext (@supra/sec/doors/executionContext), so no
+ * login -> tenant re-resolution happens on this path. Same
+ * fail-open contract as the login path: null when no gate
+ * applies, never a refusal by itself.
+ */
+export async function resolveTenantChannelGateForTenant(
+  env: unknown,
+  tenantId: string,
+  adapters?: TenantChannelGateAdapters,
+): Promise<TenantChannelGate | null> {
+  try {
+    const e = (env ?? {}) as { AGENT_DB?: unknown };
+    const channels = adapters?.channels ?? createTenantChannelAdapter(e);
+    if (!channels) return null;
+    const config = await channels.getTenantChannels(tenantId);
     const slackChannel =
       typeof channels.getTenantSlackChannel === "function"
-        ? await channels.getTenantSlackChannel(identity.tenantId)
+        ? await channels.getTenantSlackChannel(tenantId)
         : undefined;
     const webhookUrl =
       typeof channels.getTenantWebhookUrl === "function"
-        ? await channels.getTenantWebhookUrl(identity.tenantId)
+        ? await channels.getTenantWebhookUrl(tenantId)
         : undefined;
     const scheduleWebhookUrls =
       typeof channels.getTenantScheduleWebhookUrls === "function"
-        ? await channels.getTenantScheduleWebhookUrls(identity.tenantId)
+        ? await channels.getTenantScheduleWebhookUrls(tenantId)
         : undefined;
     return channelGateFromConfig(
-      identity.tenantId,
+      tenantId,
       config,
       slackChannel,
       webhookUrl,

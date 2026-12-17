@@ -34,3 +34,11 @@ env, and defaults resolve identically on every surface.
 **Evidence:** `tests/supraset_foundation_7627.test.ts` (home layout,
 zero old-path imports, family contract, door round-trip and named
 refusal, door-catalogue registration). Added by #7627.
+
+## `pub` retry policy (#7890)
+
+One family entry per capability on the one contract; retry policy is
+operator-changeable through the existing door, validated by name,
+never clamped; recorded defaults resolve when settings are absent.
+Enforcement: `tests/suprapub_wiring_c_7890.test.ts`,
+`tests/supraset_foundation_7627.test.ts`.

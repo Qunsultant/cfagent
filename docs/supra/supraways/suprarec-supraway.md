@@ -117,3 +117,9 @@ SQLite-specific SQL in the data layer, residuals allowlisted by name and
 only shrinking. Added 2026-12-15 by owner directive (structure for all
 capabilities; SupraIVV OrgHub-owned; SupraSrv GRCHub/CLO; SupraWay is not
 a capability and has no folder).
+
+## Delivery-outcome way (#7890)
+
+Outcome shapes are Rec-owned; capabilities record through the port
+into the one event log, never a capability-local ledger or table.
+Enforcement: `tests/suprapub_wiring_c_7890.test.ts`.

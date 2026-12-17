@@ -295,7 +295,13 @@ const STRUCTURE_BOUNDARY_PATTERNS = [
   },
   {
     group: [
-      "@supra/rec/*",
+      // @supra/rec/ports is a named light entry (#7890,
+      // @supra/pub/doors precedent): the outcome-record port
+      // without the adapter graph. Deep paths stay banned.
+      "@supra/rec/core/*",
+      "@supra/rec/ports/*",
+      "@supra/rec/adapters/*",
+      "@supra/rec/doors/*",
       "@supra/who/*",
       "@supra/pay/*",
       "@supra/sku/*",

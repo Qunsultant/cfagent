@@ -248,3 +248,13 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+## `pub` family — failed-send retry policy (#7890)
+
+`pub.retry.enabled` (default `true`) and `pub.retry.maxAttempts`
+(default `3`, total attempts including the original send) are the
+SupraPub failed-send retry policy on the one settings contract
+(`pubRetrySettings.ts`), readable/writable through the existing
+settings door (family enum derived). B1 (#7885) adds the deliver-job
+keys to this same `pub` family; the second slice to merge unions
+keys/defaults/validators into the one entry.
