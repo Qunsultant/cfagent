@@ -30,6 +30,7 @@ import {
   writeSupraSetSettings,
 } from "@supra/set";
 import { registerSupraSetMcpTools } from "@supra/set";
+import { registerSupraTikMcpTools } from "@supra/tik";
 import {
   SUPRASEC_MCP_TOOL_METADATA,
   registerSupraSecMcpTools,

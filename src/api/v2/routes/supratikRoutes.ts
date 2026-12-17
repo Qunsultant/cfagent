@@ -7,7 +7,7 @@
  */
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { SUPRATIK_DOOR_OPERATIONS } from "@supra/tik";
-import type { V2HonoEnv } from "../authMiddleware";
+import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import { V2ErrorSchema } from "../schemas";
 
 export function registerV2SupraTikRoutes(app: OpenAPIHono<V2HonoEnv>): void {
@@ -58,7 +58,7 @@ export function registerV2SupraTikRoutes(app: OpenAPIHono<V2HonoEnv>): void {
             ? op.inputSchema.parse(await c.req.json().catch(() => ({})))
             : op.inputSchema.parse({});
         const output = op.outputSchema.parse(
-          await op.handler(c.env, input),
+          await op.handler(c.env, input as Record<string, unknown>),
         );
         return c.json(output, 200);
       },
