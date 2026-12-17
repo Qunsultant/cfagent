@@ -7,7 +7,7 @@
 import { createRoute, type OpenAPIHono } from "@hono/zod-openapi";
 import type { MiddlewareHandler } from "hono";
 import type { Env } from "../../../types";
-import { resolveApiCaller } from "../../../server/resolveApiCaller";
+import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import { loadHuntHoldings } from "../../../server/routes/handlers/opportunityHunt";
 import {
   buildHuntRunRecordInput,

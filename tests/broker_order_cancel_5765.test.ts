@@ -51,7 +51,7 @@ vi.mock("../src/services/orderCancellation", async (importOriginal) => {
 import { cancelOrderViaSelectedBroker } from "../src/services/brokerOrderCancel";
 import { BrokerOrderCancelCommand } from "../src/mcps/openaimp/brokerOrderCommands";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { SYNCHRONOUS_MCP_TOOLS } from "../src/config/asyncJobModes";
 
 const base = {

@@ -47,7 +47,7 @@ function mockFetch() {
     const url = String(input);
     const method = init?.method || "GET";
     const okJson = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
-    if (url.startsWith("/api/etrade/oauth/status")) {
+    if (url.startsWith("/api/v2/sec/etrade/oauth/status")) {
       return okJson({ authenticated: true, environment: "TEST", renewable: true });
     }
     if (url.startsWith("/api/etrade/status")) {

@@ -166,7 +166,7 @@ export function DataProvidersPanel() {
     }
 
     try {
-      const res = await fetch("/api/etrade/oauth/status");
+      const res = await fetch("/api/v2/sec/etrade/oauth/status");
       const data = (await res.json().catch(() => null)) as ETradeStatus | null;
       setEtradeStatus(res.ok && data ? data : null);
     } catch {

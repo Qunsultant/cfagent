@@ -74,7 +74,7 @@ vi.mock("../src/supra/suprasec/core/identity/publicOAuth", async (importOriginal
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { BROKER_CATALOG, brokerSupports } from "../src/trading/brokerCatalog";
 import { PublicTradingPlatform } from "../src/trading/public/platform";
 import {

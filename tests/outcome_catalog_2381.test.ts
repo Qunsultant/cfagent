@@ -288,7 +288,7 @@ describe("outcome catalog: run detail messages (#2608)", () => {
     // FAILURE_IDENTITY_SCHEMA_UNAVAILABLE +
     // FAILURE_IDENTITY_READ_FAILED).
     // The count pins that no RUN_* code leaked into "outcomes".
-    expect(Object.keys(outcomes)).toHaveLength(329); // #7523 (#7413): +24 FAILURE_FEED_* outcomes; #5607 (G-5/G-6): +7; +1 (#5867); +1 (#3571 residual); +6 (#5098/#5094 F1: FAILURE_ACCOUNT_*); +7 (#5160 IDP profile codes); +1 (#6773: FAILURE_MCP_SCANNER_RECEIPT_REQUIRED); +1 (#6798: SUCCESS_LIFECYCLE_DIGEST_QUEUED); +1 (#7491: FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE); +5 (#7577 FAILURE_SETTINGS_*); +1 (#7790 FAILURE_AUDIT_STORE_UNAVAILABLE); +1 (#7743: FAILURE_SCREENER_PROVIDER_MISMATCH); +19 (#7606 refactor-on-touch SupraTik coded errors)
+    expect(Object.keys(outcomes)).toHaveLength(330); // #7523 (#7413): +24 FAILURE_FEED_* outcomes; #5607 (G-5/G-6): +7; +1 (#5867); +1 (#3571 residual); +6 (#5098/#5094 F1: FAILURE_ACCOUNT_*); +7 (#5160 IDP profile codes); +1 (#6773: FAILURE_MCP_SCANNER_RECEIPT_REQUIRED); +1 (#6798: SUCCESS_LIFECYCLE_DIGEST_QUEUED); +1 (#7491: FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE); +1 (#7790 FAILURE_AUDIT_STORE_UNAVAILABLE); +1 (#7780: FAILURE_MCP_TOOL_SCOPE_INVALID); +5 (#7577 FAILURE_SETTINGS_*); +1 (#7743: FAILURE_SCREENER_PROVIDER_MISMATCH)
     // Count is the merged catalog (this branch + main).
     expect(Object.keys(outcomes).some((k) => k.startsWith("RUN_"))).toBe(false);
     for (const code of RUN_CODES) {

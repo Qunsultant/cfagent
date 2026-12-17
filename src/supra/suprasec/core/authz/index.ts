@@ -5,6 +5,7 @@ export * from "./delegation";
 export * from "./iaaaGates";
 export * from "./iaaaPdpSeam";
 export * from "./iaaaPermissionDenialStore";
+export * from "./mcpPermissionPorts";
 export * from "./obligations";
 export * from "./pepGateway";
 export * from "./permissionDenials";

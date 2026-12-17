@@ -22,7 +22,7 @@
  * "per-execution keys/context separation".
  */
 
-import type { McpPrincipal } from "./mcpPermissionPorts";
+import type { McpPrincipal } from "@supra/sec/authz/mcpPermissionPorts";
 
 export interface ExecutionRecord {
   executionId: string;

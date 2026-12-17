@@ -117,7 +117,7 @@ function stubFetch() {
         routes: [],
       });
     }
-    if (url.includes("/api/etrade/oauth/status")) {
+    if (url.includes("/api/v2/sec/etrade/oauth/status")) {
       return Response.json({
         authenticated: true,
         environment: "PROD",

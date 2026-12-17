@@ -29,7 +29,7 @@ import {
   type MCPResourceDefinition,
   type MCPToolDefinition,
 } from "./index";
-import { resolveToolScope, type McpScope } from "./mcpPermissionPorts";
+import { resolveToolScope, type McpScope } from "@supra/sec/authz/mcpPermissionPorts";
 
 export interface ServedMcpTool {
   name: string;

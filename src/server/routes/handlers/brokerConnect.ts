@@ -176,7 +176,7 @@ export async function handleBrokerConnectRoutes(
   // as the Alpaca GET (configured / signedIn / source), answered from
   // the stored Public token set (getPublicConnectionStatus). The token
   // itself never leaves the server — only a 4+4 hint. POST is not
-  // handled here: the token paste lives at /api/public/connect.
+  // handled here: the token paste lives at /api/v2/sec/public/connect.
   if (isPublicConnect && request.method === "GET") {
     const status = await getPublicConnectionStatus(deps.env, userLogin);
     return Response.json({
@@ -279,7 +279,7 @@ export async function handleBrokerConnectRoutes(
   // Disconnect: both trading types, so a "signed out" surface cannot leave a live
   // pair behind for the next order to use. Only the disconnect path
   // reaches here: a POST to /broker/connect/public is not handled by
-  // this router (the token paste lives at /api/public/connect) and
+  // this router (the token paste lives at /api/v2/sec/public/connect) and
   // must fall through, never revoke another broker's credentials.
   if (!isDisconnect) return null;
   await revokeAlpacaCredentials(deps.env, userLogin);

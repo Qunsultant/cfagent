@@ -4,7 +4,7 @@
  * Email-bearing provisioning + welcome trigger on grant + grant idempotency.
  * Worker-fetch harness (same pattern as tests/iaaa_lifecycle_routes_1758.test.ts).
  *
- * - POST /api/iaaa/membership/grant with an optional grantee email:
+ * - POST /api/v2/sec/iaaa/membership/grant with an optional grantee email:
  *   the email is captured on the membership record and a tier-selected
  *   welcome is best-effort sent (never blocking the grant).
  * - Re-granting bindings the target already holds live is a no-op:
@@ -127,7 +127,7 @@ function req(method: string, path: string, body?: unknown, cookie?: string) {
 }
 
 async function listFor(env: unknown, userId: string, cookie: string) {
-  const res = await worker.fetch(req("GET", "/api/iaaa/memberships", undefined, cookie), env as any);
+  const res = await worker.fetch(req("GET", "/api/v2/sec/iaaa/memberships", undefined, cookie), env as any);
   const body = (await res.json()) as { memberships: Array<{ membershipId: string; internalUserId: string }> };
   return body.memberships.filter((m) => m.internalUserId === userId);
 }
@@ -136,7 +136,7 @@ describe("email-bearing provisioning (#2661)", () => {
   it("captures the grantee email and best-effort sends the welcome on grant", async () => {
     const { env, mailbox } = await makeEnv(true);
     const res = await worker.fetch(
-      req("POST", "/api/iaaa/membership/grant", {
+      req("POST", "/api/v2/sec/iaaa/membership/grant", {
         internalUserId: NEWUSER_ID,
         roleBindings: [{ role: "member", scope: "tenant" }],
         email: "newuser@example.test",
@@ -161,7 +161,7 @@ describe("email-bearing provisioning (#2661)", () => {
   it("grants without an email and attempts no welcome", async () => {
     const { env, mailbox } = await makeEnv(true);
     const res = await worker.fetch(
-      req("POST", "/api/iaaa/membership/grant", {
+      req("POST", "/api/v2/sec/iaaa/membership/grant", {
         internalUserId: NEWUSER_ID,
         roleBindings: [{ role: "member", scope: "tenant" }],
       }, ADMIN_SESSION),
@@ -177,7 +177,7 @@ describe("email-bearing provisioning (#2661)", () => {
   it("refuses a malformed grantee email without creating a membership", async () => {
     const { env, mailbox } = await makeEnv(true);
     const res = await worker.fetch(
-      req("POST", "/api/iaaa/membership/grant", {
+      req("POST", "/api/v2/sec/iaaa/membership/grant", {
         internalUserId: NEWUSER_ID,
         roleBindings: [{ role: "member", scope: "tenant" }],
         email: "not-an-email",
@@ -192,7 +192,7 @@ describe("email-bearing provisioning (#2661)", () => {
   it("grants with an email but no mail transport, without failing the grant", async () => {
     const { env, mailbox } = await makeEnv(false);
     const res = await worker.fetch(
-      req("POST", "/api/iaaa/membership/grant", {
+      req("POST", "/api/v2/sec/iaaa/membership/grant", {
         internalUserId: NEWUSER_ID,
         roleBindings: [{ role: "member", scope: "tenant" }],
         email: "newuser@example.test",
@@ -211,7 +211,7 @@ describe("grant idempotency (#2661)", () => {
   it("re-granting held bindings is a no-op: same membership, no new record, no second welcome", async () => {
     const { env, mailbox, membershipIds } = await makeEnv(true);
     const res = await worker.fetch(
-      req("POST", "/api/iaaa/membership/grant", {
+      req("POST", "/api/v2/sec/iaaa/membership/grant", {
         internalUserId: TARGET_ID,
         roleBindings: [{ role: "member", scope: "tenant" }],
         email: "target@example.test",
@@ -234,7 +234,7 @@ describe("grant idempotency (#2661)", () => {
   it("a non-granter still gets 403 on the no-op path (no existence leak)", async () => {
     const { env } = await makeEnv(true);
     const res = await worker.fetch(
-      req("POST", "/api/iaaa/membership/grant", {
+      req("POST", "/api/v2/sec/iaaa/membership/grant", {
         internalUserId: TARGET_ID,
         roleBindings: [{ role: "member", scope: "tenant" }],
       }, MEMBER_SESSION),
@@ -246,7 +246,7 @@ describe("grant idempotency (#2661)", () => {
   it("a partial overlap still grants (superset not met)", async () => {
     const { env, mailbox } = await makeEnv(true);
     const res = await worker.fetch(
-      req("POST", "/api/iaaa/membership/grant", {
+      req("POST", "/api/v2/sec/iaaa/membership/grant", {
         internalUserId: TARGET_ID,
         roleBindings: [
           { role: "member", scope: "tenant" },

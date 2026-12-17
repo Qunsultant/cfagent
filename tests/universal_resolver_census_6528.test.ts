@@ -186,7 +186,7 @@
  * channel is deliverable. It composes `resolvePipelinePolicy`
  * rather than duplicating it.
  * Issue #6731 (2026-11-29) moves the baseline 630 → 631 with ONE new
- * row: `resolveApiCaller` (`src/server/resolveApiCaller.ts`,
+ * row: `resolveApiCaller` (`src/supra/suprasec/doors/resolveApiCaller.ts`,
  * standalone, CANONICAL) — the IAAA API caller resolution, extracted
  * verbatim from the /api/* fallthrough in `src/server/routes/core.ts`
  * so the Worker Hono routes authorize exactly the way the fallthrough
@@ -489,7 +489,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/server/routes/handlers/dataLifecycleStores.ts", "resolveDataLifecycleKv", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/dataLifecycleStores.ts", "resolveDataLifecycleMembershipStore", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/dataLifecycleStores.ts", "resolveDataLifecycleBindingStore", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/delegations.ts", "resolveDelegationCaller", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprasec/doors/delegations.ts", "resolveDelegationCaller", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/etradeOptionsEvaluate.ts", "resolveEvaluateHostDispatch", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/kvWipe.ts", "resolveCaller", "standalone", 1, "DUPLICATE-NAME"],
   ["src/server/routes/handlers/meter.ts", "createMeterTierResolver", "standalone", 1, "CANONICAL"],
@@ -500,8 +500,8 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/server/routes/handlers/platformAccounts.ts", "resolvePorts", "standalone", 1, "DUPLICATE-NAME"],
   ["src/server/routes/handlers/platformChannels.ts", "resolveOperator", "standalone", 1, "DUPLICATE-NAME"],
   ["src/server/routes/handlers/platformTenants.ts", "resolveOperator", "standalone", 1, "DUPLICATE-NAME"],
-  ["src/server/routes/handlers/platformUsers.ts", "resolveOperatorCaller", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/platformUsers.ts", "resolvePorts", "standalone", 1, "DUPLICATE-NAME"],
+  ["src/supra/suprasec/doors/platformUsers.ts", "resolveOperatorCaller", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprasec/doors/platformUsers.ts", "resolvePorts", "standalone", 1, "DUPLICATE-NAME"],
   ["src/server/routes/handlers/premium.ts", "resolvePremiumRouteMode", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/premium.ts", "resolvePremiumTier", "standalone", 1, "CANONICAL"],
   ["src/server/routes/handlers/schedules.ts", "resolveFlagManagedBy", "standalone", 1, "CANONICAL"],
@@ -518,11 +518,11 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   // "resolve a stored body" (that question stays with
   // resolveCanonicalReportBody in services/scheduledReports).
   ["src/server/routes/handlers/screenerResearch.ts", "resolveScreenerRowBody", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/serviceUser.ts", "resolveActingSession", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/serviceUser.ts", "resolveCaller", "standalone", 1, "DUPLICATE-NAME"],
-  ["src/server/routes/handlers/serviceUser.ts", "resolveServiceLoginForEtrade", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/serviceUser.ts", "resolveTokenServiceLogin", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/handlers/serviceUser.ts", "resolveTokenStore", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprasec/doors/serviceUser.ts", "resolveActingSession", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprasec/doors/serviceUser.ts", "resolveCaller", "standalone", 1, "DUPLICATE-NAME"],
+  ["src/supra/suprasec/doors/serviceUser.ts", "resolveServiceLoginForEtrade", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprasec/doors/serviceUser.ts", "resolveTokenServiceLogin", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprasec/doors/serviceUser.ts", "resolveTokenStore", "standalone", 1, "CANONICAL"],
   ["src/supra/supratik/config/host.ts", "resolveReaderHalt", "standalone", 1, "CANONICAL"],
   ["src/supra/suprares/doors/screenerDoors.ts", "resolveLogin", "standalone", 1, "CANONICAL"], // #5828 bound-login resolution for doors
   ["src/supra/suprapub/adapters/settingsWebhookNotify.ts", "resolveSettingsWebhookTimeoutMs", "standalone", 1, "CANONICAL"],
@@ -743,10 +743,10 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/mcps/openaimp/commands.ts", "resolveMemoryReadForList", "standalone", 1, "CANONICAL"],
   ["src/mcps/openaimp/commands.ts", "resolveNlqCommandMode", "standalone", 1, "CANONICAL"],
   ["src/mcps/openaimp/commands.ts", "resolvePaymentsCommandMode", "standalone", 1, "CANONICAL"],
-  ["src/mcps/openaimp/mcpPermissionPorts.ts", "McpRoleResolver", "resolver-type", 1, "CANONICAL"],
-  ["src/mcps/openaimp/mcpPermissionPorts.ts", "resolveMcpPrincipalFromHeaders", "standalone", 1, "CANONICAL"],
-  ["src/mcps/openaimp/mcpPermissionPorts.ts", "resolveScopesWithRoleAdapter", "standalone", 1, "CANONICAL"],
-  ["src/mcps/openaimp/mcpPermissionPorts.ts", "resolveToolScope", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprasec/core/authz/mcpPermissionPorts.ts", "McpRoleResolver", "resolver-type", 1, "CANONICAL"],
+  ["src/supra/suprasec/core/authz/mcpPermissionPorts.ts", "resolveMcpPrincipalFromHeaders", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprasec/core/authz/mcpPermissionPorts.ts", "resolveScopesWithRoleAdapter", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprasec/core/authz/mcpPermissionPorts.ts", "resolveToolScope", "standalone", 1, "CANONICAL"],
   ["src/observability/otelAlerting.ts", "resolveEmailSender", "standalone", 1, "CANONICAL"],
   ["src/observability/otelAlerting.ts", "resolveLogger", "standalone", 1, "CANONICAL"],
   ["src/observability/otelAlerting.ts", "resolveSlackPost", "standalone", 1, "CANONICAL"],
@@ -813,8 +813,8 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/suprasec/core/membership/tenantQueueMapping.ts", "resolveTenantLogins", "standalone", 1, "CANONICAL"],
   ["src/supra/suprasec/core/throttle/userRequestQuota.ts", "resolveUserRequestQuota", "standalone", 1, "CANONICAL"],
   ["src/supra/suprasec/core/throttle/webhookReplay.ts", "resolveScheduleWebhookIdempotencyTtlMs", "standalone", 1, "CANONICAL"],
-  ["src/server/resolveApiCaller.ts", "resolveApiCaller", "standalone", 1, "CANONICAL"],
-  ["src/server/routes/auth.ts", "resolveCurrentList", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprasec/doors/resolveApiCaller.ts", "resolveApiCaller", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprasec/doors/authHandlers.ts", "resolveCurrentList", "standalone", 1, "CANONICAL"],
   ["src/server/routes/nav.ts", "resolveNavCaller", "standalone", 1, "CANONICAL"],
   ["src/server/routes/otelSlo.ts", "resolveReadThresholds", "standalone", 1, "CANONICAL"],
   ["src/services/accountBindings.ts", "resolveExecutionAccountContext", "standalone", 1, "CANONICAL"],

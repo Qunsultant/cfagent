@@ -14,7 +14,7 @@
  * - The wiring-aware predicate follows the pilot rule: wiring OFF
  *   never requires step-up; wiring ON delegates to the per-action
  *   window.
- * - POST /api/api-keys mint is retimed from the 15-min default to
+ * - POST /api/v2/sec/api-keys mint is retimed from the 15-min default to
  *   the 5-min integration-credential window (Q4 decision).
  */
 import { describe, it, expect } from "vitest";

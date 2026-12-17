@@ -1,8 +1,8 @@
 /**
  * Client for the service-token admin endpoints (issue #2681):
- * GET/POST /api/admin/service-user/tokens,
- * POST /api/admin/service-user/tokens/rotate,
- * POST /api/admin/service-user/tokens/revoke.
+ * GET/POST /api/v2/sec/admin/service-user/tokens,
+ * POST /api/v2/sec/admin/service-user/tokens/rotate,
+ * POST /api/v2/sec/admin/service-user/tokens/revoke.
  *
  * Service tokens authenticate non-interactive callers as the service
  * identity. The plaintext secret is returned exactly once, by the mint
@@ -81,7 +81,7 @@ async function apiTyped<T>(
 
 export async function fetchServiceTokens(): Promise<ServiceTokenInfo[]> {
   const data = await apiTyped<{ tokens: ServiceTokenInfo[] }>(
-    platformApiClient.GET("/api/admin/service-user/tokens"),
+    platformApiClient.GET("/api/v2/sec/admin/service-user/tokens"),
   );
   // Shape guard (issue #71): never hand the renderer a non-array.
   return Array.isArray(data?.tokens) ? data.tokens : [];
@@ -91,7 +91,7 @@ export async function mintServiceToken(
   input: MintServiceTokenInput,
 ): Promise<{ token: ServiceTokenInfo; secret: string }> {
   return apiTyped<{ token: ServiceTokenInfo; secret: string }>(
-    platformApiClient.POST("/api/admin/service-user/tokens", { body: input }),
+    platformApiClient.POST("/api/v2/sec/admin/service-user/tokens", { body: input }),
   );
 }
 
@@ -100,7 +100,7 @@ export async function rotateServiceToken(
   expiresAtMs: number,
 ): Promise<{ token: ServiceTokenInfo; secret: string }> {
   return apiTyped<{ token: ServiceTokenInfo; secret: string }>(
-    platformApiClient.POST("/api/admin/service-user/tokens/rotate", {
+    platformApiClient.POST("/api/v2/sec/admin/service-user/tokens/rotate", {
       body: { tokenId, expiresAtMs },
     }),
   );
@@ -108,7 +108,7 @@ export async function rotateServiceToken(
 
 export async function revokeServiceToken(tokenId: string): Promise<void> {
   await apiTyped<{ ok: boolean }>(
-    platformApiClient.POST("/api/admin/service-user/tokens/revoke", {
+    platformApiClient.POST("/api/v2/sec/admin/service-user/tokens/revoke", {
       body: { tokenId },
     }),
   );

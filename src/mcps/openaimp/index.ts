@@ -31,7 +31,7 @@ import {
 import { auditEventPort } from "../../data/createAuditEventPorts";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import type { ObservabilitySink } from "../../observability/observabilityPorts";
-import type { McpPrincipal, ToolPermissionPort } from "./mcpPermissionPorts";
+import type { McpPrincipal, ToolPermissionPort } from "@supra/sec/authz/mcpPermissionPorts";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { McpSystemFacade } from "../../patterns/facade";
 import {

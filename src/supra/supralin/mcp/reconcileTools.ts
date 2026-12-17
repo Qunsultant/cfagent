@@ -4,7 +4,7 @@
  * API — one schema, two surfaces. All writes platform-admin only.
  */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { V2CallerState } from "../../../api/v2/authMiddleware";
+import type { V2CallerState } from "@supra/sec/doors/callerMiddleware";
 import type { Env } from "../../../types";
 import {
   SupraLinAuditEventWriteSchema,
@@ -23,7 +23,7 @@ async function isV2PlatformAdmin(
   env: Env,
   internalUserId: string | undefined,
 ): Promise<boolean> {
-  const mod = await import("../../../api/v2/authMiddleware");
+  const mod = await import("@supra/sec/doors/callerMiddleware");
   return mod.isV2PlatformAdmin(env, internalUserId);
 }
 

@@ -17,7 +17,7 @@ import {
   lookupSupraFloId,
   submitSupraFloJob,
 } from "../../services/supraFloJobs";
-import type { V2CallerState, V2HonoEnv } from "../../api/v2/authMiddleware";
+import type { V2CallerState, V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import type { Env } from "../../types";
 import { supraViaDoorCatalogue } from "../../supra/supravia/doorCatalogue";
 import { supraFloAsyncJobsCatalogue } from "@supra/flo";
@@ -30,7 +30,10 @@ import {
   writeSupraSetSettings,
 } from "@supra/set";
 import { registerSupraSetMcpTools } from "@supra/set";
-import { registerSupraSecMcpTools } from "@supra/sec";
+import {
+  SUPRASEC_MCP_TOOL_METADATA,
+  registerSupraSecMcpTools,
+} from "@supra/sec";
 import { registerSupraLinMcpTools } from "@supra/lin";
 
 export interface V2McpToolMeta {
@@ -55,6 +58,8 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
   },
   // SupraPub pub_* metadata derived from the operations registry.
   ...SUPRAPUB_MCP_TOOL_METADATA,
+  // SupraSec sec_* metadata derived from its operations registry (#7780).
+  ...SUPRASEC_MCP_TOOL_METADATA,
   {
     name: "flo_async_jobs_catalogue",
     scope: "mcp:read",
@@ -144,36 +149,6 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
     scope: "mcp:write",
     executionMode: "sync",
     description: "Deliver a settings-change notification (fact only — the subscriber re-resolves the selection).",
-  },
-  {
-    name: "sec_door_catalogue",
-    scope: "mcp:read",
-    executionMode: "sync",
-    description: "SupraSec door catalogue (security settings estate, API + MCP surfaces).",
-  },
-  {
-    name: "sec_get_idp_profile_config",
-    scope: "mcp:read",
-    executionMode: "sync",
-    description: "Read the effective IdP profile config (defaults, then D1 overrides).",
-  },
-  {
-    name: "sec_write_idp_profile_config",
-    scope: "mcp:write",
-    executionMode: "sync",
-    description: "Write the IdP profile config (platform-admin only).",
-  },
-  {
-    name: "sec_get_governed_halt",
-    scope: "mcp:read",
-    executionMode: "sync",
-    description: "Read the governed-halt mirror state for the tenant.",
-  },
-  {
-    name: "sec_write_governed_halt",
-    scope: "mcp:write",
-    executionMode: "sync",
-    description: "Set the governed halt — D1 mirror only, single leg (platform-admin only).",
   },
   {
     name: "lin_door_catalogue",
@@ -471,7 +446,7 @@ export async function registerLegacyMcpToolsOnV2Server(
     import("../openaimp/commands"),
     import("../openaimp/index"),
     import("@supra/sec"),
-    import("../openaimp/mcpPermissionPorts"),
+    import("@supra/sec/authz/mcpPermissionPorts"),
     import("../../observability/createObservabilityPorts"),
     import("@supra/sec"),
     import("../../services/executionTreeIds"),
