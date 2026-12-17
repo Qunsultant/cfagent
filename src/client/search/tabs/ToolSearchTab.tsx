@@ -7,7 +7,7 @@ import type { SearchTabProps } from "../searchTabTypes";
 
 /**
  * Tool catalog tab — searches the served catalogue (GET
- * /api/mcp/catalog, #6438) instead of a hand-maintained client file.
+ * /api/v2/mcp/catalog, #6438) instead of a hand-maintained client file.
  * A newly registered tool appears here after deploy, with no
  * client-file edit. The load fails closed: a failed fetch renders an
  * error, never a stale list. Tool categories are the tools'
