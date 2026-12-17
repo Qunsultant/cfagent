@@ -14,8 +14,13 @@ describe("SecHub standalone (#7781)", () => {
     expect(cfg.d1_databases[0].database_name).toBe("sechubdb");
     for (const k of ["durable_objects","migrations","workflows","queues","r2_buckets","ai","assets"]) expect(cfg[k]).toBeUndefined();
   });
-  it("compose: sechub service own volume/port, suprahub mode switch", () => {
+  it("compose: sechub profile-gated off by default, suprahub mode switch", () => {
     const c = read("docker-compose.yml");
+    // Owner 2026-12-17: one hub (SupraHub) for now; SecHub future,
+    // configurable via profile + SECHUB_MODE, never either/or.
+    const sechub = c.split("\n  sechub:")[1]?.split("\nvolumes:")[0] ?? "";
+    expect(sechub).toContain("profiles:");
+    expect(sechub).toContain("- sechub");
     expect(c).toContain("sechub-miniflare");
     expect(c).toContain("sechub_wrangler_state:/app/.wrangler/sechub-state");
     expect(c).toContain("127.0.0.1:${SECHUB_PORT:-8788}:8788");

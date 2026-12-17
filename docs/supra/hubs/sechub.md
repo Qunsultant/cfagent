@@ -60,6 +60,20 @@ no code change: the agent owns chat, SecHub owns operations.
 
 ## 3. Deployment
 
+**Default today (owner 2026-12-17): one hub, SupraHub only.**
+SecHub is wanted in future, not now. Plain `docker compose up`
+runs `suprahub` (+ ollama sidecar); security runs in-process
+(`SECHUB_MODE=in-process`, the default) and `sechubdb` is not
+created or used. The `sechub` compose service is profile-gated
+(`profiles: [sechub]`) — configurable, never either/or. Future
+enablement is a configuration change only:
+`SECHUB_MODE=standalone docker compose --profile sechub up -d`.
+Prerequisite before enabling: table ownership settled (#7911) —
+one owner per table, non-owners via doors only, no
+projections/read-models; today the 36 security tables exist in
+both `agentdb` and `sechubdb`, so standalone must not be enabled
+until duplication is removed.
+
 SecHub deploys independently as its own service in the Docker
 Compose/Miniflare stack (#7433, standalone platform #6808): own service,
 own D1 database and volume, zero Durable Object bindings, consumed over
