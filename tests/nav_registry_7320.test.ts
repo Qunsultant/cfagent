@@ -68,7 +68,7 @@ describe("registry: every entry carries an explicit url (#7320)", () => {
   });
 
   it("every platform-admin section item carries a url", () => {
-    expect(sectionItems.length).toBe(8);
+    expect(sectionItems.length).toBe(9);
     for (const item of sectionItems) {
       expect(typeof item.url).toBe("string");
       expect(item.url.startsWith("?tab=platform-admin&view=")).toBe(true);

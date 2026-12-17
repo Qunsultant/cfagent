@@ -76,8 +76,20 @@ export const SUPRAPUB_SEND_TEXT_MAX = 10_000;
 export const SupraPubSendInputSchema = z
   .object({
     channel: z.enum(["slack", "email", "webhook", "social"]),
-    destination: z.string().trim().min(1).max(512).optional(),
-    subject: z.string().trim().min(1).max(256).optional(),
+    destination: z
+      .string()
+      .trim()
+      .min(1)
+      .max(512)
+      .regex(/^[^\u0000-\u001f\u007f]+$/, "destination must not contain control characters")
+      .optional(),
+    subject: z
+      .string()
+      .trim()
+      .min(1)
+      .max(256)
+      .regex(/^[^\u0000-\u001f\u007f]+$/, "subject must not contain control characters")
+      .optional(),
     text: z.string().min(1).max(SUPRAPUB_SEND_TEXT_MAX),
     deliveryKey: z.string().trim().min(1).max(256),
   })
@@ -312,7 +324,9 @@ export async function supraPubSend(
     }
   }
   const delivered = await deliverOnce(suppressor, {
-    deliveryKey: input.deliveryKey,
+    // Caller-scoped claim identity: one caller's deliveryKey can
+    // never squat/suppress another caller's send.
+    deliveryKey: `pub-send:${caller.userLogin}:${channel}:${input.deliveryKey}`,
     channel,
     ...(destination ? { destination } : {}),
     send,

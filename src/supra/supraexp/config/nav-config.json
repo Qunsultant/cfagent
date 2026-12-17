@@ -2336,6 +2336,13 @@
           "url": "?tab=platform-admin&view=channels"
         },
         {
+          "id": "suprapub",
+          "label": "SupraPub Delivery",
+          "description": "Delivery channels, doors and send test",
+          "icon": "Omnichannel",
+          "url": "?tab=platform-admin&view=suprapub"
+        },
+        {
           "id": "accounts",
           "label": "Accounts",
           "description": "Self-service account setup, tier, credits, subscriptions & catalogue",
