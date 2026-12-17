@@ -69,6 +69,8 @@ import {
   TelemetrySummaryResponseSchema,
   UsageEventsReconcileBodySchema,
   UsageEventsReconcileResponseSchema,
+  ManagedWebhookParamsSchema,
+  ManagedWebhookResponseSchema, OkStatusResponseSchema,
 } from "../domainSchemas";
 import {
   createDomainOpenApiApp,
@@ -80,6 +82,10 @@ import {
 
 const TAG = "Observability & ops";
 
+import { createIngressThrottle } from "../../ingress";
+import { handleManagedWebhookRoutes } from "@supra/pub/edge";
+const wrapManagedWebhook: DomainHandlerFn = (req, env, url, path) =>
+  handleManagedWebhookRoutes(req, env, url, path, createIngressThrottle(req));
 const wrapTelemetry: DomainHandlerFn = (req, env, url, path) =>
   handlePlatformTelemetryRoutes(req, env, url, path);
 
@@ -314,6 +320,16 @@ export function registerOpsRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
       requestBody: BrowserTransactionSnapBodySchema.partial(),
       responseSchema: BrowserTransactionSnapResponseSchema,
     },
+    // #7706 live legacy ops registered; the api-keys trio is NOT
+    // re-registered here — #7780 renamed it to the canonical
+    // /api/v2/sec/api-keys surface, registered in
+    // src/supra/suprasec/doors/iaaaRoutes.ts (spec completeness
+    // holds there; legacy literal + outside-home sec registration
+    // would break the suprasec_home_7666 census).
+    { method: "post", path: "/api/telemetry/decisions/{id}/apply", summary: "Apply an approved calibration decision", handler: wrapTelemetry, requestParams: TelemetryDecisionIdParamsSchema, responseSchema: TelemetryDecideResponseSchema },
+    { method: "post", path: "/api/telemetry/decisions/{id}/supersede", summary: "Supersede a calibration decision", handler: wrapTelemetry, requestParams: TelemetryDecisionIdParamsSchema, responseSchema: TelemetryDecideResponseSchema },
+    { method: "post", path: "/api/telemetry/decisions/{id}/expire", summary: "Expire a calibration decision", handler: wrapTelemetry, requestParams: TelemetryDecisionIdParamsSchema, responseSchema: TelemetryDecideResponseSchema },
+    { method: "post", path: "/api/webhooks/{endpointId}", summary: "Receive a managed webhook delivery", handler: wrapManagedWebhook, requestParams: ManagedWebhookParamsSchema, responseSchema: ManagedWebhookResponseSchema },
   ];
 
   for (const r of routes) {

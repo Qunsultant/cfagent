@@ -29,7 +29,12 @@ import { registerV2SystemRoutes } from "./routes/systemRoutes";
 import { registerV2SupraViaRoutes } from "./routes/supraviaRoutes";
 import { registerV2SupraFloRoutes } from "./routes/suprafloRoutes";
 import { registerV2SupraPubRoutes } from "./routes/suprapubRoutes";
+import { registerV2SupraDocRoutes } from "./routes/supradocRoutes";
 import { registerV2SupraSetRoutes } from "./routes/suprasetRoutes";
+import { registerV2SupraSetRoutes as registerV2SupraSetSettingsRoutes } from "./routes/settingsRoutes";
+import { registerV2SupraSecRoutes } from "@supra/sec/doors/securitySettingsRoutes";
+import { registerV2SupraLinRoutes } from "./routes/supralinRoutes";
+import { registerV2PlatformRoutes } from "./routes/platformRoutes";
 import { V2ErrorSchema } from "./schemas";
 
 export function createV2App(): OpenAPIHono<V2HonoEnv> {
@@ -67,7 +72,12 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
   registerV2SupraViaRoutes(app);
   registerV2SupraFloRoutes(app);
   registerV2SupraPubRoutes(app);
+  registerV2SupraDocRoutes(app);
   registerV2SupraSetRoutes(app);
+  registerV2SupraSetSettingsRoutes(app);
+  registerV2SupraSecRoutes(app);
+  registerV2SupraLinRoutes(app);
+  registerV2PlatformRoutes(app);
   registerV2IdentityRoutes(app);
   registerV2OAuthRoutes(app);
   registerV2JobRoutes(app);

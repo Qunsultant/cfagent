@@ -1,5 +1,14 @@
 # Social posting — Phase 4 (drafts only)
 
+> #7579 slice 4 (#7647): the posting delivery implementation
+> (config, draft, publisher, live transport, approval-card
+> delivery, token health) moved to `src/supra/suprapub/`
+> (`core/socialConfig.ts`, `core/socialDraft.ts`,
+> `adapters/social*.ts`) behind the `@supra/pub` barrel. This
+> folder keeps the stores and orchestration (approvals, ledger,
+> brief/durable stores, goal executor, pipeline, interactions)
+> until slice 5. Historical phase notes below name the old files.
+
 Issue #1077, Phase 4: the drafts-only skeleton of SocialMediaAgent.
 It composes and stores one draft per enabled channel per day. It does
 NOT publish anything.

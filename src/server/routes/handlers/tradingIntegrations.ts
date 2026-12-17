@@ -91,7 +91,7 @@ export interface TradingIntegrationsRouteDeps {
    * which case the #3738 channel switches resolve without the
    * stored layer (env > code default still applies).
    */
-  readSettingRaw?: (key: string) => string | null;
+  readSettingRaw?: (key: string) => string | null | Promise<string | null>;
 }
 
 /**
@@ -261,7 +261,7 @@ export async function handleTradingIntegrationsRoutes(
       // be on for the channel to serve. A switched-off stock voice
       // channel refuses the turn by name (audited), before the
       // activation resolution and before the desk gate.
-      const channelSwitch = resolveCopilotChannel({
+      const channelSwitch = await resolveCopilotChannel({
         registrationId: "stock",
         channel: "voice",
         readSettingRaw: deps.readSettingRaw,
@@ -605,4 +605,3 @@ export async function handleTradingIntegrationsRoutes(
 
   return null;
 }
-

@@ -46,8 +46,11 @@ import {
 import { zonedDateParts } from "../../schedule";
 import type { SocialLedger } from "./ledger";
 import type { PendingApprovalStore } from "./approvals";
-import type { SocialEnv } from "./config";
-import type { DryRunSink, SocialTransport } from "./publisher";
+import {
+  type SocialEnv,
+  type DryRunSink,
+  type SocialTransport,
+} from "@supra/pub";
 
 export interface SocialGoalDeps {
   env: SocialEnv & { SOCIAL_LIVE_PUBLISHING?: string };

@@ -37,8 +37,6 @@ import { handleQuotaPolicyWorkerRoutes } from "./quotaPolicyWorkerApi";
 import { handleBrokerOrderWorkerRoutes } from "./brokerOrdersWorkerApi";
 import { handleEnrichmentWorkerRoutes } from "./enrichmentWorkerApi";
 import { actorGateway } from "../../services/cloudflareActorGateway";
-import { buildOpenApiSpec } from "@supra/sec/doors/openapiSpec";
-import { handlePlatformDocsRoutes } from "../../api/platformDocsApp";
 import { fetchStaticAsset } from "@supra/sec/doors/staticAssets";
 import { AUTH_OUTCOME_PARAM, authOutcomeLoginUrl, parseAuthOutcome } from "@supra/sec/identity/authOutcome";
 import { validateReturnTarget } from "@supra/sec/identity/returnTarget";
@@ -54,7 +52,7 @@ import { createBreakerStateStoreAdapter, ensureBreakerStateSchema } from "../../
 import { configureDefaultBreakerDurability } from "../../breakers/createBreakerPorts";
 import { createBreakerTripSubscriber } from "../../breakers/breakerTripAlert";
 import { postSlackText, resourceSlackPost } from "../../agents/resourceGoals";
-import type { SlackDeliveryEnv } from "../../agents/social/delivery";
+import type { SlackDeliveryEnv } from "@supra/pub";
 
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
@@ -146,28 +144,16 @@ export async function handleCoreLateRoutes(
     const structuredLog = createStructuredLogger(createObservabilitySink(env), {
       component: "server/routes/core",
     });
-    // --- OpenAPI spec + Scalar docs (issue #1024 Phase 1; #6801 retires Swagger) ---
-    // GET /openapi.json serves the generated spec; GET /api/docs serves
-    // the Scalar API Reference against it. PROVISIONAL gating: both routes
-    // require an authenticated session (unauthenticated → 401). The
-    // #1024 design decision on docs exposure is still open; this
-    // session gate is the safe spike default, not the final decision.
-    // Placed before the generic /api/ forwarder so /api/docs is not
-    // forwarded to the DO.
-    if (path === "/openapi.json" || path === "/api/docs") {
-      const session = await requireAuth(request, env);
-      if (!session) {
-        return Response.json({ error: "Unauthorized: Please log in." }, { status: 401 });
-      }
-      if (request.method !== "GET") {
-        return Response.json({ error: "Method not allowed" }, { status: 405 });
-      }
-      if (path === "/openapi.json") {
-        return Response.json(buildOpenApiSpec());
-      }
-      const docsResponse = await handlePlatformDocsRoutes(request, env, path);
-      // Unreachable in practice: the docs app claims every GET /api/docs.
-      return docsResponse ?? new Response("Not found", { status: 404 });
+    // #7706: legacy /openapi.json + /api/docs retired outright (no
+    // bridge, no redirect) — the designated surface is
+    // /api/v2/openapi.json + /api/v2/docs. Retired paths answer a
+    // clean 404, never the static-asset fallthrough.
+    const RETIRED_DOCS_PATHS = new Set(["/openapi.json", "/api/docs"]);
+    if (RETIRED_DOCS_PATHS.has(path)) {
+      return Response.json(
+        { ok: false, error: "Not found — API specification: /api/v2/openapi.json, docs: /api/v2/docs" },
+        { status: 404 },
+      );
     }
 
     // #7780: the duplicate /api/me contract route is removed;

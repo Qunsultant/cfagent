@@ -39,8 +39,7 @@ import {
   socialPipelineRuns,
 } from "./drizzleSchema";
 import type { Env } from "../types";
-import { KNOWN_SOCIAL_CHANNELS } from "../agents/social/config";
-import type { SocialDraft } from "../agents/social/draft";
+import { KNOWN_SOCIAL_CHANNELS, type SocialDraft } from "@supra/pub";
 import { isSocialDraft, type SocialLedger } from "../agents/social/ledger";
 import type {
   PendingApproval,

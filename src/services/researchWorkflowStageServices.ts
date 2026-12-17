@@ -76,7 +76,7 @@ import { GenerateJobRegistry } from "./generateJobs";
 import {
   GENERATE_APPLY_STEP,
   registerSupraDocGenerateStep,
-} from "../supra/supradoc/core/generateApply";
+} from "@supra/doc";
 import {
   failedPublication,
   publicationFromGenerateStageOutput,
@@ -628,7 +628,7 @@ export function createWorkflowResearchStageServices(
     const confirmationStore = createReportConfirmationAdapter(env);
     const deliverDeps: ResearchDeliverDeps = {
       env,
-      getReportDispatchHitl: () => reportDispatchHitl,
+      getReportDispatchHitl: async () => reportDispatchHitl,
       createReportConfirmation: async (kind, payloadJson, reportId, createdBy) => {
         if (!confirmationStore) {
           throw new Error("research_report_confirmation_d1_unbound");

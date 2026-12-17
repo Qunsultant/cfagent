@@ -20,8 +20,8 @@ import {
 import type { V2CallerState, V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import type { Env } from "../../types";
 import { supraViaDoorCatalogue } from "../../supra/supravia/doorCatalogue";
-import { supraFloAsyncJobsCatalogue } from "../../supra/supraflo/asyncJobCatalogue";
-import { supraPubDoorCatalogue, supraPubEmailChannel } from "@supra/pub/doors";
+import { supraFloAsyncJobsCatalogue } from "@supra/flo";
+import { SUPRAPUB_MCP_TOOL_METADATA, registerSupraPubMcpTools } from "@supra/pub/doors";
 import {
   SupraSetDoorRefusal,
   SupraSetSettingsFamilySchema,
@@ -29,6 +29,12 @@ import {
   readSupraSetSettings,
   writeSupraSetSettings,
 } from "@supra/set";
+import { registerSupraSetMcpTools } from "@supra/set";
+import {
+  SUPRASEC_MCP_TOOL_METADATA,
+  registerSupraSecMcpTools,
+} from "@supra/sec";
+import { registerSupraLinMcpTools } from "@supra/lin";
 
 export interface V2McpToolMeta {
   name: string;
@@ -50,18 +56,10 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
     executionMode: "sync",
     description: "SupraVia HTTP door catalogue (dispatch groups, API + MCP surfaces).",
   },
-  {
-    name: "pub_door_catalogue",
-    scope: "mcp:read",
-    executionMode: "sync",
-    description: "SupraPub delivery door catalogue (channels, API + MCP surfaces).",
-  },
-  {
-    name: "pub_email_channel",
-    scope: "mcp:read",
-    executionMode: "sync",
-    description: "SupraPub email channel descriptor (configured transports, API + MCP surfaces).",
-  },
+  // SupraPub pub_* metadata derived from the operations registry.
+  ...SUPRAPUB_MCP_TOOL_METADATA,
+  // SupraSec sec_* metadata derived from its operations registry (#7780).
+  ...SUPRASEC_MCP_TOOL_METADATA,
   {
     name: "flo_async_jobs_catalogue",
     scope: "mcp:read",
@@ -79,6 +77,102 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
     scope: "mcp:write",
     executionMode: "sync",
     description: "Write a SupraSet settings family batch (validated by name; refused batch writes nothing).",
+  },
+  {
+    name: "set_door_catalogue",
+    scope: "mcp:read",
+    executionMode: "sync",
+    description: "SupraSet door catalogue (settings estate, API + MCP surfaces).",
+  },
+  {
+    name: "set_get_setting",
+    scope: "mcp:read",
+    executionMode: "sync",
+    description: "Read one global managed setting from D1 mas_settings (null when absent).",
+  },
+  {
+    name: "set_write_setting",
+    scope: "mcp:write",
+    executionMode: "sync",
+    description: "Write one global managed setting (platform-admin only).",
+  },
+  {
+    name: "set_get_copilot_setting",
+    scope: "mcp:read",
+    executionMode: "sync",
+    description: "Read one per-login stock-copilot setting (own login, or platform admin).",
+  },
+  {
+    name: "set_write_copilot_setting",
+    scope: "mcp:write",
+    executionMode: "sync",
+    description: "Write one per-login stock-copilot setting (own login, or platform admin).",
+  },
+  {
+    name: "set_get_report_dispatch_hitl",
+    scope: "mcp:read",
+    executionMode: "sync",
+    description: "Read the report-dispatch HITL flag (default ON).",
+  },
+  {
+    name: "set_write_report_dispatch_hitl",
+    scope: "mcp:write",
+    executionMode: "sync",
+    description: "Set the report-dispatch HITL flag (platform-admin only).",
+  },
+  {
+    name: "set_get_report_confirmation_ttl",
+    scope: "mcp:read",
+    executionMode: "sync",
+    description: "Read the report-confirmation TTL in ms (default 24h).",
+  },
+  {
+    name: "set_write_report_confirmation_ttl",
+    scope: "mcp:write",
+    executionMode: "sync",
+    description: "Set the report-confirmation TTL in ms (platform-admin only).",
+  },
+  {
+    name: "set_get_research_config",
+    scope: "mcp:read",
+    executionMode: "sync",
+    description: "Read the effective research config (stored overrides over defaults).",
+  },
+  {
+    name: "set_write_research_config",
+    scope: "mcp:write",
+    executionMode: "sync",
+    description: "Write a research-config patch (platform-admin only).",
+  },
+  {
+    name: "set_notify_settings_changed",
+    scope: "mcp:write",
+    executionMode: "sync",
+    description: "Deliver a settings-change notification (fact only — the subscriber re-resolves the selection).",
+  },
+  {
+    name: "lin_door_catalogue",
+    scope: "mcp:read",
+    executionMode: "sync",
+    description: "SupraLin door catalogue (reconciles + audit estate, API + MCP surfaces).",
+  },
+  {
+    name: "lin_record_audit_event",
+    scope: "mcp:write",
+    executionMode: "sync",
+    description: "Record one audit event in D1 mas_events through the SupraLin audit door (platform-admin only).",
+  },
+  {
+    name: "lin_reconcile_usage_events",
+    scope: "mcp:write",
+    executionMode: "sync",
+    description: "Reconcile usage events Worker-side over the D1 primary store (platform-admin only).",
+  },
+  {
+    name: "lin_reconcile_shard_jobs",
+    scope: "mcp:write",
+    executionMode: "sync",
+    description: "Reconcile terminal rails jobs into the shard-job projection (platform-admin only).",
   },
   {
     name: "v2_whoami",
@@ -157,23 +251,8 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
     async () => jsonToolResult({ ok: true, ...supraViaDoorCatalogue() }),
   );
 
-  server.registerTool(
-    "pub_door_catalogue",
-    {
-      description: "SupraPub delivery door catalogue (channels, API + MCP surfaces).",
-      inputSchema: z.object({}),
-    },
-    async () => jsonToolResult({ ...supraPubDoorCatalogue() }),
-  );
-
-  server.registerTool(
-    "pub_email_channel",
-    {
-      description: "SupraPub email channel descriptor (configured transports, API + MCP surfaces).",
-      inputSchema: z.object({}),
-    },
-    async () => jsonToolResult({ ...supraPubEmailChannel(env) }),
-  );
+  // SupraPub pub_* tools generated from the operations registry.
+  registerSupraPubMcpTools(server, env);
 
   server.registerTool(
     "flo_async_jobs_catalogue",
@@ -302,6 +381,12 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
       return jsonToolResult({ ok: true, ...out });
     },
   );
+
+  // #7577 (Thin Orchestrator slice 3) — SupraSet + SupraSec tools
+  // (same zod schemas as the v2 Hono API — one schema, two surfaces).
+  registerSupraSetMcpTools(server, env, caller);
+  registerSupraSecMcpTools(server, env, caller);
+  registerSupraLinMcpTools(server, env, caller);
 
   return server;
 }

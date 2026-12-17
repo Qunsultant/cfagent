@@ -30,7 +30,7 @@ import {
 const SOURCE_PROPERTY = {
   type: "string",
   description:
-    "The enrich job's source or name: a qualified source + universe (\"yahoo nasdaq100 enrich\", \"sp100 enrich\"), \"enrich\" plus a single-job source (\"enrich alpaca\", \"enrich etrade\", \"enrich public\"), or an exact enrich job id (e.g. yahoo-nasdaq100-quotes-enrich).",
+    "The enrich job's source or name: a qualified source + universe (\"yahoo nasdaq100 enrich\", \"sp100 enrich\"), \"enrich\" plus a single-job source (\"enrich alpaca\", \"enrich etrade\", \"enrich public\"), or an exact enrich job id (e.g. yahoo-quotes-enrich).",
 } as const;
 
 export class RunEnrichJobCommand

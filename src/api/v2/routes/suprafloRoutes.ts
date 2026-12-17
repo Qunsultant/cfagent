@@ -3,7 +3,7 @@
  * schema as the MCP flo_async_jobs_catalogue tool (one implementation).
  */
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
-import { SupraFloAsyncJobsCatalogueSchema, supraFloAsyncJobsCatalogue } from "../../../supra/supraflo/asyncJobCatalogue";
+import { SupraFloAsyncJobsCatalogueSchema, supraFloAsyncJobsCatalogue } from "@supra/flo";
 import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import { V2ErrorSchema } from "../schemas";
 

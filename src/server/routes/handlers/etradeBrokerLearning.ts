@@ -24,7 +24,7 @@ import {
   type ScheduledJobOutcomeStore,
 } from "../../../observability/scheduledJobOutcomes";
 import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
-import type { SlackDeliveryEnv } from "../../../agents/social/delivery";
+import type { SlackDeliveryEnv } from "@supra/pub";
 import { auditEventPort } from "../../../data/createAuditEventPorts";
 
 /**

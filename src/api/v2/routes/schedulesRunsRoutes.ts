@@ -88,6 +88,7 @@ import {
   WorkflowRunsQuerySchema,
   GoalApprovalsResponseSchema,
   OkStatusResponseSchema,
+  ScheduleWebhookFollowupResponseSchema,
 } from "../domainSchemas";
 import {
   createDomainOpenApiApp,
@@ -100,6 +101,11 @@ import { registerWorkflowRunDoorRoutes } from "./workflowRunDoorRoutes";
 
 const TAG = "Schedules, jobs & runs";
 
+import { createIngressThrottle } from "../../ingress";
+import { scheduleWebhookFollowupBodySchema } from "../../ingressSchemas";
+import { handleScheduleWebhookRoutes } from "@supra/pub/edge";
+const wrapScheduleWebhook: DomainHandlerFn = (req, env, url, path) =>
+  handleScheduleWebhookRoutes(req, env, url, path, createIngressThrottle(req));
 const wrapSchedulesHandler: DomainHandlerFn = async (req, env, url, path) => {
   const res = await handleCopilotSchedulesWorkerRoutes(req, env, url, path);
   if (res) return res;
@@ -468,6 +474,9 @@ export function registerSchedulesRunsRoutes(app: OpenAPIHono<DomainHonoEnv>): vo
       requestQuery: WorkflowRunsQuerySchema,
       responseSchema: WorkflowRunsListResponseSchema,
     },
+    // #7706: HMAC webhook door registered with its own wrap (the
+    // schedules wrap would session-auth the signed caller).
+    { method: "post", path: "/api/schedules/webhook/followup", summary: "Mint a schedule follow-up from a signed webhook", handler: wrapScheduleWebhook, requestBody: scheduleWebhookFollowupBodySchema.partial(), responseSchema: ScheduleWebhookFollowupResponseSchema },
   ];
 
   for (const r of routes) {
