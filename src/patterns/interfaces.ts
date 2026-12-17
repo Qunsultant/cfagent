@@ -176,8 +176,8 @@ export interface McpToolContext {
    * (mcpChatNlq) always sets `principal` from the forwarded
    * identity headers; agent turns set kind agent-turn.
    */
-  principal?: import("../mcps/openaimp/mcpPermissionPorts").McpPrincipal;
-  permissionPort?: import("../mcps/openaimp/mcpPermissionPorts").ToolPermissionPort;
+  principal?: import("@supra/sec/authz/mcpPermissionPorts").McpPrincipal;
+  permissionPort?: import("@supra/sec/authz/mcpPermissionPorts").ToolPermissionPort;
   /**
    * #2171: agent-grant enforcement for the MCP gate, populated
    * ONLY by a server-side context owner that resolved the mode
@@ -185,7 +185,7 @@ export interface McpToolContext {
    * store. Unset → the gate is unchanged (scope check only).
    * Never populated from tool arguments or caller headers.
    */
-  agentAccess?: import("../mcps/openaimp/mcpPermissionPorts").McpAgentAccessOptions;
+  agentAccess?: import("@supra/sec/authz/mcpPermissionPorts").McpAgentAccessOptions;
   permissionDecisionSink?: import("../observability/observabilityPorts").ObservabilitySink;
   /**
    * #6173: the call's validated ExecutionContext, resolved once

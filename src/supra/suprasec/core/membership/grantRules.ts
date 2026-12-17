@@ -28,9 +28,9 @@
  *    grantBindingViolatesMatrix).
  *
  * Coverage boundary, stated plainly: second-approver enforcement
- * lives on the live grant surfaces — POST /api/iaaa/membership/grant,
- * POST /api/iaaa/role-grants/grant, POST /api/iaaa/membership/edit,
- * and POST /api/iaaa/access-request/decision. The grantMembership
+ * lives on the live grant surfaces — POST /api/v2/sec/iaaa/membership/grant,
+ * POST /api/v2/sec/iaaa/role-grants/grant, POST /api/v2/sec/iaaa/membership/edit,
+ * and POST /api/v2/sec/iaaa/access-request/decision. The grantMembership
  * seam itself stays the minting path (canGrantRole + expiry); a
  * future direct-seam caller that mints admin roles must route
  * through the proposal flow, or it bypasses the approver rule.

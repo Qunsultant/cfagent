@@ -7,7 +7,7 @@
  * (`AGENT_DB`) with zero Durable Object dependency.
  */
 import type { Env } from "../../types";
-import { resolveApiCaller } from "../resolveApiCaller";
+import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import { unauthorizedJson } from "./apiRefusals";
 import { auditEventPort } from "../../data/createAuditEventPorts";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";

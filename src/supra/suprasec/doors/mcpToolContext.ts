@@ -97,7 +97,7 @@ import type { UniversalEnvContext } from "../../../config/environment";
 import type {
   McpPrincipal,
   McpRoleResolver,
-} from "../../../mcps/openaimp/mcpPermissionPorts";
+} from "../core/authz/mcpPermissionPorts";
 import type { MembershipStore, Role } from "../core/authz/authorization";
 import type { Env } from "../../../types";
 

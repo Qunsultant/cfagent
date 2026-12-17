@@ -379,7 +379,7 @@ export async function runTickEntryPoint(
   const started = deps.now().toISOString();
   if (!deps.serviceUserLogin || !deps.serviceProvisioned) {
     deps.logError(
-      "[scheduled] Service user is not provisioned for the platform tier — skipping the ScheduledAgent tick and the research/reflection/adaptation dispatches rather than running unattended work without a verified identity (#2331 slice 2). Provision the platform tier via POST /api/admin/service-user/provision to resume scheduled goals.",
+      "[scheduled] Service user is not provisioned for the platform tier — skipping the ScheduledAgent tick and the research/reflection/adaptation dispatches rather than running unattended work without a verified identity (#2331 slice 2). Provision the platform tier via POST /api/v2/sec/admin/service-user/provision to resume scheduled goals.",
     );
     await deps.recordDispatch({
       cron: deps.cron,
