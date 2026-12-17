@@ -168,7 +168,7 @@ function escapeHtml(text: string): string {
  * read failure => no default (never a throw, never an
  * invented destination).
  */
-async function resolveSupraSetDefaultDestination(
+async function supraSetDefaultDestination(
   env: unknown,
   caller: SupraPubDoorCaller,
   channel: "slack" | "email",
@@ -233,7 +233,7 @@ export async function supraPubSend(
     input.destination ??
     (deps?.resolveDefaultDestination
       ? await deps.resolveDefaultDestination(channel)
-      : await resolveSupraSetDefaultDestination(env, caller, channel));
+      : await supraSetDefaultDestination(env, caller, channel));
 
   // Resolve the channel send before claiming: an unconfigured
   // or invalid destination must not burn the deliveryKey.
