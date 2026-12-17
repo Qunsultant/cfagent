@@ -7,39 +7,43 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   isStartupGateLivenessPath,
   isStartupGatePath,
   resolveStartupGateConfig,
   startupGatePollDelayMs,
   startupGateResponse,
+  ensureStartupGate,
+  resetStartupGateForTests,
+  runStartupJobsOnce,
+  startupJobsTriggerResponse,
+  withStageTimeout,
 } from "../src/supra/supraflo/core/startupGate";
 // @ts-expect-error plain .mjs entrypoint, no types
-import { loadContainerDevConfig, pollStartupGateReadiness } from "../scripts/docker-entrypoint.mjs";
+import { loadContainerDevConfig } from "../scripts/docker-entrypoint.mjs";
 
 const ROOT = path.resolve(__dirname, "..");
 const ready = async () => ({ state: "ready" as const });
 
 describe("startup gate liveness/readiness (#7857)", () => {
+  beforeEach(() => resetStartupGateForTests());
   it("liveness is never gated, readiness + catalogue are", async () => {
     expect(isStartupGateLivenessPath("/api/v2/health")).toBe(true);
     expect(isStartupGatePath("/api/v2/health")).toBe(false);
     expect(isStartupGatePath("/api/v2/health/ready")).toBe(true);
     expect(isStartupGatePath("/api/workflow-runs/catalogue")).toBe(true);
     // Even a hanging gate cannot block liveness: no gate response.
-    const hang = () => new Promise<never>(() => {});
-    await expect(
-      startupGateResponse("/api/v2/health", {}, hang as never),
-    ).resolves.toBeNull();
+    await expect(startupGateResponse("/api/v2/health", {})).resolves.toBeNull();
   });
 
   it("readiness answers 200 when the gate passes, catalogue falls through", async () => {
-    const res = await startupGateResponse("/api/v2/health/ready", {}, ready);
+    await runStartupJobsOnce({}, ready);
+    const res = await startupGateResponse("/api/v2/health/ready", {});
     expect(res?.status).toBe(200);
     await expect(res?.json()).resolves.toMatchObject({ ok: true, state: "ready" });
     await expect(
-      startupGateResponse("/api/workflow-runs/catalogue", {}, ready),
+      startupGateResponse("/api/workflow-runs/catalogue", {}),
     ).resolves.toBeNull();
   });
 
@@ -51,27 +55,25 @@ describe("startup gate liveness/readiness (#7857)", () => {
       if (calls === 1) throw new Error("seed boom");
       return { state: "ready" as const };
     };
-    const failed = await startupGateResponse("/api/v2/health/ready", env, flaky);
+    await expect(runStartupJobsOnce(env, flaky)).rejects.toThrow("seed boom");
+    const failed = await startupGateResponse("/api/v2/health/ready", env);
     expect(failed?.status).toBe(503);
     await expect(failed?.json()).resolves.toMatchObject({
       ok: false,
       code: "STARTUP_GATE_FAILED",
     });
-    const retried = await startupGateResponse("/api/v2/health/ready", env, flaky);
+    await runStartupJobsOnce(env, flaky);
+    const retried = await startupGateResponse("/api/v2/health/ready", env);
     expect(retried?.status).toBe(200);
   });
 
-  it("readiness times out by name instead of hanging", async () => {
-    const hang = () => new Promise<never>(() => {});
-    const res = await startupGateResponse(
-      "/api/v2/health/ready",
-      { STARTUP_GATE_TIMEOUT_MS: "20" },
-      hang as never,
-    );
+  it("readiness never triggers a job: pending state is a named 503", async () => {
+    const res = await startupGateResponse("/api/v2/health/ready", {});
     expect(res?.status).toBe(503);
     await expect(res?.json()).resolves.toMatchObject({
       ok: false,
-      code: "STARTUP_GATE_TIMEOUT",
+      code: "STARTUP_GATE_NOT_READY",
+      state: "pending",
     });
   });
 
@@ -93,40 +95,130 @@ describe("startup gate liveness/readiness (#7857)", () => {
     expect(startupGatePollDelayMs(99, cfg)).toBe(cfg.pollMaxDelayMs);
   });
 
-  it("entrypoint polls readiness with a fetch timeout, stays up on failure", async () => {
+  it("entrypoint has no poll loop: migrate/env/start only (#7882)", () => {
+    const src = readFileSync(path.join(ROOT, "scripts/docker-entrypoint.mjs"), "utf8");
+    expect(src).not.toContain("pollStartupGateReadiness");
+    expect(src).not.toContain("for (let attempt");
     const cfg = loadContainerDevConfig(
-      path.join(ROOT, "src/config/environment.config.json"),
-      {},
-    );
-    expect(cfg.startupGate.readinessPath).toBe("/api/v2/health/ready");
-    expect(cfg.passthroughEnvKeys).toContain("TEKHUB_URL");
-    const seen: Array<{ url: string; hasSignal: boolean }> = [];
-    const logs: string[] = [];
-    let calls = 0;
-    const fetchFn = async (url: string, init?: { signal?: AbortSignal }) => {
-      calls += 1;
-      seen.push({ url, hasSignal: Boolean(init?.signal) });
-      if (calls === 1) throw new Error("Network connection lost");
-      if (calls === 2)
-        return { ok: false, status: 503, text: async () => "STARTUP_GATE_FAILED: x" };
-      return { ok: true, status: 200, text: async () => "" };
-    };
-    const attempts = await pollStartupGateReadiness(
-      cfg,
-      fetchFn,
-      async () => {},
-      { log: (m: string) => logs.push(m), error: (m: string) => logs.push(m) },
-    );
-    expect(attempts).toBe(3);
-    expect(seen.every((s) => s.url.endsWith("/api/v2/health/ready"))).toBe(true);
-    expect(seen.every((s) => s.hasSignal)).toBe(true);
-    expect(logs.join("\n")).toContain("staying up");
+      path.join(ROOT, "src/config/environment.config.json"), {});
+    expect(cfg.startupGate.pollFetchTimeoutMs).toBeGreaterThan(cfg.startupGate.timeoutMs);
   });
 
   it("entrypoint never kills/exits on gate failure (source pin)", () => {
     const src = readFileSync(path.join(ROOT, "scripts/docker-entrypoint.mjs"), "utf8");
     expect(src).not.toContain('child.kill("SIGTERM")');
-    expect(src).toContain("AbortSignal.timeout(gate.pollFetchTimeoutMs)");
+    expect(src).not.toContain("AbortSignal.timeout(gate.pollFetchTimeoutMs)");
     expect(src).toContain("AbortSignal.timeout(cfg.startupGate.cronFetchTimeoutMs)");
+  });
+});
+
+describe("startup gate poll + single-flight (#7882)", () => {
+  beforeEach(() => resetStartupGateForTests());
+
+  it("poll fetch timeout outlives the gate timeout (both resolvers)", () => {
+    const cfg = resolveStartupGateConfig({});
+    expect(cfg.pollFetchTimeoutMs).toBeGreaterThan(cfg.timeoutMs);
+    // Even a too-small env override is clamped above the gate.
+    const clamped = resolveStartupGateConfig({
+      STARTUP_GATE_POLL_FETCH_TIMEOUT_MS: "5000",
+    });
+    expect(clamped.pollFetchTimeoutMs).toBe(
+      clamped.timeoutMs + clamped.pollFetchTimeoutMarginMs,
+    );
+    const entry = loadContainerDevConfig(
+      path.join(ROOT, "src/config/environment.config.json"),
+      { STARTUP_GATE_POLL_FETCH_TIMEOUT_MS: "5000" },
+    );
+    expect(entry.startupGate.pollFetchTimeoutMs).toBeGreaterThan(
+      entry.startupGate.timeoutMs,
+    );
+  });
+
+  it("gate is single-flight across fresh env objects", async () => {
+    let calls = 0;
+    const runner = async () => {
+      calls += 1;
+      return { state: "ready" as const };
+    };
+    // Miniflare hands a fresh env per request; seeding must run once.
+    await ensureStartupGate({}, runner);
+    await ensureStartupGate({}, runner);
+    await ensureStartupGate({ AGENT_DB: {} }, runner);
+    expect(calls).toBe(1);
+  });
+});
+
+describe("zero coupling (#7882)", () => {
+  beforeEach(() => resetStartupGateForTests());
+  it("health/readiness never run jobs; trigger runs once, token-guarded", async () => {
+    let calls = 0;
+    const runner = async () => { calls += 1; return { state: "ready" as const, definitionsTotal: 7 }; };
+    await startupGateResponse("/api/v2/health/ready", {});
+    await startupGateResponse("/api/workflow-runs/catalogue", {});
+    expect(calls).toBe(0);
+    const env = { STARTUP_JOBS_TOKEN: "t" };
+    const bad = await startupJobsTriggerResponse(
+      new Request("http://x/api/v2/health/startup-jobs", { method: "POST" }), env, runner);
+    expect(bad?.status).toBe(403);
+    expect(calls).toBe(0);
+    const req = () => new Request("http://x/api/v2/health/startup-jobs",
+      { method: "POST", headers: { "x-startup-jobs-token": "t" } });
+    expect((await startupJobsTriggerResponse(req(), env, runner))?.status).toBe(200);
+    expect((await startupJobsTriggerResponse(req(), env, runner))?.status).toBe(200);
+    expect(calls).toBe(1);
+    const readyRes = await startupGateResponse("/api/v2/health/ready", env);
+    expect(readyRes?.status).toBe(200);
+    await expect(readyRes?.json()).resolves.toMatchObject({ state: "ready", definitionsTotal: 7 });
+  });
+});
+
+describe("stage logging + bounded timeout (#7882)", () => {
+  it("never-settling stage settles by named timeout, with stage logs", async () => {
+    await expect(
+        withStageTimeout("seeding", 20, () => new Promise<never>(() => {})),
+      ).rejects.toThrow("STARTUP_GATE_TIMEOUT stage=seeding");
+      await expect(withStageTimeout("migration", 1000, async () => 42)).resolves.toBe(42);
+    const src = readFileSync(path.join(ROOT, "src/supra/supraflo/core/startupGate.ts"), "utf8");
+    expect(src).toContain('structuredLog.info("startup-jobs.stage"');
+  });
+});
+
+describe("startup jobs operator switch (#7882)", () => {
+  beforeEach(() => resetStartupGateForTests());
+  it("env STARTUP_GATE_ENABLED=0 disables jobs; readiness reports disabled, runner never called", async () => {
+    let calls = 0;
+    const runner = async () => { calls += 1; return { state: "ready" as const }; };
+    const result = await runStartupJobsOnce({ STARTUP_GATE_ENABLED: "0" }, runner);
+    expect(result.state).toBe("disabled");
+    expect(calls).toBe(0);
+    const res = await startupGateResponse("/api/v2/health/ready", {});
+    expect(res?.status).toBe(200);
+    await expect(res?.json()).resolves.toMatchObject({ ok: true, state: "disabled" });
+    expect(resolveStartupGateConfig({ STARTUP_GATE_ENABLED: "false" }).enabled).toBe(false);
+    expect(resolveStartupGateConfig({}).enabled).toBe(true);
+  });
+  it("switch is a global SupraSet family managed in Platform Admin", () => {
+    const contract = readFileSync(path.join(ROOT, "src/supra/supraset/core/settingsContract.ts"), "utf8");
+    expect(contract).toContain('id: "startupGate"');
+    expect(contract).toContain('scope: "global"');
+    const panel = readFileSync(path.join(ROOT, "src/client/StartupGateSettingsPanel.tsx"), "utf8");
+    expect(panel).toContain("/api/v2/set/settings/startupGate");
+    const page = readFileSync(path.join(ROOT, "src/client/PlatformAdminPage.tsx"), "utf8");
+    expect(page).toContain("StartupGateSettingsPanel");
+  });
+});
+
+describe("crons temporarily commented out (#7882 owner direct)", () => {
+  it("wrangler crons commented, entrypoint tick commented, config empty/disabled", () => {
+    const wrangler = readFileSync(path.join(ROOT, "wrangler.jsonc"), "utf8");
+    expect(wrangler).toContain('// "0 * * * *"');
+    expect(wrangler).toContain('// "*/30 * * * *"');
+    expect(wrangler).not.toMatch(/^\s+"0 \* \* \* \*",$/m);
+    const entry = readFileSync(path.join(ROOT, "scripts/docker-entrypoint.mjs"), "utf8");
+    expect(entry).toContain("TEMPORARY owner-directed");
+    expect(entry).not.toMatch(/^\s+startupTimer = setTimeout/m);
+    const cfg = JSON.parse(readFileSync(path.join(ROOT, "src/config/environment.config.json"), "utf8"));
+    expect(cfg.defaults.containerDev.cronEnabled).toBe(false);
+    expect(cfg.defaults.containerDev.cronExpressions).toEqual([]);
   });
 });

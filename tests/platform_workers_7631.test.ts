@@ -43,9 +43,13 @@ describe("SupraPod platform workers (#7631)", () => {
 
   it("compose: tekhub internal only, suprahub the one published entry", () => {
     const compose = readFileSync("docker-compose.yml", "utf8");
-    const tekhub = compose.split("\n  tekhub:")[1]?.split("\n  drizzle-gateway:")[0] ?? "";
+    // TEMPORARY owner-directed #7882: tekhub commented out, one
+    // platform (suprahub only). Pin commented definition + no
+    // active service / TEKHUB_URL / depends_on.
+    expect(compose).not.toContain("\n  tekhub:");
+    expect(compose).not.toContain("TEKHUB_URL=http://tekhub:8788");
+    const tekhub = compose.split("#   tekhub:")[1]?.split("\n  drizzle-gateway:")[0] ?? "";
     expect(tekhub).toContain("wrangler.tekhub.jsonc");
     expect(tekhub).not.toContain("ports:");
-    expect(compose).toContain("TEKHUB_URL=http://tekhub:8788");
   });
 });

@@ -26,12 +26,12 @@ services:
       - MODEL_BASE_URL=${MODEL_BASE_URL:-http://ollama:11434/v1}
       - AI_MODEL=${AI_MODEL:-qwen2.5:7b}
       - MODEL_CONTEXT_WINDOW=${MODEL_CONTEXT_WINDOW:-32768}
-      - TEKHUB_URL=http://tekhub:8788
+      # TEKHUB_URL disabled with tekhub service (temporary, #7882)
     volumes:
       - suprahub_wrangler_state:/app/.wrangler/state
     depends_on:
       - ollama
-      - tekhub
+      # - tekhub (temporary, #7882)
     restart: unless-stopped
 
   # Ollama sidecar — local model serving for the Docker deployment
@@ -61,28 +61,32 @@ services:
     #           capabilities: [gpu]
     restart: unless-stopped
 
-  # tekhub platform worker (#7631) — TekHub shared runtime
-  # (SupraFlo/SupraTik/SupraQue/SupraVia/SupraPub). Internal only:
-  # no published port, no subdomain; suprahub is the one public
-  # entry and reaches it over the HTTP contract at http://tekhub:8788.
-  tekhub:
-    build:
-      context: .
-      dockerfile: Dockerfile.hub
-      args:
-        HUB_CONFIG: wrangler.tekhub.jsonc
-        HUB_PORT: "8788"
-    container_name: tekhub-miniflare
-    environment:
-      - HOST=0.0.0.0
-      - PORT=8788
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8788/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
-      interval: 15s
-      timeout: 5s
-      start_period: 60s
-      retries: 5
-    restart: unless-stopped
+  # TEMPORARY owner-directed 2026-12-17 (#7882): tekhub service
+  # commented out — one platform (suprahub only) for now.
+  # Re-enable: uncomment this service, restore depends_on tekhub
+  # and TEKHUB_URL on suprahub.
+#   # tekhub platform worker (#7631) — TekHub shared runtime
+#   # (SupraFlo/SupraTik/SupraQue/SupraVia/SupraPub). Internal only:
+#   # no published port, no subdomain; suprahub is the one public
+#   # entry and reaches it over the HTTP contract at http://tekhub:8788.
+#   tekhub:
+#     build:
+#       context: .
+#       dockerfile: Dockerfile.hub
+#       args:
+#         HUB_CONFIG: wrangler.tekhub.jsonc
+#         HUB_PORT: "8788"
+#     container_name: tekhub-miniflare
+#     environment:
+#       - HOST=0.0.0.0
+#       - PORT=8788
+#     healthcheck:
+#       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8788/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+#       interval: 15s
+#       timeout: 5s
+#       start_period: 60s
+#       retries: 5
+#     restart: unless-stopped
 
   # Drizzle Gateway (#7146) — a self-hosted, web-based database browser for
   # the local D1, so the definition/ledger rows can be inspected live instead

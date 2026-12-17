@@ -73,6 +73,7 @@ import { SupraPubPanel } from "./SupraPubPanel";
 import { AccountAdminPanel } from "./AccountAdminPanel";
 import { EngineTuningPanel } from "./options/EtapiConfigModal";
 import { FeedJobConfigSection } from "./FeedJobConfigSection";
+import { StartupGateSettingsPanel } from "./StartupGateSettingsPanel";
 import NavAdminConfigPanel from "./NavAdminConfigPanel";
 import {
   AdsSection,
@@ -291,6 +292,7 @@ export function PlatformAdminPage({
         <Card>
           <FeedJobConfigSection />
         </Card>
+        <StartupGateSettingsPanel />
       </TabPanel>
 
       <TabPanel idBase="platform-admin" tabId="nav-config" active={active === "nav-config"}>
