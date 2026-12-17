@@ -34,6 +34,7 @@ import {
   SUPRASEC_MCP_TOOL_METADATA,
   registerSupraSecMcpTools,
 } from "@supra/sec";
+import { registerSupraTikMcpTools } from "@supra/tik";
 import { registerSupraLinMcpTools } from "@supra/lin";
 
 export interface V2McpToolMeta {
@@ -253,6 +254,8 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
 
   // SupraPub pub_* tools generated from the operations registry.
   registerSupraPubMcpTools(server, env);
+  // SupraTik mcp_tik_* tools generated from the one-schema registry (#7853).
+  registerSupraTikMcpTools(server, env);
 
   server.registerTool(
     "flo_async_jobs_catalogue",

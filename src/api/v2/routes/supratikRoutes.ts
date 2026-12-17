@@ -1,0 +1,67 @@
+/**
+ * #7853 — SupraTik REST doors on the v2 Hono API, generated
+ * from the one operations registry (@supra/tik): each
+ * operation's strict Zod schemas generate its route + OpenAPI
+ * here and its MCP tool in registerSupraTikMcpTools, so the
+ * surfaces cannot drift. No hand-written tik route in this file.
+ */
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
+import { SUPRATIK_DOOR_OPERATIONS } from "@supra/tik";
+import type { V2HonoEnv } from "../authMiddleware";
+import { V2ErrorSchema } from "../schemas";
+
+export function registerV2SupraTikRoutes(app: OpenAPIHono<V2HonoEnv>): void {
+  for (const op of SUPRATIK_DOOR_OPERATIONS) {
+    app.openapi(
+      createRoute({
+        method: op.method,
+        path: op.path,
+        tags: ["SupraTik"],
+        summary: op.description,
+        ...(op.method === "post"
+          ? {
+              request: {
+                body: {
+                  content: {
+                    "application/json": { schema: op.inputSchema },
+                  },
+                },
+              },
+            }
+          : {}),
+        responses: {
+          200: {
+            description: op.description,
+            content: {
+              "application/json": { schema: op.outputSchema },
+            },
+          },
+          401: {
+            description: "Authentication required",
+            content: { "application/json": { schema: V2ErrorSchema } },
+          },
+        },
+      }),
+      async (c) => {
+        if (!c.get("caller")) {
+          return c.json(
+            {
+              ok: false as const,
+              code: "unauthenticated",
+              error: "Authentication required.",
+            },
+            401,
+          );
+        }
+        const input =
+          op.method === "post"
+            ? op.inputSchema.parse(await c.req.json().catch(() => ({})))
+            : op.inputSchema.parse({});
+        const output = op.outputSchema.parse(
+          await op.handler(c.env, input),
+        );
+        return c.json(output, 200);
+      },
+    );
+  }
+}

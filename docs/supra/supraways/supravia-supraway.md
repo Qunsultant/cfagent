@@ -145,3 +145,19 @@ Implements: REQ-5, REQ-4.
 Combines: SupraVia, SupraReg, SupraExp.
 
 Owned by: TekHub (SupraVia, SupraReg), ExpHub (SupraExp).
+
+## Door naming convention (#7843, owner approved 2026-12-16)
+
+Every capability operation is named once in its registry SSOT
+(for SupraTik: src/supra/supratik/doors/operations.ts) and both doors
+are generated from that one zod schema with an identical remainder:
+
+- API door: api_<slug>_<operation> (e.g. api_tik_schedule_create)
+- MCP door: mcp_<slug>_<operation> (e.g. mcp_tik_schedule_create)
+
+Underscore throughout. The remainder after api_/mcp_ is string-identical,
+pinned by parity tests (every API operation has a same-remainder MCP tool
+and vice versa). No legacy names, aliases, fallbacks, or command/
+interaction layer: UX and clients consume the API directly, MCP clients
+and agents consume the MCP tool directly, and Copilot/Autopilot see the
+same remainder. First implementation: SupraTik #7853 (34 operations).

@@ -124,3 +124,6 @@ export {
   SUPRATIK_REGISTRY_ENTRY,
   type SupraTikAsyncJobAlarmCatalogue,
 } from "./supratikCatalogue";
+
+// One-schema doors (#7853): registry SSOT generating API + MCP.
+export * from "./doors/operations";
