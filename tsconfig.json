@@ -50,6 +50,12 @@
       "@supra/res": ["./src/supra/suprares/index.ts"],
       "@supra/pub/doors": ["./src/supra/suprapub/doors/deliveryDoors.ts"],
       "@supra/pub/edge": ["./src/supra/suprapub/doors/webhookDoors.ts"],
+      "@supra/pub/delivery": ["./src/supra/suprapub/delivery.ts"],
+      "@supra/pub/jobs": ["./src/supra/suprapub/jobs.ts"],
+      "@supra/pub/research": ["./src/supra/suprapub/research.ts"],
+      "@supra/pub/screen": ["./src/supra/suprapub/screen.ts"],
+      "@supra/pub/report": ["./src/supra/suprapub/report.ts"],
+      "@supra/pub/brief": ["./src/supra/suprapub/brief.ts"],
       "@supra/pub": ["./src/supra/suprapub/index.ts"],
       "@supra/reg/client": ["./src/supra/suprareg/client/index.ts"],
       "@supra/reg/seeding": ["./src/supra/suprareg/seeding/index.ts"],
@@ -188,6 +194,7 @@
       "@supra/lin": ["./src/supra/supralin/index.ts"],
       "@supra/aud": ["./src/supra/supraaud/index.ts"],
       "@supra/pod": ["./src/supra/suprapod/index.ts"],
+      "@supra/doc/publish": ["./src/supra/supradoc/publish.ts"],
       "@supra/doc": ["./src/supra/supradoc/index.ts"]
     }
   },

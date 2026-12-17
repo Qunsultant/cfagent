@@ -54,10 +54,7 @@ import {
   type GoldenTaskExecution,
 } from "../src/services/meshGoldenTasks";
 import { InMemoryMeshEvalStore } from "../src/data/inMemoryMeshEvalAdapter";
-import {
-  persistScreenerReportCanonical,
-  type ReportDispatchDeps,
-} from "../src/agents/orchestrator/reportDispatch";
+import { persistScreenerReportCanonical, type ReportDispatchDeps } from "@supra/pub/research";
 import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import { InMemoryMeshTraceStore } from "../src/data/inMemoryMeshTraceAdapter";

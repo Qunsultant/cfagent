@@ -35,17 +35,7 @@ import { describe, expect, it } from "vitest";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import { InMemoryDeliveryDatasetStore } from "../src/data/inMemoryDeliveryDatasetAdapter";
 import type { GeneratedDatasetStoreInput } from "../src/data/generatedDatasetPorts";
-import {
-  buildDeliverJobRegistry,
-  buildDeliverStatus,
-  createDeliverChannelSenders,
-  DeliverJobError,
-  DELIVER_GAP_CODES,
-  DELIVER_JOB_CODES,
-  runDeliverJob,
-  validateDeliverChannels,
-  type DeliverChannelSenders,
-} from "../src/services/deliverJobs";
+import { buildDeliverJobRegistry, buildDeliverStatus, createDeliverChannelSenders, DeliverJobError, DELIVER_GAP_CODES, DELIVER_JOB_CODES, runDeliverJob, validateDeliverChannels, type DeliverChannelSenders } from "@supra/pub/jobs";
 
 const GENERATE_JOB = "yahoo-quotes-enrich-analyze-generate";
 const JOB = `${GENERATE_JOB}-deliver`;

@@ -55,7 +55,7 @@ import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { createFeatureFlagPort } from "../../features/createFeatureFlagPort";
 import { authorizeScheduleChannel } from "../../features/scheduleChannelFlags";
 import { NLQExecutionDeps, NLQQueryResult, NLQSchedulingPort, type NLQSocialBriefPort, type NLQStockScreenPort, type NLQStockScreenRunResult } from "./types";
-import { SOCIAL_BRIEF_MAX_CHARS, resolveBriefDate } from "../social/briefStore";
+import { SOCIAL_BRIEF_MAX_CHARS, resolveBriefDate } from "@supra/pub/brief";
 import { getUserDid } from "../did";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";

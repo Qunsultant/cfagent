@@ -173,8 +173,25 @@ display synthesis or a channel log scrape.
   deleted, zero old-path imports pinned. `pub_social_channel` door
   (REST `GET /api/v2/pub/social` + MCP, one Zod schema, booleans
   only). Draft/approval/brief stores and goal/pipeline
-  orchestration remain agent-resident until slice 5; config/UX
+  orchestration moved in slice 5; config/UX
   convergence (SupraSet) is slice 6.
+- #7579 slice 5 — agent/service-resident remainder: research
+  publish/dispatch, deliver jobs + pipeline jobs, screening /
+  followup / workflow delivery, screener publishers, recipient
+  verification, tenant channel gate, delivery identity/claims door,
+  order notifications, saga outcome notices, and the social
+  approval/ledger/brief/goal/pipeline remainder moved into
+  `src/supra/suprapub/{core,ports,adapters,doors}/`; document
+  publish/index legs moved to SupraDoc
+  (`src/supra/supradoc/adapters/`). Consumers import only
+  `@supra/pub`, `@supra/pub/{delivery,jobs,research,screen}`
+  (heavy composition entries, edge precedent), or `@supra/doc`; old homes archived
+  path-mirrored, zero old-path imports pinned
+  (`tests/suprapub_remainder_7579.test.ts`). Left with reason:
+  cfpay A2A boundary, native/schedule webhook inbound, trading
+  email/Slack inbound agents, canonical report store
+  (`scheduledReports`, SupraDoc/SupraRec loose end), client
+  panels (slice 6 UX). No behaviour change; deploy held.
 
 Door mechanism (slice 4, owner challenge 2026-12-16): every SupraPub
 door operation is ONE entry in the operations registry

@@ -5,22 +5,8 @@
  * auditing a schedule created with someone else's email address.
  */
 import { describe, expect, it, vi } from "vitest";
-import { verifyEmailRecipientAtDelivery } from "../src/services/channelRecipientVerification";
-import {
-  isEmailAllowed,
-  resolveScreenerFollowupConfig,
-  type ScreenerRunOutcome,
-} from "../src/services/screenerFollowups";
-import { createFollowupDeliveryPort } from "../src/services/screenerFollowupDelivery";
-import {
-  deliverDiscoveryDirect,
-  deliverScreeningContent,
-  type ScreeningDeliveryTransport,
-} from "../src/services/screeningDelivery";
-import {
-  publishScreenerCompleted,
-  publishScreenerFailed,
-} from "../src/events/screenerPublishers";
+import { verifyEmailRecipientAtDelivery, publishScreenerCompleted, publishScreenerFailed } from "@supra/pub/delivery";
+import { isEmailAllowed, resolveScreenerFollowupConfig, type ScreenerRunOutcome, createFollowupDeliveryPort, deliverDiscoveryDirect, deliverScreeningContent, type ScreeningDeliveryTransport } from "@supra/pub/delivery";
 import { userEmailDestinationStore } from "@supra/pub";
 import { MockD1Database } from "./mock-d1";
 import type { Env } from "../src/types";

@@ -12,10 +12,7 @@ import { handleWorkspaceRoutes, resolveCanonicalWorkspacePath } from "../src/ser
 import { PortThink, createThinkActorPort } from "../src/actors/thinkAdapter";
 import { createActorPorts } from "../src/actors/createActorPorts";
 import { thinkWorkspaceEndpointFromPath } from "../src/actors/thinkPortMapping";
-import {
-  formatOrderNotificationPayload,
-  notifyOrderExecution,
-} from "../src/services/orderExecutionNotifier";
+import { formatOrderNotificationPayload, notifyOrderExecution } from "@supra/pub/delivery";
 import { STOCK_COPILOT_MCP_STEERING, buildStockCopilotSystemPrompt } from "../src/agents/prompts/stockCopilotPrompt";
 import { MockSqlStorage } from "./mock-sql";
 

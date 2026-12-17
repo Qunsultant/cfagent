@@ -115,3 +115,14 @@ migration and schemas, the registry entry, the ledger measures.
 **Enforcement:** barrel/import pins, generated-migration discipline,
 door-schema pins, and the #5828 inventory naming every converted
 variation. Added 2026-12-12 by #5828.
+
+
+## Slice 5 remainder (SW-59/SW-60)
+
+The delivery way now covers the whole remainder: no agent or
+service sends outside the SupraPub home. Heavy composition modules
+export through `@supra/pub/{delivery,jobs,research,screen}`
+(the `@supra/pub/edge`
+init-cycle precedent); light core identity/publication/config also
+sit on the `@supra/pub` barrel. Document publish/index is SupraDoc,
+not a channel. Pinned by `tests/suprapub_remainder_7579.test.ts`.

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { persistOptionsServeReport } from "../src/agents/orchestrator/reportDispatch";
+import { persistOptionsServeReport } from "@supra/pub/research";
 import {
   createOptionsChainStepRegistry,
   type OptionsChainStepDeps,

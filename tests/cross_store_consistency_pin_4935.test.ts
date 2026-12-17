@@ -923,7 +923,7 @@ describe("cross-store pin scanners (#4935)", () => {
     ]);
     const result = checkDoFirst(
       {
-        file: "src/agents/orchestrator/reportDispatch.ts",
+        file: "src/supra/suprapub/adapters/reportDispatch.ts",
         functionName: "persistScreenerReportCanonical",
         persist: /storeReportAtGenerationWithR2\s*\(/,
         projection: /projectCanonicalReportBestEffort\s*\(/,
@@ -942,7 +942,7 @@ describe("cross-store pin scanners (#4935)", () => {
     ]);
     const result = checkDoFirst(
       {
-        file: "src/agents/orchestrator/reportDispatch.ts",
+        file: "src/supra/suprapub/adapters/reportDispatch.ts",
         functionName: "persistScreenerReportCanonical",
         persist: /storeReportAtGenerationWithR2\s*\(/,
         projection: /projectCanonicalReportBestEffort\s*\(/,

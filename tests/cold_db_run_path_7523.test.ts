@@ -35,12 +35,11 @@ import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdap
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import { buildGenerateJobRegistry } from "../src/services/generateJobs";
-import { buildDeliverJobRegistry, runDeliverJob } from "../src/services/deliverJobs";
+import { buildDeliverJobRegistry, runDeliverJob, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import { buildFeedJobRegistry, ensureFeedPipelineJobs, type FeedJobDefinition, type FeedStepDeps } from "@supra/tap";
 import { createPipelineStepRegistry, ensureEnrichPipelineJobs } from "../src/services/enrichPipelineJobs";
 import { ensureAnalyzePipelineJobs } from "../src/services/analyzePipelineJobs";
 import { ensureGeneratePipelineJobs } from "../src/services/generatePipelineJobs";
-import { ensureDeliverPipelineJobs } from "../src/services/deliverPipelineJobs";
 import { ensureChainPipelineJobs } from "../src/services/chainPipelineJobs";
 import { ensureSeedingJobDefinition, runSeedingJob, seedingStepDepsForHost, SEEDING_JOB_ID } from "../src/supra/supraflo/core/seeding/seedingJob";
 import { resolveSeedingCadenceMinutes } from "@supra/set";

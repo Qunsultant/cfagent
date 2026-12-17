@@ -101,7 +101,7 @@ import {
   corpusIndexingStateForPublishOutcome,
   runCorpusAiSearchIndexBackfill,
 } from "../../../services/corpusAiSearchIndex";
-import { publishDocument } from "../../../services/documentPublish";
+import { publishDocument } from "@supra/doc/publish";
 import {
   settingReadFromSql,
   settingWriteFromSql,

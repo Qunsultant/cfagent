@@ -397,10 +397,7 @@ import {
   nlqStockScreenPort,
   type NlqPortsDeps,
 } from "../src/agents/orchestrator/nlqPorts";
-import {
-  persistScreenerReportCanonical,
-  type ReportDispatchDeps,
-} from "../src/agents/orchestrator/reportDispatch";
+import { persistScreenerReportCanonical, type ReportDispatchDeps, runResearchAndPublish } from "@supra/pub/research";
 import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import { InMemoryMeshTraceStore } from "../src/data/inMemoryMeshTraceAdapter";
@@ -1025,7 +1022,6 @@ async function a2aErrorCode(res: Response): Promise<number | undefined> {
 /* Golden drivers — agent-as-a-tool (research publish dispatch)        */
 /* ------------------------------------------------------------------ */
 
-import { runResearchAndPublish } from "../src/agents/orchestrator/researchPublish";
 
 function makeResearchDriver() {
   const sql = new MockSqlStorage();

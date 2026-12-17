@@ -570,7 +570,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "Sleep defaults: they pause the current operation, they never schedule a future one.",
   },
   {
-    file: "src/agents/orchestrator/researchPublish.ts",
+    file: "src/supra/suprapub/adapters/researchPublish.ts",
     kind: "timer",
     count: 1,
     disposition: "declared-consumer",

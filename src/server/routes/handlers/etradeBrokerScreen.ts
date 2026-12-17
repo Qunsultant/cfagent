@@ -19,7 +19,7 @@ import type {
   StockScreenRunSpec,
 } from "../../../workflows/stockScreenRunSpec";
 import { specCanonicalFields } from "../../../workflows/stockScreenRunSpec";
-import { screenerOutcomeFromRunResult } from "../../../services/screenerFollowups";
+import { screenerOutcomeFromRunResult, manualDeliveryIdentity } from "@supra/pub/delivery";
 import { isPortfolioContextEnabled } from "../../../services/screeningFlags";
 import type { ETradeService } from "../../../services/etrade";
 import { workflowAcceptedResponse } from "../../../workflows/screenerWorkflowRoutes";
@@ -27,7 +27,6 @@ import { startStockScreenWorkflowOrNull } from "../../../workflows/screenExecuti
 import { runStockScreenViaEngine } from "../../../workflows/runStockScreenViaEngine";
 import { persistThenDeliverAll } from "../../../workflows/screenRunFinalize";
 import { publishManualScreenerRun } from "./etradeBroker";
-import { manualDeliveryIdentity } from "../../../services/deliveryIdentity";
 import type { EtradeBrokerRouteDeps } from "./etradeBroker";
 import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
 import { screenAlreadyRunningDetails } from "../../../services/screenInFlight";

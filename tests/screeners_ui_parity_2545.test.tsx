@@ -31,11 +31,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { parseStockScreenRequest, buildSchedulePayload } from "../src/trading";
-import {
-  screenerOutcomeFromRunResult,
-  plannedDeliveryChannels,
-  type ScreenerFollowupConfig,
-} from "../src/services/screenerFollowups";
+import { screenerOutcomeFromRunResult, plannedDeliveryChannels, type ScreenerFollowupConfig } from "@supra/pub/delivery";
 import { buildStockRunRequestBody } from "../src/client/ScreenersHub";
 import {
   buildOptionsRunNowPayload,

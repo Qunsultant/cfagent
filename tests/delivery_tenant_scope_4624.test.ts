@@ -11,12 +11,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import {
-  UNRESOLVED_DELIVERY_TENANT,
-  deliveryIdentityIsTenantScoped,
-  manualDeliveryIdentity,
-  scheduledDeliveryIdentity,
-} from "../src/services/deliveryIdentity";
+import { UNRESOLVED_DELIVERY_TENANT, deliveryIdentityIsTenantScoped, manualDeliveryIdentity, scheduledDeliveryIdentity } from "@supra/pub/delivery";
 import { createDeliverySuppressor } from "@supra/pub";
 
 const MINUTE = "2026-11-15T12:34:56.789Z";

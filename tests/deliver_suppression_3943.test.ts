@@ -29,20 +29,13 @@ import { DatabaseSync } from "node:sqlite";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import { InMemoryDeliveryDatasetStore } from "../src/data/inMemoryDeliveryDatasetAdapter";
 import type { GeneratedDatasetStoreInput } from "../src/data/generatedDatasetPorts";
-import {
-  buildDeliverJobRegistry,
-  runDeliverJob,
-} from "../src/services/deliverJobs";
+import { buildDeliverJobRegistry, runDeliverJob, DELIVER_APPLY_STEP, registerDeliverStep } from "@supra/pub/jobs";
 import {
   createDeliverySuppressor,
   deliveryDestinationFor,
   type DeliverySuppressionStore,
   type DeliverySuppressor,
 } from "@supra/pub";
-import {
-  DELIVER_APPLY_STEP,
-  registerDeliverStep,
-} from "../src/services/deliverPipelineJobs";
 import {
   JobStepRegistry,
   type JobStepContext,

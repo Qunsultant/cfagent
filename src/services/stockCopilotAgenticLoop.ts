@@ -25,7 +25,7 @@ import {
   evaluateLatestPatternSignal,
   type SandboxStrategyId,
 } from "./patternSignals";
-import { notifyOrderExecution } from "./orderExecutionNotifier";
+import { notifyOrderExecution } from "@supra/pub/delivery";
 import {
   copilotSessionAt,
   isAroundTheClock,

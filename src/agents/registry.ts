@@ -1104,7 +1104,7 @@ export const MESH_DOORS: MeshDoorEntry[] = [
     id: "agent-as-a-tool",
     name: "Agent-as-a-tool",
     entryPoint:
-      "Agents SDK runAgentTool (src/agents/orchestrator.ts; e.g. ResearchAgent via src/agents/orchestrator/researchPublish.ts)",
+      "Agents SDK runAgentTool (src/agents/orchestrator.ts; e.g. ResearchAgent via src/supra/suprapub/adapters/researchPublish.ts)",
     gate: "Runs inside the parent turn's identity and instance boundary.",
   },
 ];
@@ -1437,7 +1437,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     operations: ["runAgentTool"],
     gate: "Runs inside the parent turn's identity and instance boundary; the facet input carries the acting login explicitly (no ambient identity).",
     notes:
-      "The fleet's one facet delegation: the orchestrator runs this class's deterministic pipeline tool via the SDK's runAgentTool (src/agents/orchestrator/researchPublish.ts), with the direct pipeline as its recorded fallback.",
+      "The fleet's one facet delegation: the orchestrator runs this class's deterministic pipeline tool via the SDK's runAgentTool (src/supra/suprapub/adapters/researchPublish.ts), with the direct pipeline as its recorded fallback.",
   },
   // -- TradingAgent -------------------------------------------------------
   {

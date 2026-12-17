@@ -15,22 +15,9 @@ import {
   normalizeTenantSlackChannel,
 } from "../src/data/tenantChannelPorts";
 import { handlePlatformChannelRoutes } from "../src/server/routes/handlers/platformChannels";
-import { channelGateFromConfig } from "../src/services/tenantChannelGate";
-import { resolveAndVerifySlackRecipientAtDelivery } from "../src/services/channelRecipientVerification";
+import { channelGateFromConfig, createFollowupDeliveryPort, deliverDiscoveryDirect, deliverScreeningContent, resolveScreenerFollowupConfig, type ScreenerRunOutcome } from "@supra/pub/delivery";
+import { resolveAndVerifySlackRecipientAtDelivery, publishScreenerCompleted, publishScreenerFailed } from "@supra/pub/delivery";
 import { deliverGatedSlack } from "@supra/pub";
-import { createFollowupDeliveryPort } from "../src/services/screenerFollowupDelivery";
-import {
-  deliverDiscoveryDirect,
-  deliverScreeningContent,
-} from "../src/services/screeningDelivery";
-import {
-  publishScreenerCompleted,
-  publishScreenerFailed,
-} from "../src/events/screenerPublishers";
-import {
-  resolveScreenerFollowupConfig,
-  type ScreenerRunOutcome,
-} from "../src/services/screenerFollowups";
 import type { Env } from "../src/types";
 
 function makeOutcome(overrides: Partial<ScreenerRunOutcome> = {}): ScreenerRunOutcome {

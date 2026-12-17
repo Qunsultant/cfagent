@@ -12,10 +12,8 @@
  * transports, which the existing delivery suites already cover.
  */
 import { describe, it, expect, vi } from "vitest";
-import { createFollowupDeliveryPort } from "../src/services/screenerFollowupDelivery";
-import { channelGateFromConfig } from "../src/services/tenantChannelGate";
+import { createFollowupDeliveryPort, channelGateFromConfig, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { DEFAULT_TENANT_CHANNELS } from "../src/data/tenantChannelPorts";
-import type { ScreenerRunOutcome } from "../src/services/screenerFollowups";
 
 function outcome(): ScreenerRunOutcome {
   return {

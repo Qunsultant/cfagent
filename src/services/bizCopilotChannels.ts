@@ -72,11 +72,7 @@ import {
 } from "../data/tenantChannelPorts";
 import { BIZCOPILOT_REGISTRATION_ID } from "./bizCopilotTenants";
 import { copilotRegistrationForSourceTab } from "./copilotChannels";
-import {
-  channelDisabledError,
-  channelGateFromConfig,
-  mapScreeningChannelToTenantChannel,
-} from "./tenantChannelGate";
+import { channelDisabledError, channelGateFromConfig, mapScreeningChannelToTenantChannel } from "@supra/pub/delivery";
 
 /** The Channels page every BizCopilot channel result links, so the user can open and verify what was done. */
 export const BIZCOPILOT_CHANNELS_PAGE_URL =

@@ -88,10 +88,7 @@ import {
   type JourneyGatePrompt,
   type JourneyPromptReceipts,
 } from "./sagaJourneyGate";
-import {
-  postSlackSagaOutcome,
-  type SagaOutcomeNotice,
-} from "./sagaOutcomeNotice";
+import { postSlackSagaOutcome, type SagaOutcomeNotice } from "@supra/pub/delivery";
 import { tradingAgentName } from "../agents/tradingAgentName";
 import type { SagaTradeIntent } from "./sagaTradeLeg";
 import {

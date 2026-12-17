@@ -39,7 +39,7 @@ import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedScheduleP
 import { goalToRecord } from "../src/services/unifiedScheduleManagement";
 import { createJob } from "../src/orchestrate";
 import { createSocialStoresFromEnv } from "../src/data/d1SocialAdapter";
-import { approveDraft } from "../src/agents/social/approvals";
+import { approveDraft } from "@supra/pub/delivery";
 import { createMemoryDryRunSink } from "@supra/pub";
 
 // Monday 2026-10-26 09:00 EDT = 13:00Z; Saturday 2026-10-24 09:00 EDT.

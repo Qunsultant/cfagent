@@ -18,13 +18,7 @@
  *   not-fired (noBrief / noDrafts), so the goal stays due.
  */
 import { describe, it, expect } from "vitest";
-import { MemorySocialLedger } from "../src/agents/social/ledger";
-import { MemoryPendingApprovalStore } from "../src/agents/social/approvals";
-import {
-  executeSocialGoal,
-  priorDates,
-  SOCIAL_CATCH_UP_LOOKBACK_DAYS,
-} from "../src/agents/social/goalExecutor";
+import { MemorySocialLedger, MemoryPendingApprovalStore, executeSocialGoal, priorDates, SOCIAL_CATCH_UP_LOOKBACK_DAYS } from "@supra/pub/delivery";
 import {
   createMemoryDryRunSink,
   type SocialDraft,

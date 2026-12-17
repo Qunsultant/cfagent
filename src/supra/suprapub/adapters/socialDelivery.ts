@@ -5,7 +5,7 @@
  * draft awaiting a human decision), this module delivers it as a Block
  * Kit card with Approve/Reject buttons — the Phase 5a "record only"
  * flow gains its delivery half. Nothing here publishes: delivery only
- * asks; approval handling lives in src/agents/social/interactions.ts / approvalActions.ts (slice 5).
+ * asks; approval handling lives in src/supra/suprapub/doors/socialInteractions.ts / approvalActions.ts (slice 5).
  *
  * Delivery rules (fail-closed, never duplicate):
  * - Exactly ONE destination per attempt: the incoming webhook when

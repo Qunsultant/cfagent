@@ -12,11 +12,7 @@
  * to ride, and the brief allows email only on existing delivery.
  */
 import { describe, expect, it, vi, afterEach } from "vitest";
-import {
-  buildSagaOutcomeNotice,
-  postSlackSagaOutcome,
-  type SagaOutcomeNotice,
-} from "../src/workflows/sagaOutcomeNotice";
+import { buildSagaOutcomeNotice, postSlackSagaOutcome, type SagaOutcomeNotice } from "@supra/pub/delivery";
 
 afterEach(() => {
   vi.unstubAllGlobals();

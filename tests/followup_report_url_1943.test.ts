@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  formatLifecycleNotification,
-  screenerOutcomeFromEvent,
-  screenerOutcomeFromRunResult,
-} from "../src/services/screenerFollowups";
+import { formatLifecycleNotification, screenerOutcomeFromEvent, screenerOutcomeFromRunResult } from "@supra/pub/delivery";
 
 const PDF_KEY = "report:pdf:screener:abc123";
 const ENCODED = encodeURIComponent(PDF_KEY);

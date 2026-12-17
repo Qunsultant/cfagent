@@ -97,7 +97,7 @@ import {
   type CopilotPositionRecord,
 } from "./stockCopilotStore";
 import { runStockCopilotAgenticCycle } from "./stockCopilotAgenticLoop";
-import { notifyOrderExecution } from "./orderExecutionNotifier";
+import { notifyOrderExecution } from "@supra/pub/delivery";
 import {
   copilotSessionAt,
   isAroundTheClock,

@@ -1,11 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { MemorySocialLedger } from "../src/agents/social/ledger";
-import {
-  MemoryPendingApprovalStore,
-  approveDraft,
-  rejectDraft,
-} from "../src/agents/social/approvals";
-import { publishDueDrafts } from "../src/agents/socialAgent";
+import { MemorySocialLedger, MemoryPendingApprovalStore, approveDraft, rejectDraft, publishDueDrafts } from "@supra/pub/delivery";
 import {
   createMemoryDryRunSink,
   type SocialDraft,

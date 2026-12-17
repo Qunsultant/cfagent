@@ -25,7 +25,7 @@ import {
   submitAsyncJob,
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
-import type { ScreenerRunOutcome } from "../src/services/screenerFollowups";
+import type { ScreenerRunOutcome } from "@supra/pub/delivery";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import {

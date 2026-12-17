@@ -59,14 +59,7 @@ import {
   restampLedgerLinkageAsyncJobId,
   stampLedgerLinkageIntoResult,
 } from "../src/services/consolidatedScheduling";
-import {
-  planDeliveryFollowups,
-  planInitialFollowups,
-  planLifecycleNotifications,
-  resolveScreenerFollowupConfig,
-  type ScreenerFollowupConfig,
-  type ScreenerRunOutcome,
-} from "../src/services/screenerFollowups";
+import { planDeliveryFollowups, planInitialFollowups, planLifecycleNotifications, resolveScreenerFollowupConfig, type ScreenerFollowupConfig, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { remainderAlterSql } from "../src/data/schemaComponent/remainderCatalogue.deprecated";
 import { MockD1Database } from "./mock-d1";
 
@@ -743,7 +736,7 @@ describe("S4-P10 mas_async_jobs gains no columns in S4 (#3121, B-L-02)", () => {
     expect(alters).not.toMatch(/ADD COLUMN workflow_id/);
     // The S1 planners already stamp the payload (not a column); S4
     // restamps at submit.
-    expect(readFileSync("src/services/screenerFollowups.ts", "utf8")).toContain("followupLedgerLinkage");
+    expect(readFileSync("src/supra/suprapub/core/screenerFollowups.ts", "utf8")).toContain("followupLedgerLinkage");
   });
 
   it("planDeliveryFollowups still stamps the same linkage (S1-P13 preserved)", async () => {

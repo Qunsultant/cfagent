@@ -5,7 +5,7 @@ import type {
   PaymentsAgentStub,
 } from "../src/services/actorGatewayPorts";
 import { createScreenerDoors } from "../src/supra/suprares/doors/screenerDoors";
-import { fetchScreenerPdf } from "../src/events/screenerPublishers";
+import { fetchScreenerPdf } from "@supra/pub/delivery";
 import type { Env } from "../src/types";
 
 /**
