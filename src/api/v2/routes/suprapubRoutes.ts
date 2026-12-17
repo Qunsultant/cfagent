@@ -37,7 +37,8 @@ export function registerV2SupraPubRoutes(app: OpenAPIHono<V2HonoEnv>): void {
               "application/json": { schema: op.outputSchema },
             },
           },
-          401: {
+          400: { description: "Invalid input", content: { "application/json": { schema: V2ErrorSchema } } },
+        401: {
             description: "Authentication required",
             content: { "application/json": { schema: V2ErrorSchema } },
           },
