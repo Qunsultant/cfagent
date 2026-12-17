@@ -31,6 +31,7 @@
  * fallback for transition, not a second home — DO rows are legacy
  * data being vacated.
  */
+import { BusinessError } from "../outcomes/outcomeAspects";
 import {
   IN_MEMORY_MODE_ENV_VAR,
   IN_MEMORY_MODE_SETTING_KEY,
@@ -133,9 +134,9 @@ export function createAutopilotPorts(env: AutopilotPortsEnv): AutopilotPorts {
   const binding = env.AGENT_DB as object | undefined;
   if (!binding) {
     // #7893 fail closed: no DO fallback, no lever.
-    throw new Error(
-      "No autopilot store available: AGENT_DB is unbound and autopilot/verdicts are D1-only (no DO fallback, #7893)",
-    );
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", {
+      reason: "autopilot/verdicts D1-only, AGENT_DB unbound, no DO fallback (#7893)",
+    });
   }
   return {
     autopilot: d1AutopilotStateAdapter(binding),

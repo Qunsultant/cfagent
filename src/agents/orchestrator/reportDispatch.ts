@@ -7,6 +7,7 @@
  * ReportDispatchContext.
  */
 
+import { BusinessError } from "../../outcomes/outcomeAspects";
 import type { AgentContext } from "agents";
 import { createReportConfirmationInD1 } from "../../data/createReportConfirmationPorts";
 import { createSettingsPort } from "../../data/createSettingsPorts";
@@ -163,7 +164,7 @@ export async function createReportConfirmation(
   // fallback runs only for callers that compose no D1 store.
   // #7893: D1 only — no DO fallback create.
   if (!deps.reportConfirmationStore) {
-    throw new Error("Report confirmations unavailable: D1 AGENT_DB is not bound (no DO fallback, #7893)");
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", { reason: "report confirmations D1 AGENT_DB unbound, no DO fallback (#7893)" });
   }
   return createReportConfirmationInD1(
     deps.reportConfirmationStore,

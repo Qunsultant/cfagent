@@ -373,7 +373,7 @@ async function runUnifiedOpportunitiesViaPipeline(args: {
   service: UnifiedOptionsService;
   reqData: any;
   userLogin: string;
-  discoveryPorts: ReturnType<typeof createOptionsDiscoveryPorts>;
+  discoveryPorts: Awaited<ReturnType<typeof buildOptionsDiscoveryPorts>>;
 }) {
   const { ctx, service, reqData, userLogin, discoveryPorts } = args;
   const symbols =

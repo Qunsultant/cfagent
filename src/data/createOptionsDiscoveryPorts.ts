@@ -69,6 +69,7 @@
  * modules must import the port TYPES from the capability barrel
  * (type-only, erased at compile time), never this root.
  */
+import { BusinessError } from "../outcomes/outcomeAspects";
 import type { DoTransactionStorage } from "../aspects/transactionAspect";
 import {
   createD1IvHistoryDb,
@@ -115,19 +116,19 @@ export interface OptionsDiscoveryPorts {
 
 const unavailableIvHistoryStore: IvHistoryStore = {
   async record() {
-    throw new Error("IV history requires the D1 AGENT_DB binding");
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", { reason: "IV history requires the D1 AGENT_DB binding (#7893)" });
   },
   async get() {
-    throw new Error("IV history requires the D1 AGENT_DB binding");
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", { reason: "IV history requires the D1 AGENT_DB binding (#7893)" });
   },
   async listSeries() {
-    throw new Error("IV history requires the D1 AGENT_DB binding");
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", { reason: "IV history requires the D1 AGENT_DB binding (#7893)" });
   },
   async coverage() {
-    throw new Error("IV history requires the D1 AGENT_DB binding");
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", { reason: "IV history requires the D1 AGENT_DB binding (#7893)" });
   },
   async listSymbols() {
-    throw new Error("IV history requires the D1 AGENT_DB binding");
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", { reason: "IV history requires the D1 AGENT_DB binding (#7893)" });
   },
 };
 

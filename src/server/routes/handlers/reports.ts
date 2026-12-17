@@ -1338,7 +1338,7 @@ function runConfirmationToItem(row: {
       const tenantId = resolveIaaaTenant((deps as any).env as { IAAA_TENANT_ID?: string } | null | undefined);
       const result = await replayOptionsReport(
         {
-          sql,
+          sql: deps.ensureTables(),
           orm: (deps.getOrm?.() ?? null) as any,
           env: ((deps as any).env ?? {}) as Record<string, unknown>,
           findSourceReport: async (wanted, owner) => {
