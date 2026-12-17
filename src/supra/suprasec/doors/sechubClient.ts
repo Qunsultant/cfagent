@@ -107,7 +107,7 @@ export interface RemoteSessionResolution {
  * (SECHUB_UNCONFIGURED / SECHUB_UNAVAILABLE) — fail-closed,
  * never an unauthenticated verdict on transport failure.
  */
-export async function resolveSessionRemote(
+export async function sessionRemoteVerdict(
   headers: Headers,
   env: Record<string, string | undefined>,
   fetchFn: typeof fetch = fetch,

@@ -43,7 +43,7 @@ export function sechubFileConfig(): SechubFileConfig {
   return defaults?.sechub ?? {};
 }
 
-export function resolveSechubMode(
+export function sechubModeFor(
   env: { SECHUB_MODE?: string },
   fileMode?: string,
 ): ResolvedSechubMode {
@@ -72,7 +72,7 @@ export function sechubConfig(
   file?: SechubFileConfig,
 ): SechubConfig {
   const fileCfg = file ?? sechubFileConfig();
-  const r = resolveSechubMode(env, fileCfg.mode);
+  const r = sechubModeFor(env, fileCfg.mode);
   return {
     mode: r.mode,
     invalid: r.invalid,

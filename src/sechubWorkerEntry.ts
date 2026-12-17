@@ -5,7 +5,7 @@
  * ONLY the existing SupraSec doors — browser auth (`/login`,
  * `/auth/*`, `/.well-known/oauth-client-id-metadata-document`),
  * security JSON (`/api/v2/sec/*`: iaaa, pdp/pep/pip, api-keys,
- * admin/service-user, public, etrade oauth, governance, door,
+ * admin/service-user, public, broker oauth, governance, door,
  * idp-profile), identity (`/api/v2/me`, `/api/v2/tokens/*`,
  * `/api/v2/auth/oauth/*`), the internal session-resolve door the
  * SupraHub client port calls, and `/healthz`. Everything else is

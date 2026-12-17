@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { resolveSechubMode, sechubConfig, sechubUnconfigured } from "../src/config/sechubModes";
+import { sechubModeFor, sechubConfig, sechubUnconfigured } from "../src/config/sechubModes";
 import { isSechubPath, proxyToSechub } from "../src/supra/suprasec/doors/sechubClient";
 const ROOT = path.resolve(__dirname, "..");
 const read = (p: string) => readFileSync(path.join(ROOT, p), "utf8");
@@ -31,8 +31,8 @@ describe("SecHub standalone (#7781)", () => {
     expect(tables).not.toContain("job_definitions");
   });
   it("mode: unset in-process, garbage fails closed standalone", () => {
-    expect(resolveSechubMode({}).mode).toBe("in-process");
-    const bad = resolveSechubMode({ SECHUB_MODE: "banana" });
+    expect(sechubModeFor({}).mode).toBe("in-process");
+    const bad = sechubModeFor({ SECHUB_MODE: "banana" });
     expect(bad.mode).toBe("standalone"); expect(bad.invalid).toBe(true);
     expect(sechubUnconfigured(sechubConfig({ SECHUB_MODE: "standalone" }))).toBe(true);
   });
@@ -52,7 +52,7 @@ describe("SecHub standalone (#7781)", () => {
 import sechubWorker, { isSechubServedPath } from "../src/sechubWorkerEntry";
 import {
   proxySechubPathIfStandalone,
-  resolveSessionRemote,
+  sessionRemoteVerdict,
 } from "../src/supra/suprasec/doors/sechubClient";
 import { existsSync } from "node:fs";
 
@@ -167,18 +167,18 @@ describe("SecHub entry + SupraHub proxy wiring (#7781)", () => {
     expect(garbage?.status).toBe(503);
   });
 
-  it("resolveSessionRemote: coded fail-closed errors, verdict passthrough", async () => {
-    await expect(resolveSessionRemote(new Headers(), { SECHUB_MODE: "standalone" }))
+  it("sessionRemoteVerdict: coded fail-closed errors, verdict passthrough", async () => {
+    await expect(sessionRemoteVerdict(new Headers(), { SECHUB_MODE: "standalone" }))
       .rejects.toMatchObject({ code: "SECHUB_UNCONFIGURED" });
     const env = {
       SECHUB_MODE: "standalone",
       SECHUB_BASE_URL: "http://sechub:8788",
       SECHUB_INTERNAL_TOKEN: "s3cret-test",
     };
-    await expect(resolveSessionRemote(new Headers(), env,
+    await expect(sessionRemoteVerdict(new Headers(), env,
       (async () => { throw new Error("down"); }) as typeof fetch))
       .rejects.toMatchObject({ code: "SECHUB_UNAVAILABLE" });
-    const verdict = await resolveSessionRemote(new Headers(), env,
+    const verdict = await sessionRemoteVerdict(new Headers(), env,
       (async () => Response.json({ ok: true, authenticated: false, userLogin: null, principalKind: null, session: null })) as typeof fetch);
     expect(verdict.authenticated).toBe(false);
   });
