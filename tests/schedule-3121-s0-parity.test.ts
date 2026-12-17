@@ -91,12 +91,13 @@ describe("S0-P01 worker crons: two live triggers, the #4234 watchdog + the #6796
     const uncommented = wrangler
       .split("\n")
       .filter((line) => !line.trim().startsWith("//"));
+    // TEMPORARY owner-directed 2026-12-17 (#7882): all crons commented out.
     expect(
       uncommented.filter((line) => line.includes('"0 * * * *"')),
-    ).toHaveLength(1);
+    ).toHaveLength(0);
     expect(
       uncommented.filter((line) => line.includes('"*/30 * * * *"')),
-    ).toHaveLength(1);
+    ).toHaveLength(0);
     for (const cron of ["0 3 * * *", "0 4 * * *"]) {
       const lines = wrangler.split("\n").filter((l) => l.includes(`"${cron}"`));
       expect(lines.length, `${cron} is stated`).toBeGreaterThan(0);
