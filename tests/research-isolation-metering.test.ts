@@ -7,7 +7,7 @@
 import { describe, it, expect } from "vitest";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
-import { reconcileUsageEventsProjection } from "../src/agents/orchestrator/usageEventsReconcile";
+import { reconcileUsageEventsProjection } from "@supra/lin";
 import {
   createD1UsageEventMirrorDb,
   D1UsageEventMirrorAdapter,

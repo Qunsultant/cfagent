@@ -35,7 +35,7 @@ vi.mock("@supra/tap", () => ({
   createFeedDatasetAdapter: vi.fn(),
   buildFeedJobRegistry: vi.fn(),
   readPersistedTechnicalsBars: vi.fn(),
-  YAHOO_NASDAQ100_TECHNICALS_JOB_ID: "yahoo-nasdaq100-technicals",
+  YAHOO_NASDAQ100_TECHNICALS_JOB_ID: "yahoo-technicals",
   FEED_PIPELINE_CATALOG: [],
 }));
 
@@ -54,6 +54,9 @@ vi.mock("../src/trading", () => ({
 
 vi.mock("../src/server/routes/handlers/brokerEnvironment", () => ({
   resolveBrokerEnvironmentFromSettings: vi.fn(() => "paper"),
+  // #7577: loadHuntHoldings reads the stored env via the D1-aware reader.
+  readBrokerEnvironmentStored: vi.fn(async () => null),
+  BROKER_ENVIRONMENT_SETTING_KEY: "etrade:environment",
 }));
 
 vi.mock("../src/server/routes/handlers/brokerReads", () => ({

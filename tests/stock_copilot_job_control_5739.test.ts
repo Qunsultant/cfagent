@@ -40,14 +40,14 @@ interface Call {
 function recordedEnv(result?: Record<string, unknown>) {
   const calls: Call[] = [];
   const instance = {
-    jobId: "yahoo-nasdaq100-technicals",
+    jobId: "yahoo-technicals",
     state: "paused",
     desiredState: "paused",
     currentRunId: "run-7",
     ...result,
   };
   const dispatch = {
-    jobId: "yahoo-nasdaq100-technicals",
+    jobId: "yahoo-technicals",
     runId: "run-8",
     state: "running",
     ...result,
@@ -76,7 +76,7 @@ function recordedEnv(result?: Record<string, unknown>) {
   return { env, calls };
 }
 
-const JOB = "yahoo-nasdaq100-technicals";
+const JOB = "yahoo-technicals";
 
 describe("5739-P01 the tool is registered", () => {
   it("exposes stock_copilot_job_control with the five operations", () => {

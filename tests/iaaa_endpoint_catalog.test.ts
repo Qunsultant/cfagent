@@ -41,7 +41,9 @@ describe("API endpoint catalog", () => {
     // explorer routes + 9 schema/etrade/market-data routes). A route
     // addition updates this count deliberately, with its inventory.
     // Issue #7156 adds the managed webhook route — 183 → 184.
-    expect(API_ENDPOINT_CATALOG.length).toBe(184);
+    // Issue #7706 retires the legacy /openapi.json + /api/docs
+    // surfaces (openapi-spec, api-docs entries) — 184 → 182.
+    expect(API_ENDPOINT_CATALOG.length).toBe(182);
     const seen = new Map<string, string>();
     for (const e of API_ENDPOINT_CATALOG) {
       expect(e.method).toBeTruthy();
@@ -101,7 +103,7 @@ describe("MCP catalogue (served)", () => {
     // also exist under foss:// aliases), 5 prompts. If the served
     // counts grow, update this pin — do not silently let the tab
     // go stale.
-    expect(servedCatalog.tools.length).toBe(157);
+    expect(servedCatalog.tools.length).toBe(158);
     expect(servedCatalog.resources.length).toBe(14);
     expect(servedCatalog.prompts.length).toBe(5);
   });

@@ -185,6 +185,7 @@ describe("pipeline host wiring (#3543)", () => {
     expect(pipelineDeliverJobIds()).toHaveLength(4); // #7523: 19 -> 4
     expect(pipelineChainJobIds()).toHaveLength(4); // #7523: 19 -> 4
     const ids = [
+      "suprapod-migration", // #7654 migration job
       "supraflo-seeding", // #7523 permanent seeding job
       ...pipelineJobIds(),
       ...pipelineEnrichJobIds(),
@@ -201,6 +202,7 @@ describe("pipeline host wiring (#3543)", () => {
     // monthly interval; the enrich/analyze/generate/deliver families
     // keep their own 60-minute defaults, untouched by S1.
     const monthlyIds = new Set([
+      "suprapod-migration",
       "supraflo-seeding",
       ...pipelineJobIds(),
       ...pipelineChainJobIds(),
@@ -248,33 +250,33 @@ describe("pipeline host wiring (#3543)", () => {
       },
     };
     const specs = await collectPipelineScheduleSpecs(undefined, undefined, seamCtx);
-    const feedSpec = specs.find((s) => s.jobId === "yahoo-nasdaq100-quotes");
+    const feedSpec = specs.find((s) => s.jobId === "yahoo-quotes");
     expect(feedSpec).toBeDefined();
     // #6796: the Think handler is gone — the Worker tick fires
     // the same dispatch the handler used to (same job, same
     // task id as scheduleId).
     await dispatchScheduledPipelineJob(
       undefined, undefined, seamCtx,
-      "yahoo-nasdaq100-quotes",
+      "yahoo-quotes",
       feedSpec!.nodePath,
       pipelineScheduleTaskId(feedSpec!),
     );
     expect(starts).toEqual([
       {
-        jobId: "yahoo-nasdaq100-quotes",
+        jobId: "yahoo-quotes",
         opts: {
           trigger: "scheduled",
-          scheduleId: `${PIPELINE_TASK_ID_PREFIX}yahoo-nasdaq100-quotes`,
+          scheduleId: `${PIPELINE_TASK_ID_PREFIX}yahoo-quotes`,
           userLogin: "svc-background",
           operation: "run",
         },
       },
     ]);
     const store = new D1JobRunRecordStore(createD1JobRunRecordDb(d1 as never));
-    let records = await store.listByJob("yahoo-nasdaq100-quotes", 5);
+    let records = await store.listByJob("yahoo-quotes", 5);
     for (let i = 0; i < 40 && records.length === 0; i++) {
       await new Promise((r) => setTimeout(r, 50));
-      records = await store.listByJob("yahoo-nasdaq100-quotes", 5);
+      records = await store.listByJob("yahoo-quotes", 5);
     }
     expect(records).toHaveLength(1);
     expect(records[0].system).toBe("job-pipeline");
@@ -307,15 +309,15 @@ describe("pipeline host wiring (#3543)", () => {
       },
     };
     await expect(
-      startPipelineJobWorkflow(undefined, undefined, seamCtx, "yahoo-nasdaq100-quotes", { trigger: "manual" }),
+      startPipelineJobWorkflow(undefined, undefined, seamCtx, "yahoo-quotes", { trigger: "manual" }),
     ).resolves.toEqual({ instanceId: "wf-seam-1" });
-    expect(calls).toEqual([{ jobId: "yahoo-nasdaq100-quotes", trigger: "manual" }]);
+    expect(calls).toEqual([{ jobId: "yahoo-quotes", trigger: "manual" }]);
   });
 
   it("the workflow start path refuses BY NAME without binding or AGENT_DB", async () => {
     const { ctx } = makeHostContext();
     await expect(
-      startPipelineJobWorkflow(undefined, undefined, ctx, "yahoo-nasdaq100-quotes", { trigger: "manual" }),
+      startPipelineJobWorkflow(undefined, undefined, ctx, "yahoo-quotes", { trigger: "manual" }),
     ).rejects.toThrow(/job_pipeline_workflow_not_configured/);
     const withBinding = makeHostContext({
       AGENT_DB: undefined,
@@ -324,21 +326,21 @@ describe("pipeline host wiring (#3543)", () => {
       } as unknown as Env["JOB_PIPELINE_WORKFLOW"],
     } as unknown as Partial<Env>);
     await expect(
-      startPipelineJobWorkflow(undefined, undefined, withBinding.ctx, "yahoo-nasdaq100-quotes", { trigger: "manual" }),
+      startPipelineJobWorkflow(undefined, undefined, withBinding.ctx, "yahoo-quotes", { trigger: "manual" }),
     ).rejects.toThrow(/job_pipeline_workflow_not_configured/);
   });
 
   it("the completion inbox round-trips, filters per job, and caps", async () => {
     const { ctx } = makeHostContext();
     await recordPipelineCompletion(undefined, undefined, ctx, {
-      jobId: "yahoo-nasdaq100-quotes",
+      jobId: "yahoo-quotes",
       runId: "run-1",
       state: "completed",
       artifactKeys: ["feed-datasets/yahoo/quotes/a"],
       at: "2026-11-06T12:00:00.000Z",
     });
     await recordPipelineCompletion(undefined, undefined, ctx, {
-      jobId: "alpaca-nasdaq100-quotes",
+      jobId: "alpaca-quotes",
       runId: "run-2",
       state: "failed",
       artifactKeys: [],
@@ -346,11 +348,11 @@ describe("pipeline host wiring (#3543)", () => {
     });
     const all = await listPipelineCompletions(undefined, undefined, ctx);
     expect(all.map((n) => n.runId)).toEqual(["run-2", "run-1"]);
-    const yahooOnly = await listPipelineCompletions(undefined, undefined, ctx, "yahoo-nasdaq100-quotes");
+    const yahooOnly = await listPipelineCompletions(undefined, undefined, ctx, "yahoo-quotes");
     expect(yahooOnly.map((n) => n.runId)).toEqual(["run-1"]);
     for (let i = 0; i < 105; i++) {
       await recordPipelineCompletion(undefined, undefined, ctx, {
-        jobId: "yahoo-nasdaq100-quotes",
+        jobId: "yahoo-quotes",
         runId: `run-x${i}`,
         state: "completed",
         artifactKeys: [],
@@ -364,14 +366,14 @@ describe("pipeline host wiring (#3543)", () => {
     expect(
       extractJobPipelineCompletion(
         jobEvent("job.completed", {
-          jobId: "yahoo-nasdaq100-quotes",
+          jobId: "yahoo-quotes",
           runId: "run-9",
           state: "completed",
           artifactKeys: ["k"],
         }),
       ),
     ).toEqual({
-      jobId: "yahoo-nasdaq100-quotes",
+      jobId: "yahoo-quotes",
       runId: "run-9",
       state: "completed",
       artifactKeys: ["k"],

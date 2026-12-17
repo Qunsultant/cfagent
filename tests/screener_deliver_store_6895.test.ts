@@ -108,8 +108,8 @@ function stepCtx(over: Partial<JobStepContext>): JobStepContext {
 }
 
 const deliverPrior = {
-  deliverJobId: "yahoo-nasdaq100-quotes-enrich-analyze-generate-deliver",
-  generateJobId: "yahoo-nasdaq100-quotes-enrich-analyze-generate",
+  deliverJobId: "yahoo-quotes-enrich-analyze-generate-deliver",
+  generateJobId: "yahoo-quotes-enrich-analyze-generate",
   artifactId: "art-deliver",
   status: "completed",
   requested: 2,
