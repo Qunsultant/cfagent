@@ -178,6 +178,8 @@ export interface BridgeRouteSpec {
   responseSchema: z.ZodTypeAny;
   handler: DomainHandlerFn;
   security?: Array<Record<string, string[]>>;
+  /** OpenAPI operationId (registry-derived door name, #7877). */
+  operationId?: string;
 }
 
 /**
@@ -206,6 +208,7 @@ export function registerBridgedDomainRoute(
   const routeDef = createRoute({
     method: spec.method,
     path: spec.path,
+    ...(spec.operationId ? { operationId: spec.operationId } : {}),
     tags: [spec.tag],
     summary: spec.summary,
     description: spec.description ?? spec.summary,

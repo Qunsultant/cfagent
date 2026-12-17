@@ -182,3 +182,43 @@ describe("stage logging + bounded timeout (#7882)", () => {
     expect(src).toContain('structuredLog.info("startup-jobs.stage"');
   });
 });
+
+describe("startup jobs operator switch (#7882)", () => {
+  beforeEach(() => resetStartupGateForTests());
+  it("env STARTUP_GATE_ENABLED=0 disables jobs; readiness reports disabled, runner never called", async () => {
+    let calls = 0;
+    const runner = async () => { calls += 1; return { state: "ready" as const }; };
+    const result = await runStartupJobsOnce({ STARTUP_GATE_ENABLED: "0" }, runner);
+    expect(result.state).toBe("disabled");
+    expect(calls).toBe(0);
+    const res = await startupGateResponse("/api/v2/health/ready", {});
+    expect(res?.status).toBe(200);
+    await expect(res?.json()).resolves.toMatchObject({ ok: true, state: "disabled" });
+    expect(resolveStartupGateConfig({ STARTUP_GATE_ENABLED: "false" }).enabled).toBe(false);
+    expect(resolveStartupGateConfig({}).enabled).toBe(true);
+  });
+  it("switch is a global SupraSet family managed in Platform Admin", () => {
+    const contract = readFileSync(path.join(ROOT, "src/supra/supraset/core/settingsContract.ts"), "utf8");
+    expect(contract).toContain('id: "startupGate"');
+    expect(contract).toContain('scope: "global"');
+    const panel = readFileSync(path.join(ROOT, "src/client/StartupGateSettingsPanel.tsx"), "utf8");
+    expect(panel).toContain("/api/v2/set/settings/startupGate");
+    const page = readFileSync(path.join(ROOT, "src/client/PlatformAdminPage.tsx"), "utf8");
+    expect(page).toContain("StartupGateSettingsPanel");
+  });
+});
+
+describe("crons temporarily commented out (#7882 owner direct)", () => {
+  it("wrangler crons commented, entrypoint tick commented, config empty/disabled", () => {
+    const wrangler = readFileSync(path.join(ROOT, "wrangler.jsonc"), "utf8");
+    expect(wrangler).toContain('// "0 * * * *"');
+    expect(wrangler).toContain('// "*/30 * * * *"');
+    expect(wrangler).not.toMatch(/^\s+"0 \* \* \* \*",$/m);
+    const entry = readFileSync(path.join(ROOT, "scripts/docker-entrypoint.mjs"), "utf8");
+    expect(entry).toContain("TEMPORARY owner-directed");
+    expect(entry).not.toMatch(/^\s+startupTimer = setTimeout/m);
+    const cfg = JSON.parse(readFileSync(path.join(ROOT, "src/config/environment.config.json"), "utf8"));
+    expect(cfg.defaults.containerDev.cronEnabled).toBe(false);
+    expect(cfg.defaults.containerDev.cronExpressions).toEqual([]);
+  });
+});

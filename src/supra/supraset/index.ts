@@ -54,6 +54,16 @@ export {
   validateUserRequestQuotaSetting,
   type QuotaSettingsStore,
 } from "./core/quotaPolicy";
+// SupraPub failed-send retry policy values (#7890).
+export {
+  PUB_RETRY_POLICY_DEFAULT,
+  PUB_RETRY_SETTING_DEFAULTS,
+  PUB_RETRY_SETTING_KEYS,
+  readPubRetrySettings,
+  resolvePubRetryPolicy,
+  validatePubRetrySetting,
+  type PubRetryPolicy,
+} from "./core/pubRetrySettings";
 // The settings-family contract + door schemas (supravia-SW-2).
 export {
   SUPRASET_SETTING_FAMILIES,
@@ -67,6 +77,7 @@ export {
   type SupraSetSettingsRead,
   type SupraSetSettingsWrite,
 } from "./core/settingsContract";
+export { parseStartupGateEnabled } from "./core/startupGateSettings";
 // Port, adapter, door service.
 export type { SupraSetSettingsStore } from "./ports/settingsStore";
 export { createSupraSetSettingsStore } from "./adapters/d1SettingsStore";

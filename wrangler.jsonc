@@ -314,8 +314,11 @@
   // schedule is an uncomment here, not a code change.
   "triggers": {
     "crons": [
-      "0 * * * *",
-      "*/30 * * * *"
+      // TEMPORARY owner-directed 2026-12-17 (#7882): all crons
+      // commented out so nothing runs/triggers activity for now.
+      // Re-enable by uncommenting.
+      // "0 * * * *",
+      // "*/30 * * * *",
       // "0 3 * * *",
       // "0 4 * * *"
     ]

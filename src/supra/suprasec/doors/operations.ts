@@ -37,11 +37,12 @@
  * is the minimum registry inside the SupraSec home, shaped
  * (operationId/name/schema/handler + pure derivation) to consume
  * that mechanism when it lands; it is not a second platform
- * mechanism. Scope today: the five dual-surface (API + MCP)
- * security-settings operations. The remaining /api/v2/sec/*
- * HTTP-only routes have no MCP counterpart or operation schema
- * yet and are not registered here — converting them is the
- * follow-on under #7843, named in docs/supra/suprasec.md.
+ * mechanism. Scope (#7877 registry completion): every
+ * /api/v2/sec/* route — the five security-settings service
+ * operations below plus the 65 route operations in
+ * doors/routeOperations.ts — with the two deprecated
+ * role-grants aliases named-excluded there. Parity pin:
+ * tests/suprasec_registry_parity_7877.test.ts.
  */
 import { z } from "zod";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
@@ -57,24 +58,51 @@ import {
   IdpProfileConfigWriteSchema,
 } from "../config/idpSchemas";
 import { resolveSupraSec } from "../service/securitySettingsService";
+import {
+  SUPRASEC_EXCLUDED_SEC_ROUTES,
+  SUPRASEC_ROUTE_OPERATIONS,
+} from "./routeOperations";
+
+export { SUPRASEC_EXCLUDED_SEC_ROUTES, SUPRASEC_ROUTE_OPERATIONS };
 
 export type SupraSecOperationResult =
   | { ok: true; value: unknown }
   | { ok: false; code: string; error: string; httpStatus: 400 | 503 };
+
+/** Direct door-handler binding for route operations (#7877). */
+export type SupraSecHandlerRef =
+  | "auth-me"
+  | "auth-iaaa"
+  | "platform-admin"
+  | "auth-login";
 
 export interface SupraSecOperation {
   /** Immutable consumer binding. Never rename, never reuse. */
   operationId: string;
   /** Mutable label; both surface names derive from this alone. */
   name: string;
-  method: "get" | "post";
+  method: "get" | "post" | "delete";
   description: string;
-  /** Surface adapters enforce this exactly as before. */
-  access: "authenticated" | "platform-admin";
+  /**
+   * authenticated/platform-admin: the door enforces it (service
+   * operations). handler-gated: the handler's own gates are the
+   * enforcement, identical on both surfaces (#7877).
+   */
+  access: "authenticated" | "platform-admin" | "handler-gated";
   inputSchema: z.ZodTypeAny;
   outputSchema: z.ZodTypeAny;
   /** Direct service handler; API and MCP both call this. */
-  handler: (env: Env, input: unknown) => Promise<SupraSecOperationResult>;
+  handler?: (env: Env, input: unknown) => Promise<SupraSecOperationResult>;
+  /** Route operations: direct in-process door-handler binding. */
+  handlerRef?: SupraSecHandlerRef;
+  /** Which API registrar generates this operation's route. */
+  registrar?: "settings" | "iaaa" | "auth-public";
+  /** Exact API request schemas (auth-first .partial() preserved). */
+  apiRequest?: {
+    body?: z.ZodTypeAny;
+    query?: z.ZodTypeAny;
+    params?: z.ZodTypeAny;
+  };
 }
 
 const STORE_UNAVAILABLE: SupraSecOperationResult = {
@@ -103,15 +131,23 @@ export function deriveSupraSecApiPath(name: string): string {
  */
 export function deriveSupraSecOperationRemainder(name: string): string {
   const { resource, action } = parseName(name);
-  const resourceSlug = resource
-    .split("/")
-    .map((segment) => (segment === "governance" ? "governed" : segment))
+  const segments = resource.split("/");
+  const resourceSlug = segments
+    .map((segment) =>
+      segment === "governance" ? "governed" : segment.replace(/[{}]/g, ""),
+    )
     .join("_")
     .replace(/-/g, "_");
   const actionSlug = action.replace(/-/g, "_");
-  return action === "get" || action === "write"
-    ? `sec_${actionSlug}_${resourceSlug}`
-    : `sec_${resourceSlug}_${actionSlug}`;
+  if (action === "get" || action === "write") {
+    return `sec_${actionSlug}_${resourceSlug}`;
+  }
+  // Verb-terminal paths (…/membership/grant): the terminal
+  // segment is the action; do not duplicate it in the remainder.
+  if (action === segments[segments.length - 1]) {
+    return `sec_${resourceSlug}`;
+  }
+  return `sec_${resourceSlug}_${actionSlug}`;
 }
 
 /** API door name: `api_<slug>_<operation>` (CFO standard). Pure. */
@@ -149,10 +185,19 @@ export const SupraSecDoorCatalogueSchema = z
         .object({
           operationId: z.string(),
           name: z.string(),
-          method: z.enum(["get", "post"]),
+          method: z.enum(["get", "post", "delete"]),
           apiPath: z.string(),
           apiName: z.string(),
           mcpToolName: z.string(),
+        })
+        .strict(),
+    ),
+    excludedRoutes: z.array(
+      z
+        .object({
+          method: z.enum(["get", "post", "delete"]),
+          path: z.string(),
+          reason: z.string(),
         })
         .strict(),
     ),
@@ -160,7 +205,7 @@ export const SupraSecDoorCatalogueSchema = z
   .strict();
 export type SupraSecDoorCatalogue = z.infer<typeof SupraSecDoorCatalogueSchema>;
 
-export const SUPRASEC_DOOR_OPERATIONS: readonly SupraSecOperation[] = [
+export const SUPRASEC_SERVICE_OPERATIONS: readonly SupraSecOperation[] = [
   {
     operationId: "suprasec:op:door-catalogue",
     name: "door.catalogue",
@@ -256,6 +301,12 @@ export const SUPRASEC_DOOR_OPERATIONS: readonly SupraSecOperation[] = [
   },
 ];
 
+/** Every registered sec operation: service + route (#7877). */
+export const SUPRASEC_DOOR_OPERATIONS: readonly SupraSecOperation[] = [
+  ...SUPRASEC_SERVICE_OPERATIONS,
+  ...SUPRASEC_ROUTE_OPERATIONS,
+];
+
 /** Consumer binding: look an operation up by immutable operationId. */
 export function supraSecOperation(
   operationId: string,
@@ -319,6 +370,11 @@ export function supraSecDoorCatalogue(): SupraSecDoorCatalogue {
       apiPath: deriveSupraSecApiPath(op.name),
       apiName: deriveSupraSecApiName(op.name),
       mcpToolName: deriveSupraSecMcpToolName(op.name),
+    })),
+    excludedRoutes: SUPRASEC_EXCLUDED_SEC_ROUTES.map((r) => ({
+      method: r.method,
+      path: r.path,
+      reason: r.reason,
     })),
   });
 }

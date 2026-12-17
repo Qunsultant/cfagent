@@ -30,6 +30,7 @@ export {
   mapScreeningChannelToTenantChannel,
   type TenantChannelGateAdapters,
   resolveTenantChannelGate,
+  resolveTenantChannelGateForTenant,
 } from "./core/tenantChannelGate";
 export {
   type ScreenerKind,

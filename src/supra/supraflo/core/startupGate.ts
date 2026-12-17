@@ -33,6 +33,7 @@ import { runSeedingJob, seedingStepDepsForHost } from "./seeding/seedingJob";
 import { createSettingsD1, createSettingsD1Db } from "../../../data/d1RetentionAdapters";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { createSupraSetSettingsStore, parseStartupGateEnabled } from "@supra/set";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "supra/supraflo/core/startupGate",
@@ -50,7 +51,7 @@ export interface StartupStageTiming {
   counts?: Record<string, number>;
 }
 export interface StartupGateResult {
-  state: "ready" | "skipped-unbound";
+  state: "ready" | "skipped-unbound" | "disabled";
   appliedMigrations?: number[];
   definitionsTotal?: number;
   areas?: unknown;
@@ -139,7 +140,7 @@ const defaultRunner: StartupGateRunner = async (env) => {
 // readiness/catalogue only read state.
 export const STARTUP_STATE_KEY = "startup_gate_state";
 export interface StartupGateState {
-  state: "pending" | "running" | "ready" | "failed" | "skipped-unbound";
+  state: "pending" | "running" | "ready" | "failed" | "skipped-unbound" | "disabled";
   appliedMigrations?: number[];
   definitionsTotal?: number;
   areas?: unknown;
@@ -179,6 +180,22 @@ async function readRecordedState(
   return gateState;
 }
 
+/** Operator switch (#7882): SupraSet global setting > env > file default. */
+export async function resolveStartupGateEnabled(
+  env: Record<string, unknown> & { AGENT_DB?: unknown },
+): Promise<boolean> {
+  const cfg = resolveStartupGateConfig(env);
+  const { AGENT_DB: agentDb } = env;
+  if (agentDb) {
+    try {
+      const all = await createSupraSetSettingsStore(agentDb as never).listSettings("global");
+      const fromSettings = parseStartupGateEnabled(all["startupGate.enabled"]);
+      if (fromSettings !== null) return fromSettings;
+    } catch { /* pre-DB: env/file default stands */ }
+  }
+  return cfg.enabled;
+}
+
 /** Run migration+seeding once. Triggered before serve, never by health. */
 export function runStartupJobsOnce(
   env: Record<string, unknown> & { AGENT_DB?: unknown },
@@ -186,6 +203,10 @@ export function runStartupJobsOnce(
 ): Promise<StartupGateResult> {
   if (gatePromise) return gatePromise;
   const gate = (async () => {
+    if (!(await resolveStartupGateEnabled(env))) {
+      await recordState(env, { state: "disabled" });
+      return { state: "disabled" as const };
+    }
     await recordState(env, { state: "running" });
     try {
       const result = await runGate(env);
@@ -241,7 +262,7 @@ export async function startupGateResponse(
   if (!isStartupGatePath(path)) return null;
   const cfg = resolveStartupGateConfig(env);
   const state = await readRecordedState(env);
-  const ready = state.state === "ready" || state.state === "skipped-unbound";
+  const ready = state.state === "ready" || state.state === "skipped-unbound" || state.state === "disabled";
   if (ready) {
     return path === cfg.readinessPath
       ? Response.json({ ok: true, ...state }, { status: 200 })

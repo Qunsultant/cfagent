@@ -780,6 +780,34 @@ export async function handleQueueBatch(batch: any, env: Env, ctx?: any): Promise
         dispatchOptionsAnalysis: (payload, runId, unitId) =>
           dispatchWork(payload, true, runId, unitId),
         persistDeadLetter,
+        // #7890 slice C (#7859): failed-delivery retry
+        // envelopes re-invoke the send door from the SupraRec
+        // claim-check record; SupraSet pub.retry policy
+        // resolved per caller at both publish and consume.
+        dispatchDeliveryRetry: async (envelope) => {
+          const [{ consumeDeliveryRetry, resolveDeliveryRetryPolicy }, { createDeliveryOutcomeStore }] =
+            await Promise.all([
+              import("../../supra/suprapub/adapters/deliveryRetry"),
+              import("@supra/rec"),
+            ]);
+          return consumeDeliveryRetry(env, envelope, {
+            reader: await createDeliveryOutcomeStore(env),
+            resolvePolicy: (callerLogin) =>
+              resolveDeliveryRetryPolicy(env, callerLogin),
+            onDeadLetter: (detail, env2) => {
+              const record = createDeadLetterRecord({
+                queue: "screener-events",
+                reason: "no_handler",
+                messageId: env2.id,
+                runId: env2.subject ?? env2.id,
+                unitId: env2.stage ?? env2.id,
+                detail,
+              });
+              logDeadLetter(record);
+              void persistDeadLetter?.(record, env2);
+            },
+          });
+        },
       });
       const envelopeMessages: any[] = [];
       if (batch?.messages && Array.isArray(batch.messages)) {

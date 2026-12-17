@@ -11269,59 +11269,7 @@ export interface paths {
          * Caller identity overview, memberships, genesis, and recent audit events
          * @description Caller identity overview, memberships, genesis, and recent audit events
          */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Caller identity overview, memberships, genesis, and recent audit events response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["IaaaOverviewResponse"];
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
+        get: operations["api_sec_get_iaaa_overview"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11343,65 +11291,7 @@ export interface paths {
          * Seed governance halt cutover state
          * @description Seed governance halt cutover state
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Seed governance halt cutover state response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            seeded?: boolean;
-                            /** @enum {string} */
-                            state?: "halted" | "clear";
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
+        post: operations["api_sec_governed_seed_halt"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11421,89 +11311,7 @@ export interface paths {
          * Submit an IAAA access request
          * @description Submit an IAAA access request
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        requestedRole?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Submit an IAAA access request response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            request?: {
-                                requestId: string;
-                                requesterInternalUserId: string;
-                                requesterLogin?: string | null;
-                                requestedRole: string;
-                                scope?: string;
-                                tenantId?: string;
-                                /** @enum {string} */
-                                status: "pending" | "approved" | "denied";
-                                createdAtMs: number;
-                                decidedAtMs?: number;
-                                decidedBy?: string;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            pendingSecondApproval?: boolean;
-                            sessionRotation?: {
-                                rotatedCount: number;
-                                unavailable: boolean;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
+        post: operations["api_sec_iaaa_access_request_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11521,78 +11329,7 @@ export interface paths {
          * List IAAA access requests
          * @description List IAAA access requests
          */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List IAAA access requests response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            requests?: ({
-                                requestId: string;
-                                requesterInternalUserId: string;
-                                requesterLogin?: string | null;
-                                requestedRole: string;
-                                scope?: string;
-                                tenantId?: string;
-                                /** @enum {string} */
-                                status: "pending" | "approved" | "denied";
-                                createdAtMs: number;
-                                decidedAtMs?: number;
-                                decidedBy?: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
+        get: operations["api_sec_get_iaaa_access_requests"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11614,91 +11351,7 @@ export interface paths {
          * Decide an IAAA access request
          * @description Decide an IAAA access request
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        requestId?: string;
-                        /** @description approve | deny */
-                        decision?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Decide an IAAA access request response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            request?: {
-                                requestId: string;
-                                requesterInternalUserId: string;
-                                requesterLogin?: string | null;
-                                requestedRole: string;
-                                scope?: string;
-                                tenantId?: string;
-                                /** @enum {string} */
-                                status: "pending" | "approved" | "denied";
-                                createdAtMs: number;
-                                decidedAtMs?: number;
-                                decidedBy?: string;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            pendingSecondApproval?: boolean;
-                            sessionRotation?: {
-                                rotatedCount: number;
-                                unavailable: boolean;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
+        post: operations["api_sec_iaaa_access_request_decision"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11716,87 +11369,7 @@ export interface paths {
          * List IAAA memberships
          * @description List IAAA memberships
          */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List IAAA memberships response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            memberships?: ({
-                                membershipId: string;
-                                internalUserId: string;
-                                login?: string | null;
-                                tenantId: string;
-                                workspaceId?: string;
-                                roleBindings: {
-                                    /** @enum {string} */
-                                    role: "platform-admin" | "tenant-admin" | "store-operator" | "workspace-admin" | "member" | "approver" | "auditor";
-                                    /** @enum {string} */
-                                    scope: "platform" | "tenant" | "workspace" | "resource";
-                                    workspaceId?: string;
-                                    resourceId?: string;
-                                    grantedBy: string;
-                                    grantedByLogin?: string | null;
-                                    expiresAtMs?: number;
-                                }[];
-                                createdBy: string;
-                                createdAtMs: number;
-                                revokedAtMs?: number;
-                                email?: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
+        get: operations["api_sec_get_iaaa_memberships"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11818,123 +11391,7 @@ export interface paths {
          * Grant an IAAA membership
          * @description Grant an IAAA membership
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        membershipId?: string;
-                        internalUserId?: string;
-                        login?: string;
-                        email?: string;
-                        tenantId?: string;
-                        role?: string;
-                        scope?: string;
-                        roleBindings?: {
-                            role?: string;
-                            scope?: string;
-                            workspaceId?: string;
-                            resourceId?: string;
-                            grantedBy?: string;
-                            expiresAtMs?: number;
-                        }[];
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            responses: {
-                /** @description Grant an IAAA membership response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            membership?: {
-                                membershipId: string;
-                                internalUserId: string;
-                                login?: string | null;
-                                tenantId: string;
-                                workspaceId?: string;
-                                roleBindings: {
-                                    /** @enum {string} */
-                                    role: "platform-admin" | "tenant-admin" | "store-operator" | "workspace-admin" | "member" | "approver" | "auditor";
-                                    /** @enum {string} */
-                                    scope: "platform" | "tenant" | "workspace" | "resource";
-                                    workspaceId?: string;
-                                    resourceId?: string;
-                                    grantedBy: string;
-                                    grantedByLogin?: string | null;
-                                    expiresAtMs?: number;
-                                }[];
-                                createdBy: string;
-                                createdAtMs: number;
-                                revokedAtMs?: number;
-                                email?: string;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            welcome?: {
-                                sent: boolean;
-                                reason?: string;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            pending?: boolean;
-                            proposalId?: string;
-                            approvers?: string[];
-                            alreadyProvisioned?: boolean;
-                            sessionRotation?: {
-                                rotatedCount: number;
-                                unavailable: boolean;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
+        post: operations["api_sec_iaaa_membership_grant"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11954,97 +11411,7 @@ export interface paths {
          * Revoke an IAAA membership
          * @description Revoke an IAAA membership
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        membershipId?: string;
-                        internalUserId?: string;
-                        login?: string;
-                        email?: string;
-                        tenantId?: string;
-                        role?: string;
-                        scope?: string;
-                        roleBindings?: {
-                            role?: string;
-                            scope?: string;
-                            workspaceId?: string;
-                            resourceId?: string;
-                            grantedBy?: string;
-                            expiresAtMs?: number;
-                        }[];
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            responses: {
-                /** @description Revoke an IAAA membership response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            membershipId?: string;
-                            revoked?: boolean;
-                            granterRevocationPass?: {
-                                reviewed: number;
-                                revokedBindings: number;
-                                revokedMemberships: string[];
-                                skipped: boolean;
-                            };
-                            sessionRotation?: {
-                                rotatedCount: number;
-                                unavailable: boolean;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
+        post: operations["api_sec_iaaa_membership_revoke"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12064,118 +11431,7 @@ export interface paths {
          * Edit an IAAA membership
          * @description Edit an IAAA membership
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        membershipId?: string;
-                        internalUserId?: string;
-                        login?: string;
-                        email?: string;
-                        tenantId?: string;
-                        role?: string;
-                        scope?: string;
-                        roleBindings?: {
-                            role?: string;
-                            scope?: string;
-                            workspaceId?: string;
-                            resourceId?: string;
-                            grantedBy?: string;
-                            expiresAtMs?: number;
-                        }[];
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            responses: {
-                /** @description Edit an IAAA membership response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            membership?: {
-                                membershipId: string;
-                                internalUserId: string;
-                                login?: string | null;
-                                tenantId: string;
-                                workspaceId?: string;
-                                roleBindings: {
-                                    /** @enum {string} */
-                                    role: "platform-admin" | "tenant-admin" | "store-operator" | "workspace-admin" | "member" | "approver" | "auditor";
-                                    /** @enum {string} */
-                                    scope: "platform" | "tenant" | "workspace" | "resource";
-                                    workspaceId?: string;
-                                    resourceId?: string;
-                                    grantedBy: string;
-                                    grantedByLogin?: string | null;
-                                    expiresAtMs?: number;
-                                }[];
-                                createdBy: string;
-                                createdAtMs: number;
-                                revokedAtMs?: number;
-                                email?: string;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            oldRevoked?: boolean;
-                            warning?: string;
-                            pending?: boolean;
-                            proposalId?: string;
-                            approvers?: string[];
-                            sessionRotation?: {
-                                rotatedCount: number;
-                                unavailable: boolean;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
+        post: operations["api_sec_iaaa_membership_edit"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12195,87 +11451,7 @@ export interface paths {
          * Add an explicit permission denial
          * @description Add an explicit permission denial
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        internalUserId?: string;
-                        permission?: string;
-                        tenantId?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Add an explicit permission denial response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            denial?: {
-                                denialId: string;
-                                internalUserId: string;
-                                tenantId: string;
-                                permission: string;
-                                deniedBy: string;
-                                deniedByLogin?: string | null;
-                                deniedAtMs: number;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            alreadyDenied?: boolean;
-                            sessionRotation?: {
-                                rotatedCount: number;
-                                unavailable: boolean;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
+        post: operations["api_sec_iaaa_permission_deny"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12295,77 +11471,7 @@ export interface paths {
          * Clear an explicit permission denial
          * @description Clear an explicit permission denial
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        internalUserId?: string;
-                        permission?: string;
-                        tenantId?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Clear an explicit permission denial response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            cleared?: boolean;
-                            denialId?: string;
-                            sessionRotation?: {
-                                rotatedCount: number;
-                                unavailable: boolean;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
+        post: operations["api_sec_iaaa_permission_clear"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12383,110 +11489,862 @@ export interface paths {
          * List role grants
          * @description List role grants
          */
-        get: {
-            parameters: {
-                query?: {
-                    review?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List role grants response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            grants?: ({
-                                grantId: string;
-                                membershipId: string;
-                                bindingIndex: number;
-                                internalUserId: string;
-                                login?: string | null;
-                                identity?: string | null;
-                                email?: string | null;
-                                tenantId: string;
-                                role: string;
-                                scope: string;
-                                grantedBy: string;
-                                grantedByLogin?: string | null;
-                                grantedAtMs: number;
-                                revoked?: boolean;
-                                expiresAtMs?: number;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            reviewQueue?: ({
-                                membershipId: string;
-                                internalUserId: string;
-                                tenantId: string;
-                                roleBindings: {
-                                    /** @enum {string} */
-                                    role: "platform-admin" | "tenant-admin" | "store-operator" | "workspace-admin" | "member" | "approver" | "auditor";
-                                    /** @enum {string} */
-                                    scope: "platform" | "tenant" | "workspace" | "resource";
-                                    workspaceId?: string;
-                                    resourceId?: string;
-                                    grantedBy: string;
-                                    grantedByLogin?: string | null;
-                                    expiresAtMs?: number;
-                                }[];
-                                createdBy: string;
-                                createdAtMs: number;
-                                reason: string;
-                                login?: string | null;
-                                createdByLogin?: string | null;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
+        get: operations["api_sec_get_iaaa_role_grants"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/logged-in-users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List logged-in principals
+         * @description List logged-in principals
+         */
+        get: operations["api_sec_get_iaaa_logged_in_users"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/logged-in-users/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke active logged-in session
+         * @description Revoke active logged-in session
+         */
+        post: operations["api_sec_iaaa_logged_in_users_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/quota-usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read caller or tenant quota usage
+         * @description Read caller or tenant quota usage
+         */
+        get: operations["api_sec_get_iaaa_quota_usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/quota-usage/override": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Override tenant quota usage limit
+         * @description Override tenant quota usage limit
+         */
+        post: operations["api_sec_iaaa_quota_usage_override"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/policy-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List policy proposals
+         * @description List policy proposals
+         */
+        get: operations["api_sec_get_iaaa_policy_proposals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/policy-proposals/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read active policy version
+         * @description Read active policy version
+         */
+        get: operations["api_sec_get_iaaa_policy_proposals_active"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/policy-proposals/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview policy proposal impact
+         * @description Preview policy proposal impact
+         */
+        post: operations["api_sec_iaaa_policy_proposals_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/policy-proposals/propose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a policy proposal
+         * @description Create a policy proposal
+         */
+        post: operations["api_sec_iaaa_policy_proposals_propose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/policy-proposals/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a policy proposal
+         * @description Approve a policy proposal
+         */
+        post: operations["api_sec_iaaa_policy_proposals_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/policy-proposals/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject a policy proposal
+         * @description Reject a policy proposal
+         */
+        post: operations["api_sec_iaaa_policy_proposals_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/policy-proposals/promote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Promote an approved policy proposal
+         * @description Promote an approved policy proposal
+         */
+        post: operations["api_sec_iaaa_policy_proposals_promote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/bootstrap-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List bootstrap proposals
+         * @description List bootstrap proposals
+         */
+        get: operations["api_sec_get_iaaa_bootstrap_proposals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/bootstrap-proposals/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read current bootstrap state
+         * @description Read current bootstrap state
+         */
+        get: operations["api_sec_get_iaaa_bootstrap_proposals_current"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/bootstrap-proposals/propose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit a bootstrap proposal
+         * @description Submit a bootstrap proposal
+         */
+        post: operations["api_sec_iaaa_bootstrap_proposals_propose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/bootstrap-proposals/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a bootstrap proposal
+         * @description Approve a bootstrap proposal
+         */
+        post: operations["api_sec_iaaa_bootstrap_proposals_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/bootstrap-proposals/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject a bootstrap proposal
+         * @description Reject a bootstrap proposal
+         */
+        post: operations["api_sec_iaaa_bootstrap_proposals_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/bootstrap-proposals/confirm-applied": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm bootstrap proposal applied
+         * @description Confirm bootstrap proposal applied
+         */
+        post: operations["api_sec_iaaa_bootstrap_proposals_confirm_applied"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/stale-identities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List stale identity records
+         * @description List stale identity records
+         */
+        get: operations["api_sec_get_iaaa_stale_identities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/stale-identities/cleanup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clean up stale identity records
+         * @description Clean up stale identity records
+         */
+        post: operations["api_sec_iaaa_stale_identities_cleanup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/membership-index/repair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Repair membership index
+         * @description Repair membership index
+         */
+        post: operations["api_sec_iaaa_membership_index_repair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/identity/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Look up canonical identity
+         * @description Look up canonical identity
+         */
+        get: operations["api_sec_get_iaaa_identity_lookup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/identity/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read identity profile
+         * @description Read identity profile
+         */
+        get: operations["api_sec_get_iaaa_identity_profile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/identity-profile/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read identity profile configuration
+         * @description Read identity profile configuration
+         */
+        get: operations["api_sec_get_iaaa_identity_profile_config"];
+        put?: never;
+        /**
+         * Update identity profile configuration
+         * @description Update identity profile configuration
+         */
+        post: operations["api_sec_write_iaaa_identity_profile_config"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Self-service deactivate account
+         * @description Self-service deactivate account
+         */
+        post: operations["api_sec_iaaa_deactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/offboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin offboard principal
+         * @description Admin offboard principal
+         */
+        post: operations["api_sec_iaaa_offboard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/pdp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Evaluate policy decision point (PDP)
+         * @description Evaluate policy decision point (PDP)
+         */
+        get: operations["api_sec_get_pdp"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/pep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inspect policy enforcement point (PEP)
+         * @description Inspect policy enforcement point (PEP)
+         */
+        get: operations["api_sec_get_pep"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/pip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inspect policy information point (PIP)
+         * @description Inspect policy information point (PIP)
+         */
+        get: operations["api_sec_get_pip"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/delegations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List active IAAA delegations
+         * @description List active IAAA delegations
+         */
+        get: operations["api_sec_get_iaaa_delegations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/delegations/create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create an IAAA delegation
+         * @description Create an IAAA delegation
+         */
+        post: operations["api_sec_iaaa_delegations_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/iaaa/delegations/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke an IAAA delegation
+         * @description Revoke an IAAA delegation
+         */
+        post: operations["api_sec_iaaa_delegations_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/admin/service-user/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read service-user status and provisioning checklist
+         * @description Read service-user status and provisioning checklist
+         */
+        get: operations["api_sec_get_admin_service_user_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/admin/service-user/provision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Provision the service-user tier
+         * @description Provision the service-user tier
+         */
+        post: operations["api_sec_admin_service_user_provision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/admin/service-user/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List service tokens
+         * @description List service tokens
+         */
+        get: operations["api_sec_get_admin_service_user_tokens"];
+        put?: never;
+        /**
+         * Mint a service token
+         * @description Mint a service token
+         */
+        post: operations["api_sec_admin_service_user_tokens_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/admin/service-user/tokens/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate a service token
+         * @description Rotate a service token
+         */
+        post: operations["api_sec_admin_service_user_tokens_rotate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/admin/service-user/tokens/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke a service token
+         * @description Revoke a service token
+         */
+        post: operations["api_sec_admin_service_user_tokens_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/admin/service-user/etrade/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start service-login E*TRADE authorization
+         * @description Start service-login E*TRADE authorization
+         */
+        post: operations["api_sec_admin_service_user_etrade_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/admin/service-user/etrade/verifier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete service-login E*TRADE authorization with verifier PIN
+         * @description Complete service-login E*TRADE authorization with verifier PIN
+         */
+        post: operations["api_sec_admin_service_user_etrade_verifier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/admin/service-user/etrade/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke the service login's stored E*TRADE token
+         * @description Revoke the service login's stored E*TRADE token
+         */
+        post: operations["api_sec_admin_service_user_etrade_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/admin/service-user/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke service-user tier memberships
+         * @description Revoke service-user tier memberships
+         */
+        post: operations["api_sec_admin_service_user_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List user API keys
+         * @description List user API keys
+         */
+        get: operations["api_sec_get_api_keys"];
+        put?: never;
+        /**
+         * Mint a new per-user API key
+         * @description Mint a new per-user API key
+         */
+        post: operations["api_sec_api_keys_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/api-keys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke a per-user API key
+         * @description Revoke a per-user API key
+         */
+        delete: operations["api_sec_api_keys_id_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -12697,4540 +12555,6 @@ export interface paths {
             };
         };
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/logged-in-users": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List logged-in principals
-         * @description List logged-in principals
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List logged-in principals response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            scope?: string;
-                            tenantId?: string;
-                            users?: ({
-                                internalUserId?: string | null;
-                                displayLogin: string;
-                                identity?: string | null;
-                                tenantIds: string[];
-                                membershipIds?: string[];
-                                loginCount?: number | null;
-                                totalLogins?: number | null;
-                                totalSessions?: number | null;
-                                activeSessions?: number | null;
-                                firstLoginMs?: number | null;
-                                mostRecentLoginMs?: number | null;
-                                recentLoginMs: number[];
-                                firstSeenMs?: number | null;
-                                sessions: ({
-                                    sessionId: string;
-                                    internalUserId?: string;
-                                    displayLogin: string;
-                                    displayName: string;
-                                    identity?: string | null;
-                                    provider?: string | null;
-                                    providerId?: string | null;
-                                    providerIssuer?: string | null;
-                                    createdMs: number;
-                                    firstCreatedMs: number;
-                                    lastSeenMs: number;
-                                    expiresMs: number;
-                                    authTimeMs?: number;
-                                } & {
-                                    [key: string]: unknown;
-                                })[];
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            coverage?: {
-                                loginCountBasis: string;
-                                loginCountNote: string;
-                                lastSeenNote: string;
-                                firstSeenNote: string;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/logged-in-users/revoke": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Revoke active logged-in session
-         * @description Revoke active logged-in session
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        sessionId?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Revoke active logged-in session response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            revokedSessionId?: string;
-                            audited?: boolean;
-                            revokeBoundMs?: number;
-                            revokeBoundNote?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/quota-usage": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read caller or tenant quota usage
-         * @description Read caller or tenant quota usage
-         */
-        get: {
-            parameters: {
-                query?: {
-                    userLogin?: string;
-                    tenantId?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Read caller or tenant quota usage response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            scope?: string;
-                            userLogin?: string;
-                            tenantPartition?: string;
-                            usage?: {
-                                daily?: {
-                                    window: string;
-                                    limit: number;
-                                    usage: number;
-                                    remaining: number;
-                                    resetAtMs: number;
-                                    resetAtIso: string;
-                                    overrides: ({
-                                        id: string;
-                                        tenantId: string;
-                                        userLogin: string;
-                                        windowKind: string;
-                                        windowKey: string;
-                                        extraRuns: number;
-                                        grantedBy: string;
-                                        reason: string;
-                                        createdMs: number;
-                                        expiresMs: number | null;
-                                    } & {
-                                        [key: string]: unknown;
-                                    })[];
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                weekly?: {
-                                    window: string;
-                                    limit: number;
-                                    usage: number;
-                                    remaining: number;
-                                    resetAtMs: number;
-                                    resetAtIso: string;
-                                    overrides: ({
-                                        id: string;
-                                        tenantId: string;
-                                        userLogin: string;
-                                        windowKind: string;
-                                        windowKey: string;
-                                        extraRuns: number;
-                                        grantedBy: string;
-                                        reason: string;
-                                        createdMs: number;
-                                        expiresMs: number | null;
-                                    } & {
-                                        [key: string]: unknown;
-                                    })[];
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                monthly?: {
-                                    window: string;
-                                    limit: number;
-                                    usage: number;
-                                    remaining: number;
-                                    resetAtMs: number;
-                                    resetAtIso: string;
-                                    overrides: ({
-                                        id: string;
-                                        tenantId: string;
-                                        userLogin: string;
-                                        windowKind: string;
-                                        windowKey: string;
-                                        extraRuns: number;
-                                        grantedBy: string;
-                                        reason: string;
-                                        createdMs: number;
-                                        expiresMs: number | null;
-                                    } & {
-                                        [key: string]: unknown;
-                                    })[];
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            overrides?: ({
-                                id: string;
-                                tenantId: string;
-                                userLogin: string;
-                                windowKind: string;
-                                windowKey: string;
-                                extraRuns: number;
-                                grantedBy: string;
-                                reason: string;
-                                createdMs: number;
-                                expiresMs: number | null;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/quota-usage/override": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Override tenant quota usage limit
-         * @description Override tenant quota usage limit
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        userLogin?: string;
-                        /** @description daily | weekly | monthly */
-                        windowKind?: string;
-                        extraRuns?: number;
-                        reason?: string;
-                        tenantId?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Override tenant quota usage limit response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            override?: {
-                                id: string;
-                                tenantId: string;
-                                userLogin: string;
-                                windowKind: string;
-                                windowKey: string;
-                                extraRuns: number;
-                                grantedBy: string;
-                                reason: string;
-                                createdMs: number;
-                                expiresMs: number | null;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            audited?: boolean;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/policy-proposals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List policy proposals
-         * @description List policy proposals
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List policy proposals response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            proposals?: ({
-                                proposalId: string;
-                                /** @enum {string} */
-                                status: "proposed" | "approved" | "rejected" | "promoted";
-                                proposer: string;
-                                proposerLogin?: string | null;
-                                approver?: string;
-                                approverLogin?: string | null;
-                                exceptionReason?: string;
-                                proposedSnapshot: {
-                                    version: string;
-                                    permissions: string[];
-                                    roleGrants: {
-                                        [key: string]: string[];
-                                    };
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                beforeRef: string;
-                                afterRef: string;
-                                tenantScope: string;
-                                correlationId: string;
-                                createdAtMs: number;
-                                reviewedAtMs?: number;
-                                promotedAtMs?: number;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            skippedCorrupt?: number;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/policy-proposals/active": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read active policy version
-         * @description Read active policy version
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Read active policy version response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            active?: {
-                                version: string;
-                                permissions: string[];
-                                roleGrants: {
-                                    [key: string]: string[];
-                                };
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            source?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/policy-proposals/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Preview policy proposal impact
-         * @description Preview policy proposal impact
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        snapshot?: {
-                            version?: string;
-                            permissions?: string[];
-                            roleGrants?: {
-                                [key: string]: string[];
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                        correlationId?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Preview policy proposal impact response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            beforeRef?: string;
-                            afterRef?: string;
-                            diff?: {
-                                role: string;
-                                permission: string;
-                                /** @enum {string} */
-                                change: "added" | "removed";
-                            }[];
-                            changedDecisions?: {
-                                role: string;
-                                permission: string;
-                                before: string;
-                                after: string;
-                                changed: boolean;
-                            }[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/policy-proposals/propose": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create a policy proposal
-         * @description Create a policy proposal
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        snapshot?: {
-                            version?: string;
-                            permissions?: string[];
-                            roleGrants?: {
-                                [key: string]: string[];
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                        correlationId?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Create a policy proposal response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            proposal?: {
-                                proposalId: string;
-                                /** @enum {string} */
-                                status: "proposed" | "approved" | "rejected" | "promoted";
-                                proposer: string;
-                                proposerLogin?: string | null;
-                                approver?: string;
-                                approverLogin?: string | null;
-                                exceptionReason?: string;
-                                proposedSnapshot: {
-                                    version: string;
-                                    permissions: string[];
-                                    roleGrants: {
-                                        [key: string]: string[];
-                                    };
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                beforeRef: string;
-                                afterRef: string;
-                                tenantScope: string;
-                                correlationId: string;
-                                createdAtMs: number;
-                                reviewedAtMs?: number;
-                                promotedAtMs?: number;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/policy-proposals/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Approve a policy proposal
-         * @description Approve a policy proposal
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        proposalId?: string;
-                        exceptionReason?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Approve a policy proposal response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            proposal?: {
-                                proposalId: string;
-                                /** @enum {string} */
-                                status: "proposed" | "approved" | "rejected" | "promoted";
-                                proposer: string;
-                                proposerLogin?: string | null;
-                                approver?: string;
-                                approverLogin?: string | null;
-                                exceptionReason?: string;
-                                proposedSnapshot: {
-                                    version: string;
-                                    permissions: string[];
-                                    roleGrants: {
-                                        [key: string]: string[];
-                                    };
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                beforeRef: string;
-                                afterRef: string;
-                                tenantScope: string;
-                                correlationId: string;
-                                createdAtMs: number;
-                                reviewedAtMs?: number;
-                                promotedAtMs?: number;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/policy-proposals/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Reject a policy proposal
-         * @description Reject a policy proposal
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        proposalId?: string;
-                        exceptionReason?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Reject a policy proposal response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            proposal?: {
-                                proposalId: string;
-                                /** @enum {string} */
-                                status: "proposed" | "approved" | "rejected" | "promoted";
-                                proposer: string;
-                                proposerLogin?: string | null;
-                                approver?: string;
-                                approverLogin?: string | null;
-                                exceptionReason?: string;
-                                proposedSnapshot: {
-                                    version: string;
-                                    permissions: string[];
-                                    roleGrants: {
-                                        [key: string]: string[];
-                                    };
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                beforeRef: string;
-                                afterRef: string;
-                                tenantScope: string;
-                                correlationId: string;
-                                createdAtMs: number;
-                                reviewedAtMs?: number;
-                                promotedAtMs?: number;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/policy-proposals/promote": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Promote an approved policy proposal
-         * @description Promote an approved policy proposal
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        proposalId?: string;
-                        exceptionReason?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Promote an approved policy proposal response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            proposal?: {
-                                proposalId: string;
-                                /** @enum {string} */
-                                status: "proposed" | "approved" | "rejected" | "promoted";
-                                proposer: string;
-                                proposerLogin?: string | null;
-                                approver?: string;
-                                approverLogin?: string | null;
-                                exceptionReason?: string;
-                                proposedSnapshot: {
-                                    version: string;
-                                    permissions: string[];
-                                    roleGrants: {
-                                        [key: string]: string[];
-                                    };
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                beforeRef: string;
-                                afterRef: string;
-                                tenantScope: string;
-                                correlationId: string;
-                                createdAtMs: number;
-                                reviewedAtMs?: number;
-                                promotedAtMs?: number;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            active?: {
-                                version: string;
-                                permissions: string[];
-                                roleGrants: {
-                                    [key: string]: string[];
-                                };
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/bootstrap-proposals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List bootstrap proposals
-         * @description List bootstrap proposals
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List bootstrap proposals response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            proposals?: ({
-                                proposalId: string;
-                                /** @enum {string} */
-                                status: "proposed" | "approved" | "rejected" | "applied";
-                                /** @enum {string} */
-                                action: "add" | "remove";
-                                identifier: string;
-                                reason: string;
-                                proposer: string;
-                                proposerLogin?: string | null;
-                                approver?: string;
-                                approverLogin?: string | null;
-                                exceptionReason?: string;
-                                retained?: {
-                                    internalUserId: string;
-                                    membershipId: string;
-                                    login?: string | null;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                correlationId: string;
-                                createdAtMs: number;
-                                reviewedAtMs?: number;
-                                appliedAtMs?: number;
-                                appliedBy?: string;
-                                appliedByLogin?: string | null;
-                                applicationNote?: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            skippedCorrupt?: number;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/bootstrap-proposals/current": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read current bootstrap state
-         * @description Read current bootstrap state
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Read current bootstrap state response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            entries?: string[];
-                            resolvedInternalUserIds?: string[];
-                            resolvedLogins?: (string | null)[];
-                            unresolvedEntries?: string[];
-                            forwardResolved?: {
-                                from: string;
-                                to: string;
-                            }[];
-                            divergence?: ({
-                                internalUserId: string;
-                                login?: string | null;
-                                membershipId: string;
-                                roles: string[];
-                                grantedVia: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/bootstrap-proposals/propose": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Submit a bootstrap proposal
-         * @description Submit a bootstrap proposal
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        /** @description add | remove */
-                        action?: string;
-                        identifier?: string;
-                        reason?: string;
-                        correlationId?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Submit a bootstrap proposal response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            proposal?: {
-                                proposalId: string;
-                                /** @enum {string} */
-                                status: "proposed" | "approved" | "rejected" | "applied";
-                                /** @enum {string} */
-                                action: "add" | "remove";
-                                identifier: string;
-                                reason: string;
-                                proposer: string;
-                                proposerLogin?: string | null;
-                                approver?: string;
-                                approverLogin?: string | null;
-                                exceptionReason?: string;
-                                retained?: {
-                                    internalUserId: string;
-                                    membershipId: string;
-                                    login?: string | null;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                correlationId: string;
-                                createdAtMs: number;
-                                reviewedAtMs?: number;
-                                appliedAtMs?: number;
-                                appliedBy?: string;
-                                appliedByLogin?: string | null;
-                                applicationNote?: string;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/bootstrap-proposals/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Approve a bootstrap proposal
-         * @description Approve a bootstrap proposal
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        proposalId?: string;
-                        exceptionReason?: string;
-                        applicationNote?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Approve a bootstrap proposal response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            proposal?: {
-                                proposalId: string;
-                                /** @enum {string} */
-                                status: "proposed" | "approved" | "rejected" | "applied";
-                                /** @enum {string} */
-                                action: "add" | "remove";
-                                identifier: string;
-                                reason: string;
-                                proposer: string;
-                                proposerLogin?: string | null;
-                                approver?: string;
-                                approverLogin?: string | null;
-                                exceptionReason?: string;
-                                retained?: {
-                                    internalUserId: string;
-                                    membershipId: string;
-                                    login?: string | null;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                correlationId: string;
-                                createdAtMs: number;
-                                reviewedAtMs?: number;
-                                appliedAtMs?: number;
-                                appliedBy?: string;
-                                appliedByLogin?: string | null;
-                                applicationNote?: string;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/bootstrap-proposals/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Reject a bootstrap proposal
-         * @description Reject a bootstrap proposal
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        proposalId?: string;
-                        exceptionReason?: string;
-                        applicationNote?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Reject a bootstrap proposal response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            proposal?: {
-                                proposalId: string;
-                                /** @enum {string} */
-                                status: "proposed" | "approved" | "rejected" | "applied";
-                                /** @enum {string} */
-                                action: "add" | "remove";
-                                identifier: string;
-                                reason: string;
-                                proposer: string;
-                                proposerLogin?: string | null;
-                                approver?: string;
-                                approverLogin?: string | null;
-                                exceptionReason?: string;
-                                retained?: {
-                                    internalUserId: string;
-                                    membershipId: string;
-                                    login?: string | null;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                correlationId: string;
-                                createdAtMs: number;
-                                reviewedAtMs?: number;
-                                appliedAtMs?: number;
-                                appliedBy?: string;
-                                appliedByLogin?: string | null;
-                                applicationNote?: string;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/bootstrap-proposals/confirm-applied": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Confirm bootstrap proposal applied
-         * @description Confirm bootstrap proposal applied
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        proposalId?: string;
-                        exceptionReason?: string;
-                        applicationNote?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Confirm bootstrap proposal applied response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            proposal?: {
-                                proposalId: string;
-                                /** @enum {string} */
-                                status: "proposed" | "approved" | "rejected" | "applied";
-                                /** @enum {string} */
-                                action: "add" | "remove";
-                                identifier: string;
-                                reason: string;
-                                proposer: string;
-                                proposerLogin?: string | null;
-                                approver?: string;
-                                approverLogin?: string | null;
-                                exceptionReason?: string;
-                                retained?: {
-                                    internalUserId: string;
-                                    membershipId: string;
-                                    login?: string | null;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                correlationId: string;
-                                createdAtMs: number;
-                                reviewedAtMs?: number;
-                                appliedAtMs?: number;
-                                appliedBy?: string;
-                                appliedByLogin?: string | null;
-                                applicationNote?: string;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/stale-identities": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List stale identity records
-         * @description List stale identity records
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List stale identity records response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            mode?: string;
-                            dryRun?: boolean;
-                            report?: {
-                                /** @enum {string} */
-                                mode: "dry-run" | "execute";
-                                dryRun: boolean;
-                                scanned: {
-                                    aliasRows: number;
-                                    reverseIndexEntries: number;
-                                    memberships: number;
-                                };
-                                items: ({
-                                    /** @enum {string} */
-                                    kind: "stale-alias-row" | "stale-reverse-index" | "revoked-membership-retained" | "active-grant-under-retired-id" | "orphan-alias-row" | "orphan-reverse-index" | "corrupt-alias-row" | "corrupt-reverse-index";
-                                    key: string;
-                                    internalUserId: string | null;
-                                    detail: string;
-                                    /** @enum {string} */
-                                    disposition: "deleted" | "retained-audit-history" | "retained-forward-pointer" | "reported-only";
-                                } & {
-                                    [key: string]: unknown;
-                                })[];
-                                deletedCount: number;
-                                retainedCount: number;
-                                reportedOnlyCount: number;
-                                auditFailures: string[];
-                                errors: string[];
-                                ranAtMs: number;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            bootstrapForwardResolved?: {
-                                from: string;
-                                to: string;
-                            }[];
-                            verifiedLive?: {
-                                internalUserId: string;
-                                platformAdmin: boolean;
-                                tenantAdmin: boolean;
-                            }[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/stale-identities/cleanup": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Clean up stale identity records
-         * @description Clean up stale identity records
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Clean up stale identity records response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            mode?: string;
-                            dryRun?: boolean;
-                            report?: {
-                                /** @enum {string} */
-                                mode: "dry-run" | "execute";
-                                dryRun: boolean;
-                                scanned: {
-                                    aliasRows: number;
-                                    reverseIndexEntries: number;
-                                    memberships: number;
-                                };
-                                items: ({
-                                    /** @enum {string} */
-                                    kind: "stale-alias-row" | "stale-reverse-index" | "revoked-membership-retained" | "active-grant-under-retired-id" | "orphan-alias-row" | "orphan-reverse-index" | "corrupt-alias-row" | "corrupt-reverse-index";
-                                    key: string;
-                                    internalUserId: string | null;
-                                    detail: string;
-                                    /** @enum {string} */
-                                    disposition: "deleted" | "retained-audit-history" | "retained-forward-pointer" | "reported-only";
-                                } & {
-                                    [key: string]: unknown;
-                                })[];
-                                deletedCount: number;
-                                retainedCount: number;
-                                reportedOnlyCount: number;
-                                auditFailures: string[];
-                                errors: string[];
-                                ranAtMs: number;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            bootstrapForwardResolved?: {
-                                from: string;
-                                to: string;
-                            }[];
-                            verifiedLive?: {
-                                internalUserId: string;
-                                platformAdmin: boolean;
-                                tenantAdmin: boolean;
-                            }[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/membership-index/repair": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Repair membership index
-         * @description Repair membership index
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Repair membership index response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            mode?: string;
-                            dryRun?: boolean;
-                            scannedMemberships?: number;
-                            scannedIndexKeys?: number;
-                            users?: {
-                                [key: string]: unknown;
-                            }[];
-                            addedCount?: number;
-                            removedCount?: number;
-                            indexesDeleted?: number;
-                            errors?: string[];
-                            ranAtMs?: number;
-                            note?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/identity/lookup": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Look up canonical identity
-         * @description Look up canonical identity
-         */
-        get: {
-            parameters: {
-                query?: {
-                    attribute?: string;
-                    value?: string;
-                    tenantId?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Look up canonical identity response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            code?: string;
-                            matches?: ({
-                                internalUserId: string;
-                                tenantId: string;
-                                source: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            ambiguous?: boolean;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/identity/profile": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read identity profile
-         * @description Read identity profile
-         */
-        get: {
-            parameters: {
-                query?: {
-                    internalUserId?: string;
-                    tenantId?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Read identity profile response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            profile?: ({
-                                userLogin: string;
-                                displayName?: string | null;
-                                phone?: string | null;
-                                email?: string | null;
-                                updatedAtMs?: number | null;
-                                tenantId?: string | null;
-                                idpDisplayName?: string | null;
-                                idpPhone?: string | null;
-                                idpEmail?: string | null;
-                                diverged?: string[];
-                                provenance?: {
-                                    [key: string]: unknown;
-                                };
-                                internalUserId?: string;
-                            } & {
-                                [key: string]: unknown;
-                            }) | null;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/identity-profile/config": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read identity profile configuration
-         * @description Read identity profile configuration
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Read identity profile configuration response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            code?: string;
-                            config?: {
-                                storeAll: boolean;
-                                excludedAttributes: string[];
-                                retentionDays: number;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        /**
-         * Update identity profile configuration
-         * @description Update identity profile configuration
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        storeAll?: boolean;
-                        excludedAttributes?: string[];
-                        retentionDays?: number;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            responses: {
-                /** @description Update identity profile configuration response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            code?: string;
-                            config?: {
-                                storeAll: boolean;
-                                excludedAttributes: string[];
-                                retentionDays: number;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/deactivate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Self-service deactivate account
-         * @description Self-service deactivate account
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        /** @description "deactivate" */
-                        confirm?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Self-service deactivate account response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            principalId?: string;
-                            actorInternalUserId?: string;
-                            offboarded?: boolean;
-                            verified?: boolean;
-                            steps?: {
-                                action: string;
-                                /** @enum {string} */
-                                status: "done" | "failed" | "not-applicable";
-                                detail: string;
-                            }[];
-                            residuals?: string[];
-                            sessionsRevoked?: string[];
-                            membershipsRevoked?: string[];
-                            delegationsRevoked?: string[];
-                            apiKeysRevoked?: string[];
-                            etradeLogins?: string[];
-                            mailSuppressed?: boolean;
-                            auditEmitted?: boolean;
-                            ok?: boolean;
-                            subscriptionGate?: {
-                                checked: boolean;
-                                loginsWithActive: string[];
-                                unverified: {
-                                    login?: string;
-                                    reason: string;
-                                }[];
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            commercialSuppression?: {
-                                suppressed: string[];
-                                noRow: string[];
-                                failed: {
-                                    login: string;
-                                    error: string;
-                                }[];
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/offboard": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Admin offboard principal
-         * @description Admin offboard principal
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        internalUserId?: string;
-                        login?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Admin offboard principal response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            principalId?: string;
-                            actorInternalUserId?: string;
-                            offboarded?: boolean;
-                            verified?: boolean;
-                            steps?: {
-                                action: string;
-                                /** @enum {string} */
-                                status: "done" | "failed" | "not-applicable";
-                                detail: string;
-                            }[];
-                            residuals?: string[];
-                            sessionsRevoked?: string[];
-                            membershipsRevoked?: string[];
-                            delegationsRevoked?: string[];
-                            apiKeysRevoked?: string[];
-                            etradeLogins?: string[];
-                            mailSuppressed?: boolean;
-                            auditEmitted?: boolean;
-                            ok?: boolean;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/pdp": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Evaluate policy decision point (PDP)
-         * @description Evaluate policy decision point (PDP)
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Evaluate policy decision point (PDP) response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            policySource?: {
-                                /** @enum {string} */
-                                source: "code" | "snapshot";
-                                invalid: boolean;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            obligations?: {
-                                permission: string;
-                                obligations: string[];
-                                advice: {
-                                    kind: string;
-                                    message: string;
-                                }[];
-                            }[];
-                            coverage?: {
-                                permission: string;
-                                /** @enum {string} */
-                                status: "enforced" | "residual";
-                                enforcementPoints: string[];
-                            }[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/pep": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Inspect policy enforcement point (PEP)
-         * @description Inspect policy enforcement point (PEP)
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Inspect policy enforcement point (PEP) response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            enforcement?: {
-                                pdpEnabled: boolean;
-                                enforced: boolean;
-                                graceExpired: boolean;
-                                /** @enum {string} */
-                                sessionKind: "wired" | "legacy";
-                                legacyGraceWindowSeconds: number;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            gates?: {
-                                route: string;
-                                /** @enum {string} */
-                                method: "GET" | "POST";
-                                permission: string;
-                                /** @enum {string} */
-                                gateway: "evaluateRoutePep" | "evaluateAgentSchedulePdp";
-                                source: string;
-                                denied: string;
-                            }[];
-                            decisions?: null;
-                            decisionsAvailable?: boolean;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/pip": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Inspect policy information point (PIP)
-         * @description Inspect policy information point (PIP)
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Inspect policy information point (PIP) response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            schema?: {
-                                membership: {
-                                    fields: string[];
-                                };
-                                roleBinding: {
-                                    fields: string[];
-                                };
-                                permissionDenial: {
-                                    fields: string[];
-                                };
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            sources?: {
-                                id: string;
-                                name: string;
-                                via: string;
-                                available: boolean;
-                            }[];
-                            attributes?: {
-                                memberships: ({
-                                    membershipId: string;
-                                    internalUserId: string;
-                                    login?: string | null;
-                                    tenantId: string;
-                                    workspaceId?: string;
-                                    roleBindings: {
-                                        /** @enum {string} */
-                                        role: "platform-admin" | "tenant-admin" | "store-operator" | "workspace-admin" | "member" | "approver" | "auditor";
-                                        /** @enum {string} */
-                                        scope: "platform" | "tenant" | "workspace" | "resource";
-                                        workspaceId?: string;
-                                        resourceId?: string;
-                                        grantedBy: string;
-                                        grantedByLogin?: string | null;
-                                        expiresAtMs?: number;
-                                    }[];
-                                    createdBy: string;
-                                    createdAtMs: number;
-                                    revokedAtMs?: number;
-                                    email?: string;
-                                } & {
-                                    [key: string]: unknown;
-                                })[];
-                                denials: ({
-                                    denialId: string;
-                                    internalUserId: string;
-                                    tenantId: string;
-                                    permission: string;
-                                    deniedBy: string;
-                                    deniedByLogin?: string | null;
-                                    deniedAtMs: number;
-                                } & {
-                                    [key: string]: unknown;
-                                })[];
-                                denialsAvailable: boolean;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/delegations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List active IAAA delegations
-         * @description List active IAAA delegations
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List active IAAA delegations response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            delegations?: ({
-                                id: string;
-                                delegatorInternalUserId: string;
-                                delegateAgentId: string;
-                                tenantId: string;
-                                allowedActions: string[];
-                                resourceScope: string[];
-                                expiresAtMs: number;
-                                budget?: {
-                                    maxActions?: number;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                usedActions: number;
-                                reDelegationAllowed: boolean;
-                                revoked: boolean;
-                                revokedAtMs?: number;
-                                createdAtMs: number;
-                                taskId?: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/delegations/create": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create an IAAA delegation
-         * @description Create an IAAA delegation
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        delegateAgentId?: string;
-                        tenantId?: string;
-                        allowedActions?: string[];
-                        resourceScope?: string[];
-                        budget?: {
-                            maxActions?: number;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                        expiresAtMs?: number;
-                        reDelegationAllowed?: boolean;
-                        taskId?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Create an IAAA delegation response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            delegation?: {
-                                id: string;
-                                delegatorInternalUserId: string;
-                                delegateAgentId: string;
-                                tenantId: string;
-                                allowedActions: string[];
-                                resourceScope: string[];
-                                expiresAtMs: number;
-                                budget?: {
-                                    maxActions?: number;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                usedActions: number;
-                                reDelegationAllowed: boolean;
-                                revoked: boolean;
-                                revokedAtMs?: number;
-                                createdAtMs: number;
-                                taskId?: string;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/iaaa/delegations/revoke": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Revoke an IAAA delegation
-         * @description Revoke an IAAA delegation
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        delegationId?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Revoke an IAAA delegation response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            alreadyRevoked?: boolean;
-                            revoked?: boolean;
-                            delegationId?: string;
-                            grantsRevoked?: number;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/admin/service-user/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read service-user status and provisioning checklist
-         * @description Read service-user status and provisioning checklist
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Read service-user status and provisioning checklist response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            serviceUser?: string;
-                            serviceInternalUserId?: string;
-                            platform?: ({
-                                membershipId: string;
-                                roles: string[];
-                            } & {
-                                [key: string]: unknown;
-                            }) | null;
-                            tenants?: string[];
-                            provisioning?: {
-                                complete: boolean;
-                                checklist: {
-                                    id: string;
-                                    label: string;
-                                    /** @enum {string} */
-                                    status: "pass" | "fail" | "unknown";
-                                    detail?: string;
-                                }[];
-                                ownerActions: string[];
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/admin/service-user/provision": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Provision the service-user tier
-         * @description Provision the service-user tier
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        /** @description platform | tenant */
-                        tier?: string;
-                        tenantId?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Provision the service-user tier response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            membershipId?: string;
-                            alreadyProvisioned?: boolean;
-                            serviceUser?: string;
-                            serviceInternalUserId?: string;
-                            tier?: string;
-                            tenantId?: string;
-                            jobId?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/admin/service-user/tokens": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List service tokens
-         * @description List service tokens
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List service tokens response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            tokens?: ({
-                                id: string;
-                                label: string;
-                                prefix: string;
-                                serviceLogin: string;
-                                serviceInternalUserId: string;
-                                /** @enum {string} */
-                                tier: "platform" | "tenant";
-                                tenantId: string | null;
-                                roles: string[];
-                                expiresAtMs: number;
-                                revokedAtMs: number | null;
-                                createdBy: string;
-                                createdByLogin?: string | null;
-                                createdAtMs: number;
-                                lastUsedAtMs: number | null;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        /**
-         * Mint a service token
-         * @description Mint a service token
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        label?: string;
-                        /** @description platform | tenant */
-                        tier?: string;
-                        tenantId?: string;
-                        roles?: string[];
-                        expiresAtMs?: number;
-                    };
-                };
-            };
-            responses: {
-                /** @description Mint a service token response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            token?: {
-                                id: string;
-                                label: string;
-                                prefix: string;
-                                serviceLogin: string;
-                                serviceInternalUserId: string;
-                                /** @enum {string} */
-                                tier: "platform" | "tenant";
-                                tenantId: string | null;
-                                roles: string[];
-                                expiresAtMs: number;
-                                revokedAtMs: number | null;
-                                createdBy: string;
-                                createdByLogin?: string | null;
-                                createdAtMs: number;
-                                lastUsedAtMs: number | null;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            secret?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/admin/service-user/tokens/rotate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Rotate a service token
-         * @description Rotate a service token
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        tokenId?: string;
-                        expiresAtMs?: number;
-                    };
-                };
-            };
-            responses: {
-                /** @description Rotate a service token response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            token?: {
-                                id: string;
-                                label: string;
-                                prefix: string;
-                                serviceLogin: string;
-                                serviceInternalUserId: string;
-                                /** @enum {string} */
-                                tier: "platform" | "tenant";
-                                tenantId: string | null;
-                                roles: string[];
-                                expiresAtMs: number;
-                                revokedAtMs: number | null;
-                                createdBy: string;
-                                createdByLogin?: string | null;
-                                createdAtMs: number;
-                                lastUsedAtMs: number | null;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            secret?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/admin/service-user/tokens/revoke": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Revoke a service token
-         * @description Revoke a service token
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        tokenId?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Revoke a service token response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            revoked?: boolean;
-                            tokenId?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/admin/service-user/etrade/start": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Start service-login E*TRADE authorization
-         * @description Start service-login E*TRADE authorization
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Start service-login E*TRADE authorization response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            authorizeUrl?: string;
-                            serviceUser?: string;
-                            serviceInternalUserId?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/admin/service-user/etrade/verifier": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Complete service-login E*TRADE authorization with verifier PIN
-         * @description Complete service-login E*TRADE authorization with verifier PIN
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        verifier?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Complete service-login E*TRADE authorization with verifier PIN response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            serviceUser?: string;
-                            serviceInternalUserId?: string;
-                            environment?: string;
-                            storedAt?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/admin/service-user/etrade/revoke": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Revoke the service login's stored E*TRADE token
-         * @description Revoke the service login's stored E*TRADE token
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Revoke the service login's stored E*TRADE token response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            deleted?: boolean;
-                            serviceUser?: string;
-                            serviceInternalUserId?: string;
-                            message?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/admin/service-user/revoke": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Revoke service-user tier memberships
-         * @description Revoke service-user tier memberships
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        /** @description platform | tenant */
-                        tier?: string;
-                        tenantId?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Revoke service-user tier memberships response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            revoked?: string[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/api-keys": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List user API keys
-         * @description List user API keys
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List user API keys response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            keys: ({
-                                id: string;
-                                label: string;
-                                prefix: string;
-                                createdAt: string;
-                                lastUsedAt: string | null;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        /**
-         * Mint a new per-user API key
-         * @description Mint a new per-user API key
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        label?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Mint a new per-user API key response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            key: string;
-                            secret: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/api-keys/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Revoke a per-user API key
-         * @description Revoke a per-user API key
-         */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Revoke a per-user API key response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok: boolean;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
         options?: never;
         head?: never;
         patch?: never;
@@ -17676,256 +13000,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/sec/public/connect": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Connect public API provider
-         * @description Connect public API provider
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        token?: string;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            responses: {
-                /** @description Connect public API provider response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            toolCount: number;
-                            tools: string[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/public/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read public provider connection status
-         * @description Read public provider connection status
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Read public provider connection status response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            connected: boolean;
-                            verified?: boolean;
-                            /** @enum {string|null} */
-                            method?: "oauth" | "personal" | "deployment" | null;
-                            /** @enum {string|null} */
-                            source?: "user" | "deployment" | null;
-                            tokenHint?: string | null;
-                            mcpUrl?: string;
-                            verifiedAt?: string | null;
-                            toolCount?: number;
-                            tools?: string[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/public/disconnect": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Disconnect public provider
-         * @description Disconnect public provider
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Disconnect public provider response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/auth/public/start": {
         parameters: {
             query?: never;
@@ -18236,177 +13310,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/sec/etrade/oauth/start": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Begin E*TRADE OAuth flow (API)
-         * @description Begin E*TRADE OAuth flow (API)
-         */
-        get: {
-            parameters: {
-                query?: {
-                    callback?: string;
-                    mode?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Begin E*TRADE OAuth flow (API) response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            requestToken: string;
-                            requestTokenSecret: string;
-                            authorizeUrl: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/sec/etrade/oauth/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read E*TRADE OAuth connection status
-         * @description Read E*TRADE OAuth connection status
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Read E*TRADE OAuth connection status response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            authenticated: boolean;
-                            userLogin?: string;
-                            environment?: string;
-                            storedAt?: string;
-                            expiresAtEt?: string;
-                            expired?: boolean;
-                            renewable?: boolean;
-                            tokenScopes?: {
-                                loginScoped: boolean;
-                                unscoped: boolean;
-                                internalId: boolean;
-                                aliasLogin: boolean;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/etrade/diagnostics": {
         parameters: {
             query?: never;
@@ -18515,6 +13418,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/sec/public/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect public API provider
+         * @description Connect public API provider
+         */
+        post: operations["api_sec_public_connect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/public/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read public provider connection status
+         * @description Read public provider connection status
+         */
+        get: operations["api_sec_get_public_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/public/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Disconnect public provider
+         * @description Disconnect public provider
+         */
+        post: operations["api_sec_public_disconnect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/etrade/oauth/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Begin E*TRADE OAuth flow (API)
+         * @description Begin E*TRADE OAuth flow (API)
+         */
+        get: operations["api_sec_etrade_oauth_start"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/etrade/oauth/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read E*TRADE OAuth connection status
+         * @description Read E*TRADE OAuth connection status
+         */
+        get: operations["api_sec_get_etrade_oauth_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/sec/etrade/oauth/verifier": {
         parameters: {
             query?: never;
@@ -18528,76 +13531,7 @@ export interface paths {
          * Submit E*TRADE OAuth verifier code
          * @description Submit E*TRADE OAuth verifier code
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        verifier?: string;
-                        requestToken?: string;
-                        requestTokenSecret?: string;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            responses: {
-                /** @description Submit E*TRADE OAuth verifier code response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            success: true;
-                            environment: string;
-                            storedAt: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
+        post: operations["api_sec_etrade_oauth_verifier"];
         delete?: never;
         options?: never;
         head?: never;
@@ -18617,65 +13551,7 @@ export interface paths {
          * Renew E*TRADE OAuth access token
          * @description Renew E*TRADE OAuth access token
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Renew E*TRADE OAuth access token response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            success: true;
-                            storedAt: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
+        post: operations["api_sec_etrade_oauth_renew"];
         delete?: never;
         options?: never;
         head?: never;
@@ -18695,65 +13571,7 @@ export interface paths {
          * Revoke E*TRADE OAuth session token
          * @description Revoke E*TRADE OAuth session token
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Revoke E*TRADE OAuth session token response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            success: boolean;
-                            deleted: boolean;
-                            message: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
+        post: operations["api_sec_etrade_oauth_revoke"];
         delete?: never;
         options?: never;
         head?: never;
@@ -48597,8 +43415,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * v2 platform readiness & portability check
-         * @description Returns health and active runtime/binding status. Works with zero Cloudflare bindings on both Cloudflare Workers and Node/Docker.
+         * v2 platform liveness & portability check
+         * @description Synchronous ungated liveness (#7857): returns health and active runtime/binding status immediately, never waits on the startup gate. Readiness (migration -> seeding) is /api/v2/health/ready. Works with zero Cloudflare bindings on both Cloudflare Workers and Node/Docker.
          */
         get: {
             parameters: {
@@ -48773,6 +43591,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -48834,6 +43661,15 @@ export interface paths {
                                 description: string;
                             }[];
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -48905,6 +43741,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -48968,6 +43813,15 @@ export interface paths {
                             channel: "slack" | "email" | "webhook" | "social";
                             error?: string;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -49045,6 +43899,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -49091,6 +43954,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -49141,6 +44013,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -49194,6 +44075,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -49244,6 +44134,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -49300,6 +44199,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -49359,6 +44267,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -49414,6 +44331,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -49477,6 +44403,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -49536,6 +44471,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -49599,6 +44543,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -49654,6 +44607,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -49731,6 +44693,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -49777,6 +44748,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -49827,6 +44807,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -49880,6 +44869,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -49930,6 +44928,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -49986,6 +44993,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -50045,6 +45061,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -50102,6 +45127,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -50148,6 +45182,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -50198,6 +45241,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -50259,6 +45311,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -50316,6 +45377,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -50362,6 +45432,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -50414,6 +45493,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -50464,6 +45552,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -50512,6 +45609,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -50573,6 +45679,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -50630,6 +45745,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -50676,6 +45800,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -50726,6 +45859,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -50791,6 +45933,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -50843,6 +45994,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -51259,7 +46419,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    family: "pipeline" | "quota";
+                    family: "pipeline" | "pub" | "startupGate" | "quota";
                 };
                 cookie?: never;
             };
@@ -51276,7 +46436,7 @@ export interface paths {
                              * @description Canonical SupraSet settings family id
                              * @enum {string}
                              */
-                            family: "pipeline" | "quota";
+                            family: "pipeline" | "pub" | "startupGate" | "quota";
                             owner: string;
                             keys: string[];
                             settings: {
@@ -51315,7 +46475,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    family: "pipeline" | "quota";
+                    family: "pipeline" | "pub" | "startupGate" | "quota";
                 };
                 cookie?: never;
             };
@@ -51341,7 +46501,7 @@ export interface paths {
                              * @description Canonical SupraSet settings family id
                              * @enum {string}
                              */
-                            family: "pipeline" | "quota";
+                            family: "pipeline" | "pub" | "startupGate" | "quota";
                             owner: string;
                             keys: string[];
                             settings: {
@@ -53889,6 +49049,5253 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    api_sec_get_iaaa_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Caller identity overview, memberships, genesis, and recent audit events response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IaaaOverviewResponse"];
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_governed_seed_halt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Seed governance halt cutover state response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        seeded?: boolean;
+                        /** @enum {string} */
+                        state?: "halted" | "clear";
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_access_request_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    requestedRole?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Submit an IAAA access request response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        request?: {
+                            requestId: string;
+                            requesterInternalUserId: string;
+                            requesterLogin?: string | null;
+                            requestedRole: string;
+                            scope?: string;
+                            tenantId?: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "denied";
+                            createdAtMs: number;
+                            decidedAtMs?: number;
+                            decidedBy?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        pendingSecondApproval?: boolean;
+                        sessionRotation?: {
+                            rotatedCount: number;
+                            unavailable: boolean;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_get_iaaa_access_requests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List IAAA access requests response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        requests?: ({
+                            requestId: string;
+                            requesterInternalUserId: string;
+                            requesterLogin?: string | null;
+                            requestedRole: string;
+                            scope?: string;
+                            tenantId?: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "denied";
+                            createdAtMs: number;
+                            decidedAtMs?: number;
+                            decidedBy?: string;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_access_request_decision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    requestId?: string;
+                    /** @description approve | deny */
+                    decision?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Decide an IAAA access request response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        request?: {
+                            requestId: string;
+                            requesterInternalUserId: string;
+                            requesterLogin?: string | null;
+                            requestedRole: string;
+                            scope?: string;
+                            tenantId?: string;
+                            /** @enum {string} */
+                            status: "pending" | "approved" | "denied";
+                            createdAtMs: number;
+                            decidedAtMs?: number;
+                            decidedBy?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        pendingSecondApproval?: boolean;
+                        sessionRotation?: {
+                            rotatedCount: number;
+                            unavailable: boolean;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_get_iaaa_memberships: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List IAAA memberships response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        memberships?: ({
+                            membershipId: string;
+                            internalUserId: string;
+                            login?: string | null;
+                            tenantId: string;
+                            workspaceId?: string;
+                            roleBindings: {
+                                /** @enum {string} */
+                                role: "platform-admin" | "tenant-admin" | "store-operator" | "workspace-admin" | "member" | "approver" | "auditor";
+                                /** @enum {string} */
+                                scope: "platform" | "tenant" | "workspace" | "resource";
+                                workspaceId?: string;
+                                resourceId?: string;
+                                grantedBy: string;
+                                grantedByLogin?: string | null;
+                                expiresAtMs?: number;
+                            }[];
+                            createdBy: string;
+                            createdAtMs: number;
+                            revokedAtMs?: number;
+                            email?: string;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_membership_grant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    membershipId?: string;
+                    internalUserId?: string;
+                    login?: string;
+                    email?: string;
+                    tenantId?: string;
+                    role?: string;
+                    scope?: string;
+                    roleBindings?: {
+                        role?: string;
+                        scope?: string;
+                        workspaceId?: string;
+                        resourceId?: string;
+                        grantedBy?: string;
+                        expiresAtMs?: number;
+                    }[];
+                } & {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Grant an IAAA membership response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        membership?: {
+                            membershipId: string;
+                            internalUserId: string;
+                            login?: string | null;
+                            tenantId: string;
+                            workspaceId?: string;
+                            roleBindings: {
+                                /** @enum {string} */
+                                role: "platform-admin" | "tenant-admin" | "store-operator" | "workspace-admin" | "member" | "approver" | "auditor";
+                                /** @enum {string} */
+                                scope: "platform" | "tenant" | "workspace" | "resource";
+                                workspaceId?: string;
+                                resourceId?: string;
+                                grantedBy: string;
+                                grantedByLogin?: string | null;
+                                expiresAtMs?: number;
+                            }[];
+                            createdBy: string;
+                            createdAtMs: number;
+                            revokedAtMs?: number;
+                            email?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        welcome?: {
+                            sent: boolean;
+                            reason?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        pending?: boolean;
+                        proposalId?: string;
+                        approvers?: string[];
+                        alreadyProvisioned?: boolean;
+                        sessionRotation?: {
+                            rotatedCount: number;
+                            unavailable: boolean;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_membership_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    membershipId?: string;
+                    internalUserId?: string;
+                    login?: string;
+                    email?: string;
+                    tenantId?: string;
+                    role?: string;
+                    scope?: string;
+                    roleBindings?: {
+                        role?: string;
+                        scope?: string;
+                        workspaceId?: string;
+                        resourceId?: string;
+                        grantedBy?: string;
+                        expiresAtMs?: number;
+                    }[];
+                } & {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Revoke an IAAA membership response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        membershipId?: string;
+                        revoked?: boolean;
+                        granterRevocationPass?: {
+                            reviewed: number;
+                            revokedBindings: number;
+                            revokedMemberships: string[];
+                            skipped: boolean;
+                        };
+                        sessionRotation?: {
+                            rotatedCount: number;
+                            unavailable: boolean;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_membership_edit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    membershipId?: string;
+                    internalUserId?: string;
+                    login?: string;
+                    email?: string;
+                    tenantId?: string;
+                    role?: string;
+                    scope?: string;
+                    roleBindings?: {
+                        role?: string;
+                        scope?: string;
+                        workspaceId?: string;
+                        resourceId?: string;
+                        grantedBy?: string;
+                        expiresAtMs?: number;
+                    }[];
+                } & {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Edit an IAAA membership response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        membership?: {
+                            membershipId: string;
+                            internalUserId: string;
+                            login?: string | null;
+                            tenantId: string;
+                            workspaceId?: string;
+                            roleBindings: {
+                                /** @enum {string} */
+                                role: "platform-admin" | "tenant-admin" | "store-operator" | "workspace-admin" | "member" | "approver" | "auditor";
+                                /** @enum {string} */
+                                scope: "platform" | "tenant" | "workspace" | "resource";
+                                workspaceId?: string;
+                                resourceId?: string;
+                                grantedBy: string;
+                                grantedByLogin?: string | null;
+                                expiresAtMs?: number;
+                            }[];
+                            createdBy: string;
+                            createdAtMs: number;
+                            revokedAtMs?: number;
+                            email?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        oldRevoked?: boolean;
+                        warning?: string;
+                        pending?: boolean;
+                        proposalId?: string;
+                        approvers?: string[];
+                        sessionRotation?: {
+                            rotatedCount: number;
+                            unavailable: boolean;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_permission_deny: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    internalUserId?: string;
+                    permission?: string;
+                    tenantId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Add an explicit permission denial response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        denial?: {
+                            denialId: string;
+                            internalUserId: string;
+                            tenantId: string;
+                            permission: string;
+                            deniedBy: string;
+                            deniedByLogin?: string | null;
+                            deniedAtMs: number;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        alreadyDenied?: boolean;
+                        sessionRotation?: {
+                            rotatedCount: number;
+                            unavailable: boolean;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_permission_clear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    internalUserId?: string;
+                    permission?: string;
+                    tenantId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Clear an explicit permission denial response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        cleared?: boolean;
+                        denialId?: string;
+                        sessionRotation?: {
+                            rotatedCount: number;
+                            unavailable: boolean;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_get_iaaa_role_grants: {
+        parameters: {
+            query?: {
+                review?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List role grants response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        grants?: ({
+                            grantId: string;
+                            membershipId: string;
+                            bindingIndex: number;
+                            internalUserId: string;
+                            login?: string | null;
+                            identity?: string | null;
+                            email?: string | null;
+                            tenantId: string;
+                            role: string;
+                            scope: string;
+                            grantedBy: string;
+                            grantedByLogin?: string | null;
+                            grantedAtMs: number;
+                            revoked?: boolean;
+                            expiresAtMs?: number;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                        reviewQueue?: ({
+                            membershipId: string;
+                            internalUserId: string;
+                            tenantId: string;
+                            roleBindings: {
+                                /** @enum {string} */
+                                role: "platform-admin" | "tenant-admin" | "store-operator" | "workspace-admin" | "member" | "approver" | "auditor";
+                                /** @enum {string} */
+                                scope: "platform" | "tenant" | "workspace" | "resource";
+                                workspaceId?: string;
+                                resourceId?: string;
+                                grantedBy: string;
+                                grantedByLogin?: string | null;
+                                expiresAtMs?: number;
+                            }[];
+                            createdBy: string;
+                            createdAtMs: number;
+                            reason: string;
+                            login?: string | null;
+                            createdByLogin?: string | null;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_get_iaaa_logged_in_users: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List logged-in principals response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        scope?: string;
+                        tenantId?: string;
+                        users?: ({
+                            internalUserId?: string | null;
+                            displayLogin: string;
+                            identity?: string | null;
+                            tenantIds: string[];
+                            membershipIds?: string[];
+                            loginCount?: number | null;
+                            totalLogins?: number | null;
+                            totalSessions?: number | null;
+                            activeSessions?: number | null;
+                            firstLoginMs?: number | null;
+                            mostRecentLoginMs?: number | null;
+                            recentLoginMs: number[];
+                            firstSeenMs?: number | null;
+                            sessions: ({
+                                sessionId: string;
+                                internalUserId?: string;
+                                displayLogin: string;
+                                displayName: string;
+                                identity?: string | null;
+                                provider?: string | null;
+                                providerId?: string | null;
+                                providerIssuer?: string | null;
+                                createdMs: number;
+                                firstCreatedMs: number;
+                                lastSeenMs: number;
+                                expiresMs: number;
+                                authTimeMs?: number;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                        coverage?: {
+                            loginCountBasis: string;
+                            loginCountNote: string;
+                            lastSeenNote: string;
+                            firstSeenNote: string;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_logged_in_users_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    sessionId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Revoke active logged-in session response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        revokedSessionId?: string;
+                        audited?: boolean;
+                        revokeBoundMs?: number;
+                        revokeBoundNote?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_get_iaaa_quota_usage: {
+        parameters: {
+            query?: {
+                userLogin?: string;
+                tenantId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read caller or tenant quota usage response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        scope?: string;
+                        userLogin?: string;
+                        tenantPartition?: string;
+                        usage?: {
+                            daily?: {
+                                window: string;
+                                limit: number;
+                                usage: number;
+                                remaining: number;
+                                resetAtMs: number;
+                                resetAtIso: string;
+                                overrides: ({
+                                    id: string;
+                                    tenantId: string;
+                                    userLogin: string;
+                                    windowKind: string;
+                                    windowKey: string;
+                                    extraRuns: number;
+                                    grantedBy: string;
+                                    reason: string;
+                                    createdMs: number;
+                                    expiresMs: number | null;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            weekly?: {
+                                window: string;
+                                limit: number;
+                                usage: number;
+                                remaining: number;
+                                resetAtMs: number;
+                                resetAtIso: string;
+                                overrides: ({
+                                    id: string;
+                                    tenantId: string;
+                                    userLogin: string;
+                                    windowKind: string;
+                                    windowKey: string;
+                                    extraRuns: number;
+                                    grantedBy: string;
+                                    reason: string;
+                                    createdMs: number;
+                                    expiresMs: number | null;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            monthly?: {
+                                window: string;
+                                limit: number;
+                                usage: number;
+                                remaining: number;
+                                resetAtMs: number;
+                                resetAtIso: string;
+                                overrides: ({
+                                    id: string;
+                                    tenantId: string;
+                                    userLogin: string;
+                                    windowKind: string;
+                                    windowKey: string;
+                                    extraRuns: number;
+                                    grantedBy: string;
+                                    reason: string;
+                                    createdMs: number;
+                                    expiresMs: number | null;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        overrides?: ({
+                            id: string;
+                            tenantId: string;
+                            userLogin: string;
+                            windowKind: string;
+                            windowKey: string;
+                            extraRuns: number;
+                            grantedBy: string;
+                            reason: string;
+                            createdMs: number;
+                            expiresMs: number | null;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_quota_usage_override: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    userLogin?: string;
+                    /** @description daily | weekly | monthly */
+                    windowKind?: string;
+                    extraRuns?: number;
+                    reason?: string;
+                    tenantId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Override tenant quota usage limit response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        override?: {
+                            id: string;
+                            tenantId: string;
+                            userLogin: string;
+                            windowKind: string;
+                            windowKey: string;
+                            extraRuns: number;
+                            grantedBy: string;
+                            reason: string;
+                            createdMs: number;
+                            expiresMs: number | null;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        audited?: boolean;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_get_iaaa_policy_proposals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List policy proposals response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        proposals?: ({
+                            proposalId: string;
+                            /** @enum {string} */
+                            status: "proposed" | "approved" | "rejected" | "promoted";
+                            proposer: string;
+                            proposerLogin?: string | null;
+                            approver?: string;
+                            approverLogin?: string | null;
+                            exceptionReason?: string;
+                            proposedSnapshot: {
+                                version: string;
+                                permissions: string[];
+                                roleGrants: {
+                                    [key: string]: string[];
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            beforeRef: string;
+                            afterRef: string;
+                            tenantScope: string;
+                            correlationId: string;
+                            createdAtMs: number;
+                            reviewedAtMs?: number;
+                            promotedAtMs?: number;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                        skippedCorrupt?: number;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_get_iaaa_policy_proposals_active: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read active policy version response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        active?: {
+                            version: string;
+                            permissions: string[];
+                            roleGrants: {
+                                [key: string]: string[];
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        source?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_policy_proposals_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    snapshot?: {
+                        version?: string;
+                        permissions?: string[];
+                        roleGrants?: {
+                            [key: string]: string[];
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                    correlationId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Preview policy proposal impact response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        beforeRef?: string;
+                        afterRef?: string;
+                        diff?: {
+                            role: string;
+                            permission: string;
+                            /** @enum {string} */
+                            change: "added" | "removed";
+                        }[];
+                        changedDecisions?: {
+                            role: string;
+                            permission: string;
+                            before: string;
+                            after: string;
+                            changed: boolean;
+                        }[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_policy_proposals_propose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    snapshot?: {
+                        version?: string;
+                        permissions?: string[];
+                        roleGrants?: {
+                            [key: string]: string[];
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                    correlationId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Create a policy proposal response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        proposal?: {
+                            proposalId: string;
+                            /** @enum {string} */
+                            status: "proposed" | "approved" | "rejected" | "promoted";
+                            proposer: string;
+                            proposerLogin?: string | null;
+                            approver?: string;
+                            approverLogin?: string | null;
+                            exceptionReason?: string;
+                            proposedSnapshot: {
+                                version: string;
+                                permissions: string[];
+                                roleGrants: {
+                                    [key: string]: string[];
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            beforeRef: string;
+                            afterRef: string;
+                            tenantScope: string;
+                            correlationId: string;
+                            createdAtMs: number;
+                            reviewedAtMs?: number;
+                            promotedAtMs?: number;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_policy_proposals_approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    proposalId?: string;
+                    exceptionReason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Approve a policy proposal response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        proposal?: {
+                            proposalId: string;
+                            /** @enum {string} */
+                            status: "proposed" | "approved" | "rejected" | "promoted";
+                            proposer: string;
+                            proposerLogin?: string | null;
+                            approver?: string;
+                            approverLogin?: string | null;
+                            exceptionReason?: string;
+                            proposedSnapshot: {
+                                version: string;
+                                permissions: string[];
+                                roleGrants: {
+                                    [key: string]: string[];
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            beforeRef: string;
+                            afterRef: string;
+                            tenantScope: string;
+                            correlationId: string;
+                            createdAtMs: number;
+                            reviewedAtMs?: number;
+                            promotedAtMs?: number;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_policy_proposals_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    proposalId?: string;
+                    exceptionReason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Reject a policy proposal response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        proposal?: {
+                            proposalId: string;
+                            /** @enum {string} */
+                            status: "proposed" | "approved" | "rejected" | "promoted";
+                            proposer: string;
+                            proposerLogin?: string | null;
+                            approver?: string;
+                            approverLogin?: string | null;
+                            exceptionReason?: string;
+                            proposedSnapshot: {
+                                version: string;
+                                permissions: string[];
+                                roleGrants: {
+                                    [key: string]: string[];
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            beforeRef: string;
+                            afterRef: string;
+                            tenantScope: string;
+                            correlationId: string;
+                            createdAtMs: number;
+                            reviewedAtMs?: number;
+                            promotedAtMs?: number;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_policy_proposals_promote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    proposalId?: string;
+                    exceptionReason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Promote an approved policy proposal response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        proposal?: {
+                            proposalId: string;
+                            /** @enum {string} */
+                            status: "proposed" | "approved" | "rejected" | "promoted";
+                            proposer: string;
+                            proposerLogin?: string | null;
+                            approver?: string;
+                            approverLogin?: string | null;
+                            exceptionReason?: string;
+                            proposedSnapshot: {
+                                version: string;
+                                permissions: string[];
+                                roleGrants: {
+                                    [key: string]: string[];
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            beforeRef: string;
+                            afterRef: string;
+                            tenantScope: string;
+                            correlationId: string;
+                            createdAtMs: number;
+                            reviewedAtMs?: number;
+                            promotedAtMs?: number;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        active?: {
+                            version: string;
+                            permissions: string[];
+                            roleGrants: {
+                                [key: string]: string[];
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_get_iaaa_bootstrap_proposals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List bootstrap proposals response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        proposals?: ({
+                            proposalId: string;
+                            /** @enum {string} */
+                            status: "proposed" | "approved" | "rejected" | "applied";
+                            /** @enum {string} */
+                            action: "add" | "remove";
+                            identifier: string;
+                            reason: string;
+                            proposer: string;
+                            proposerLogin?: string | null;
+                            approver?: string;
+                            approverLogin?: string | null;
+                            exceptionReason?: string;
+                            retained?: {
+                                internalUserId: string;
+                                membershipId: string;
+                                login?: string | null;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            correlationId: string;
+                            createdAtMs: number;
+                            reviewedAtMs?: number;
+                            appliedAtMs?: number;
+                            appliedBy?: string;
+                            appliedByLogin?: string | null;
+                            applicationNote?: string;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                        skippedCorrupt?: number;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_get_iaaa_bootstrap_proposals_current: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read current bootstrap state response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        entries?: string[];
+                        resolvedInternalUserIds?: string[];
+                        resolvedLogins?: (string | null)[];
+                        unresolvedEntries?: string[];
+                        forwardResolved?: {
+                            from: string;
+                            to: string;
+                        }[];
+                        divergence?: ({
+                            internalUserId: string;
+                            login?: string | null;
+                            membershipId: string;
+                            roles: string[];
+                            grantedVia: string;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_bootstrap_proposals_propose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description add | remove */
+                    action?: string;
+                    identifier?: string;
+                    reason?: string;
+                    correlationId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Submit a bootstrap proposal response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        proposal?: {
+                            proposalId: string;
+                            /** @enum {string} */
+                            status: "proposed" | "approved" | "rejected" | "applied";
+                            /** @enum {string} */
+                            action: "add" | "remove";
+                            identifier: string;
+                            reason: string;
+                            proposer: string;
+                            proposerLogin?: string | null;
+                            approver?: string;
+                            approverLogin?: string | null;
+                            exceptionReason?: string;
+                            retained?: {
+                                internalUserId: string;
+                                membershipId: string;
+                                login?: string | null;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            correlationId: string;
+                            createdAtMs: number;
+                            reviewedAtMs?: number;
+                            appliedAtMs?: number;
+                            appliedBy?: string;
+                            appliedByLogin?: string | null;
+                            applicationNote?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_bootstrap_proposals_approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    proposalId?: string;
+                    exceptionReason?: string;
+                    applicationNote?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Approve a bootstrap proposal response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        proposal?: {
+                            proposalId: string;
+                            /** @enum {string} */
+                            status: "proposed" | "approved" | "rejected" | "applied";
+                            /** @enum {string} */
+                            action: "add" | "remove";
+                            identifier: string;
+                            reason: string;
+                            proposer: string;
+                            proposerLogin?: string | null;
+                            approver?: string;
+                            approverLogin?: string | null;
+                            exceptionReason?: string;
+                            retained?: {
+                                internalUserId: string;
+                                membershipId: string;
+                                login?: string | null;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            correlationId: string;
+                            createdAtMs: number;
+                            reviewedAtMs?: number;
+                            appliedAtMs?: number;
+                            appliedBy?: string;
+                            appliedByLogin?: string | null;
+                            applicationNote?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_bootstrap_proposals_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    proposalId?: string;
+                    exceptionReason?: string;
+                    applicationNote?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Reject a bootstrap proposal response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        proposal?: {
+                            proposalId: string;
+                            /** @enum {string} */
+                            status: "proposed" | "approved" | "rejected" | "applied";
+                            /** @enum {string} */
+                            action: "add" | "remove";
+                            identifier: string;
+                            reason: string;
+                            proposer: string;
+                            proposerLogin?: string | null;
+                            approver?: string;
+                            approverLogin?: string | null;
+                            exceptionReason?: string;
+                            retained?: {
+                                internalUserId: string;
+                                membershipId: string;
+                                login?: string | null;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            correlationId: string;
+                            createdAtMs: number;
+                            reviewedAtMs?: number;
+                            appliedAtMs?: number;
+                            appliedBy?: string;
+                            appliedByLogin?: string | null;
+                            applicationNote?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_bootstrap_proposals_confirm_applied: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    proposalId?: string;
+                    exceptionReason?: string;
+                    applicationNote?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Confirm bootstrap proposal applied response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        proposal?: {
+                            proposalId: string;
+                            /** @enum {string} */
+                            status: "proposed" | "approved" | "rejected" | "applied";
+                            /** @enum {string} */
+                            action: "add" | "remove";
+                            identifier: string;
+                            reason: string;
+                            proposer: string;
+                            proposerLogin?: string | null;
+                            approver?: string;
+                            approverLogin?: string | null;
+                            exceptionReason?: string;
+                            retained?: {
+                                internalUserId: string;
+                                membershipId: string;
+                                login?: string | null;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            correlationId: string;
+                            createdAtMs: number;
+                            reviewedAtMs?: number;
+                            appliedAtMs?: number;
+                            appliedBy?: string;
+                            appliedByLogin?: string | null;
+                            applicationNote?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_get_iaaa_stale_identities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List stale identity records response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        mode?: string;
+                        dryRun?: boolean;
+                        report?: {
+                            /** @enum {string} */
+                            mode: "dry-run" | "execute";
+                            dryRun: boolean;
+                            scanned: {
+                                aliasRows: number;
+                                reverseIndexEntries: number;
+                                memberships: number;
+                            };
+                            items: ({
+                                /** @enum {string} */
+                                kind: "stale-alias-row" | "stale-reverse-index" | "revoked-membership-retained" | "active-grant-under-retired-id" | "orphan-alias-row" | "orphan-reverse-index" | "corrupt-alias-row" | "corrupt-reverse-index";
+                                key: string;
+                                internalUserId: string | null;
+                                detail: string;
+                                /** @enum {string} */
+                                disposition: "deleted" | "retained-audit-history" | "retained-forward-pointer" | "reported-only";
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            deletedCount: number;
+                            retainedCount: number;
+                            reportedOnlyCount: number;
+                            auditFailures: string[];
+                            errors: string[];
+                            ranAtMs: number;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        bootstrapForwardResolved?: {
+                            from: string;
+                            to: string;
+                        }[];
+                        verifiedLive?: {
+                            internalUserId: string;
+                            platformAdmin: boolean;
+                            tenantAdmin: boolean;
+                        }[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_stale_identities_cleanup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Clean up stale identity records response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        mode?: string;
+                        dryRun?: boolean;
+                        report?: {
+                            /** @enum {string} */
+                            mode: "dry-run" | "execute";
+                            dryRun: boolean;
+                            scanned: {
+                                aliasRows: number;
+                                reverseIndexEntries: number;
+                                memberships: number;
+                            };
+                            items: ({
+                                /** @enum {string} */
+                                kind: "stale-alias-row" | "stale-reverse-index" | "revoked-membership-retained" | "active-grant-under-retired-id" | "orphan-alias-row" | "orphan-reverse-index" | "corrupt-alias-row" | "corrupt-reverse-index";
+                                key: string;
+                                internalUserId: string | null;
+                                detail: string;
+                                /** @enum {string} */
+                                disposition: "deleted" | "retained-audit-history" | "retained-forward-pointer" | "reported-only";
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            deletedCount: number;
+                            retainedCount: number;
+                            reportedOnlyCount: number;
+                            auditFailures: string[];
+                            errors: string[];
+                            ranAtMs: number;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        bootstrapForwardResolved?: {
+                            from: string;
+                            to: string;
+                        }[];
+                        verifiedLive?: {
+                            internalUserId: string;
+                            platformAdmin: boolean;
+                            tenantAdmin: boolean;
+                        }[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_membership_index_repair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Repair membership index response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        mode?: string;
+                        dryRun?: boolean;
+                        scannedMemberships?: number;
+                        scannedIndexKeys?: number;
+                        users?: {
+                            [key: string]: unknown;
+                        }[];
+                        addedCount?: number;
+                        removedCount?: number;
+                        indexesDeleted?: number;
+                        errors?: string[];
+                        ranAtMs?: number;
+                        note?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_get_iaaa_identity_lookup: {
+        parameters: {
+            query?: {
+                attribute?: string;
+                value?: string;
+                tenantId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Look up canonical identity response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        code?: string;
+                        matches?: ({
+                            internalUserId: string;
+                            tenantId: string;
+                            source: string;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                        ambiguous?: boolean;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_get_iaaa_identity_profile: {
+        parameters: {
+            query?: {
+                internalUserId?: string;
+                tenantId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read identity profile response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        profile?: ({
+                            userLogin: string;
+                            displayName?: string | null;
+                            phone?: string | null;
+                            email?: string | null;
+                            updatedAtMs?: number | null;
+                            tenantId?: string | null;
+                            idpDisplayName?: string | null;
+                            idpPhone?: string | null;
+                            idpEmail?: string | null;
+                            diverged?: string[];
+                            provenance?: {
+                                [key: string]: unknown;
+                            };
+                            internalUserId?: string;
+                        } & {
+                            [key: string]: unknown;
+                        }) | null;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_get_iaaa_identity_profile_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read identity profile configuration response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        code?: string;
+                        config?: {
+                            storeAll: boolean;
+                            excludedAttributes: string[];
+                            retentionDays: number;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_write_iaaa_identity_profile_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    storeAll?: boolean;
+                    excludedAttributes?: string[];
+                    retentionDays?: number;
+                } & {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Update identity profile configuration response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        code?: string;
+                        config?: {
+                            storeAll: boolean;
+                            excludedAttributes: string[];
+                            retentionDays: number;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_deactivate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description "deactivate" */
+                    confirm?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Self-service deactivate account response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        principalId?: string;
+                        actorInternalUserId?: string;
+                        offboarded?: boolean;
+                        verified?: boolean;
+                        steps?: {
+                            action: string;
+                            /** @enum {string} */
+                            status: "done" | "failed" | "not-applicable";
+                            detail: string;
+                        }[];
+                        residuals?: string[];
+                        sessionsRevoked?: string[];
+                        membershipsRevoked?: string[];
+                        delegationsRevoked?: string[];
+                        apiKeysRevoked?: string[];
+                        etradeLogins?: string[];
+                        mailSuppressed?: boolean;
+                        auditEmitted?: boolean;
+                        ok?: boolean;
+                        subscriptionGate?: {
+                            checked: boolean;
+                            loginsWithActive: string[];
+                            unverified: {
+                                login?: string;
+                                reason: string;
+                            }[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        commercialSuppression?: {
+                            suppressed: string[];
+                            noRow: string[];
+                            failed: {
+                                login: string;
+                                error: string;
+                            }[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_offboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    internalUserId?: string;
+                    login?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Admin offboard principal response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        principalId?: string;
+                        actorInternalUserId?: string;
+                        offboarded?: boolean;
+                        verified?: boolean;
+                        steps?: {
+                            action: string;
+                            /** @enum {string} */
+                            status: "done" | "failed" | "not-applicable";
+                            detail: string;
+                        }[];
+                        residuals?: string[];
+                        sessionsRevoked?: string[];
+                        membershipsRevoked?: string[];
+                        delegationsRevoked?: string[];
+                        apiKeysRevoked?: string[];
+                        etradeLogins?: string[];
+                        mailSuppressed?: boolean;
+                        auditEmitted?: boolean;
+                        ok?: boolean;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_get_pdp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Evaluate policy decision point (PDP) response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        policySource?: {
+                            /** @enum {string} */
+                            source: "code" | "snapshot";
+                            invalid: boolean;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        obligations?: {
+                            permission: string;
+                            obligations: string[];
+                            advice: {
+                                kind: string;
+                                message: string;
+                            }[];
+                        }[];
+                        coverage?: {
+                            permission: string;
+                            /** @enum {string} */
+                            status: "enforced" | "residual";
+                            enforcementPoints: string[];
+                        }[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_get_pep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Inspect policy enforcement point (PEP) response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        enforcement?: {
+                            pdpEnabled: boolean;
+                            enforced: boolean;
+                            graceExpired: boolean;
+                            /** @enum {string} */
+                            sessionKind: "wired" | "legacy";
+                            legacyGraceWindowSeconds: number;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        gates?: {
+                            route: string;
+                            /** @enum {string} */
+                            method: "GET" | "POST";
+                            permission: string;
+                            /** @enum {string} */
+                            gateway: "evaluateRoutePep" | "evaluateAgentSchedulePdp";
+                            source: string;
+                            denied: string;
+                        }[];
+                        decisions?: null;
+                        decisionsAvailable?: boolean;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_get_pip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Inspect policy information point (PIP) response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        schema?: {
+                            membership: {
+                                fields: string[];
+                            };
+                            roleBinding: {
+                                fields: string[];
+                            };
+                            permissionDenial: {
+                                fields: string[];
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        sources?: {
+                            id: string;
+                            name: string;
+                            via: string;
+                            available: boolean;
+                        }[];
+                        attributes?: {
+                            memberships: ({
+                                membershipId: string;
+                                internalUserId: string;
+                                login?: string | null;
+                                tenantId: string;
+                                workspaceId?: string;
+                                roleBindings: {
+                                    /** @enum {string} */
+                                    role: "platform-admin" | "tenant-admin" | "store-operator" | "workspace-admin" | "member" | "approver" | "auditor";
+                                    /** @enum {string} */
+                                    scope: "platform" | "tenant" | "workspace" | "resource";
+                                    workspaceId?: string;
+                                    resourceId?: string;
+                                    grantedBy: string;
+                                    grantedByLogin?: string | null;
+                                    expiresAtMs?: number;
+                                }[];
+                                createdBy: string;
+                                createdAtMs: number;
+                                revokedAtMs?: number;
+                                email?: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            denials: ({
+                                denialId: string;
+                                internalUserId: string;
+                                tenantId: string;
+                                permission: string;
+                                deniedBy: string;
+                                deniedByLogin?: string | null;
+                                deniedAtMs: number;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            denialsAvailable: boolean;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_get_iaaa_delegations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List active IAAA delegations response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        delegations?: ({
+                            id: string;
+                            delegatorInternalUserId: string;
+                            delegateAgentId: string;
+                            tenantId: string;
+                            allowedActions: string[];
+                            resourceScope: string[];
+                            expiresAtMs: number;
+                            budget?: {
+                                maxActions?: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            usedActions: number;
+                            reDelegationAllowed: boolean;
+                            revoked: boolean;
+                            revokedAtMs?: number;
+                            createdAtMs: number;
+                            taskId?: string;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_delegations_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    delegateAgentId?: string;
+                    tenantId?: string;
+                    allowedActions?: string[];
+                    resourceScope?: string[];
+                    budget?: {
+                        maxActions?: number;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                    expiresAtMs?: number;
+                    reDelegationAllowed?: boolean;
+                    taskId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Create an IAAA delegation response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        delegation?: {
+                            id: string;
+                            delegatorInternalUserId: string;
+                            delegateAgentId: string;
+                            tenantId: string;
+                            allowedActions: string[];
+                            resourceScope: string[];
+                            expiresAtMs: number;
+                            budget?: {
+                                maxActions?: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            usedActions: number;
+                            reDelegationAllowed: boolean;
+                            revoked: boolean;
+                            revokedAtMs?: number;
+                            createdAtMs: number;
+                            taskId?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_iaaa_delegations_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    delegationId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Revoke an IAAA delegation response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        alreadyRevoked?: boolean;
+                        revoked?: boolean;
+                        delegationId?: string;
+                        grantsRevoked?: number;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_get_admin_service_user_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read service-user status and provisioning checklist response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        serviceUser?: string;
+                        serviceInternalUserId?: string;
+                        platform?: ({
+                            membershipId: string;
+                            roles: string[];
+                        } & {
+                            [key: string]: unknown;
+                        }) | null;
+                        tenants?: string[];
+                        provisioning?: {
+                            complete: boolean;
+                            checklist: {
+                                id: string;
+                                label: string;
+                                /** @enum {string} */
+                                status: "pass" | "fail" | "unknown";
+                                detail?: string;
+                            }[];
+                            ownerActions: string[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_admin_service_user_provision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description platform | tenant */
+                    tier?: string;
+                    tenantId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Provision the service-user tier response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        membershipId?: string;
+                        alreadyProvisioned?: boolean;
+                        serviceUser?: string;
+                        serviceInternalUserId?: string;
+                        tier?: string;
+                        tenantId?: string;
+                        jobId?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_get_admin_service_user_tokens: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List service tokens response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        tokens?: ({
+                            id: string;
+                            label: string;
+                            prefix: string;
+                            serviceLogin: string;
+                            serviceInternalUserId: string;
+                            /** @enum {string} */
+                            tier: "platform" | "tenant";
+                            tenantId: string | null;
+                            roles: string[];
+                            expiresAtMs: number;
+                            revokedAtMs: number | null;
+                            createdBy: string;
+                            createdByLogin?: string | null;
+                            createdAtMs: number;
+                            lastUsedAtMs: number | null;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_admin_service_user_tokens_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    label?: string;
+                    /** @description platform | tenant */
+                    tier?: string;
+                    tenantId?: string;
+                    roles?: string[];
+                    expiresAtMs?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Mint a service token response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        token?: {
+                            id: string;
+                            label: string;
+                            prefix: string;
+                            serviceLogin: string;
+                            serviceInternalUserId: string;
+                            /** @enum {string} */
+                            tier: "platform" | "tenant";
+                            tenantId: string | null;
+                            roles: string[];
+                            expiresAtMs: number;
+                            revokedAtMs: number | null;
+                            createdBy: string;
+                            createdByLogin?: string | null;
+                            createdAtMs: number;
+                            lastUsedAtMs: number | null;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        secret?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_admin_service_user_tokens_rotate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    tokenId?: string;
+                    expiresAtMs?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Rotate a service token response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        token?: {
+                            id: string;
+                            label: string;
+                            prefix: string;
+                            serviceLogin: string;
+                            serviceInternalUserId: string;
+                            /** @enum {string} */
+                            tier: "platform" | "tenant";
+                            tenantId: string | null;
+                            roles: string[];
+                            expiresAtMs: number;
+                            revokedAtMs: number | null;
+                            createdBy: string;
+                            createdByLogin?: string | null;
+                            createdAtMs: number;
+                            lastUsedAtMs: number | null;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        secret?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_admin_service_user_tokens_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    tokenId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Revoke a service token response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        revoked?: boolean;
+                        tokenId?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_admin_service_user_etrade_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Start service-login E*TRADE authorization response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        authorizeUrl?: string;
+                        serviceUser?: string;
+                        serviceInternalUserId?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_admin_service_user_etrade_verifier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    verifier?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Complete service-login E*TRADE authorization with verifier PIN response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        serviceUser?: string;
+                        serviceInternalUserId?: string;
+                        environment?: string;
+                        storedAt?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_admin_service_user_etrade_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoke the service login's stored E*TRADE token response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        deleted?: boolean;
+                        serviceUser?: string;
+                        serviceInternalUserId?: string;
+                        message?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_admin_service_user_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description platform | tenant */
+                    tier?: string;
+                    tenantId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Revoke service-user tier memberships response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok?: boolean;
+                        revoked?: string[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_get_api_keys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List user API keys response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        keys: ({
+                            id: string;
+                            label: string;
+                            prefix: string;
+                            createdAt: string;
+                            lastUsedAt: string | null;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_api_keys_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    label?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Mint a new per-user API key response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        key: string;
+                        secret: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_api_keys_id_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoke a per-user API key response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_public_connect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    token?: string;
+                } & {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Connect public API provider response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                        toolCount: number;
+                        tools: string[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_get_public_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read public provider connection status response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        connected: boolean;
+                        verified?: boolean;
+                        /** @enum {string|null} */
+                        method?: "oauth" | "personal" | "deployment" | null;
+                        /** @enum {string|null} */
+                        source?: "user" | "deployment" | null;
+                        tokenHint?: string | null;
+                        mcpUrl?: string;
+                        verifiedAt?: string | null;
+                        toolCount?: number;
+                        tools?: string[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_public_disconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Disconnect public provider response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_etrade_oauth_start: {
+        parameters: {
+            query?: {
+                callback?: string;
+                mode?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Begin E*TRADE OAuth flow (API) response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        requestToken: string;
+                        requestTokenSecret: string;
+                        authorizeUrl: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_get_etrade_oauth_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read E*TRADE OAuth connection status response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        authenticated: boolean;
+                        userLogin?: string;
+                        environment?: string;
+                        storedAt?: string;
+                        expiresAtEt?: string;
+                        expired?: boolean;
+                        renewable?: boolean;
+                        tokenScopes?: {
+                            loginScoped: boolean;
+                            unscoped: boolean;
+                            internalId: boolean;
+                            aliasLogin: boolean;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_etrade_oauth_verifier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    verifier?: string;
+                    requestToken?: string;
+                    requestTokenSecret?: string;
+                } & {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Submit E*TRADE OAuth verifier code response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        environment: string;
+                        storedAt: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_etrade_oauth_renew: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Renew E*TRADE OAuth access token response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        storedAt: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    api_sec_etrade_oauth_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoke E*TRADE OAuth session token response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        success: boolean;
+                        deleted: boolean;
+                        message: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
     api_sec_door_catalogue: {
         parameters: {
             query?: never;
@@ -53916,10 +54323,16 @@ export interface operations {
                             operationId: string;
                             name: string;
                             /** @enum {string} */
-                            method: "get" | "post";
+                            method: "get" | "post" | "delete";
                             apiPath: string;
                             apiName: string;
                             mcpToolName: string;
+                        }[];
+                        excludedRoutes: {
+                            /** @enum {string} */
+                            method: "get" | "post" | "delete";
+                            path: string;
+                            reason: string;
                         }[];
                     };
                 };

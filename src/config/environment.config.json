@@ -531,10 +531,10 @@
       "scheduledPath": "/__scheduled",
       "migrateOnStart": true,
       "localOnlyWithoutToken": true,
-      "cronEnabled": true,
+      "cronEnabled": false,
       "cronStartupDelayMs": 15000,
       "cronIntervalSeconds": 1800,
-      "cronExpressions": ["0 * * * *", "*/30 * * * *"],
+      "cronExpressions": [],
       "passthroughEnvKeys": [
         "IAAA_FIELD_ENCRYPTION_KEY",
         "IAAA_FIELD_ENCRYPTION_KEY_PREVIOUS",
@@ -548,6 +548,7 @@
       "passthroughEnvPrefixes": ["FEATURE_"]
     },
     "startupGate": {
+      "enabled": true,
       "livenessPath": "/api/v2/health",
       "readinessPath": "/api/v2/health/ready",
       "startupJobsPath": "/api/v2/health/startup-jobs",

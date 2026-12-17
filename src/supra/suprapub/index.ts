@@ -67,6 +67,13 @@ export {
   deliverGatedSlack,
   type GatedSlackDelivery,
 } from "./adapters/gatedSlackDelivery";
+// Failed-send retry publisher/consumer (#7890, #7859).
+export {
+  consumeDeliveryRetry,
+  publishDeliveryRetry,
+  resolveDeliveryRetryPolicy,
+  type DeliveryRetryConsumerDeps,
+} from "./adapters/deliveryRetry";
 export {
   deliverScreenerToSlack,
   deliverScreenerToSlackA2A,

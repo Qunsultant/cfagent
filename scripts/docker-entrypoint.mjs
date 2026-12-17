@@ -229,19 +229,23 @@ export async function runContainerEntrypoint(env = process.env) {
   // handler / token trigger), state recorded, health reads state.
   const child = spawn(process.execPath, wranglerArgs, { stdio: "inherit", env });
 
+  // TEMPORARY owner-directed 2026-12-17 (#7882): cron tick
+  // commented out so nothing runs/triggers activity. Re-enable
+  // by uncommenting this block + config cronExpressions.
+  // let cronTimer = null;
+  // let startupTimer = null;
+  // if (cfg.cronEnabled && cfg.cronExpressions.length > 0 && cfg.cronIntervalSeconds > 0) {
+  //   startupTimer = setTimeout(() => {
+  //     void triggerScheduledCrons(cfg);
+  //     cronTimer = setInterval(() => {
+  //       void triggerScheduledCrons(cfg);
+  //     }, cfg.cronIntervalSeconds * 1000);
+  //     cronTimer.unref?.();
+  //   }, cfg.cronStartupDelayMs);
+  //   startupTimer.unref?.();
+  // }
   let cronTimer = null;
   let startupTimer = null;
-  if (cfg.cronEnabled && cfg.cronExpressions.length > 0 && cfg.cronIntervalSeconds > 0) {
-    startupTimer = setTimeout(() => {
-      void triggerScheduledCrons(cfg);
-      cronTimer = setInterval(() => {
-        void triggerScheduledCrons(cfg);
-      }, cfg.cronIntervalSeconds * 1000);
-      cronTimer.unref?.();
-    }, cfg.cronStartupDelayMs);
-    startupTimer.unref?.();
-  }
-
   const cleanup = () => {
     if (startupTimer) clearTimeout(startupTimer);
     if (cronTimer) clearInterval(cronTimer);

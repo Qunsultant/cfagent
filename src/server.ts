@@ -111,10 +111,7 @@ async function handleFetch(request: Request, env: Env, ctx?: ExecutionContext): 
     ensureBreakerDurability(env);
     const url = new URL(request.url);
     const path = url.pathname;
-    // #7882 zero coupling: entrypoint triggers startup jobs once
-    // before serve (token-guarded); readiness/catalogue only read
-    // recorded state; liveness is never gated. Health never
-    // triggers migration/seeding.
+    // #7882 zero coupling: trigger runs jobs once; readiness reads state.
     const jobsResponse = await startupJobsTriggerResponse(request, env as unknown as Record<string, unknown>);
     if (jobsResponse) return jobsResponse;
     const gateResponse = await startupGateResponse(path, env as unknown as Record<string, unknown>);
@@ -399,8 +396,7 @@ export default {
     // #7857: a scheduled-dispatch throw must be a named log, not an
     // unhandled 500 on __scheduled that wedges the instance.
     try {
-      // #7882: startup jobs once (single-flight, stage-logged,
-      // bounded); health/readiness only read recorded state.
+      // #7882: startup jobs once; health reads recorded state.
       await runStartupJobsOnce(env as unknown as Record<string, unknown>).catch((err) => {
         structuredLog.error("startup-jobs.failed", {
           error: err instanceof Error ? err.message : String(err),

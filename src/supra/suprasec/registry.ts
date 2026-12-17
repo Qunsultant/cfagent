@@ -86,7 +86,7 @@ export const SUPRASEC_FAMILIES: readonly SupraSecFamily[] = [
     folder: "doors",
     slice: 2,
     status: "landed",
-    occupants: ["apiRequestContext.ts", "auth.ts", "authHandlers.ts", "authPublicRoutes.ts", "callerMiddleware.ts", "commercialExecutionContext.ts", "delegations.ts", "doRoutePlatformContext.ts", "executionContext.ts", "iaaaAdminOverview.ts", "iaaaGithubEndToEnd.ts", "iaaaRoutes.ts", "identityRoutes.ts", "mcpToolContext.ts", "oauthRoutes.ts", "operations.ts", "platformContext.ts", "platformContextInvalidate.ts", "platformUsers.ts", "resolveApiCaller.ts", "securitySettingsRoutes.ts", "serviceUser.ts", "staticAssets.ts", "workerErrorBoundary.ts"],
+    occupants: ["apiRequestContext.ts", "auth.ts", "callerCarrier.ts", "authHandlers.ts", "authPublicRoutes.ts", "callerMiddleware.ts", "commercialExecutionContext.ts", "delegations.ts", "doRoutePlatformContext.ts", "executionContext.ts", "iaaaAdminOverview.ts", "iaaaGithubEndToEnd.ts", "iaaaRoutes.ts", "identityRoutes.ts", "mcpToolContext.ts", "oauthRoutes.ts", "operationHandlers.ts", "operations.ts", "platformContext.ts", "platformContextInvalidate.ts", "platformUsers.ts", "resolveApiCaller.ts", "routeOperations.ts", "securitySettingsRoutes.ts", "serviceUser.ts", "staticAssets.ts", "workerErrorBoundary.ts"],
   },
   {
     family: "ports",

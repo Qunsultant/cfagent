@@ -10,6 +10,7 @@
 import environmentConfig from "./environment.config.json";
 
 export interface StartupGateConfig {
+  enabled: boolean;
   livenessPath: string;
   readinessPath: string;
   startupJobsPath: string;
@@ -29,6 +30,14 @@ const FILE_DEFAULTS = (
   }
 ).defaults.startupGate;
 
+function booleanFlag(raw: unknown, fallback: boolean): boolean {
+  if (typeof raw !== "string") return fallback;
+  const v = raw.trim().toLowerCase();
+  if (["1", "true", "yes", "on"].includes(v)) return true;
+  if (["0", "false", "no", "off"].includes(v)) return false;
+  return fallback;
+}
+
 function positiveInt(raw: unknown, fallback: number): number {
   const num = typeof raw === "string" ? Number(raw) : NaN;
   return Number.isFinite(num) && num > 0 ? Math.floor(num) : fallback;
@@ -44,6 +53,7 @@ export function resolveStartupGateConfig(
     FILE_DEFAULTS.pollFetchTimeoutMarginMs,
   );
   return {
+    enabled: booleanFlag(env.STARTUP_GATE_ENABLED, FILE_DEFAULTS.enabled),
     livenessPath: FILE_DEFAULTS.livenessPath,
     readinessPath: FILE_DEFAULTS.readinessPath,
     startupJobsPath: FILE_DEFAULTS.startupJobsPath,

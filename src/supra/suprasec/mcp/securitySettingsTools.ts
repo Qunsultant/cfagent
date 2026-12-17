@@ -1,19 +1,28 @@
 /**
- * #7577/#7780 — SupraSec MCP tools, generated from the one
+ * #7577/#7780/#7877 — SupraSec MCP tools, generated from the one
  * operations registry (doors/operations.ts): CFO-standard tool
  * name (`mcp_sec_<operation>`, identical remainder to the API
- * door name) +
- * one zod input schema per operation, calling the same direct
- * service handler as the REST route — never REST over HTTP, no
- * command/intermediary, no hand-registered mcp_sec_* tool.
- * Writes are platform-admin only.
+ * door name) + one zod input schema per operation.
+ *
+ * Service operations call their direct service handler. Route
+ * operations (#7877) call the same direct in-process door
+ * handler as the API registrar — never REST over HTTP, no
+ * command/intermediary. The boundary-resolved caller is carried
+ * on the synthesized Request (doors/callerCarrier.ts) so every
+ * handler gate runs live and identical to the API surface;
+ * principal kinds with no HTTP-equivalent resolution
+ * (api-key/bearer-jwt) fail closed in resolveApiCaller.
+ * No hand-registered mcp_sec_* tool.
  */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { V2CallerState } from "@supra/sec/doors/callerMiddleware";
 import type { Env } from "../../../types";
+import { carryResolvedCaller } from "../doors/callerCarrier";
 import {
   SUPRASEC_DOOR_OPERATIONS,
+  deriveSupraSecApiPath,
   deriveSupraSecMcpToolName,
+  type SupraSecOperation,
 } from "../doors/operations";
 
 // Dynamic import: callerMiddleware's graph reaches the job pipeline
@@ -39,6 +48,76 @@ const FORBIDDEN = {
   error: "This operation requires platform-admin membership.",
 };
 
+function schemaKeys(schema: unknown): string[] {
+  const shape = (schema as { shape?: Record<string, unknown> } | undefined)
+    ?.shape;
+  return shape ? Object.keys(shape) : [];
+}
+
+/** Invoke a route operation's door handler in-process (#7877). */
+async function invokeRouteOperation(
+  op: SupraSecOperation,
+  env: Env,
+  caller: V2CallerState,
+  args: Record<string, unknown>,
+): Promise<unknown> {
+  const input = { ...args };
+  let path = deriveSupraSecApiPath(op.name);
+  for (const key of schemaKeys(op.apiRequest?.params)) {
+    path = path.replace(`{${key}}`, encodeURIComponent(String(input[key] ?? "")));
+    delete input[key];
+  }
+  const url = new URL(path, "https://worker.internal");
+  for (const key of schemaKeys(op.apiRequest?.query)) {
+    if (input[key] !== undefined) {
+      url.searchParams.set(key, String(input[key]));
+    }
+    delete input[key];
+  }
+  const hasBody = op.method === "post" && op.apiRequest?.body;
+  const request = new Request(url, {
+    method: op.method.toUpperCase(),
+    headers: hasBody ? { "Content-Type": "application/json" } : undefined,
+    body: hasBody ? JSON.stringify(input) : undefined,
+  });
+  carryResolvedCaller(request, {
+    userLogin: caller.userLogin,
+    principalKind: caller.principalKind,
+    session: caller.session,
+  });
+  const { supraSecDoorHandlerFor } = await import(
+    "../doors/operationHandlers"
+  );
+  const handler = supraSecDoorHandlerFor(op.handlerRef!);
+  const response = await handler(request, env, url, url.pathname);
+  if (!response) {
+    return {
+      ok: false,
+      code: "not_found",
+      error: "Operation handler did not claim the request.",
+      httpStatus: 404,
+    };
+  }
+  const text = await response.text();
+  let body: unknown = text;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    // Non-JSON (e.g. OAuth redirect): surface status + location.
+    const location = response.headers.get("Location");
+    return {
+      ok: response.status < 400,
+      httpStatus: response.status,
+      ...(location ? { location } : {}),
+      ...(text ? { body: text } : {}),
+    };
+  }
+  if (body && typeof body === "object" && !Array.isArray(body)) {
+    return { httpStatus: response.status, ...(body as object) };
+  }
+  return { httpStatus: response.status, body };
+}
+
 export function registerSupraSecMcpTools(
   server: McpServer,
   env: Env,
@@ -52,6 +131,16 @@ export function registerSupraSecMcpTools(
         inputSchema: op.inputSchema,
       },
       async (args: unknown) => {
+        if (!op.handler) {
+          return jsonToolResult(
+            await invokeRouteOperation(
+              op,
+              env,
+              caller,
+              (args ?? {}) as Record<string, unknown>,
+            ),
+          );
+        }
         if (
           op.access === "platform-admin" &&
           !(await isV2PlatformAdmin(env, caller.session?.internalUserId))

@@ -28,7 +28,7 @@
  * throws for a refusal or a failed send, and a throwing gate
  * resolution is treated as a null gate (fail-open).
  */
-import { channelDisabledError, resolveTenantChannelGate } from "../core/tenantChannelGate";
+import { channelDisabledError, resolveTenantChannelGate, resolveTenantChannelGateForTenant } from "../core/tenantChannelGate";
 import { deliverScreenerToSlack, type ScreenerSlackDelivery } from "./screenerSlackDelivery";
 import { resolveAndVerifySlackRecipientAtDelivery, resolveEnvChannelRecipientBinding, type ChannelRecipientAuditFn, type ChannelRecipientBinding } from "./channelRecipientVerification";
 
@@ -53,9 +53,15 @@ export async function deliverGatedSlack(
   const login = typeof delivery.userLogin === "string" ? delivery.userLogin.trim() : "";
   let resolvedTenantId = delivery.tenantId ?? null;
   let gate: Awaited<ReturnType<typeof resolveTenantChannelGate>> = null;
-  if (login) {
+  if (login || resolvedTenantId) {
     try {
-      gate = await resolveTenantChannelGate(env, login);
+      // #7890: a tenant carried from the validated
+      // ExecutionContext resolves the gate directly — no
+      // login -> tenant re-resolution. Login resolution is
+      // only the path when no validated tenant was carried.
+      gate = resolvedTenantId
+        ? await resolveTenantChannelGateForTenant(env, resolvedTenantId)
+        : await resolveTenantChannelGate(env, login);
     } catch {
       // Fail-open (#3169 rule): a gate that cannot be resolved must
       // never drop a delivery. resolveTenantChannelGate already

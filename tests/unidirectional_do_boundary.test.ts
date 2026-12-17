@@ -224,6 +224,10 @@ const ALLOWED_TRANSITIVE: Record<string, AllowEntry> = {
     reason: "Direct gateway import — same documented exception as the call/import entry for this file.",
     owner: "SupraSet",
   },
+  "src/supra/suprasec/doors/operationHandlers.ts": {
+    reason: "#7877 handler-binding table for the same auth handlers the iaaa/auth-public registrars already imported — same documented exception, moved binding, no new DO reach.",
+    owner: "SupraSec",
+  },
   "src/server/routes/brokerOrdersWorkerApi.ts": {
     reason: "Direct gateway import — same documented exception as the call/import entry for this file.",
     owner: "#6928 follow-up",
