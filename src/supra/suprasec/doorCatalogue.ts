@@ -1,0 +1,32 @@
+/**
+ * #7577/#7780 — SupraSec door catalogue. The catalogue, endpoint
+ * list and MCP tool list are derived from the one operations
+ * registry (doors/operations.ts); this module re-exports them
+ * for existing catalogue consumers. Rename an operation there
+ * and every derived name here follows; consumers bind by
+ * operationId, never by literal path/tool name.
+ */
+export {
+  SUPRASEC_API_ENDPOINTS,
+  SUPRASEC_DOOR_OPERATIONS,
+  SUPRASEC_MCP_TOOLS,
+  SUPRASEC_MCP_TOOL_METADATA,
+  SupraSecDoorCatalogueSchema,
+  deriveSupraSecApiPath,
+  deriveSupraSecMcpToolName,
+  renameSupraSecOperation,
+  supraSecApiPath,
+  supraSecDoorCatalogue,
+  supraSecMcpToolName,
+  supraSecOperation,
+  type SupraSecDoorCatalogue,
+  type SupraSecOperation,
+} from "./doors/operations";
+
+/** SupraReg registry entry (name -> module binding, SW-45 proposed). */
+export const SUPRASEC_REGISTRY_ENTRY = {
+  name: "suprasec",
+  alias: "@supra/sec",
+  module: "src/supra/suprasec/index.ts",
+  surfaces: ["api", "mcp"],
+} as const;

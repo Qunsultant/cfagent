@@ -39,7 +39,7 @@ import { buildAdminOverview, computeAdminCounts } from "@supra/sec/doors/iaaaAdm
 import { checkPlatformPermission } from "@supra/sec/authz/iaaaPdpSeam";
 import { handleSeedGovernanceRoute } from "../../../data/seedGovernanceRoute";
 import { actorGateway } from "../../../services/cloudflareActorGateway";
-import type { GovernedHaltState } from "../../../data/governedHalt";
+import { resolveSupraSec } from "../service/securitySettingsService";
 import { userEmailDestinationStore, normalizeEmailDestination } from "@supra/pub";
 import { clearSessionCookie } from "../../../session";
 import { invalidateSessionCache } from "@supra/sec/sessions/sessionCache";
@@ -641,8 +641,8 @@ export async function handleAuthMeRoutes(request: Request, env: Env, url: URL, p
     }
 
     // --- Governance halt seed (issue #1559, slice-0 cutover) ---
-    // POST /api/v2/sec/governance/seed-halt: the one-time cutover seed
-    // for the AgentDB halt mirror. Gating reuses the IAAA admin
+    // POST /api/v2/sec/governance/seed-halt: DEPRECATED by #7577 —
+    // reports D1 mirror state, writes nothing. Gating reuses the IAAA admin
     // pattern exactly (requireAuth → wired session → live
     // platform-admin membership, fail-closed, no data on 403).
     // The seed runs on the shared Orchestrator instance, whose
@@ -670,18 +670,22 @@ export async function handleAuthMeRoutes(request: Request, env: Env, url: URL, p
           return Response.json({ error: "Governance seed unavailable." }, { status: 500 });
         }
       }
-      const stub = actorGateway.stub<{
-        seedGovernanceHalt(
-          setBy: string,
-          tenantId: string,
-        ): Promise<{ seeded: boolean; state: GovernedHaltState }>;
-      }>(suprasecEnv.orchestratorAgent(env), SHARED_ORCHESTRATOR_INSTANCE);
+      const supraSec = resolveSupraSec(env);
+      if (!supraSec) {
+        return Response.json(
+          { error: "Governance halt mirror unavailable: the D1 settings store is not bound." },
+          { status: 503 },
+        );
+      }
       return handleSeedGovernanceRoute({
         session,
         method: request.method,
         isPlatformAdmin,
         tenantId: resolveIaaaTenant(env),
-        runSeed: ({ tenantId, setBy }) => stub.seedGovernanceHalt(setBy, tenantId),
+        runSeed: async () => {
+          const row = await supraSec.getGovernedHalt();
+          return { seeded: false as const, state: row?.state ?? "clear" };
+        },
       });
     }
   return null;

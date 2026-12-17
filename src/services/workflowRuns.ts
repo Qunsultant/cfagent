@@ -3013,7 +3013,38 @@ function collectWorkflowRuns(input: BuildWorkflowRunsInput, includeTraces: boole
   }
 
   runs.sort(compareWorkflowRunsNewestFirst);
-  return runs;
+  return dedupeWorkflowRuns(runs);
+}
+
+/**
+ * Issue #7654 — ledger dedupe: one run, one row. A duplicate
+ * row for the same engine job + start (the "Unknown" twin a
+ * feed run produced beside its completed row) is dropped,
+ * preferring the known-status row with more stages.
+ */
+export function dedupeWorkflowRuns(runs: WorkflowRun[]): WorkflowRun[] {
+  const byKey = new Map<string, WorkflowRun>();
+  const out: WorkflowRun[] = [];
+  for (const run of runs) {
+    const key = run.engineJobId ? `${run.engineJobId}|${run.startedAt}` : null;
+    if (!key) {
+      out.push(run);
+      continue;
+    }
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, run);
+      out.push(run);
+      continue;
+    }
+    const score = (r: WorkflowRun) =>
+      (r.status === "unknown" ? 0 : 2) + Math.min(r.stages.length, 1);
+    if (score(run) > score(existing)) {
+      out[out.indexOf(existing)] = run;
+      byKey.set(key, run);
+    }
+  }
+  return out;
 }
 
 /** Legacy wrapper: traces excluded, newest-first, sliced to limit. */

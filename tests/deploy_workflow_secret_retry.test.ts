@@ -114,7 +114,7 @@ describe("deploy.yml — secret sync (#590)", () => {
 
 describe("deploy.yml — Threads secret sync", () => {
   it("pushes the Threads token the social publisher reads", () => {
-    // src/agents/social/publisher.ts resolves threads' credential from
+    // src/supra/suprapub/adapters/socialPublisher.ts resolves threads' credential from
     // THREADS_ACCESS_TOKEN. A token the Worker reads but CI never pushes is a
     // channel that can never publish, so the push is pinned beside the read.
     expect(workflow).toMatch(

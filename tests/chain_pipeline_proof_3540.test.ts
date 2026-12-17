@@ -99,12 +99,12 @@ import type {
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
 const SYMBOLS = ["AAPL", "MSFT", "NVDA", "AMZN"];
-const FEED_ID = "yahoo-nasdaq100-quotes";
+const FEED_ID = "yahoo-quotes";
 const ENRICH_ID = `${FEED_ID}-enrich`;
 const ANALYZE_ID = `${ENRICH_ID}-analyze`;
 const GENERATE_ID = `${ANALYZE_ID}-generate`;
 const DELIVER_ID = `${GENERATE_ID}-deliver`;
-const CHAIN_ID = "pipe:yahoo-nasdaq100-quotes";
+const CHAIN_ID = "pipe:yahoo-quotes";
 
 function quote(symbol: string, price = 100): MarketDataResearchQuote {
   return {

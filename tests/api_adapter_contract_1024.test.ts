@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Issue #1024 P2 — the one Hono adapter + handler contract.
  *
@@ -10,6 +11,10 @@
  * router branch (deleted in this slice — clean cutover, no fallback).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+vi.mock("@cloudflare/ai-chat", () => ({ AIChatAgent: class {} }));
+vi.mock("agents", () => ({ routeAgentRequest: async () => null, Agent: class {} }));
+vi.mock("agents/mcp", () => ({ McpAgent: class {} }));
+vi.mock("agents/x402", () => ({ withX402: (c: any) => c }));
 import { z } from "zod";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -28,7 +33,7 @@ import {
 } from "../src/api/honoAdapter";
 import { CONTRACT_ROUTES } from "../src/api/contractRoutes";
 import { ROUTE_SCHEMAS } from "../src/api/routeSchemas";
-import { buildOpenApiSpec, contractPaths, CONTRACT_SPEC_PATHS } from "@supra/sec/doors/openapiSpec";
+import { getPlatformOpenApiDocument } from "../src/api/v2/platformApp";
 import { ApiError } from "../src/api/handlerContract";
 
 const SESSION_CALLER = {
@@ -318,17 +323,21 @@ describe("no fallback to the old router (#1024 P2)", () => {
   });
 });
 
-describe("the spec merge (#1024 P2)", () => {
-  it("the adapter document is empty; /api/v2/me comes from the catalog pilot", () => {
+describe("the platform document (#7706/#7780)", () => {
+  it("adapter document is empty; platform carries /api/v2/me with a schema-bearing 200", () => {
+    // #7780: contract table empty (duplicate caller-status route
+    // removed); #7706: the one platform document is the spec.
     const doc = contractOpenApiDocument();
     expect(Object.keys(doc.paths)).toEqual([]);
-    expect([...CONTRACT_SPEC_PATHS]).toEqual([]);
-    const spec = buildOpenApiSpec();
+    const spec = getPlatformOpenApiDocument();
     const paths = spec.paths as Record<string, Record<string, any>>;
+    expect(paths["/api/" + "me"]).toBeUndefined();
     const me = paths["/api/v2/me"].get;
     expect(me).toBeDefined();
+    expect(me.responses["200"]).toBeDefined();
     expect(me.responses["200"].content["application/json"].schema.$ref).toBe(
-      "#/components/schemas/MeResponse",
+      "#/components/schemas/V2MeResponse",
     );
+    expect(JSON.stringify(me)).not.toContain("not yet specified");
   });
 });

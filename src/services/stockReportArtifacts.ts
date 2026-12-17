@@ -60,7 +60,7 @@ import { resolveScreenerPdfSectionConfig } from "../trading";
 import {
   renderTabularCsv,
   renderTabularXlsx,
-} from "../supra/supradoc/core/tabular";
+} from "@supra/doc";
 import { runReportPipeline } from "./unifiedReportPipeline";
 import type { StockReportFormatStatus } from "./stockReportFormatStatus";
 import { createStructuredLogger } from "../observability/structuredLogger";

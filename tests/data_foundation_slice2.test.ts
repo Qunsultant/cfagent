@@ -771,7 +771,7 @@ describe("port purity (#1676, R1/R9)", () => {
     for (const file of [
       "../src/agents/scheduled-agent.ts",
       "../src/mcps/openaimp/goalChainCommands.ts",
-      "../src/agents/orchestrator/shardJobReconcile.ts",
+      "../src/supra/supralin/core/shardJobReconcile.ts",
     ]) {
       const text = readFileSync(resolve(__dirname, file), "utf8");
       expect(text).not.toMatch(/drizzle-orm/);

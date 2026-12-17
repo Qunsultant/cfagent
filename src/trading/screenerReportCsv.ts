@@ -38,7 +38,7 @@ import {
   renderTabularCsv,
   type TabularCell,
   type TabularTable,
-} from "../supra/supradoc/core/tabular";
+} from "@supra/doc";
 
 /** Stock CSV columns, in "Screened Stocks" tab order. */
 export const SCREENER_CSV_COLUMNS: readonly string[] = [

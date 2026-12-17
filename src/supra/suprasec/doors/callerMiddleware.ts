@@ -7,6 +7,11 @@ import type { MiddlewareHandler } from "hono";
 import type { Env } from "../../../types";
 import { resolveApiCaller } from "./resolveApiCaller";
 import { verifyV2Jwt } from "@supra/sec/crypto/tokenService";
+import { buildAdminOverview } from "./iaaaAdminOverview";
+import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";
+import { createD1FamilyKvForEnv } from "@supra/sec/adapters/d1GenesisMarkerKv";
+import { resolveIaaaTenant } from "./iaaaGithubEndToEnd";
+import { wiredMembershipStore } from "@supra/sec/sessions/session";
 
 type ResolvedCaller = NonNullable<Awaited<ReturnType<typeof resolveApiCaller>>>;
 
@@ -74,3 +79,31 @@ export const UNAUTHENTICATED_V2_BODY = {
   code: "unauthenticated",
   error: "Authentication is required.",
 };
+
+/**
+ * #7577 (Thin Orchestrator slice 3, #7456) — platform-admin
+ * membership for v2 callers, live-checked, fail-closed. Shared by
+ * the SupraSet/SupraSec v2 routes and MCP tools (one implementation).
+ * Ported from src/api/v2/authMiddleware.ts in the #7780 rebase.
+ */
+export async function isV2PlatformAdmin(
+  env: Env,
+  internalUserId: string | undefined,
+): Promise<boolean> {
+  if (!internalUserId) return false;
+  try {
+    const overview = await buildAdminOverview(
+      {
+        membershipStore: wiredMembershipStore(env),
+        auditStore: createWiredAuditStore(env),
+        kv: createD1FamilyKvForEnv(env),
+        tenantId: resolveIaaaTenant(env),
+        nowMs: Date.now(),
+      },
+      { callerInternalUserId: internalUserId },
+    );
+    return overview.allowed;
+  } catch {
+    return false;
+  }
+}

@@ -1,2 +1,3 @@
-/** SupraLin doors — landing home per DO-exit census 2026-12-15 (#7530). */
-export {};
+/** SupraLin doors — audit door (#7790). Consumers use the barrel. */
+export * from "./auditDoor";
+export const SUPRALIN_DOORS = [] as const;

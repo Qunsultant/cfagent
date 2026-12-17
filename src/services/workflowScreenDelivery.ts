@@ -57,10 +57,11 @@ import { createFollowupDeliveryPort } from "./screenerFollowupDelivery";
 import { getReportPdf } from "./reportBlobStore";
 import {
   type AsyncDeliverySuppressor,
+  fetchSlackPost,
+  type SlackDeliveryEnv,
 } from "@supra/pub";
 import { maybeAlertServeFailure } from "../observability/alertingList";
 import { postSlackText } from "../agents/resourceGoals";
-import { fetchSlackPost, type SlackDeliveryEnv } from "../agents/social/delivery";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import type { ScreeningChannel } from "./screeningDelivery";

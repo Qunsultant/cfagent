@@ -283,6 +283,7 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   get_trading_quote: "mcp:read",
   list_report_assets: "mcp:read",
   get_report_asset: "mcp:read",
+  generate_report_asset: "mcp:write",
   // #2375 (mesh S9): the trade approval run's status read — a pure
   // read of the workflow binding's own status surface.
   get_trade_approval_status: "mcp:read",
