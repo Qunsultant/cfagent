@@ -1,12 +1,12 @@
 /**
  * Issue #7056 (G2) — route schemas generated from zod.
  *
- * The pilot + stock OpenAPI component schemas are generated from the
+ * The pilot + report OpenAPI component schemas are generated from the
  * single zod registry in src/api/routeSchemas.ts, not hand-written in
  * src/supra/suprasec/doors/openapiSpec.ts. This pin freezes the served shapes:
  * the registry output must equal the pre-G2 served components
  * (tests/fixtures/route_schemas_7056.expected.json, dumped from the
- * served spec before the cutover) for all 29 component names, so the
+ * served spec before the cutover) for the remaining component names (stock-screener components moved to SupraRes doors, #7835), so the
  * cutover changes the generator, never the served contract.
  *
  * Accepted conversion diffs (zod v4 `z.toJSONSchema` via the shared
@@ -37,6 +37,8 @@ import {
   routeComponentSchemas,
 } from "../src/api/routeSchemas";
 import { screenerUniverseSpellings } from "../src/config/vocabulary";
+import { StockScreenRequestSchema } from "../src/supra/suprares/doors/screenerSchemas";
+import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 
 const EXPECTED_NAMES = Object.keys(expected).sort();
 
@@ -60,14 +62,18 @@ function stripOpenAdditionalProperties(value: unknown): unknown {
 }
 
 describe("route schemas generated from zod (#7056)", () => {
-  it("the registry holds exactly the 29 pilot+stock component names", () => {
+  it("the registry holds exactly the pilot+report component names (#7835: screener moved out)", () => {
     expect([...ROUTE_SCHEMA_NAMES].sort()).toEqual(EXPECTED_NAMES);
     expect(Object.keys(ROUTE_SCHEMAS).sort()).toEqual(EXPECTED_NAMES);
   });
 
   it("every generated component equals the frozen served shape", () => {
     const generated = routeComponentSchemas();
-    expect(Object.keys(generated).sort()).toEqual(EXPECTED_NAMES);
+    // StockRow/StockStandout are hoisted $defs of the replay
+    // envelopes; their definitions live in SupraRes doors (#7835).
+    expect(Object.keys(generated).sort()).toEqual(
+      [...EXPECTED_NAMES, "StockRow", "StockStandout"].sort(),
+    );
     for (const name of EXPECTED_NAMES) {
       expect(
         stripOpenAdditionalProperties(generated[name]),
@@ -106,16 +112,13 @@ describe("route schemas generated from zod (#7056)", () => {
       "RoleBinding",
       "Membership",
       "AdminAuditEventView",
-      "StockScreenRequest",
       "StockRow",
       "StockStandout",
-      "StockScreenUniverseResult",
       "ReportListItem",
       "ReplayArtifacts",
       "ReplayProvenance",
       "StockReplayEnvelope",
       "ResearchReplayEnvelope",
-      "ScreenerPreset",
     ];
     for (const name of SHARED) {
       expect(seen.has(name), `component ${name} is never referenced`).toBe(true);
@@ -128,7 +131,7 @@ describe("route schemas generated from zod (#7056)", () => {
   });
 
   it("StockScreenRequest rejects TECH as a universe (#6683): it is a sector, not a universe (#5515)", () => {
-    const schema = ROUTE_SCHEMAS["StockScreenRequest"];
+    const schema = StockScreenRequestSchema;
     // TECH is refused by the schema — the API can never accept it again.
     expect(schema.safeParse({ universe: "TECH" }).success).toBe(false);
     // Every vocabulary screener universe is accepted.
@@ -138,9 +141,10 @@ describe("route schemas generated from zod (#7056)", () => {
     // The generated component's enum IS the vocabulary's screener
     // spellings — the schema is derived from the registry, so the API
     // can never drift from the picker again.
-    const generated = routeComponentSchemas()["StockScreenRequest"] as {
-      properties: { universe: { enum: string[] } };
+    const converted = zodSchemaToJsonSchema(schema) as {
+      $defs: Record<string, { properties: { universe: { enum: string[] } } }>;
     };
+    const generated = converted.$defs["StockScreenRequest"];
     expect(generated.properties.universe.enum).toEqual(screenerUniverseSpellings());
     expect(generated.properties.universe.enum).not.toContain("TECH");
   });

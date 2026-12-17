@@ -146,6 +146,7 @@ vi.mock("../src/services/marketDataResearch", () => {
 
 vi.mock("../src/trading", async () => {
   const schemas = await vi.importActual<any>("../src/trading/screeningSchemas");
+  const universes = await vi.importActual<any>("../src/trading/universes");
   // Issue #3892: the placement schema derives its enum from the registry, so a
   // module-level stub of the trading boundary must expose it as well.
   const advanced = await vi.importActual<any>("../src/trading/advancedOrders");
@@ -167,6 +168,11 @@ vi.mock("../src/trading", async () => {
     // screenIntentInterpreter, which reads stockScreenerFilterSchema
     // from the barrel — re-export the real schema (leaf pattern).
     stockScreenerFilterSchema: schemas.stockScreenerFilterSchema,
+    // Issue #7835: the SupraRes screener schema home reads
+    // stockScreenerFilterFields + UNIVERSES from the barrel — re-export
+    // the real values (leaf pattern) or collection fails.
+    stockScreenerFilterFields: schemas.stockScreenerFilterFields,
+    UNIVERSES: universes.UNIVERSES,
     ADVANCED_ORDER_TYPES: advanced.ADVANCED_ORDER_TYPES,
     SECTOR_IDS: membership.SECTOR_IDS,
     DATA_PROVIDER_IDS: contract.DATA_PROVIDER_IDS,
