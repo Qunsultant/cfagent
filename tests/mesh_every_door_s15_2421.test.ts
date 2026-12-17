@@ -719,17 +719,17 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
 
 describe("census agent-as-a-tool column vs runAgentTool call sites (#2421)", () => {
   it("exactly one class is exposed: ResearchAgent, through the one facet call site in src/", () => {
-    const srcFiles = readdirSync(resolve(root, "src/agents"), { recursive: true })
+    const srcFiles = readdirSync(resolve(root, "src"), { recursive: true })
       .map(String)
       .filter((f) => f.endsWith(".ts"));
     const callSites: string[] = [];
     for (const rel of srcFiles) {
-      const src = read(`src/agents/${rel}`);
+      const src = read(`src/${rel}`);
       for (const match of src.matchAll(/runAgentTool\(\s*([A-Z]\w*)/g)) {
         callSites.push(`${rel.replace(/\\/g, "/")}:${match[1]}`);
       }
     }
-    expect(callSites).toEqual(["orchestrator/researchPublish.ts:ResearchAgent"]);
+    expect(callSites).toEqual(["supra/suprapub/adapters/researchPublish.ts:ResearchAgent"]);
     const entry = capabilityDoor("ResearchAgent", "agent-as-a-tool")!;
     expect(entry.status).toBe("exposed");
     expect(entry.operations).toEqual(["runAgentTool"]);
