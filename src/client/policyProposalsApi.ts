@@ -1,7 +1,7 @@
 /**
  * Client for the PAP policy-proposal endpoints (issue #2838):
- * GET /api/iaaa/policy-proposals, GET /api/iaaa/policy-proposals/active,
- * POST /api/iaaa/policy-proposals/propose|approve|reject|promote|preview.
+ * GET /api/v2/sec/iaaa/policy-proposals, GET /api/v2/sec/iaaa/policy-proposals/active,
+ * POST /api/v2/sec/iaaa/policy-proposals/propose|approve|reject|promote|preview.
  *
  * Roles and permissions here are never declared: the panel renders
  * whatever the server's active snapshot carries (its roles and its
@@ -138,7 +138,7 @@ async function apiTyped<T>(
 
 export async function fetchPolicyProposals(): Promise<PolicyProposalInfo[]> {
   const body = await apiTyped<{ proposals?: unknown }>(
-    platformApiClient.GET("/api/iaaa/policy-proposals"),
+    platformApiClient.GET("/api/v2/sec/iaaa/policy-proposals"),
     "Failed to load policy proposals.",
   );
   if (!body || !Array.isArray(body.proposals)) {
@@ -152,7 +152,7 @@ export async function fetchActivePolicy(): Promise<{
   source: string;
 }> {
   const body = await apiTyped<{ active?: unknown; source?: unknown }>(
-    platformApiClient.GET("/api/iaaa/policy-proposals/active"),
+    platformApiClient.GET("/api/v2/sec/iaaa/policy-proposals/active"),
     "Failed to load active policy.",
   );
   if (!body) throw new Error("Policy response was malformed.");
@@ -164,10 +164,10 @@ export async function fetchActivePolicy(): Promise<{
 
 export async function proposePolicy(snapshot: PolicySnapshotInfo): Promise<PolicyProposalInfo> {
   const body = await apiTyped<{ proposal?: unknown }>(
-    platformApiClient.POST("/api/iaaa/policy-proposals/propose", {
+    platformApiClient.POST("/api/v2/sec/iaaa/policy-proposals/propose", {
       body: { snapshot: { ...snapshot } },
     }),
-    "Request to /api/iaaa/policy-proposals/propose failed.",
+    "Request to /api/v2/sec/iaaa/policy-proposals/propose failed.",
   );
   return parseProposal(body.proposal);
 }
@@ -177,29 +177,29 @@ export async function approvePolicyProposal(
   exceptionReason?: string,
 ): Promise<PolicyProposalInfo> {
   const body = await apiTyped<{ proposal?: unknown }>(
-    platformApiClient.POST("/api/iaaa/policy-proposals/approve", {
+    platformApiClient.POST("/api/v2/sec/iaaa/policy-proposals/approve", {
       body: {
         proposalId,
         ...(exceptionReason !== undefined && exceptionReason !== "" ? { exceptionReason } : {}),
       },
     }),
-    "Request to /api/iaaa/policy-proposals/approve failed.",
+    "Request to /api/v2/sec/iaaa/policy-proposals/approve failed.",
   );
   return parseProposal(body.proposal);
 }
 
 export async function rejectPolicyProposal(proposalId: string): Promise<PolicyProposalInfo> {
   const body = await apiTyped<{ proposal?: unknown }>(
-    platformApiClient.POST("/api/iaaa/policy-proposals/reject", { body: { proposalId } }),
-    "Request to /api/iaaa/policy-proposals/reject failed.",
+    platformApiClient.POST("/api/v2/sec/iaaa/policy-proposals/reject", { body: { proposalId } }),
+    "Request to /api/v2/sec/iaaa/policy-proposals/reject failed.",
   );
   return parseProposal(body.proposal);
 }
 
 export async function promotePolicyProposal(proposalId: string): Promise<PolicyProposalInfo> {
   const body = await apiTyped<{ proposal?: unknown }>(
-    platformApiClient.POST("/api/iaaa/policy-proposals/promote", { body: { proposalId } }),
-    "Request to /api/iaaa/policy-proposals/promote failed.",
+    platformApiClient.POST("/api/v2/sec/iaaa/policy-proposals/promote", { body: { proposalId } }),
+    "Request to /api/v2/sec/iaaa/policy-proposals/promote failed.",
   );
   return parseProposal(body.proposal);
 }
@@ -211,10 +211,10 @@ export async function previewPolicy(snapshot: PolicySnapshotInfo): Promise<{
   changedDecisions: PolicyDecisionChange[];
 }> {
   const body = await apiTyped<Record<string, unknown>>(
-    platformApiClient.POST("/api/iaaa/policy-proposals/preview", {
+    platformApiClient.POST("/api/v2/sec/iaaa/policy-proposals/preview", {
       body: { snapshot: { ...snapshot } },
     }),
-    "Request to /api/iaaa/policy-proposals/preview failed.",
+    "Request to /api/v2/sec/iaaa/policy-proposals/preview failed.",
   );
   if (
     typeof body.beforeRef !== "string" ||

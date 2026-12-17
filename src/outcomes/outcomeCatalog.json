@@ -872,6 +872,15 @@
       "retryable": false,
       "technicalDetail": "MCP tool permission scope not held by caller principal"
     },
+    "FAILURE_MCP_TOOL_SCOPE_INVALID": {
+      "code": "FAILURE_MCP_TOOL_SCOPE_INVALID",
+      "outcome": "failure",
+      "businessMessage": "The MCP tool scope declaration is invalid: an unknown scope, or a static scope re-declaration, was refused.",
+      "technicalDetail": "declareToolScope refused the declaration (#1744): the scope is not a known MCP scope, or the tool already has an immutable static scope declaration that runtime code must never weaken. The original declaration detail rides in the BusinessError context.",
+      "category": "auth",
+      "retryable": false,
+      "httpStatus": 500
+    },
     "FAILURE_MCP_SCANNER_RECEIPT_REQUIRED": {
       "code": "FAILURE_MCP_SCANNER_RECEIPT_REQUIRED",
       "outcome": "failure",

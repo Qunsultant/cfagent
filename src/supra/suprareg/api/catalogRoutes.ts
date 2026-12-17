@@ -72,7 +72,7 @@ import {
   type DomainHonoEnv,
 } from "../../../api/v2/routes/domainBridge";
 import { OptionsCatalogResponseSchema } from "../../../api/v2/domainSchemas";
-import { resolveApiCaller } from "../../../server/resolveApiCaller";
+import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 
 /** Worker-native catalog route dependencies: env + verified identity only. */
 export interface CatalogRouteDeps {

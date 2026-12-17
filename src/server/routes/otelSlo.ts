@@ -31,7 +31,7 @@
  */
 
 import type { Env, SessionData } from "../../types";
-import { requireAuth } from "../auth";
+import { requireAuth } from "@supra/sec/doors/auth";
 import { requestExecutionContext } from "@supra/sec/doors/apiRequestContext";
 import { defaultAudit, defaultIsPlatformAdmin } from "./otelArchive";
 import { IAAA_AUDIT_POLICY_VERSION, type CreateIaaaAuditEventInput } from "@supra/sec/audit/iaaaAudit";

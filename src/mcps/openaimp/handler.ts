@@ -63,7 +63,7 @@ import {
   createProductionMcpPermissionPort,
   type McpPrincipal,
   type ToolPermissionPort,
-} from "./mcpPermissionPorts";
+} from "@supra/sec/authz/mcpPermissionPorts";
 import { McpToolFactory } from "./commands";
 import {
   HTTP_DELIVERY_MODE_SWITCH,

@@ -22,8 +22,7 @@ import { isFeatureEnabled, createFeatureDisabledResponse, matchFeatureForRoute }
 import { timingSafeEqual, gateSlackRequest } from "@supra/sec/throttle/webhookSecurity";
 import { createIngressThrottle, pickWebhookSignature } from "../../api/ingress";
 import { handleCoreHealthRoutes } from "../../server/routes/core";
-import { handleAuthLoginRoutes } from "../../server/routes/auth";
-import { isAllowedOrigin, requireAuth } from "../auth";
+import { isAllowedOrigin, requireAuth } from "@supra/sec/doors/auth";
 import { zonedDateParts } from "../../schedule";
 import { SOCIAL_BRIEF_MAX_CHARS, isBriefDate } from "../../agents/social/briefStore";
 import {
@@ -312,11 +311,8 @@ export async function handleMessagingSagaRoutes(request: Request, env: Env, url:
       },
     });
     if (agentResponse) return agentResponse;
-    // Slice 3 (#2902): login family moved to src/server/routes/auth.ts —
-    // /login, /auth/login/<id>, /auth/callback/<id>, /auth/logout,
-    // E*TRADE OAuth + public-OAuth families.
-    const authLoginResponse = await handleAuthLoginRoutes(request, env, url, path);
-    if (authLoginResponse) return authLoginResponse;
+    // #7780: login/public/etrade doors dispatch once via the
+    // unified auth-public domain app; no second call here.
     // Slice 2 (#2902): /health + /api/health moved to src/server/routes/core.ts.
     const healthResponse = await handleCoreHealthRoutes(request, env, url, path);
     if (healthResponse) return healthResponse;
