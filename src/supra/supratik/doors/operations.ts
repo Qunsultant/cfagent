@@ -135,6 +135,8 @@ export const SUPRATIK_DOOR_OPERATIONS: TikDoorOperation[] = [
 
 export const SUPRATIK_DOOR_CATALOGUE = SUPRATIK_DOOR_OPERATIONS.map((op) => ({ operation: op.operation, apiName: op.apiName, mcpName: op.mcpName, method: op.method, path: op.path, scope: op.scope, description: op.description }));
 
+export const SUPRATIK_MCP_TOOL_METADATA = SUPRATIK_DOOR_OPERATIONS.map((op) => ({ name: op.mcpName, scope: (op.scope === "write" ? "mcp:write" : "mcp:read") as "mcp:read" | "mcp:write", executionMode: "sync" as const, description: op.description }));
+
 export function registerSupraTikMcpTools(server: McpServer, env: Env): void {
   for (const op of SUPRATIK_DOOR_OPERATIONS) {
     server.registerTool(op.mcpName, { description: op.description, inputSchema: op.inputSchema }, async (args: unknown) => {
