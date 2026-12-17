@@ -111,7 +111,7 @@ describe("#3992 PR-5 — residency code invariants", () => {
 
   it("(d) orphan settlement stays wired from ScheduledAgent.onStart", () => {
     // #7606: onStart lives in the SupraTik core service.
-    const agent = read("src/supra/supratik/core/onStart.ts");
+    const agent = read("src/supra/supratik/core/serviceTriggers.ts");
     expect(agent).toContain("settleOrphanedPipelineRuns");
     const onStartAt = agent.indexOf("async onStart(");
     expect(onStartAt).toBeGreaterThanOrEqual(0);

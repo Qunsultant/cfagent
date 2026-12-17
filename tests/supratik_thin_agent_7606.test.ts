@@ -62,7 +62,7 @@ describe("SupraTik thin agent (#7606)", () => {
       "src/supra/supratik/doors/pipeline.ts": "runPipelineJob",
       "src/supra/supratik/core/synthesized.ts": "fireSynthesizedSchedule",
       "src/supra/supratik/core/goalExecution.ts": "onCron",
-      "src/supra/supratik/core/onStart.ts": "onStart",
+      "src/supra/supratik/core/serviceTriggers.ts": "runServiceTriggers",
       "src/supra/supratik/doors/a2a.ts": "handleA2A",
       "src/supra/supratik/doors/nlq.ts": "nlqPortsContext",
       "src/supra/supratik/core/asyncJobsHost.ts": "asyncJobsContext",

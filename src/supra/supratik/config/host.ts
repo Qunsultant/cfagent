@@ -200,7 +200,7 @@ export interface ScheduledAgentCronOpts {
  * no-ops). Its observable behavior is the cron/goal surface below,
  * unchanged: ticks arrive via the one recurring SDK alarm
  * (`scheduleEvery`, `onCron` in-process — issue #4234, ADR 0030),
- * armed from `onStart` and re-armed by the hourly Worker watchdog
+ * armed from `service-trigger` and re-armed by the hourly Worker watchdog
  * when missing or stale; the Worker tick cron stays OFF per #4112,
  * and the RPC `onCron()` path still works for manual triggers and
  * tests. onCron never touches Think's session, so no lifecycle boot

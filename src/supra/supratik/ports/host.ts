@@ -170,7 +170,6 @@ export interface ScheduledAgentHostPort {
   reconcileScheduledTasks(): Promise<void>;
   /** Optional public reconcile hook the schedules routes probe for. */
   reconcileDeclaredTasks?: () => Promise<void>;
-  superOnStart(props?: Record<string, unknown>): Promise<void>;
   superBeforeTurn(
     ctx: ThinkTurnContext,
   ): Promise<ThinkTurnConfig | void>;
@@ -237,13 +236,12 @@ export interface ScheduledAgentServiceSurface {
    * survive its host's death, so any instance still marked
    * `running` at start is settled as failed with a named orphan
    * error, and the job is dispatchable again (a re-armed feed
-   * run from the Orchestrator's onStart recovery depends on
-   * this: the dispatch forces this host to start, and onStart
+   * run from the Orchestrator's wake-start recovery depends on
+   * this: the dispatch forces this host to start, and wake-start
    * precedes any dispatch). Best-effort by the same rule as the
-   * Orchestrator's onStart recoveries: a settle failure is
+   * Orchestrator's wake-start recoveries: a settle failure is
    * logged and never fails startup.
    */
-  onStart(props?: Record<string, unknown>): Promise<void>;
   // ---------------------------------------------------------------------
   // Issue #3121 (SupraTik phase 1, item 1) — the /api/schedules route
   // family, mounted on this host. The routes module
@@ -444,7 +442,7 @@ export interface ScheduledAgentServiceSurface {
   // Issue #3784: extracted to ../supra/supraflo/core/asyncJobs.ts
   // (sweepStaleAsyncJobs) — the scheduled callback that applies the
   // read path's reap + stuck alert to stale `running` rows without
-  // a read. Armed from onStart beside the #618 ledger sweep.
+  // a read. Armed from wake-start beside the #618 ledger sweep.
   // Issue #3121 #4242: the method records its own run
   // (recordScheduleCallbackRun, the #3394 wrapper, mirroring the
   // ledger sweep) — before this slice, SDK firings of the sweep left
@@ -456,7 +454,7 @@ export interface ScheduledAgentServiceSurface {
   // — this host's rows (feed jobs minted here) locally, and the
   // shared orchestrator's rows (followup jobs minted there) via the
   // execute RPC. Per-user sessions keep start-time recovery only
-  // (their onStart legs stay — see the item-5 design note).
+  // (their wake-start legs stay — see the item-5 design note).
   sweepStaleAsyncJobs(payload?: unknown): Promise<{ examined: number; alerted: number; reaped: number }>;
   // Issue #618 (R4 follow-up): Cloudflare Agents Scheduled Callback
   // that closes stale research and screener task records (#615) for
@@ -786,7 +784,7 @@ export interface ScheduledAgentServiceSurface {
    * when absent; on force, cancel the existing `onCron` schedules
    * only (other callbacks are left alone) and re-create. The SDK's
    * `scheduleEvery` is itself idempotent, so calling this from
-   * `onStart` is safe. Refuses a non-positive interval instead of
+   * `wake-start` is safe. Refuses a non-positive interval instead of
    * arming a broken alarm.
    * Issue #6861 slice 1 — the arm carries its source: the payload
    * is stamped with the system provenance for the heartbeat alarm
