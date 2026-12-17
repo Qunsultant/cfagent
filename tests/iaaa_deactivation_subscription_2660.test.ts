@@ -216,7 +216,7 @@ function req(method: string, path: string, body?: unknown, cookie?: string) {
 }
 
 const deactivate = (env: Env, cookie: string) =>
-  worker.fetch(req("POST", "/api/iaaa/deactivate", { confirm: "deactivate" }, cookie), env);
+  worker.fetch(req("POST", "/api/v2/sec/iaaa/deactivate", { confirm: "deactivate" }, cookie), env);
 
 describe("deactivation subscription gate (#2660)", () => {
   it("refuses with 409 naming the cancel route when an unexpired subscription exists; nothing revoked", async () => {
