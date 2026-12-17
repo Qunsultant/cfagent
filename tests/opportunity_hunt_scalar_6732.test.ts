@@ -2,11 +2,10 @@
 /**
  * Issue #6732 — Scalar for the hunt's new API (no Swagger work).
  *
- * #7706: one designated docs surface — GET
- * /api/opportunity-hunt/docs redirects (308) to /api/v2/docs, where
- * hunt operations list with every family. The redirect is
- * gated by the same caller resolution as the hunt routes (401 without
- * a caller; 405 for a non-GET method, the /api/docs branch's order).
+ * #7706: one designated docs surface (/api/v2/docs) — GET
+ * /api/opportunity-hunt/docs is retired outright (fail-closed 404
+ * from the hunt mount, no redirect), and hunt operations list in
+ * the platform document with every family.
  * Swagger UI is untouched: the page contains no Swagger marker, and
  * the merged spec keeps exactly the three hunt paths.
  */
@@ -34,7 +33,7 @@ vi.mock("@supra/tap", () => ({
   FEED_PIPELINE_CATALOG: [],
 }));
 
-vi.mock("../src/server/resolveApiCaller", () => ({
+vi.mock("@supra/sec/doors/resolveApiCaller", () => ({
   resolveApiCaller: vi.fn(),
 }));
 
@@ -42,9 +41,8 @@ vi.mock("../src/services/unifiedReportPipeline", () => ({
   runReportPipeline: vi.fn(),
 }));
 
-import { resolveApiCaller } from "../src/server/resolveApiCaller";
+import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import { handleHuntApiRoutes } from "../src/api/huntHonoApp";
-import { handleCoreLateRoutes } from "../src/server/routes/core";
 import { getPlatformOpenApiDocument } from "../src/api/v2/platformApp";
 
 const CALLER = { userLogin: "test-user", principalKind: "session" as const, session: null };
