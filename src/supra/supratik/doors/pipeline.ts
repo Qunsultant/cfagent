@@ -70,7 +70,7 @@ import {
 import type { JobStageEventRecord } from "../../../data/jobStageEventPorts";
 import type { AnalyzeJobSurfaceView } from "../../../services/analyzePipelineJobs";
 import type { CompletionEvent } from "../../../services/completionTrigger";
-import type { DeliverJobSurfaceView } from "../../../services/deliverPipelineJobs";
+import type { DeliverJobSurfaceView } from "@supra/pub/jobs";
 import type { EnrichJobSurfaceView } from "../../../services/enrichPipelineJobs";
 import type { GenerateJobSurfaceView } from "../../../services/generatePipelineJobs";
 import {
