@@ -181,7 +181,7 @@ async function readRecordedState(
 }
 
 /** Operator switch (#7882): SupraSet global setting > env > file default. */
-export async function resolveStartupGateEnabled(
+export async function startupGateEnabled(
   env: Record<string, unknown> & { AGENT_DB?: unknown },
 ): Promise<boolean> {
   const cfg = resolveStartupGateConfig(env);
@@ -203,7 +203,7 @@ export function runStartupJobsOnce(
 ): Promise<StartupGateResult> {
   if (gatePromise) return gatePromise;
   const gate = (async () => {
-    if (!(await resolveStartupGateEnabled(env))) {
+    if (!(await startupGateEnabled(env))) {
       await recordState(env, { state: "disabled" });
       return { state: "disabled" as const };
     }
