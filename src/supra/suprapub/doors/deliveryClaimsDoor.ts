@@ -71,25 +71,25 @@ export interface DeliveryClaimsDoor {
  * seam.
  */
 export function createDeliveryClaimsDoor(
-  suppressor: DeliverySuppressor,
+  suppressor: AsyncDeliverySuppressor, // #7893 D1 only
 ): DeliveryClaimsDoor {
   return {
     async tryClaimDelivery(input) {
       return {
-        claimed: suppressor.tryClaim(input.runId, input.destination),
+        claimed: await suppressor.tryClaim(input.runId, input.destination),
         runId: input.runId,
         destination: input.destination,
       };
     },
     async wasClaimedDelivery(input) {
       return {
-        claimed: suppressor.wasClaimed(input.runId, input.destination),
+        claimed: await suppressor.wasClaimed(input.runId, input.destination),
         runId: input.runId,
         destination: input.destination,
       };
     },
     async releaseDeliveryClaim(input) {
-      suppressor.release(input.runId, input.destination);
+      await suppressor.release(input.runId, input.destination);
     },
   };
 }

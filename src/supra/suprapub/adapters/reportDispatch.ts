@@ -7,7 +7,7 @@
  * ReportDispatchContext.
  */
 
-import { createOrchestratorTablePorts, type OrchestratorTablePorts } from "../../../data/createOrchestratorTablePorts";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { createReportConfirmationInD1 } from "../../../data/createReportConfirmationPorts";
 import { createSettingsPort } from "../../../data/createSettingsPorts";
 import type { SettingsPort } from "../../../data/settingsReadPorts";
@@ -144,20 +144,6 @@ export function writeSetting(
  * fileName / title — never report bytes); the canonical report copy
  * lives once in mas_reports and is referenced by reportId.
  */
-/** The family's ports over the context's sql handle (#2359).
- *  Only the confirmations port is used here; the settings pair
- *  above composes the settings port (#2390, gate G-7 ruled). */
-function ports(
-  // #6983: the composed pair leads every handler signature (see settingsPort).
-  execution: ExecutionContext | undefined,
-  universal: UniversalEnvContext | undefined,
-  deps: ReportDispatchDeps,
-): OrchestratorTablePorts {
-  void execution;
-  void universal;
-  return createOrchestratorTablePorts(deps.ensureTables() as never);
-}
-
 export async function createReportConfirmation(
   // #6983: the composed pair leads every handler signature (see settingsPort).
   execution: ExecutionContext | undefined,
@@ -185,42 +171,30 @@ export async function createReportConfirmation(
       createdBy,
     );
   }
-  const now = new Date().toISOString();
-  const id = `rc_${crypto.randomUUID().slice(0, 8)}`;
-  const confirmations = ports(execution, universal, deps).confirmations;
-  // Lazy sweep: drop confirmations that expired unconfirmed.
-  confirmations.sweepExpiredPending(
-    new Date(Date.now() - reportConfirmationTtlMs).toISOString()
-  );
-  confirmations.insertConfirmation({
-    id,
-    kind,
-    payloadJson,
-    status: "pending",
-    createdAt: now,
-    reportId: reportId ?? null,
-    createdBy: createdBy ?? null,
+  // #7893 D1 only: no DO fallback.
+  throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", {
+    reason: "report confirmations D1 AGENT_DB unbound, no DO fallback (#7893)",
   });
-  return id;
 }
 
-export function getReportConfirmation(
+export async function getReportConfirmation(
   // #6983: the composed pair leads every handler signature (see settingsPort).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: ReportDispatchDeps,
   id: string,
-): any | null {
+): Promise<any | null> {
   void execution;
   void universal;
+  if (!deps.reportConfirmationStore) return null; // #7893 D1 only
   try {
-    return ports(execution, universal, deps).confirmations.getById(id);
+    return await deps.reportConfirmationStore.getById(id);
   } catch {
     return null;
   }
 }
 
-export function decideReportConfirmation(
+export async function decideReportConfirmation(
   // #6983: the composed pair leads every handler signature (see settingsPort).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
@@ -228,11 +202,17 @@ export function decideReportConfirmation(
   id: string,
   status: "approved" | "rejected" | "expired",
   decidedBy: string | null,
-): void {
+): Promise<void> {
   void execution;
   void universal;
   try {
-    ports(execution, universal, deps).confirmations.decide(
+    if (!deps.reportConfirmationStore) {
+      structuredLog.warn("reportDispatch.report_confirmation_decide_unbound", {
+        message: "[OrchestratorAgent] Report confirmation decide refused: D1 AGENT_DB unbound, no DO fallback (#7893).",
+      });
+      return;
+    }
+    await deps.reportConfirmationStore.decide(
       id,
       status,
       new Date().toISOString(),
