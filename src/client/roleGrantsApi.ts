@@ -1,12 +1,12 @@
 /**
  * Client for the role-grant admin endpoints (issue #2688):
- * GET /api/iaaa/role-grants,
- * POST /api/iaaa/role-grants/grant,
- * POST /api/iaaa/role-grants/revoke.
+ * GET /api/v2/sec/iaaa/role-grants,
+ * POST /api/v2/sec/iaaa/role-grants/grant,
+ * POST /api/v2/sec/iaaa/role-grants/revoke.
  *
  * Issue #6165 — one admin-creation path: the grant/revoke
  * endpoints below are deprecated aliases of the membership-grant
- * route (POST /api/iaaa/membership/grant). The list endpoint
+ * route (POST /api/v2/sec/iaaa/membership/grant). The list endpoint
  * stays canonical: the Role grants section is now a read-only
  * admin-role list. See docs/architecture/transition/deprecations.md
  * (#6165 entry).
@@ -122,7 +122,7 @@ async function apiTyped<T>(
 
 export async function fetchRoleGrants(): Promise<RoleGrantInfo[]> {
   const body = await apiTyped<{ grants?: unknown }>(
-    platformApiClient.GET("/api/iaaa/role-grants"),
+    platformApiClient.GET("/api/v2/sec/iaaa/role-grants"),
     "Failed to load role grants.",
   );
   if (!body || !Array.isArray(body.grants)) throw new Error("Role-grant response was malformed.");
@@ -139,8 +139,8 @@ export interface GrantRoleGrantInput {
 
 /**
  * @deprecated Issue #6165 — one admin-creation path. Superseded by
- * POST /api/iaaa/membership/grant (Grant membership on the Members
- * tab, src/server/routes/auth.ts). Kept functional as a deprecated
+ * POST /api/v2/sec/iaaa/membership/grant (Grant membership on the Members
+ * tab, src/supra/suprasec/doors/authHandlers.ts). Kept functional as a deprecated
  * alias: it mints through the same grantMembership seam, so behavior
  * is unchanged. Frozen — no new consumers.
  */
@@ -152,7 +152,7 @@ export async function grantRoleGrant(input: GrantRoleGrantInput): Promise<{ gran
     pending?: unknown;
     proposalId?: unknown;
   }>(
-    platformApiClient.POST("/api/iaaa/role-grants/grant", {
+    platformApiClient.POST("/api/v2/sec/iaaa/role-grants/grant", {
       body: {
         ...(isInternalUserId(target) ? { internalUserId: target } : { login: target }),
         ...rest,
@@ -184,7 +184,7 @@ export async function grantRoleGrant(input: GrantRoleGrantInput): Promise<{ gran
  */
 export async function revokeRoleGrant(membershipId: string, bindingIndex: number): Promise<void> {
   await apiTyped<unknown>(
-    platformApiClient.POST("/api/iaaa/role-grants/revoke", {
+    platformApiClient.POST("/api/v2/sec/iaaa/role-grants/revoke", {
       body: { membershipId, bindingIndex },
     }),
     "Failed to revoke role grant.",

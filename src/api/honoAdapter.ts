@@ -2,12 +2,12 @@
  * @deprecated Superseded by `src/api/v2/openApiFactory.ts` and `src/api/v2/app.ts`
  * (issue #7350, Round 2A of #7347). New domain routes belong in
  * `src/api/v2/routes/*.ts`; this module stays temporarily as a zero-`chanfana`
- * compatibility bridge for `CONTRACT_ROUTES` (`/api/me`) until Round 3 (#7352).
+ * compatibility bridge for `CONTRACT_ROUTES` (`/api/v2/me`) until Round 3 (#7352).
  */
 import type { Context, Next } from "hono";
 import { z } from "zod";
 import type { Env } from "../types";
-import { resolveApiCaller } from "../server/resolveApiCaller";
+import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import {
   ApiError,
   type ApiAuthContext,
@@ -39,7 +39,7 @@ export interface ContractRouteDef {
   validationCode?: string;
   /**
    * "required": no caller → 401. "optional": the handler answers for
-   * anonymous callers itself (GET /api/me returns
+   * anonymous callers itself (GET /api/v2/me returns
    * `{ authenticated: false }` with 200, never a 401).
    */
   auth: "required" | "optional";

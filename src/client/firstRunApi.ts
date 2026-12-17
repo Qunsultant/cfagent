@@ -50,7 +50,7 @@
  * /api/platform/accounts/setup, idempotent, session-scoped), the
  * server-side onboarding state (GET/POST
  * /api/platform/onboarding/state), the live E*TRADE status (GET
- * /api/etrade/oauth/status), and the self account view (GET
+ * /api/v2/sec/etrade/oauth/status), and the self account view (GET
  * /api/platform/accounts/self, the summary's subscription source).
  * None of these sends an identity header or a client-supplied
  * tenantId; the session cookie is the identity throughout.
@@ -391,7 +391,7 @@ export async function fetchETradeStatus(): Promise<ETradeStatusView> {
   // One line, not two: the neutrality census counts matching
   // LINES, and splitting this call would raise the file's row
   // with no new term.
-  return parseETradeStatus(await callTyped(platformApiClient.GET("/api/etrade/oauth/status")));
+  return parseETradeStatus(await callTyped(platformApiClient.GET("/api/v2/sec/etrade/oauth/status")));
 }
 
 /**
@@ -400,7 +400,7 @@ export async function fetchETradeStatus(): Promise<ETradeStatusView> {
  * at the saved step after the OAuth callback returns to the hub.
  */
 export function startETradeOAuth(): void {
-  globalThis.location.assign("/api/etrade/oauth/start?mode=redirect");
+  globalThis.location.assign("/api/v2/sec/etrade/oauth/start?mode=redirect");
 }
 
 /** Self account view with subscription rows — the summary's trial source (#3256 step 5). */

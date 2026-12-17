@@ -9,7 +9,7 @@ import {
   lookupSupraFloId,
   submitSupraFloJob,
 } from "../../../services/supraFloJobs";
-import { UNAUTHENTICATED_V2_BODY, type V2HonoEnv } from "../authMiddleware";
+import { UNAUTHENTICATED_V2_BODY, type V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import {
   V2ErrorSchema,
   V2GetJobParamsSchema,
