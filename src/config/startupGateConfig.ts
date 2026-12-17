@@ -12,6 +12,8 @@ import environmentConfig from "./environment.config.json";
 export interface StartupGateConfig {
   livenessPath: string;
   readinessPath: string;
+  startupJobsPath: string;
+  startupJobsToken: string;
   timeoutMs: number;
   pollFetchTimeoutMs: number;
   pollFetchTimeoutMarginMs: number;
@@ -22,7 +24,9 @@ export interface StartupGateConfig {
 }
 
 const FILE_DEFAULTS = (
-  environmentConfig as { defaults: { startupGate: StartupGateConfig } }
+  environmentConfig as {
+    defaults: { startupGate: Omit<StartupGateConfig, "startupJobsToken"> };
+  }
 ).defaults.startupGate;
 
 function positiveInt(raw: unknown, fallback: number): number {
@@ -42,6 +46,9 @@ export function resolveStartupGateConfig(
   return {
     livenessPath: FILE_DEFAULTS.livenessPath,
     readinessPath: FILE_DEFAULTS.readinessPath,
+    startupJobsPath: FILE_DEFAULTS.startupJobsPath,
+    startupJobsToken:
+      typeof env.STARTUP_JOBS_TOKEN === "string" ? env.STARTUP_JOBS_TOKEN : "",
     timeoutMs,
     // #7882 invariant: the entrypoint poll must outlive the gate
     // it waits on, or it aborts before readiness can answer.

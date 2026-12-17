@@ -542,13 +542,15 @@
         "OTEL_INGEST_TOKEN",
         "GRAFANA_CLOUD_API_KEY",
         "FEATURE_FLAGS",
-        "TEKHUB_URL"
+        "TEKHUB_URL",
+        "STARTUP_JOBS_TOKEN"
       ],
       "passthroughEnvPrefixes": ["FEATURE_"]
     },
     "startupGate": {
       "livenessPath": "/api/v2/health",
       "readinessPath": "/api/v2/health/ready",
+      "startupJobsPath": "/api/v2/health/startup-jobs",
       "timeoutMs": 120000,
       "pollFetchTimeoutMs": 130000,
       "pollFetchTimeoutMarginMs": 10000,

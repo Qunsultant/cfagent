@@ -16,6 +16,8 @@ import {
   startupGateResponse,
   ensureStartupGate,
   resetStartupGateForTests,
+  runStartupJobsOnce,
+  startupJobsTriggerResponse,
 } from "../src/supra/supraflo/core/startupGate";
 // @ts-expect-error plain .mjs entrypoint, no types
 import { loadContainerDevConfig, pollStartupGateReadiness } from "../scripts/docker-entrypoint.mjs";
@@ -31,18 +33,16 @@ describe("startup gate liveness/readiness (#7857)", () => {
     expect(isStartupGatePath("/api/v2/health/ready")).toBe(true);
     expect(isStartupGatePath("/api/workflow-runs/catalogue")).toBe(true);
     // Even a hanging gate cannot block liveness: no gate response.
-    const hang = () => new Promise<never>(() => {});
-    await expect(
-      startupGateResponse("/api/v2/health", {}, hang as never),
-    ).resolves.toBeNull();
+    await expect(startupGateResponse("/api/v2/health", {})).resolves.toBeNull();
   });
 
   it("readiness answers 200 when the gate passes, catalogue falls through", async () => {
-    const res = await startupGateResponse("/api/v2/health/ready", {}, ready);
+    await runStartupJobsOnce({}, ready);
+    const res = await startupGateResponse("/api/v2/health/ready", {});
     expect(res?.status).toBe(200);
     await expect(res?.json()).resolves.toMatchObject({ ok: true, state: "ready" });
     await expect(
-      startupGateResponse("/api/workflow-runs/catalogue", {}, ready),
+      startupGateResponse("/api/workflow-runs/catalogue", {}),
     ).resolves.toBeNull();
   });
 
@@ -54,27 +54,25 @@ describe("startup gate liveness/readiness (#7857)", () => {
       if (calls === 1) throw new Error("seed boom");
       return { state: "ready" as const };
     };
-    const failed = await startupGateResponse("/api/v2/health/ready", env, flaky);
+    await expect(runStartupJobsOnce(env, flaky)).rejects.toThrow("seed boom");
+    const failed = await startupGateResponse("/api/v2/health/ready", env);
     expect(failed?.status).toBe(503);
     await expect(failed?.json()).resolves.toMatchObject({
       ok: false,
       code: "STARTUP_GATE_FAILED",
     });
-    const retried = await startupGateResponse("/api/v2/health/ready", env, flaky);
+    await runStartupJobsOnce(env, flaky);
+    const retried = await startupGateResponse("/api/v2/health/ready", env);
     expect(retried?.status).toBe(200);
   });
 
-  it("readiness times out by name instead of hanging", async () => {
-    const hang = () => new Promise<never>(() => {});
-    const res = await startupGateResponse(
-      "/api/v2/health/ready",
-      { STARTUP_GATE_TIMEOUT_MS: "20" },
-      hang as never,
-    );
+  it("readiness never triggers a job: pending state is a named 503", async () => {
+    const res = await startupGateResponse("/api/v2/health/ready", {});
     expect(res?.status).toBe(503);
     await expect(res?.json()).resolves.toMatchObject({
       ok: false,
-      code: "STARTUP_GATE_TIMEOUT",
+      code: "STARTUP_GATE_NOT_READY",
+      state: "pending",
     });
   });
 
@@ -121,7 +119,7 @@ describe("startup gate liveness/readiness (#7857)", () => {
       { log: (m: string) => logs.push(m), error: (m: string) => logs.push(m) },
     );
     expect(attempts).toBe(3);
-    expect(seen.every((s) => s.url.endsWith("/api/v2/health/ready"))).toBe(true);
+    expect(seen.every((s) => s.url.endsWith("/api/v2/health/startup-jobs"))).toBe(true);
     expect(seen.every((s) => s.hasSignal)).toBe(true);
     expect(logs.join("\n")).toContain("staying up");
   });
@@ -167,5 +165,29 @@ describe("startup gate poll + single-flight (#7882)", () => {
     await ensureStartupGate({}, runner);
     await ensureStartupGate({ AGENT_DB: {} }, runner);
     expect(calls).toBe(1);
+  });
+});
+
+describe("zero coupling (#7882)", () => {
+  beforeEach(() => resetStartupGateForTests());
+  it("health/readiness never run jobs; trigger runs once, token-guarded", async () => {
+    let calls = 0;
+    const runner = async () => { calls += 1; return { state: "ready" as const, definitionsTotal: 7 }; };
+    await startupGateResponse("/api/v2/health/ready", {});
+    await startupGateResponse("/api/workflow-runs/catalogue", {});
+    expect(calls).toBe(0);
+    const env = { STARTUP_JOBS_TOKEN: "t" };
+    const bad = await startupJobsTriggerResponse(
+      new Request("http://x/api/v2/health/startup-jobs", { method: "POST" }), env, runner);
+    expect(bad?.status).toBe(403);
+    expect(calls).toBe(0);
+    const req = () => new Request("http://x/api/v2/health/startup-jobs",
+      { method: "POST", headers: { "x-startup-jobs-token": "t" } });
+    expect((await startupJobsTriggerResponse(req(), env, runner))?.status).toBe(200);
+    expect((await startupJobsTriggerResponse(req(), env, runner))?.status).toBe(200);
+    expect(calls).toBe(1);
+    const readyRes = await startupGateResponse("/api/v2/health/ready", env);
+    expect(readyRes?.status).toBe(200);
+    await expect(readyRes?.json()).resolves.toMatchObject({ state: "ready", definitionsTotal: 7 });
   });
 });

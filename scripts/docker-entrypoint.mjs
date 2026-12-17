@@ -95,6 +95,7 @@ export function loadStartupGateConfig(raw, env = process.env) {
   return {
     livenessPath: block.livenessPath,
     readinessPath: block.readinessPath,
+    startupJobsPath: block.startupJobsPath,
     timeoutMs,
     // #7882 invariant: poll must outlive the gate it waits on.
     pollFetchTimeoutMs: Math.max(
@@ -121,14 +122,16 @@ export function startupGatePollDelayMs(attempt, cfg) {
  * and polling continues with backoff, so the root error stays
  * visible and liveness keeps answering. Returns when ready.
  */
-export async function pollStartupGateReadiness(cfg, fetchFn = fetch, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = console) {
+export async function pollStartupGateReadiness(cfg, fetchFn = fetch, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = console, token = process.env.STARTUP_JOBS_TOKEN ?? "") {
   const gate = cfg.startupGate;
-  const readinessUrl = `http://127.0.0.1:${cfg.port}${gate.readinessPath}`;
+  // #7882: trigger startup jobs once before serve; health/readiness
+  // only read recorded state and never trigger a job.
+  const jobsUrl = `http://127.0.0.1:${cfg.port}${gate.startupJobsPath}`;
   for (let attempt = 1; ; attempt += 1) {
     try {
-      const res = await fetchFn(readinessUrl, { signal: AbortSignal.timeout(gate.pollFetchTimeoutMs) });
+      const res = await fetchFn(jobsUrl, { method: "POST", headers: { "x-startup-jobs-token": token }, signal: AbortSignal.timeout(gate.pollFetchTimeoutMs) });
       if (res.ok) {
-        log.log("[docker-entrypoint] Startup gate passed (migration -> seeding -> serve).");
+        log.log("[docker-entrypoint] Startup jobs complete (migration -> seeding -> serve).");
         return attempt;
       }
       const body = await res.text().catch(() => "");
@@ -253,10 +256,15 @@ export async function runContainerEntrypoint(env = process.env) {
     `[docker-entrypoint] Starting Miniflare / wrangler dev on ${cfg.host}:${cfg.port} (persist: ${cfg.persistPath})...`,
   );
 
-  const child = spawn(process.execPath, wranglerArgs, { stdio: "inherit", env });
+  const startupJobsToken = env.STARTUP_JOBS_TOKEN || globalThis.crypto.randomUUID();
+  wranglerArgs.push("--var", `STARTUP_JOBS_TOKEN:${startupJobsToken}`);
+  const child = spawn(process.execPath, wranglerArgs, {
+    stdio: "inherit",
+    env: { ...env, STARTUP_JOBS_TOKEN: startupJobsToken },
+  });
 
-  // #7654/#7857 startup gate: poll readiness (never kill/exit).
-  void pollStartupGateReadiness(cfg);
+  // #7882: run startup jobs once before serve (never kill/exit).
+  void pollStartupGateReadiness(cfg, fetch, undefined, console, startupJobsToken);
 
   let cronTimer = null;
   let startupTimer = null;

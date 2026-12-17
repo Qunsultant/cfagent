@@ -11,11 +11,10 @@
  * stayed up unhealthy (restarts=0, oom=false) with health and
  * __scheduled returning Network connection lost. Now:
  *  - liveness (/api/v2/health) is synchronous and NEVER gated;
- *  - readiness (/api/v2/health/ready) and the workflow catalogue
- *    are gated: named 503 STARTUP_GATE_FAILED on failure,
- *    STARTUP_GATE_TIMEOUT when the gate does not settle within
- *    the externalized timeout (the gate itself keeps running;
- *    the next readiness request re-checks it);
+ *  - #7882 zero coupling: migration+seeding run ONCE as startup
+ *    jobs before serve (entrypoint trigger, token-guarded, never
+ *    health); state+counts are recorded in D1; readiness and the
+ *    workflow catalogue only READ that state, never trigger a job;
  *  - timeout/backoff values live in environment.config.json
  *    `defaults.startupGate` (one definition, also read by
  *    scripts/docker-entrypoint.mjs) with STARTUP_GATE_* env
@@ -31,6 +30,7 @@ import {
 import { runMigrationJob } from "@supra/pod";
 import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
 import { runSeedingJob, seedingStepDepsForHost } from "./seeding/seedingJob";
+import { createSettingsD1, createSettingsD1Db } from "../../../data/d1RetentionAdapters";
 
 export {
   resolveStartupGateConfig,
@@ -70,28 +70,90 @@ const defaultRunner: StartupGateRunner = async (env) => {
   };
 };
 
-// #7882 single-flight is module-global per isolate: Miniflare
-// hands a fresh env object per request, so a WeakMap keyed by env
-// reran migration->seeding on every readiness poll (CPU 216%).
+// #7882 zero coupling: startup jobs run once (single-flight
+// module-global per isolate — Miniflare hands a fresh env per
+// request, so a WeakMap keyed by env reran seeding every poll,
+// CPU 216%), triggered before serve by the entrypoint, never by
+// health/readiness. State+counts recorded in D1 mas_settings;
+// readiness/catalogue only read state.
+export const STARTUP_STATE_KEY = "startup_gate_state";
+export interface StartupGateState {
+  state: "pending" | "running" | "ready" | "failed" | "skipped-unbound";
+  appliedMigrations?: number[];
+  definitionsTotal?: number;
+  areas?: unknown;
+  error?: string;
+  recordedAtIso?: string;
+}
 let gatePromise: Promise<StartupGateResult> | null = null;
+let gateState: StartupGateState = { state: "pending" };
 
-export function ensureStartupGate(
+async function recordState(
+  env: Record<string, unknown> & { AGENT_DB?: unknown },
+  state: StartupGateState,
+): Promise<void> {
+  gateState = { ...state, recordedAtIso: new Date().toISOString() };
+  const { AGENT_DB: agentDb } = env;
+  if (!agentDb) return;
+  try {
+    await createSettingsD1(createSettingsD1Db(agentDb as never)).set(
+      STARTUP_STATE_KEY,
+      JSON.stringify(gateState),
+    );
+  } catch { /* state record is best-effort; in-memory state stands */ }
+}
+
+async function readRecordedState(
+  env: Record<string, unknown> & { AGENT_DB?: unknown },
+): Promise<StartupGateState> {
+  const { AGENT_DB: agentDb } = env;
+  if (gateState.state !== "pending" || !agentDb) return gateState;
+  try {
+    const raw = await createSettingsD1(
+      createSettingsD1Db(agentDb as never),
+    ).get(STARTUP_STATE_KEY);
+    if (raw) gateState = JSON.parse(raw) as StartupGateState;
+  } catch { /* unreadable record reads as pending */ }
+  return gateState;
+}
+
+/** Run migration+seeding once. Triggered before serve, never by health. */
+export function runStartupJobsOnce(
   env: Record<string, unknown> & { AGENT_DB?: unknown },
   runGate: StartupGateRunner = defaultRunner,
 ): Promise<StartupGateResult> {
   if (gatePromise) return gatePromise;
-  const gate = runGate(env);
+  const gate = (async () => {
+    await recordState(env, { state: "running" });
+    try {
+      const result = await runGate(env);
+      await recordState(env, {
+        state: result.state,
+        appliedMigrations: result.appliedMigrations,
+        definitionsTotal: result.definitionsTotal,
+        areas: result.areas,
+      });
+      return result;
+    } catch (err) {
+      await recordState(env, {
+        state: "failed",
+        error: err instanceof Error ? err.message : String(err),
+      });
+      throw err;
+    }
+  })();
   gatePromise = gate;
-  // A failed gate may retry on the next request (named 503 until then).
-  gate.catch(() => {
-    if (gatePromise === gate) gatePromise = null;
-  });
+  gate.catch(() => { if (gatePromise === gate) gatePromise = null; });
   return gate;
 }
 
-/** Test isolation only: forget the single-flight gate. */
+/** Back-compat name; same once-only startup-jobs runner. */
+export const ensureStartupGate = runStartupJobsOnce;
+
+/** Test isolation only: forget single-flight + recorded state. */
 export function resetStartupGateForTests(): void {
   gatePromise = null;
+  gateState = { state: "pending" };
 }
 
 /** Liveness is never gated (#7857). */
@@ -99,55 +161,60 @@ export function isStartupGateLivenessPath(path: string): boolean {
   return path === FILE_DEFAULTS.livenessPath;
 }
 
-/** Paths that must not answer before the gate passes (readiness + catalogue). */
+/** Paths that read startup state before answering (readiness + catalogue). */
 export function isStartupGatePath(path: string): boolean {
   return path === FILE_DEFAULTS.readinessPath || path === "/api/workflow-runs/catalogue";
 }
 
-class StartupGateTimeoutError extends Error {}
-
 /**
- * Gate response for a gated path, or null to serve (#7654/#7857).
- * Readiness always answers here: 200 when the gate passes, named
- * 503 otherwise. Catalogue returns null once the gate passes.
+ * Readiness/catalogue response from recorded state ONLY (#7882):
+ * never triggers migration/seeding. 200 ready, named 503 otherwise;
+ * catalogue falls through (null) once ready.
  */
 export async function startupGateResponse(
   path: string,
   env: Record<string, unknown>,
-  runGate: StartupGateRunner = defaultRunner,
 ): Promise<Response | null> {
   if (!isStartupGatePath(path)) return null;
   const cfg = resolveStartupGateConfig(env);
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const state = await readRecordedState(env);
+  const ready = state.state === "ready" || state.state === "skipped-unbound";
+  if (ready) {
+    return path === cfg.readinessPath
+      ? Response.json({ ok: true, ...state }, { status: 200 })
+      : null;
+  }
+  const code = state.state === "failed" ? "STARTUP_GATE_FAILED" : "STARTUP_GATE_NOT_READY";
+  return Response.json(
+    { ok: false, code, ...state, error: `${code}: ${state.error ?? state.state}` },
+    { status: 503 },
+  );
+}
+
+/**
+ * Entrypoint startup-jobs trigger (#7882): token-guarded, disabled
+ * when no token is configured (production seeding stays on the
+ * post-deploy trigger). This — never health — runs the jobs.
+ */
+export async function startupJobsTriggerResponse(
+  request: Request,
+  env: Record<string, unknown>,
+  runGate: StartupGateRunner = defaultRunner,
+): Promise<Response | null> {
+  const cfg = resolveStartupGateConfig(env);
+  const url = new URL(request.url);
+  if (url.pathname !== cfg.startupJobsPath || request.method !== "POST") return null;
+  const token = cfg.startupJobsToken;
+  if (!token || request.headers.get("x-startup-jobs-token") !== token) {
+    return Response.json({ ok: false, error: "STARTUP_JOBS_FORBIDDEN" }, { status: 403 });
+  }
   try {
-    const result = await Promise.race([
-      ensureStartupGate(env, runGate),
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () =>
-            reject(
-              new StartupGateTimeoutError(
-                `gate did not settle within ${cfg.timeoutMs}ms (STARTUP_GATE_TIMEOUT_MS)`,
-              ),
-            ),
-          cfg.timeoutMs,
-        );
-      }),
-    ]);
-    if (path === cfg.readinessPath) {
-      return Response.json({ ok: true, state: result.state }, { status: 200 });
-    }
-    return null;
+    const result = await runStartupJobsOnce(env, runGate);
+    return Response.json({ ok: true, state: result.state, definitionsTotal: result.definitionsTotal }, { status: 200 });
   } catch (err) {
-    const code =
-      err instanceof StartupGateTimeoutError
-        ? "STARTUP_GATE_TIMEOUT"
-        : "STARTUP_GATE_FAILED";
     return Response.json(
-      { ok: false, code, error: `${code}: ${err instanceof Error ? err.message : String(err)}` },
+      { ok: false, code: "STARTUP_GATE_FAILED", error: err instanceof Error ? err.message : String(err) },
       { status: 503 },
     );
-  } finally {
-    if (timer) clearTimeout(timer);
   }
 }

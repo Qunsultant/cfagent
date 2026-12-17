@@ -72,7 +72,7 @@ import { handleScheduledEvent, handleQueueBatch } from "./server/routes/queue";
 import { createStructuredLogger } from "./observability/structuredLogger";
 import { createObservabilitySink } from "./observability/createObservabilityPorts";
 import { recordServerApiRequest } from "./observability/serverMetrics";
-import { startupGateResponse } from "./supra/supraflo/core/startupGate";
+import { startupGateResponse, startupJobsTriggerResponse } from "./supra/supraflo/core/startupGate";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -111,8 +111,12 @@ async function handleFetch(request: Request, env: Env, ctx?: ExecutionContext): 
     ensureBreakerDurability(env);
     const url = new URL(request.url);
     const path = url.pathname;
-    // #7654/#7857 startup gate: readiness/catalogue gated (named
-    // 503/timeout); liveness /api/v2/health is never gated.
+    // #7882 zero coupling: entrypoint triggers startup jobs once
+    // before serve (token-guarded); readiness/catalogue only read
+    // recorded state; liveness is never gated. Health never
+    // triggers migration/seeding.
+    const jobsResponse = await startupJobsTriggerResponse(request, env as unknown as Record<string, unknown>);
+    if (jobsResponse) return jobsResponse;
     const gateResponse = await startupGateResponse(path, env as unknown as Record<string, unknown>);
     if (gateResponse) return gateResponse;
 
