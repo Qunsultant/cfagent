@@ -21,3 +21,4 @@ export * from "./oauthRoutes";
 export * from "./platformUsers";
 export * from "./resolveApiCaller";
 export * from "./serviceUser";
+export * from "./sechubClient";

@@ -782,11 +782,14 @@ function runLocalViaWrangler({ config, binding, locationFlags, migrationsDir, mi
 }
 
 export async function runPredeployD1Migration(argv = process.argv.slice(2)) {
-  const config = loadPredeployConfig();
+  const pcIdx = argv.indexOf("--predeploy-config");
+  const config = loadPredeployConfig(pcIdx !== -1 && argv[pcIdx + 1] ? argv[pcIdx + 1] : DEFAULT_CONFIG_PATH);
   const isRemote = argv.includes("--remote");
   const bindingIdx = argv.indexOf("--binding");
   const binding = bindingIdx !== -1 && argv[bindingIdx + 1] ? argv[bindingIdx + 1] : config.bindingName;
-  const d1Binding = parseWranglerD1Binding(DEFAULT_WRANGLER_PATH, binding);
+  const cfgIdx = argv.indexOf("--config");
+  const wranglerPath = cfgIdx !== -1 && argv[cfgIdx + 1] ? argv[cfgIdx + 1] : DEFAULT_WRANGLER_PATH;
+  const d1Binding = parseWranglerD1Binding(wranglerPath, binding);
   const migrationsDir = config.migrationsDir;
   const migrationFiles = listMigrationFiles(migrationsDir);
 
@@ -800,6 +803,7 @@ export async function runPredeployD1Migration(argv = process.argv.slice(2)) {
   if (persistIdx !== -1 && argv[persistIdx + 1]) {
     locationFlags.push("--persist-to", argv[persistIdx + 1]);
   }
+  locationFlags.push("--config", wranglerPath);
   runLocalViaWrangler({ config, binding, locationFlags, migrationsDir, migrationFiles });
 }
 
