@@ -71,7 +71,7 @@
       "@supra/sub": ["./src/supra/suprasub/index.ts"],
       "@supra/syn": ["./src/supra/suprasyn/index.ts"],
       "@supra/rsi": ["./src/supra/suprarsi/index.ts"],
-      "@supra/way": ["./src/supra/supraway/index.ts"],
+      "@supra/srv": ["./src/supra/suprasrv/index.ts"],
       "@supra/ivv": ["./src/supra/supraivv/index.ts"],
       "@supra/sec/adapters": ["./src/supra/suprasec/adapters/index.ts"],
       "@supra/sec/audit": ["./src/supra/suprasec/core/audit/index.ts"],
@@ -133,6 +133,7 @@
       "@supra/sec/doors/platformContextInvalidate": ["./src/supra/suprasec/doors/platformContextInvalidate.ts"],
       "@supra/sec/doors/platformUsers": ["./src/supra/suprasec/doors/platformUsers.ts"],
       "@supra/sec/doors/resolveApiCaller": ["./src/supra/suprasec/doors/resolveApiCaller.ts"],
+      "@supra/sec/doors/securitySettingsRoutes": ["./src/supra/suprasec/doors/securitySettingsRoutes.ts"],
       "@supra/sec/doors/serviceUser": ["./src/supra/suprasec/doors/serviceUser.ts"],
       "@supra/sec/doors/staticAssets": ["./src/supra/suprasec/doors/staticAssets.ts"],
       "@supra/sec/doors/workerErrorBoundary": ["./src/supra/suprasec/doors/workerErrorBoundary.ts"],
@@ -200,7 +201,9 @@
       "@supra/sec": ["./src/supra/suprasec/index.ts"],
       "@supra/kno": ["./src/supra/suprakno/index.ts"],
       "@supra/lin": ["./src/supra/supralin/index.ts"],
-      "@supra/aud": ["./src/supra/supraaud/index.ts"]
+      "@supra/aud": ["./src/supra/supraaud/index.ts"],
+      "@supra/pod": ["./src/supra/suprapod/index.ts"],
+      "@supra/doc": ["./src/supra/supradoc/index.ts"]
     }
   },
   "include": [

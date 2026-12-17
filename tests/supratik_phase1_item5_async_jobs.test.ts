@@ -112,6 +112,7 @@ function makeScheduledHarness(opts: { context?: Record<string, unknown> } = {}) 
   const forwarded: Request[] = [];
   const rpcCalls: Array<{ callback: string; payload: unknown }> = [];
   const d1 = new MockD1Database();
+  d1.sqlite.prepare("UPDATE unified_schedules SET state = 'active' WHERE kind = 'internal'").run(); // #7654 seeded paused
   const env = {
     AGENT_DB: d1,
     ORCHESTRATOR_AGENT: {

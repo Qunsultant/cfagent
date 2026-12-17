@@ -88,7 +88,7 @@ const ALLOWED_CALLS: Record<string, AllowEntry> = {
     owner: "#1765 / #3185",
   },
   "src/supra/suprasec/doors/authHandlers.ts:actorGateway": {
-    reason: "Governance-halt seed + identity-profile config: values live in mas_settings in the Orchestrator DO SQLite, not D1.",
+    reason: "Identity-profile config (governance-halt seed retired to D1 mirror in #7577): values live in mas_settings in the Orchestrator DO SQLite, not D1.",
     owner: "SupraSet",
   },
   "src/server/routes/queue.ts:actorGateway": {
