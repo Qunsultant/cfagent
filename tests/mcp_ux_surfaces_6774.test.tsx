@@ -24,6 +24,6 @@ describe("#6774 FS-1 UX-URL: Worker-hosted MCP UI surfaces", () => {
     const explorer = readFileSync(join(CLIENT_DIR, "McpApiExplorer.tsx"), "utf8");
     expect(explorer).toContain("./components/ui");
     expect(explorer).toContain("fetchMcpCatalog");
-    expect(explorer).toContain("/api/mcp");
+    expect(explorer).toContain("/mcp/v2");
   });
 });

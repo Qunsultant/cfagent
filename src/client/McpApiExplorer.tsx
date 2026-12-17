@@ -17,7 +17,7 @@ export function McpApiExplorer() {
   const [restCategoryFilter, setRestCategoryFilter] = useState<string>("all");
 
   // Served catalogue state (#6438): the tools, resources, and prompts
-  // come from GET /api/mcp/catalog. The load fails closed — a failed
+  // come from GET /api/v2/mcp/catalog. The load fails closed — a failed
   // fetch renders an error, never a stale list.
   const [catalog, setCatalog] = useState<ClientMcpCatalog | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -79,7 +79,7 @@ export function McpApiExplorer() {
     setTimeout(() => setCopiedId(null), 3000);
   };
 
-  // Execute MCP Tool Call over live /api/mcp endpoint
+  // Execute MCP Tool Call over live /mcp/v2 endpoint
   const handleExecuteMcpTool = async () => {
     if (!activeTool) return;
     setMcpLoading(true);
@@ -101,7 +101,7 @@ export function McpApiExplorer() {
         },
       };
 
-      const res = await fetch("/api/mcp", {
+      const res = await fetch("/mcp/v2", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -116,7 +116,7 @@ export function McpApiExplorer() {
     }
   };
 
-  // Read MCP Resource over live /api/mcp endpoint
+  // Read MCP Resource over live /mcp/v2 endpoint
   const handleReadResource = async (resMeta: ClientCatalogResource) => {
     setActiveResource(resMeta);
     setResourceLoading(true);
@@ -129,7 +129,7 @@ export function McpApiExplorer() {
         params: { uri: resMeta.uri },
       };
 
-      const res = await fetch("/api/mcp", {
+      const res = await fetch("/mcp/v2", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -144,7 +144,7 @@ export function McpApiExplorer() {
     }
   };
 
-  // Get MCP Prompt over live /api/mcp endpoint
+  // Get MCP Prompt over live /mcp/v2 endpoint
   const handleGetPrompt = async (pMeta: ClientCatalogPrompt) => {
     setActivePrompt(pMeta);
     setPromptLoading(true);
@@ -157,7 +157,7 @@ export function McpApiExplorer() {
         params: { name: pMeta.name, arguments: {} },
       };
 
-      const res = await fetch("/api/mcp", {
+      const res = await fetch("/mcp/v2", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -227,7 +227,7 @@ export function McpApiExplorer() {
     {
       mcpServers: {
         "openaimp-agent": {
-          url: "https://agent.openaimp.com/api/mcp",
+          url: "https://agent.openaimp.com/mcp/v2",
           headers: {
             "Content-Type": "application/json",
           },
@@ -242,7 +242,7 @@ export function McpApiExplorer() {
     {
       name: "OpenAIMP Multi-Agent Studio",
       type: "sse",
-      url: "https://agent.openaimp.com/api/mcp",
+      url: "https://agent.openaimp.com/mcp/v2",
     },
     null,
     2
@@ -282,7 +282,7 @@ export function McpApiExplorer() {
             <span className="ep-lbl">REST Endpoints</span>
           </div>
           <div className="ep-stat">
-            <span className="ep-num"><code>/api/mcp</code></span>
+            <span className="ep-num"><code>/mcp/v2</code></span>
             <span className="ep-lbl">Unified Gateway</span>
           </div>
         </div>
