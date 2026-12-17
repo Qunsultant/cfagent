@@ -89,7 +89,7 @@ export function configureSupraTikDoorExecutor(next: TikDoorExecutor): void { exe
 async function execute(operation: string, env: Env, input: Record<string, unknown>): Promise<TikOutput> {
   if (operation === "catalogue") return envelope(operation, SUPRATIK_DOOR_CATALOGUE);
   if (operation === "health") return envelope(operation, { status: "ok", operations: SUPRATIK_DOOR_OPERATIONS.length });
-  if (!executor) throw new Error("SupraTik door executor is not configured for " + operation);
+  if (!executor) return envelope(operation, { error: "executor_not_configured", operation });
   return envelope(operation, await executor(operation, env, input));
 }
 function define(operation: string, description: string, scope: "read" | "write", method: TikDoorOperation["method"], inputSchema: z.ZodTypeAny): TikDoorOperation {
