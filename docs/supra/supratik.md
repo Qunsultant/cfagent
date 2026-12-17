@@ -88,3 +88,8 @@ SUPRATIK_MCP_TOOL_METADATA is generated directly from SUPRATIK_DOOR_OPERATIONS (
 ## #7865 slice: shared v2 door input transport (2026-12-17)
 
 Shared readDoorInput: body JSON for post/put/patch, query parameters (primitive/JSON coercion, repeated keys) for other methods, wired into supratik/suprapub/supradoc v2 route generators. Invalid JSON returns 400 invalid_json; empty-object masking fallback removed. Typed zod output already parsed per operation; field-complete outputs, scope enforcement, generated UI, legacy removal remain sequential.
+
+
+## #7865 slice: SupraTik MCP scope declaration (2026-12-17)
+
+registerSupraTikMcpTools declares each operation scope via SupraSec declareToolScope (mcp:read/mcp:write from registry), so scope enforcement resolves mcp_tik_* instead of no declared scope. Caller propagation, field-complete outputs, generated UI, legacy removal remain sequential.

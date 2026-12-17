@@ -1,3 +1,4 @@
+import { declareToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { z } from "zod";
 import type { Env } from "../../../types";
 import { supraTikDoorExecutor } from "./executor";
@@ -138,7 +139,7 @@ export const SUPRATIK_DOOR_CATALOGUE = SUPRATIK_DOOR_OPERATIONS.map((op) => ({ o
 export const SUPRATIK_MCP_TOOL_METADATA = SUPRATIK_DOOR_OPERATIONS.map((op) => ({ name: op.mcpName, scope: (op.scope === "write" ? "mcp:write" : "mcp:read") as "mcp:read" | "mcp:write", executionMode: "sync" as const, description: op.description }));
 
 export function registerSupraTikMcpTools(server: McpServer, env: Env): void {
-  for (const op of SUPRATIK_DOOR_OPERATIONS) {
+  for (const op of SUPRATIK_DOOR_OPERATIONS) { declareToolScope(op.mcpName, op.scope === "write" ? "mcp:write" : "mcp:read");
     server.registerTool(op.mcpName, { description: op.description, inputSchema: op.inputSchema }, async (args: unknown) => {
       const input = op.inputSchema.parse(args ?? {}) as Record<string, unknown>;
       const output = op.outputSchema.parse(await op.handler(env, input));
