@@ -183,3 +183,7 @@ dispositions processed/retry/drop with named DLQ records. Caller
 context: `SupraPubDoorCaller.executionContext` (Pick of the Sec
 contract); REST threads the request carrier, MCP/legacy carry none
 yet (loose end). Deploy held — merged is not live.
+
+## Research schedule run residual (#7798)
+
+The scheduled research run execution core moved from the Orchestrator folder into SupraPub adapters, deps injected by the firing host (Orchestrator callback or SupraTik). Execution unchanged; no new door — existing `@supra/pub/research` entry is the surface. Confirmation TTL resolves through SupraSet's externalized setting with its published default as fallback.

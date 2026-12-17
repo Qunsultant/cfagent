@@ -1,3 +1,4 @@
+/** #7798 (Thin Orchestrator slice 5 residual, #7456) — moved from src/agents/orchestrator/researchScheduleRun.ts into SupraPub adapters, beside researchPublish/reportDispatch (#7579); execution unchanged, deps stay injected. Scheduling stays SupraTik — it fires this run, it does not own it. */
 /**
  * The `runResearchSchedule` execution core (#7215).
  *
@@ -25,14 +26,14 @@
  * follow-up) before the steps behave identically on both hosts.
  */
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
-import type { UniversalEnvContext } from "../../config/environment";
-import type { DatabaseORM } from "../../orm";
-import type { Env } from "../../types";
-import type { ResearchAgent } from "../research-agent";
-import type { ScheduledCallbackOutcome } from "./scheduledCallbacks";
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import { dispatchResearchEngineRun } from "../../workflows/researchScreenEngine";
+import type { UniversalEnvContext } from "../../../config/environment";
+import type { DatabaseORM } from "../../../orm";
+import type { Env } from "../../../types";
+import type { ResearchAgent } from "../../../agents/research-agent";
+import type { ScheduledCallbackOutcome } from "../../../agents/orchestrator/scheduledCallbacks";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { dispatchResearchEngineRun } from "../../../workflows/researchScreenEngine";
 import {
   runWithResearchRunId,
   storedResearchLimitsFor,
@@ -40,12 +41,12 @@ import {
   triggerScheduledResearch,
   type PublishEntry,
   type ResearchRunSelection,
-} from "../../services/researchTriggers";
-import { createAgentResearchStepDeps } from "../../services/researchPipelineJobs";
-import { runScheduledScreeningSteps } from "../../services/scheduledScreeningSteps";
+} from "../../../services/researchTriggers";
+import { createAgentResearchStepDeps } from "../../../services/researchPipelineJobs";
+import { runScheduledScreeningSteps } from "../../../services/scheduledScreeningSteps";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/orchestrator/researchScheduleRun",
+  component: "supra/suprapub/researchScheduleRun",
 });
 
 /** The host surface the research schedule run executes against. */
