@@ -3441,8 +3441,13 @@ const BASELINE: Array<[string, string, number]> = [
   // not platform framing; removing them would falsify the inventory.
   // The routeSchemas nasdaq row is NOT-PROVIDER: the exchange enum
   // value ("NASDAQ" beside NYSE/AMEX) names the stock exchange.
-  ["src/api/routeSchemas.ts", "yahoo", 3],
-  ["src/api/routeSchemas.ts", "nasdaq", 1],
+  // #7835: the screener schemas moved from routeSchemas.ts to their
+  // one SupraRes home — same mentions, new file. INTEGRATION (the
+  // provider example values and the stored yahooDataMode field name)
+  // and NOT-PROVIDER (NASDAQ the exchange enum value / universe id).
+  // The routeSchemas rows retire with the move.
+  ["src/supra/suprares/doors/screenerSchemas.ts", "yahoo", 3],
+  ["src/supra/suprares/doors/screenerSchemas.ts", "nasdaq", 2],
   ["src/client/iaaaEndpointCatalog.ts", "alpaca", 1],
   ["src/client/restEndpointOverlay.ts", "etrade", 31],
   ["src/client/restEndpointOverlay.ts", "alpaca", 4],
