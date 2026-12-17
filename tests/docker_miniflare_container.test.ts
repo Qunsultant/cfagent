@@ -23,8 +23,9 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     expect(cfg.healthcheckPath).toBe("/api/v2/health");
     expect(cfg.scheduledPath).toBe("/__scheduled");
     expect(cfg.migrateOnStart).toBe(true);
-    expect(cfg.cronEnabled).toBe(true);
-    expect(cfg.cronExpressions).toEqual(["0 * * * *", "*/30 * * * *"]);
+    // TEMPORARY owner-directed 2026-12-17 (#7882): crons off.
+    expect(cfg.cronEnabled).toBe(false);
+    expect(cfg.cronExpressions).toEqual([]);
     expect(cfg.passthroughEnvKeys).toContain("IAAA_FIELD_ENCRYPTION_KEY");
     expect(cfg.passthroughEnvKeys).toContain("FEATURE_FLAGS");
     // #7857: TEKHUB_URL must reach the worker env or the compose
@@ -56,11 +57,17 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
       "--local",
       "--persist-to",
       "/data/state",
+      "--config",
+      "wrangler.jsonc",
+      "--predeploy-config",
+      "scripts/ci/predeploy-d1.config.json",
     ]);
     expect(buildWranglerDevArgs(cfg, "/tmp/.dev.vars", {})).toEqual([
       getWranglerBin(),
       "dev",
       "src/containerWorkerEntry.ts",
+      "--config",
+      "wrangler.jsonc",
       "--ip",
       "127.0.0.1",
       "--port",

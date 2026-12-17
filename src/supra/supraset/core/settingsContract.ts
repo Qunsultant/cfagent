@@ -18,6 +18,11 @@ import {
   validatePipelinePolicySetting,
 } from "./pipelinePolicySettings";
 import {
+  STARTUP_GATE_SETTING_DEFAULTS,
+  STARTUP_GATE_SETTING_KEYS,
+  validateStartupGateSetting,
+} from "./startupGateSettings";
+import {
   QUOTA_POLICY_DEFAULTS,
   QUOTA_POLICY_SETTING_KEYS,
   validateUserRequestQuotaSetting,
@@ -39,6 +44,8 @@ export interface SupraSetSettingFamily {
   defaults: Record<string, string>;
   /** Write validation by name: error message or null. */
   validate: (key: string, value: string) => string | null;
+  /** "global" = one platform switch; default caller scope. */
+  scope?: "caller" | "global";
 }
 
 export const SUPRASET_SETTING_FAMILIES: ReadonlyArray<SupraSetSettingFamily> = [
@@ -59,6 +66,14 @@ export const SUPRASET_SETTING_FAMILIES: ReadonlyArray<SupraSetSettingFamily> = [
     keys: PUB_RETRY_SETTING_KEYS,
     defaults: PUB_RETRY_SETTING_DEFAULTS,
     validate: validatePubRetrySetting,
+  },
+  {
+    id: "startupGate",
+    owner: "SupraFlo",
+    keys: STARTUP_GATE_SETTING_KEYS,
+    defaults: STARTUP_GATE_SETTING_DEFAULTS,
+    validate: validateStartupGateSetting,
+    scope: "global",
   },
   {
     id: "quota",

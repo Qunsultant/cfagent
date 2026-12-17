@@ -39,7 +39,11 @@ describe("per-hub Docker image packaging (Dockerfile.hub)", () => {
 
   it("compose tekhub builds the per-hub image, suprahub keeps the platform image", () => {
     const compose = read("docker-compose.yml");
-    const tekhub = compose.split("\n  tekhub:")[1] ?? "";
+    // TEMPORARY owner-directed #7882: tekhub commented out, one
+    // platform. Pin the commented per-hub definition so re-enable
+    // restores the slim image, and no active tekhub service exists.
+    expect(compose).not.toContain("\n  tekhub:");
+    const tekhub = compose.split("#   tekhub:")[1] ?? "";
     expect(tekhub).toContain("dockerfile: Dockerfile.hub");
     expect(tekhub).toContain("HUB_CONFIG: wrangler.tekhub.jsonc");
     const suprahub = compose.split("\n  suprahub:")[1]?.split("\n  ollama:")[0] ?? "";

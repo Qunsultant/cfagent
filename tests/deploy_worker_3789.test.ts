@@ -89,7 +89,8 @@ describe("deploy-worker script helpers (#3789)", () => {
     // remaining duty crons stay commented out per #4112.
     const parsed = JSON.parse(active) as Record<string, unknown>;
     expect(parsed.containers).toBeUndefined();
-    expect(parsed.triggers).toEqual({ crons: ["0 * * * *", "*/30 * * * *"] });
+        // TEMPORARY owner-directed 2026-12-17 (#7882): all crons commented out.
+    expect(parsed.triggers).toEqual({ crons: [] });
   });
 
   it("isContainersForbiddenError detects Cloudflare Containers 403 Forbidden errors", () => {

@@ -57,6 +57,7 @@ registerTransactionRunner(aspectTransactionRunner);
 setJobPipelineControlOtelResolver(resolveJobPipelineControlObservers);
 
 import { requireAuth } from "@supra/sec/doors/auth";
+import { proxySechubPathIfStandalone } from "@supra/sec/doors/sechubClient";
 import { handleCoreEarlyRoutes, handleCoreLateRoutes, ensureBreakerDurability } from "./server/routes/core";
 import { handleNavRoutes } from "./server/routes/nav";
 import { handlePrivacyRoutes, handlePrivacyChainsRoutes, handlePrivacyReportsRoutes } from "./server/routes/privacy";
@@ -72,7 +73,7 @@ import { handleScheduledEvent, handleQueueBatch } from "./server/routes/queue";
 import { createStructuredLogger } from "./observability/structuredLogger";
 import { createObservabilitySink } from "./observability/createObservabilityPorts";
 import { recordServerApiRequest } from "./observability/serverMetrics";
-import { startupGateResponse } from "./supra/supraflo/core/startupGate";
+import { startupGateResponse, startupJobsTriggerResponse, runStartupJobsOnce } from "./supra/supraflo/core/startupGate";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -111,8 +112,9 @@ async function handleFetch(request: Request, env: Env, ctx?: ExecutionContext): 
     ensureBreakerDurability(env);
     const url = new URL(request.url);
     const path = url.pathname;
-    // #7654/#7857 startup gate: readiness/catalogue gated (named
-    // 503/timeout); liveness /api/v2/health is never gated.
+    // #7882 zero coupling: trigger runs jobs once; readiness reads state.
+    const jobsResponse = await startupJobsTriggerResponse(request, env as unknown as Record<string, unknown>);
+    if (jobsResponse) return jobsResponse;
     const gateResponse = await startupGateResponse(path, env as unknown as Record<string, unknown>);
     if (gateResponse) return gateResponse;
 
@@ -121,6 +123,11 @@ async function handleFetch(request: Request, env: Env, ctx?: ExecutionContext): 
     // binding before `requireAuth` can spend a session-store read on them.
     const staticAsset = await serveStaticAsset(request, path, env);
     if (staticAsset) return staticAsset;
+
+    // #7781: SECHUB_MODE=standalone proxies sec paths to SecHub
+    // (fail-closed 503; in-process default returns null).
+    const sechubResponse = await proxySechubPathIfStandalone(request, env as never);
+    if (sechubResponse) return sechubResponse;
 
     // Issue #7387: ONE CSRF mechanism — Hono's built-in `csrf`
     // middleware, applied once by the ingress app (the front door,
@@ -395,6 +402,12 @@ export default {
     // #7857: a scheduled-dispatch throw must be a named log, not an
     // unhandled 500 on __scheduled that wedges the instance.
     try {
+      // #7882: startup jobs once; health reads recorded state.
+      await runStartupJobsOnce(env as unknown as Record<string, unknown>).catch((err) => {
+        structuredLog.error("startup-jobs.failed", {
+          error: err instanceof Error ? err.message : String(err),
+        });
+      });
       await handleScheduledEvent(event, env, ctx);
     } catch (err) {
       structuredLog.error("scheduled.dispatch-failed", {
