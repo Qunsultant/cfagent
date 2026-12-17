@@ -22,7 +22,7 @@
  * from the goal run's. The stage records the omission with the
  * coded reason below, identically in both residencies.
  */
-import { recordPipelineGenerateReportFromEnv } from "@supra/pub/research";
+import { recordPipelineGenerateReportFromEnv } from "@supra/pub/report";
 import {
   createTenantAwareCanonicalReportStore,
   type CanonicalReportStoreSeam,
