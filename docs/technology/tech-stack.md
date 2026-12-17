@@ -265,6 +265,7 @@ The stack must run on Docker Compose locally before it can deploy on Cloudflare,
 
 | Technology | Version | Purpose / benefit | Status | Where used / source |
 |---|---|---|---|---|
+| Pulumi | 3.280.0 (`@pulumi/pulumi`, CLI 3.280.0) | Infrastructure as code in TypeScript — the one IaC home for registries, networking, secrets and clusters as stacks are adopted; no second configuration language. Foundation program only, no cloud resources declared; Wrangler remains the deploy path. | Decided | Owner direction 2026-12-15; `infra/pulumi/` (Pulumi.yaml, index.ts) |
 | Zero-touch operations | n/a — not a package (method) | Automate repeatable, reversible, low-risk steps with scoped identity, audit, limits, and a human gate for high-impact actions. | Decided | ADD.md §10.4 — Selected |
 | Docker (containers, one per architectural layer) | n/a — not a package (system tool) | Per-layer packaging for portability (Workers AND Docker); the container shape for the platform. | Decided | ADD-guidelines.md Packaging and deployment (decided/stated); container shape owner #5277 (J-stack portability, CAIO lane, under #5272); ADD.md §2.4 — existing-document claim to verify, not an adopted decision; no Dockerfile/compose in the repo; `wrangler.jsonc` containers block commented out (#4112, no container provisioned) |
 | Cloudflare Containers | n/a — platform service | Container hosting on Cloudflare (SandboxAgent backend). | Not used | `wrangler.jsonc` containers block commented out (#4112); restore capped at `max_instances: 1`, `instance_type: lite` if ever restored |
@@ -385,6 +386,7 @@ Performance is a tier (a quality attribute with its own measurement stack), not 
 
 | Technology | Version | Purpose / benefit | Status | Where used / source |
 |---|---|---|---|---|
+| Backstage | n/a — catalog descriptors (`catalog-info.yaml`, scaffolder template) | Internal developer platform: service/API catalogue, golden-path templates, TechDocs. Catalogue + capability template introduced; no Backstage app deployed yet. The catalogue must be generated from SupraReg in the follow-on slice — the seeded descriptors are interim only and are not a manually maintained catalogue. | Decided | Owner direction 2026-12-15; `catalog-info.yaml`, `.backstage/templates/capability/` |
 | Unleash | n/a — not a package | Feature-flag service (alternative to Flagship/OpenFeature). | Proposed | IROS §9(g) ADAPT — run unmodified Docker image (Apache-2.0) or accept AGPLv3; do not fork as SaaS without counsel |
 | CNCF agntcy (truncated row) | n/a — not a package | Unverified — the row in the old tech-stack.md is truncated at `\| CNCF agntcy` (line 69) and its technology and status cannot be determined from the file; confirm with the owner before adopting or dropping it. | Unverified | Old tech-stack.md line 69 (truncated row) |
 | One API server endpoint (`https://api.openaimp.com/api`) | n/a — not a package (endpoint) | The canonical API server endpoint. | Decided | ADD-guidelines.md ADR 0034 D12; DNS/route setup is part of the one-server build scope |
@@ -455,7 +457,7 @@ Privacy is enforced through the data and security tiers (D1 for policy/membershi
 | SPDX / CycloneDX | n/a — not a package (spec) | SBOM formats for provenance. | Proposed | tech-standards.md §4 — define provenance and SBOM requirements |
 | Syft | n/a — not a package | SBOM generation in CI. | Proposed | ADD.md §5.4.16 — candidate only, not adopted; requires issue-scoped fit/license/security/runtime review |
 | OSV-Scanner | n/a — not a package | Known-vulnerability checks in CI. | Proposed | ADD.md §5.4.16 — candidate only, not adopted; same gate as Syft |
-| Open Policy Agent (OPA) | n/a — not a package | Policy engine for authorization decisions. | Proposed | ADD.md §5.4.7, §5.4.16 — candidate only; only if policy complexity demonstrates a gap and a Worker-compatible bounded evaluation can be proven |
+| Open Policy Agent (OPA) | 1.23.2 (Docker `openpolicyagent/opa:1.23.2`) | Policy engine for authorization decisions (Rego, default-deny). Policy-as-code foundation + localhost compose service introduced; deterministic code remains the authority until the SupraSec PDP seam is wired to OPA in its own slice (#7736). | Decided | Owner direction 2026-12-15; `policy/opa/suprahub/authz.rego` + tests, `docker-compose.yml` `opa` (tools profile); ADD.md §5.4.7, §5.4.16 |
 | KMS / managed key service / platform secret bindings | n/a — not a package | Secrets in platform secret bindings or a managed key service. | Proposed | See Privacy for the full entry; ADD.md §1, §6.1 |
 | SAML | n/a — not a package (protocol) | Federated identity (enterprise SSO). | Proposed | tech-standards.md §4 — conditional on customer requirements |
 | SCIM | n/a — not a package (protocol) | User provisioning (with SAML). | Proposed | tech-standards.md §4 — conditional on customer requirements |
@@ -689,6 +691,7 @@ One row per technology. Tier(s) lists every tier it belongs to (primary tier fir
 | Durable Objects (12 classes) | Infrastructure | Used | n/a — platform service (13 classes bound) | `wrangler.jsonc` `durable_objects`; ADD.md §2.2 (says 14, includes retired OptionsScannerMCP) |
 | Browser Rendering (`BROWSER` binding) | Infrastructure | Used | binding `BROWSER` | `wrangler.jsonc` `browser` (#2253); cloudflare-01.md §4.10 |
 | GitHub CI/CD | Infrastructure | Used | n/a — not a package (hosted service) | ADD.md §5.4.14, §11; `.github/workflows/` |
+| Pulumi | Infrastructure | Decided | 3.280.0 | `infra/pulumi/`; owner direction 2026-12-15 |
 | just-bash | Infrastructure | Used | ^3.6.0 | `package.json` (devDep) |
 | Cloudflare edge | Infrastructure, Network | Used | n/a — platform service | `wrangler.jsonc` `routes`; ADD.md §5.4.9 |
 | HTTPS | Infrastructure | Used | n/a — not a package | ADD.md §5.4.9; tech-standards.md §4 |
@@ -745,6 +748,7 @@ One row per technology. Tier(s) lists every tier it belongs to (primary tier fir
 | Cloudflare Flagship (`FLAGS` binding, app `IROS`, app_id `14c0030d-3a98-44ef-91b3-fb5024972c76`) | Platform | Used | binding `FLAGS`, app `IROS` | `wrangler.jsonc` `flagship` (#1806, #1815, #1817); `src/features/cfFlagshipAdapter.ts` |
 | OpenFeature (+ flagd) | Platform | Used | n/a — not a package | IROS §9(g) ADOPT; evaluated natively via Flagship `FLAGS` |
 | Unleash | Platform | Proposed | n/a — not a package | IROS §9(g) ADAPT |
+| Backstage | Platform | Decided | n/a — catalog descriptors | `catalog-info.yaml`, `.backstage/templates/`; owner direction 2026-12-15 |
 | CNCF agntcy (truncated row) | Platform | Unverified | n/a — not a package | Old tech-stack.md line 69 (truncated row); confirm with the owner |
 | One API server endpoint (`https://api.openaimp.com/api`) | Platform | Decided | n/a — not a package | ADD-guidelines.md ADR 0034 D12 (`https://api.openaimp.com/api`) |
 | One MCP server endpoint (`https://mcp.openaimp.com/mcp`) | Platform | Decided | n/a — not a package | ADD-guidelines.md ADR 0034 D12 (`https://mcp.openaimp.com/mcp`) |
@@ -768,7 +772,7 @@ One row per technology. Tier(s) lists every tier it belongs to (primary tier fir
 | SPDX / CycloneDX | Security | Proposed | n/a — not a package | tech-standards.md §4 — SBOM formats |
 | Syft | Security | Proposed | n/a — not a package | ADD.md §5.4.16 — candidate only |
 | OSV-Scanner | Security | Proposed | n/a — not a package | ADD.md §5.4.16 — candidate only |
-| Open Policy Agent (OPA) | Security | Proposed | n/a — not a package | ADD.md §5.4.7, §5.4.16 — candidate only |
+| Open Policy Agent (OPA) | Security | Decided | 1.23.2 | `policy/opa/`; compose `opa` service; owner direction 2026-12-15 |
 | SAML | Security | Proposed | n/a — not a package | tech-standards.md §4 — conditional on customer requirements |
 | SCIM | Security | Proposed | n/a — not a package | tech-standards.md §4 — conditional on customer requirements |
 | mTLS / scoped API keys | Security | Proposed | n/a — not a package | IROS §10.2 item 8 |
