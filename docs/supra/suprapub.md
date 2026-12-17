@@ -303,3 +303,7 @@ landed-vs-open evidence in this document.
   move into the SupraReg home remains #7628 — no fake entry.
 - **SupraPay/SupraSku:** not wired; named loose end (no payment/sku
   fact in a send).
+
+## Research schedule run (#7798)
+
+`executeResearchScheduleRun` lives in `src/supra/suprapub/adapters/researchScheduleRun.ts`, consumed via `@supra/pub/research` beside research publish/report dispatch (#7579). SupraTik fires it; scheduling ownership stays SupraTik. The report-confirmation TTL default is SupraSet's managed setting (`report_confirmation_ttl_ms`, default `REPORT_CONFIRMATION_TTL_MS_DEFAULT`) — no agent-owned constant remains.

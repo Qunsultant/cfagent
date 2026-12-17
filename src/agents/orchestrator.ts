@@ -146,7 +146,7 @@ import { submitAsyncJob, recoverQueuedAsyncJobs, recoverStaleRunningAsyncJobs, g
 import { type ScheduleWatchdogSweepResult } from "./orchestrator/scheduleWatchdog";
 import { createLazyScheduledAgentStub, retireAsyncJobAlarmsOnStart } from "../supra/supratik/index";
 import { ensureOrchestratorTables } from "./orchestrator/tableSchema";
-import { REPORT_CONFIRMATION_TTL_MS } from "./orchestrator/reportConfirmationTtl";
+import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from "@supra/set";
 import { routeRequest, type RouteRequestDeps } from "../supra/supravia/index";
 import { submitChatTurn, awaitChatTurnSubmission, type DurableTurnDeps, type SubmittedTurnHandle } from "./orchestrator/durableTurnSubmission";
 import { type ScreenerRunOutcome, type ScreeningChannel, createFollowupDeliveryPort, createDeliveryClaimsDoor, type DeliveryClaimInput, type DeliveryClaimResult, type DeliveryClaimsDoor } from "@supra/pub/delivery";
@@ -158,7 +158,7 @@ import { auditReplyCompleteness } from "./orchestrator/replyCompleteness";
 import { extractMessageText, createTurnTools, deriveTurn, assembleGrounding, type ChatTurnHelpersDeps } from "./orchestrator/chatTurnHelpers";
 import { chatNlqTurnGate, computeStockCopilotMcpActivation, STOCK_COPILOT_SOURCE_TAB, type ChatNlqTurnGateResult } from "../services/platformTurnTools";
 import { logChatActivity, enqueueHttpRequest, type HttpEntryDeps } from "../supra/supravia/index";
-import { executeResearchScheduleRun } from "./orchestrator/researchScheduleRun";
+import { executeResearchScheduleRun } from "@supra/pub/research";
 import { dispatchResearchEngineRun } from "../workflows/researchScreenEngine";
 import {
   runWithResearchRunId,
