@@ -79,8 +79,10 @@ describe("PlatformAdminPage component", () => {
     expect(tablist).toBeTruthy();
 
     const tabs = container.querySelectorAll('[role="tab"]');
-    expect(tabs).toHaveLength(8);
-    expect(PLATFORM_ADMIN_TABS).toHaveLength(8);
+    // 9 tabs since #7858 added the SupraPub section beside Channels.
+    expect(tabs).toHaveLength(9);
+    expect(PLATFORM_ADMIN_TABS).toHaveLength(9);
+    expect(PLATFORM_ADMIN_TABS.map((t) => t.id)).toContain("suprapub");
 
     // Initial default tab is ads
     expect(tabs[0].getAttribute("aria-selected")).toBe("true");

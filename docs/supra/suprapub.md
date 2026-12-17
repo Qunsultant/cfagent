@@ -36,7 +36,7 @@ risk, or render the product UX (SupraExp).
 ### Delivery resolution
 
 Manual/panel delivery resolves through `resolveManualDelivery`
-(`src/services/pipelinePolicy.ts`):
+(`src/supra/supraset/core/pipelinePolicy.ts`):
 
 ```text
 request envelope > settings > env > default
@@ -63,7 +63,7 @@ delivery defaults.
 ### Deliver stage and dataset
 
 The generic deliver step is `deliver.apply`
-(`src/services/deliverPipelineJobs.ts`). A deliver job consumes the generate
+(`src/supra/suprapub/adapters/deliverPipelineJobs.ts`). A deliver job consumes the generate
 job's persisted generated dataset; it does not fetch live data and does not
 re-render reports. It delivers each persisted report over configured channels
 and persists per-channel outcomes through the delivery-dataset port
@@ -201,9 +201,16 @@ route + OpenAPI and the MCP tool registration + inputSchema are both
 generated from that entry (`registerSupraPubMcpTools`); the door
 catalogue is derived from the registry. No hand-registered `pub_*`
 tools in `src/mcps/v2/server.ts`, no hand-listed doors array — pinned
-by `tests/suprapub_door_registry_7647.test.ts`. Doors are read-only
-descriptors today; a real delivery-send door (with its authorization
-design) is a mandatory slice-6 item. The tekhub worker serving
+by `tests/suprapub_door_registry_7647.test.ts`. Slice 6 (#7858) adds the
+real delivery-send door `pub_send` (`POST /api/v2/pub/send`, MCP
+`mcp:write`): authenticated caller identity threaded from both
+surfaces, Slack tenant gate + SupraSec email recipient validation,
+`deliverOnce` D1 claim before send, SupraSet pipeline-family operator
+defaults; webhook/social return explicit `not_configured` (arbitrary
+URLs never dispatched, social approval-gated). Dedicated SupraPub
+panel in Platform Admin reads the doors and send-tests through the
+same door. Wiring audit slice 6: Reg #7628, Que #7859, Tik #7860,
+Rec #7861 own the unwired seams; Who identity home remains marker. The tekhub worker serving
 `/api/v2/pub/door` is internal-only (no published port, no subdomain,
 `workers_dev: false`); authentication is enforced at the suprahub
 composition entry (`/api/v2/platforms/tekhub/pub/door`, 401 without a

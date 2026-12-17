@@ -252,7 +252,7 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
   );
 
   // SupraPub pub_* tools generated from the operations registry.
-  registerSupraPubMcpTools(server, env);
+  registerSupraPubMcpTools(server, env, caller);
 
   server.registerTool(
     "flo_async_jobs_catalogue",
