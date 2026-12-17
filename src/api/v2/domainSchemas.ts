@@ -113,17 +113,6 @@ export const ScheduleMutationBodySchema = z.object({
  */
 export const PassthroughResponseSchema = z.object({}).catchall(z.unknown());
 
-/**
- * #5828 screener door envelope: GET /api/screener/latest|history|tasks
- * answer `{ ok: true, result }` where result is the SupraRes door's
- * D1 run-record / task-ledger payload. The envelope is strict; the
- * payload is the door's own record shape.
- */
-export const ScreenerDoorResponseSchema = z.object({
-  ok: z.literal(true),
-  result: z.unknown(),
-});
-
 // --- Saga (#2041 handlers: src/server/routes/handlers/saga*.ts) ---
 
 export const SagaRiskLimitsSchema = z.object({
@@ -541,20 +530,7 @@ export const NlqWebhookResponseSchema = z.object({
 // RESPONSE schemas, where the handler can only ever emit those values.
 // ---------------------------------------------------------------------------
 
-// --- Market-data screen / quotes (handlers: marketDataResearch.ts, trading.ts, marketStream.ts) ---
-
-/** GET /api/market-data/screen query — every param is read as a string. */
-export const MarketScreenQuerySchema = z.object({
-  sector: z.string().optional(),
-  search: z.string().optional(),
-  maxRsi: z.string().optional(),
-  minRsi: z.string().optional(),
-  maxPeRatio: z.string().optional(),
-  gainersOnly: z.string().optional(),
-  losersOnly: z.string().optional(),
-  universe: z.string().optional(),
-  async: z.string().optional(),
-});
+// --- Market-data quotes (handlers: trading.ts, marketStream.ts; screen schemas: SupraRes doors #7835) ---
 
 /**
  * POST /api/market/quotes/source body. `source` is a plain string, not
@@ -892,16 +868,6 @@ export const RunDetailResponseSchema = z.object({
   }).catchall(z.unknown()),
 }).catchall(z.unknown());
 
-// --- Screener presets (handler: screenerPresets.ts) ---
-//
-// The registered ROUTE_SCHEMAS names PresetsListResponse,
-// PresetCreateRequest, PresetCreateResponse and PresetDeleteResponse
-// are reused here (the route file previously referenced the
-// UNREGISTERED names ScreenerPresetsListResponse,
-// ScreenerPresetCreateRequest and ScreenerPresetItemResponse, which
-// silently missed — ROUTE_SCHEMAS is Record<string, z.ZodType> — and
-// left the spec free-form). No new preset schemas are declared.
-
 // --- Research / OODA (handler: screenerResearch.ts) ---
 
 /**
@@ -1066,10 +1032,6 @@ export const ReportDownloadQuerySchema = z.object({
 
 /** Path parameters for the slice-2 {param} routes (slice-1 idiom: named schemas). */
 export const ReportIdParamsSchema = z.object({
-  id: z.string(),
-});
-
-export const PresetIdParamsSchema = z.object({
   id: z.string(),
 });
 

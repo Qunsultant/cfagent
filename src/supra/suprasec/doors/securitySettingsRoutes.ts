@@ -1,7 +1,10 @@
 /**
  * #7577/#7780 — SupraSec v2 Hono API, generated from the one
  * operations registry (doors/operations.ts): each operation's
- * derived API path + stable operationId + one zod schema pair
+ * derived API path + CFO-standard API door name
+ * (`api_sec_<operation>`, the OpenAPI operationId; the immutable
+ * registry operationId stays the consumer binding in the door
+ * catalogue) + one zod schema pair
  * generate its route here and its MCP tool in
  * registerSupraSecMcpTools, both calling the same direct service
  * handler. No hand-written sec settings route, no literal path.
@@ -14,6 +17,7 @@ import { V2ErrorSchema } from "../../../api/v2/schemas";
 import type { Env } from "../../../types";
 import {
   SUPRASEC_DOOR_OPERATIONS,
+  deriveSupraSecApiName,
   deriveSupraSecApiPath,
 } from "./operations";
 
@@ -34,7 +38,7 @@ export function registerV2SupraSecRoutes(app: OpenAPIHono<V2HonoEnv>): void {
       createRoute({
         method: op.method,
         path: deriveSupraSecApiPath(op.name),
-        operationId: op.operationId,
+        operationId: deriveSupraSecApiName(op.name),
         tags: ["SupraSec"],
         summary: op.description,
         ...(op.method === "post"

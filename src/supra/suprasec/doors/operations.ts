@@ -5,8 +5,13 @@
  * One definition per operation: an immutable stable `operationId`
  * (the consumer binding — never changes), a mutable `name` label,
  * one field-level zod input schema + one output schema, and a
- * direct service handler. The API path and the MCP tool name are
- * both derived from the one `name`; MCP calls the handler
+ * direct service handler. The API door name and the MCP tool
+ * name are both derived from the one `name` in the CFO naming
+ * standard (owner approved 2026-12-16, shared in #agentic-org):
+ * `api_<slug>_<operation>` / `mcp_<slug>_<operation>` — identical
+ * remainder, underscore separator (owner 23:27 EST: underscores,
+ * not dashes, exactly as CFO is doing; slug here: `sec`). MCP
+ * calls the handler
  * in-process, never HTTP, and there is no command/intermediary.
  * Consumers bind by `operationId` (catalogue lookup below /
  * generated client), never by literal path or tool name, so a
@@ -17,11 +22,15 @@
  * Name grammar: "<resourcePath>.<action>", resourcePath is
  * slash-separated kebab segments, action is kebab.
  *   apiPath     = /api/v2/sec/<resourcePath>
- *   mcpToolName = sec_<action>_<resource>   (action get/write)
+ *   remainder   = sec_<action>_<resource>   (action get/write)
  *               = sec_<resource>_<action>   (other actions)
- * One legacy adjective is preserved in derivation so existing
- * surface names do not change: resource segment "governance"
- * reads "governed" in the MCP name (sec_get_governed_halt).
+ *   apiName     = api_<remainder>  (OpenAPI operationId)
+ *   mcpToolName = mcp_<remainder>
+ * apiName and mcpToolName therefore differ only in the door
+ * prefix; the remainder string is identical. One legacy
+ * adjective is preserved in derivation: resource segment
+ * "governance" reads "governed" in the remainder
+ * (api_sec_get_governed_halt / mcp_sec_get_governed_halt).
  *
  * Boundary: the platform-wide naming mechanism is the CTO naming
  * programme #7843 / SupraVia design #7845, not landed yet. This
@@ -88,8 +97,11 @@ export function deriveSupraSecApiPath(name: string): string {
   return `/api/v2/sec/${parseName(name).resource}`;
 }
 
-/** MCP tool name derived from the one name. Pure. */
-export function deriveSupraSecMcpToolName(name: string): string {
+/**
+ * Identical remainder shared by both door names (CFO standard):
+ * `sec_<operation>`, underscore separator. Pure.
+ */
+export function deriveSupraSecOperationRemainder(name: string): string {
   const { resource, action } = parseName(name);
   const resourceSlug = resource
     .split("/")
@@ -100,6 +112,16 @@ export function deriveSupraSecMcpToolName(name: string): string {
   return action === "get" || action === "write"
     ? `sec_${actionSlug}_${resourceSlug}`
     : `sec_${resourceSlug}_${actionSlug}`;
+}
+
+/** API door name: `api_<slug>_<operation>` (CFO standard). Pure. */
+export function deriveSupraSecApiName(name: string): string {
+  return `api_${deriveSupraSecOperationRemainder(name)}`;
+}
+
+/** MCP tool name: `mcp_<slug>_<operation>` (CFO standard). Pure. */
+export function deriveSupraSecMcpToolName(name: string): string {
+  return `mcp_${deriveSupraSecOperationRemainder(name)}`;
 }
 
 /**
@@ -129,6 +151,7 @@ export const SupraSecDoorCatalogueSchema = z
           name: z.string(),
           method: z.enum(["get", "post"]),
           apiPath: z.string(),
+          apiName: z.string(),
           mcpToolName: z.string(),
         })
         .strict(),
@@ -246,6 +269,12 @@ export function supraSecApiPath(operationId: string): string {
   return deriveSupraSecApiPath(op.name);
 }
 
+export function supraSecApiName(operationId: string): string {
+  const op = supraSecOperation(operationId);
+  if (!op) throw new BusinessError("FAILURE_UNEXPECTED_ERROR", { operationId });
+  return deriveSupraSecApiName(op.name);
+}
+
 export function supraSecMcpToolName(operationId: string): string {
   const op = supraSecOperation(operationId);
   if (!op) throw new BusinessError("FAILURE_UNEXPECTED_ERROR", { operationId });
@@ -257,6 +286,10 @@ export const SUPRASEC_API_ENDPOINTS: readonly string[] =
   SUPRASEC_DOOR_OPERATIONS.map(
     (op) => `${op.method.toUpperCase()} ${deriveSupraSecApiPath(op.name)}`,
   );
+
+/** Derived, never hand-listed. */
+export const SUPRASEC_API_NAMES: readonly string[] =
+  SUPRASEC_DOOR_OPERATIONS.map((op) => deriveSupraSecApiName(op.name));
 
 /** Derived, never hand-listed. */
 export const SUPRASEC_MCP_TOOLS: readonly string[] =
@@ -284,6 +317,7 @@ export function supraSecDoorCatalogue(): SupraSecDoorCatalogue {
       name: op.name,
       method: op.method,
       apiPath: deriveSupraSecApiPath(op.name),
+      apiName: deriveSupraSecApiName(op.name),
       mcpToolName: deriveSupraSecMcpToolName(op.name),
     })),
   });
