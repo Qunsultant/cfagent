@@ -48,7 +48,7 @@ more places.
 An operation is one definition in its owning capability's existing home
 (`src/supra/<capability>/doors/`), carrying:
 
-- **stable operation identity** — the one name (below);
+- **stable operation identity** — the one registry remainder (below);
 - **one strict zod schema** for input and one for output, field-level,
   with descriptions and constraints in the schema (`.describe()`, enums,
   bounds) — that is where model, client, and catalogue all read them;
@@ -77,36 +77,52 @@ writing of table fields. Reads select only promised fields; response
 projection at the door strips anything undeclared as the enforcement
 backstop.
 
-## Naming: one name, derived spellings
+## Naming: api_/mcp_ with identical remainder
 
-The operation name is defined once, in the definition, in one canonical
-form: capability-scoped, kebab-case, verb-bearing
-(`<capability>-<resource>-<verb>`, e.g. `suprares-screen-run`). Every door
-spelling is derived mechanically from that name by convention, never
-hand-carried:
+Owner-approved convention (2026-12-16, naming programme #7843):
+every operation is named `api_<slug>_<operation>` /
+`mcp_<slug>_<operation>` — identical remainder, underscore
+separator (e.g. `api_tik_schedule_create` /
+`mcp_tik_schedule_create`, `api_sec_*` / `mcp_sec_*`,
+`api_screener_screen_run` / `mcp_screener_screen_run`).
+Underscores, not dots: dots break Claude/OpenAI function names
+at consumption. Each capability has **one registry SSOT** in
+its `doors/` home: each operation defined once there —
+remainder name, one fresh strict zod input/output schema,
+handler, scope — and both doors, the catalogue, client types,
+and the parity pin are generated from that entry. Generation
+over custom naming or manual maintenance: one registry edit
+propagates everywhere, or CI fails.
 
-- **operation id** in the spec and catalogue: the name itself;
-- **MCP tool name**: the name with `-` rendered as `_`
-  (`suprares_screen_run`);
-- **route path**: `/api/<capability>/<resource>` with the HTTP method
-  carrying the verb where the verb is a standard CRUD action, and the
-  verb as the final path segment where it is not
-  (`POST /api/suprares/screen/run` class);
-- **catalogue entry**: keyed by the name in SupraReg.
+- **API door**: operation id and catalogue id are
+  `api_<slug>_<operation>`; route path is `/api/<slug>/<resource>`
+  with the HTTP method carrying the verb where it is a standard
+  CRUD action and the verb as final segment where it is not.
+- **MCP door**: tool name is `mcp_<slug>_<operation>` — the
+  remainder after the prefix is character-identical to the API
+  door's, so agent, MCP client, UX, Copilot, and Autopilot
+  consume both doors directly under the same remainder.
+- **Catalogue entry**: keyed by the `api_` name in SupraReg,
+  generated, with the `mcp_` name carried as its pair.
 
-Exact segment rules, the verb vocabulary, and the census of current
-spellings are owned by the platform-wide naming programme filed under
-#7665 (folding in #7707 path convention); this design fixes the model the
-programme implements: **one name, derived spellings, pin-enforced, no
-aliases**. A hand-written tool name, path, or catalogue key that differs
-from the derivation fails CI.
+No legacy at all: no legacy handlers, routes, schemas,
+fallbacks, aliases, command patterns, or interaction layer.
+New doors replace legacy surfaces; callers migrate in the same
+PR; legacy exits via the deprecation lifecycle (archive,
+never delete). Exact slug assignment per capability and the
+census of current spellings are owned by the naming programme
+#7843 under #7665 (folding in #7707 path convention); this
+design fixes the model it implements: **one registry, identical
+remainder, parity pin-enforced, no aliases**. A hand-written
+tool name, path, or catalogue key that differs from the
+derivation fails CI.
 
 ### Rename in one place
 
 Consumers bind to the operation, not to a spelling: internal consumers
 call through the generated typed client or the served MCP catalogue;
 external consumers read the one spec. A rename therefore changes exactly
-one line — the name in the definition — and regenerates route, MCP tool,
+one line — the remainder in the registry — and regenerates route, MCP tool,
 spec, catalogue, and client types together. A consumer that missed the
 change breaks at build time against the regenerated client; there is no
 alias or redirect keeping the old spelling alive, so there is no second
@@ -146,7 +162,7 @@ superseded-by marker, move to repo-root `archive/` path-mirrored
 
 ## Reference implementation: stock screener
 
-The stock screener (#7835, PR #7836) is the reference implementation every
+The stock screener (#7835, PR #7849) is the reference implementation every
 later family is measured against. Its 12 operations (screen run/read,
 presets list/create/delete, report regenerate + pdf/xlsx/csv downloads,
 latest/history/tasks) are defined once in
@@ -159,8 +175,9 @@ registration, prefix dispatch, split schema homes, the hand-written MCP
 schema, and header-read identity. CPO's ExpHub (#7838) consumes these
 published definitions to generate UI sections — the same definitions
 generate his forms/tables and our validation, so they cannot drift.
-Known residue at reference landing: legacy MCP tool spelling aligned
-under the naming programme before merge; live proof owed while deploys
+Names aligned to the approved convention in its PR
+(`api_screener_screen_run` / `mcp_screener_screen_run` class, parity
+pinned, consumers migrated, no alias); live proof owed while deploys
 are paused (#7431) — merged is not live-proven.
 
 ## Enforcement
@@ -173,8 +190,9 @@ Pins fail CI on drift; each slice adds its pins with its definitions:
   (`tests/mcp_inputschema_derived_7055.test.ts` class, supravia-SW-2);
 - no hand catalogue entry for a defined operation; catalogue generated,
   explorer catalogue regenerated with no drift;
-- derived-name pin: tool name, path, and catalogue key equal the
-  mechanical derivation from the operation name (naming programme);
+- parity pin: `api_`/`mcp_` remainders character-identical, and tool
+  name, path, and catalogue key equal the mechanical derivation from
+  the one registry remainder (naming programme #7843);
 - projection pin: response carries only declared fields;
 - no new untyped client call site (`tests/typed_client_migration_7390.test.ts`
   class, supravia-SW-7);
@@ -193,9 +211,10 @@ Pins fail CI on drift; each slice adds its pins with its definitions:
    define-once generation folded into each batch as operations land —
    route + MCP + catalogue generated from the one definition, projection
    enforced, duplicates collapsed to one door.
-4. **Naming programme** (under #7665, folding #7707): census every
-   spelling, migrate family by family to derived names, consumers in the
-   same slice, no aliases.
+4. **Naming programme #7843** (under #7665, folding #7707): census every
+   spelling, migrate family by family to `api_<slug>_<operation>` /
+   `mcp_<slug>_<operation>` from one registry SSOT per capability,
+   consumers in the same slice, no legacy, no aliases.
 5. **#7708 / #7709:** schema completeness (auth metadata into the
    definition, dead/passthrough schemas retired) and client unification
    to zero untyped call sites.
@@ -204,7 +223,8 @@ Pins fail CI on drift; each slice adds its pins with its definitions:
    Scalar try-it verified live and one MCP playground close the #7677
    acceptance criteria.
 
-End state: every operation defined once under one name in its capability
+End state: every operation defined once in its capability registry
+under one remainder, both doors carrying it identically;
 home; every door, document, catalogue, and client generated from it;
 rename is a one-line change that breaks missed consumers at build time;
 nothing between caller and handler but the door.
