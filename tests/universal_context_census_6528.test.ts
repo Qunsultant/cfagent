@@ -430,6 +430,7 @@ const CONFIG_JSON_FILES: string[] = [
   "config/quality-gates.json",
   "config/session-limits.json",
   "config/genesis.json", // #7385: sessionstore.json deleted with the agent
+  "config/hub-image.json", // #7879 per-hub Docker image budgets
   "config/shard-pacing.json",
   "config/social-rewards.json",
   "config/system-schedules.json",
@@ -740,9 +741,9 @@ describe("universal context census (#6528 Phase 1)", () => {
     for (const file of CONFIG_JSON_FILES) {
       if (!existsSync(file)) missing.push(`${file}: config JSON`);
     }
-    expect(CONFIG_JSON_FILES.length).toBe(26) // #7748 +pin-registry.json, #7631 +platform-workers.json;
+    expect(CONFIG_JSON_FILES.length).toBe(27) // #7748 +pin-registry.json, #7631 +platform-workers.json, #7879 +hub-image.json;
     const jsonOnDisk = readdirSync("config").filter((f) => f.endsWith(".json"));
-    expect(jsonOnDisk.length).toBe(26);
+    expect(jsonOnDisk.length).toBe(27);
     expect(existsSync("src/config/environment.config.json")).toBe(true);
     expect(existsSync("wrangler.jsonc")).toBe(true);
     for (const [file, name] of MISC_CONFIG) {
