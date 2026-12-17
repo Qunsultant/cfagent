@@ -169,3 +169,7 @@ inbound recognition), `scheduleWebhookFollowup` (scheduling domain
 core), `settingsWebhook` (orchestrator inbound receiver; its sender
 half moved). Live verification is blocked while deploy is held by the owner;
 a merge is not a deploy and no live proof is claimed until then.
+
+## Research schedule run residual (#7798)
+
+The scheduled research run execution core moved from the Orchestrator folder into SupraPub adapters, deps injected by the firing host (Orchestrator callback or SupraTik). Execution unchanged; no new door — existing `@supra/pub/research` entry is the surface. Confirmation TTL resolves through SupraSet's externalized setting with its published default as fallback.

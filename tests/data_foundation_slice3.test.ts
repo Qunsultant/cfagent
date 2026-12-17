@@ -438,7 +438,7 @@ describe("canonical mas_reports seed — RETIRED by #6101 step 8", () => {
     // CODE is still gone, only the file is present. Pin the stub
     // state, not the absence.
     const stub = readFileSync(
-      resolve(__dirname, "../src/agents/orchestrator/canonicalReportSeed.ts"),
+      resolve(__dirname, "../archive/src/agents/orchestrator/canonicalReportSeed.deprecated.ts"),
       "utf8",
     );
     expect(stub).toContain("@deprecated");

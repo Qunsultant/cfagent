@@ -2,8 +2,7 @@
  * SupraTik core — research schedule runs (#7215).
  *
  * The direct door for `runResearchSchedule`: the module function
- * `executeResearchScheduleRun` (src/agents/orchestrator/
- * researchScheduleRun.ts) runs IN PROCESS on the firing host
+ * `executeResearchScheduleRun` (src/supra/suprapub/adapters/researchScheduleRun.ts, via @supra/pub/research) runs IN PROCESS on the firing host
  * through the deps below — no `executeScheduleCallback` RPC.
  * The deps are the REAL research deps, not fail-closed defaults:
  * `getResearchAgent` stubs the ResearchAgent DO (the same rule
@@ -28,7 +27,7 @@ import { actorGateway } from "../../../services/cloudflareActorGateway";
 import {
   executeResearchScheduleRun,
   type ResearchScheduleRunDeps,
-} from "../../../agents/orchestrator/researchScheduleRun";
+} from "@supra/pub/research";
 
 export { executeResearchScheduleRun };
 export type { ResearchScheduleRunDeps };

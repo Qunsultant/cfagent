@@ -269,3 +269,7 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+## Research schedule run (#7798)
+
+`executeResearchScheduleRun` lives in `src/supra/suprapub/adapters/researchScheduleRun.ts`, consumed via `@supra/pub/research` beside research publish/report dispatch (#7579). SupraTik fires it; scheduling ownership stays SupraTik. The report-confirmation TTL default is SupraSet's managed setting (`report_confirmation_ttl_ms`, default `REPORT_CONFIRMATION_TTL_MS_DEFAULT`) — no agent-owned constant remains.
