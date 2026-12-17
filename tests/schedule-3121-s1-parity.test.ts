@@ -685,7 +685,9 @@ describe("S1-P08 O2 — goal lifecycle audit events (#3121)", () => {
     // direct audit write, the firing events through the agent's
     // poster. S3-P05 proves both paths emit; this pin keeps the
     // wiring visible.
-    const agent = source("src/agents/scheduled-agent.ts");
+    const agent =
+      source("src/supra/supratik/core/goalExecution.ts") +
+      source("src/supra/supratik/core/watchdog.ts");
     for (const event of ["schedule.goal.triggered", "schedule.goal.missed_fire"]) {
       expect(agent).toContain(`"${event}"`);
     }
@@ -694,7 +696,7 @@ describe("S1-P08 O2 — goal lifecycle audit events (#3121)", () => {
     // stub-fetch poster (postGoalScheduleAuditEvent) no longer
     // wires through this file.
     expect(agent).toContain("postScheduleAuditEventDirect");
-    expect(agent).toContain("private async auditGoalLifecycle");
+    expect(agent).toContain("async auditGoalLifecycle(");
     const service = source("src/services/goalScheduleService.ts");
     for (const event of [
       "schedule.goal.added",
@@ -808,7 +810,7 @@ describe("S1-P09 provenance — origin travels in the payload (#3121, #2366)", (
     expect(source("src/supra/supraflo/core/asyncJobs.ts")).toContain(
       "recoveryProvenance",
     );
-    expect(source("src/agents/scheduled-agent.ts")).toContain(
+    expect(source("src/supra/supratik/core/goalExecution.ts")).toContain(
       "provenanceFromPayload",
     );
   });

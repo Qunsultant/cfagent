@@ -267,7 +267,7 @@ describe("6557-P08 the schedule callback forwards the payload carrier", () => {
     // reads the dispatch home, not the shim home (same rule as the
     // #3121 #3394 pins in schedule-3121-4242-sweeps-watchdog-record).
     const source = readFileSync(
-      path.join(process.cwd(), "src/agents/scheduled-agent.ts"),
+      path.join(process.cwd(), "src/supra/supratik/core/callbackExecution.ts"),
       "utf8",
     );
     const start = source.indexOf("async runPipelineJobSchedule");

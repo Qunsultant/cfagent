@@ -115,9 +115,9 @@ describe("#7506 async-job alarm retirement", () => {
     // not Orchestrator class logic.
     expect(orch).toContain("createLazyScheduledAgentStub<T>(this.env.SCHEDULED_AGENT)");
     expect(orch).not.toContain("new Proxy(");
-    const door = readFileSync("src/supra/supratik/scheduledAgentDoor.ts", "utf8");
+    const door = readFileSync("src/supra/supratik/doors/scheduledAgentDoor.ts", "utf8");
     expect(door).toContain("export function createLazyScheduledAgentStub");
-    const tik = readFileSync("src/supra/supratik/asyncJobAlarmRetirement.ts", "utf8");
+    const tik = readFileSync("src/supra/supratik/core/asyncJobAlarmRetirement.ts", "utf8");
     expect(tik).toContain("export async function retireAsyncJobAlarms(");
     expect(tik).toContain("export async function retireAsyncJobAlarmsOnStart(");
   });

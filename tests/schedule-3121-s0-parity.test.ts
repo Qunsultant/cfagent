@@ -370,7 +370,10 @@ describe("S0-P10 tick evaluation (B-T3-01): goals are tick-polled inside the one
       "scheduled-agent-goals",
       "worker-cron-triggers",
     ]);
-    const agent = read("src/agents/scheduled-agent.ts");
+    const agent =
+      read("src/supra/supratik/core/goalExecution.ts") +
+      read("src/supra/supratik/core/synthesized.ts") +
+      read("src/supra/supratik/config/host.ts");
     // Issue #4234 (ADR 0030): goals are still polled — one `isDue`
     // check per goal per tick — but the tick itself arrives via the
     // one recurring SDK alarm (`scheduleEvery`, `onCron` in-process),
@@ -417,12 +420,15 @@ describe("S0-P11 isDue gates (B-T3-02): 23h guard, timezone mode, never throws, 
 
 describe("S0-P12 budget gate (B-T3-03): one check per firing, named bucket", () => {
   it("names the budget check and its explicit bucket in onCron", () => {
-    const agent = read("src/agents/scheduled-agent.ts");
+    const agent =
+      read("src/supra/supratik/core/goalExecution.ts") +
+      read("src/supra/supratik/core/synthesized.ts") +
+      read("src/supra/supratik/config/host.ts");
     // Issue #7215 — the check runs through the SupraTik budget port
     // now (budgetCheckPort().check), not the PaymentsAgent stub's
     // budgetCheck method; the named bucket and the refusal wording
     // are unchanged.
-    expect(agent).toContain("budgetCheckPort().check({");
+    expect(agent).toContain("budgetCheckPort().check(");
     expect(agent).toContain("agentId: AGENTIC_SPEND_AGENT_ID");
     expect(agent).toContain("budget check rejected");
   });
@@ -431,7 +437,10 @@ describe("S0-P12 budget gate (B-T3-03): one check per firing, named bucket", () 
 describe("S0-P13 in-flight firing guard (B-T3-04): duplicate firings are refused, claim goes stale", () => {
   it("pins the 30-minute stale claim window", () => {
     expect(GOAL_FIRING_STALE_MS).toBe(30 * 60 * 1000);
-    const agent = read("src/agents/scheduled-agent.ts");
+    const agent =
+      read("src/supra/supratik/core/goalExecution.ts") +
+      read("src/supra/supratik/core/synthesized.ts") +
+      read("src/supra/supratik/config/host.ts");
     // Issue #7603 — the in-flight verdict is the tick engine's now;
     // the host still wires claimGoalFiring behind the claim port.
     const engine = read("src/supra/supratik/core/tickEngine.ts");
@@ -442,7 +451,10 @@ describe("S0-P13 in-flight firing guard (B-T3-04): duplicate firings are refused
 
 describe("S0-P14 pipeline goals (B-T3-05): one firing, one budget check, fail-closed", () => {
   it("names the pipeline branch and its fail-closed unknown-pipeline rule", () => {
-    const agent = read("src/agents/scheduled-agent.ts");
+    const agent =
+      read("src/supra/supratik/core/goalExecution.ts") +
+      read("src/supra/supratik/core/synthesized.ts") +
+      read("src/supra/supratik/config/host.ts");
     expect(agent).toContain('goal.operation.startsWith("pipeline:")');
     expect(agent).toContain("Unknown pipeline ids fail closed");
   });
@@ -450,7 +462,10 @@ describe("S0-P14 pipeline goals (B-T3-05): one firing, one budget check, fail-cl
 
 describe("S0-P15 synthesized schedules (B-T3-06): materialize first, fire via onCron", () => {
   it("refuses direct firing of unmaterialized synthesized schedules", () => {
-    const agent = read("src/agents/scheduled-agent.ts");
+    const agent =
+      read("src/supra/supratik/core/goalExecution.ts") +
+      read("src/supra/supratik/core/synthesized.ts") +
+      read("src/supra/supratik/config/host.ts");
     expect(agent).toContain("must materialize first and fire via onCron");
     expect(agent).toContain("materializeSynthesizedSchedule");
   });

@@ -6,6 +6,15 @@ to migrate consumers off them. Deletion needs zero consumers plus an
 owner decision plus a gate amendment, and is never part of a program
 slice.
 
+## 2026-12-13 — #7606 moves the deprecated orchestrator delegations out of the agent file
+
+- File: `src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts` (bodies formerly in `src/agents/scheduled-agent.ts`)
+- Date: 2026-12-13
+- Reason: Issue #7606 (one-PR thin-agent extraction): the agent file owns nothing deterministic; deprecated bodies move to `.deprecated.ts` in the capability tree, never left in the agent file and never deleted (gitops §22).
+- Replacement: direct in-process execution through the SupraTik core/doors services; the delegations remain only for the executions that still ride the orchestrator RPC.
+- Consumers at deprecation: the recorded callback wrappers and tick riders that still call them by name through the installed delegates.
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
 ## One-engine out-of-scope tracker (#4789)
 
 Every one-engine slice that leaves something out of scope records the

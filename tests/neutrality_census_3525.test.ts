@@ -1695,7 +1695,14 @@ const BASELINE: Array<[string, string, number]> = [
   // autoRenewETradeTokens function (import alias + direct call) and
   // names it in the two deprecation comments. Code identifiers, not
   // brand copy; the callback itself is the E*TRADE token renewal.
-  ["src/agents/scheduled-agent.ts", "etrade", 9],
+  // #7606: the 9 etrade identifiers moved verbatim into the
+  // SupraTik folders (1+5+1+1+2=10 with the surface signature);
+  // code identifiers, not brand copy.
+  ["src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts", "etrade", 1],
+  ["src/supra/supratik/core/callbackExecution.ts", "etrade", 5],
+  ["src/supra/supratik/core/contexts.ts", "etrade", 1],
+  ["src/supra/supratik/doors/request.ts", "etrade", 1],
+  ["src/supra/supratik/ports/host.ts", "etrade", 2],
   ["src/agents/scheduledTasksPipeline.ts", "alpaca", 1],
   // #4452 INTEGRATION, fallen back in #3960: the host-side
   // options-step wiring no longer binds the chain source to the

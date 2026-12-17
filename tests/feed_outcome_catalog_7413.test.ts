@@ -33,7 +33,7 @@ describe("feed outcome codes (#7413)", () => {
     const feedOutcomes = Object.keys(outcomes).filter((k) =>
       k.startsWith("FAILURE_FEED_"),
     );
-    expect(feedOutcomes).toHaveLength(24);
+    expect(feedOutcomes).toHaveLength(26);
     for (const code of ALL_FEED_CODES) {
       const expected =
         code === FEED_JOB_RUN_FAILED_LOWER

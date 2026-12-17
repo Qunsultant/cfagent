@@ -264,7 +264,7 @@ describe("4360-P05 the D1 store dedups a re-delivery and keeps one row per stage
 describe("4360-P07 the host exposes the persistence seam", () => {
   it("the agent records and lists stage events; the door carries both", () => {
     const here = dirname(fileURLToPath(import.meta.url));
-    const agent = readFileSync(join(here, "..", "src/agents/scheduled-agent.ts"), "utf8");
+    const agent = readFileSync(join(here, "..", "src/supra/supratik/doors/pipeline.ts"), "utf8");
     expect(agent).toContain("async recordStageEvent(");
     expect(agent).toContain("async listStageEvents(");
     const door = readFileSync(join(here, "..", "src/agents/orchestrator/meshDoors.ts"), "utf8");

@@ -19,6 +19,7 @@
  * writes arrives through `GoalTickEnginePorts`; the one operation
  * port (`executeGoal`) carries the host's operation branches.
  */
+import { BusinessError, codedMessage } from "../../../outcomes/outcomeAspects";
 import type { ScheduledGoal, ScheduleTick } from "../../../schedule";
 import type { UnifiedScheduleRecord } from "../../../data/unifiedSchedulePorts";
 // Issue #3121 S3 — the tick evaluates through the S1 shared
@@ -283,13 +284,22 @@ export async function runGoalTick(
         recordGoalRun,
       });
     } catch (err) {
-      tick.errors.push(
-        `${goal.id}: ${err instanceof Error ? err.message : String(err)}`
-      );
+      // Coded errors record code + detail (#7606 refactor on
+      // touch): the named failure stays in the tick/run record.
+      const detail =
+        err instanceof BusinessError
+          ? codedMessage(
+              err.code,
+              typeof err.context.detail === "string"
+                ? err.context.detail
+                : undefined,
+            )
+          : err instanceof Error
+            ? err.message
+            : String(err);
+      tick.errors.push(`${goal.id}: ${detail}`);
       tick.jobsSkipped++;
-      await recordGoalRun("failure", {
-        error: err instanceof Error ? err.message : String(err),
-      });
+      await recordGoalRun("failure", { error: detail });
     } finally {
       // #2840: release only the claim this firing holds; the
       // release overwrites the marker with status "completed"

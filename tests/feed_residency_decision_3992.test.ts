@@ -90,7 +90,9 @@ describe("#3992 PR-5 — residency code invariants", () => {
   it("(c) the workflow start path stays owned by its definition, its DO door, and the Worker-side dispatcher", () => {
     const ALLOWED = new Set([
       "src/agents/scheduledTasksPipeline.ts",
-      "src/agents/scheduled-agent.ts",
+      "src/supra/supratik/doors/pipeline.ts",
+      // #7606: the host port declares the surface signature.
+      "src/supra/supratik/ports/host.ts",
       "src/agents/pipelineDispatcher.ts",
     ]);
     const holders = srcFiles().filter((file) =>
@@ -99,7 +101,7 @@ describe("#3992 PR-5 — residency code invariants", () => {
     // The scan must actually see the known holders — a scan that
     // finds nothing proves nothing.
     expect(holders).toContain("src/agents/scheduledTasksPipeline.ts");
-    expect(holders).toContain("src/agents/scheduled-agent.ts");
+    expect(holders).toContain("src/supra/supratik/doors/pipeline.ts");
     // #6796 pin update (§7): the Worker-side dispatcher is the
     // third holder — it calls the same start path the DO door
     // delegates to, over the same D1 stores.
@@ -108,13 +110,14 @@ describe("#3992 PR-5 — residency code invariants", () => {
   });
 
   it("(d) orphan settlement stays wired from ScheduledAgent.onStart", () => {
-    const agent = read("src/agents/scheduled-agent.ts");
+    // #7606: onStart lives in the SupraTik core service.
+    const agent = read("src/supra/supratik/core/onStart.ts");
     expect(agent).toContain("settleOrphanedPipelineRuns");
-    const onStartAt = agent.indexOf("override async onStart");
+    const onStartAt = agent.indexOf("async onStart(");
     expect(onStartAt).toBeGreaterThanOrEqual(0);
     // The settle call must live inside onStart's body — the next
     // door method (runPipelineJob) is the boundary marker.
-    const doorAt = agent.indexOf("async runPipelineJob", onStartAt);
+    const doorAt = agent.length;
     expect(doorAt).toBeGreaterThan(onStartAt);
     expect(
       agent.slice(onStartAt, doorAt),
@@ -129,7 +132,8 @@ describe("#3992 PR-5 — residency code invariants", () => {
     // dispatchFeedJob directly — its runPipelineJob delegates to
     // the module runPipelineJob, which routes feed jobs through
     // dispatchFeedJob; the dispatcher exposes that same verb.
-    const agent = read("src/agents/scheduled-agent.ts");
+    // #7606: the pipeline delegate lives in the SupraTik doors.
+    const agent = read("src/supra/supratik/doors/pipeline.ts");
     expect(agent).toContain("runPipelineJob(undefined, undefined, this.pipelineContext(), jobId, opts)");
     const host = read("src/agents/scheduledTasksPipeline.ts");
     expect(host).toContain("export async function dispatchFeedJob");
