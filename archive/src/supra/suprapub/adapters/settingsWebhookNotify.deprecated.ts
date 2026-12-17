@@ -1,3 +1,4 @@
+/** @deprecated Superseded by createDirectSettingsChangeNotifier (@supra/set) + core/settingsChange.ts types (#7884 zero-DO). Archived path-mirrored per gitops §22; zero callers. */
 /**
  * Issue #3471 — the Stock Copilot push leg, delivery half: after a
  * broker/mode selection write commits, the Worker notifies the

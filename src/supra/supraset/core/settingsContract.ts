@@ -32,6 +32,25 @@ import {
   PUB_RETRY_SETTING_KEYS,
   validatePubRetrySetting,
 } from "./pubRetrySettings";
+import {
+  PUB_DELIVER_JOB_SETTING_DEFAULTS,
+  PUB_DELIVER_JOB_SETTING_KEYS,
+  validatePubDeliverJobSetting,
+} from "./pubDeliverJobSettings";
+
+/** One `pub` family (#7884 one job): retry + deliver-job keys. */
+export const PUB_SETTING_KEYS: ReadonlyArray<string> = [
+  ...PUB_RETRY_SETTING_KEYS,
+  ...PUB_DELIVER_JOB_SETTING_KEYS,
+];
+export const PUB_SETTING_DEFAULTS: Record<string, string> = {
+  ...PUB_RETRY_SETTING_DEFAULTS,
+  ...PUB_DELIVER_JOB_SETTING_DEFAULTS,
+};
+export function validatePubSetting(key: string, value: string): string | null {
+  if (PUB_RETRY_SETTING_KEYS.includes(key)) return validatePubRetrySetting(key, value);
+  return validatePubDeliverJobSetting(key, value);
+}
 
 export interface SupraSetSettingFamily {
   /** Canonical family id, e.g. `pipeline`. */
@@ -57,15 +76,13 @@ export const SUPRASET_SETTING_FAMILIES: ReadonlyArray<SupraSetSettingFamily> = [
     validate: validatePipelinePolicySetting,
   },
   {
-    // #7890 — SupraPub failed-send retry policy. B1 (#7885)
-    // adds the deliver-job keys to this same `pub` family;
-    // the second slice to merge unions keys/defaults/validate
-    // into this one entry (never a second family).
+    // #7884 one job — SupraPub retry (#7890) + deliver-job
+    // (#7885) values in the ONE `pub` family.
     id: "pub",
     owner: "SupraPub",
-    keys: PUB_RETRY_SETTING_KEYS,
-    defaults: PUB_RETRY_SETTING_DEFAULTS,
-    validate: validatePubRetrySetting,
+    keys: PUB_SETTING_KEYS,
+    defaults: PUB_SETTING_DEFAULTS,
+    validate: validatePubSetting,
   },
   {
     id: "startupGate",

@@ -520,8 +520,6 @@ const DELEGATED_METHODS = [
   "readSettingRaw",
   "writeSetting",
   "createReportConfirmation",
-  "getReportConfirmation",
-  "decideReportConfirmation",
   "storeResearchReportCanonicalAsync",
   "confirmationDeliveryMeta",
   "deliverStoredReportEmail",
@@ -645,11 +643,9 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     expect(src("agents/orchestrator/autopilot.ts")).toContain(
       ".verdicts",
     );
+    // #7884: confirmations are D1-only; the DO table ports are gone.
     expect(src("supra/suprapub/adapters/reportDispatch.ts")).toContain(
-      "createOrchestratorTablePorts(",
-    );
-    expect(src("supra/suprapub/adapters/reportDispatch.ts")).toContain(
-      ".confirmations",
+      "createReportConfirmationInD1(",
     );
     // #2337 (#1976 step 2) pin update: the extracted module now
     // composes the discovery-run / IV stores through the data

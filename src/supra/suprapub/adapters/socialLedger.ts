@@ -7,14 +7,10 @@
  * a retried or re-fired daily tick safe: the second build replays the
  * first draft set instead of doubling it.
  *
- * Two shapes are provided, both with no DO binding and no network use:
- * - SocialLedger: the synchronous interface the Phase 4 agent uses, with
- *   MemorySocialLedger as the in-memory implementation (tests, and the
- *   reference for the wiring step).
- * - createDoSocialLedger: an async adapter over a {get, put, list}-like
- *   storage object shaped like Durable Object storage (list takes a
- *   { prefix } and returns a Map). The wiring step adapts real DO
- *   storage to DoStorageLike; Phase 4 itself binds nothing.
+ * Production storage is D1 (src/data/d1SocialAdapter.ts
+ * createD1SocialLedger). The DO-storage adapter is deleted
+ * (#7884 one job, zero-DO): no DO-shaped store remains.
+ * MemorySocialLedger is the in-memory test implementation.
  */
 
 import type { SocialDraft } from "../core/socialDraft";
@@ -82,29 +78,6 @@ export class MemorySocialLedger implements SocialLedger {
   }
 }
 
-/**
- * Minimal storage shape modelled on Durable Object storage: get/put by
- * key, list by prefix returning a Map. Real DO storage's list() takes an
- * options object and returns Map<string, unknown>; the wiring step passes
- * it through unchanged.
- */
-export interface DoStorageLike {
-  get(key: string): Promise<unknown>;
-  put(key: string, value: unknown): Promise<void>;
-  list(options: { prefix: string }): Promise<Map<string, unknown>>;
-}
-
-export interface AsyncSocialLedger {
-  getDraft(date: string, channel: string): Promise<SocialDraft | undefined>;
-  putDraft(draft: SocialDraft): Promise<void>;
-  listDrafts(date: string): Promise<SocialDraft[]>;
-  getOrCreateDraft(
-    date: string,
-    channel: string,
-    create: () => SocialDraft,
-  ): Promise<SocialDraft>;
-}
-
 const SOCIAL_DRAFT_STATUSES: readonly string[] = [
   "draft",
   "approved",
@@ -134,29 +107,3 @@ export function isSocialDraft(value: unknown): value is SocialDraft {
   );
 }
 
-export function createDoSocialLedger(storage: DoStorageLike): AsyncSocialLedger {
-  return {
-    async getDraft(date: string, channel: string) {
-      const value = await storage.get(ledgerKey(date, channel));
-      return isSocialDraft(value) ? value : undefined;
-    },
-    async putDraft(draft: SocialDraft) {
-      await storage.put(ledgerKey(draft.date, draft.channel), draft);
-    },
-    async listDrafts(date: string) {
-      const entries = await storage.list({ prefix: `social-draft:${date}:` });
-      const out: SocialDraft[] = [];
-      for (const value of entries.values()) {
-        if (isSocialDraft(value)) out.push(value);
-      }
-      return out;
-    },
-    async getOrCreateDraft(date: string, channel: string, create: () => SocialDraft) {
-      const existing = await this.getDraft(date, channel);
-      if (existing) return existing;
-      const draft = create();
-      await this.putDraft(draft);
-      return draft;
-    },
-  };
-}

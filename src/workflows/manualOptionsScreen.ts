@@ -29,6 +29,7 @@ import {
   createDeliverySuppressor,
   deliveryDestinationFor,
   type DeliverySuppressor,
+  type AsyncDeliverySuppressor,
   resolveOptionsRunEmailRecipient,
   sendOptionsRunEmail,
 } from "@supra/pub";
@@ -93,7 +94,7 @@ export interface ManualOptionsScreenInput {
    * ⇒ a fresh in-memory suppressor (the runDeliverJob fallback
    * idiom): claims then hold only for this deliver fn's lifetime.
    */
-  suppressor?: DeliverySuppressor;
+  suppressor?: DeliverySuppressor | AsyncDeliverySuppressor;
   /**
    * The engine's tenant-aware canonical leg (#4060): when bound,
    * the shapeReport re-record rides the same leg the persist stage
@@ -290,7 +291,7 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
       // failure releases the claim so the retry may schedule
       // (the recipient holds nothing yet); a successful schedule
       // holds it — the chain owns the send from here.
-      if (!suppressor.tryClaim(runId, "slack")) {
+      if (!(await suppressor.tryClaim(runId, "slack"))) {
         slackState = "already_delivered";
       } else {
         try {
@@ -313,7 +314,7 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
             userLogin,
           );
         } catch (scheduleErr) {
-          suppressor.release(runId, "slack");
+          await suppressor.release(runId, "slack");
           throw scheduleErr;
         }
       }
@@ -324,7 +325,7 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
       // holds nothing). The claim is taken only here, after the
       // can-attempt checks above, so a Slack-disabled run never
       // claims.
-      if (!suppressor.tryClaim(runId, "slack")) {
+      if (!(await suppressor.tryClaim(runId, "slack"))) {
         slackState = "already_delivered";
       } else {
         const slackChannel =
@@ -360,7 +361,7 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
           });
           slackState = sent.ok ? "sent" : "failed";
           if (!sent.ok) {
-            suppressor.release(runId, "slack");
+            await suppressor.release(runId, "slack");
             structuredLog.warn("manualOptionsScreen.slack_delivery_failed", {
               message: "[Orchestrator] Slack A2A options contract PDF delivery failed",
               runId,
@@ -368,7 +369,7 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
             });
           }
         } catch (slackErr) {
-          suppressor.release(runId, "slack");
+          await suppressor.release(runId, "slack");
           structuredLog.warn("manualOptionsScreen.slack_delivery_error", {
             message: "[Orchestrator] Slack A2A options delivery error",
             runId,

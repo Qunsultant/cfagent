@@ -624,7 +624,7 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_strategy_reviews: { layer: ["src/data/doSqliteStrategyReviewAdapter.ts"] },
   mas_outcome_tracking: { layer: ["src/data/doSqliteOutcomeTrackingAdapter.ts"] },
   mas_comparison_arm_outcomes: { layer: ["src/data/doSqliteComparisonLedgerAdapter.ts"] },
-  mas_screening_activity: { layer: ["src/data/doSqliteScreeningActivityAdapter.ts"] },
+  mas_screening_activity: { layer: ["src/data/doSqliteScreeningActivityAdapter.ts", "src/data/d1ScreeningActivity.ts"] },
   mas_challengers: { layer: ["src/data/doSqliteChallengerAdapter.ts"] },
   mas_challenger_approvals: { layer: ["src/data/doSqliteChallengerAdapter.ts"] },
   mas_challenger_promotions: { layer: ["src/data/doSqliteChallengerAdapter.ts"] },

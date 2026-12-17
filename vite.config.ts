@@ -42,7 +42,7 @@ export default defineConfig({
       // client code, which would otherwise drag mppx into the client graph.)
       // The mppx root is external for the same reason: Credential.fromRequest
       // is loaded lazily from it in the same flows (issue #700).
-      external: ["mppx/server", "mppx"],
+      external: ["mppx/server", "mppx", /^cloudflare:/],
     },
   },
   resolve: {
@@ -68,6 +68,7 @@ export default defineConfig({
       { find: "@supra/pub/report", replacement: configPath("./src/supra/suprapub/report.ts") },
       { find: "@supra/pub/brief", replacement: configPath("./src/supra/suprapub/brief.ts") },
       { find: "@supra/pub/screen", replacement: configPath("./src/supra/suprapub/screen.ts") },
+      { find: "@supra/pub/draft", replacement: configPath("./src/supra/suprapub/draft.ts") },
       { find: "@supra/pub", replacement: configPath("./src/supra/suprapub/index.ts") },
       { find: "@supra/tik", replacement: configPath("./src/supra/supratik/index.ts") },
       { find: "@supra/rec/ports", replacement: configPath("./src/supra/suprarec/ports/index.ts") },
@@ -257,6 +258,7 @@ export default defineConfig({
       "@supra/pub/report": configPath("./src/supra/suprapub/report.ts"),
       "@supra/pub/brief": configPath("./src/supra/suprapub/brief.ts"),
       "@supra/pub/screen": configPath("./src/supra/suprapub/screen.ts"),
+      "@supra/pub/draft": configPath("./src/supra/suprapub/draft.ts"),
       "@supra/pub": configPath("./src/supra/suprapub/index.ts"),
       "@supra/tik": configPath("./src/supra/supratik/index.ts"),
       "@supra/rec/ports": configPath("./src/supra/suprarec/ports/index.ts"),

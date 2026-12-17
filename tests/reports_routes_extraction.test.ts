@@ -39,8 +39,11 @@ const baseCtx = (overrides: Partial<ReportsRouteDeps> = {}): ReportsRouteDeps =>
     getScreenerExecutionContext: async () => undefined,
     getReportDispatchHitl: async () => false,
     setReportDispatchHitl: vi.fn(),
-    getReportConfirmation: vi.fn(() => null),
-    decideReportConfirmation: vi.fn(),
+    reportConfirmationStore: {
+      listPending: vi.fn(async () => []),
+      getById: vi.fn(async () => null),
+      decide: vi.fn(async () => undefined),
+    },
     createReportConfirmation: vi.fn(() => "conf-1"),
     confirmationDeliveryMeta: vi.fn(() => ({})),
     deliverStoredReportEmail: vi.fn(async () => "sent" as const),
@@ -115,19 +118,18 @@ describe("handleReportsRoutes behavior", () => {
 
   it("GET /trading/reports/pending lists pending confirmations", async () => {
     const ctx = baseCtx({
-      ensureTables: () =>
-        makeSql({
-          mas_report_confirmations: [
-            {
-              id: "c1",
-              kind: "email",
-              payload_json: JSON.stringify({ recipient: "a@b.com", fileName: "r.xlsx" }),
-              // Issue #1324: the list sweeps expired rows, so the
-              // fixture must be inside the 24h window to stay listed.
-              created_at: new Date().toISOString(),
-            },
-          ],
-        }),
+      reportConfirmationStore: {
+        listPending: vi.fn(async () => [
+          {
+            id: "c1",
+            kind: "email",
+            payload_json: JSON.stringify({ recipient: "a@b.com", fileName: "r.xlsx" }),
+            created_at: new Date().toISOString(),
+          },
+        ]),
+        getById: vi.fn(async () => null),
+        decide: vi.fn(async () => undefined),
+      } as any,
     });
     const url = new URL("https://agent.internal/trading/reports/pending");
     const res = await handleReportsRoutes(undefined, undefined, ctx, req("GET", "/trading/reports/pending"), url, "/trading/reports/pending", "sess");
@@ -161,7 +163,10 @@ describe("handleReportsRoutes behavior", () => {
     const deliver = vi.fn(async () => "sent" as const);
     const decide = vi.fn();
     const ctx = baseCtx({
-      getReportConfirmation: vi.fn(() => ({
+      reportConfirmationStore: {
+        listPending: vi.fn(async () => []),
+        decide,
+        getById: vi.fn(async () => ({
         id: "c1",
         kind: "email",
         status: "pending",
@@ -169,10 +174,10 @@ describe("handleReportsRoutes behavior", () => {
         report_id: "r1",
         created_by: "sess",
         payload_json: JSON.stringify({ recipient: "a@b.com" }),
-      })),
+        })),
+      } as any,
       confirmationDeliveryMeta: vi.fn(() => ({ recipient: "a@b.com" })),
       deliverStoredReportEmail: deliver,
-      decideReportConfirmation: decide,
     });
     const url = new URL("https://agent.internal/trading/reports/confirm");
     const path = "/trading/reports/confirm";
@@ -181,13 +186,16 @@ describe("handleReportsRoutes behavior", () => {
     const res = await handleReportsRoutes(undefined, undefined, ctx, req("POST", path, { confirmationId: "c1", decision: "approved" }), url, path, "sess");
     expect((await res!.json()) as any).toEqual({ success: true, status: "dispatched", confirmationId: "c1" });
     expect(deliver).toHaveBeenCalledWith("r1", "a@b.com", "sess");
-    expect(decide).toHaveBeenCalledWith("c1", "approved", "sess");
+    expect(decide).toHaveBeenCalledWith("c1", "approved", expect.any(String), "sess");
   });
 
   it("POST /trading/reports/confirm rejects with status rejected", async () => {
     const decide = vi.fn();
     const ctx = baseCtx({
-      getReportConfirmation: vi.fn(() => ({
+      reportConfirmationStore: {
+        listPending: vi.fn(async () => []),
+        decide,
+        getById: vi.fn(async () => ({
         id: "c1",
         kind: "webhook",
         status: "pending",
@@ -195,24 +203,27 @@ describe("handleReportsRoutes behavior", () => {
         report_id: "r1",
         created_by: "sess",
         payload_json: "{}",
-      })),
-      decideReportConfirmation: decide,
+        })),
+      } as any,
     });
     const url = new URL("https://agent.internal/trading/reports/confirm");
     const path = "/trading/reports/confirm";
     const res = await handleReportsRoutes(undefined, undefined, ctx, req("POST", path, { confirmationId: "c1", decision: "rejected", note: "n/a" }), url, path, "sess");
     expect((await res!.json()) as any).toEqual({ success: true, status: "rejected", confirmationId: "c1" });
-    expect(decide).toHaveBeenCalledWith("c1", "rejected", "sess");
+    expect(decide).toHaveBeenCalledWith("c1", "rejected", expect.any(String), "sess");
   });
 
   it("POST /trading/reports/confirm 404s unknown ids and 410s expired ones", async () => {
     const url = new URL("https://agent.internal/trading/reports/confirm");
     const path = "/trading/reports/confirm";
-    const ctxUnknown = baseCtx({ getReportConfirmation: vi.fn(() => null) });
+    const ctxUnknown = baseCtx();
     const r404 = await handleReportsRoutes(undefined, undefined, ctxUnknown, req("POST", path, { confirmationId: "zz" }), url, path, "sess");
     expect(r404!.status).toBe(404);
     const ctxExpired = baseCtx({
-      getReportConfirmation: vi.fn(() => ({
+      reportConfirmationStore: {
+        listPending: vi.fn(async () => []),
+        decide: vi.fn(async () => undefined),
+        getById: vi.fn(async () => ({
         id: "c1",
         kind: "webhook",
         status: "pending",
@@ -220,7 +231,8 @@ describe("handleReportsRoutes behavior", () => {
         report_id: "r1",
         created_by: "sess",
         payload_json: "{}",
-      })),
+        })),
+      } as any,
     });
     const r410 = await handleReportsRoutes(undefined, undefined, ctxExpired, req("POST", path, { confirmationId: "c1" }), url, path, "sess");
     expect(r410!.status).toBe(410);
