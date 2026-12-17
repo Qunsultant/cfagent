@@ -44,13 +44,10 @@ import {
   createD1PolicyVerdictDb,
   D1PolicyVerdictAdapter,
 } from "./d1PolicyVerdictAdapter";
-import { DoSqliteAutopilotStateStore } from "./doSqliteAutopilotStateAdapter";
-import { DoSqlitePolicyVerdictStore } from "./doSqlitePolicyVerdictAdapter";
 import {
   InMemoryAutopilotStateStore,
   InMemoryPolicyVerdictStore,
 } from "./inMemoryOrchestratorTableAdapters";
-import { createSettingsPort } from "./createSettingsPorts";
 import type {
   AutopilotStatePort,
   OrchestratorTableSqlExecutor,
@@ -59,8 +56,6 @@ import type {
 
 export interface AutopilotPortsEnv {
   AGENT_DB?: unknown;
-  AUTOPILOT_D1_ENABLED?: string;
-  POLICY_VERDICTS_D1_ENABLED?: string;
   PROCESSING_IN_MEMORY_ENABLED?: string;
 }
 
@@ -69,47 +64,17 @@ export interface AutopilotPorts {
   verdicts: PolicyVerdictPort;
 }
 
-/** D1 when the lever is not exactly "false" (default D1). */
-export function autopilotD1Enabled(env: AutopilotPortsEnv): boolean {
-  return env.AUTOPILOT_D1_ENABLED !== "false";
-}
+// #7893: AUTOPILOT_D1_ENABLED / POLICY_VERDICTS_D1_ENABLED rollback levers deleted — D1 is the only home, no DO fallback.
 
-/** D1 when the lever is not exactly "false" (default D1). */
-export function policyVerdictsD1Enabled(env: AutopilotPortsEnv): boolean {
-  return env.POLICY_VERDICTS_D1_ENABLED !== "false";
-}
-
-/**
- * The managed in-memory-mode value (mas_settings), or null when
- * unreadable (no sql handle, table absent, any read failure) — a
- * failed managed read falls through to the env carrier, never on.
- * The readScheduleManagedSetting shape (try/catch → null), inline
- * so the data layer does not import a service.
- */
-function readManagedInMemoryMode(
-  sql: OrchestratorTableSqlExecutor | null | undefined,
-): string | null {
-  if (!sql) return null;
-  try {
-    return createSettingsPort(sql as never).get(IN_MEMORY_MODE_SETTING_KEY);
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Whether in-memory processing is explicitly enabled: managed
  * setting > env carrier > default OFF. The ONLY in-memory
  * selection check in the codebase.
  */
-export function inMemoryModeEnabled(
-  env: AutopilotPortsEnv,
-  sql?: OrchestratorTableSqlExecutor | null,
-): boolean {
-  return resolveInMemoryMode({
-    managed: readManagedInMemoryMode(sql),
-    env: env[IN_MEMORY_MODE_ENV_VAR],
-  });
+export function inMemoryModeEnabled(env: AutopilotPortsEnv): boolean {
+  // #7893: env carrier only — the DO mas_settings managed read is deleted.
+  return resolveInMemoryMode({ managed: null, env: env[IN_MEMORY_MODE_ENV_VAR] });
 }
 
 // Memoized D1 adapters per AGENT_DB binding: the autopilot ports()
@@ -163,28 +128,17 @@ function inMemoryAutopilotPorts(): AutopilotPorts {
  * always supplies sql, so it never throws there; the handler path
  * calls inside its existing try/catch.
  */
-export function createAutopilotPorts(
-  env: AutopilotPortsEnv,
-  sql?: OrchestratorTableSqlExecutor | null,
-): AutopilotPorts {
-  if (inMemoryModeEnabled(env, sql)) return inMemoryAutopilotPorts();
+export function createAutopilotPorts(env: AutopilotPortsEnv): AutopilotPorts {
+  if (inMemoryModeEnabled(env)) return inMemoryAutopilotPorts();
   const binding = env.AGENT_DB as object | undefined;
-  const autopilot =
-    binding && autopilotD1Enabled(env)
-      ? d1AutopilotStateAdapter(binding)
-      : sql
-        ? new DoSqliteAutopilotStateStore(sql)
-        : null;
-  const verdicts =
-    binding && policyVerdictsD1Enabled(env)
-      ? d1PolicyVerdictAdapter(binding)
-      : sql
-        ? new DoSqlitePolicyVerdictStore(sql)
-        : null;
-  if (!autopilot || !verdicts) {
+  if (!binding) {
+    // #7893 fail closed: no DO fallback, no lever.
     throw new Error(
-      "No autopilot store available: AGENT_DB is unbound and no DO sql handle was supplied",
+      "No autopilot store available: AGENT_DB is unbound and autopilot/verdicts are D1-only (no DO fallback, #7893)",
     );
   }
-  return { autopilot, verdicts };
+  return {
+    autopilot: d1AutopilotStateAdapter(binding),
+    verdicts: d1PolicyVerdictAdapter(binding),
+  };
 }

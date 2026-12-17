@@ -66,3 +66,19 @@ export function hasDurableClaimStore(env: unknown): boolean {
     (env as { AGENT_DB?: unknown } | null | undefined)?.AGENT_DB,
   );
 }
+
+/**
+ * #7893: lazy form — construction never touches the binding (fresh
+ * instance doors build contexts freely); the first claim resolves
+ * the D1 suppressor and fails closed when AGENT_DB is unbound.
+ * No DO store, no in-memory fallback.
+ */
+export function createLazySupraPubSuppressor(env: unknown): AsyncDeliverySuppressor {
+  let inner: AsyncDeliverySuppressor | undefined;
+  const resolve = (): AsyncDeliverySuppressor => (inner ??= createSupraPubSuppressor(env));
+  return {
+    async tryClaim(runId, destination) { return resolve().tryClaim(runId, destination); },
+    async wasClaimed(runId, destination) { return resolve().wasClaimed(runId, destination); },
+    async release(runId, destination) { return resolve().release(runId, destination); },
+  };
+}

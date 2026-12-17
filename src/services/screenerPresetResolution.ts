@@ -20,7 +20,7 @@
  * (the same table the #1495 CRUD routes read). Only exec() is needed,
  * so tests can substitute an in-memory fake.
  */
-import { createOrchestratorTablePorts } from "../data/createOrchestratorTablePorts";
+import { getD1ScreenerPresetResolutionRow } from "../data/d1ScreenerPresetsAdapter";
 import {
   parseOptionScreenerFilter,
   parseStockScreenerFilter,
@@ -39,21 +39,17 @@ export type ResolvedPresetFilter =
     }
   | { ok: false; error: string };
 
-export function resolvePresetFilter(
-  sql: PresetSql,
+export async function resolvePresetFilter(
+  env: { AGENT_DB?: unknown },
   userLogin: string,
   presetId: string
-): ResolvedPresetFilter {
-  // Issue #2359 (#1976 step 4d): the lookup serves through the
-  // screener-preset port (the table's port home), composed over
-  // the caller's handle — the signature and the error contract
-  // are unchanged.
+): Promise<ResolvedPresetFilter> {
+  // #7893: D1 only. Unbound AGENT_DB fails closed — never DO.
   let row: { asset_class: unknown; criteria_json: unknown } | null;
   try {
-    row = createOrchestratorTablePorts(sql as never).presets.getResolutionRow(
-      presetId,
-      userLogin
-    );
+    const d1 = env?.AGENT_DB as D1Database | undefined;
+    if (!d1) return { ok: false, error: "Preset store unavailable: D1 AGENT_DB is not bound (no DO fallback)." };
+    row = await getD1ScreenerPresetResolutionRow(d1, presetId, userLogin);
   } catch {
     return { ok: false, error: "Failed to load preset." };
   }

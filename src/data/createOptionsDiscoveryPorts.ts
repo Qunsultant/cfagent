@@ -158,21 +158,19 @@ export interface OptionsDiscoveryPortInputs {
 export function createOptionsDiscoveryPorts(
   inputs: OptionsDiscoveryPortInputs,
 ): OptionsDiscoveryPorts {
-  const { sql } = inputs;
-  const storage = inputs.storage as DoTransactionStorage | undefined;
-  // Worker-side callers pass no DO handle (see OptionsDiscoveryPortInputs):
-  // the DO adapters only hold the handle at construction and throw on
-  // first use, as before — the D1 cutover in buildOptionsDiscoveryPorts
-  // replaces every store the Worker reads before any of them is called.
-  const doSql = sql as ScanSqlExecutor;
+  // #7893: the sync DO composition root is retired. Every family
+  // is D1-only via buildOptionsDiscoveryPorts; composing here
+  // yields fail-closed stores so no caller can write DO by
+  // reaching for the old root.
+  void inputs;
   return {
-    scanRuns: new SqlScanRunStore(doSql, {}, storage),
-    discoveryRuns: new SqlDiscoveryRunStore(doSql, {}, storage),
-    discoverySetupRuns: new SqlDiscoverySetupStore(doSql, {}, storage),
-    discoveryAlerts: new SqlDiscoveryAlertStore(doSql),
+    scanRuns: unavailableStore("scanRuns"),
+    discoveryRuns: unavailableStore("discoveryRuns"),
+    discoverySetupRuns: unavailableStore("discoverySetupRuns"),
+    discoveryAlerts: unavailableStore("discoveryAlerts"),
     ivHistory: unavailableIvHistoryStore,
-    strategyProfiles: new SqlStrategyProfileStore(doSql, {}, storage),
-    feedSnapshots: new SqlFeedSnapshotStore(doSql, undefined, storage),
+    strategyProfiles: unavailableStore("strategyProfiles"),
+    feedSnapshots: unavailableStore("feedSnapshots"),
   };
 }
 
@@ -195,8 +193,9 @@ export function buildStrategyProfileStore(
     const db = createD1StrategyProfileDb(env.AGENT_DB as D1Database);
     return new D1StrategyProfileStore(db);
   }
-  const storage = inputs.storage as DoTransactionStorage | undefined;
-  return new SqlStrategyProfileStore(inputs.sql as ScanSqlExecutor, {}, storage);
+  // #7893: no DO fallback — fail closed at use.
+  void inputs;
+  return unavailableStore<StrategyProfileStore>("strategyProfiles");
 }
 
 /**

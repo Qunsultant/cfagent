@@ -11,8 +11,6 @@
 import {
   ETradeWebhookService,
   deliverGatedSlack,
-  getStoredEmailDestination,
-  resolveEmailDestination,
 } from "@supra/pub";
 import type { TradingMode } from "../config/modeSwitch";
 import type { Env, ScheduledTaskResult, StageChainConfig, TradeRecord, ScreenedStockItem } from "../types";
@@ -21,8 +19,7 @@ import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { BusinessError, codedMessage } from "../outcomes/outcomeAspects";
 import { resolveRunBrokerContext, type RunBrokerContext, type RunBrokerSelection } from "./runBrokerContext";
-import { optionsFailureAlertText, ensureCodedOutcome, claimNoticeDelivery, checkScreenerDeliveryConfig, type ScreenerDeliveryConfigStatus, scheduledDeliveryIdentity, screenerOutcomeFromEvent, resolveScreenerFollowupConfig, optionsCoverageBelowBroadcastFloor, formatDegradedCoverageNotice, type ScreenerOutcomeOpportunity, type ScreenerRunOutcome, createFollowupDeliveryPort, deliverDiscoveryDirect } from "@supra/pub/delivery";
-import { registerScreenerPublishers } from "@supra/pub/delivery";
+import { optionsFailureAlertText, ensureCodedOutcome, claimNoticeDelivery } from "./optionsRunAlertFormat";
 import { renewETradeAccessToken, getStoredTokens, etradeIdentityFromLogin } from "@supra/sec/identity/etradeOAuth";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 import { createMessagingPorts } from "../messaging/createMessagingPorts";
@@ -30,6 +27,10 @@ import { toScreenerEnvelope } from "../messaging/screenerEventEnvelope";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { writeEnvelopeToSink } from "../observability/observabilityPorts";
+import {
+  checkScreenerDeliveryConfig,
+  type ScreenerDeliveryConfigStatus,
+} from "./screenerDeliveryConfig";
 import {
   guardScheduledETradeAuth,
   type AuthEpisodeStore,
@@ -40,6 +41,7 @@ import {
   type EffectiveModeSource,
 } from "./scheduledEffectiveMode";
 import { resolveTenantProviders } from "./tenantProviders";
+import { scheduledDeliveryIdentity } from "./deliveryIdentity";
 import type { ScreenerTrace } from "./screenerTrace";
 import { withRetry } from "./resilience";
 import { resolvePipelinePolicy } from "@supra/set";
@@ -145,7 +147,10 @@ import type {
   DiscoverySymbolOutcome,
   StrategyProfileStore,
 } from "../trading";
-import { buildDiscoveryCanonicalBody, generateAndStoreDiscoveryReport } from "@supra/doc/publish";
+import {
+  buildDiscoveryCanonicalBody,
+  generateAndStoreDiscoveryReport,
+} from "./discoveryReportPublish";
 import type { DiscoveryReportInput } from "../trading";
 import {
   resolveFeedSnapshotForSymbol,
@@ -167,8 +172,23 @@ import {
 } from "./cfpayA2A";
 import { ETradeEmailTradingService } from "../trading";
 import { ScreenerEventBus } from "../events/screenerEvents";
+import {
+  screenerOutcomeFromEvent,
+  resolveScreenerFollowupConfig,
+  optionsCoverageBelowBroadcastFloor,
+  formatDegradedCoverageNotice,
+  type ScreenerOutcomeOpportunity,
+  type ScreenerRunOutcome,
+} from "./screenerFollowups";
+import { createFollowupDeliveryPort } from "./screenerFollowupDelivery";
+import { deliverDiscoveryDirect } from "./screeningDelivery";
 import { storeReportAtGeneration } from "./scheduledReports";
 import { storeOptionsCanonicalReport } from "./optionsServeRecord";
+import { registerScreenerPublishers } from "../events/screenerPublishers";
+import {
+  getStoredEmailDestination,
+  resolveEmailDestination,
+} from "@supra/pub";
 import { getEventCalendarCoverage, getSymbolEventCalendar } from "./eventCalendar";
 import { createD1DeliveryClaims } from "../data/d1DeliveryClaimsAdapter";
 import { getReportPdf, putReportPdf, r2OnlyBlobMetaStorage } from "./reportBlobStore";
@@ -749,7 +769,7 @@ export class ScheduledTasksService {
      *  chain mode â€” C4 #1329 â€” and record-only otherwise, because
      *  unchained options delivery stays on the #223 direct path). */
     private followupScheduler?: (
-      outcome: import("@supra/pub/delivery").ScreenerRunOutcome,
+      outcome: import("./screenerFollowups").ScreenerRunOutcome,
       userLogin: string,
       chainReport: boolean,
     ) => Promise<void>,
@@ -1837,11 +1857,7 @@ export class ScheduledTasksService {
       // sharded and the monolithic dispatch below.
       let screenFilters = options.filters;
       if (options.presetId !== undefined) {
-        const sql = this.platformDeps?.sql;
-        if (!sql) {
-          throw new Error("Preset resolution is unavailable for this scheduled screen host â€” the run cannot apply its preset, so it does not run unfiltered.");
-        }
-        const resolved = resolvePresetFilter(sql, userLogin, options.presetId);
+        const resolved = await resolvePresetFilter(this.env as never, userLogin, options.presetId); // #7893 D1
         if (!resolved.ok) {
           throw new Error(resolved.error);
         }

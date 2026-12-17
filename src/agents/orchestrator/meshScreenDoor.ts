@@ -541,7 +541,7 @@ export async function runStockScreenViaDoor(
         "run_stock_screen refused: presetId was supplied blank — a preset run names a stored preset id. No workflow was started.",
       );
     }
-    const resolved = resolvePresetFilter(sql, login, presetId);
+    const resolved = await resolvePresetFilter(deps.env as never, login, presetId); // #7893 D1
     if (!resolved.ok) {
       throw new MeshDoorError(
         resolved.error === "Preset not found." ? "preset_not_found" : "door_unavailable",

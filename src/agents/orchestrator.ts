@@ -1,7 +1,7 @@
 import { screenerEventsQueue } from "../config/screenerEventsQueue";
 import {
   ETradeWebhookService,
-  createDeliverySuppressor,
+  createLazySupraPubSuppressor,
   fetchSlackPost,
 } from "@supra/pub";
 import type { TradingMode } from "../config/modeSwitch";
@@ -75,7 +75,7 @@ import type { PaymentsFlowScopedModes } from "../config/paymentsFlowModes";
 import { BROKER_CATALOG, brokerCopilotCapability, isCopilotBroker, type AccountBindingTuple } from "../trading";
 import { maskAccountId } from "../config/accountBindings";
 import { accountBindingAuditFields, resolveValidatedExecutionAccountContext, type ExecutionAccountContext } from "../services/accountBindings";
-import { buildOptionsDiscoveryPorts, createOptionsDiscoveryPorts } from "../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts } from "../data/createOptionsDiscoveryPorts";
 import { createReportConfirmationAdapter } from "../data/createReportConfirmationPorts";
 import { createD1UnifiedSchedulePorts } from "../data/createUnifiedSchedulePorts";
 
@@ -175,7 +175,6 @@ import type { ResearchReport } from "../services/researchPipeline";
 import { ETradeEmailTradingService } from "../trading";
 import { BrowserService } from "../services/browserAgent";
 import { countUsageEvents, eraseUsageEvents, pruneUsageEvents, pruneUsageEventsMaintenance, reconcileUsageEvents, recordSupraLinAudit, runShardJobReconcile, type ReconcileShardJobsReport, type UsageEventsDoorsDeps } from "@supra/lin";
-import { createSqlDeliverySuppressionStore } from "../data/deliveryClaimsStore";
 import { ScheduledTasksService, type AutonomousOptionsAnalysisOptions, type AutonomousStrategyDiscoveryOptions } from "../services/scheduledTasks";
 // Issue #278: durable scheduled-run reports for the NextGenTP agent.
 // Issue #308: the single generate→store seam + canonical report bodies.
@@ -1218,7 +1217,7 @@ export class OrchestratorAgent extends PortThink {
         getOrm: () => this.getOrm(),
         getScreenerDoors: (userLogin) => this.getScreenerDoors(userLogin),
       }),
-      deliverySuppressor: createDeliverySuppressor(createSqlDeliverySuppressionStore(() => this.ensureTables())), // Issue #2913 (G6): durable suppression — one claims table shared by every context built here (lazy store).
+      deliverySuppressor: createLazySupraPubSuppressor(this.env), // #7893: SupraPub D1 claims only, no DO store.
       serviceMembershipStore: wiredMembershipStore(this.env),
       notifyStuckRun: async (info) => {
         // Issue #5083 (S4) — the stuck-running alert routes
@@ -2532,12 +2531,12 @@ export class OrchestratorAgent extends PortThink {
   }
 
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (getReportConfirmation);
-  private getReportConfirmation(id: string): any | null {
+  private getReportConfirmation(id: string): Promise<any | null> {
     return getReportConfirmation(undefined, undefined, this.reportDispatchContext(), id);
   }
 
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (decideReportConfirmation);
-  private decideReportConfirmation(id: string, status: "approved" | "rejected" | "expired", decidedBy: string | null): void {
+  private decideReportConfirmation(id: string, status: "approved" | "rejected" | "expired", decidedBy: string | null): Promise<void> {
     return decideReportConfirmation(undefined, undefined, this.reportDispatchContext(), id, status, decidedBy);
   }
 
@@ -2688,11 +2687,7 @@ export class OrchestratorAgent extends PortThink {
 
   /** The claims door over this instance's durable claims store (#4438). */
   private deliveryClaimsDoor(): DeliveryClaimsDoor {
-    return createDeliveryClaimsDoor(
-      createDeliverySuppressor(
-        createSqlDeliverySuppressionStore(() => this.ensureTables()),
-      ),
-    );
+    return createDeliveryClaimsDoor(createLazySupraPubSuppressor(this.env)); // #7893 D1 only
   }
 
   async deliverWorkflowScreenOutcome(

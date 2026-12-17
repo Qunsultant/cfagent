@@ -54,7 +54,7 @@ import { levelsFromOutcome } from "../../../config/modeSwitch";
 import { universalModesOf } from "../../../config/universalModes";
 import { resolveAiModelName } from "../../../agents/model";
 import { getUserDid } from "../../../agents/did";
-import { createOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
 import {
   createAgentScheduleExecutorDepsForDo,
@@ -344,7 +344,7 @@ export async function handleMcpChatNlqRoutes(
             deps.env,
             userLogin,
             userDid,
-            { context: contextHeader, validateWithLLM: body.validateWithLLM, scanRunStore: createOptionsDiscoveryPorts({ sql: deps.getStorageSql(), storage: deps.getStorage?.() }).scanRuns, profileStore: createOptionsDiscoveryPorts({ sql: deps.getStorageSql(), storage: deps.getStorage?.() }).strategyProfiles, schedulingPort: deps.nlqSchedulingPort(), agentScheduleCapability: createAgentScheduleExecutorDepsForDo(deps.env, deps.getStorageSql(), (type, payload) => deps.audit(type, "orchestrator", payload), { sdk: nlqPortToAgentSdkAdapter(deps.nlqSchedulingPort(), createD1UnifiedSchedulePorts({ d1: deps.env.AGENT_DB }).unifiedSchedules, {
+            { context: contextHeader, validateWithLLM: body.validateWithLLM, scanRunStore: (await buildOptionsDiscoveryPorts(deps.env, { sql: deps.getStorageSql(), storage: deps.getStorage?.() })).scanRuns, profileStore: (await buildOptionsDiscoveryPorts(deps.env, { sql: deps.getStorageSql(), storage: deps.getStorage?.() })).strategyProfiles, schedulingPort: deps.nlqSchedulingPort(), agentScheduleCapability: createAgentScheduleExecutorDepsForDo(deps.env, deps.getStorageSql(), (type, payload) => deps.audit(type, "orchestrator", payload), { sdk: nlqPortToAgentSdkAdapter(deps.nlqSchedulingPort(), createD1UnifiedSchedulePorts({ d1: deps.env.AGENT_DB }).unifiedSchedules, {
               // Issue #6503 — the start-paused control, resolved here so
               // a schedule created through chat/NLQ starts active when
               // the control is off (resume arms it through the NLQ

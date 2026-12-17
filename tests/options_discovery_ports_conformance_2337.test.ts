@@ -298,7 +298,7 @@ function scanRunSuite(label: string, makeStore: () => ScanRunStore) {
 scanRunSuite("DO adapter (bare)", () => new SqlScanRunStore(new SqliteTestStorage() as never));
 scanRunSuite("DO adapter (composed, tx-wrapped)", () => {
   const storage = new SqliteTestStorage();
-  return createOptionsDiscoveryPorts({ sql: storage as never, storage: storage as never }).scanRuns;
+  return new SqlScanRunStore(storage as never, {}, storage as never); // #7893 direct adapter conformance; sync root retired
 });
 scanRunSuite("in-memory adapter", () => new InMemoryScanRunStore());
 scanRunSuite("D1 adapter", () => {
@@ -307,10 +307,10 @@ scanRunSuite("D1 adapter", () => {
 });
 
 describe("conformance scanRuns — CUTOVER GATE (#6926)", () => {
-  it("the sync composition root composes the DO adapter unconditionally", () => {
+  it("the sync composition root is retired and fails closed (#7893)", async () => {
     const storage = new SqliteTestStorage();
     const ports = createOptionsDiscoveryPorts({ sql: storage as never, storage: storage as never });
-    expect(ports.scanRuns).toBeInstanceOf(SqlScanRunStore);
+    await expect(ports.scanRuns.list({})).rejects.toThrow(/no DO fallback/);
   });
 
   it("the env builder selects D1 and fails closed when AGENT_DB is absent", async () => {
@@ -339,10 +339,7 @@ describe("conformance scanRuns — CUTOVER GATE (#6926)", () => {
 describe("conformance scanRuns — transaction unit semantics", () => {
   it("a prune failure inside save rolls the INSERT back (wrapped) but not bare", async () => {
     const wrappedStorage = new FlakyTestStorage("DELETE FROM mas_opportunity_scans");
-    const wrapped = createOptionsDiscoveryPorts({
-      sql: wrappedStorage as never,
-      storage: wrappedStorage as never,
-    }).scanRuns;
+    const wrapped = new SqlScanRunStore(wrappedStorage as never, {}, wrappedStorage as never);
     await expect(
       wrapped.save(scanResult("2026-10-22T14:00:00.000Z"), { id: "tx-run" }),
     ).rejects.toThrow(/injected failure/);
@@ -398,7 +395,7 @@ function discoveryRunSuite(label: string, makeStore: () => DiscoveryRunStore) {
 discoveryRunSuite("DO adapter (bare)", () => new SqlDiscoveryRunStore(new SqliteTestStorage() as never));
 discoveryRunSuite("DO adapter (composed, tx-wrapped)", () => {
   const storage = new SqliteTestStorage();
-  return createOptionsDiscoveryPorts({ sql: storage as never, storage: storage as never }).discoveryRuns;
+  return new SqlDiscoveryRunStore(storage as never, {}, storage as never);
 });
 discoveryRunSuite("in-memory adapter", () => new InMemoryDiscoveryRunStore());
 discoveryRunSuite("D1 adapter", () => {
@@ -407,10 +404,10 @@ discoveryRunSuite("D1 adapter", () => {
 });
 
 describe("conformance discoveryRuns — CUTOVER GATE (#6926)", () => {
-  it("the sync composition root composes the DO adapter unconditionally", () => {
+  it("the sync composition root is retired and fails closed (#7893)", async () => {
     const storage = new SqliteTestStorage();
     const ports = createOptionsDiscoveryPorts({ sql: storage as never, storage: storage as never });
-    expect(ports.discoveryRuns).toBeInstanceOf(SqlDiscoveryRunStore);
+    await expect(ports.discoveryRuns.list({})).rejects.toThrow(/no DO fallback/);
   });
 
   it("the env builder selects D1 and fails closed when AGENT_DB is absent", async () => {
@@ -503,7 +500,7 @@ function discoverySetupSuite(label: string, makeStore: () => DiscoverySetupStore
 discoverySetupSuite("DO adapter (bare)", () => new SqlDiscoverySetupStore(new SqliteTestStorage() as never));
 discoverySetupSuite("DO adapter (composed, tx-wrapped)", () => {
   const storage = new SqliteTestStorage();
-  return createOptionsDiscoveryPorts({ sql: storage as never, storage: storage as never }).discoverySetupRuns;
+  return new SqlDiscoverySetupStore(storage as never, {}, storage as never);
 });
 discoverySetupSuite("in-memory adapter", () => new InMemoryDiscoverySetupStore());
 
@@ -772,8 +769,7 @@ profileSuite("DO adapter (bare)", () =>
 );
 profileSuite("DO adapter (composed, tx-wrapped)", () => {
   const storage = new SqliteTestStorage();
-  return createOptionsDiscoveryPorts({ sql: storage as never, storage: storage as never })
-    .strategyProfiles;
+  return new SqlStrategyProfileStore(storage as never, {}, storage as never);
 });
 profileSuite("in-memory adapter", () =>
   new InMemoryStrategyProfileStore({
@@ -892,10 +888,7 @@ describe("conformance feedSnapshots — composed (tx-wrapped) store (#2455)", ()
     // wrap never executed against a facade-shaped storage, so
     // the write silently never landed; after #2455 it persists.
     const storage = new SqliteTestStorage();
-    const store = createOptionsDiscoveryPorts({
-      sql: storage as never,
-      storage: storage as never,
-    }).feedSnapshots;
+    const store = new SqlFeedSnapshotStore(storage as never, undefined, storage as never);
     const stored = store.store({
       userLogin: "alice",
       symbol: "aapl",
