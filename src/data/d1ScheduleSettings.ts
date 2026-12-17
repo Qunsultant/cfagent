@@ -1,18 +1,35 @@
-// #7894 decision (b): schedule settings in D1 unified schema.
-// No-copy rule: unified_schedule_settings starts empty; DO mas_settings
-// rows are not copied. Schedule tasks live in unified_schedules.
+// D1 schedule settings service (#7894 decision b): unified_schedule_settings
+// in D1 via the DML catalogue, no DO settings table, no-copy empty start.
+import { createDrizzleD1Db } from "./d1QueryLogger";
+import { unifiedScheduleSettings } from "./drizzleSchema";
+import { DML_CATALOGUE } from "./schemaComponent/dmlCatalogue";
+import { executeDml } from "./schemaComponent/dmlExecutor";
+
 export interface D1ScheduleSettingsDb {
-  prepare(query: string): {
-    bind(...values: unknown[]): {
-      first<T>(): Promise<T | null>;
-      run(): Promise<unknown>;
-    };
-  };
+  prepare(query: string): unknown;
 }
-export async function readScheduleSetting(db: D1ScheduleSettingsDb, key: string): Promise<string | null> {
-  const row = await db.prepare("SELECT value FROM unified_schedule_settings WHERE key = ?").bind(key).first<{ value: string }>();
+
+function settingsDb(db: D1ScheduleSettingsDb) {
+  return createDrizzleD1Db(db as never, { schema: { unifiedScheduleSettings } });
+}
+
+export async function readScheduleSetting(
+  db: D1ScheduleSettingsDb,
+  key: string,
+): Promise<string | null> {
+  const rows = await executeDml(DML_CATALOGUE, settingsDb(db), "dml.d1.unified_schedule_settings.read", { key });
+  const row = Array.isArray(rows) ? rows[0] as { value?: string } | undefined : undefined;
   return row?.value ?? null;
 }
-export async function writeScheduleSetting(db: D1ScheduleSettingsDb, key: string, value: string): Promise<void> {
-  await db.prepare("INSERT INTO unified_schedule_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at").bind(key, value, new Date().toISOString()).run();
+
+export async function writeScheduleSetting(
+  db: D1ScheduleSettingsDb,
+  key: string,
+  value: string,
+): Promise<void> {
+  await executeDml(DML_CATALOGUE, settingsDb(db), "dml.d1.unified_schedule_settings.upsert", {
+    key,
+    value,
+    updatedAt: new Date().toISOString(),
+  });
 }
