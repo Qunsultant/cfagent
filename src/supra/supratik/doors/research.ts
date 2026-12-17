@@ -21,11 +21,11 @@ import {
   sendReportEmail as sendReportEmailModule,
   sendReportWebhook as sendReportWebhookModule,
   type ReportDispatchDeps,
-} from "@supra/pub/research";
+} from "../../../agents/orchestrator/reportDispatch";
 import {
   runResearchAndPublish as runResearchAndPublishModule,
   type ResearchPublishDeps,
-} from "@supra/pub/research";
+} from "../../../agents/orchestrator/researchPublish";
 import { createReportConfirmationAdapter } from "../../../data/createReportConfirmationPorts";
 import { resolveSupraSet } from "@supra/set";
 import {
@@ -115,7 +115,7 @@ export const scheduledAgentResearchService = {
     return {
       env: this.host.workerEnv(),
       readSettingRaw: (key) => this.readSettingRaw(key),
-      usageSql: this.host.sql,
+      agentCtx: this.host.ctx,
       ensureTables: () => {
         this.getOrm();
         return this.host.sql;

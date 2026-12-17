@@ -20,7 +20,7 @@ import { isGovernedHalted } from "../../../agentic/chainGovernance";
 import { markSynthesizedFired } from "../../../agentic/jobSynthesis";
 import {
   persistScreenerReportCanonical as persistScreenerReportCanonicalModule,
-} from "@supra/pub/research";
+} from "../../../agents/orchestrator/reportDispatch";
 import {
   postSlackText,
   runResourceCapAlert,
@@ -42,11 +42,11 @@ import {
 import {
   executeSocialGoal,
   priorDates,
-} from "@supra/pub/delivery";
+} from "../../../agents/social/goalExecutor";
 import {
   runSocialDailyPipeline,
   SOCIAL_DAILY_PIPELINE_ID,
-} from "@supra/pub/delivery";
+} from "../../../agents/social/pipeline";
 import { HEARTBEAT_ALARM_CALLBACK } from "../../../config/heartbeatWatchdog";
 import { readAgentDbHalt } from "../../../data/createGovernancePorts";
 import { createD1ResourceDb } from "../../../data/d1ResourceUsageAdapter";

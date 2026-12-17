@@ -66,7 +66,7 @@ import type {
 } from "../../../services/agentScheduleCapability";
 import type { AnalyzeJobSurfaceView } from "../../../services/analyzePipelineJobs";
 import type { CompletionEvent } from "../../../services/completionTrigger";
-import type { DeliverJobSurfaceView } from "@supra/pub/jobs";
+import type { DeliverJobSurfaceView } from "../../../services/deliverPipelineJobs";
 import type { EnrichJobSurfaceView } from "../../../services/enrichPipelineJobs";
 import type { GenerateJobSurfaceView } from "../../../services/generatePipelineJobs";
 import type { ChainRunResult } from "../../../services/goalChainRunner";
@@ -102,7 +102,8 @@ import type { AsyncJobsDeps } from "../../supraflo/index";
 import type { AsyncJobSubmission } from "../../../types";
 import type { DatabaseORM } from "../../../orm";
 import type { BudgetCheckPort } from "./budget";
-import type { ReportDispatchDeps, ResearchPublishDeps } from "@supra/pub/research";
+import type { ReportDispatchDeps } from "../../../agents/orchestrator/reportDispatch";
+import type { ResearchPublishDeps } from "../../../agents/orchestrator/researchPublish";
 import type { AutopilotDeps } from "../../../agents/orchestrator/autopilot";
 import type { ResearchScheduleRunDeps } from "../core/research";
 import type { ScheduleBindingGuardDeps } from "../../../agents/orchestrator/scheduleBindingGuard";
