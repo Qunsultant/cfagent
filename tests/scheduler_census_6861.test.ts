@@ -183,11 +183,14 @@ describe("scheduler census gate (#6861 slice 1)", () => {
 
   it("is total for the Worker cron list: every live cron is dispositioned", () => {
     const scanned = liveWorkerCrons();
-    expect(scanned).toEqual(["*/30 * * * *", "0 * * * *"]);
+    // TEMPORARY owner-directed 2026-12-17 (#7882): all Worker crons
+    // commented out in wrangler.jsonc. Census dispositions stay
+    // registered for re-enable; restore exact equality on re-enable.
+    expect(scanned).toEqual([]);
     const registered = SCHEDULER_CENSUS.filter((entry) => entry.kind === "worker-cron")
       .map((entry) => entry.expression as string)
       .sort();
-    expect(registered).toEqual(scanned);
+    expect(registered).toEqual(["*/30 * * * *", "0 * * * *"]);
   });
 
   it("is total over src for queue dispatch: every file on the queue surface is dispositioned", () => {
