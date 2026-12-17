@@ -126,7 +126,7 @@ export async function runScheduledScreeningSteps(
           const { getStrategyWeightsV2ForRegime } = await import("./strategyWeightsV2");
           const sbDecision = shouldFireStrategyBankTick(
             now,
-            readSetting(STRATEGY_BANK_LAST_RUN_KEY),
+            await readSetting(STRATEGY_BANK_LAST_RUN_KEY),
             resolveResearchJobConfig(env),
           );
           if (sbDecision.fire) {

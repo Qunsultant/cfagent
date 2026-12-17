@@ -73,7 +73,7 @@ export { SyncTradePortAdapter } from "./tradePorts";
  */
 export function tradesD1Enabled(env?: {
   TRADES_D1_ENABLED?: string;
-}): Promise<boolean> {
+}): boolean {
   return env?.TRADES_D1_ENABLED !== "false";
 }
 
@@ -99,7 +99,7 @@ export type TradePortsOptions = {
 export async function tradesInMemoryEnabled(
   env?: { TRADES_IN_MEMORY_ENABLED?: string },
   opts?: TradePortsOptions,
-): boolean {
+): Promise<boolean> {
   return resolveTradesInMemoryEnabled({
     managed: await opts?.readSetting?.(TRADES_IN_MEMORY_SETTING_KEY),
     env: env?.TRADES_IN_MEMORY_ENABLED,
@@ -140,7 +140,7 @@ export async function createTradePorts(
   opts?: TradePortsOptions,
 ): Promise<TradePort | undefined> {
   if (await tradesInMemoryEnabled(env, opts)) {
-    return createInMemoryTradePorts();
+    return await createInMemoryTradePorts();
   }
   if (tradesD1Enabled(env) && env?.AGENT_DB) {
     return new D1TradeAdapter(createD1TradeDb(env.AGENT_DB as D1Database));

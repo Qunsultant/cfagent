@@ -230,7 +230,7 @@ export async function resolveScreenerNdGateResolved(deps: {
     { className: deps.className ?? SCREENER_ND_CAPABILITY_IDENTITY },
     {
       env: (deps.env ?? undefined) as Record<string, unknown> | undefined,
-      readSettingRaw: deps.readSettingRaw,
+      readSettingRaw: deps.readSettingRaw ? async (k: string) => (await deps.readSettingRaw!(k)) ?? undefined : undefined,
     },
   );
 }
@@ -261,4 +261,4 @@ export async function resolveScreenerNdGateForHost(deps: {
   return { ...toResolvedScreenerNdGate(resolved), source: resolved.source };
 }
 
-export function resolveScreenerNdGateForHostSync(deps: { env?: unknown; readSettingRaw?: (key: string) => string | null; className?: string }): ResolvedScreenerNdGateForHost { const resolved = resolveAgentConfig("screenerNdMode", { className: deps.className ?? SCREENER_ND_CAPABILITY_IDENTITY }, { env: deps.env, readSettingRaw: deps.readSettingRaw }); return { ...toResolvedScreenerNdGate(resolved), source: resolved.source }; }
+export function resolveScreenerNdGateForHostSync(deps: { env?: unknown; readSettingRaw?: (key: string) => string | null; className?: string }): ResolvedScreenerNdGateForHost { const resolved = resolveAgentConfig("screenerNdMode", { className: deps.className ?? SCREENER_ND_CAPABILITY_IDENTITY }, { env: (deps.env ?? undefined) as Record<string, unknown> | undefined, readSettingRaw: deps.readSettingRaw ? (k: string) => deps.readSettingRaw!(k) ?? undefined : undefined }); return { ...toResolvedScreenerNdGate(resolved), source: resolved.source }; }

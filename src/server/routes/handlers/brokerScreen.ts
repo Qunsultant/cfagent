@@ -182,7 +182,7 @@ export async function handleBrokerScreenRoutes(
     (key) => (key === BROKER_ENVIRONMENT_SETTING_KEY ? storedEnv : null),
     deps.env,
   );
-  const readSetting = (key: string) => deps.readSettingRaw?.(key) ?? null;
+  const readSetting = async (key: string) => (await deps.readSettingRaw?.(key)) ?? null;
 
   if (!brokerSupports(broker, "quote")) {
     return Response.json(
