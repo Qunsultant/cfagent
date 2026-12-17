@@ -231,3 +231,20 @@ never SupraTik's).
 Merges are sequenced one PR at a time through the Merge Queue, never over
 red. A merge is not a deploy: live proof waits for the Deploy run and the
 owner's browser instruction, and no live proof is claimed until then.
+
+
+## #7865 slice: MCP Explorer v2 + folder conformance (2026-12-17)
+
+- MCP Explorer/Search Tools reads GET /api/v2/mcp/catalog (was legacy /api/mcp/catalog); execution and Claude/Cursor config use /mcp/v2 (was /api/mcp). Legacy /mcp, /api/mcp, /api/mcp/catalog remain server-side only until zero-caller proof both ways, then .deprecated.ts superseded-by + archive/ path-mirrored removal. Legacy schedules callers are NOT zero yet (Schedules/Copilot/Autopilot, handlers/schedules.ts, copilotSchedulesWorkerApi.ts, trading.ts) - wiring exceptions pending api_tik/mcp_tik migration.
+- Folder audit src/supra/supratik: adapters/ config/ core/ doors/ ports/ index.ts supratikCatalogue.ts conformant (peer catalogue loose). Loose duplicates asyncJobAlarmRetirement.ts, scheduledAgentDoor.ts: zero importers, archived archive/src/supra/supratik/*.deprecated.ts superseded-by core/doors versions.
+- Outside-folder census: host wiring/routes/handlers/panels/schema/config/tests remain outside by design; this slice moves none and claims none.
+
+
+## #7865 slice: v2 MCP metadata from registry (2026-12-17)
+
+SUPRATIK_MCP_TOOL_METADATA is generated directly from SUPRATIK_DOOR_OPERATIONS (name/capability/scope/description) and included in V2_MCP_TOOL_METADATA, so mcp_tik_* tools carry catalogue metadata and scope. No legacy/fallback/indirection added. Field-complete zod input+output, query/body transport, typed outputs, scope enforcement, SupraReg/SupraSet/SupraExp generated UI, legacy bridge/alias removal and schedules exit remain sequential #7865 slices.
+
+
+## #7865 slice: shared v2 door input transport (2026-12-17)
+
+Shared readDoorInput: body JSON for post/put/patch, query parameters (primitive/JSON coercion, repeated keys) for other methods, wired into supratik/suprapub/supradoc v2 route generators. Invalid JSON returns 400 invalid_json; empty-object masking fallback removed. Typed zod output already parsed per operation; field-complete outputs, scope enforcement, generated UI, legacy removal remain sequential.

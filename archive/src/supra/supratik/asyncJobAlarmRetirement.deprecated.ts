@@ -1,3 +1,4 @@
+// @deprecated superseded-by: src/supra/supratik/core/asyncJobAlarmRetirement.ts (#7865; zero importers, loose duplicate archived path-mirrored)
 /**
  * SupraTik async-job alarm retirement (#7506, slice 2c fix).
  *
