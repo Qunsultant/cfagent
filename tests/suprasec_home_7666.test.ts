@@ -305,8 +305,15 @@ describe("SupraSec doors (#7780 PR 2)", () => {
       "utf8",
     );
     expect(iaaa).not.toContain('path: "/api/v2/sec/admin/service-user",');
-    expect(iaaa).toContain('path: "/api/v2/sec/admin/service-user/revoke"');
-    expect(iaaa).toContain('path: "/api/v2/sec/api-keys/{id}"');
+    // #7877: routes generate from the registry; the declarations
+    // live in routeOperations.ts as operation names.
+    const routeOps = readFileSync(
+      "src/supra/suprasec/doors/routeOperations.ts",
+      "utf8",
+    );
+    expect(routeOps).toContain('name: "admin/service-user/revoke.revoke"');
+    expect(routeOps).toContain('name: "api-keys/{id}.delete"');
+    expect(routeOps).not.toContain('name: "admin/service-user.get"');
     const pub = readFileSync(
       "src/supra/suprasec/doors/authPublicRoutes.ts",
       "utf8",

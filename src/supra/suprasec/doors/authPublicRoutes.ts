@@ -8,24 +8,21 @@ import { handleAuthLoginRoutes } from "./authHandlers";
 import type { Env } from "../../../types";
 import {
   AuthProviderParamsSchema,
-  ETradeAuthStatusResponseSchema,
   ETradeCallbackQuerySchema,
   ETradeDiagnosticsQuerySchema,
   ETradeDiagnosticsResponseSchema,
-  ETradeRenewResponseSchema,
   ETradeRequestTokenResponseSchema,
-  ETradeRevokeResponseSchema,
   ETradeStartQuerySchema,
-  ETradeVerifierBodySchema,
-  ETradeVerifierResponseSchema,
   PassthroughResponseSchema,
   PublicCallbackQuerySchema,
   PublicClientMetadataResponseSchema,
-  PublicConnectBodySchema,
-  PublicConnectResponseSchema,
-  PublicConnectionStatusResponseSchema,
-  PublicDisconnectResponseSchema,
 } from "../../../api/v2/domainSchemas";
+import {
+  SUPRASEC_DOOR_OPERATIONS,
+  deriveSupraSecApiName,
+  deriveSupraSecApiPath,
+} from "./operations";
+import { supraSecDoorHandlerFor } from "./operationHandlers";
 import {
   createDomainOpenApiApp,
   dispatchOpenApiDomainApp,
@@ -77,23 +74,39 @@ export function registerAuthPublicRoutes(app: OpenAPIHono<DomainHonoEnv>): void 
     { method: "post", path: "/auth/logout", summary: "Clear authenticated session", handler: wrapAuthLogin, responseSchema: PassthroughResponseSchema },
     { method: "get", path: "/auth/login/{provider}", summary: "Begin OIDC/OAuth provider login flow", handler: wrapAuthLogin, requestParams: AuthProviderParamsSchema, responseSchema: PassthroughResponseSchema },
     { method: "get", path: "/auth/callback/{provider}", summary: "Complete OIDC/OAuth provider callback", handler: wrapAuthLogin, requestParams: AuthProviderParamsSchema, responseSchema: PassthroughResponseSchema },
-    { method: "post", path: "/api/v2/sec/public/connect", summary: "Connect public API provider", handler: wrapAuthLogin, requestBody: PublicConnectBodySchema, responseSchema: PublicConnectResponseSchema },
-    { method: "get", path: "/api/v2/sec/public/status", summary: "Read public provider connection status", handler: wrapAuthLogin, responseSchema: PublicConnectionStatusResponseSchema },
-    { method: "post", path: "/api/v2/sec/public/disconnect", summary: "Disconnect public provider", handler: wrapAuthLogin, responseSchema: PublicDisconnectResponseSchema },
     { method: "get", path: "/auth/public/start", summary: "Begin public OAuth PKCE flow", handler: wrapAuthLogin, responseSchema: PassthroughResponseSchema },
     { method: "get", path: "/auth/public/callback", summary: "Complete public OAuth PKCE browser callback", handler: wrapAuthLogin, requestQuery: PublicCallbackQuerySchema, responseSchema: PassthroughResponseSchema },
     { method: "get", path: "/auth/etrade/start", summary: "Begin E*TRADE OAuth flow", handler: wrapAuthLogin, requestQuery: ETradeStartQuerySchema, responseSchema: ETradeRequestTokenResponseSchema },
     { method: "get", path: "/auth/etrade/callback", summary: "Complete E*TRADE OAuth callback", handler: wrapAuthLogin, requestQuery: ETradeCallbackQuerySchema, responseSchema: PassthroughResponseSchema },
-    { method: "get", path: "/api/v2/sec/etrade/oauth/start", summary: "Begin E*TRADE OAuth flow (API)", handler: wrapAuthLogin, requestQuery: ETradeStartQuerySchema, responseSchema: ETradeRequestTokenResponseSchema },
-    { method: "get", path: "/api/v2/sec/etrade/oauth/status", summary: "Read E*TRADE OAuth connection status", handler: wrapAuthLogin, responseSchema: ETradeAuthStatusResponseSchema },
     { method: "get", path: "/api/etrade/diagnostics", summary: "Inspect E*TRADE OAuth connectivity diagnostics", handler: wrapAuthLogin, requestQuery: ETradeDiagnosticsQuerySchema, responseSchema: ETradeDiagnosticsResponseSchema },
-    { method: "post", path: "/api/v2/sec/etrade/oauth/verifier", summary: "Submit E*TRADE OAuth verifier code", handler: wrapAuthLogin, requestBody: ETradeVerifierBodySchema, responseSchema: ETradeVerifierResponseSchema },
-    { method: "post", path: "/api/v2/sec/etrade/oauth/renew", summary: "Renew E*TRADE OAuth access token", handler: wrapAuthLogin, responseSchema: ETradeRenewResponseSchema },
-    { method: "post", path: "/api/v2/sec/etrade/oauth/revoke", summary: "Revoke E*TRADE OAuth session token", handler: wrapAuthLogin, responseSchema: ETradeRevokeResponseSchema },
   ];
 
   for (const r of routes) {
     registerBridgedDomainRoute(app, { ...r, tag: TAG });
+  }
+  // #7877: /api/v2/sec/* public/etrade operations generate from
+  // the registry (derived path + api_sec_* operationId, same
+  // schemas/handler as the hand table carried). Browser and
+  // callback paths above stay canonical hand-listed routes —
+  // they are not /api/v2/sec/* operations.
+  for (const op of SUPRASEC_DOOR_OPERATIONS) {
+    if (op.registrar !== "auth-public") continue;
+    registerBridgedDomainRoute(app, {
+      method: op.method,
+      path: deriveSupraSecApiPath(op.name),
+      operationId: deriveSupraSecApiName(op.name),
+      tag: TAG,
+      summary: op.description,
+      handler: supraSecDoorHandlerFor(op.handlerRef!),
+      ...(op.apiRequest?.params
+        ? { requestParams: op.apiRequest.params }
+        : {}),
+      ...(op.apiRequest?.query
+        ? { requestQuery: op.apiRequest.query }
+        : {}),
+      ...(op.apiRequest?.body ? { requestBody: op.apiRequest.body } : {}),
+      responseSchema: op.outputSchema,
+    });
   }
 }
 

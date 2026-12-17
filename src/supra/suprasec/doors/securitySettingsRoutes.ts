@@ -34,6 +34,7 @@ const UNAUTHENTICATED_BODY = {
 
 export function registerV2SupraSecRoutes(app: OpenAPIHono<V2HonoEnv>): void {
   for (const op of SUPRASEC_DOOR_OPERATIONS) {
+    if (!op.handler) continue; // route operations register via their registrar (#7877)
     app.openapi(
       createRoute({
         method: op.method,
@@ -90,7 +91,7 @@ export function registerV2SupraSecRoutes(app: OpenAPIHono<V2HonoEnv>): void {
         }
         const input =
           op.method === "post" ? c.req.valid("json" as never) : {};
-        const result = await op.handler(c.env as Env, input);
+        const result = await op.handler!(c.env as Env, input);
         if (!result.ok) {
           return c.json(
             { ok: false as const, code: result.code, error: result.error },
