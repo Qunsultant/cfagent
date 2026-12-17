@@ -245,20 +245,20 @@ const FLOOR_CONFIG: AgentScheduleApprovalConfig = {
 };
 
 describe("6482-P01 the floor is externalized: managed > env > fail-closed default monthly", () => {
-  it("the default is monthly (2,592,000s) and the env carrier keeps its existing name", () => {
+  it("the default is monthly (2,592,000s) and the env carrier keeps its existing name", async () => {
     expect(DEFAULT_SCHEDULE_MIN_INTERVAL_SECONDS).toBe(2_592_000);
     expect(AGENT_SCHEDULE_MIN_INTERVAL_ENV_VAR).toBe("AGENT_SCHEDULE_MIN_INTERVAL_SECONDS");
     expect(SCHEDULE_MIN_INTERVAL_SETTING_KEY).toBe("schedule.minIntervalSeconds");
     expect(resolveScheduleMinIntervalSeconds({})).toBe(2_592_000);
   });
 
-  it("a managed setting beats the env carrier, which beats the default", () => {
+  it("a managed setting beats the env carrier, which beats the default", async () => {
     expect(resolveScheduleMinIntervalSeconds({ managed: 7_200, env: 1_800 })).toBe(7_200);
     expect(resolveScheduleMinIntervalSeconds({ env: 1_800 })).toBe(1_800);
     expect(resolveScheduleMinIntervalSeconds({ managed: 900 })).toBe(900);
   });
 
-  it("an invalid managed value falls through instead of disabling the floor", () => {
+  it("an invalid managed value falls through instead of disabling the floor", async () => {
     expect(parseScheduleMinIntervalSeconds(0)).toBeUndefined();
     expect(parseScheduleMinIntervalSeconds(-5)).toBeUndefined();
     expect(parseScheduleMinIntervalSeconds(61.5)).toBeUndefined();
@@ -267,7 +267,7 @@ describe("6482-P01 the floor is externalized: managed > env > fail-closed defaul
     expect(resolveScheduleMinIntervalSeconds({ managed: 0 })).toBe(2_592_000);
   });
 
-  it("the effective floor resolves from the managed setting over the DO store", () => {
+  it("the effective floor resolves from the managed setting over the DO store", async () => {
     const sql = new SqliteTestStorage() as never;
     createSettingsPort(sql as never).ensureSchema();
     expect(resolveEffectiveScheduleFloor(sql, {}).seconds).toBe(2_592_000);
@@ -283,7 +283,7 @@ describe("6482-P01 the floor is externalized: managed > env > fail-closed defaul
     expect(readScheduleManagedSetting(sql, SCHEDULE_MIN_INTERVAL_SETTING_KEY)).toBe("7200");
   });
 
-  it("a missing settings table fails safe to env, then default — never to no floor", () => {
+  it("a missing settings table fails safe to env, then default — never to no floor", async () => {
     const sql = new SqliteTestStorage() as never;
     expect(resolveEffectiveScheduleFloor(sql, { AGENT_SCHEDULE_MIN_INTERVAL_SECONDS: "1800" }).seconds).toBe(1_800);
     expect(resolveEffectiveScheduleFloor(sql, {}).seconds).toBe(2_592_000);
@@ -291,7 +291,7 @@ describe("6482-P01 the floor is externalized: managed > env > fail-closed defaul
 });
 
 describe("6482-P02 the ONE hard-reject helper", () => {
-  it("refuses a 1-second interval with the coded outcome", () => {
+  it("refuses a 1-second interval with the coded outcome", async () => {
     const out = refuseBelowFloorTiming({ type: "interval", intervalSeconds: 1 }, 2_592_000);
     expect(out.ok).toBe(false);
     if (!out.ok) {
@@ -301,7 +301,7 @@ describe("6482-P02 the ONE hard-reject helper", () => {
     }
   });
 
-  it("refuses below the floor (a daily and an hourly arm included), allows at and above it", () => {
+  it("refuses below the floor (a daily and an hourly arm included), allows at and above it", async () => {
     expect(refuseBelowFloorTiming({ type: "interval", intervalSeconds: 2_591_999 }, 2_592_000).ok).toBe(false);
     expect(refuseBelowFloorTiming({ type: "interval", intervalSeconds: 3_600 }, 2_592_000).ok).toBe(false);
     expect(refuseBelowFloorTiming({ type: "interval", intervalSeconds: 86_400 }, 2_592_000).ok).toBe(false);
@@ -309,7 +309,7 @@ describe("6482-P02 the ONE hard-reject helper", () => {
     expect(refuseBelowFloorTiming({ type: "interval", intervalSeconds: 5_184_000 }, 2_592_000).ok).toBe(true);
   });
 
-  it("refuses a below-floor cron gap and an unparsable cron (fail-closed); hourly and daily crons are refused, a yearly cron passes", () => {
+  it("refuses a below-floor cron gap and an unparsable cron (fail-closed); hourly and daily crons are refused, a yearly cron passes", async () => {
     expect(estimateCronMinGapMinutes("*/30 * * * *")).toBe(30);
     expect(refuseBelowFloorTiming({ type: "cron", cron: "*/30 * * * *" }, 2_592_000).ok).toBe(false);
     expect(refuseBelowFloorTiming({ type: "cron", cron: "0 * * * *" }, 2_592_000).ok).toBe(false);
@@ -319,12 +319,12 @@ describe("6482-P02 the ONE hard-reject helper", () => {
     expect(unparsable.ok).toBe(false);
   });
 
-  it("one-shot timings carry no frequency and pass through", () => {
+  it("one-shot timings carry no frequency and pass through", async () => {
     expect(refuseBelowFloorTiming({ type: "delayed", delayInSeconds: 1 }, 2_592_000).ok).toBe(true);
     expect(refuseBelowFloorTiming({ type: "scheduled", time: 1_700_000_000 }, 2_592_000).ok).toBe(true);
   });
 
-  it("the refusal is a typed error the routes can map to 400", () => {
+  it("the refusal is a typed error the routes can map to 400", async () => {
     const out = refuseBelowFloorTiming({ type: "interval", intervalSeconds: 1 }, 2_592_000);
     expect(out.ok).toBe(false);
     if (!out.ok) {
@@ -337,7 +337,7 @@ describe("6482-P02 the ONE hard-reject helper", () => {
 });
 
 describe("6482-P03 the classifier refuses below-floor arms, never approval-binds them", () => {
-  it("a 1-second interval arm is refused with the coded reason", () => {
+  it("a 1-second interval arm is refused with the coded reason", async () => {
     const out = classifyAgentScheduleRequest(
       { kind: "sdk-callback", callback: "autonomousMarketScreen", intervalSeconds: 1 },
       FLOOR_CONFIG,
@@ -346,7 +346,7 @@ describe("6482-P03 the classifier refuses below-floor arms, never approval-binds
     if (!out.schedulable) expect(out.denialReason).toContain(SCHEDULE_BELOW_FREQUENCY_FLOOR);
   });
 
-  it("a below-floor cron arm is refused; a daily cron is refused too, a yearly cron is not", () => {
+  it("a below-floor cron arm is refused; a daily cron is refused too, a yearly cron is not", async () => {
     const fast = classifyAgentScheduleRequest(
       { kind: "sdk-callback", callback: "autonomousMarketScreen", cron: "*/30 * * * *" },
       FLOOR_CONFIG,
@@ -364,7 +364,7 @@ describe("6482-P03 the classifier refuses below-floor arms, never approval-binds
     expect(yearly).toEqual({ schedulable: true, requiresApproval: false, approvalReasons: [] });
   });
 
-  it("with no floor configured the fail-closed default still refuses a 1s arm", () => {
+  it("with no floor configured the fail-closed default still refuses a 1s arm", async () => {
     const out = classifyAgentScheduleRequest(
       { kind: "sdk-callback", callback: "autonomousMarketScreen", intervalSeconds: 1 },
       {},
@@ -373,7 +373,7 @@ describe("6482-P03 the classifier refuses below-floor arms, never approval-binds
     if (!out.schedulable) expect(out.denialReason).toContain(SCHEDULE_BELOW_FREQUENCY_FLOOR);
   });
 
-  it("frequency is not an approval reason any more: at-floor with no other class needs no approval", () => {
+  it("frequency is not an approval reason any more: at-floor with no other class needs no approval", async () => {
     const out = classifyAgentScheduleRequest(
       { kind: "sdk-callback", callback: "autonomousMarketScreen", intervalSeconds: 2_592_000 },
       FLOOR_CONFIG,
@@ -610,7 +610,7 @@ describe("6482-P05 the kill-switch halts a firing at the one choke point", () =>
     expect(run).not.toHaveBeenCalled();
   });
 
-  it("the managed setting beats the env carrier for the kill-switch", () => {
+  it("the managed setting beats the env carrier for the kill-switch", async () => {
     expect(resolveScheduleFiringEnabled({ managed: "off", env: "true" })).toBe(false);
     expect(resolveScheduleFiringEnabled({ managed: "on", env: "false" })).toBe(true);
     expect(resolveScheduleFiringEnabled({ env: "false" })).toBe(false);
@@ -635,7 +635,7 @@ describe("6482-P05 the kill-switch halts a firing at the one choke point", () =>
     expect(run).toHaveBeenCalledTimes(1);
   });
 
-  it("the effective kill-switch resolves from the DO store with its source named", () => {
+  it("the effective kill-switch resolves from the DO store with its source named", async () => {
     const sql = killSwitchSql("off");
     const resolved = resolveEffectiveScheduleFiringEnabled(sql, { SCHEDULE_FIRING_ENABLED: "true" });
     expect(resolved.enabled).toBe(false);
@@ -1009,7 +1009,7 @@ describe("6482-P06 the managed controls round-trip through the UX route", () => 
 });
 
 describe("6482-P07 the armed-schedule inventory builder", () => {
-  it("lists callback + interval + owner; cron rows carry the cron, ownerless rows carry null", () => {
+  it("lists callback + interval + owner; cron rows carry the cron, ownerless rows carry null", async () => {
     const items = buildArmedScheduleInventory([
       { id: "a1", callback: "autonomousMarketScreen", type: "interval", intervalSeconds: 2_592_000, state: "active", provenance: { createdBy: "venus" } },
       { id: "a2", callback: "autonomousOptionsAnalysis", type: "cron", cron: "0 9 * * *", state: "paused", provenance: { createdBy: "openaimp" } },
@@ -1024,7 +1024,7 @@ describe("6482-P07 the armed-schedule inventory builder", () => {
 });
 
 describe("6482-P08 the firing-rate alert: threshold + emitted observation", () => {
-  it("the threshold defaults to 120 firings in a 60-minute window (env-overridable)", () => {
+  it("the threshold defaults to 120 firings in a 60-minute window (env-overridable)", async () => {
     expect(DEFAULT_SCHEDULE_FIRING_RATE_ALERT_THRESHOLD).toBe(120);
     expect(DEFAULT_SCHEDULE_FIRING_RATE_ALERT_WINDOW_MINUTES).toBe(60);
     expect(resolveScheduleFiringRateAlertThreshold({})).toBe(120);
@@ -1032,7 +1032,7 @@ describe("6482-P08 the firing-rate alert: threshold + emitted observation", () =
     expect(resolveScheduleFiringRateAlertWindowMinutes({})).toBe(60);
   });
 
-  it("exceeds only above the threshold", () => {
+  it("exceeds only above the threshold", async () => {
     expect(evaluateScheduleFiringRate({ firingsInWindow: 120, threshold: 120 }).exceeded).toBe(false);
     expect(evaluateScheduleFiringRate({ firingsInWindow: 121, threshold: 120 }).exceeded).toBe(true);
     expect(evaluateScheduleFiringRate({ firingsInWindow: 0, threshold: 120 }).exceeded).toBe(false);
@@ -1388,7 +1388,7 @@ describe("6482-P10 the REST create route refuses a 1s arm even with subDailyOptI
 });
 
 describe("6482 controls service: patch validation", () => {
-  it("applyScheduleControlsPatch validates and persists; null clears a key", () => {
+  it("applyScheduleControlsPatch validates and persists; null clears a key", async () => {
     const sql = new SqliteTestStorage() as never;
     const bad = applyScheduleControlsPatch(sql, { minIntervalSeconds: 0 }, "2026-11-24T00:00:00.000Z");
     expect(bad.ok).toBe(false);
@@ -1633,7 +1633,7 @@ describe("6482-P13 resume is the only activation", () => {
 });
 
 describe("6503-S13 the remaining hardcoded scheduling values are externalized (managed > env > default)", () => {
-  it("heartbeat: defaults are 1800s / 120 minutes; managed wins over env, env over default; invalid falls through", () => {
+  it("heartbeat: defaults are 1800s / 120 minutes; managed wins over env, env over default; invalid falls through", async () => {
     expect(DEFAULT_HEARTBEAT_INTERVAL_SECONDS).toBe(1_800);
     expect(DEFAULT_HEARTBEAT_WATCHDOG_STALE_AFTER_MINUTES).toBe(120);
     expect(resolveHeartbeatIntervalSecondsFrom({})).toBe(1_800);
@@ -1646,7 +1646,7 @@ describe("6503-S13 the remaining hardcoded scheduling values are externalized (m
     expect(resolveHeartbeatWatchdogStaleAfterMsFrom({ managed: "0" })).toBe(120 * 60 * 1000);
   });
 
-  it("step-12 staleness threshold is reachable as a managed setting through the heartbeat config", () => {
+  it("step-12 staleness threshold is reachable as a managed setting through the heartbeat config", async () => {
     const config = resolveHeartbeatWatchdogConfigFrom({
       managedStaleAfterMinutes: "30",
       envStaleAfterMinutes: "60",
@@ -1658,7 +1658,7 @@ describe("6503-S13 the remaining hardcoded scheduling values are externalized (m
     ).toBe(45 * 60 * 1000);
   });
 
-  it("grace: default is 60 minutes; managed 0 disables; invalid falls through; the managed resolver reads the store", () => {
+  it("grace: default is 60 minutes; managed 0 disables; invalid falls through; the managed resolver reads the store", async () => {
     expect(DEFAULT_MISSED_SCHEDULE_GRACE_MINUTES).toBe(60);
     expect(resolveMissedScheduleGraceMsFrom({})).toBe(60 * 60 * 1000);
     expect(resolveMissedScheduleGraceMsFrom({ managed: "0" })).toBe(0);
@@ -1673,7 +1673,7 @@ describe("6503-S13 the remaining hardcoded scheduling values are externalized (m
     expect(resolved.source).toBe("managed");
   });
 
-  it("due guard: default is 23h; managed wins over env; isDue honors the default and an override", () => {
+  it("due guard: default is 23h; managed wins over env; isDue honors the default and an override", async () => {
     expect(DEFAULT_SCHEDULE_DUE_GUARD_MS).toBe(23 * 60 * 60 * 1000);
     expect(resolveScheduleDueGuardMs({})).toBe(23 * 60 * 60 * 1000);
     expect(resolveScheduleDueGuardMs({ managed: "3600000", env: "7200000" })).toBe(3_600_000);
@@ -1690,7 +1690,7 @@ describe("6503-S13 the remaining hardcoded scheduling values are externalized (m
     expect(isDue("0 12 * * *", last22h, now, undefined, { dueGuardMs: 0 })).toBe(false);
   });
 
-  it("reap: defaults are 2h / 100 rows; managed (via the context reader) wins over env, env over default", () => {
+  it("reap: defaults are 2h / 100 rows; managed (via the context reader) wins over env, env over default", async () => {
     expect(DEFAULT_STALE_RUNNING_REAP_MS).toBe(2 * 60 * 60 * 1000);
     expect(DEFAULT_STALE_SWEEP_BATCH_LIMIT).toBe(100);
     expect(resolveStaleAsyncJobReapPolicy({})).toEqual({ reapMs: 7_200_000, batchLimit: 100 });
@@ -1705,15 +1705,15 @@ describe("6503-S13 the remaining hardcoded scheduling values are externalized (m
         key === "asyncJob.staleRunningReapMs" ? "60000" : key === "asyncJob.staleSweepBatchLimit" ? "7" : null,
       env: {},
     };
-    expect(resolveStaleReapPolicy(undefined, undefined, ctx as never)).toEqual({ reapMs: 60_000, batchLimit: 7 });
-    expect(resolveStaleReapPolicy(undefined, undefined, { env: { ASYNC_JOB_STALE_RUNNING_REAP_MS: "300000" } } as never)).toEqual({
+    expect(await resolveStaleReapPolicy(undefined, undefined, ctx as never)).toEqual({ reapMs: 60_000, batchLimit: 7 });
+    expect(await resolveStaleReapPolicy(undefined, undefined, { env: { ASYNC_JOB_STALE_RUNNING_REAP_MS: "300000" } } as never)).toEqual({
       reapMs: 300_000,
       batchLimit: 100,
     });
-    expect(resolveStaleReapPolicy(undefined, undefined, { env: {} } as never)).toEqual({ reapMs: 7_200_000, batchLimit: 100 });
+    expect(await resolveStaleReapPolicy(undefined, undefined, { env: {} } as never)).toEqual({ reapMs: 7_200_000, batchLimit: 100 });
   });
 
-  it("reap: isHeartbeatStale honors a custom backstop for pre-heartbeat rows and keeps the default", () => {
+  it("reap: isHeartbeatStale honors a custom backstop for pre-heartbeat rows and keeps the default", async () => {
     const nowMs = Date.parse("2026-11-25T12:00:00.000Z");
     const started3h = new Date(nowMs - 3 * 60 * 60 * 1000).toISOString();
     const legacy = { last_activity_at: null, started_at: started3h };
@@ -1722,7 +1722,7 @@ describe("6503-S13 the remaining hardcoded scheduling values are externalized (m
     expect(isHeartbeatStale(legacy, nowMs, 60 * 60 * 1000)).toBe(true);
   });
 
-  it("research hour: default is 21 UTC; managed wins; env keeps its clamping; invalid managed falls through", () => {
+  it("research hour: default is 21 UTC; managed wins; env keeps its clamping; invalid managed falls through", async () => {
     expect(resolveResearchScheduleUtcHour({})).toBe(21);
     expect(resolveResearchScheduleUtcHour({ managed: "20", env: "22" })).toBe(20);
     expect(resolveResearchScheduleUtcHour({ env: "22" })).toBe(22);
@@ -1736,7 +1736,7 @@ describe("6503-S13 the remaining hardcoded scheduling values are externalized (m
     expect(resolveResearchJobConfig({}).scheduleUtcHour).toBe(21);
   });
 
-  it("retention: defaults are 500 records / 50 ticks; managed wins over env, env over default", () => {
+  it("retention: defaults are 500 records / 50 ticks; managed wins over env, env over default", async () => {
     expect(DEFAULT_GOAL_RUN_JOB_RUN_RECORD_CAP).toBe(500);
     expect(DEFAULT_GOAL_RUN_TICK_HISTORY_CAP).toBe(50);
     expect(resolveGoalRunJobRunRecordCap({})).toBe(500);

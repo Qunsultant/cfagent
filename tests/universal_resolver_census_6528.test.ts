@@ -1513,14 +1513,14 @@ describe("universal resolver census (#6528 Phase 1)", () => {
   }
   const baselineTotal = BASELINE.reduce((sum, [, , , c]) => sum + c, 0);
 
-  it("the measurement actually ran", () => {
+  it("the measurement actually ran", async () => {
     let total = 0;
     for (const n of measured.values()) total += n;
     expect(total).toBeGreaterThan(400);
     expect(measured.size).toBeGreaterThan(400);
   });
 
-  it("no resolve* definition exists outside the baseline", () => {
+  it("no resolve* definition exists outside the baseline", async () => {
     const offenders: string[] = [];
     for (const [key, count] of measured) {
       const [file, name, kind] = key.split("\0") as [string, string, Kind];
@@ -1539,7 +1539,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     ).toEqual([]);
   });
 
-  it("no new same-question duplicate without a disposition", () => {
+  it("no new same-question duplicate without a disposition", async () => {
     const offenders: string[] = [];
     for (const [key] of measured) {
       if (baseline.has(key)) continue;
@@ -1556,7 +1556,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("the resolver definition count only shrinks", () => {
+  it("the resolver definition count only shrinks", async () => {
     let total = 0;
     for (const n of measured.values()) total += n;
     expect(
@@ -1566,7 +1566,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     ).toBeLessThanOrEqual(baselineTotal);
   });
 
-  it("the distinct-question count is a range, never an exact number", () => {
+  it("the distinct-question count is a range, never an exact number", async () => {
     expect(QUESTION_RANGE_LOW).toBeLessThan(QUESTION_CENTRAL_ESTIMATE);
     expect(QUESTION_CENTRAL_ESTIMATE).toBeLessThan(QUESTION_RANGE_HIGH);
     // Implied copies at the seeded total: 643 − 318 = 325 … 643 − 283 = 360
@@ -1624,7 +1624,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
   // cross-store P-A scan pin.
-  it("no test-only or scripts-only resolver is counted as production", { timeout: TEST_TIMEOUTS.universalResolverCensusMs }, () => {
+  it("no test-only or scripts-only resolver is counted as production", { timeout: TEST_TIMEOUTS.universalResolverCensusMs }, async () => {
     const testMeasured = measure("tests");
     const testBaseline = new Map(
       TEST_ONLY_BASELINE.map(([f, n, k, c]) => [keyOf(f, n, k), c]),
@@ -1662,7 +1662,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     expect(scriptFound).toEqual(SCRIPTS_BASELINE);
   });
 
-  it("the DI-fallback boundary is recorded (8 const-nonfn names stay uncounted)", () => {
+  it("the DI-fallback boundary is recorded (8 const-nonfn names stay uncounted)", async () => {
     for (const [file, name] of EXCLUDED_CONST_NONFN) {
       expect(
         baseline.has(keyOf(file, name, "standalone")),
@@ -1672,7 +1672,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     expect(EXCLUDED_CONST_NONFN.length).toBe(8);
   });
 
-  it("the baseline is well-formed (unique file/name/kind rows, positive counts)", () => {
+  it("the baseline is well-formed (unique file/name/kind rows, positive counts)", async () => {
     const keys = BASELINE.map(([f, n, k]) => keyOf(f, n, k));
     expect(new Set(keys).size).toBe(keys.length);
     for (const [, , kind, count, disposition] of BASELINE) {

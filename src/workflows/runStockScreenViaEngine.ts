@@ -568,7 +568,7 @@ async function startStockScreenViaEngine(input: RunStockScreenViaEngineInput): P
     }
   }
   // Gate 1 — ND backstop (#2530), before any side effect.
-  assertNdGate(env, command, { readSettingRaw: input.readSettingRaw });
+  await assertNdGate(env, command, { readSettingRaw: input.readSettingRaw });
   assertWorkflowJobCommand(command);
 
   const trigger = workflowTriggerForSpec(spec);

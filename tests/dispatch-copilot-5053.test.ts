@@ -32,8 +32,8 @@ import {
 } from "../src/services/optionsServeRecord";
 import { documentRunType } from "../src/client/docsAndReports";
 
-function buildSpec(source: "etrade" | "market-data" | "goal" | "nlq" | "mesh" | "research" | "premium" | "scheduled", trigger?: "manual" | "scheduled" | "triggered" | "copilot" | "autopilot" | "nlq" | "mesh" | "goal" | "research") {
-  return buildStockScreenRunSpec({
+async function buildSpec(source: "etrade" | "market-data" | "goal" | "nlq" | "mesh" | "research" | "premium" | "scheduled", trigger?: "manual" | "scheduled" | "triggered" | "copilot" | "autopilot" | "nlq" | "mesh" | "goal" | "research") {
+  return await buildStockScreenRunSpec({
     env: {},
     method: "POST",
     rawFilters: {},
@@ -45,23 +45,23 @@ function buildSpec(source: "etrade" | "market-data" | "goal" | "nlq" | "mesh" | 
 }
 
 describe("copilot dispatch mode (#5053)", () => {
-  it("the spec builder maps the nlq source to copilot", () => {
-    const result = buildSpec("nlq");
+  it("the spec builder maps the nlq source to copilot", async () => {
+    const result = await buildSpec("nlq");
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.spec.trigger).toBe("copilot");
     expect(workflowTriggerForSpec(result.spec)).toBe("copilot");
   });
 
-  it("the spec builder maps the mesh source to copilot", () => {
-    const result = buildSpec("mesh");
+  it("the spec builder maps the mesh source to copilot", async () => {
+    const result = await buildSpec("mesh");
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.spec.trigger).toBe("copilot");
     expect(workflowTriggerForSpec(result.spec)).toBe("copilot");
   });
 
-  it("non-copilot sources keep their current defaults", () => {
+  it("non-copilot sources keep their current defaults", async () => {
     const cases = [
       ["goal", "goal"],
       ["research", "manual"],
@@ -71,18 +71,18 @@ describe("copilot dispatch mode (#5053)", () => {
       ["scheduled", "manual"],
     ] as const;
     for (const [source, expected] of cases) {
-      const result = buildSpec(source);
+      const result = await buildSpec(source);
       expect(result.ok).toBe(true);
       if (!result.ok) continue;
       expect(result.spec.trigger).toBe(expected);
     }
   });
 
-  it("an explicit caller trigger wins over the source default", () => {
-    const scheduledOnNlq = buildSpec("nlq", "scheduled");
+  it("an explicit caller trigger wins over the source default", async () => {
+    const scheduledOnNlq = await buildSpec("nlq", "scheduled");
     expect(scheduledOnNlq.ok).toBe(true);
     if (scheduledOnNlq.ok) expect(scheduledOnNlq.spec.trigger).toBe("scheduled");
-    const copilotOnEtrade = buildSpec("etrade", "copilot");
+    const copilotOnEtrade = await buildSpec("etrade", "copilot");
     expect(copilotOnEtrade.ok).toBe(true);
     if (copilotOnEtrade.ok) {
       expect(copilotOnEtrade.spec.trigger).toBe("copilot");
@@ -90,7 +90,7 @@ describe("copilot dispatch mode (#5053)", () => {
     }
   });
 
-  it("normalizeJobRunTrigger passes the five modes through and defaults anything else to manual", () => {
+  it("normalizeJobRunTrigger passes the five modes through and defaults anything else to manual", async () => {
     expect(normalizeJobRunTrigger("copilot")).toBe("copilot");
     expect(normalizeJobRunTrigger("triggered")).toBe("triggered");
     expect(normalizeJobRunTrigger("autopilot")).toBe("autopilot");
@@ -100,7 +100,7 @@ describe("copilot dispatch mode (#5053)", () => {
     expect(normalizeJobRunTrigger(undefined)).toBe("manual");
   });
 
-  it("the Docs Run Type reads copilot for a copilot run", () => {
+  it("the Docs Run Type reads copilot for a copilot run", async () => {
     expect(documentRunType({ trigger: "copilot" })).toBe("copilot");
     expect(documentRunType({ trigger: "manual" })).toBe("manual");
     expect(documentRunType({ trigger: "scheduled" })).toBe("scheduled");

@@ -79,7 +79,7 @@ async function fakeEnv(serviceLogin?: string, opts: { provisioned?: boolean } = 
   const search = fakeAgentNamespace();
   const scheduledAgent = {
     idFromName: (name: string) => name,
-    get: (_id: unknown) => ({ onCron: async () => ({}) }),
+    get: (_id: unknown) => ({ onCron: async () => ({}), runServiceTriggers: async () => ({}) }),
   };
   const env = {
     ORCHESTRATOR_AGENT: search.ns,

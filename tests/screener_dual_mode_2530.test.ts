@@ -80,11 +80,11 @@ function parentCommand(overrides: Partial<WorkflowJobCommand> = {}): WorkflowJob
 /* ------------------------------------------------------------------ */
 
 describe("SCREENER_ND_MODE gate (#2530)", () => {
-  it("is named SCREENER_ND_MODE", () => {
+  it("is named SCREENER_ND_MODE", async () => {
     expect(SCREENER_ND_MODE_SWITCH).toBe("SCREENER_ND_MODE");
   });
 
-  it("unset resolves the file value; null or blank stays OFF", () => {
+  it("unset resolves the file value; null or blank stays OFF", async () => {
     // Phase 3 (#6550): SCREENER_ND_MODE lives in
     // environment.config.json (defaults.screenerNdMode, "on" in
     // production), so an UNSET value resolves the file and the gate
@@ -99,14 +99,14 @@ describe("SCREENER_ND_MODE gate (#2530)", () => {
     expect(resolveScreenerNdGate("   ")).toEqual({ enabled: false, invalid: false, source: "builtin" });
   });
 
-  it("enables only on an explicit on (case-insensitive, padded)", () => {
+  it("enables only on an explicit on (case-insensitive, padded)", async () => {
     expect(resolveScreenerNdGate("on")).toEqual({ enabled: true, invalid: false, raw: "on", source: "env" });
     expect(resolveScreenerNdGate("ON")).toEqual({ enabled: true, invalid: false, raw: "ON", source: "env" });
     expect(resolveScreenerNdGate(" on ")).toEqual({ enabled: true, invalid: false, raw: " on ", source: "env" });
     expect(resolveScreenerNdGate("off")).toEqual({ enabled: false, invalid: false, raw: "off", source: "env" });
   });
 
-  it("fails closed to OFF on an unrecognized value (invalid, never on)", () => {
+  it("fails closed to OFF on an unrecognized value (invalid, never on)", async () => {
     const resolved = resolveScreenerNdGate("banana");
     expect(resolved.enabled).toBe(false);
     expect(resolved.invalid).toBe(true);
@@ -121,14 +121,14 @@ describe("SCREENER_ND_MODE gate (#2530)", () => {
 /* ------------------------------------------------------------------ */
 
 describe("workflow command mode contract (#2530)", () => {
-  it("accepts a command with no mode (deterministic by default)", () => {
+  it("accepts a command with no mode (deterministic by default)", async () => {
     expect(assertWorkflowJobCommand(parentCommand()).screenMode).toBeUndefined();
     expect(
       assertWorkflowJobCommand(parentCommand({ screenMode: "deterministic" })).screenMode,
     ).toBe("deterministic");
   });
 
-  it("accepts a non-deterministic command with a non-blank intent", () => {
+  it("accepts a non-deterministic command with a non-blank intent", async () => {
     const cmd = assertWorkflowJobCommand(
       parentCommand({
         screenMode: "non-deterministic",
@@ -138,7 +138,7 @@ describe("workflow command mode contract (#2530)", () => {
     expect(cmd.screenMode).toBe("non-deterministic");
   });
 
-  it("refuses ND mode without an intent, or with a blank intent", () => {
+  it("refuses ND mode without an intent, or with a blank intent", async () => {
     expect(() =>
       assertWorkflowJobCommand(parentCommand({ screenMode: "non-deterministic" })),
     ).toThrow(WorkflowError);
@@ -149,7 +149,7 @@ describe("workflow command mode contract (#2530)", () => {
     ).toThrow(/screenIntent/);
   });
 
-  it("refuses an intent without ND mode (never silently ignored)", () => {
+  it("refuses an intent without ND mode (never silently ignored)", async () => {
     expect(() =>
       assertWorkflowJobCommand(parentCommand({ screenIntent: "momentum please" })),
     ).toThrow(/screenIntent/);
@@ -160,7 +160,7 @@ describe("workflow command mode contract (#2530)", () => {
     ).toThrow(/screenIntent/);
   });
 
-  it("refuses an unrecognized mode and an over-long intent", () => {
+  it("refuses an unrecognized mode and an over-long intent", async () => {
     expect(() =>
       assertWorkflowJobCommand(
         parentCommand({ screenMode: "hybrid" as WorkflowJobCommand["screenMode"] }),
@@ -176,7 +176,7 @@ describe("workflow command mode contract (#2530)", () => {
     ).toThrow(/screenIntent/);
   });
 
-  it("refuses ND mode on a goal-screen command (goal runs interpret via their scenario)", () => {
+  it("refuses ND mode on a goal-screen command (goal runs interpret via their scenario)", async () => {
     expect(() =>
       assertWorkflowJobCommand(
         parentCommand({
@@ -197,7 +197,7 @@ describe("workflow command mode contract (#2530)", () => {
 /* ------------------------------------------------------------------ */
 
 describe("validateScreenCriteriaArtifact (#2530)", () => {
-  it("accepts a schema-valid filters artifact and returns the parsed filters", () => {
+  it("accepts a schema-valid filters artifact and returns the parsed filters", async () => {
     const verdict = validateScreenCriteriaArtifact({
       filters: { sector: "Technology", minPrice: 10, gainersOnly: true },
       rationale: "tech momentum",
@@ -209,7 +209,7 @@ describe("validateScreenCriteriaArtifact (#2530)", () => {
     }
   });
 
-  it("refuses non-object artifacts (strings, arrays, null) — data only, never code", () => {
+  it("refuses non-object artifacts (strings, arrays, null) — data only, never code", async () => {
     for (const raw of ["minPrice > 10", ["filters"], null, 42, undefined]) {
       const verdict = validateScreenCriteriaArtifact(raw);
       expect(verdict.ok).toBe(false);
@@ -217,13 +217,13 @@ describe("validateScreenCriteriaArtifact (#2530)", () => {
     }
   });
 
-  it("refuses an artifact without a filters object", () => {
+  it("refuses an artifact without a filters object", async () => {
     expect(validateScreenCriteriaArtifact({}).ok).toBe(false);
     expect(validateScreenCriteriaArtifact({ rationale: "no criteria" }).ok).toBe(false);
     expect(validateScreenCriteriaArtifact({ filters: "minPrice>10" }).ok).toBe(false);
   });
 
-  it("refuses filter keys outside the existing screen contract (no invented vocabulary)", () => {
+  it("refuses filter keys outside the existing screen contract (no invented vocabulary)", async () => {
     const verdict = validateScreenCriteriaArtifact({
       filters: { minPrice: 10, dropTable: true },
     });
@@ -231,7 +231,7 @@ describe("validateScreenCriteriaArtifact (#2530)", () => {
     if (!verdict.ok) expect(verdict.reasons.join(" ")).toMatch(/filter/i);
   });
 
-  it("refuses incoherent paired bounds", () => {
+  it("refuses incoherent paired bounds", async () => {
     for (const filters of [
       { minPrice: 50, maxPrice: 10 },
       { minRsi: 80, maxRsi: 20 },
@@ -244,7 +244,7 @@ describe("validateScreenCriteriaArtifact (#2530)", () => {
     }
   });
 
-  it("refuses a non-string or over-long rationale (rationale is data, never executed)", () => {
+  it("refuses a non-string or over-long rationale (rationale is data, never executed)", async () => {
     expect(validateScreenCriteriaArtifact({ filters: {}, rationale: 42 }).ok).toBe(false);
     expect(
       validateScreenCriteriaArtifact({ filters: {}, rationale: "x".repeat(501) }).ok,
@@ -660,24 +660,24 @@ import {
 } from "../src/workflows/screenerWorkflowRoutes";
 
 describe("screenModeSelectionFromFields (#2530)", () => {
-  it("no mode fields → deterministic default (no command fields)", () => {
-    expect(screenModeSelectionFromFields({}, {})).toEqual({ ok: true });
-    expect(screenModeSelectionFromFields({}, { screenMode: "deterministic" })).toEqual({ ok: true });
+  it("no mode fields → deterministic default (no command fields)", async () => {
+    expect(await screenModeSelectionFromFields({}, {})).toEqual({ ok: true });
+    expect(await screenModeSelectionFromFields({}, { screenMode: "deterministic" })).toEqual({ ok: true });
   });
 
-  it("ND + intent + flag on → the selection the command carries", () => {
+  it("ND + intent + flag on → the selection the command carries", async () => {
     expect(
-      screenModeSelectionFromFields(
+      await screenModeSelectionFromFields(
         { SCREENER_ND_MODE: "on" },
         { screenMode: "non-deterministic", screenIntent: "momentum names" },
       ),
     ).toEqual({ ok: true, screenMode: "non-deterministic", screenIntent: "momentum names" });
   });
 
-  it("ND while the flag is off → a refusal naming the switch", () => {
+  it("ND while the flag is off → a refusal naming the switch", async () => {
     // Phase 3 (#6550): explicit flag-off; a bare env now resolves
     // the file's "on".
-    const sel = screenModeSelectionFromFields(
+    const sel = await screenModeSelectionFromFields(
       { SCREENER_ND_MODE: "off" },
       { screenMode: "non-deterministic", screenIntent: "momentum names" },
     );
@@ -685,11 +685,11 @@ describe("screenModeSelectionFromFields (#2530)", () => {
     if (!sel.ok) expect(sel.error).toMatch(/SCREENER_ND_MODE/);
   });
 
-  it("ND without an intent, an intent without ND, and an unknown mode all refuse", () => {
+  it("ND without an intent, an intent without ND, and an unknown mode all refuse", async () => {
     const env = { SCREENER_ND_MODE: "on" };
-    expect(screenModeSelectionFromFields(env, { screenMode: "non-deterministic" }).ok).toBe(false);
-    expect(screenModeSelectionFromFields(env, { screenIntent: "momentum names" }).ok).toBe(false);
-    expect(screenModeSelectionFromFields(env, { screenMode: "hybrid" }).ok).toBe(false);
+    expect((await screenModeSelectionFromFields(env, { screenMode: "non-deterministic" })).ok).toBe(false);
+    expect((await screenModeSelectionFromFields(env, { screenIntent: "momentum names" })).ok).toBe(false);
+    expect((await screenModeSelectionFromFields(env, { screenMode: "hybrid" })).ok).toBe(false);
   });
 });
 

@@ -28,12 +28,12 @@ const pos = (symbol: string, marketValue: number | null) => ({
 });
 
 describe("Issue #17 — buildPortfolioFlags", () => {
-  it("pins the policy thresholds it reuses", () => {
+  it("pins the policy thresholds it reuses", async () => {
     expect(CONCENTRATION_POLICY.materialSharePct).toBe(5);
     expect(CONCENTRATION_POLICY.dominantSectorSharePct).toBe(40);
   });
 
-  it("flags a held name at or above the material share, and nothing below it", () => {
+  it("flags a held name at or above the material share, and nothing below it", async () => {
     const flags = buildPortfolioFlags([
       pos("NVDA", 6),
       pos("FAKE1", 47),
@@ -48,7 +48,7 @@ describe("Issue #17 — buildPortfolioFlags", () => {
     expect(flags.get("FAKE1")?.some((f) => f.kind === "sector-concentration")).toBe(true);
   });
 
-  it("flags every name in a dominant sector, and boundary values flag", () => {
+  it("flags every name in a dominant sector, and boundary values flag", async () => {
     const flags = buildPortfolioFlags([pos("NVDA", 40), pos("XXXX", 60)]);
     expect(flags.get("NVDA")?.some((f) => f.kind === "sector-concentration")).toBe(true);
     expect(flags.get("NVDA")?.some((f) => f.kind === "held-concentration")).toBe(true);
@@ -57,7 +57,7 @@ describe("Issue #17 — buildPortfolioFlags", () => {
     expect(edge.get("NVDA")?.some((f) => f.kind === "held-concentration")).toBe(true);
   });
 
-  it("aggregates duplicate symbols and matches case-insensitively", () => {
+  it("aggregates duplicate symbols and matches case-insensitively", async () => {
     const flags = buildPortfolioFlags([
       pos("nvda", 3),
       pos("NVDA", 3),
@@ -66,7 +66,7 @@ describe("Issue #17 — buildPortfolioFlags", () => {
     expect(flags.get("NVDA")?.some((f) => f.kind === "held-concentration")).toBe(true);
   });
 
-  it("empty, zero-total, and non-positive snapshots flag nothing", () => {
+  it("empty, zero-total, and non-positive snapshots flag nothing", async () => {
     expect(buildPortfolioFlags([]).size).toBe(0);
     expect(buildPortfolioFlags([pos("NVDA", 0), pos("AAPL", null)]).size).toBe(0);
     expect(buildPortfolioFlags([pos("NVDA", -10)]).size).toBe(0);
@@ -74,7 +74,7 @@ describe("Issue #17 — buildPortfolioFlags", () => {
 });
 
 describe("Issue #17 — applyPortfolioContextRanking", () => {
-  it("stably partitions flagged below unflagged and reports demoted symbols", () => {
+  it("stably partitions flagged below unflagged and reports demoted symbols", async () => {
     const ranked = [
       { symbol: "NVDA", score: 90 },
       { symbol: "AMZN", score: 85 },
@@ -92,7 +92,7 @@ describe("Issue #17 — applyPortfolioContextRanking", () => {
     expect(ranked.map((r) => r.symbol)).toEqual(["NVDA", "AMZN", "AAPL"]);
   });
 
-  it("an unflagged list passes through unchanged", () => {
+  it("an unflagged list passes through unchanged", async () => {
     const ranked = [{ symbol: "AMZN" }, { symbol: "TSLA" }];
     const { ranked: out, demoted } = applyPortfolioContextRanking(
       ranked,
@@ -106,7 +106,7 @@ describe("Issue #17 — applyPortfolioContextRanking", () => {
 describe("Issue #17 — applyPortfolioContextToOpportunities (run-hook seam)", () => {
   const ranked = [{ symbol: "NVDA" }, { symbol: "AMZN" }, { symbol: "AAPL" }];
 
-  it("applies the partition and names demoted names + reasons in the marker", () => {
+  it("applies the partition and names demoted names + reasons in the marker", async () => {
     const { ranked: out, marker } = applyPortfolioContextToOpportunities(
       ranked,
       {
@@ -123,7 +123,7 @@ describe("Issue #17 — applyPortfolioContextToOpportunities (run-hook seam)", (
     expect(marker.notes?.every((n) => n.includes("market value"))).toBe(true);
   });
 
-  it("a connected book with no flagged opportunity still reports applied", () => {
+  it("a connected book with no flagged opportunity still reports applied", async () => {
     const { ranked: out, marker } = applyPortfolioContextToOpportunities(
       ranked,
       { ok: true, accountId: "et_live_1", positions: [pos("XXXX", 100)] }
@@ -133,7 +133,7 @@ describe("Issue #17 — applyPortfolioContextToOpportunities (run-hook seam)", (
     expect(marker.demoted).toEqual([]);
   });
 
-  it("an unconnected account never ranks on session/paper positions", () => {
+  it("an unconnected account never ranks on session/paper positions", async () => {
     const { ranked: out, marker } = applyPortfolioContextToOpportunities(
       ranked,
       { ok: true, accountId: "unconnected", positions: [pos("NVDA", 100)] }
@@ -146,7 +146,7 @@ describe("Issue #17 — applyPortfolioContextToOpportunities (run-hook seam)", (
     });
   });
 
-  it("an empty book and a fetch failure degrade with distinct reasons", () => {
+  it("an empty book and a fetch failure degrade with distinct reasons", async () => {
     const empty = applyPortfolioContextToOpportunities(ranked, {
       ok: true,
       accountId: "et_live_1",
@@ -164,7 +164,7 @@ describe("Issue #17 — applyPortfolioContextToOpportunities (run-hook seam)", (
 });
 
 describe("Issue #17 — wiring pins (run hook + flag plumbing)", () => {
-  it("the screen agent hooks the modifier behind the request flag", () => {
+  it("the screen agent hooks the modifier behind the request flag", async () => {
     const agent = src("services/screenerStageServices.ts"); // #5828 capability home
     expect(agent).toContain("req.portfolioContext === true");
     expect(agent).toContain("applyPortfolioContextToOpportunities(");
@@ -172,7 +172,7 @@ describe("Issue #17 — wiring pins (run hook + flag plumbing)", () => {
     expect(agent).toContain("portfolioContext ? { portfolioContext } : {}");
   });
 
-  it("the manual route reads the flag and passes it to both run paths", () => {
+  it("the manual route reads the flag and passes it to both run paths", async () => {
     const route = src("server/routes/handlers/etradeBrokerScreen.ts");
     expect(route).toContain("isPortfolioContextEnabled(ctx.readSettingRaw)");
     // Issue #4278: both run paths (sync + sharded) now go through the
@@ -180,7 +180,7 @@ describe("Issue #17 — wiring pins (run hook + flag plumbing)", () => {
     expect(route).toContain("environment: requestedEnv,\n      portfolioContext,");
   });
 
-  it("the scheduled service reads the flag at run time and passes it to the monolithic run", () => {
+  it("the scheduled service reads the flag at run time and passes it to the monolithic run", async () => {
     const svc = src("services/scheduledTasks.ts");
     expect(svc).toContain("isPortfolioContextEnabled(settingReadFromSql(");
     expect(svc).toContain("environment: options.environment,\n        portfolioContext,");

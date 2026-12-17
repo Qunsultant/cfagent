@@ -66,7 +66,7 @@ import { PortThink } from "../src/actors/thinkAdapter";
 
 // The mocked `agents` base never reaches Think: the real
 // `@cloudflare/think` Think class sits between PortThink and the
-// SDK Agent, so `super.onStart` in ScheduledAgent.onStart has
+// SDK Agent, so `super.onStart` in ScheduledAgent.runServiceTriggers has
 // nothing to resolve to under the mocks. Stand in for the SDK
 // lifecycle hook on the parent prototype (production resolves it
 // through the real Agent).
@@ -300,7 +300,7 @@ describe("SupraTik phase 1 item 5 — async-job surface on ScheduledAgent (#3121
       payload: { userLogin: "owner", symbols: [{ symbol: "AAPL" }] },
     });
     const armsBefore = scheduleCalls.filter((c) => c.callback === "executeAsyncJob").length;
-    await agent.onStart();
+    await agent.runServiceTriggers();
     // The recovery re-armed the queued job (one more executeAsyncJob
     // arm for the same job id), plus the sweep one-shot ran.
     const rearms = scheduleCalls.filter(
