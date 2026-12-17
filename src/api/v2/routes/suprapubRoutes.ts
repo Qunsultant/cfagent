@@ -1,4 +1,3 @@
-import { readDoorInput } from "./doorInput";
 /**
  * #7579 — SupraPub REST doors on the v2 Hono API, generated
  * from the one operations registry (@supra/pub/doors): each
@@ -131,13 +130,15 @@ export function registerSupraPubRegistryRoutes(
           );
         }
         try {
-          const parsedInput = await readDoorInput(c.req.raw);
-          if (parsedInput.ok === false)
-            return c.json(
-              { ok: false as const, code: "invalid_json", error: parsedInput.error },
-              400,
-            );
-          const input = op.inputSchema.parse(parsedInput.input);
+          // The zod-openapi validator already consumed and
+          // validated the body/query against op.inputSchema —
+          // reading the raw body again throws "Body is unusable".
+          const input =
+            op.method === "post"
+              ? c.req.valid("json" as never)
+              : op.inputLocation === "query"
+                ? c.req.valid("query" as never)
+                : op.inputSchema.parse({});
           // #7890: thread the validated ExecutionContext carried
           // on the request into the door handler.
           const carried = requestExecutionContext(c.req.raw);

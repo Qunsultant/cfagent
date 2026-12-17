@@ -472,8 +472,10 @@ describe("mesh door commands batch C (#2351)", () => {
     expect(McpToolFactory.getTool("slack_dispatch_transaction_snap")).toBeUndefined();
     expect(pubSlackOp("pub_slack_pre_trade_approval").scope).toBe("mcp:trade");
     expect(pubSlackOp("pub_slack_transaction_snap").scope).toBe("mcp:write");
-    expect(MCP_TOOL_SCOPES["pub_slack_pre_trade_approval"]).toBe("mcp:trade");
-    expect(MCP_TOOL_SCOPES["pub_slack_transaction_snap"]).toBe("mcp:write");
+    // Registry operations declare scope on the operation, not in
+    // the factory-tool MCP_TOOL_SCOPES map (#7884).
+    expect(MCP_TOOL_SCOPES["pub_slack_pre_trade_approval"]).toBeUndefined();
+    expect(MCP_TOOL_SCOPES["pub_slack_transaction_snap"]).toBeUndefined();
   });
 });
 

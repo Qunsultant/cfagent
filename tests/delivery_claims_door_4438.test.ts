@@ -371,8 +371,9 @@ describe("workflow residency wiring (#4438, #6699)", () => {
   it("an unbound AGENT_DB fails the first claim closed with a named error, never a silent send", async () => {
     const env = {} as unknown as Env;
     const suppressor = createWorkflowDeliveryClaimsSuppressor(env);
-    await expect(suppressor.tryClaim("run-1", "slack")).rejects.toThrow(
-      /DELIVERY_CLAIMS_D1_UNBOUND/,
-    );
+    await expect(suppressor.tryClaim("run-1", "slack")).rejects.toMatchObject({
+      code: "FAILURE_SETTINGS_STORE_UNAVAILABLE",
+      context: { reason: expect.stringContaining("DELIVERY_CLAIMS_D1_UNBOUND") },
+    });
   });
 });
