@@ -98,16 +98,10 @@ export { PaymentWorkflow } from "./server/exports";
 export { CrossDomainSagaWorkflow } from "./server/exports";
 export { JobPipelineWorkflow } from "./server/exports";
 export { DiscreteJobWorkflow } from "./server/exports";
-// Slice 8 (#2902): ensureBreakerDurability moved to src/server/routes/core.ts
-// (contract §2.5 Core prelude); imported below and called by handleFetch.
-
+// Slice 8 (#2902): ensureBreakerDurability in routes/core.ts.
 async function handleFetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
-    // #7916 liveness first: no breaker/static/CSRF/throttle/context
-    // work before health — a poll must allocate ~nothing.
-    const earlyPath = new URL(request.url).pathname;
-    if (request.method === "GET" && isStartupGateLivenessPath(earlyPath)) {
-      return Response.json({ ok: true, service: "SupraHub v2 Unified API", version: "2.0.0", runtime: "cloudflare-workers", timestampIso: new Date().toISOString() }, { status: 200 });
-    }
+    // #7916 liveness first: a poll allocates ~nothing.
+    if (request.method === "GET" && isStartupGateLivenessPath(new URL(request.url).pathname)) return Response.json({ ok: true, service: "SupraHub v2 Unified API", version: "2.0.0", runtime: "cloudflare-workers", timestampIso: new Date().toISOString() }, { status: 200 });
     // Phase 5 Slice 2 (#2000) — durable breaker production path.
     // Configures the shared registry's store + trip subscriber once
     // per isolate, before any breaker use in this request (the

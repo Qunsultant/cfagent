@@ -4,7 +4,7 @@ const read = (p: string) => readFileSync(p, "utf8");
 describe("login OOM bounded loads (#7916)", () => {
   it("liveness short-circuits before breaker/context work", () => {
     const s = read("src/server.ts");
-    expect(s.indexOf("isStartupGateLivenessPath(earlyPath)")).toBeLessThan(s.indexOf("ensureBreakerDurability(env)"));
+    expect(s.indexOf("isStartupGateLivenessPath(new URL")).toBeLessThan(s.indexOf("ensureBreakerDurability(env)"));
   });
   it("startup switch is single-key, never listSettings load-all", () => {
     const s = read("src/supra/supraflo/core/startupGate.ts");
