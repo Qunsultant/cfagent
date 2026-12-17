@@ -628,12 +628,13 @@ describe("3123-P09 worker duties as records", () => {
     // it when missing or stale — and the half-hourly tick (#6796,
     // SupraFlo R2 parity, owner directive 2026-11-29), whose pipeline
     // leg fires due pipeline schedules from the Worker.
+    // TEMPORARY owner-directed 2026-12-17 (#7882): all crons commented out.
     expect(
       uncommented.filter((line) => line.includes('"0 * * * *"')),
-    ).toHaveLength(1);
+    ).toHaveLength(0);
     expect(
       uncommented.filter((line) => line.includes('"*/30 * * * *"')),
-    ).toHaveLength(1);
+    ).toHaveLength(0);
     // The two remaining duty crons stay OFF per #4112: no uncommented
     // line names one.
     for (const cron of ["0 3 * * *", "0 4 * * *"]) {

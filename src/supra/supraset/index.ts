@@ -77,6 +77,7 @@ export {
   type SupraSetSettingsRead,
   type SupraSetSettingsWrite,
 } from "./core/settingsContract";
+export { parseStartupGateEnabled } from "./core/startupGateSettings";
 // Port, adapter, door service.
 export type { SupraSetSettingsStore } from "./ports/settingsStore";
 export { createSupraSetSettingsStore } from "./adapters/d1SettingsStore";

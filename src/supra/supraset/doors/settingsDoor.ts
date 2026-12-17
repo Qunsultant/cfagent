@@ -30,7 +30,7 @@ export async function readSupraSetSettings(
   familyId: string,
 ): Promise<SupraSetSettingsRead> {
   const family = resolveSettingFamily(familyId);
-  const all = await store.listSettings(scopeId);
+  const all = await store.listSettings(family.scope === "global" ? "global" : scopeId);
   const settings: Record<string, string> = {};
   for (const key of family.keys) {
     if (all[key] !== undefined) settings[key] = all[key];
@@ -51,10 +51,11 @@ export async function writeSupraSetSettings(
   settings: Record<string, unknown>,
 ): Promise<SupraSetSettingsRead> {
   const family = resolveSettingFamily(familyId);
+  const effectiveScope = family.scope === "global" ? "global" : scopeId;
   const refusal = validateSettingWrite(family, settings);
   if (refusal) throw new SupraSetDoorRefusal(refusal);
   for (const [key, value] of Object.entries(settings)) {
-    await store.setSetting(scopeId, key, String(value).trim(), {
+    await store.setSetting(effectiveScope, key, String(value).trim(), {
       updatedBy: scopeId,
     });
   }
