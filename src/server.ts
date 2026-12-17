@@ -72,7 +72,7 @@ import { handleScheduledEvent, handleQueueBatch } from "./server/routes/queue";
 import { createStructuredLogger } from "./observability/structuredLogger";
 import { createObservabilitySink } from "./observability/createObservabilityPorts";
 import { recordServerApiRequest } from "./observability/serverMetrics";
-import { startupGateResponse, startupJobsTriggerResponse } from "./supra/supraflo/core/startupGate";
+import { startupGateResponse, startupJobsTriggerResponse, runStartupJobsOnce } from "./supra/supraflo/core/startupGate";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -399,6 +399,13 @@ export default {
     // #7857: a scheduled-dispatch throw must be a named log, not an
     // unhandled 500 on __scheduled that wedges the instance.
     try {
+      // #7882: startup jobs once (single-flight, stage-logged,
+      // bounded); health/readiness only read recorded state.
+      await runStartupJobsOnce(env as unknown as Record<string, unknown>).catch((err) => {
+        structuredLog.error("startup-jobs.failed", {
+          error: err instanceof Error ? err.message : String(err),
+        });
+      });
       await handleScheduledEvent(event, env, ctx);
     } catch (err) {
       structuredLog.error("scheduled.dispatch-failed", {

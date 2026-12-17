@@ -18,9 +18,10 @@ import {
   resetStartupGateForTests,
   runStartupJobsOnce,
   startupJobsTriggerResponse,
+  withStageTimeout,
 } from "../src/supra/supraflo/core/startupGate";
 // @ts-expect-error plain .mjs entrypoint, no types
-import { loadContainerDevConfig, pollStartupGateReadiness } from "../scripts/docker-entrypoint.mjs";
+import { loadContainerDevConfig } from "../scripts/docker-entrypoint.mjs";
 
 const ROOT = path.resolve(__dirname, "..");
 const ready = async () => ({ state: "ready" as const });
@@ -94,40 +95,19 @@ describe("startup gate liveness/readiness (#7857)", () => {
     expect(startupGatePollDelayMs(99, cfg)).toBe(cfg.pollMaxDelayMs);
   });
 
-  it("entrypoint polls readiness with a fetch timeout, stays up on failure", async () => {
+  it("entrypoint has no poll loop: migrate/env/start only (#7882)", () => {
+    const src = readFileSync(path.join(ROOT, "scripts/docker-entrypoint.mjs"), "utf8");
+    expect(src).not.toContain("pollStartupGateReadiness");
+    expect(src).not.toContain("for (let attempt");
     const cfg = loadContainerDevConfig(
-      path.join(ROOT, "src/config/environment.config.json"),
-      {},
-    );
-    expect(cfg.startupGate.readinessPath).toBe("/api/v2/health/ready");
-    expect(cfg.passthroughEnvKeys).toContain("TEKHUB_URL");
-    const seen: Array<{ url: string; hasSignal: boolean }> = [];
-    const logs: string[] = [];
-    let calls = 0;
-    const fetchFn = async (url: string, init?: { signal?: AbortSignal }) => {
-      calls += 1;
-      seen.push({ url, hasSignal: Boolean(init?.signal) });
-      if (calls === 1) throw new Error("Network connection lost");
-      if (calls === 2)
-        return { ok: false, status: 503, text: async () => "STARTUP_GATE_FAILED: x" };
-      return { ok: true, status: 200, text: async () => "" };
-    };
-    const attempts = await pollStartupGateReadiness(
-      cfg,
-      fetchFn,
-      async () => {},
-      { log: (m: string) => logs.push(m), error: (m: string) => logs.push(m) },
-    );
-    expect(attempts).toBe(3);
-    expect(seen.every((s) => s.url.endsWith("/api/v2/health/startup-jobs"))).toBe(true);
-    expect(seen.every((s) => s.hasSignal)).toBe(true);
-    expect(logs.join("\n")).toContain("staying up");
+      path.join(ROOT, "src/config/environment.config.json"), {});
+    expect(cfg.startupGate.pollFetchTimeoutMs).toBeGreaterThan(cfg.startupGate.timeoutMs);
   });
 
   it("entrypoint never kills/exits on gate failure (source pin)", () => {
     const src = readFileSync(path.join(ROOT, "scripts/docker-entrypoint.mjs"), "utf8");
     expect(src).not.toContain('child.kill("SIGTERM")');
-    expect(src).toContain("AbortSignal.timeout(gate.pollFetchTimeoutMs)");
+    expect(src).not.toContain("AbortSignal.timeout(gate.pollFetchTimeoutMs)");
     expect(src).toContain("AbortSignal.timeout(cfg.startupGate.cronFetchTimeoutMs)");
   });
 });
@@ -189,5 +169,16 @@ describe("zero coupling (#7882)", () => {
     const readyRes = await startupGateResponse("/api/v2/health/ready", env);
     expect(readyRes?.status).toBe(200);
     await expect(readyRes?.json()).resolves.toMatchObject({ state: "ready", definitionsTotal: 7 });
+  });
+});
+
+describe("stage logging + bounded timeout (#7882)", () => {
+  it("never-settling stage settles by named timeout, with stage logs", async () => {
+    await expect(
+        withStageTimeout("seeding", 20, () => new Promise<never>(() => {})),
+      ).rejects.toThrow("STARTUP_GATE_TIMEOUT stage=seeding");
+      await expect(withStageTimeout("migration", 1000, async () => 42)).resolves.toBe(42);
+    const src = readFileSync(path.join(ROOT, "src/supra/supraflo/core/startupGate.ts"), "utf8");
+    expect(src).toContain('structuredLog.info("startup-jobs.stage"');
   });
 });

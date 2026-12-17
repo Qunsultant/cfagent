@@ -31,6 +31,12 @@ import { runMigrationJob } from "@supra/pod";
 import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
 import { runSeedingJob, seedingStepDepsForHost } from "./seeding/seedingJob";
 import { createSettingsD1, createSettingsD1Db } from "../../../data/d1RetentionAdapters";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+
+const structuredLog = createStructuredLogger(createObservabilitySink({}), {
+  component: "supra/supraflo/core/startupGate",
+});
 
 export {
   resolveStartupGateConfig,
@@ -38,11 +44,48 @@ export {
   type StartupGateConfig,
 };
 
+export interface StartupStageTiming {
+  stage: string;
+  durationMs: number;
+  counts?: Record<string, number>;
+}
 export interface StartupGateResult {
   state: "ready" | "skipped-unbound";
   appliedMigrations?: number[];
   definitionsTotal?: number;
   areas?: unknown;
+  stages?: StartupStageTiming[];
+}
+
+/** Stage log line (#7882): which stage, counts, timing — always. */
+export function logStartupStage(timing: StartupStageTiming & { phase: "start" | "done" }): void {
+  structuredLog.info("startup-jobs.stage", { ...timing });
+}
+
+/** Bounded stage (#7882): never-settling stage fails by name. */
+export async function withStageTimeout<T>(
+  stage: string,
+  timeoutMs: number,
+  run: () => Promise<T>,
+): Promise<T> {
+  const started = Date.now();
+  logStartupStage({ stage, phase: "start", durationMs: 0 });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const result = await Promise.race([
+      run(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error(`STARTUP_GATE_TIMEOUT stage=${stage} after ${timeoutMs}ms`)),
+          timeoutMs,
+        );
+      }),
+    ]);
+    return result;
+  } finally {
+    if (timer) clearTimeout(timer);
+    logStartupStage({ stage, phase: "done", durationMs: Date.now() - started });
+  }
 }
 
 const FILE_DEFAULTS = resolveStartupGateConfig({});
@@ -54,19 +97,37 @@ export type StartupGateRunner = (
 const defaultRunner: StartupGateRunner = async (env) => {
   const { AGENT_DB: agentDb } = env;
   if (!agentDb) return { state: "skipped-unbound" };
-  const migration = await runMigrationJob(env);
+  const cfg = resolveStartupGateConfig(env);
+  const stages: StartupStageTiming[] = [];
+  const timed = async <T,>(stage: string, run: () => Promise<T>, counts: (r: T) => Record<string, number>): Promise<T> => {
+    const started = Date.now();
+    const result = await withStageTimeout(stage, cfg.timeoutMs, run);
+    const timing = { stage, durationMs: Date.now() - started, counts: counts(result) };
+    stages.push(timing);
+    logStartupStage({ ...timing, phase: "done" });
+    return result;
+  };
+  const migration = await timed("migration", () => runMigrationJob(env),
+    (r) => ({ migrations: r.migrations, statements: r.statements, applied: r.applied.length }));
   const stores = createJobPipelineStoresFromD1(agentDb as never);
   const envStrings = Object.fromEntries(
     Object.entries(env).filter(([, v]) => typeof v === "string"),
   ) as Record<string, string | undefined>;
-  const seeding = await runSeedingJob(
-    seedingStepDepsForHost(env, stores.definitions, envStrings),
-  );
+  const seeding = await timed("seeding",
+    () => runSeedingJob(seedingStepDepsForHost(env, stores.definitions, envStrings)),
+    (r) => ({ providers: r.providersTotal, routes: r.routesTotal, definitions: r.definitionsTotal, retiredDisabled: r.retiredDisabled }));
+  for (const area of seeding.areas as unknown as Array<Record<string, unknown>>) {
+    logStartupStage({
+      stage: `seeding:${String(area.name)}`, phase: "done", durationMs: 0,
+      counts: { expected: Number(area.expected ?? 0), inserted: Number(area.inserted ?? 0), after: Number(area.after ?? 0) },
+    });
+  }
   return {
     state: "ready",
     appliedMigrations: migration.applied,
     definitionsTotal: seeding.definitionsTotal,
     areas: seeding.areas,
+    stages,
   };
 };
 
@@ -82,6 +143,7 @@ export interface StartupGateState {
   appliedMigrations?: number[];
   definitionsTotal?: number;
   areas?: unknown;
+  stages?: StartupStageTiming[];
   error?: string;
   recordedAtIso?: string;
 }
@@ -132,6 +194,7 @@ export function runStartupJobsOnce(
         appliedMigrations: result.appliedMigrations,
         definitionsTotal: result.definitionsTotal,
         areas: result.areas,
+        stages: result.stages,
       });
       return result;
     } catch (err) {

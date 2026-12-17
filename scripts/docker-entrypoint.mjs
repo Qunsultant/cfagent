@@ -110,38 +110,6 @@ export function loadStartupGateConfig(raw, env = process.env) {
   };
 }
 
-/** Readiness-poll delay for a 1-based attempt (backoff, capped). Mirrors startupGate.ts. */
-export function startupGatePollDelayMs(attempt, cfg) {
-  const grown = cfg.pollInitialDelayMs * cfg.pollBackoffMultiplier ** Math.max(0, attempt - 1);
-  return Math.min(grown, cfg.pollMaxDelayMs);
-}
-
-/**
- * Poll readiness until the gate passes (#7857). Never kills the
- * child, never exits: gate failure/timeout is a named log line
- * and polling continues with backoff, so the root error stays
- * visible and liveness keeps answering. Returns when ready.
- */
-export async function pollStartupGateReadiness(cfg, fetchFn = fetch, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = console, token = process.env.STARTUP_JOBS_TOKEN ?? "") {
-  const gate = cfg.startupGate;
-  // #7882: trigger startup jobs once before serve; health/readiness
-  // only read recorded state and never trigger a job.
-  const jobsUrl = `http://127.0.0.1:${cfg.port}${gate.startupJobsPath}`;
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      const res = await fetchFn(jobsUrl, { method: "POST", headers: { "x-startup-jobs-token": token }, signal: AbortSignal.timeout(gate.pollFetchTimeoutMs) });
-      if (res.ok) {
-        log.log("[docker-entrypoint] Startup jobs complete (migration -> seeding -> serve).");
-        return attempt;
-      }
-      const body = await res.text().catch(() => "");
-      log.error(`[docker-entrypoint] Startup gate not ready (attempt ${attempt}, HTTP ${res.status}): ${body.slice(0, 500)} — staying up, retrying.`);
-    } catch (err) {
-      log.error(`[docker-entrypoint] Startup gate poll deferred (attempt ${attempt}): ${err instanceof Error ? err.message : String(err)} — staying up, retrying.`);
-    }
-    await sleep(startupGatePollDelayMs(attempt, gate));
-  }
-}
 
 /** Parse declared variable names from the master env template (`.env.master.example`) without failing if absent. */
 export function parseEnvTemplateKeys(templatePath) {
@@ -256,15 +224,10 @@ export async function runContainerEntrypoint(env = process.env) {
     `[docker-entrypoint] Starting Miniflare / wrangler dev on ${cfg.host}:${cfg.port} (persist: ${cfg.persistPath})...`,
   );
 
-  const startupJobsToken = env.STARTUP_JOBS_TOKEN || globalThis.crypto.randomUUID();
-  wranglerArgs.push("--var", `STARTUP_JOBS_TOKEN:${startupJobsToken}`);
-  const child = spawn(process.execPath, wranglerArgs, {
-    stdio: "inherit",
-    env: { ...env, STARTUP_JOBS_TOKEN: startupJobsToken },
-  });
-
-  // #7882: run startup jobs once before serve (never kill/exit).
-  void pollStartupGateReadiness(cfg, fetch, undefined, console, startupJobsToken);
+  // #7882 owner direct: entrypoint is migrate/env/start only.
+  // No poll loop. Startup jobs run once in the worker (scheduled
+  // handler / token trigger), state recorded, health reads state.
+  const child = spawn(process.execPath, wranglerArgs, { stdio: "inherit", env });
 
   let cronTimer = null;
   let startupTimer = null;
