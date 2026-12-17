@@ -50360,7 +50360,7 @@ export interface paths {
             cookie?: never;
         };
         /** SupraSec door catalogue (security settings estate, API + MCP surfaces) */
-        get: operations["suprasec:op:door-catalogue"];
+        get: operations["api_sec_door_catalogue"];
         put?: never;
         post?: never;
         delete?: never;
@@ -50377,10 +50377,10 @@ export interface paths {
             cookie?: never;
         };
         /** Read the effective IdP profile config (defaults, then D1 overrides) */
-        get: operations["suprasec:op:idp-profile-config-read"];
+        get: operations["api_sec_get_idp_profile_config"];
         put?: never;
         /** Write the IdP profile config (platform-admin only; invalid values are refused) */
-        post: operations["suprasec:op:idp-profile-config-write"];
+        post: operations["api_sec_write_idp_profile_config"];
         delete?: never;
         options?: never;
         head?: never;
@@ -50395,10 +50395,10 @@ export interface paths {
             cookie?: never;
         };
         /** Read the governed-halt mirror state for the tenant (fail-closed: an unreadable mirror reads halted) */
-        get: operations["suprasec:op:governed-halt-read"];
+        get: operations["api_sec_get_governed_halt"];
         put?: never;
         /** Set the governed halt — D1 mirror only, single leg (platform-admin only) */
-        post: operations["suprasec:op:governed-halt-write"];
+        post: operations["api_sec_write_governed_halt"];
         delete?: never;
         options?: never;
         head?: never;
@@ -51951,7 +51951,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    "suprasec:op:door-catalogue": {
+    api_sec_door_catalogue: {
         parameters: {
             query?: never;
             header?: never;
@@ -51980,6 +51980,7 @@ export interface operations {
                             /** @enum {string} */
                             method: "get" | "post";
                             apiPath: string;
+                            apiName: string;
                             mcpToolName: string;
                         }[];
                     };
@@ -52023,7 +52024,7 @@ export interface operations {
             };
         };
     };
-    "suprasec:op:idp-profile-config-read": {
+    api_sec_get_idp_profile_config: {
         parameters: {
             query?: never;
             header?: never;
@@ -52083,7 +52084,7 @@ export interface operations {
             };
         };
     };
-    "suprasec:op:idp-profile-config-write": {
+    api_sec_write_idp_profile_config: {
         parameters: {
             query?: never;
             header?: never;
@@ -52151,7 +52152,7 @@ export interface operations {
             };
         };
     };
-    "suprasec:op:governed-halt-read": {
+    api_sec_get_governed_halt: {
         parameters: {
             query?: never;
             header?: never;
@@ -52227,7 +52228,7 @@ export interface operations {
             };
         };
     };
-    "suprasec:op:governed-halt-write": {
+    api_sec_write_governed_halt: {
         parameters: {
             query?: never;
             header?: never;

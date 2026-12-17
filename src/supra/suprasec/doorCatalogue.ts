@@ -8,13 +8,17 @@
  */
 export {
   SUPRASEC_API_ENDPOINTS,
+  SUPRASEC_API_NAMES,
   SUPRASEC_DOOR_OPERATIONS,
   SUPRASEC_MCP_TOOLS,
   SUPRASEC_MCP_TOOL_METADATA,
   SupraSecDoorCatalogueSchema,
+  deriveSupraSecApiName,
   deriveSupraSecApiPath,
+  deriveSupraSecOperationRemainder,
   deriveSupraSecMcpToolName,
   renameSupraSecOperation,
+  supraSecApiName,
   supraSecApiPath,
   supraSecDoorCatalogue,
   supraSecMcpToolName,

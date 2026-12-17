@@ -2,8 +2,11 @@
  * #7780 — rename without consumer effect (owner directive
  * 2026-12-16): one operation definition per operation, immutable
  * operationId as the consumer binding, mutable name label, API
- * path + MCP tool name both derived from the one name, direct
- * service handler (MCP never wraps HTTP), no aliases.
+ * door name + MCP tool name both derived from the one name in
+ * the CFO naming standard (owner approved 2026-12-16):
+ * `api_<slug>_<operation>` / `mcp_<slug>_<operation>` — identical
+ * remainder, underscore separator. Direct service handler (MCP
+ * never wraps HTTP), no aliases.
  *
  * Rename simulation: change the name fixture; derived API + MCP
  * names change together while operationId, schema and handler are
@@ -15,11 +18,14 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   SUPRASEC_API_ENDPOINTS,
+  SUPRASEC_API_NAMES,
   SUPRASEC_DOOR_OPERATIONS,
   SUPRASEC_MCP_TOOLS,
+  deriveSupraSecApiName,
   deriveSupraSecApiPath,
   deriveSupraSecMcpToolName,
   renameSupraSecOperation,
+  supraSecApiName,
   supraSecApiPath,
   supraSecDoorCatalogue,
   supraSecMcpToolName,
@@ -27,7 +33,7 @@ import {
 } from "../src/supra/suprasec/doors/operations";
 
 describe("suprasec operation registry (#7780 rename-without-effect)", () => {
-  it("derived surface names preserve today's names exactly", () => {
+  it("CFO standard: api_sec_<operation> / mcp_sec_<operation>, identical remainder", () => {
     expect([...SUPRASEC_API_ENDPOINTS]).toEqual([
       "GET /api/v2/sec/door",
       "GET /api/v2/sec/idp-profile/config",
@@ -35,12 +41,36 @@ describe("suprasec operation registry (#7780 rename-without-effect)", () => {
       "GET /api/v2/sec/governance/halt",
       "POST /api/v2/sec/governance/halt",
     ]);
+    expect([...SUPRASEC_API_NAMES]).toEqual([
+      "api_sec_door_catalogue",
+      "api_sec_get_idp_profile_config",
+      "api_sec_write_idp_profile_config",
+      "api_sec_get_governed_halt",
+      "api_sec_write_governed_halt",
+    ]);
     expect([...SUPRASEC_MCP_TOOLS]).toEqual([
-      "sec_door_catalogue",
-      "sec_get_idp_profile_config",
-      "sec_write_idp_profile_config",
-      "sec_get_governed_halt",
-      "sec_write_governed_halt",
+      "mcp_sec_door_catalogue",
+      "mcp_sec_get_idp_profile_config",
+      "mcp_sec_write_idp_profile_config",
+      "mcp_sec_get_governed_halt",
+      "mcp_sec_write_governed_halt",
+    ]);
+    // Parity pin: identical remainder, only the door prefix differs.
+    for (const op of SUPRASEC_DOOR_OPERATIONS) {
+      const apiName = deriveSupraSecApiName(op.name);
+      const mcpName = deriveSupraSecMcpToolName(op.name);
+      expect(apiName.startsWith("api_sec_")).toBe(true);
+      expect(mcpName.startsWith("mcp_sec_")).toBe(true);
+      expect(apiName.slice("api_".length)).toBe(mcpName.slice("mcp_".length));
+      expect(apiName).not.toContain(".");
+      expect(mcpName).not.toContain(".");
+    }
+    const catalogue = supraSecDoorCatalogue();
+    expect(catalogue.operations.map((op) => op.apiName)).toEqual([
+      ...SUPRASEC_API_NAMES,
+    ]);
+    expect(catalogue.operations.map((op) => op.mcpToolName)).toEqual([
+      ...SUPRASEC_MCP_TOOLS,
     ]);
   });
 
@@ -51,6 +81,9 @@ describe("suprasec operation registry (#7780 rename-without-effect)", () => {
       expect(supraSecOperation(op.operationId)).toBe(op);
       expect(supraSecApiPath(op.operationId)).toBe(
         deriveSupraSecApiPath(op.name),
+      );
+      expect(supraSecApiName(op.operationId)).toBe(
+        deriveSupraSecApiName(op.name),
       );
       expect(supraSecMcpToolName(op.operationId)).toBe(
         deriveSupraSecMcpToolName(op.name),
@@ -74,8 +107,15 @@ describe("suprasec operation registry (#7780 rename-without-effect)", () => {
     expect(deriveSupraSecApiPath(renamed.name)).toBe(
       "/api/v2/sec/kill-switch/state",
     );
+    expect(deriveSupraSecApiName(renamed.name)).toBe(
+      "api_sec_get_kill_switch_state",
+    );
     expect(deriveSupraSecMcpToolName(renamed.name)).toBe(
-      "sec_get_kill_switch_state",
+      "mcp_sec_get_kill_switch_state",
+    );
+    // Identical remainder after the rename too.
+    expect(deriveSupraSecApiName(renamed.name).slice(4)).toBe(
+      deriveSupraSecMcpToolName(renamed.name).slice(4),
     );
     expect(deriveSupraSecApiPath(renamed.name)).not.toBe(
       deriveSupraSecApiPath(op.name),
@@ -93,7 +133,7 @@ describe("suprasec operation registry (#7780 rename-without-effect)", () => {
       "src/mcps/v2/server.ts",
     ]) {
       const source = readFileSync(file, "utf8");
-      for (const tool of SUPRASEC_MCP_TOOLS) {
+      for (const tool of [...SUPRASEC_MCP_TOOLS, ...SUPRASEC_API_NAMES]) {
         expect(source, `${file} must not hand-list ${tool}`).not.toContain(
           `"${tool}"`,
         );
