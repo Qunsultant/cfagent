@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Env } from "../../../types";
+import { supraTikDoorExecutor } from "./executor";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 /**
@@ -84,7 +85,7 @@ const envelope = (operation: string, data: unknown): TikOutput => ({ operation, 
  * door configuration. See PR #7853 capability audit.
  */
 export type TikDoorExecutor = (operation: string, env: Env, input: Record<string, unknown>) => Promise<unknown>;
-let executor: TikDoorExecutor | undefined;
+let executor: TikDoorExecutor | undefined = supraTikDoorExecutor;
 export function configureSupraTikDoorExecutor(next: TikDoorExecutor): void { executor = next; }
 async function execute(operation: string, env: Env, input: Record<string, unknown>): Promise<TikOutput> {
   if (operation === "catalogue") return envelope(operation, SUPRATIK_DOOR_CATALOGUE);
