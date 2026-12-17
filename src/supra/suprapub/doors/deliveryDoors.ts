@@ -29,3 +29,15 @@ export {
   type SupraPubSocialChannel,
   type SupraPubSocialChannelEnv,
 } from "./socialDoors";
+export {
+  SUPRAPUB_SEND_DOOR,
+  SUPRAPUB_SEND_TEXT_MAX,
+  SupraPubSendInputSchema,
+  SupraPubSendOutputSchema,
+  supraPubSend,
+  type SupraPubDoorCaller,
+  type SupraPubSendDeps,
+  type SupraPubSendInput,
+  type SupraPubSendOutput,
+  type SupraPubSendSlackDelivery,
+} from "./sendDoors";

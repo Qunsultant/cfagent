@@ -92,6 +92,7 @@ export const DEEP_LINK_ACTIONS = {
   "platform-admin:engine-tuning": {"surface":"platform-admin","page":"platform-admin","param":"view","value":"engine-tuning"},
   "platform-admin:nav-config": {"surface":"platform-admin","page":"platform-admin","param":"view","value":"nav-config"},
   "platform-admin:provenance": {"surface":"platform-admin","page":"platform-admin","param":"view","value":"provenance"},
+  "platform-admin:suprapub": {"surface":"platform-admin","page":"platform-admin","param":"view","value":"suprapub"},
   "platform-admin:tenants": {"surface":"platform-admin","page":"platform-admin","param":"view","value":"tenants"},
   "referrals:referralsTab:activity": {"surface":"referrals","page":"marketing-hub","pageView":"referrals","param":"referralsTab","value":"activity"},
   "referrals:referralsTab:community": {"surface":"referrals","page":"marketing-hub","pageView":"referrals","param":"referralsTab","value":"community"},

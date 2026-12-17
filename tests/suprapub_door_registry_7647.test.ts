@@ -18,7 +18,7 @@ describe("suprapub door registry (#7647)", () => {
   it("no hand-registered pub_* tool or metadata in the MCP server", () => {
     const server = readFileSync("src/mcps/v2/server.ts", "utf8");
     expect(server).not.toMatch(/"pub_[a-z_]+"/);
-    expect(server).toContain("registerSupraPubMcpTools(server, env)");
+    expect(server).toContain("registerSupraPubMcpTools(server, env, caller)");
     expect(server).toContain("...SUPRAPUB_MCP_TOOL_METADATA");
   });
 
@@ -72,6 +72,27 @@ describe("suprapub door registry (#7647)", () => {
     expect(composition).toContain("401");
     // Catalogue served by tekhub includes social after slice 4.
     expect(supraPubDoorCatalogue().channels).toContain("social");
+  });
+
+  it("send operation is in the registry as a write POST door (#7858)", async () => {
+    const op = SUPRAPUB_DOOR_OPERATIONS.find((o) => o.name === "pub_send");
+    expect(op?.path).toBe("/api/v2/pub/send");
+    expect(op?.method).toBe("post");
+    expect(op?.scope).toBe("mcp:write");
+    // No caller threaded => the door itself refuses (defense in
+    // depth behind REST 401 / per-request MCP caller).
+    const output = op?.outputSchema.parse(
+      await op.handler(
+        {},
+        { channel: "slack", text: "hi", deliveryKey: "k1" },
+      ),
+    ) as { ok: boolean; status: string; error?: string };
+    expect(output.ok).toBe(false);
+    expect(output.status).toBe("failed");
+    expect(output.error).toMatch(/unauthenticated/);
+    expect(
+      SUPRAPUB_MCP_TOOL_METADATA.find((m) => m.name === "pub_send")?.scope,
+    ).toBe("mcp:write");
   });
 
   it("social operation is in the registry with descriptor handler", async () => {

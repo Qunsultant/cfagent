@@ -126,3 +126,16 @@ export through `@supra/pub/{delivery,jobs,research,screen}`
 init-cycle precedent); light core identity/publication/config also
 sit on the `@supra/pub` barrel. Document publish/index is SupraDoc,
 not a channel. Pinned by `tests/suprapub_remainder_7579.test.ts`.
+
+## Slice 6 send door + panel (#7858)
+
+The send way: one registry entry generates REST + MCP; caller identity
+is threaded from the surface and the door never sends unauthenticated;
+claim before send (`deliverOnce`, D1 only, fail closed); operator
+defaults resolve SupraSet settings > env; arbitrary webhook URLs and
+approval-gated social publishing are never generic sends — explicit
+`not_configured`, never faked. The panel consumes the same doors, no
+second settings store. Enforcement:
+`tests/suprapub_send_door_7858.test.ts`,
+`tests/suprapub_door_registry_7647.test.ts`,
+`tests/suprapub_panel_7858.test.tsx`.
