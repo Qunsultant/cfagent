@@ -90,11 +90,19 @@ export function loadStartupGateConfig(raw, env = process.env) {
   if (!block || typeof block.readinessPath !== "string") {
     throw new Error("Invalid or missing defaults.startupGate in environment config");
   }
+  const timeoutMs = parsePositiveInt(env.STARTUP_GATE_TIMEOUT_MS, block.timeoutMs);
+  const pollFetchTimeoutMarginMs = parsePositiveInt(env.STARTUP_GATE_POLL_FETCH_TIMEOUT_MARGIN_MS, block.pollFetchTimeoutMarginMs);
   return {
     livenessPath: block.livenessPath,
     readinessPath: block.readinessPath,
-    timeoutMs: parsePositiveInt(env.STARTUP_GATE_TIMEOUT_MS, block.timeoutMs),
-    pollFetchTimeoutMs: parsePositiveInt(env.STARTUP_GATE_POLL_FETCH_TIMEOUT_MS, block.pollFetchTimeoutMs),
+    startupJobsPath: block.startupJobsPath,
+    timeoutMs,
+    // #7882 invariant: poll must outlive the gate it waits on.
+    pollFetchTimeoutMs: Math.max(
+      parsePositiveInt(env.STARTUP_GATE_POLL_FETCH_TIMEOUT_MS, block.pollFetchTimeoutMs),
+      timeoutMs + pollFetchTimeoutMarginMs,
+    ),
+    pollFetchTimeoutMarginMs,
     pollInitialDelayMs: parsePositiveInt(env.STARTUP_GATE_POLL_INITIAL_DELAY_MS, block.pollInitialDelayMs),
     pollMaxDelayMs: parsePositiveInt(env.STARTUP_GATE_POLL_MAX_DELAY_MS, block.pollMaxDelayMs),
     pollBackoffMultiplier: parsePositiveInt(env.STARTUP_GATE_POLL_BACKOFF_MULTIPLIER, block.pollBackoffMultiplier),
@@ -102,36 +110,6 @@ export function loadStartupGateConfig(raw, env = process.env) {
   };
 }
 
-/** Readiness-poll delay for a 1-based attempt (backoff, capped). Mirrors startupGate.ts. */
-export function startupGatePollDelayMs(attempt, cfg) {
-  const grown = cfg.pollInitialDelayMs * cfg.pollBackoffMultiplier ** Math.max(0, attempt - 1);
-  return Math.min(grown, cfg.pollMaxDelayMs);
-}
-
-/**
- * Poll readiness until the gate passes (#7857). Never kills the
- * child, never exits: gate failure/timeout is a named log line
- * and polling continues with backoff, so the root error stays
- * visible and liveness keeps answering. Returns when ready.
- */
-export async function pollStartupGateReadiness(cfg, fetchFn = fetch, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = console) {
-  const gate = cfg.startupGate;
-  const readinessUrl = `http://127.0.0.1:${cfg.port}${gate.readinessPath}`;
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      const res = await fetchFn(readinessUrl, { signal: AbortSignal.timeout(gate.pollFetchTimeoutMs) });
-      if (res.ok) {
-        log.log("[docker-entrypoint] Startup gate passed (migration -> seeding -> serve).");
-        return attempt;
-      }
-      const body = await res.text().catch(() => "");
-      log.error(`[docker-entrypoint] Startup gate not ready (attempt ${attempt}, HTTP ${res.status}): ${body.slice(0, 500)} — staying up, retrying.`);
-    } catch (err) {
-      log.error(`[docker-entrypoint] Startup gate poll deferred (attempt ${attempt}): ${err instanceof Error ? err.message : String(err)} — staying up, retrying.`);
-    }
-    await sleep(startupGatePollDelayMs(attempt, gate));
-  }
-}
 
 /** Parse declared variable names from the master env template (`.env.master.example`) without failing if absent. */
 export function parseEnvTemplateKeys(templatePath) {
@@ -246,10 +224,10 @@ export async function runContainerEntrypoint(env = process.env) {
     `[docker-entrypoint] Starting Miniflare / wrangler dev on ${cfg.host}:${cfg.port} (persist: ${cfg.persistPath})...`,
   );
 
+  // #7882 owner direct: entrypoint is migrate/env/start only.
+  // No poll loop. Startup jobs run once in the worker (scheduled
+  // handler / token trigger), state recorded, health reads state.
   const child = spawn(process.execPath, wranglerArgs, { stdio: "inherit", env });
-
-  // #7654/#7857 startup gate: poll readiness (never kill/exit).
-  void pollStartupGateReadiness(cfg);
 
   let cronTimer = null;
   let startupTimer = null;
