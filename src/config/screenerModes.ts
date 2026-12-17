@@ -230,7 +230,7 @@ export async function resolveScreenerNdGateResolved(deps: {
     { className: deps.className ?? SCREENER_ND_CAPABILITY_IDENTITY },
     {
       env: (deps.env ?? undefined) as Record<string, unknown> | undefined,
-      readSettingRaw: deps.readSettingRaw ? async (k: string) => (await deps.readSettingRaw!(k))  ?? null : undefined,
+      readSettingRawAsync: deps.readSettingRaw ? async (k: string) => (await deps.readSettingRaw!(k))  ?? null : undefined,
     },
   );
 }
