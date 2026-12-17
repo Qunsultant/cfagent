@@ -132,7 +132,7 @@ export async function supraPubSlackPrecheckApproval(
   caller?: SupraPubDoorCaller | null,
 ) {
   const who = requireCaller(caller);
-  const { sendPrecheckApprovalTicketViaDoor } = await import(
+  const { sendPreTradeApprovalTicketViaDoor: sendPrecheckApprovalTicketViaDoor } = await import(
     "../../../agents/orchestrator/meshDoors"
   );
   const result = await sendPrecheckApprovalTicketViaDoor(
