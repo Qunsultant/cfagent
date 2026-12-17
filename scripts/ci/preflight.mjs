@@ -24,6 +24,21 @@ export function staleBaseVerdict(behindCount, allowStale = false) {
   };
 }
 
+// Impacted-test proof (#7903): a passing preflight records exactly
+// what ran for this head; filing verifies the record or fails closed.
+// --preview-only never writes proof.
+export const PROOF_FILE = ".preflight-proof.json";
+export function proofVerdict(proof, expected) {
+  if (!proof) return { ok: false, reason: "no impacted-test proof recorded — run npm run preflight (preview-only is not proof)" };
+  if (proof.head !== expected.head) return { ok: false, reason: `stale proof: recorded head ${proof.head} != HEAD ${expected.head} — rerun preflight` };
+  if (proof.base !== expected.base) return { ok: false, reason: "stale proof: base moved — rerun preflight" };
+  if (JSON.stringify(proof.changed) !== JSON.stringify(expected.changed)) return { ok: false, reason: "stale proof: changed-file set differs — rerun preflight" };
+  if (proof.mode !== expected.mode) return { ok: false, reason: `proof mode ${proof.mode} != required ${expected.mode} (cross-cutting = full shards)` };
+  if (JSON.stringify(proof.affected) !== JSON.stringify(expected.affected)) return { ok: false, reason: "stale proof: impacted test list differs — rerun preflight" };
+  if (proof.result !== "passed") return { ok: false, reason: "proof result is not passed" };
+  return { ok: true, reason: `impacted-test proof ok: mode=${proof.mode} impacted=${proof.affected.length} head=${proof.head}` };
+}
+
 export function formatPinImpact(hits) {
   if (!hits.length) return "Pin impact: no pin/census suite triggered by this diff.";
   const lines = hits.map((h) => `  ${h.test}  <- ${h.triggers.join(", ")}`);
@@ -162,7 +177,21 @@ async function main() {
   console.log(`Changed files: ${changed.length}; CI mode: ${mode} (${reason})`);
   console.log(formatPinImpact(pinImpact(changed, ROOT)));
   if (mode === "affected") console.log(`Affected tests: ${affected.length} selected locally exactly as CI will select them.`);
-  if (args.includes("--preview-only")) { console.log("Preview only: no gates run."); return; }
+  if (args.includes("--preview-only")) { console.log("Preview only: no gates run, no proof recorded."); return; }
+  const headSha = runGit(["rev-parse", "HEAD"]);
+  const expectedProof = { head: headSha, base: baseSha, changed, mode, affected };
+  if (args.includes("--verify-proof")) {
+    let proof = null;
+    try { proof = JSON.parse(await readFile(join(ROOT, PROOF_FILE), "utf8")); } catch { proof = null; }
+    const v = proofVerdict(proof, expectedProof);
+    console.log(`Impacted-test proof: ${v.reason}`);
+    if (!v.ok) process.exitCode = 1;
+    return;
+  }
+  const recordProof = async () => {
+    await writeFile(join(ROOT, PROOF_FILE), JSON.stringify({ ...expectedProof, result: "passed", recordedAt: new Date().toISOString() }, null, 2) + "\n");
+    console.log(`Impacted-test proof recorded: ${PROOF_FILE} mode=${mode} impacted=${affected.length}`);
+  };
 
   const pullRequest = readPullRequest(prNumber);
 
@@ -225,6 +254,7 @@ async function main() {
           return;
         }
       }
+      await recordProof();
       console.log("\nPreflight passed (affected mode): stale-base, pin impact, fast gates, and CI-selected tests all green locally — first-attempt merge ready.");
       return;
     }
@@ -304,6 +334,7 @@ async function main() {
       return;
     }
 
+    await recordProof();
     console.log("\nPreflight passed: local gates match CI checks. The merge queue still validates the final merge-group commit.");
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true });
