@@ -22,6 +22,7 @@
  */
 
 import { createD1DeliveryClaims } from "../../../data/d1DeliveryClaimsAdapter";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import {
   type AsyncDeliverySuppressor,
 } from "../ports/claimStorePorts";
@@ -75,9 +76,10 @@ export function hasDurableClaimStore(env: unknown): boolean {
  */
 export function createD1DeliverySuppressor(env: unknown): AsyncDeliverySuppressor {
   const refuse = (): never => {
-    throw new Error(
-      "DELIVERY_CLAIMS_D1_UNBOUND: AGENT_DB is not bound, so workflow-resident delivery cannot claim suppression durably",
-    );
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", {
+      reason:
+        "DELIVERY_CLAIMS_D1_UNBOUND: AGENT_DB is not bound, so workflow-resident delivery cannot claim suppression durably",
+    });
   };
   const claims = () => {
     const d1 = (env as { AGENT_DB?: D1Database }).AGENT_DB;
