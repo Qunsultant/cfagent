@@ -60,6 +60,27 @@ declared. Threat detection and containment are incomplete.
 
 - SecurityHub/IAAA live (identity, membership, policy state, access
   control).
+- SupraSec home (`src/supra/suprasec/`, #7666): core families plus
+  doors/adapters (#7780) — security route registration and handlers
+  live in `doors/`, consumed via `@supra/sec/doors/*`. Security JSON
+  doors are under `/api/v2/sec/...` (iaaa, pdp/pep/pip, api-keys,
+  admin/service-user, public, broker OAuth, governance/seed-halt);
+  legacy `/api/iaaa/*`-style URLs are removed with no aliases.
+  Browser/callback paths (`/login`, `/auth/*`, `/.well-known/*`) stay
+  canonical, and `GET /api/v2/me` is the one caller-status route.
+- **Rename without consumer effect (#7780, owner 2026-12-16):** the
+  five dual-surface security-settings operations are defined once in
+  `doors/operations.ts` — immutable `operationId` (consumer
+  binding), mutable `name`, one zod schema pair, direct service
+  handler (MCP never wraps HTTP); API path and MCP tool name both
+  derive from the one name, catalogue/metadata derive from the
+  registry, no aliases. Rename = change `name` + regenerate,
+  consumer source unchanged (pin:
+  `tests/suprasec_operation_rename_7780.test.ts`). Gap: the
+  platform-wide naming mechanism is CTO #7843 / SupraVia #7845
+  (not landed) — this registry is shaped to consume it; the
+  remaining HTTP-only `/api/v2/sec/*` routes have no operation
+  schema/MCP counterpart yet and convert under that mechanism.
 
 **Open:**
 
@@ -89,3 +110,32 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+## Future technology evaluation (#7736, after extraction)
+
+Existing-only extraction first; the following are evaluation candidates
+behind SupraSec ports/adapters, config-switched, default fail-closed —
+none is adopted by this record:
+
+| Concern | Candidates | Notes |
+|---|---|---|
+| Identity / IdP | **Zitadel** (leading, #7722), Logto comparator | Sessions, MFA/passkeys, federation OIDC/SAML/SCIM, org/project roles, service accounts. Docker + Postgres; cannot run on Workers — doors validate tokens via oauth4webapi/jose. Keycloak rejected (older tech). |
+| Policy-as-code / PDP | **OPA + Rego**, **Cedar** (AWS, Apache-2.0), OpenFGA | OPA: general policy engine, Rego language, bundle distribution. Cedar: analyzable authorization policies, schema-typed entities. OpenFGA: relationship-based (ReBAC/Zanzibar) tuples. Evaluate one PDP mechanism behind the authz port; do not run two. |
+| Policy distribution / PAP sync | **OPAL** (Permit.io, open source) | Real-time policy + data updates to OPA/Cedar agents (Pub/Sub, Git-backed PAP). Caveat: Permit.io the hosted/proprietary platform is commercial — only OPAL open-source components are candidates; no proprietary dependency. |
+| Secrets vault | **OpenBao** (Vault fork, MPL-2.0) | Broker-token/credential custody replacing custom AES-GCM envelope behind crypto port. |
+| DID / agent identity | standards DID library (#5066) | did:web persistent / did:key ephemeral. |
+| Rate limiting / admission | library/edge adapter (#7720) | Per-user/agent/MCP throttles behind throttle port. |
+| Audit | ours (hash-chain) + SupraAud | Zitadel audit covers identity events only. |
+
+### PAP / PDP / PEP / PIP mapping (target)
+
+- **PAP** (policy administration): ours — RBAC+FGA policy definition,
+  policy-as-code bundles (Rego/Cedar) in Git, OPAL distribution if adopted;
+  Zitadel project roles feed it.
+- **PDP** (policy decision): ours today (default-deny, delegation, TBAC);
+  OPA/Cedar/OpenFGA candidate behind the authz port.
+- **PEP** (policy enforcement): ours — API/MCP doors, session gate,
+  caller middleware in `doors/`.
+- **PIP** (policy information): shared — Zitadel identity attributes
+  (store-all, #5160), our membership/subscription/quota data.
+- **Authentication**: Zitadel candidate; oauth4webapi + jose stay.

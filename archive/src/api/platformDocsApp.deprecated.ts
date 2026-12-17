@@ -53,7 +53,7 @@ function catalogFamilyPrefix(routeId: string): string {
 /**
  * Path-prefix → API family tag, in first-match order (issue #6801).
  * Specific prefixes come before generic ones (e.g. /api/admin/platform-users
- * before /api/admin; /api/meter before /api/me, which it starts with).
+ * before /api/admin; /api/meter before /api/v2/me, which it starts with).
  * Unmatched paths fall back to "Meta & docs".
  */
 const PATH_TAG_PREFIXES: ReadonlyArray<readonly [string, string]> = [
@@ -67,11 +67,11 @@ const PATH_TAG_PREFIXES: ReadonlyArray<readonly [string, string]> = [
   ["/api/chains", "Schedules, jobs & runs"],
   ["/api/traces", "Schedules, jobs & runs"],
   ["/api/retention", "Schedules, jobs & runs"],
-  ["/api/iaaa", "Access & identity"],
-  ["/api/governance", "Access & identity"],
+  ["/api/v2/sec/public", "Auth & public"],
+  ["/api/v2/sec/api-keys", "Observability & ops"],
+  ["/api/v2/sec", "Access & identity"],
   ["/auth", "Auth & public"],
   ["/login", "Auth & public"],
-  ["/api/public", "Auth & public"],
   ["/.well-known", "Auth & public"],
   ["/api/payments", "Commercial, billing & payments"],
   ["/api/premium", "Commercial, billing & payments"],
@@ -104,7 +104,7 @@ const PATH_TAG_PREFIXES: ReadonlyArray<readonly [string, string]> = [
   ["/slack", "Messaging & social"],
   ["/api/privacy", "Privacy, user & personal"],
   ["/api/user", "Privacy, user & personal"],
-  ["/api/me", "Privacy, user & personal"],
+  ["/api/v2/me", "Privacy, user & personal"],
   ["/api/features", "Privacy, user & personal"],
   ["/api/memory", "Privacy, user & personal"],
   ["/api/qa", "Privacy, user & personal"],
@@ -114,7 +114,6 @@ const PATH_TAG_PREFIXES: ReadonlyArray<readonly [string, string]> = [
   ["/api/products", "Observability & ops"],
   ["/api/schema", "Observability & ops"],
   ["/api/browser", "Observability & ops"],
-  ["/api/api-keys", "Observability & ops"],
   ["/health", "Meta & docs"],
   ["/openapi.json", "Meta & docs"],
   ["/api/docs", "Meta & docs"],
