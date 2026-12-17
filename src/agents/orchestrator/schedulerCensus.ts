@@ -554,6 +554,14 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "A deadline and a heartbeat on work SupraTik already started: neither arms a future run.",
   },
   {
+    file: "src/supra/supraflo/core/startupGate.ts",
+    kind: "timer",
+    count: 1,
+    disposition: "declared-consumer",
+    what: "Startup-gate readiness timeout (#7857): a one-shot timer that bounds how long a readiness request waits for migration -> seeding, answering named 503 STARTUP_GATE_TIMEOUT when it fires.",
+    supratikPath: "A deadline on an in-flight gate wait: it ends the wait, it never arms or re-drives work on a cadence.",
+  },
+  {
     file: "src/agents/orchestrator/meshScreenDoor.ts",
     kind: "timer",
     count: 2,
