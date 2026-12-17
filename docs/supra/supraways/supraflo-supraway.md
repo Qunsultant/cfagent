@@ -142,3 +142,12 @@ Never gate liveness on migration/seeding. Gate readiness only,
 answer named 503s, bound every wait with an externalized timeout,
 and never kill the process to report a gate failure — stay up,
 log by name, retry with backoff.
+
+## Per-hub image way
+
+One parameterized `Dockerfile.hub` for every hub — the hub is build
+args (`HUB_CONFIG`, `HUB_PORT`), never a forked Dockerfile. The
+runtime image carries only the bundled entry and its generated
+config; copying the platform tree into a hub image is a pin failure
+(`tests/hub_image_packaging.test.ts`), and each hub's bundle budget
+is externalized in `config/hub-image.json`.

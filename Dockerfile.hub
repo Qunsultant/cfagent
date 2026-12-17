@@ -1,0 +1,51 @@
+# Parameterized per-hub image: bundles ONLY the hub entry (via its
+# wrangler config) in the build stage; the runtime image carries the
+# bundle + a generated runtime config + production deps (wrangler) —
+# never the whole platform source/docs/dist tree the suprahub
+# Dockerfile copies. One Dockerfile for every hub; the hub is build
+# args, not a fork:
+#   docker build -f Dockerfile.hub \
+#     --build-arg HUB_CONFIG=wrangler.tekhub.jsonc \
+#     --build-arg HUB_PORT=8788 -t tekhub .
+# Runtime contents are pinned by tests/hub_image_packaging.test.ts.
+FROM node:26.15.0-trixie-slim AS build
+
+ARG HUB_CONFIG=wrangler.tekhub.jsonc
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY . .
+# Bundle the hub entry and everything it imports into one worker.js.
+# --dry-run: bundle only, no deploy. Sourcemap is dropped: it is
+# larger than the bundle and never served.
+RUN npx wrangler deploy --dry-run --outdir /bundle -c "$HUB_CONFIG" \
+ && rm -f /bundle/worker.js.map \
+ && node -e "const fs=require('fs');const src=fs.readFileSync(process.argv[1],'utf8').replace(/\\/\\/.*$/gm,'');const cfg=JSON.parse(src);cfg.main='bundle/worker.js';delete cfg['$schema'];fs.mkdirSync('/bundle-config',{recursive:true});fs.writeFileSync('/bundle-config/wrangler.hub.jsonc',JSON.stringify(cfg,null,2))" "$HUB_CONFIG"
+
+FROM node:26.15.0-trixie-slim AS runtime
+
+ARG HUB_PORT=8788
+ENV HUB_PORT=$HUB_PORT
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+
+# workerd requires system CA certificates for outbound TLS
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
+
+# The whole runtime payload: the bundled hub worker + its config.
+COPY --from=build /bundle ./bundle
+COPY --from=build /bundle-config/wrangler.hub.jsonc ./wrangler.hub.jsonc
+RUN mkdir -p /app/.wrangler/state
+
+EXPOSE ${HUB_PORT}
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
+  CMD node -e "const p=process.env.HUB_PORT||8788;fetch('http://127.0.0.1:'+p+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
+CMD ["sh", "-c", "npx wrangler dev -c wrangler.hub.jsonc --ip 0.0.0.0 --port ${HUB_PORT} --local --show-interactive-dev-session=false"]

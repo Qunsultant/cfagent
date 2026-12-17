@@ -277,3 +277,18 @@ and entrypoint poll backoff are externalized in
 a gate that runs before seeding). The Docker entrypoint polls
 readiness with `AbortSignal.timeout` and never kills/exits on gate
 failure; the named error stays visible and liveness keeps answering.
+
+## Per-hub Docker image (Dockerfile.hub, #7879)
+
+A hub worker image bundles only its entry: `Dockerfile.hub` is
+parameterized by `HUB_CONFIG` (the hub wrangler config) and
+`HUB_PORT`; the build stage runs `wrangler deploy --dry-run` to
+bundle the entry, and the runtime image carries only `bundle/` +
+the generated `wrangler.hub.jsonc` + production deps — never the
+whole platform source/docs/dist tree the suprahub `Dockerfile`
+copies. Compose `tekhub` builds it with
+`HUB_CONFIG=wrangler.tekhub.jsonc`, `HUB_PORT=8788`; suprahub keeps
+the platform image. Per-hub bundle budgets live in
+`config/hub-image.json`; runtime contents are pinned by
+`tests/hub_image_packaging.test.ts`. Measured tekhub bundle:
+5,013 KiB (gzip 937 KiB), runtime payload ~5.0 MB.
