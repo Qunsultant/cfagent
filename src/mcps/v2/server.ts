@@ -58,7 +58,7 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
   },
   // SupraPub pub_* metadata derived from the operations registry.
   ...SUPRAPUB_MCP_TOOL_METADATA,
-  // SupraSec sec_* metadata derived from its operations registry (#7780).
+  // SupraSec mcp_sec_* metadata derived from its operations registry (#7780).
   ...SUPRASEC_MCP_TOOL_METADATA,
   {
     name: "flo_async_jobs_catalogue",
