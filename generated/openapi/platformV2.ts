@@ -43591,6 +43591,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -43652,6 +43661,15 @@ export interface paths {
                                 description: string;
                             }[];
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -43723,6 +43741,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -43786,6 +43813,15 @@ export interface paths {
                             channel: "slack" | "email" | "webhook" | "social";
                             error?: string;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -43863,6 +43899,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -43909,6 +43954,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -43959,6 +44013,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -44012,6 +44075,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -44062,6 +44134,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -44118,6 +44199,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -44177,6 +44267,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -44232,6 +44331,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -44295,6 +44403,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -44354,6 +44471,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -44417,6 +44543,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -44472,6 +44607,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -44549,6 +44693,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -44595,6 +44748,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -44645,6 +44807,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -44698,6 +44869,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -44748,6 +44928,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -44804,6 +44993,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -44863,6 +45061,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -44920,6 +45127,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -44966,6 +45182,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -45016,6 +45241,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -45077,6 +45311,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -45134,6 +45377,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -45180,6 +45432,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -45232,6 +45493,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -45282,6 +45552,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -45330,6 +45609,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -45391,6 +45679,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -45448,6 +45745,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -45494,6 +45800,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -45544,6 +45859,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
@@ -45609,6 +45933,15 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
                 /** @description Authentication required */
                 401: {
                     headers: {
@@ -45661,6 +45994,15 @@ export interface paths {
                             mcpName: string;
                             data?: unknown;
                         };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
                     };
                 };
                 /** @description Authentication required */
