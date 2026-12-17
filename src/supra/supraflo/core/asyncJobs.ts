@@ -145,7 +145,7 @@ export interface AsyncJobsDeps {
    * gate resolves its stored layer through it when a queued
    * screen executes. Absent → the gate stays env-only.
    */
-  readSettingRaw?: (key: string) => string | null;
+  readSettingRaw?: (key: string) => Promise<string | null>;
   ensureTables: () => AgentContext["storage"]["sql"];
   sessionKey: () => string;
   schedule: (when: Date | number | string, callback: string, payload?: unknown, options?: ScheduleOptions) => Promise<unknown>;
@@ -1483,9 +1483,9 @@ export function resolveStaleReapPolicy(
   void universal;
   const envRecord = deps.env as unknown as Record<string, unknown> | undefined;
   return resolveStaleAsyncJobReapPolicy({
-    managedReapMs: deps.readSettingRaw?.(STALE_RUNNING_REAP_SETTING_KEY) ?? undefined,
+    managedReapMs: await deps.readSettingRaw?.(STALE_RUNNING_REAP_SETTING_KEY) ?? undefined,
     envReapMs: envRecord?.[STALE_RUNNING_REAP_ENV_VAR],
-    managedBatchLimit: deps.readSettingRaw?.(STALE_SWEEP_BATCH_LIMIT_SETTING_KEY) ?? undefined,
+    managedBatchLimit: await deps.readSettingRaw?.(STALE_SWEEP_BATCH_LIMIT_SETTING_KEY) ?? undefined,
     envBatchLimit: envRecord?.[STALE_SWEEP_BATCH_LIMIT_ENV_VAR],
   });
 }
