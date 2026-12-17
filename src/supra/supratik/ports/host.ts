@@ -1051,7 +1051,7 @@ export interface ScheduledAgentInternalSurface {
   schedulesRouteContext(): SchedulesRouteDeps;
   scheduleMaintenanceContext(): ScheduleMaintenanceDeps;
   scheduleWatchdogContext(): Promise<ScheduleWatchdogDeps>;
-  readSettingRaw(key: string): string | null;
+  readSettingRaw(key: string): Promise<string | null>;
   scheduledTasksObserveContext(): ScheduledTasksObserveDeps;
   scheduledTasksCopilotContext(): ScheduledTasksCopilotDeps;
   executeCopilotCycleDirect(
@@ -1068,9 +1068,8 @@ export interface ScheduledAgentInternalSurface {
   recoverStaleRunningAsyncJobs(): Promise<{ examined: number; failed: number }>;
   audit(type: string, agent: string, payload: Record<string, unknown>): void;
   sessionKey(): string;
-  ensureScheduleTables(): Promise<void>;
   getOrm(): DatabaseORM;
-  writeSetting(key: string, value: string): void;
+  writeSetting(key: string, value: string): Promise<void>;
   budgetCheckPort(): BudgetCheckPort;
   directScheduledCallbacksDeps(): ScheduledCallbacksDeps;
   getResearchAgent(userLogin?: string): ResearchAgent | null;

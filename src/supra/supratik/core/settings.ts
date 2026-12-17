@@ -8,7 +8,7 @@
  * unchanged; only the code home moved.
  */
 import type { ScheduledAgentRuntime } from "../ports/host";
-import { createSettingsPort } from "../../../data/createSettingsPorts";
+import { readScheduleSetting, writeScheduleSetting } from "./d1ScheduleSettings";
 import { DatabaseORM } from "../../../orm";
 import { createResourceUsagePort } from "../../../telemetry/createResourceUsagePorts";
 
@@ -31,9 +31,6 @@ export const scheduledAgentSettingsService = {
    * kill-switch and firing-rate reads throw and degrade to
    * firing-allowed.
    */
-  async ensureScheduleTables(this: ScheduledAgentRuntime): Promise<void> {
-    await createSettingsPort(this.host.sql).ensureSchema();
-  },
 
   /**
    * Issue #992: the schedules routes' ORM accessor, moved as-is from
@@ -59,9 +56,7 @@ export const scheduledAgentSettingsService = {
    * shape as the orchestrator's writeSetting). The research
    * schedule run's Phase 6 steps write through it.
    */
-  writeSetting(this: ScheduledAgentRuntime, key: string, value: string): void {
-    createSettingsPort(this.host.sql).set(key, value);
-  },
+  async writeSetting(this: ScheduledAgentRuntime, key: string, value: string): Promise<void> { await writeScheduleSetting(this.host.bindings.agentDb, key, value); },
 
   /**
    * Issue #3121 (SupraTik phase 1, item 4) — the settings reader over
@@ -72,11 +67,5 @@ export const scheduledAgentSettingsService = {
    * unset — the cycle's real setting reads happen in the core, on
    * this host now (#7215).
    */
-  readSettingRaw(this: ScheduledAgentRuntime, key: string): string | null {
-    try {
-      return createSettingsPort(this.host.sql).get(key);
-    } catch {
-      return null;
-    }
-  },
+  async readSettingRaw(this: ScheduledAgentRuntime, key: string): Promise<string | null> { try { return await readScheduleSetting(this.host.bindings.agentDb, key); } catch { return null; } },
 };
