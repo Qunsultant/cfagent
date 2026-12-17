@@ -24,7 +24,7 @@ import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import type { Env } from "../../../types";
 import type { DomainHonoEnv } from "../../../api/v2/routes/domainBridge";
-import { resolveApiCaller } from "../../../server/resolveApiCaller";
+import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import { unauthorizedJson } from "../../../server/routes/apiRefusals";
 import { createWorkerAuditFn } from "../../../server/routes/workerApiDispatch";
 import { handleMarketDataCompareScreenRoutes } from "../../../server/routes/handlers/marketDataResearch";
