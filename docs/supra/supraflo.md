@@ -292,3 +292,14 @@ the platform image. Per-hub bundle budgets live in
 `config/hub-image.json`; runtime contents are pinned by
 `tests/hub_image_packaging.test.ts`. Measured tekhub bundle:
 5,013 KiB (gzip 937 KiB), runtime payload ~5.0 MB.
+
+## onStart evacuation (#7893)
+
+Async-job queued recovery and stale-running recovery ride the
+stored-schedule stale sweep (`sweepStaleAsyncJobs`, #6503) — the
+SupraFlo service trigger. They no longer run as agent onStart wake
+legs (Orchestrator evacuated in #7893; ScheduledAgent #7894,
+ResearchAgent #7895). Nothing recovers on wake; the pin
+`tests/agent_onstart_empty_7893.test.ts` keeps agent lifecycle
+empty. Each recovery leg is best-effort inside the sweep; the next
+scheduled tick retries.

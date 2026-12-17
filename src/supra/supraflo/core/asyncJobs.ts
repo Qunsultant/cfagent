@@ -1063,7 +1063,7 @@ async function countRecoveryRearms(
 }
 
 /** Issue #3907: fail-fast recovery for orphaned `running` rows —
- *  called from OrchestratorAgent.onStart next to
+ *  called from the stored-schedule sweep (#7893) next to
  *  recoverQueuedAsyncJobs. A row whose executor died with the DO
  *  (eviction / restart / deployment) has a stale heartbeat and no
  *  path to a terminal state until the sweep's 2h backstop; recovery
@@ -1862,6 +1862,28 @@ export async function sweepStaleAsyncJobs(
   void execution;
   void universal;
   deps.ensureTables();
+  // Issue #7893 — queued + stale-running recovery ride this
+  // stored-schedule sweep (#6503), the SupraFlo service trigger.
+  // They used to run as Orchestrator/ScheduledAgent onStart wake
+  // legs (duplicated per host); nothing recovers on wake now.
+  // Each leg best-effort: a recovery failure never blocks the
+  // sweep, and the next scheduled tick retries.
+  try {
+    await recoverQueuedAsyncJobs(execution, universal, deps);
+  } catch (error) {
+    structuredLog.warn("asyncJobs.sweep_queued_recovery_failed", {
+      message: "[OrchestratorAgent] Queued async-job recovery failed in sweep:",
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+  try {
+    await recoverStaleRunningAsyncJobs(execution, universal, deps);
+  } catch (error) {
+    structuredLog.warn("asyncJobs.sweep_stale_running_recovery_failed", {
+      message: "[OrchestratorAgent] Stale running async-job recovery failed in sweep:",
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
   // Issue #6503 step 13 — the batch cap and the reap backstop are
   // the managed `asyncJob.staleSweepBatchLimit` /
   // `asyncJob.staleRunningReapMs` (defaults 100 rows / 2h).

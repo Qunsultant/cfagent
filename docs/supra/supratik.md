@@ -93,3 +93,14 @@ Shared readDoorInput: body JSON for post/put/patch, query parameters (primitive/
 ## #7865 slice: SupraTik MCP scope declaration (2026-12-17)
 
 registerSupraTikMcpTools declares each operation scope via SupraSec declareToolScope (mcp:read/mcp:write from registry), so scope enforcement resolves mcp_tik_* instead of no declared scope. Caller propagation, field-complete outputs, generated UI, legacy removal remain sequential.
+
+## onStart evacuation (#7893)
+
+Copilot schedule reconcile + superseded declared-task prune are
+config-change triggered (`reconcileScheduledTasks`, context-change
+path), not wake-triggered. Legacy alarm retirement
+(async-job + system-schedule) left onStart behind the managed
+setting `orchestrator.legacyOnStartLegsEnabled` (default OFF,
+UX-controllable) pending zero-inventory proof; removal #7897
+(inventory via #7506). ScheduledAgent's own onStart legs are
+#7894 (COO/TekHub).
