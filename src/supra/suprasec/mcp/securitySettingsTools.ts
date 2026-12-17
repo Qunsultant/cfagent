@@ -1,9 +1,11 @@
 /**
  * #7577/#7780 — SupraSec MCP tools, generated from the one
- * operations registry (doors/operations.ts): derived tool name +
+ * operations registry (doors/operations.ts): CFO-standard tool
+ * name (`mcp_sec_<operation>`, identical remainder to the API
+ * door name) +
  * one zod input schema per operation, calling the same direct
  * service handler as the REST route — never REST over HTTP, no
- * command/intermediary, no hand-registered sec_* tool.
+ * command/intermediary, no hand-registered mcp_sec_* tool.
  * Writes are platform-admin only.
  */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";

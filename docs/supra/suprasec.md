@@ -72,15 +72,23 @@ declared. Threat detection and containment are incomplete.
   five dual-surface security-settings operations are defined once in
   `doors/operations.ts` — immutable `operationId` (consumer
   binding), mutable `name`, one zod schema pair, direct service
-  handler (MCP never wraps HTTP); API path and MCP tool name both
-  derive from the one name, catalogue/metadata derive from the
+  handler (MCP never wraps HTTP); API door name and MCP tool
+  name both derive from the one name in the CFO naming standard
+  (owner approved 2026-12-16; underscores, not dashes):
+  `api_<slug>_<operation>` / `mcp_<slug>_<operation>` — identical
+  remainder, underscore separator (here `api_sec_*` /
+  `mcp_sec_*`, e.g.
+  `api_sec_get_governed_halt` / `mcp_sec_get_governed_halt`;
+  API path unchanged under `/api/v2/sec/...`, API door name is
+  the OpenAPI operationId). Catalogue/metadata derive from the
   registry, no aliases. Rename = change `name` + regenerate,
   consumer source unchanged (pin:
   `tests/suprasec_operation_rename_7780.test.ts`). Gap: the
   platform-wide naming mechanism is CTO #7843 / SupraVia #7845
   (not landed) — this registry is shaped to consume it; the
-  remaining HTTP-only `/api/v2/sec/*` routes have no operation
-  schema/MCP counterpart yet and convert under that mechanism.
+  remaining HTTP-only `/api/v2/sec/*` routes (~68) have no
+  operation schema/MCP counterpart yet, are not registered, and
+  convert under that mechanism — named follow-on.
 
 **Open:**
 
