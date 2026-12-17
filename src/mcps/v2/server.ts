@@ -253,7 +253,7 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
   );
 
   // SupraPub pub_* tools generated from the operations registry.
-  registerSupraPubMcpTools(server, env);
+  registerSupraPubMcpTools(server, env, caller);
   // SupraTik mcp_tik_* tools generated from the one-schema registry (#7853).
   registerSupraTikMcpTools(server, env);
 

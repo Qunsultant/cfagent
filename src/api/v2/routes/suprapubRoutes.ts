@@ -43,7 +43,8 @@ export function registerV2SupraPubRoutes(app: OpenAPIHono<V2HonoEnv>): void {
         },
       }),
       async (c) => {
-        if (!c.get("caller")) {
+        const caller = c.get("caller");
+        if (!caller) {
           return c.json(
             {
               ok: false as const,
@@ -58,7 +59,10 @@ export function registerV2SupraPubRoutes(app: OpenAPIHono<V2HonoEnv>): void {
             ? op.inputSchema.parse(await c.req.json().catch(() => ({})))
             : op.inputSchema.parse({});
         const output = op.outputSchema.parse(
-          await op.handler(c.env, input),
+          await op.handler(c.env, input, {
+            userLogin: caller.userLogin,
+            principalKind: caller.principalKind,
+          }),
         );
         return c.json(output, 200);
       },

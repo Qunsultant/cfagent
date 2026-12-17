@@ -25,6 +25,14 @@ import {
   type SupraPubEmailChannelEnv,
 } from "./emailDoors";
 import {
+  SUPRAPUB_SEND_DOOR,
+  SupraPubSendInputSchema,
+  SupraPubSendOutputSchema,
+  supraPubSend,
+  type SupraPubDoorCaller,
+  type SupraPubSendInput,
+} from "./sendDoors";
+import {
   SUPRAPUB_SOCIAL_DOOR,
   SupraPubSocialChannelSchema,
   supraPubSocialChannel,
@@ -67,7 +75,11 @@ export interface SupraPubDoorOperation {
   path: string;
   inputSchema: z.ZodTypeAny;
   outputSchema: z.ZodTypeAny;
-  handler: (env: unknown, input: unknown) => unknown;
+  handler: (
+    env: unknown,
+    input: unknown,
+    caller?: SupraPubDoorCaller | null,
+  ) => unknown;
 }
 
 /** Edge (webhook ingress) doors: catalogue-listed, not REST/MCP ops. */
@@ -120,6 +132,17 @@ export const SUPRAPUB_DOOR_OPERATIONS: readonly SupraPubDoorOperation[] = [
     handler: (env) =>
       supraPubSocialChannel(env as SupraPubSocialChannelEnv | undefined),
   },
+  {
+    name: SUPRAPUB_SEND_DOOR.name,
+    description: SUPRAPUB_SEND_DOOR.description,
+    scope: "mcp:write",
+    method: "post",
+    path: SUPRAPUB_SEND_DOOR.path,
+    inputSchema: SupraPubSendInputSchema,
+    outputSchema: SupraPubSendOutputSchema,
+    handler: (env, input, caller) =>
+      supraPubSend(env, input as SupraPubSendInput, caller),
+  },
 ];
 
 /** Catalogue derived from the registry — never hand-listed. */
@@ -168,6 +191,7 @@ export const SUPRAPUB_MCP_TOOL_METADATA = SUPRAPUB_DOOR_OPERATIONS.map(
 export function registerSupraPubMcpTools(
   server: McpServer,
   env: unknown,
+  caller?: SupraPubDoorCaller | null,
 ): void {
   for (const op of SUPRAPUB_DOOR_OPERATIONS) {
     server.registerTool(
@@ -175,7 +199,9 @@ export function registerSupraPubMcpTools(
       { description: op.description, inputSchema: op.inputSchema },
       async (args: unknown) => {
         const input = op.inputSchema.parse(args ?? {});
-        const output = op.outputSchema.parse(await op.handler(env, input));
+        const output = op.outputSchema.parse(
+          await op.handler(env, input, caller),
+        );
         return {
           content: [{ type: "text" as const, text: JSON.stringify(output) }],
         };

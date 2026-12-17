@@ -71,7 +71,7 @@ function panel(over: Partial<React.ComponentProps<typeof PlatformAdminPanel>> = 
 }
 
 describe("platform admin config (#2624)", () => {
-  it("lists the eight remaining items in dropdown order", () => {
+  it("lists the nine remaining items in dropdown order (#7858 adds SupraPub after Channels)", () => {
     // Issue #4585 moved data-providers, data-lifecycle, downloads,
     // iaaa-admin, users, and admin-access into the DataHub and
     // SecurityHub hubs; Platform Admin keeps the other seven, and
@@ -83,6 +83,7 @@ describe("platform admin config (#2624)", () => {
       "api-keys",
       "tenants",
       "channels",
+      "suprapub",
       "accounts",
       "engine-tuning",
       "nav-config",
@@ -105,28 +106,29 @@ describe("platform admin config (#2624)", () => {
     }
     const icons = items.map((i) => i.icon);
     // Issue #4585 moved Users (the duplicate Agents) to SecurityHub;
-    // #6151 S4 adds Nav & Menu Access (Approvals) — all eight
-    // remaining icons are distinct.
-    expect(new Set(icons).size).toBe(8);
+    // #6151 S4 adds Nav & Menu Access (Approvals); #7858 adds SupraPub
+    // (Endpoints) — all nine remaining icons are distinct.
+    expect(new Set(icons).size).toBe(9);
   });
 });
 
 describe("platform admin in the left navigation (#2624)", () => {
   const adminSection = DEFAULT_LEFT_NAV_CONFIG.sections.find((section) => section.id === "section-platform");
 
-  it("is a left-nav item with its own eight-item sub-menu", () => {
+  it("is a left-nav item with its own nine-item sub-menu", () => {
     expect(adminSection).toBeTruthy();
     expect(adminSection!.title).toBe("PLATFORM");
     const item = adminSection!.items.find((i) => i.id === "platform-admin")!;
     expect(item).toBeTruthy();
     expect(item.id).toBe("platform-admin");
     expect(item.label).toBe("Platform Admin");
-    expect(item.subItems).toHaveLength(8);
+    expect(item.subItems).toHaveLength(9);
     expect(item.subItems![0].id).toBe("platform-admin:ads");
     expect(item.subItems![4].id).toBe("platform-admin:channels");
-    expect(item.subItems![5].id).toBe("platform-admin:accounts");
-    expect(item.subItems![6].id).toBe("platform-admin:engine-tuning");
-    expect(item.subItems![7].id).toBe("platform-admin:nav-config");
+    expect(item.subItems![5].id).toBe("platform-admin:suprapub");
+    expect(item.subItems![6].id).toBe("platform-admin:accounts");
+    expect(item.subItems![7].id).toBe("platform-admin:engine-tuning");
+    expect(item.subItems![8].id).toBe("platform-admin:nav-config");
   });
 
   it("maps sub-item ids to drawer sections, and nothing else", () => {
@@ -158,12 +160,13 @@ describe("platform admin panel (#2624)", () => {
     expect(dialog!.getAttribute("aria-labelledby")).toBe(document.querySelector(".ui-drawer-title")?.id);
 
     const menuItems = document.querySelectorAll('[role="tab"]');
-    expect(menuItems).toHaveLength(8);
+    expect(menuItems).toHaveLength(9);
     expect(menuItems[0].textContent).toContain("Ads & Partner Banners");
     expect(menuItems[4].textContent).toContain("Channels");
-    expect(menuItems[5].textContent).toContain("Accounts");
-    expect(menuItems[7].textContent).toContain("Nav & Menu Access");
-    expect(menuItems[6].textContent).toContain("Engine Tuning");
+    expect(menuItems[5].textContent).toContain("SupraPub");
+    expect(menuItems[6].textContent).toContain("Accounts");
+    expect(menuItems[8].textContent).toContain("Nav & Menu Access");
+    expect(menuItems[7].textContent).toContain("Engine Tuning");
   });
 
   it("opens at the section the nav asked for", async () => {
