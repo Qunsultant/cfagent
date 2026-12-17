@@ -115,7 +115,10 @@ describe("suprasec door (#7577)", () => {
   it("both surfaces registered", () => {
     expect(readFileSync("src/api/v2/app.ts", "utf8")).toContain("registerV2SupraSecRoutes(app)");
     const server = readFileSync("src/mcps/v2/server.ts", "utf8");
-    for (const tool of SUPRASEC_MCP_TOOLS) expect(server).toContain(`"${tool}"`);
+    // sec_* metadata is derived from the operations registry (#7780
+    // rename-without-effect), never hand-listed literals.
+    expect(server).toContain("...SUPRASEC_MCP_TOOL_METADATA");
+    for (const tool of SUPRASEC_MCP_TOOLS) expect(server).not.toContain(`"${tool}"`);
   });
   it("IdP write schema: retentionDays 0 allowed, negative/unknown refused", () => {
     expect(IdpProfileConfigWriteSchema.parse({ storeAll: true, excludedAttributes: [], retentionDays: 0 }).retentionDays).toBe(0);

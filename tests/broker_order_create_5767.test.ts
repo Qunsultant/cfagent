@@ -37,7 +37,7 @@ vi.mock("../src/agents/orchestrator/meshDoors", async (importOriginal) => {
 import { createOrderViaSelectedBroker } from "../src/services/brokerOrderCreate";
 import { BrokerOrderCreateCommand } from "../src/mcps/openaimp/brokerOrderCommands";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { SYNCHRONOUS_MCP_TOOLS } from "../src/config/asyncJobModes";
 
 const base = {

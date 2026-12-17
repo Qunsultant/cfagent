@@ -280,7 +280,7 @@ function makeMeshDrive(opts: { sql?: MockSqlStorage } = {}): MeshDrive {
     }
     if (url.pathname.endsWith("/mcp")) {
       const { handleOpenaimpMcpHttpRequest } = await import("../src/mcps/openaimp/handler");
-      const { resolveMcpPrincipalFromHeaders } = await import("../src/mcps/openaimp/mcpPermissionPorts");
+      const { resolveMcpPrincipalFromHeaders } = await import("@supra/sec/authz/mcpPermissionPorts");
       const headerLogin = request.headers.get("x-user-login")?.trim() || undefined;
       return handleOpenaimpMcpHttpRequest(request, {
         env: routeCtx.env,
@@ -660,7 +660,7 @@ describe("issue #2496 — identity carriage is fail-closed", () => {
       }),
     });
     const { handleOpenaimpMcpHttpRequest } = await import("../src/mcps/openaimp/handler");
-    const { resolveMcpPrincipalFromHeaders } = await import("../src/mcps/openaimp/mcpPermissionPorts");
+    const { resolveMcpPrincipalFromHeaders } = await import("@supra/sec/authz/mcpPermissionPorts");
     const response = await handleOpenaimpMcpHttpRequest(request, {
       env: drive.routeCtx.env,
       orm: drive.routeCtx.getOrm(),
@@ -700,7 +700,7 @@ describe("issue #2496 — identity carriage is fail-closed", () => {
       }),
     });
     const { handleOpenaimpMcpHttpRequest } = await import("../src/mcps/openaimp/handler");
-    const { resolveMcpPrincipalFromHeaders } = await import("../src/mcps/openaimp/mcpPermissionPorts");
+    const { resolveMcpPrincipalFromHeaders } = await import("@supra/sec/authz/mcpPermissionPorts");
     const response = await handleOpenaimpMcpHttpRequest(request, {
       env: drive.routeCtx.env,
       orm: drive.routeCtx.getOrm(),

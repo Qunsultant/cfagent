@@ -362,7 +362,7 @@ export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Pro
     // entry); in-agent denials are funnel-audited. LOUD CONSEQUENCE:
     // after this deploys, scheduled goals pause until a platform admin
     // provisions the platform tier via POST
-    // /api/admin/service-user/provision (nothing is provisioned today).
+    // /api/v2/sec/admin/service-user/provision (nothing is provisioned today).
     // That is the fail-closed intent, not a surprise outage.
     // The gate is evaluated EAGERLY for every scheduled() invocation,
     // including renewal — the renewal entry point ignores it by

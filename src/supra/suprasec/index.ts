@@ -9,12 +9,14 @@ export { SUPRASEC_FAMILIES, suprasecFamily, type SupraSecFamily, type SupraSecFa
 export { requireSeedingDispatchIdentity } from "./core/seedingDispatch";
 export * from "./config/idpProfileConfig";
 export * from "./config/sessionLimits";
+export * from "./ports/envPort";
 export * from "./ports/kvResilience";
 export * from "./ports/pdpPorts";
 export * from "./core/crypto/fieldEncryption";
 export * from "./core/crypto/tokenService";
 export * from "./adapters/d1AliasKv";
 export * from "./adapters/d1GenesisMarkerKv";
+export * from "./adapters/envAdapter";
 export * from "./core/sessions/iaaaEnforcement";
 export * from "./core/sessions/iaaaLoggedInUsers";
 export * from "./core/sessions/iaaaSessionActivity";
@@ -139,10 +141,23 @@ export {
 export { registerSupraSecMcpTools } from "./mcp/securitySettingsTools";
 export {
   SUPRASEC_API_ENDPOINTS,
+  SUPRASEC_API_NAMES,
+  SUPRASEC_DOOR_OPERATIONS,
   SUPRASEC_MCP_TOOLS,
+  SUPRASEC_MCP_TOOL_METADATA,
   SupraSecDoorCatalogueSchema,
+  deriveSupraSecApiName,
+  deriveSupraSecApiPath,
+  deriveSupraSecOperationRemainder,
+  deriveSupraSecMcpToolName,
+  renameSupraSecOperation,
+  supraSecApiName,
+  supraSecApiPath,
   supraSecDoorCatalogue,
+  supraSecMcpToolName,
+  supraSecOperation,
   SUPRASEC_REGISTRY_ENTRY,
   type SupraSecDoorCatalogue,
+  type SupraSecOperation,
 } from "./doorCatalogue";
 export * from "./core/seedingDispatch";

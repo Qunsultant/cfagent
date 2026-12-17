@@ -29,7 +29,7 @@
  */
 
 import type { Env, SessionData } from "../../types";
-import { requireAuth } from "../auth";
+import { requireAuth } from "@supra/sec/doors/auth";
 import { wiredMembershipStore } from "@supra/sec/sessions/session";
 import { createD1FamilyKvForEnv } from "@supra/sec/adapters/d1GenesisMarkerKv";
 import { createWiredAuditStore } from "@supra/sec/audit/iaaaAuditStore";

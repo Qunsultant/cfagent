@@ -337,7 +337,7 @@ export function BrokerDynamicMenu({
   useEffect(() => {
     let cancelled = false;
     platformApiClient
-      .GET("/api/me")
+      .GET("/api/v2/me")
       .then(({ data }) => {
         if (cancelled) return;
         const provider = data?.provider;

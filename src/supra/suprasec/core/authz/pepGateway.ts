@@ -24,7 +24,7 @@
  * no enforcement itself and changes no decision — it only removes
  * the duplication between the four call sites.
  * Issue #4988 (#945 Q10): the service-login E*TRADE start +
- * verifier routes in src/server/routes/handlers/serviceUser.ts are two
+ * verifier routes in src/supra/suprasec/doors/serviceUser.ts are two
  * further integration:connect call sites of this same helper,
  * listed in PEP_GATE_INVENTORY below like the original four.
  */
@@ -111,21 +111,21 @@ export async function evaluateRoutePep(
 
 /**
  * #4653 — the PEP gate inventory for the SecHub PEP tab
- * (`GET /api/security/pep`).
+ * (`GET /api/v2/sec/pep`).
  *
  * Every evaluateRoutePep / evaluateAgentSchedulePdp call site, as one
  * cited list kept next to the gateway they all call — not a second
  * copy, and not a tunable: no env var, session value, or config
  * entry can add, remove, or re-permission a gate (the same shape as
  * the PDP slice's cited coverage map in
- * src/server/routes/auth.ts, #4651). A wiring change updates this
+ * src/supra/suprasec/doors/authHandlers.ts, #4651). A wiring change updates this
  * list in place, and tests/sechub_pep_endpoint_4653.test.ts pins
  * each entry against its cited source file (gateway name +
  * permission/action literal + route literal), so a moved call site
  * fails loudly instead of silently shrinking the tab.
  *
  * Notes on the two non-obvious entries:
- * - `/auth/etrade/start` and `/api/etrade/oauth/start` share one
+ * - `/auth/etrade/start` and `/api/v2/sec/etrade/oauth/start` share one
  *   branch (one call site, two routes) — both are listed, because
  *   the tab lists gated ROUTES.
  * - The fifth evaluateRoutePep site lives in
@@ -163,23 +163,23 @@ export const PEP_GATE_INVENTORY: readonly PepGateInfo[] = [
     method: "GET",
     permission: "integration:connect",
     gateway: "evaluateRoutePep",
-    source: "src/server/routes/auth.ts",
+    source: "src/supra/suprasec/doors/authHandlers.ts",
     denied: PEP_DENIED_ROUTE,
   },
   {
-    route: "/api/etrade/oauth/start",
+    route: "/api/v2/sec/etrade/oauth/start",
     method: "GET",
     permission: "integration:connect",
     gateway: "evaluateRoutePep",
-    source: "src/server/routes/auth.ts",
+    source: "src/supra/suprasec/doors/authHandlers.ts",
     denied: PEP_DENIED_ROUTE,
   },
   {
-    route: "/api/etrade/oauth/verifier",
+    route: "/api/v2/sec/etrade/oauth/verifier",
     method: "POST",
     permission: "integration:connect",
     gateway: "evaluateRoutePep",
-    source: "src/server/routes/auth.ts",
+    source: "src/supra/suprasec/doors/authHandlers.ts",
     denied: PEP_DENIED_ROUTE,
   },
   {
@@ -187,15 +187,15 @@ export const PEP_GATE_INVENTORY: readonly PepGateInfo[] = [
     method: "GET",
     permission: "integration:connect",
     gateway: "evaluateRoutePep",
-    source: "src/server/routes/auth.ts",
+    source: "src/supra/suprasec/doors/authHandlers.ts",
     denied: PEP_DENIED_ROUTE,
   },
   {
-    route: "/api/public/connect",
+    route: "/api/v2/sec/public/connect",
     method: "POST",
     permission: "integration:connect",
     gateway: "evaluateRoutePep",
-    source: "src/server/routes/auth.ts",
+    source: "src/supra/suprasec/doors/authHandlers.ts",
     denied: PEP_DENIED_ROUTE,
   },
   {
@@ -224,19 +224,19 @@ export const PEP_GATE_INVENTORY: readonly PepGateInfo[] = [
     denied: "403 — approval denied by policy",
   },
   {
-    route: "/api/admin/service-user/etrade/start",
+    route: "/api/v2/sec/admin/service-user/etrade/start",
     method: "POST",
     permission: "integration:connect",
     gateway: "evaluateRoutePep",
-    source: "src/server/routes/handlers/serviceUser.ts",
+    source: "src/supra/suprasec/doors/serviceUser.ts",
     denied: PEP_DENIED_ROUTE,
   },
   {
-    route: "/api/admin/service-user/etrade/verifier",
+    route: "/api/v2/sec/admin/service-user/etrade/verifier",
     method: "POST",
     permission: "integration:connect",
     gateway: "evaluateRoutePep",
-    source: "src/server/routes/handlers/serviceUser.ts",
+    source: "src/supra/suprasec/doors/serviceUser.ts",
     denied: PEP_DENIED_ROUTE,
   },
 ];

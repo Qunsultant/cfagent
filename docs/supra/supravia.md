@@ -112,6 +112,12 @@ by `tests/spec_completeness_7706.test.ts` (served spec == registered
 routes; every live legacy operation registered). WebSocket surfaces are
 not REST operations and stay out of the document by design.
 
+The stock screener is the reference implementation of the
+generated-index route model (supravia-SW-3, #7835): one definition
+per operation in SupraRes doors generates route, MCP tool schema,
+OpenAPI and catalogue — see the way file for the rule and evidence,
+not restated here.
+
 Programme state (#7677): slice 1 (#7706) retires the bridge generator
 and registers the live legacy-only operations; slices 2–5 (#7707 path
 convention, #7708 schema completeness, #7709 client unification, #7710

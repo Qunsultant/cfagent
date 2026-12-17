@@ -40,10 +40,10 @@ describe("tagForApiPath (issue #6801)", () => {
     expect(tagForApiPath("/api/reports")).toBe("Market data & screens");
     expect(tagForApiPath("/api/schedules")).toBe("Schedules, jobs & runs");
     expect(tagForApiPath("/api/jobs/123")).toBe("Schedules, jobs & runs");
-    expect(tagForApiPath("/api/iaaa/overview")).toBe("Access & identity");
-    expect(tagForApiPath("/api/governance/memberships")).toBe("Access & identity");
+    expect(tagForApiPath("/api/v2/sec/iaaa/overview")).toBe("Access & identity");
+    expect(tagForApiPath("/api/v2/sec/governance/seed-halt")).toBe("Access & identity");
     expect(tagForApiPath("/auth/login")).toBe("Auth & public");
-    expect(tagForApiPath("/api/public/status")).toBe("Auth & public");
+    expect(tagForApiPath("/api/v2/sec/public/status")).toBe("Auth & public");
     expect(tagForApiPath("/api/payments/agentic/commercial/products")).toBe("Commercial, billing & payments");
     expect(tagForApiPath("/api/platform-tenants")).toBe("Commercial, billing & payments");
     expect(tagForApiPath("/api/admin/platform-users")).toBe("Commercial, billing & payments");
@@ -54,9 +54,9 @@ describe("tagForApiPath (issue #6801)", () => {
     expect(tagForApiPath("/api/saga/start")).toBe("Saga");
     expect(tagForApiPath("/api/social/accounts")).toBe("Messaging & social");
     expect(tagForApiPath("/api/privacy/export")).toBe("Privacy, user & personal");
-    expect(tagForApiPath("/api/me")).toBe("Privacy, user & personal");
+    expect(tagForApiPath("/api/v2/me")).toBe("Privacy, user & personal");
     expect(tagForApiPath("/api/telemetry/events")).toBe("Observability & ops");
-    expect(tagForApiPath("/api/api-keys")).toBe("Observability & ops");
+    expect(tagForApiPath("/api/v2/sec/api-keys")).toBe("Observability & ops");
     expect(tagForApiPath("/openapi.json")).toBe("Meta & docs");
     expect(tagForApiPath("/api/docs")).toBe("Meta & docs");
     expect(tagForApiPath("/health")).toBe("Meta & docs");
@@ -94,7 +94,7 @@ describe("platformScalarDocument (issue #6801)", () => {
     const hunt = ops.filter((o) => o.path.startsWith("/api/opportunity-hunt/"));
     expect(hunt.length).toBe(3);
     for (const o of hunt) expect(o.op.tags).toEqual(["Opportunity Hunt"]);
-    const me = ops.find((o) => o.path === "/api/me" && o.method === "get");
+    const me = ops.find((o) => o.path === "/api/v2/me" && o.method === "get");
     expect(me!.op.tags).toEqual(["Privacy, user & personal"]);
     const screen = ops.find((o) => o.path === "/api/market-data/screen" && o.method === "post");
     expect(screen!.op.tags).toEqual(["Market data & screens"]);
@@ -121,7 +121,7 @@ describe("handlePlatformDocsRoutes (issue #6801)", () => {
     expect(html).toContain("createApiReference");
     // Platform surface, not just the hunt: the pilot, a stock route,
     // and the hunt's routes are all in the embedded document.
-    for (const p of ["/api/me", "/api/market-data/screen", "/api/opportunity-hunt/run"]) {
+    for (const p of ["/api/v2/me", "/api/market-data/screen", "/api/opportunity-hunt/run"]) {
       expect(html).toContain(p);
     }
     expect(html.toLowerCase()).not.toContain("swagger");
@@ -130,9 +130,9 @@ describe("handlePlatformDocsRoutes (issue #6801)", () => {
   it("returns null for any other path", async () => {
     expect(
       await handlePlatformDocsRoutes(
-        new Request("https://agent.openaimp.com/api/me"),
+        new Request("https://agent.openaimp.com/api/v2/me"),
         {} as never,
-        "/api/me",
+        "/api/v2/me",
       ),
     ).toBeNull();
     expect(

@@ -85,6 +85,7 @@ vi.mock("../src/trading", async () => {
   // + isStockScreenProvider from the barrel — the fake must re-export
   // the real values too (same leaf-module pattern, never a copy).
   const schemas = await vi.importActual<any>("../src/trading/screeningSchemas");
+  const universes = await vi.importActual<any>("../src/trading/universes");
   const contract = await vi.importActual<any>("../src/trading/dataProviders/contract");
   const pipeline = await vi.importActual<any>("../src/trading/screenerPipeline");
   return {
@@ -93,6 +94,11 @@ vi.mock("../src/trading", async () => {
     // screenIntentInterpreter, which reads stockScreenerFilterSchema
     // from the barrel — re-export the real schema (leaf pattern).
     stockScreenerFilterSchema: schemas.stockScreenerFilterSchema,
+    // Issue #7835: the SupraRes screener schema home reads
+    // stockScreenerFilterFields + UNIVERSES from the barrel — re-export
+    // the real values (leaf pattern) or collection fails.
+    stockScreenerFilterFields: schemas.stockScreenerFilterFields,
+    UNIVERSES: universes.UNIVERSES,
     DATA_PROVIDER_IDS: contract.DATA_PROVIDER_IDS,
     isStockScreenProvider: pipeline.isStockScreenProvider,
   };

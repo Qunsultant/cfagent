@@ -8,7 +8,7 @@
  *
  * Decision order, every route: 401 (no session) → 405
  * (wrong method) → 200/500. A session without an internalUserId
- * is a legacy session (see src/server.ts /api/me): it cannot
+ * is a legacy session (see src/server.ts /api/v2/me): it cannot
  * name its own subject, so it is answered 403, never given a
  * synthetic identity and never served another subject's data.
  * Every route serves ONLY the caller's own subject: the subject

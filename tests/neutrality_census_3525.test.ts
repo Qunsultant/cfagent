@@ -1684,7 +1684,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/server/routes/handlers/routeIdentity.ts", "etrade", 1],
   ["src/server/routes/handlers/schedules.ts", "etrade", 21],
   ["src/server/routes/handlers/screenerResearch.ts", "yahoo", 1],
-  ["src/server/routes/handlers/serviceUser.ts", "etrade", 44],
+  ["src/supra/suprasec/doors/serviceUser.ts", "etrade", 44],
   ["src/server/routes/handlers/tradingIntegrations.ts", "etrade", 24],
   ["src/server/routes/handlers/watchlists.ts", "alpaca", 1],
   ["src/server/routes/handlers/watchlists.ts", "etrade", 29],
@@ -2012,8 +2012,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/mcps/openaimp/marketDataCommands.ts", "alpaca", 75],
   ["src/mcps/openaimp/marketDataCommands.ts", "etrade", 5],
   ["src/mcps/openaimp/marketDataCommands.ts", "yahoo", 4],
-  ["src/mcps/openaimp/mcpPermissionPorts.ts", "alpaca", 6],
-  ["src/mcps/openaimp/mcpPermissionPorts.ts", "etrade", 11],
+  ["src/supra/suprasec/core/authz/mcpPermissionPorts.ts", "alpaca", 6],
+  ["src/supra/suprasec/core/authz/mcpPermissionPorts.ts", "etrade", 11],
   ["src/mcps/openaimp/meshDoorCommands.ts", "alpaca", 6],
   ["src/mcps/openaimp/meshDoorCommands.ts", "etrade", 17],
   ["src/mcps/public/publicMcp.ts", "public.com", 6],
@@ -2058,8 +2058,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprasec/core/throttle/webhookReplay.ts", "etrade", 5],
   ["src/supra/suprasec/core/throttle/webhookSecurity.ts", "etrade", 1],
   ["src/server.ts", "etrade", 3],
-  ["src/server/routes/auth.ts", "etrade", 36],
-  ["src/server/routes/auth.ts", "public.com", 3],
+  ["src/supra/suprasec/doors/authHandlers.ts", "etrade", 36],
+  ["src/supra/suprasec/doors/authHandlers.ts", "public.com", 3],
   ["src/server/routes/core.ts", "etrade", 3],
   ["src/server/routes/core.ts", "public.com", 1],
   ["src/server/routes/messaging.ts", "etrade", 7],
@@ -3441,8 +3441,13 @@ const BASELINE: Array<[string, string, number]> = [
   // not platform framing; removing them would falsify the inventory.
   // The routeSchemas nasdaq row is NOT-PROVIDER: the exchange enum
   // value ("NASDAQ" beside NYSE/AMEX) names the stock exchange.
-  ["src/api/routeSchemas.ts", "yahoo", 3],
-  ["src/api/routeSchemas.ts", "nasdaq", 1],
+  // #7835: the screener schemas moved from routeSchemas.ts to their
+  // one SupraRes home — same mentions, new file. INTEGRATION (the
+  // provider example values and the stored yahooDataMode field name)
+  // and NOT-PROVIDER (NASDAQ the exchange enum value / universe id).
+  // The routeSchemas rows retire with the move.
+  ["src/supra/suprares/doors/screenerSchemas.ts", "yahoo", 3],
+  ["src/supra/suprares/doors/screenerSchemas.ts", "nasdaq", 2],
   ["src/client/iaaaEndpointCatalog.ts", "alpaca", 1],
   ["src/client/restEndpointOverlay.ts", "etrade", 31],
   ["src/client/restEndpointOverlay.ts", "alpaca", 4],
@@ -3521,9 +3526,9 @@ const BASELINE: Array<[string, string, number]> = [
   // This names a delivery adapter, not provider framing or new brand copy.
   ["src/supra/suprapub/adapters/researchDelivery.ts", "etrade", 4],
   // #7376 INTEGRATION: mounts existing E*TRADE OAuth/status/diagnostics routes
-  // (`/auth/etrade/*`, `/api/etrade/oauth/*`, `/api/etrade/diagnostics`) into OpenAPIHono.
+  // (`/auth/etrade/*`, `/api/v2/sec/etrade/oauth/*`, `/api/etrade/diagnostics`) into OpenAPIHono.
   // #7388 slice 1: the strict per-field ETrade* schemas wire into this module (8->19).
-  ["src/api/v2/routes/authPublicRoutes.ts", "etrade", 19],
+  ["src/supra/suprasec/doors/authPublicRoutes.ts", "etrade", 19],
   // #7388 slice 1 INTEGRATION: the shared domain-schemas module names the
   // provider its E*TRADE OAuth/status/diagnostics schemas document.
   // #7388 slice 7 INTEGRATION: the service-user E*TRADE schemas
@@ -3537,7 +3542,7 @@ const BASELINE: Array<[string, string, number]> = [
   // service-user E*TRADE routes (paths, summaries, response schemas)
   // the handlers serve; the provider segment is the route's own
   // name, not brand copy.
-  ["src/api/v2/routes/iaaaRoutes.ts", "etrade", 15],
+  ["src/supra/suprasec/doors/iaaaRoutes.ts", "etrade", 15],
   // #7388 slice 2 INTEGRATION: the quote-source schemas name the
   // providers the handler itself returns/accepts (auto/alpaca/yahoo);
   // the response enum and the body describe carry the values, and

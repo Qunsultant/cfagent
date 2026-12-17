@@ -148,7 +148,7 @@ describe("one CSRF mechanism — Hono csrf at the ingress (#7387)", () => {
     const { env, d1 } = await makeEnv();
     await seedWired(d1, "0d9a7387-1c2b-4e3f-8a5b-738700000002", "octocat-csrf", "user-csrf");
     const res = await worker.fetch(
-      req("/api/iaaa/role-grants/grant", {
+      req("/api/v2/sec/iaaa/role-grants/grant", {
         method: "POST",
         cookie: "0d9a7387-1c2b-4e3f-8a5b-738700000002",
         origin: EVIL_ORIGIN,
@@ -182,7 +182,7 @@ describe("one CSRF mechanism — Hono csrf at the ingress (#7387)", () => {
     const { env, d1 } = await makeEnv();
     await seedWired(d1, "0d9a7387-1c2b-4e3f-8a5b-738700000004", "octocat-fresh", "user-fresh");
     const res = await worker.fetch(
-      req("/api/iaaa/role-grants/grant", {
+      req("/api/v2/sec/iaaa/role-grants/grant", {
         method: "POST",
         cookie: "0d9a7387-1c2b-4e3f-8a5b-738700000004",
         origin: APP_ORIGIN,
@@ -203,7 +203,7 @@ describe("one CSRF mechanism — Hono csrf at the ingress (#7387)", () => {
     const { env, d1 } = await makeEnv();
     await seedWired(d1, "0d9a7387-1c2b-4e3f-8a5b-738700000005", "octocat-form", "user-form");
     const res = await worker.fetch(
-      req("/api/iaaa/role-grants/grant", {
+      req("/api/v2/sec/iaaa/role-grants/grant", {
         method: "POST",
         cookie: "0d9a7387-1c2b-4e3f-8a5b-738700000005",
         origin: APP_ORIGIN,
@@ -220,7 +220,7 @@ describe("one CSRF mechanism — Hono csrf at the ingress (#7387)", () => {
     const { env, d1 } = await makeEnv();
     await seedWired(d1, "0d9a7387-1c2b-4e3f-8a5b-738700000006", "octocat-get", "user-get");
     const res = await worker.fetch(
-      req("/api/iaaa/logged-in-users", {
+      req("/api/v2/sec/iaaa/logged-in-users", {
         cookie: "0d9a7387-1c2b-4e3f-8a5b-738700000006",
       }),
       env,
@@ -231,7 +231,7 @@ describe("one CSRF mechanism — Hono csrf at the ingress (#7387)", () => {
   it("POST with Bearer token and no session cookie is not Forbidden", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(
-      req("/api/iaaa/role-grants/grant", {
+      req("/api/v2/sec/iaaa/role-grants/grant", {
         method: "POST",
         bearer: "some-api-key",
         contentType: "application/json",
@@ -273,7 +273,7 @@ describe("one CSRF mechanism — Hono csrf at the ingress (#7387)", () => {
     await seedWired(d1, "0d9a7387-1c2b-4e3f-8a5b-738700000008", "octocat-put", "user-put");
     for (const method of ["PUT", "PATCH"]) {
       const res = await worker.fetch(
-        req("/api/iaaa/membership/grant", {
+        req("/api/v2/sec/iaaa/membership/grant", {
           method,
           cookie: "0d9a7387-1c2b-4e3f-8a5b-738700000008",
           origin: EVIL_ORIGIN,
@@ -287,11 +287,11 @@ describe("one CSRF mechanism — Hono csrf at the ingress (#7387)", () => {
     }
   });
 
-  it("GET /api/me with a session cookie mints no csrf_token cookie", async () => {
+  it("GET /api/v2/me with a session cookie mints no csrf_token cookie", async () => {
     const { env, d1 } = await makeEnv();
     await seedWired(d1, "0d9a7387-1c2b-4e3f-8a5b-738700000009", "alice", "user-alice");
     const res = await worker.fetch(
-      req("/api/me", {
+      req("/api/v2/me", {
         cookie: "0d9a7387-1c2b-4e3f-8a5b-738700000009",
       }),
       env,

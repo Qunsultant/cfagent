@@ -8,7 +8,7 @@ import { connectStatusEndpoint, tokenConnectEndpoint, tokenDisconnectEndpoint } 
  *
  * The Public connect surface, mirroring the Alpaca sign-in card's
  * honesty rules (#3351): the token is verified against Public's MCP
- * server (tools/list) BEFORE it is stored (POST /api/public/connect
+ * server (tools/list) BEFORE it is stored (POST /api/v2/sec/public/connect
  * does that server-side), the status read is the neutral connect
  * read (GET /api/broker/connect/public), and the token is cleared
  * from component state the moment the request settles, so it cannot

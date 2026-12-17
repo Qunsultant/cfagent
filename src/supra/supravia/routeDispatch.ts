@@ -57,7 +57,7 @@ import { handleMemoryResetRoutes } from "../../server/routes/handlers/memoryRese
 import { handlePaymentsRoutes } from "../../server/routes/handlers/payments";
 import { handlePaymentAssuranceLiveRoutes } from "../../server/routes/handlers/paymentAssuranceLive";
 import { handleAgenticPaymentsRoutes } from "../../server/routes/handlers/agenticPayments";
-import { handlePlatformUsersRoutes } from "../../server/routes/handlers/platformUsers";
+import { handlePlatformUsersRoutes } from "@supra/sec/doors/platformUsers";
 import { handlePlatformAccountRoutes } from "../../server/routes/handlers/platformAccounts";
 import { handlePremiumRoutes, makePremiumRouteContext } from "../../server/routes/handlers/premium";
 import { handleTradingIntegrationsRoutes } from "../../server/routes/handlers/tradingIntegrations";
@@ -86,8 +86,8 @@ import { handleSchedulesRoutes, makeRunScheduleCallback } from "../../server/rou
 import { handleStockCopilotRoutes } from "../../server/routes/handlers/stockCopilot";
 import { handleCopilotChannelsRoutes } from "../../server/routes/handlers/copilotChannels";
 import { handleMaintenanceRoutes } from "../../server/routes/handlers/maintenance";
-import { handleServiceUserRoutes } from "../../server/routes/handlers/serviceUser";
-import { handleDelegationRoutes } from "../../server/routes/handlers/delegations";
+import { handleServiceUserRoutes } from "@supra/sec/doors/serviceUser";
+import { handleDelegationRoutes } from "@supra/sec/doors/delegations";
 import { handleOrchestratorMigrationRoutes } from "../../server/routes/handlers/orchestratorMigration";
 import { ACCOUNT_SCOPED_SCHEDULE_CALLBACKS, CREATABLE_SCHEDULE_CALLBACKS } from "../../agents/orchestrator/scheduleCallbacks";
 import { resolveSettingsD1 } from "../../data/d1RetentionAdapters";
@@ -538,7 +538,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   if (agenticPaymentsResponse) return agenticPaymentsResponse;
 
   // Issue #2220 (program #2218 slice 2): user administration
-  // routes live in src/server/routes/handlers/platformUsers.ts. Invoked
+  // routes live in src/supra/suprasec/doors/platformUsers.ts. Invoked
   // immediately after the agentic-payments handler, before
   // premium; a non-null return matched.
   const platformUsersResponse = await handlePlatformUsersRoutes(execution, universal, {

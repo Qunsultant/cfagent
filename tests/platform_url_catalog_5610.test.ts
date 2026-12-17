@@ -188,7 +188,7 @@ describe("platform url catalog (#5610)", () => {
     for (const rel of [
       "src/server/routes/handlers/platformAccounts.ts",
       "src/server/routes/handlers/platformTenants.ts",
-      "src/server/routes/handlers/platformUsers.ts",
+      "src/supra/suprasec/doors/platformUsers.ts",
     ]) {
       for (const line of readSrc(rel).split("\n")) {
         const m = line.match(/path\.endsWith\(PLATFORM_ROUTE_SUFFIXES\.([A-Za-z]+)\)/);
@@ -202,7 +202,7 @@ describe("platform url catalog (#5610)", () => {
           // entries' catalog methods are the set, and the 405s are
           // pinned by the users route tests + the tenants routing test.
           expect(
-            ["src/server/routes/handlers/platformUsers.ts", "src/server/routes/handlers/platformTenants.ts"],
+            ["src/supra/suprasec/doors/platformUsers.ts", "src/server/routes/handlers/platformTenants.ts"],
             `no method on endsWith line: ${line.trim()}`,
           ).toContain(rel);
           const entry = PLATFORM_ROUTES.find((r) => r.id === m[1]);
@@ -220,7 +220,7 @@ describe("platform url catalog (#5610)", () => {
       if (id.startsWith("account") || id === "onboardingState") return "src/server/routes/handlers/platformAccounts.ts";
       if (id.startsWith("tenant") || id === "tenants") return "src/server/routes/handlers/platformTenants.ts";
       if (id.startsWith("channel")) return "src/server/routes/handlers/platformChannels.ts";
-      return "src/server/routes/handlers/platformUsers.ts";
+      return "src/supra/suprasec/doors/platformUsers.ts";
     };
     for (const r of PLATFORM_ROUTES) {
       const src = readSrc(handlerFor(r.id));

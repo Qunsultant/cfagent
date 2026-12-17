@@ -33,7 +33,7 @@ import {
   createInMemoryMcpPermissionPort,
   createProductionMcpPermissionPort,
   scopesForIaaaRoles,
-} from "../src/mcps/openaimp/mcpPermissionPorts";
+} from "@supra/sec/authz/mcpPermissionPorts";
 import { MCP_TOOLS } from "../src/mcps/openaimp";
 import { buildMcpCatalog } from "../src/mcps/openaimp/catalog";
 import { isSynchronousMcpTool } from "../src/config/asyncJobModes";

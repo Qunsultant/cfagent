@@ -664,7 +664,7 @@ describe("fetch-stack end to end: boundary → handler → observation", () => {
   }
 
   const getMe = (sessionId: string) =>
-    new Request("https://agent.test/api/me", {
+    new Request("https://agent.test/api/v2/me", {
       headers: { Cookie: `session_id=${sessionId}` },
     });
 

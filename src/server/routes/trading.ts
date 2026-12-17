@@ -43,7 +43,7 @@ import {
 } from "./handlers/brokerEnvironment";
 import { createGoalScheduleService, type AddGoalInput, type GoalScheduleService } from "../../services/goalScheduleService";
 import { createWorkerAuditFn } from "./workerApiDispatch";
-import { requireAuth } from "../auth";
+import { requireAuth } from "@supra/sec/doors/auth";
 import { unauthorizedJson } from "./apiRefusals";
 import { evaluateRoutePep } from "@supra/sec/authz/pepGateway";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";

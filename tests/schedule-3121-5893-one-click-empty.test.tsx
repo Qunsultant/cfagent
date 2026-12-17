@@ -101,7 +101,7 @@ function installFetch(schedules: any[]) {
       const method = String(init.method || "GET").toUpperCase();
       const body = init.body ? JSON.parse(String(init.body)) : undefined;
       recorded.push({ url, method, body });
-      if (url === "/api/iaaa/overview" && method === "GET") {
+      if (url === "/api/v2/sec/iaaa/overview" && method === "GET") {
         if (overviewMode === "denied") {
           return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
         }

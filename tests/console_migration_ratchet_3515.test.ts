@@ -512,7 +512,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/privacy/privacyRoutes.ts",
   "src/retrieval/hybridRetrieval.ts",
   "src/server.ts",
-  "src/server/routes/auth.ts",
+  "src/supra/suprasec/doors/authHandlers.ts",
   "src/server/routes/core.ts",
   "src/server/routes/messaging.ts",
   "src/server/routes/privacy.ts",

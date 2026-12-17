@@ -108,7 +108,7 @@ describe("OpenAPI spec document", () => {
   it("carries generated schemas for the pilot set (zod registry #7056)", () => {
     const spec = buildOpenApiSpec();
     const paths = spec.paths as Record<string, Record<string, any>>;
-    const me = paths["/api/me"].get;
+    const me = paths["/api/v2/me"].get;
     expect(me.responses["200"].content["application/json"].schema.$ref).toBe(
       "#/components/schemas/MeResponse",
     );
@@ -117,7 +117,7 @@ describe("OpenAPI spec document", () => {
         "#/components/schemas/HealthResponse",
       );
     }
-    const overview = paths["/api/iaaa/overview"].get;
+    const overview = paths["/api/v2/sec/iaaa/overview"].get;
     expect(overview.responses["200"].content["application/json"].schema.$ref).toBe(
       "#/components/schemas/IaaaOverviewResponse",
     );
@@ -147,7 +147,7 @@ describe("OpenAPI spec document", () => {
   it("marks every non-pilot, non-stock, non-hunt, non-CBO path as not yet specified, and no pilot, stock, hunt, or CBO path as such", () => {
     const spec = buildOpenApiSpec();
     const paths = spec.paths as Record<string, Record<string, any>>;
-    const pilot = new Set(["/api/me", "/health", "/api/health", "/api/iaaa/overview"]);
+    const pilot = new Set(["/api/v2/me", "/health", "/api/health", "/api/v2/sec/iaaa/overview"]);
     const spikeMeta = new Set(["/openapi.json", "/api/docs"]);
     const cbo = new Set(cboExpectedPaths().keys());
     for (const [p, item] of Object.entries(paths)) {
@@ -159,7 +159,7 @@ describe("OpenAPI spec document", () => {
       }
     }
     // A concrete non-pilot endpoint keeps its gating note alongside the marker.
-    expect(paths["/api/api-keys"].get.description).toContain(NOT_SPECIFIED);
+    expect(paths["/api/v2/sec/api-keys"].get.description).toContain(NOT_SPECIFIED);
   });
 
   it("documents the spike routes themselves, session-gated", () => {

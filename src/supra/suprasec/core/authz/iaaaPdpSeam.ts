@@ -17,7 +17,7 @@
  * platform-admin gates (checkPlatformPermission) in
  * src/supra/suprasec/doors/iaaaAdminOverview.ts (buildAdminOverview, the shared
  * IAAA admin gate consumed by the admin routes in
- * src/server/routes/), src/server/routes/auth.ts (the SecHub
+ * src/server/routes/), src/supra/suprasec/doors/authHandlers.ts (the SecHub
  * policy/PDP/PEP/PIP branch), and the resolveCaller gates in
  * src/server/routes/handlers/adminTenantQueues.ts, kvWipe.ts,
  * platformUsers.ts, serviceUser.ts, and dataLifecycle.ts, plus the

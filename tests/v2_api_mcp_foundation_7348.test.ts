@@ -165,9 +165,9 @@ describe("v2 unified API, MCP & SupraFlo foundation (#7347 / #7348 / #7349)", ()
 
     // Non-v2 paths fall through cleanly (returns null).
     const passthrough = await handleV2HttpRequest(
-      new Request("https://agent.openaimp.com/api/me"),
+      new Request("https://agent.openaimp.com/api/legacy-example"),
       emptyEnv,
-      "/api/me",
+      "/api/legacy-example",
     );
     expect(passthrough).toBeNull();
   });
@@ -195,6 +195,9 @@ describe("v2 unified API, MCP & SupraFlo foundation (#7347 / #7348 / #7349)", ()
     expect(await meRes!.json()).toEqual({
       authenticated: true,
       userLogin: "alice",
+      login: "alice",
+      name: null,
+      avatar: null,
       principalKind: "bearer-jwt",
       provider: null,
     });

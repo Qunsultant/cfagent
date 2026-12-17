@@ -39,7 +39,7 @@ import {
 import { makeDiscoveredPlatformTools } from "./mesh-mcp-testkit";
 import { executeMCPTool } from "../src/mcps/openaimp";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import {
   CHAT_NLQ_MODE_SWITCH,
   resolveChatNlqMode,
@@ -251,7 +251,7 @@ async function makeTurnDrive(opts: {
       const url = new URL(request.url);
       if (url.pathname.endsWith("/mcp")) {
         const { handleOpenaimpMcpHttpRequest } = await import("../src/mcps/openaimp/handler");
-        const { resolveMcpPrincipalFromHeaders } = await import("../src/mcps/openaimp/mcpPermissionPorts");
+        const { resolveMcpPrincipalFromHeaders } = await import("@supra/sec/authz/mcpPermissionPorts");
         const headerLogin = request.headers.get("x-user-login")?.trim() || undefined;
         return handleOpenaimpMcpHttpRequest(request, {
           env: routeCtx.env,

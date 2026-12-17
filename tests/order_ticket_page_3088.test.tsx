@@ -45,7 +45,7 @@ function mockFetch() {
   const fetchMock = vi.fn(async (input: any, init?: any) => {
     const url = String(input);
     const okJson = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
-    if (url.startsWith("/api/etrade/oauth/status")) {
+    if (url.startsWith("/api/v2/sec/etrade/oauth/status")) {
       return okJson({ authenticated: true, environment: "TEST", renewable: true });
     }
     if (url.startsWith("/api/etrade/status")) {
@@ -214,7 +214,7 @@ describe("Order ticket page (issue #3088)", () => {
           ],
         });
       }
-      if (url.startsWith("/api/etrade/oauth/status")) {
+      if (url.startsWith("/api/v2/sec/etrade/oauth/status")) {
         return okJson({ authenticated: true, environment: "TEST", renewable: true });
       }
       if (url.startsWith("/api/etrade/status")) {

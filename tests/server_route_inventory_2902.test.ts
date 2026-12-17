@@ -18,11 +18,11 @@
  * trading-options, GET|POST market quotes source, OPTIONS premium preflight).
  * Moves only: this list must not change across Slices 2-9 except by a route
  * change approved in its own issue (recorded here with that issue number).
- * (#4651: GET /api/security/pdp joins the IAAA lifecycle block in
+ * (#4651: GET /api/v2/sec/pdp joins the IAAA lifecycle block in
  * handleAuthIaaaRoutes — 148 → 149 descriptors.)
- * (#4653: GET /api/security/pep joins the same block, next to the PDP
+ * (#4653: GET /api/v2/sec/pep joins the same block, next to the PDP
  * route — 149 → 150 descriptors.)
- * (#4655: GET /api/security/pip joins the same block, next to the PEP
+ * (#4655: GET /api/v2/sec/pip joins the same block, next to the PEP
  * route — 150 → 151 descriptors.)
  * (#6975: GET /ads.txt joins handleCoreLateRoutes, ahead of the "/"
  * branch and ahead of auth — the AdSense crawler fetches it
@@ -45,12 +45,12 @@
  *   re-export with per-class justification.
  *
  * Slice 3 decisions recorded here:
- * - Auth & IAAA live in src/server/routes/auth.ts as three handlers in
+ * - Auth & IAAA live in src/supra/suprasec/doors/authHandlers.ts as three handlers in
  *   dispatch order: handleAuthLoginRoutes (/login, /auth/login/<id>,
  *   /auth/callback/<id>, /auth/logout, E*TRADE + public OAuth families),
- *   handleAuthMeRoutes (/api/me, /api/user/email-destination,
- *   /api/iaaa/overview, /api/governance/seed-halt), handleAuthIaaaRoutes
- *   (access-request + full IAAA lifecycle + /api/api-keys). The delegation
+ *   handleAuthMeRoutes (/api/v2/me, /api/user/email-destination,
+ *   /api/v2/sec/iaaa/overview, /api/v2/sec/governance/seed-halt), handleAuthIaaaRoutes
+ *   (access-request + full IAAA lifecycle + /api/v2/sec/api-keys). The delegation
  *   -order assertion below grows by slice; the 148-descriptor EXPECTED list
  *   is unchanged (verified identical by the scanner before and after).
  *
@@ -174,7 +174,7 @@
  * catalog-resolution rule above conditionTokens), so the pinned
  * inventory stays 151 entries and no coverage is lost.
  *
- * Issue #1024 Phase 2 moves GET /api/me out of the hand-rolled router
+ * Issue #1024 Phase 2 moves GET /api/v2/me out of the hand-rolled router
  * into the one Hono adapter (src/api/honoAdapter.ts, handler
  * src/api/handlers/me.ts, mounted from handleCoreLateRoutes): the old
  * branch in handleAuthMeRoutes is deleted, clean cutover, no fallback.
@@ -185,7 +185,7 @@
  * (mount + spec-merge pins) and the spec pins. The pinned inventory
  * drops from 167 to 166 entries; the delegation-order assertion below
  * is unchanged (handleAuthMeRoutes still handles the remaining routes;
- * handleCoreLateRoutes still mounts the adapter). The /api/me smoke
+ * handleCoreLateRoutes still mounts the adapter). The /api/v2/me smoke
  * test below still fetches the worker live and still passes.
  * (#7156: POST /api/webhooks/:endpointId joins the webhook family —
  * 166 → 167 descriptors.)
@@ -493,9 +493,11 @@ function reconstruct(): string[] {
   return result;
 }
 
+// #7780: SupraSec auth/iaaa routes dispatch once through the unified
+// domain apps (doors/*) and no longer appear in this legacy-chain
+// inventory; the SupraSec census pin covers their registration.
 const EXPECTED_ROUTES: string[] = [
   "PRELUDE-PREFIX /api/",
-  "ANY /.well-known/oauth-client-id-metadata-document",
   "ANY PREFIX /a2a/",
   "ANY PREFIX /.well-known/",
   "GET /api/features",
@@ -513,23 +515,6 @@ const EXPECTED_ROUTES: string[] = [
   "POST /nlq/webhook",
   "POST /api/trading/nlq/webhook",
   "POST /api/nlq/webhook",
-  "GET /login",
-  "ANY REGEX /^\\/auth\\/login\\/([^/]+)$/",
-  "ANY REGEX /^\\/auth\\/callback\\/([^/]+)$/",
-  "ANY /auth/logout",
-  "ANY /auth/etrade/start",
-  "ANY /api/etrade/oauth/start",
-  "ANY /auth/etrade/callback",
-  "ANY /api/etrade/oauth/status",
-  "ANY /api/etrade/diagnostics",
-  "POST /api/etrade/oauth/verifier",
-  "POST /api/etrade/oauth/renew",
-  "POST /api/etrade/oauth/revoke",
-  "ANY /auth/public/start",
-  "ANY /auth/public/callback",
-  "ANY /api/public/status",
-  "POST /api/public/connect",
-  "POST /api/public/disconnect",
   "ANY /health",
   "ANY /api/health",
   "POST /api/qa/investigate",
@@ -542,9 +527,6 @@ const EXPECTED_ROUTES: string[] = [
   "ANY /api/social/approvals",
   "ANY /api/social/posts",
   "ANY /api/social/token-health",
-  "ANY /api/user/email-destination",
-  "ANY /api/iaaa/overview",
-  "ANY /api/governance/seed-halt",
   "ANY /api/chains/status",
   "ANY /api/chains/reconcile",
   "ANY /api/jobs/history",
@@ -566,49 +548,7 @@ const EXPECTED_ROUTES: string[] = [
   // by the replacement ruling), so it leaves the inventory.
   "ANY /api/ops/usage-events-reconcile",
   "ANY /api/retrieval/populate-market-graph",
-  "ANY /api/iaaa/access-request",
-  "ANY /api/iaaa/access-requests",
-  "ANY /api/iaaa/access-request/decision",
-  "ANY /api/iaaa/membership/grant",
-  "ANY /api/iaaa/membership/revoke",
-  "ANY /api/iaaa/membership/edit",
-  "ANY /api/iaaa/permission/deny",
-  "ANY /api/iaaa/permission/clear",
-  "ANY /api/iaaa/role-grants",
-  "ANY /api/iaaa/role-grants/grant",
-  "ANY /api/iaaa/role-grants/revoke",
-  "ANY /api/iaaa/logged-in-users",
-  "ANY /api/iaaa/logged-in-users/revoke",
-  "ANY /api/iaaa/quota-usage",
-  "ANY /api/iaaa/quota-usage/override",
-  "ANY /api/iaaa/policy-proposals",
-  "ANY /api/iaaa/policy-proposals/active",
-  "ANY /api/iaaa/policy-proposals/propose",
-  "ANY /api/iaaa/policy-proposals/approve",
-  "ANY /api/iaaa/policy-proposals/reject",
-  "ANY /api/iaaa/policy-proposals/promote",
-  "ANY /api/iaaa/policy-proposals/preview",
-  "ANY /api/iaaa/bootstrap-proposals",
-  "ANY /api/iaaa/bootstrap-proposals/current",
-  "ANY /api/iaaa/bootstrap-proposals/propose",
-  "ANY /api/iaaa/bootstrap-proposals/approve",
-  "ANY /api/iaaa/bootstrap-proposals/reject",
-  "ANY /api/iaaa/bootstrap-proposals/confirm-applied",
-  "ANY /api/iaaa/stale-identities",
-  "ANY /api/iaaa/stale-identities/cleanup",
-  "ANY /api/iaaa/membership-index/repair",
-  "ANY /api/iaaa/memberships",
   // #5160: IDP-profile lookup + profile + config routes.
-  "ANY /api/iaaa/identity/lookup",
-  "ANY /api/iaaa/identity/profile",
-  "ANY /api/iaaa/identity-profile/config",
-  "ANY /api/iaaa/deactivate",
-  "ANY /api/iaaa/offboard",
-  "ANY /api/security/pdp",
-  "ANY /api/security/pep",
-  "ANY /api/security/pip",
-  "ANY /api/api-keys",
-  "ANY PREFIX /api/api-keys/",
   "ANY /api/mcp/catalog",
   "ANY /mcp",
   "ANY /api/mcp",
@@ -726,7 +666,6 @@ describe("server route inventory pin (#2902)", () => {
       "handleManagedWebhookRoutes",
       "handleTradingScheduleRoutes",
       "handleMessagingSocialRoutes",
-      "handleAuthMeRoutes",
       "handleNavRoutes",
       "handlePrivacyChainsRoutes",
       "handlePlatformTelemetryRoutes",
@@ -736,7 +675,6 @@ describe("server route inventory pin (#2902)", () => {
       "handleSloRoutes",
       "handlePrivacyReportsRoutes",
       "handlePlatformRetrievalRoutes",
-      "handleAuthIaaaRoutes",
       "handlePlatformMcpRoutes",
       "handlePlatformPaymentsRoutes",
       "handleTradingOmniRoutes",
@@ -748,8 +686,8 @@ describe("server route inventory pin (#2902)", () => {
     ]);
   });
 
-  it("shared auth lives once in src/server/auth.ts, not in server.ts", () => {
-    const authSrc = readFileSync("src/server/auth.ts", "utf8");
+  it("shared auth lives once in src/supra/suprasec/doors/auth.ts, not in server.ts", () => {
+    const authSrc = readFileSync("src/supra/suprasec/doors/auth.ts", "utf8");
     expect(authSrc).toContain("export function isAllowedOrigin");
     expect(authSrc).toContain("export async function requireAuth");
     expect(authSrc).toContain("export async function authenticateRequest");
@@ -757,7 +695,7 @@ describe("server route inventory pin (#2902)", () => {
     expect(serverSrc).not.toContain("function isAllowedOrigin(");
     expect(serverSrc).not.toContain("function requireAuth(");
     expect(serverSrc).not.toContain("function authenticateRequest(");
-    expect(serverSrc).toContain('from "./server/auth"');
+    expect(serverSrc).toContain('from "@supra/sec/doors/auth"');
   });
 
   it("server.ts stays at the Slice 9 achieved size (328 lines, contract §2)", () => {
@@ -924,8 +862,8 @@ describe("core dispatch smoke (#2902 Slice 2)", () => {
   });
 
   it("inline routes still answer as before without a session (no route dropped by the Core move)", async () => {
-    // /api/me answers 200 { authenticated: false } by design (not a 401).
-    const me = await fetchWorker("/api/me");
+    // /api/v2/me answers 200 { authenticated: false } by design (not a 401).
+    const me = await fetchWorker("/api/v2/me");
     expect(me.status).toBe(200);
     expect(((await me.json()) as { authenticated: boolean }).authenticated).toBe(false);
     expect((await fetchWorker("/api/privacy/status")).status).toBe(401);

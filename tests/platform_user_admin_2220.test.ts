@@ -25,7 +25,7 @@ import { describe, it, expect, vi } from "vitest";
 import {
   handlePlatformUsersRoutes,
   type PlatformUsersRouteDeps,
-} from "../src/server/routes/handlers/platformUsers";
+} from "@supra/sec/doors/platformUsers";
 import { createMemoryMembershipStore, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
 import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec/identity/iaaaMigration";
 import type { CommercialStore } from "../src/data/commercialPorts";

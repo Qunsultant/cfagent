@@ -1,7 +1,7 @@
 /**
  * Client for the logged-in-users admin endpoints (issue #2836):
- * GET /api/iaaa/logged-in-users,
- * POST /api/iaaa/logged-in-users/revoke.
+ * GET /api/v2/sec/iaaa/logged-in-users,
+ * POST /api/v2/sec/iaaa/logged-in-users/revoke.
  *
  * The server scopes every list (platform admin: all tenants;
  * tenant admin: their tenant only) and enforces every revoke;
@@ -187,7 +187,7 @@ export async function fetchLoggedInUsers(): Promise<LoggedInUsersResponse> {
     scope?: unknown;
     tenantId?: unknown;
   }>(
-    platformApiClient.GET("/api/iaaa/logged-in-users"),
+    platformApiClient.GET("/api/v2/sec/iaaa/logged-in-users"),
     "Failed to load logged-in users.",
   );
   if (!body || !Array.isArray(body.users) || !isRecord(body.coverage)) {
@@ -225,7 +225,7 @@ export async function revokeLoggedInSession(
     revokeBoundMs?: unknown;
     revokeBoundNote?: unknown;
   }>(
-    platformApiClient.POST("/api/iaaa/logged-in-users/revoke", { body: { sessionId } }),
+    platformApiClient.POST("/api/v2/sec/iaaa/logged-in-users/revoke", { body: { sessionId } }),
     "Failed to revoke session.",
   );
   if (!body || typeof body.revokedSessionId !== "string" || typeof body.revokeBoundMs !== "number") {
@@ -319,7 +319,7 @@ export async function fetchQuotaUsage(userLogin?: string): Promise<QuotaUsageRes
     usage?: unknown;
     overrides?: unknown;
   }>(
-    platformApiClient.GET("/api/iaaa/quota-usage", {
+    platformApiClient.GET("/api/v2/sec/iaaa/quota-usage", {
       params: { query: userLogin !== undefined ? { userLogin } : {} },
     }),
     "Failed to load quota usage.",
@@ -358,7 +358,7 @@ export async function grantQuotaOverride(input: {
   reason: string;
 }): Promise<GrantQuotaOverrideResult> {
   const body = await apiTyped<{ override?: unknown; audited?: unknown }>(
-    platformApiClient.POST("/api/iaaa/quota-usage/override", { body: input }),
+    platformApiClient.POST("/api/v2/sec/iaaa/quota-usage/override", { body: input }),
     "Failed to grant quota override.",
   );
   if (!body) throw new Error("Quota override response was malformed.");
