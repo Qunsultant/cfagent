@@ -523,7 +523,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/suprasec/doors/serviceUser.ts", "resolveServiceLoginForEtrade", "standalone", 1, "CANONICAL"],
   ["src/supra/suprasec/doors/serviceUser.ts", "resolveTokenServiceLogin", "standalone", 1, "CANONICAL"],
   ["src/supra/suprasec/doors/serviceUser.ts", "resolveTokenStore", "standalone", 1, "CANONICAL"],
-  ["src/agents/scheduled-agent.ts", "resolveReaderHalt", "standalone", 1, "CANONICAL"],
+  ["src/supra/supratik/config/host.ts", "resolveReaderHalt", "standalone", 1, "CANONICAL"],
   ["src/supra/suprares/doors/screenerDoors.ts", "resolveLogin", "standalone", 1, "CANONICAL"], // #5828 bound-login resolution for doors
   ["src/supra/suprapub/adapters/settingsWebhookNotify.ts", "resolveSettingsWebhookTimeoutMs", "standalone", 1, "CANONICAL"],
   ["src/agents/social/briefStore.ts", "resolveBriefDate", "standalone", 1, "CANONICAL"],
