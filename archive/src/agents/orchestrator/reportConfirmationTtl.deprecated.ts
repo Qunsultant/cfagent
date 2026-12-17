@@ -1,3 +1,4 @@
+/** @deprecated #7798 §22 rename. Superseded by SupraSet `REPORT_CONFIRMATION_TTL_MS_DEFAULT` (@supra/set) + managed setting `report_confirmation_ttl_ms`. Frozen, zero consumers. */
 /**
  * Report-confirmation TTL (24h), moved verbatim from OrchestratorAgent's
  * private static REPORT_CONFIRMATION_TTL_MS by issue #2942: the route

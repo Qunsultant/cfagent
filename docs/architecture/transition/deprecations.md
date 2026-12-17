@@ -1374,3 +1374,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `src/supra/suprapub/{core,ports,adapters,doors}/` behind `@supra/pub` / `@supra/pub/delivery`; `src/supra/supradoc/adapters/` behind `@supra/doc`.
 - Consumers at deprecation: none — zero old-path imports pinned by `tests/suprapub_remainder_7579.test.ts` (both directions: new homes exist, old homes absent + archived).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-17 — Thin Orchestrator slice 5 residual (#7798)
+
+- Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/agents/orchestrator/researchScheduleRun.ts`, `src/agents/orchestrator/reportConfirmationTtl.ts`, `src/agents/orchestrator/canonicalReportSeed.ts` → `archive/src/agents/orchestrator/*.deprecated.ts`.
+- Date: 2026-12-17
+- Reason: reports/research estate already extracted to SupraPub (#7579); these were the residual agent-owned modules. Agent owns nothing deterministic.
+- Replacement: `src/supra/suprapub/adapters/researchScheduleRun.ts` via `@supra/pub/research`; SupraSet `REPORT_CONFIRMATION_TTL_MS_DEFAULT` + managed setting `report_confirmation_ttl_ms`; canonical seed already superseded by `src/data/d1AuditReportAdapter.ts` (#6101).
+- Consumers at deprecation: none — all consumers re-pointed to barrels in the same PR.
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.

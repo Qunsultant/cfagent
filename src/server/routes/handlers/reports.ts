@@ -36,7 +36,7 @@ import {
   type SlackDeliveryEnv,
 } from "@supra/pub";
 import { createOrchestratorTablePorts } from "../../../data/createOrchestratorTablePorts";
-import { REPORT_CONFIRMATION_TTL_MS } from "../../../agents/orchestrator/reportConfirmationTtl";
+import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from "@supra/set";
 import {
   runCanonicalIndexBackfillPage,
   shouldFireReportsIndexBackfillTick,

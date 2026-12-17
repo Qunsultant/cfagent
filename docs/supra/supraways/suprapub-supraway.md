@@ -148,3 +148,7 @@ through the one queue mechanism with claim-check envelopes (references
 only), idempotent re-invocation under the same claim, named DLQ, and
 SupraSet-owned retry policy. Enforcement:
 `tests/suprapub_wiring_c_7890.test.ts`.
+
+## Research run way (#7798)
+
+Consume the scheduled research run through `@supra/pub/research` only; never import agent-folder modules. Firing/scheduling is SupraTik's way; publish/delivery is SupraPub's. TTL/config values come from SupraSet managed settings, never agent constants.

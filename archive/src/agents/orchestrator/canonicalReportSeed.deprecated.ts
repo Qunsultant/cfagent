@@ -1,3 +1,4 @@
+/** @deprecated #7798 §22 archive move. Already a frozen stub (#6101); superseded by src/data/d1AuditReportAdapter.ts. Zero consumers. */
 /**
  * @deprecated Retired by #6101 step 8 (2026-11-26) — the canonical
  * mas_reports seeder: it read the Orchestrator instance's mas_reports
