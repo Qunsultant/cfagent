@@ -315,7 +315,7 @@ describe("autopilot D1 home (#7223)", () => {
     const d1 = createAutopilotPorts({ AGENT_DB: mock as any });
     expect(d1.autopilot).toBeInstanceOf(D1AutopilotStateAdapter);
     expect(d1.verdicts).toBeInstanceOf(D1PolicyVerdictAdapter);
-    expect(() => createAutopilotPorts({})).toThrow(/No autopilot store available/);
+    expect(() => createAutopilotPorts({})).toThrow(/settings store is unavailable/i); // #7893 BusinessError businessMessage; reason names AGENT_DB unbound
   });
 
   it("in-memory mode is OFF by default and never selected silently", () => {
@@ -323,7 +323,7 @@ describe("autopilot D1 home (#7223)", () => {
     expect(inMemoryModeEnabled({})).toBe(false);
     expect(inMemoryModeEnabled({ PROCESSING_IN_MEMORY_ENABLED: "yes" })).toBe(false);
     expect(inMemoryModeEnabled({ PROCESSING_IN_MEMORY_ENABLED: "false" })).toBe(false);
-    expect(() => createAutopilotPorts({})).toThrow(/No autopilot store available/);
+    expect(() => createAutopilotPorts({})).toThrow(/settings store is unavailable/i); // #7893 BusinessError businessMessage; reason names AGENT_DB unbound
     const d1 = createAutopilotPorts({ AGENT_DB: mock as any });
     expect(d1.autopilot).not.toBeInstanceOf(InMemoryAutopilotStateStore);
     expect(d1.verdicts).not.toBeInstanceOf(InMemoryPolicyVerdictStore);

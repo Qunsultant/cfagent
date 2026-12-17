@@ -631,7 +631,7 @@ describe("conformance ivHistory — CUTOVER GATE (R-2)", () => {
     const storage = new SqliteTestStorage();
     const ports = createOptionsDiscoveryPorts({ sql: storage as never, storage: storage as never });
     await expect(ports.ivHistory.listSymbols()).rejects.toThrow(
-      "IV history requires the D1 AGENT_DB binding",
+      /settings store is unavailable/i, // #7893 BusinessError businessMessage; reason names the D1 AGENT_DB binding
     );
   });
 
@@ -652,7 +652,7 @@ describe("conformance ivHistory — CUTOVER GATE (R-2)", () => {
       { sql: storage as never, storage: storage as never },
     );
     await expect(unbound.ivHistory.listSymbols()).rejects.toThrow(
-      "IV history requires the D1 AGENT_DB binding",
+      /settings store is unavailable/i, // #7893 BusinessError businessMessage; reason names the D1 AGENT_DB binding
     );
     const flagged = await buildOptionsDiscoveryPorts(
       { IV_HISTORY_D1_ENABLED: "true", AGENT_DB: new MockD1Database() },

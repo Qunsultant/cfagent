@@ -71,7 +71,7 @@ export function hasDurableClaimStore(env: unknown): boolean {
  * #7893: lazy form — construction never touches the binding (fresh
  * instance doors build contexts freely); the first claim resolves
  * the D1 suppressor and fails closed when AGENT_DB is unbound.
- * No DO store, no in-memory fallback.
+ * No DO store, no in-memory substitute.
  */
 export function createLazySupraPubSuppressor(env: unknown): AsyncDeliverySuppressor {
   let inner: AsyncDeliverySuppressor | undefined;
