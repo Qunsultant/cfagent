@@ -263,3 +263,17 @@ src/supra/supraflo/
 ```
 
 Current mapping (migration is per-slice; new SupraFlo code lands in this structure, existing code moves as its slice lands): `config/` is populated (pipeline policy, job-pipeline config, feed timeouts/residency, screener execution mode, quota policy). `engine/` maps today to `src/services/jobPipelineEngine.ts` and `jobPipelineControlFactory.ts`; `stages/` to `src/services/jobPipelineSteps.ts` and the `*PipelineJobs.ts` families; `residency/` to `src/workflows/` and the ScheduledAgent host; `records/` to the run-ledger and checkpoint stores in `src/data/`; `doors/` to the chat/MCP/API dispatch surfaces. Job specifications are job configuration, not capability code: they stay in the catalogue (`src/config/jobDefinitionCatalog.ts`) under SupraReg discipline.
+
+## Startup gate liveness/readiness (#7654/#7857)
+
+Migration -> seeding -> serve runs once per isolate/env behind the
+startup gate (`src/supra/supraflo/core/startupGate.ts`). Liveness
+`/api/v2/health` is synchronous and never gated; readiness
+`/api/v2/health/ready` and the workflow catalogue are gated with a
+named 503 (`STARTUP_GATE_FAILED` / `STARTUP_GATE_TIMEOUT`). Timeout
+and entrypoint poll backoff are externalized in
+`environment.config.json` `defaults.startupGate` with
+`STARTUP_GATE_*` env overrides (pre-DB knob — SupraSet cannot manage
+a gate that runs before seeding). The Docker entrypoint polls
+readiness with `AbortSignal.timeout` and never kills/exits on gate
+failure; the named error stays visible and liveness keeps answering.

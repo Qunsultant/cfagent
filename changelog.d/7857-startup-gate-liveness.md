@@ -1,0 +1,3 @@
+### Fixed
+
+- **Startup gate liveness/readiness split (Qunsultant/cfagent#7857):** `/api/v2/health` is synchronous ungated liveness; `/api/v2/health/ready` and the workflow catalogue stay gated with named 503 `STARTUP_GATE_FAILED`/`STARTUP_GATE_TIMEOUT`. Gate timeout and Docker entrypoint poll backoff are externalized in `environment.config.json` `defaults.startupGate` (`STARTUP_GATE_*` env overrides). The entrypoint polls readiness with `AbortSignal.timeout` and never SIGTERMs/exits on gate failure. Scheduled dispatch throws are named logs, not unhandled `__scheduled` 500s. `TEKHUB_URL` now passes through the entrypoint env bridge so the compose override reaches `resolvePlatformWorker`.
