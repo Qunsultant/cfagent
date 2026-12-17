@@ -30,7 +30,7 @@ import {
 } from "../src/services/webFetch";
 import { WebFetchCommand } from "../src/mcps/openaimp/webFetchCommands";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { getToolFamily, mcpCommandOwners } from "../src/agents/registry";
 
 /* ------------------------------------------------------------------ */

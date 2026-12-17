@@ -182,3 +182,141 @@ describe("SupraSec home (#7666 slice 1)", () => {
     expect(violations).toEqual([]);
   });
 });
+
+describe("SupraSec doors (#7780 PR 2)", () => {
+  const DOOR_FILES = [
+    "auth.ts", "authHandlers.ts", "authPublicRoutes.ts",
+    "callerMiddleware.ts", "delegations.ts", "iaaaRoutes.ts",
+    "identityRoutes.ts", "oauthRoutes.ts", "platformUsers.ts",
+    "resolveApiCaller.ts", "serviceUser.ts",
+  ];
+  const OLD_LOCATIONS = [
+    "src/api/v2/routes/iaaaRoutes.ts",
+    "src/api/v2/routes/authPublicRoutes.ts",
+    "src/api/v2/routes/identityRoutes.ts",
+    "src/api/v2/routes/oauthRoutes.ts",
+    "src/api/v2/authMiddleware.ts",
+    "src/server/routes/auth.ts",
+    "src/server/routes/handlers/serviceUser.ts",
+    "src/server/routes/handlers/delegations.ts",
+    "src/server/routes/handlers/platformUsers.ts",
+    "src/server/auth.ts",
+    "src/server/resolveApiCaller.ts",
+    "src/mcps/openaimp/mcpPermissionPorts.ts",
+  ];
+
+  it("doors landed in the home, old locations are deprecated markers", () => {
+    for (const f of DOOR_FILES) {
+      expect(existsSync(`src/supra/suprasec/doors/${f}`), f).toBe(true);
+    }
+    expect(
+      existsSync("src/supra/suprasec/core/authz/mcpPermissionPorts.ts"),
+    ).toBe(true);
+    for (const old of OLD_LOCATIONS) {
+      const marker = readFileSync(old, "utf8");
+      expect(marker, old).toContain("@deprecated superseded by");
+      expect(marker, old).not.toContain("export function");
+    }
+    const doors = suprasecFamily("doors");
+    for (const f of DOOR_FILES) expect(doors?.occupants).toContain(f);
+    expect(suprasecFamily("core/authz")?.occupants).toContain(
+      "mcpPermissionPorts.ts",
+    );
+  });
+
+  it("no legacy security URL literals in src/tests/scripts", () => {
+    // Built by concatenation so this pin does not match itself.
+    const legacy = [
+      "/api/" + "iaaa",
+      "/api/" + "security/pdp",
+      "/api/" + "security/pep",
+      "/api/" + "security/pip",
+      "/api/" + "api-keys",
+      "/api/" + "admin/service-user",
+      "/api/" + "public/",
+      "/api/" + "etrade/oauth",
+      "/api/" + "governance/seed-halt",
+    ];
+    const files: string[] = [];
+    walk("src", files);
+    walk("tests", files);
+    const violations: string[] = [];
+    for (const file of files) {
+      // Strip comments: historical mentions of the removed paths in
+      // comments are documentation, not live literals.
+      const text = readFileSync(file, "utf8")
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/\/\/.*$/gm, "");
+      for (const lit of legacy) {
+        if (text.includes(lit)) violations.push(`${file}: ${lit}`);
+      }
+      // Duplicate caller-status route: only /api/v2/me remains.
+      if (new RegExp("/api/" + "me(?![\\w-])").test(text)) {
+        violations.push(`${file}: duplicate caller-status route`);
+      }
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it("no security route registration outside the home", () => {
+    const files: string[] = [];
+    walk("src", files);
+    const violations: string[] = [];
+    for (const file of files) {
+      if (file.startsWith(SUPRASEC_HOME)) continue;
+      // Client catalogs/consumers list the paths they call; they do
+      // not register routes.
+      if (file.startsWith("src/client/")) continue;
+      const text = readFileSync(file, "utf8");
+      // Route declarations for the sec prefix belong to doors/*.
+      // Client consumers (src/client) call the new paths; they do
+      // not register them (no `path:` declaration form).
+      if (/path:\s*["'`]\/api\/v2\/sec/.test(text)) {
+        violations.push(`${file}: sec route registration`);
+      }
+      if (/path:\s*["'`]\/(login|auth\/)/.test(text)) {
+        violations.push(`${file}: browser auth route registration`);
+      }
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it("no duplicate auth-handler dispatch in server/core/messaging", () => {
+    for (const file of [
+      "src/server.ts",
+      "src/server/routes/core.ts",
+      "src/server/routes/messaging.ts",
+    ]) {
+      const text = readFileSync(file, "utf8");
+      for (const fn of [
+        "handleAuthMeRoutes",
+        "handleAuthIaaaRoutes",
+        "handleAuthLoginRoutes",
+        "handleContractApiRoutes",
+      ]) {
+        expect(text.includes(fn), `${file}: ${fn}`).toBe(false);
+      }
+    }
+  });
+
+  it("dead declarations removed, undeclared handler routes declared", () => {
+    const iaaa = readFileSync(
+      "src/supra/suprasec/doors/iaaaRoutes.ts",
+      "utf8",
+    );
+    expect(iaaa).not.toContain('path: "/api/v2/sec/admin/service-user",');
+    expect(iaaa).toContain('path: "/api/v2/sec/admin/service-user/revoke"');
+    expect(iaaa).toContain('path: "/api/v2/sec/api-keys/{id}"');
+    const pub = readFileSync(
+      "src/supra/suprasec/doors/authPublicRoutes.ts",
+      "utf8",
+    );
+    expect(pub).not.toContain("/api/v2/sec/public/callback");
+    // Browser/callback canonical paths stay.
+    expect(pub).toContain('path: "/login"');
+    expect(pub).toContain('path: "/auth/callback/{provider}"');
+    expect(pub).toContain(
+      'path: "/.well-known/oauth-client-id-metadata-document"',
+    );
+  });
+});

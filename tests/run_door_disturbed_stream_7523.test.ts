@@ -8,7 +8,7 @@
  */
 import { describe, it, expect, vi } from "vitest";
 
-vi.mock("../src/server/resolveApiCaller", () => ({
+vi.mock("@supra/sec/doors/resolveApiCaller", () => ({
   resolveApiCaller: vi.fn(async () => ({
     userLogin: "octocat",
     principalKind: "session",

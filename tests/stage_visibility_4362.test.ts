@@ -168,11 +168,11 @@ describe("4362-P05 one engine control plane", () => {
   it("is registered, gated as a write, synchronous, and drives the engine's own ops", () => {
     const commands = readFileSync(join(root, "src/mcps/openaimp/commands.ts"), "utf8");
     expect(commands).toContain("new StockCopilotStageControlCommand()");
-    const perms = readFileSync(join(root, "src/mcps/openaimp/mcpPermissionPorts.ts"), "utf8");
+    const perms = readFileSync(join(root, "src/supra/suprasec/core/authz/mcpPermissionPorts.ts"), "utf8");
     expect(perms).toContain('stock_copilot_stage_control: "mcp:write"');
     const modes = readFileSync(join(root, "src/config/asyncJobModes.ts"), "utf8");
     expect(modes).toContain('"stock_copilot_stage_control"');
-    const agent = readFileSync(join(root, "src/agents/scheduled-agent.ts"), "utf8");
+    const agent = readFileSync(join(root, "src/supra/supratik/doors/pipeline.ts"), "utf8");
     expect(agent).toContain("async controlPipelineStage(");
     expect(agent).toContain("control.controlPipelineStage".replace("control.", ""));
     // Issue #6796 — the DO method is a 1-line delegation; the five stage
