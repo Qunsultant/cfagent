@@ -158,6 +158,16 @@ export interface ScreenerEventsWorkHandlerDeps {
     record: DeadLetterRecord,
     envelope: MessageEnvelope | null,
   ) => Promise<void>;
+  /**
+   * #7890 slice C (#7859) — failed-delivery retry dispatch
+   * (SupraPub consumer over the claim-check envelope,
+   * @supra/que type `suprapub.delivery_retry`). Injected by
+   * the queue composition root; absent, retry envelopes
+   * dead-letter as unhandled like any unknown type.
+   */
+  dispatchDeliveryRetry?: (
+    envelope: MessageEnvelope,
+  ) => Promise<ConsumeOutcome>;
 }
 
 /**
@@ -178,6 +188,9 @@ export function createScreenerEventsWorkHandler(
     // producer any more (the projector is deleted): it falls
     // through to the options extractor below and dead-letters
     // as an unhandled type, like any other unknown envelope.
+    if (envelope.type === "suprapub.delivery_retry" && deps.dispatchDeliveryRetry) {
+      return deps.dispatchDeliveryRetry(envelope);
+    }
     const work = extractScreenerEventsWork(envelope);
     if (!work) {
       const record = createDeadLetterRecord({

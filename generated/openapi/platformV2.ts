@@ -51259,7 +51259,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    family: "pipeline" | "quota";
+                    family: "pipeline" | "pub" | "quota";
                 };
                 cookie?: never;
             };
@@ -51276,7 +51276,7 @@ export interface paths {
                              * @description Canonical SupraSet settings family id
                              * @enum {string}
                              */
-                            family: "pipeline" | "quota";
+                            family: "pipeline" | "pub" | "quota";
                             owner: string;
                             keys: string[];
                             settings: {
@@ -51315,7 +51315,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    family: "pipeline" | "quota";
+                    family: "pipeline" | "pub" | "quota";
                 };
                 cookie?: never;
             };
@@ -51341,7 +51341,7 @@ export interface paths {
                              * @description Canonical SupraSet settings family id
                              * @enum {string}
                              */
-                            family: "pipeline" | "quota";
+                            family: "pipeline" | "pub" | "quota";
                             owner: string;
                             keys: string[];
                             settings: {

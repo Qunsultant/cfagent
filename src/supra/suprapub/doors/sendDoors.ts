@@ -56,6 +56,13 @@
  * @supra/pub/doors without the send graph.
  */
 import { z } from "zod";
+import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import {
+  deliveryOutcomeRecordId,
+  type DeliveryOutcomeRecorder,
+} from "@supra/rec/ports";
+import type { MessageProducer } from "../../../messaging/messagingPorts";
+import type { PubRetryPolicy } from "@supra/set";
 import { deliverOnce } from "../core/deliver";
 import type { SupraPubChannel } from "../core/channels";
 import type { AsyncDeliverySuppressor } from "../ports/claimStorePorts";
@@ -122,6 +129,18 @@ export type SupraPubSendOutput = z.infer<typeof SupraPubSendOutputSchema>;
 export interface SupraPubDoorCaller {
   userLogin: string;
   principalKind: string;
+  /**
+   * Validated caller ExecutionContext (#7890 slice C),
+   * threaded from the surface (REST request carrier
+   * `requestExecutionContext`, @supra/sec doors). Tenant and
+   * principal come from here — never re-resolved from the
+   * login when present. Absent on surfaces that carry no
+   * validated context yet (MCP caller, legacy sessions):
+   * the login path remains, named in the docs loose ends.
+   */
+  executionContext?: Pick<ExecutionContext, "tenantId" | "principalId"> & {
+    correlationId?: string;
+  };
 }
 
 /** Slack send shape the door invokes (gated delivery payload). */
@@ -129,6 +148,8 @@ export interface SupraPubSendSlackDelivery {
   text: string;
   channel?: string;
   userLogin: string;
+  /** Validated tenant (#7890): gate resolves by tenant, no login re-resolution. */
+  tenantId?: string;
 }
 
 /**
@@ -149,6 +170,14 @@ export interface SupraPubSendDeps {
     email: string,
     allowedDomainsCsv?: string,
   ) => { ok: true } | { ok: false; reason: string };
+  /** SupraRec outcome recorder override (tests); real store otherwise. Explicit null disables. */
+  outcomeRecorder?: DeliveryOutcomeRecorder | null;
+  /** SupraQue producer override (tests); real messaging ports otherwise. Explicit null disables retry publish. */
+  retryProducer?: MessageProducer | null;
+  /** SupraSet pub.retry policy override (tests); resolved from settings otherwise. */
+  retryPolicy?: PubRetryPolicy;
+  /** Attempt number (1 = original send; queue consumer increments). */
+  attempt?: number;
 }
 
 const DEFAULT_EMAIL_SUBJECT = "SupraPub message";
@@ -259,11 +288,13 @@ export async function supraPubSend(
         );
         return createSlackTransport(env).send(delivery);
       });
+    const tenantId = caller.executionContext?.tenantId?.trim();
     send = () =>
       slackSend({
         text: input.text,
         ...(destination ? { channel: destination } : {}),
         userLogin: caller.userLogin,
+        ...(tenantId ? { tenantId } : {}),
       });
   } else {
     if (!destination) {
@@ -323,13 +354,82 @@ export async function supraPubSend(
       );
     }
   }
+  const attempt = deps?.attempt ?? 1;
+  const claimKey = `pub-send:${caller.userLogin}:${channel}:${input.deliveryKey}`;
+  const tenantId = caller.executionContext?.tenantId?.trim() || null;
+  // SupraRec outcome recorder (#7890, #7861): real store over
+  // the event log unless overridden; absent store (AGENT_DB
+  // unbound) already fails closed at the claim above.
+  let outcomeRecorder = deps?.outcomeRecorder;
+  if (outcomeRecorder === undefined) {
+    try {
+      const { createDeliveryOutcomeStore } = await import("@supra/rec");
+      outcomeRecorder = await createDeliveryOutcomeStore(env);
+    } catch {
+      outcomeRecorder = null;
+    }
+  }
   const delivered = await deliverOnce(suppressor, {
     // Caller-scoped claim identity: one caller's deliveryKey can
     // never squat/suppress another caller's send.
-    deliveryKey: `pub-send:${caller.userLogin}:${channel}:${input.deliveryKey}`,
+    deliveryKey: claimKey,
     channel,
     ...(destination ? { destination } : {}),
+    ...(tenantId ? { tenantId } : {}),
+    ...(outcomeRecorder ? { outcomeRecorder } : {}),
+    principalId: caller.executionContext?.principalId ?? null,
+    correlationId: caller.executionContext?.correlationId ?? null,
+    attempt,
+    retryPayload: {
+      channel,
+      ...(destination ? { destination } : {}),
+      ...(input.subject ? { subject: input.subject } : {}),
+      text: input.text,
+      deliveryKey: input.deliveryKey,
+      callerLogin: caller.userLogin,
+      principalKind: caller.principalKind,
+    },
     send,
   });
+  // SupraQue failed-send retry (#7890, #7859): publish the
+  // claim-check envelope (record reference only) when the
+  // SupraSet pub.retry policy allows another attempt. A
+  // publish failure never flips the door result — the failed
+  // outcome record stands as evidence.
+  if (delivered.status === "failed") {
+    try {
+      const { publishDeliveryRetry, resolveDeliveryRetryPolicy } =
+        await import("../adapters/deliveryRetry");
+      const policy =
+        deps?.retryPolicy ??
+        (await resolveDeliveryRetryPolicy(env, caller.userLogin));
+      if (policy.enabled && attempt < policy.maxAttempts) {
+        let producer = deps?.retryProducer;
+        if (producer === undefined) {
+          const { createMessagingPorts } = await import(
+            "../../../messaging/createMessagingPorts"
+          );
+          producer =
+            createMessagingPorts(env as never)?.producer ?? null;
+        }
+        await publishDeliveryRetry({
+          producer,
+          recordId: deliveryOutcomeRecordId({
+            deliveryKey: claimKey,
+            channel,
+            attempt,
+            status: "failed",
+          }),
+          deliveryKey: claimKey,
+          channel,
+          attempt,
+          correlationId: caller.executionContext?.correlationId ?? null,
+        });
+      }
+    } catch {
+      // Retry publish is best-effort over the recorded failure.
+    }
+  }
   return result(channel, delivered.status, delivered.error);
 }
+

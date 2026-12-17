@@ -209,3 +209,13 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+## Delivery-outcome record (#7890, #7861)
+
+SupraRec owns the delivery-outcome shape
+(`ports/deliveryOutcome.ts`: status, claim identity, channel,
+tenant/principal/correlation, attempt, bounded error, retry payload
+on failed records only) and its event-log adapter
+(`suprapub.delivery_outcome` over mas_events — the existing audit
+port, no new table). SupraPub records through the port; the queue
+retry consumer reads the claim-check record back by id.

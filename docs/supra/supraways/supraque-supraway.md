@@ -9,3 +9,10 @@ Capability doc: [`../supraque.md`](../supraque.md). Catalogue index: [`../supraw
 Governing ways that apply to this capability: the cross-cutting ways in the [catalogue index](../supraway.md) (singular responsibility, isolate, consume, unify, one-way building, AOP-by-default, split-on-touch, move-on-touch, capability-maintenance) and the substrate ways of SupraSec, SupraReg, SupraSet, SupraRec, and SupraWho.
 
 SupraQue owns no capability-specific way yet; the governing ways above are its complete way set. A new SupraQue way joins this file as `supraque-SW-1` with pattern and enforcement defined, approved on entry.
+
+## Delivery-retry way (#7890)
+
+Claim-check envelopes only; idempotent consumers re-enter the owning
+capability's contract (`deliverOnce`); terminal drops dead-letter by
+name into the existing DLQ. Enforcement:
+`tests/suprapub_wiring_c_7890.test.ts`.

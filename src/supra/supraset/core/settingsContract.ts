@@ -22,6 +22,11 @@ import {
   QUOTA_POLICY_SETTING_KEYS,
   validateUserRequestQuotaSetting,
 } from "./quotaPolicy";
+import {
+  PUB_RETRY_SETTING_DEFAULTS,
+  PUB_RETRY_SETTING_KEYS,
+  validatePubRetrySetting,
+} from "./pubRetrySettings";
 
 export interface SupraSetSettingFamily {
   /** Canonical family id, e.g. `pipeline`. */
@@ -43,6 +48,17 @@ export const SUPRASET_SETTING_FAMILIES: ReadonlyArray<SupraSetSettingFamily> = [
     keys: PIPELINE_POLICY_SETTING_KEYS,
     defaults: PIPELINE_POLICY_DEFAULTS,
     validate: validatePipelinePolicySetting,
+  },
+  {
+    // #7890 — SupraPub failed-send retry policy. B1 (#7885)
+    // adds the deliver-job keys to this same `pub` family;
+    // the second slice to merge unions keys/defaults/validate
+    // into this one entry (never a second family).
+    id: "pub",
+    owner: "SupraPub",
+    keys: PUB_RETRY_SETTING_KEYS,
+    defaults: PUB_RETRY_SETTING_DEFAULTS,
+    validate: validatePubRetrySetting,
   },
   {
     id: "quota",

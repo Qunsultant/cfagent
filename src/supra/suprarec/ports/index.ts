@@ -1,7 +1,15 @@
 /**
- * SupraRec ports — empty by design (issue #7631 structure). Capability
- * code converges here; until then this module declares the boundary
- * and exports nothing else. Outside code imports SupraRec only through
- * the @supra/rec barrel.
+ * SupraRec ports (#7631 structure; delivery-outcome port
+ * #7890). Outside code imports SupraRec only through the
+ * @supra/rec barrel.
  */
-export const SUPRAREC_PORTS = [] as const;
+export const SUPRAREC_PORTS = ["deliveryOutcome"] as const;
+export {
+  deliveryOutcomeRecordId,
+  isDeliveryOutcomeRecord,
+  type DeliveryOutcomeReader,
+  type DeliveryOutcomeRecord,
+  type DeliveryOutcomeRecorder,
+  type DeliveryOutcomeStatus,
+  type DeliveryRetryPayload,
+} from "./deliveryOutcome";

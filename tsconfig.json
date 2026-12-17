@@ -60,6 +60,7 @@
       "@supra/reg/client": ["./src/supra/suprareg/client/index.ts"],
       "@supra/reg/seeding": ["./src/supra/suprareg/seeding/index.ts"],
       "@supra/reg": ["./src/supra/suprareg/index.ts"],
+      "@supra/rec/ports": ["./src/supra/suprarec/ports/index.ts"],
       "@supra/rec": ["./src/supra/suprarec/index.ts"],
       "@supra/set": ["./src/supra/supraset/index.ts"],
       "@supra/who": ["./src/supra/suprawho/index.ts"],
