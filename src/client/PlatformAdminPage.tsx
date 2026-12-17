@@ -101,7 +101,7 @@ export const PLATFORM_ADMIN_TABS: TabOption<PlatformAdminSectionId>[] = [
   { id: "api-keys", label: "API Keys", icon: <NavIcons.ApiKeys /> },
   { id: "tenants", label: "Tenants", icon: <NavIcons.Agents /> },
   { id: "channels", label: "Channels", icon: <NavIcons.Omnichannel /> },
-  { id: "suprapub", label: "SupraPub", icon: <NavIcons.Omnichannel /> },
+  { id: "suprapub", label: "SupraPub", icon: <NavIcons.Endpoints /> },
   { id: "accounts", label: "Accounts", icon: <NavIcons.Contracts /> },
   { id: "engine-tuning", label: "Engine Tuning", icon: <NavIcons.Settings /> },
   {

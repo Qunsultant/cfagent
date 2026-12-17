@@ -4,11 +4,16 @@
  * Pure-Node container entrypoint (immune to Windows CRLF issues) that boots the
  * full SupraHub platform inside one local Miniflare (`wrangler dev`) container:
  *   1. Reads externalized defaults from `src/config/environment.config.json` (`defaults.containerDev`).
- *   2. Startup gate (#7654): migration (DDL-only) -> seeding
- *      (empty->insert, via the Worker's health gate) -> serve.
+ *   2. Startup gate (#7654/#7857): migration (DDL-only) -> seeding
+ *      (empty->insert, via the Worker's readiness gate) -> serve.
  *      Applies local D1 migrations, starts Miniflare, then polls
- *      the health path until the gate passes; a gate failure
- *      fails the container instead of serving unseeded.
+ *      the READINESS path (liveness /api/v2/health is ungated)
+ *      with AbortSignal.timeout + externalized backoff. A gate
+ *      failure is logged by name and polling continues — the
+ *      container NEVER SIGTERMs wrangler or exits on gate
+ *      failure (that masked the root error behind restarts;
+ *      #7857 evidence: container up unhealthy, restarts=0,
+ *      instance wedged by the unbounded health gate).
  *   3. Bridges `.dev.vars` / Compose env variables into `--env-file` for `wrangler dev`.
  *   4. Launches `wrangler dev --ip <host> --port <port> --persist-to <path> --test-scheduled`.
  *   5. Periodically ticks `/__scheduled` for configured cron expressions so Worker crons fire locally.
@@ -60,6 +65,7 @@ export function loadContainerDevConfig(configPath = DEFAULT_CONFIG_PATH, env = p
     persistPath: env.WRANGLER_PERSIST_PATH?.trim() || block.persistPath,
     devVarsTemplatePath: block.devVarsTemplatePath,
     healthcheckPath: block.healthcheckPath,
+    startupGate: loadStartupGateConfig(raw, env),
     scheduledPath: block.scheduledPath,
     migrateOnStart: env.SKIP_DB_MIGRATE
       ? !parseBooleanFlag(env.SKIP_DB_MIGRATE, false)
@@ -76,6 +82,55 @@ export function loadContainerDevConfig(configPath = DEFAULT_CONFIG_PATH, env = p
       ? block.passthroughEnvPrefixes
       : [],
   };
+}
+
+/** Load `defaults.startupGate` (one definition, also read by the TS gate), env overrides. */
+export function loadStartupGateConfig(raw, env = process.env) {
+  const block = raw?.defaults?.startupGate;
+  if (!block || typeof block.readinessPath !== "string") {
+    throw new Error("Invalid or missing defaults.startupGate in environment config");
+  }
+  return {
+    livenessPath: block.livenessPath,
+    readinessPath: block.readinessPath,
+    timeoutMs: parsePositiveInt(env.STARTUP_GATE_TIMEOUT_MS, block.timeoutMs),
+    pollFetchTimeoutMs: parsePositiveInt(env.STARTUP_GATE_POLL_FETCH_TIMEOUT_MS, block.pollFetchTimeoutMs),
+    pollInitialDelayMs: parsePositiveInt(env.STARTUP_GATE_POLL_INITIAL_DELAY_MS, block.pollInitialDelayMs),
+    pollMaxDelayMs: parsePositiveInt(env.STARTUP_GATE_POLL_MAX_DELAY_MS, block.pollMaxDelayMs),
+    pollBackoffMultiplier: parsePositiveInt(env.STARTUP_GATE_POLL_BACKOFF_MULTIPLIER, block.pollBackoffMultiplier),
+    cronFetchTimeoutMs: parsePositiveInt(env.STARTUP_GATE_CRON_FETCH_TIMEOUT_MS, block.cronFetchTimeoutMs),
+  };
+}
+
+/** Readiness-poll delay for a 1-based attempt (backoff, capped). Mirrors startupGate.ts. */
+export function startupGatePollDelayMs(attempt, cfg) {
+  const grown = cfg.pollInitialDelayMs * cfg.pollBackoffMultiplier ** Math.max(0, attempt - 1);
+  return Math.min(grown, cfg.pollMaxDelayMs);
+}
+
+/**
+ * Poll readiness until the gate passes (#7857). Never kills the
+ * child, never exits: gate failure/timeout is a named log line
+ * and polling continues with backoff, so the root error stays
+ * visible and liveness keeps answering. Returns when ready.
+ */
+export async function pollStartupGateReadiness(cfg, fetchFn = fetch, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = console) {
+  const gate = cfg.startupGate;
+  const readinessUrl = `http://127.0.0.1:${cfg.port}${gate.readinessPath}`;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      const res = await fetchFn(readinessUrl, { signal: AbortSignal.timeout(gate.pollFetchTimeoutMs) });
+      if (res.ok) {
+        log.log("[docker-entrypoint] Startup gate passed (migration -> seeding -> serve).");
+        return attempt;
+      }
+      const body = await res.text().catch(() => "");
+      log.error(`[docker-entrypoint] Startup gate not ready (attempt ${attempt}, HTTP ${res.status}): ${body.slice(0, 500)} — staying up, retrying.`);
+    } catch (err) {
+      log.error(`[docker-entrypoint] Startup gate poll deferred (attempt ${attempt}): ${err instanceof Error ? err.message : String(err)} — staying up, retrying.`);
+    }
+    await sleep(startupGatePollDelayMs(attempt, gate));
+  }
 }
 
 /** Parse declared variable names from the master env template (`.env.master.example`) without failing if absent. */
@@ -161,7 +216,7 @@ async function triggerScheduledCrons(cfg) {
   for (const expr of cfg.cronExpressions) {
     try {
       const url = `${baseUrl}?cron=${encodeURIComponent(expr)}`;
-      const res = await fetch(url);
+      const res = await fetch(url, { signal: AbortSignal.timeout(cfg.startupGate.cronFetchTimeoutMs) });
       if (!res.ok) {
         console.warn(`[docker-entrypoint] Cron tick "${expr}" responded HTTP ${res.status}`);
       }
@@ -193,29 +248,8 @@ export async function runContainerEntrypoint(env = process.env) {
 
   const child = spawn(process.execPath, wranglerArgs, { stdio: "inherit", env });
 
-  // #7654 startup gate: poll health until migration+seeding pass.
-  void (async () => {
-    const healthUrl = `http://127.0.0.1:${cfg.port}${cfg.healthcheckPath}`;
-    for (let attempt = 1; attempt <= 60; attempt += 1) {
-      try {
-        const res = await fetch(healthUrl);
-        if (res.ok) {
-          console.log("[docker-entrypoint] Startup gate passed (migration -> seeding -> serve).");
-          return;
-        }
-        const body = await res.text().catch(() => "");
-        if (body.includes("STARTUP_GATE_FAILED")) {
-          console.error(`[docker-entrypoint] Startup gate failed: ${body.slice(0, 500)}`);
-          child.kill("SIGTERM");
-          process.exit(1);
-        }
-      } catch { /* worker not up yet */ }
-      await new Promise((resolve) => setTimeout(resolve, 2000));
-    }
-    console.error("[docker-entrypoint] Startup gate did not pass within 120s — refusing to serve unseeded.");
-    child.kill("SIGTERM");
-    process.exit(1);
-  })();
+  // #7654/#7857 startup gate: poll readiness (never kill/exit).
+  void pollStartupGateReadiness(cfg);
 
   let cronTimer = null;
   let startupTimer = null;

@@ -1,14 +1,42 @@
 /**
  * Issue #7654 — the startup gate, every target (Docker,
  * Miniflare, SupraFlo R2): migration (DDL-only, SupraPod) ->
- * seeding (empty->insert, SupraReg mechanism) -> serve. Runs
- * once per isolate/env before the health/catalogue surfaces
- * answer; a gate failure refuses serving by name (503), never
- * serves an unseeded database silently. No deploy.yml reliance.
+ * seeding (empty->insert, SupraReg mechanism) -> serve.
+ *
+ * Issue #7857 — liveness/readiness split. The gate originally
+ * gated /api/v2/health itself with no timeout: a hung
+ * migration/seeding wedged the health request (and the Docker
+ * entrypoint poll, which had no fetch timeout), the workerd
+ * user-worker instance died/wedged internally, and the container
+ * stayed up unhealthy (restarts=0, oom=false) with health and
+ * __scheduled returning Network connection lost. Now:
+ *  - liveness (/api/v2/health) is synchronous and NEVER gated;
+ *  - readiness (/api/v2/health/ready) and the workflow catalogue
+ *    are gated: named 503 STARTUP_GATE_FAILED on failure,
+ *    STARTUP_GATE_TIMEOUT when the gate does not settle within
+ *    the externalized timeout (the gate itself keeps running;
+ *    the next readiness request re-checks it);
+ *  - timeout/backoff values live in environment.config.json
+ *    `defaults.startupGate` (one definition, also read by
+ *    scripts/docker-entrypoint.mjs) with STARTUP_GATE_* env
+ *    overrides. Pre-DB knob: SupraSet/D1 settings cannot manage
+ *    a gate that runs before seeding, so config file + env is
+ *    the mechanism (named loose end in #7857).
  */
+import {
+  resolveStartupGateConfig,
+  startupGatePollDelayMs,
+  type StartupGateConfig,
+} from "../../../config/startupGateConfig";
 import { runMigrationJob } from "@supra/pod";
 import { createJobPipelineStoresFromD1 } from "../../../data/createJobPipelinePorts";
 import { runSeedingJob, seedingStepDepsForHost } from "./seeding/seedingJob";
+
+export {
+  resolveStartupGateConfig,
+  startupGatePollDelayMs,
+  type StartupGateConfig,
+};
 
 export interface StartupGateResult {
   state: "ready" | "skipped-unbound";
@@ -17,45 +45,100 @@ export interface StartupGateResult {
   areas?: unknown;
 }
 
+const FILE_DEFAULTS = resolveStartupGateConfig({});
+
+export type StartupGateRunner = (
+  env: Record<string, unknown> & { AGENT_DB?: unknown },
+) => Promise<StartupGateResult>;
+
+const defaultRunner: StartupGateRunner = async (env) => {
+  const { AGENT_DB: agentDb } = env;
+  if (!agentDb) return { state: "skipped-unbound" };
+  const migration = await runMigrationJob(env);
+  const stores = createJobPipelineStoresFromD1(agentDb as never);
+  const envStrings = Object.fromEntries(
+    Object.entries(env).filter(([, v]) => typeof v === "string"),
+  ) as Record<string, string | undefined>;
+  const seeding = await runSeedingJob(
+    seedingStepDepsForHost(env, stores.definitions, envStrings),
+  );
+  return {
+    state: "ready",
+    appliedMigrations: migration.applied,
+    definitionsTotal: seeding.definitionsTotal,
+    areas: seeding.areas,
+  };
+};
+
 const gateByEnv = new WeakMap<object, Promise<StartupGateResult>>();
 
 export function ensureStartupGate(
   env: Record<string, unknown> & { AGENT_DB?: unknown },
+  runGate: StartupGateRunner = defaultRunner,
 ): Promise<StartupGateResult> {
   const existing = gateByEnv.get(env);
   if (existing) return existing;
-  const gate = (async (): Promise<StartupGateResult> => {
-    const { AGENT_DB: agentDb } = env;
-    if (!agentDb) return { state: "skipped-unbound" };
-    const migration = await runMigrationJob(env);
-    const stores = createJobPipelineStoresFromD1(agentDb as never);
-    const envStrings = Object.fromEntries(
-      Object.entries(env).filter(([, v]) => typeof v === "string"),
-    ) as Record<string, string | undefined>;
-    const seeding = await runSeedingJob(
-      seedingStepDepsForHost(env, stores.definitions, envStrings),
-    );
-    return {
-      state: "ready",
-      appliedMigrations: migration.applied,
-      definitionsTotal: seeding.definitionsTotal,
-      areas: seeding.areas,
-    };
-  })();
+  const gate = runGate(env);
   gateByEnv.set(env, gate);
   // A failed gate may retry on the next request (named 503 until then).
   gate.catch(() => gateByEnv.delete(env));
   return gate;
 }
 
-/** Paths that must not answer before the gate passes. */
-export function isStartupGatePath(path: string): boolean {
-  return path === "/api/v2/health" || path === "/api/workflow-runs/catalogue";
+/** Liveness is never gated (#7857). */
+export function isStartupGateLivenessPath(path: string): boolean {
+  return path === FILE_DEFAULTS.livenessPath;
 }
 
-/** Gate response for a gated path, or null to serve (#7654). */
-export async function startupGateResponse(path: string, env: Record<string, unknown>): Promise<Response | null> {
+/** Paths that must not answer before the gate passes (readiness + catalogue). */
+export function isStartupGatePath(path: string): boolean {
+  return path === FILE_DEFAULTS.readinessPath || path === "/api/workflow-runs/catalogue";
+}
+
+class StartupGateTimeoutError extends Error {}
+
+/**
+ * Gate response for a gated path, or null to serve (#7654/#7857).
+ * Readiness always answers here: 200 when the gate passes, named
+ * 503 otherwise. Catalogue returns null once the gate passes.
+ */
+export async function startupGateResponse(
+  path: string,
+  env: Record<string, unknown>,
+  runGate: StartupGateRunner = defaultRunner,
+): Promise<Response | null> {
   if (!isStartupGatePath(path)) return null;
-  try { await ensureStartupGate(env); return null; }
-  catch (err) { return Response.json({ error: `STARTUP_GATE_FAILED: ${err instanceof Error ? err.message : String(err)}` }, { status: 503 }); }
+  const cfg = resolveStartupGateConfig(env);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const result = await Promise.race([
+      ensureStartupGate(env, runGate),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () =>
+            reject(
+              new StartupGateTimeoutError(
+                `gate did not settle within ${cfg.timeoutMs}ms (STARTUP_GATE_TIMEOUT_MS)`,
+              ),
+            ),
+          cfg.timeoutMs,
+        );
+      }),
+    ]);
+    if (path === cfg.readinessPath) {
+      return Response.json({ ok: true, state: result.state }, { status: 200 });
+    }
+    return null;
+  } catch (err) {
+    const code =
+      err instanceof StartupGateTimeoutError
+        ? "STARTUP_GATE_TIMEOUT"
+        : "STARTUP_GATE_FAILED";
+    return Response.json(
+      { ok: false, code, error: `${code}: ${err instanceof Error ? err.message : String(err)}` },
+      { status: 503 },
+    );
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }

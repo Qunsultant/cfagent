@@ -1219,6 +1219,14 @@
         "url": "?tab=platform-admin&view=channels"
       },
       {
+        "id": "platform-admin:suprapub",
+        "label": "SupraPub Delivery",
+        "shortLabel": "Delivery channels, doors and send test",
+        "icon": "Endpoints",
+        "description": "Delivery channels, doors and send test",
+        "url": "?tab=platform-admin&view=suprapub"
+      },
+      {
         "id": "platform-admin:accounts",
         "label": "Accounts",
         "shortLabel": "Self-service account setup, tier, credits, subscriptions & catalogue",
@@ -1946,6 +1954,7 @@
         "api-keys",
         "tenants",
         "channels",
+        "suprapub",
         "accounts",
         "engine-tuning",
         "nav-config"
@@ -2339,7 +2348,7 @@
           "id": "suprapub",
           "label": "SupraPub Delivery",
           "description": "Delivery channels, doors and send test",
-          "icon": "Omnichannel",
+          "icon": "Endpoints",
           "url": "?tab=platform-admin&view=suprapub"
         },
         {

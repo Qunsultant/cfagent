@@ -541,9 +541,20 @@
         "JWT_SECRET",
         "OTEL_INGEST_TOKEN",
         "GRAFANA_CLOUD_API_KEY",
-        "FEATURE_FLAGS"
+        "FEATURE_FLAGS",
+        "TEKHUB_URL"
       ],
       "passthroughEnvPrefixes": ["FEATURE_"]
+    },
+    "startupGate": {
+      "livenessPath": "/api/v2/health",
+      "readinessPath": "/api/v2/health/ready",
+      "timeoutMs": 120000,
+      "pollFetchTimeoutMs": 5000,
+      "pollInitialDelayMs": 2000,
+      "pollMaxDelayMs": 30000,
+      "pollBackoffMultiplier": 2,
+      "cronFetchTimeoutMs": 30000
     }
   },
   "environments": {

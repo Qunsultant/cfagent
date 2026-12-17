@@ -54,7 +54,7 @@ describe("registry: every entry carries an explicit url (#7320)", () => {
   });
 
   it("every sub-menu item carries a url (a ?tab= address, or a new-tab path)", () => {
-    expect(subItems.length).toBe(105); // #7523: feeds sub-item retired
+    expect(subItems.length).toBe(106); // #7858: SupraPub Delivery sub-item added
     for (const { parent, item } of subItems) {
       expect(typeof item.url).toBe("string");
       const isTabAddress = item.url.startsWith("?tab=");

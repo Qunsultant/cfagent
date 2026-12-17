@@ -111,6 +111,8 @@ const REMAINING_PLATFORM_ADMIN = [
   "api-keys",
   "tenants",
   "channels",
+  // #7858 slice 6 adds SupraPub Delivery after Channels.
+  "suprapub",
   "accounts",
   "engine-tuning",
   // #6151 S4 adds Nav & Menu Access last.
@@ -256,7 +258,7 @@ describe("4585-P04 old Platform Admin addresses redirect (#4585)", () => {
     expect(legacyPlatformAdminHubRedirect("?tab=data-hub&view=data-providers")).toBeNull();
   });
 
-  it("Platform Admin keeps exactly the eight remaining sections", () => {
+  it("Platform Admin keeps exactly the nine remaining sections", () => {
     expect(PLATFORM_ADMIN_TABS.map((t) => t.id)).toEqual([...REMAINING_PLATFORM_ADMIN]);
     const sections = (
       navConfigData.platformAdminSections as {

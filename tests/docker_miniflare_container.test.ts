@@ -27,6 +27,11 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     expect(cfg.cronExpressions).toEqual(["0 * * * *", "*/30 * * * *"]);
     expect(cfg.passthroughEnvKeys).toContain("IAAA_FIELD_ENCRYPTION_KEY");
     expect(cfg.passthroughEnvKeys).toContain("FEATURE_FLAGS");
+    // #7857: TEKHUB_URL must reach the worker env or the compose
+    // override is dead config (resolvePlatformWorker reads c.env).
+    expect(cfg.passthroughEnvKeys).toContain("TEKHUB_URL");
+    expect(cfg.startupGate.readinessPath).toBe("/api/v2/health/ready");
+    expect(cfg.startupGate.livenessPath).toBe("/api/v2/health");
     expect(cfg.passthroughEnvPrefixes).toContain("FEATURE_");
   });
 

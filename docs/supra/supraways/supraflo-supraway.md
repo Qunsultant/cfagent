@@ -135,3 +135,10 @@ There are no one-time jobs. A job that must run once is a permanent job with a t
 The way is defined by ADR 0047; its mechanism lands with #7523. Added 2026-12-10 by #7523.
 
 **Enforcement:** every job definition registers in SupraReg against the one engine; a pin test fails on a one-time/bootstrap job definition outside the permanent catalogue; every run, including the first, carries a SupraRec ledger row. Added 2026-12-10 by #7523; renumbered from the former global SW-60 under the per-capability catalogue (owner direction 2026-12-11).
+
+## Startup gate way (#7857)
+
+Never gate liveness on migration/seeding. Gate readiness only,
+answer named 503s, bound every wait with an externalized timeout,
+and never kill the process to report a gate failure — stay up,
+log by name, retry with backoff.
