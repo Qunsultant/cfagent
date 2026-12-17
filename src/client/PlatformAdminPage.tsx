@@ -34,6 +34,10 @@ import { NavIcons } from "./components/NavigationMenu";
  * Built strictly with src/client/components/ui/ primitives (PageTemplate, Card, Tabs, TabPanel)
  * and token-only styling per docs/architecture/UX/ux-architecture.md §20.
  *
+ * Issue #7858 adds the `suprapub` section (SupraPubPanel: door
+ * catalogue, channel descriptors, send test) beside `channels`,
+ * the delivery-channel enablement surface it links back to.
+ *
  * Issue #4575 removed the last two duplicate sections: `free-runs` and
  * `products` were reachable from two homes (here and the product hub),
  * and `legacyProductRedirect` already sent the Platform Admin addresses
@@ -65,6 +69,7 @@ import {
 import { ApiKeysPanel } from "./ApiKeysPanel";
 import { TenantAdminPanel } from "./TenantAdminPanel";
 import { ChannelsAdminPanel } from "./ChannelsAdminPanel";
+import { SupraPubPanel } from "./SupraPubPanel";
 import { AccountAdminPanel } from "./AccountAdminPanel";
 import { EngineTuningPanel } from "./options/EtapiConfigModal";
 import { FeedJobConfigSection } from "./FeedJobConfigSection";
@@ -96,6 +101,7 @@ export const PLATFORM_ADMIN_TABS: TabOption<PlatformAdminSectionId>[] = [
   { id: "api-keys", label: "API Keys", icon: <NavIcons.ApiKeys /> },
   { id: "tenants", label: "Tenants", icon: <NavIcons.Agents /> },
   { id: "channels", label: "Channels", icon: <NavIcons.Omnichannel /> },
+  { id: "suprapub", label: "SupraPub", icon: <NavIcons.Endpoints /> },
   { id: "accounts", label: "Accounts", icon: <NavIcons.Contracts /> },
   { id: "engine-tuning", label: "Engine Tuning", icon: <NavIcons.Settings /> },
   {
@@ -255,6 +261,16 @@ export function PlatformAdminPage({
             meta={<span className="ui-meta-sm">Delivery-channel enablement per tenant</span>}
           />
           <ChannelsAdminPanel />
+        </Card>
+      </TabPanel>
+
+      <TabPanel idBase="platform-admin" tabId="suprapub" active={active === "suprapub"}>
+        <Card>
+          <CardHeader
+            title="SupraPub"
+            meta={<span className="ui-meta-sm">Delivery doors, channel descriptors &amp; send test</span>}
+          />
+          <SupraPubPanel />
         </Card>
       </TabPanel>
 

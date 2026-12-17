@@ -114,10 +114,12 @@ delivery record naming the channel adapter used.
 
 ## Capabilities used / not used
 
-Used: SupraRec (evidence), SupraSec (webhook signing/replay), SupraWho
-(destination identity), SupraSet (config), SupraReg (channel registry),
-SupraQue (retry/DLQ triggers), SupraTik (the only scheduling capability, a service),
-SupraVia (door ingress), SupraDoc (report outputs delivered).
+Used with real consumers: SupraSec (signing/replay/recipient validation),
+SupraSet (pipeline settings/defaults), SupraVia (door ingress),
+SupraDoc (report outputs). Target, not yet direct consumers: SupraRec
+(#7861), SupraWho (marker home, identity threaded at door), SupraReg
+(#7628), SupraQue (#7859), SupraTik (#7860, the only scheduling
+capability, a service).
 Not used: SupraTap (ingest — opposite direction), SupraRes (screening —
 consumer only).
 
@@ -130,7 +132,7 @@ consumer only).
 | 3 | Email | this slice (#7642): email sender/port, lifecycle email, digest pass/content, provisioning welcome, options-run email, user email destination moved into adapters/ports behind the transport port; `pub_email_channel` door (REST `/api/v2/pub/email` + MCP); old `src/services/` homes deleted, zero old-path imports pinned |
 | 4 | Social | this slice (#7647): publishers/live transport/config/draft/approval-card delivery/token-health moved from `src/agents/social/`, `createSocialTransport` behind the transport port, channel registry gains `social`, `pub_social_channel` door (REST `GET /api/v2/pub/social` + MCP); stores/orchestration remain slice 5 |
 | 5 | Agent-resident remainder | this slice (#7579): research publish/dispatch, deliver jobs/pipeline, screening/followup/workflow delivery, screener publishers, recipient verification, tenant gate, identity/claims, order/saga notices, social approval/ledger/brief/goal/pipeline moved to core/ports/adapters/doors behind `@supra/pub` + `@supra/pub/delivery`; document publish to SupraDoc; old homes archived, zero old-path imports pinned |
-| 6 | Config/UX convergence | not started |
+| 6 | Config/UX convergence | this slice (#7858): `pub_send` generated send door with caller identity/authz + SupraSet defaults, SupraPub panel, wiring audit with loose ends #7859/#7860/#7861, three-doc sync |
 
 Order is owner-directed: Slack first (verified working before and after
 the move), then foundation + webhook (2026-12-11/12 reorder), then
@@ -151,9 +153,12 @@ route + OpenAPI and the MCP tool registration + inputSchema are both
 generated from that entry (`registerSupraPubMcpTools`); the door
 catalogue is derived from the registry. No hand-registered `pub_*`
 tools in `src/mcps/v2/server.ts`, no hand-listed doors array — pinned
-by `tests/suprapub_door_registry_7647.test.ts`. Doors are read-only
-descriptors today; a real delivery-send door (with its authorization
-design) is a mandatory slice-6 item. The tekhub worker serving
+by `tests/suprapub_door_registry_7647.test.ts`. Slice 6 (#7858) lands
+the real send door `pub_send` with caller identity threaded REST+MCP,
+Slack tenant gate, SupraSec recipient validation, deliverOnce claim,
+SupraSet pipeline defaults, webhook/social explicit not_configured;
+SupraPub panel consumes the same doors. Audit loose ends: SupraReg
+#7628, SupraQue #7859, SupraTik #7860, SupraRec #7861. The tekhub worker serving
 `/api/v2/pub/door` is internal-only (no published port, no subdomain,
 `workers_dev: false`); authentication is enforced at the suprahub
 composition entry (`/api/v2/platforms/tekhub/pub/door`, 401 without a
