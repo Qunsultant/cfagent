@@ -21,6 +21,9 @@ The capability's entry doors: request-context resolution and the route-facing se
   `platformUsers.ts`.
 - Caller resolution: `callerMiddleware.ts`, `resolveApiCaller.ts`,
   `auth.ts` (session auth).
+- Standalone consumption: `sechubClient.ts` — the client port
+  SupraHub proxies security paths through when
+  `SECHUB_MODE=standalone` (#7781, fail-closed).
 - Request-context/platform doors landed in PR 1 (see registry.ts
   for the full occupant list).
 

@@ -56,11 +56,17 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
       "--local",
       "--persist-to",
       "/data/state",
+      "--config",
+      "wrangler.jsonc",
+      "--predeploy-config",
+      "scripts/ci/predeploy-d1.config.json",
     ]);
     expect(buildWranglerDevArgs(cfg, "/tmp/.dev.vars", {})).toEqual([
       getWranglerBin(),
       "dev",
       "src/containerWorkerEntry.ts",
+      "--config",
+      "wrangler.jsonc",
       "--ip",
       "127.0.0.1",
       "--port",

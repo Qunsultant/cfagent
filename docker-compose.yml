@@ -26,6 +26,10 @@ services:
       - MODEL_BASE_URL=${MODEL_BASE_URL:-http://ollama:11434/v1}
       - AI_MODEL=${AI_MODEL:-qwen2.5:7b}
       - MODEL_CONTEXT_WINDOW=${MODEL_CONTEXT_WINDOW:-32768}
+      - SECHUB_MODE=${SECHUB_MODE:-in-process}
+      - SECHUB_BASE_URL=${SECHUB_BASE_URL:-http://sechub:8788}
+      # Shared internal token: standalone mode refuses (503) without it.
+      - SECHUB_INTERNAL_TOKEN=${SECHUB_INTERNAL_TOKEN:-}
       - TEKHUB_URL=http://tekhub:8788
     volumes:
       - suprahub_wrangler_state:/app/.wrangler/state
@@ -112,7 +116,35 @@ services:
       - suprahub_wrangler_state:/app/.wrangler/state
     restart: unless-stopped
 
+  # SecHub (#7781) — independently deployable security platform: own
+  # Miniflare service, own D1/volume, zero DO bindings. Loopback host
+  # port; SupraHub consumes it over compose DNS when SECHUB_MODE=standalone.
+  sechub:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sechub-miniflare
+    ports:
+      - "127.0.0.1:${SECHUB_PORT:-8788}:8788"
+    env_file:
+      - path: .dev.vars
+        required: false
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8788
+      - WRANGLER_CONFIG=wrangler.sechub.jsonc
+      - WRANGLER_WORKER_ENTRY=src/sechubWorkerEntry.ts
+      - WRANGLER_PERSIST_PATH=/app/.wrangler/sechub-state
+      - PREDEPLOY_CONFIG=scripts/ci/predeploy-sechub.config.json
+      - CONTAINER_CRON_ENABLED=0
+      - SECHUB_MODE=standalone
+      - SECHUB_INTERNAL_TOKEN=${SECHUB_INTERNAL_TOKEN:-}
+    volumes:
+      - sechub_wrangler_state:/app/.wrangler/sechub-state
+    restart: unless-stopped
+
 volumes:
+  sechub_wrangler_state:
   suprahub_wrangler_state:
   drizzle-gateway:
   ollama_models:

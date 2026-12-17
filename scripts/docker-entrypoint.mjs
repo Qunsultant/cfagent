@@ -59,6 +59,8 @@ export function loadContainerDevConfig(configPath = DEFAULT_CONFIG_PATH, env = p
 
   return {
     workerEntry: env.WRANGLER_WORKER_ENTRY?.trim() || block.workerEntry,
+    wranglerConfig: env.WRANGLER_CONFIG?.trim() || block.wranglerConfig || "wrangler.jsonc",
+    predeployConfig: env.PREDEPLOY_CONFIG?.trim() || block.predeployConfig || "scripts/ci/predeploy-d1.config.json",
     compatibilityDate: env.WRANGLER_COMPATIBILITY_DATE?.trim() || block.compatibilityDate,
     host: env.HOST?.trim() || block.host,
     port: parsePositiveInt(env.PORT, block.port),
@@ -183,7 +185,7 @@ export function writeRuntimeEnvFile(cfg, env = process.env) {
 
 /** Build arguments for `predeploy-d1-migrate.mjs --local`. */
 export function buildMigrateArgs(cfg) {
-  return [PREDEPLOY_MIGRATE_SCRIPT, "--local", "--persist-to", cfg.persistPath];
+  return [PREDEPLOY_MIGRATE_SCRIPT, "--local", "--persist-to", cfg.persistPath, "--config", cfg.wranglerConfig ?? "wrangler.jsonc", "--predeploy-config", cfg.predeployConfig ?? "scripts/ci/predeploy-d1.config.json"];
 }
 
 /** Build arguments for `wrangler dev` inside the single Miniflare container. */
@@ -192,6 +194,7 @@ export function buildWranglerDevArgs(cfg, runtimeEnvFilePath = null, env = proce
     getWranglerBin(),
     "dev",
     ...(cfg.workerEntry ? [cfg.workerEntry] : []),
+    "--config", cfg.wranglerConfig ?? "wrangler.jsonc",
     "--ip",
     cfg.host,
     "--port",
