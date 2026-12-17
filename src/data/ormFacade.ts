@@ -40,7 +40,6 @@ import type {
 } from "../types";
 import {
   storeReportAtGeneration,
-  ensureScheduledReportsTable,
   type ScheduledReportInput,
   type CanonicalStoreResult,
 } from "../services/scheduledReports";
@@ -76,7 +75,6 @@ import type {
 import type { UsageEventPort } from "./canonicalReportStorePorts";
 import { DoSqliteUsageEventStore } from "./doSqliteUsageEventAdapter";
 import {
-  marketplaceSeedData,
   type MarketplacePorts,
 } from "./marketplacePorts";
 import { buildMarketplacePorts } from "./buildMarketplacePorts";

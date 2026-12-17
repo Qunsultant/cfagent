@@ -94,7 +94,7 @@ import {
   decideReportConfirmation,
   getReportConfirmation,
   type ReportDispatchDeps,
-} from "../src/agents/orchestrator/reportDispatch";
+} from "@supra/pub/research";
 import {
   getReportDispatchHitlD1,
   setReportDispatchHitlD1,

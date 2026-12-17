@@ -16,9 +16,10 @@
  *   and criteria, and the CALLER enforces the match (a stock screen
  *   rejects an options preset, loudly).
  *
- * The sql handle is the DO-SQLite storage behind mas_screener_presets
- * (the same table the #1495 CRUD routes read). Only exec() is needed,
- * so tests can substitute an in-memory fake.
+ * #7893: the lookup is D1-only (mas_screener_presets in AGENT_DB,
+ * the same table the #1495 CRUD routes read); unbound AGENT_DB
+ * fails closed. PresetSql below is retained only as an exported
+ * type for existing importers — no DO handle is accepted.
  */
 import { getD1ScreenerPresetResolutionRow } from "../data/d1ScreenerPresetsAdapter";
 import {

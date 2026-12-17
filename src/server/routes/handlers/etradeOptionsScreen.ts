@@ -563,9 +563,8 @@ export async function executeUnifiedOptions(args: {
   // (built from env; nulls when AGENT_DB is unbound).
   const dpPorts = await buildDataProviderPorts(ctx.env);
   const discoveryPorts = await buildOptionsDiscoveryPorts(ctx.env, { sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) }); // #7893 D1
-  // Issue #7402 (S3): the profile store comes from the env-aware
-  // build — D1 whenever AGENT_DB is bound — while scanRuns stays on
-  // the sync root (its D1 cutover is #6926's, not this slice's).
+  // Issue #7402 (S3) + #7893: profile store and scanRuns both come
+  // from the env-aware D1 build; the sync DO root is retired.
   const profileStore = (await buildOptionsDiscoveryPorts(ctx.env, { sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) })).strategyProfiles;
   const service = new UnifiedOptionsService(ctx.env, userLogin, ctx.requestedEnv, (ctx.getOrm?.() as any), discoveryPorts.scanRuns, profileStore, (ctx.agentCtx?.storage as any).sql, { sql: (ctx.agentCtx?.storage as any).sql, blobStorage: (ctx.agentCtx?.storage as any), env: ctx.env }, undefined, dpPorts);
   // Issue #16: event calendars are server-side facts — strip any

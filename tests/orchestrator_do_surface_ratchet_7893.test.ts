@@ -124,7 +124,7 @@ describe("dual-write elimination (#7893)", () => {
   });
 
   it("confirmations and presets are D1-only in handlers", () => {
-    expect(read("src/agents/orchestrator/reportDispatch.ts")).not.toContain(
+    expect(read("src/supra/suprapub/adapters/reportDispatch.ts")).not.toContain(
       "createOrchestratorTablePorts",
     );
     expect(read("src/server/routes/handlers/reports.ts")).not.toContain(

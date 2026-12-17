@@ -461,7 +461,7 @@ export async function runStockScreenViaDoor(
   // The read-back is this door's result path; a context that
   // cannot supply the instance store fails here, before any
   // start, not after a run nobody can read.
-  const sql = deps.ensureTables();
+  deps.ensureTables(); // #7893: preset resolution is D1 (below); ensure kept for the read-back store
 
   // Issue #2530 — mode selection at the seam, before any
   // start. An ND request is admissible only with the gate

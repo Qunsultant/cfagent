@@ -27,10 +27,10 @@ import type { ResearchAgent } from "../../agents/research-agent";
 import type { D1ProviderConfigAdapter } from "../../data/d1ProviderConfigAdapter";
 import type { D1ProviderCaptureAdapter } from "../../data/d1ProviderCaptureAdapter";
 import type { AsyncJobsDeps } from "../supraflo/index";
-import type { ScreenerRunOutcome } from "../../services/screenerFollowups";
+import { type ScreenerRunOutcome } from "@supra/pub/delivery";
+import { type ReportDispatchDeps } from "@supra/pub/research";
 import type { ResearchExecutionPath } from "../../services/researchTaskLedger";
 import type { ReportsRouteDeps } from "../../server/routes/handlers/reports";
-import type { ReportDispatchDeps } from "../../agents/orchestrator/reportDispatch";
 import type { McpChatNlqRouteDeps } from "../../server/routes/handlers/mcpChatNlq";
 import type { AutopilotRouteDeps } from "../../server/routes/handlers/autopilot";
 import type { SchedulesRouteDeps } from "../../server/routes/handlers/schedules";
@@ -57,7 +57,7 @@ import { handleMemoryResetRoutes } from "../../server/routes/handlers/memoryRese
 import { handlePaymentsRoutes } from "../../server/routes/handlers/payments";
 import { handlePaymentAssuranceLiveRoutes } from "../../server/routes/handlers/paymentAssuranceLive";
 import { handleAgenticPaymentsRoutes } from "../../server/routes/handlers/agenticPayments";
-import { handlePlatformUsersRoutes } from "../../server/routes/handlers/platformUsers";
+import { handlePlatformUsersRoutes } from "@supra/sec/doors/platformUsers";
 import { handlePlatformAccountRoutes } from "../../server/routes/handlers/platformAccounts";
 import { handlePremiumRoutes, makePremiumRouteContext } from "../../server/routes/handlers/premium";
 import { handleTradingIntegrationsRoutes } from "../../server/routes/handlers/tradingIntegrations";
@@ -86,8 +86,8 @@ import { handleSchedulesRoutes, makeRunScheduleCallback } from "../../server/rou
 import { handleStockCopilotRoutes } from "../../server/routes/handlers/stockCopilot";
 import { handleCopilotChannelsRoutes } from "../../server/routes/handlers/copilotChannels";
 import { handleMaintenanceRoutes } from "../../server/routes/handlers/maintenance";
-import { handleServiceUserRoutes } from "../../server/routes/handlers/serviceUser";
-import { handleDelegationRoutes } from "../../server/routes/handlers/delegations";
+import { handleServiceUserRoutes } from "@supra/sec/doors/serviceUser";
+import { handleDelegationRoutes } from "@supra/sec/doors/delegations";
 import { handleOrchestratorMigrationRoutes } from "../../server/routes/handlers/orchestratorMigration";
 import { ACCOUNT_SCOPED_SCHEDULE_CALLBACKS, CREATABLE_SCHEDULE_CALLBACKS } from "../../agents/orchestrator/scheduleCallbacks";
 import { resolveSettingsD1 } from "../../data/d1RetentionAdapters";
@@ -285,7 +285,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   if (reportsResponse) return reportsResponse;
 
   // Issue #1495 (#940-A): screener preset routes (screenerPresets.ts), invoked at this exact position in the sequential matching sequence.
-  const presetsResponse = await handleScreenerPresetRoutes(execution, universal, { db: (deps.env as unknown as { AGENT_DB?: D1Database }).AGENT_DB }, request, url, path, sessionId) // #7893 D1 only;
+  const presetsResponse = await handleScreenerPresetRoutes(execution, universal, { db: (deps.env as unknown as { AGENT_DB?: D1Database }).AGENT_DB }, request, url, path, sessionId); // #7893 D1 only
   if (presetsResponse) return presetsResponse;
 
   // Issue #359-02: MCP + chat + NLQ routes are handled by
@@ -538,7 +538,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   if (agenticPaymentsResponse) return agenticPaymentsResponse;
 
   // Issue #2220 (program #2218 slice 2): user administration
-  // routes live in src/server/routes/handlers/platformUsers.ts. Invoked
+  // routes live in src/supra/suprasec/doors/platformUsers.ts. Invoked
   // immediately after the agentic-payments handler, before
   // premium; a non-null return matched.
   const platformUsersResponse = await handlePlatformUsersRoutes(execution, universal, {

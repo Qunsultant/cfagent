@@ -29,11 +29,13 @@ import {
   createLazySupraPubSuppressor,
   deliveryDestinationFor,
   type AsyncDeliverySuppressor,
+  resolveOptionsRunEmailRecipient,
+  sendOptionsRunEmail,
 } from "@supra/pub";
 import { createJobRunRecordAdapter } from "../data/createJobRunRecordPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
-import { screenerOutcomeFromRunResult } from "../services/screenerFollowups";
+import { screenerOutcomeFromRunResult } from "@supra/pub/delivery";
 import {
   recordUnifiedOptionsRun,
   type UnifiedOptionsRunRecord,
@@ -50,10 +52,6 @@ import {
   cfpaySendEmailWithAttachments,
   getCfpayConfig,
 } from "../services/cfpayA2A";
-import {
-  resolveOptionsRunEmailRecipient,
-  sendOptionsRunEmail,
-} from "@supra/pub";
 import type {
   OptionsDeliverFn,
   OptionsShapeReportFn,

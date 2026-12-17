@@ -69,7 +69,7 @@ import type { Env, ETradeOptionChain, ETradeOptionExpireDate } from "../../../ty
 import type { DatabaseORM, SqlStorage } from "../../../orm";
 import type { ScreenerDoors } from "../../../supra/suprares/doors/screenerDoors";
 import { deliverGatedSlack } from "@supra/pub";
-import { screenerOutcomeFromRunResult } from "../../../services/screenerFollowups";
+import { screenerOutcomeFromRunResult } from "@supra/pub/delivery";
 import { type PanelDiscoveryResult } from "../../../services/recommendationKernel";
 import {
   runComparePanelViaPipeline,
@@ -132,7 +132,7 @@ export interface EtradeOptionsRouteDeps {
    *  the tracked follow-up pipeline. Preferred over inline delivery
    *  whenever the host provides it. */
   scheduleScreenerFollowups?: (
-    outcome: import("../../../services/screenerFollowups").ScreenerRunOutcome,
+    outcome: import("@supra/pub/delivery").ScreenerRunOutcome,
     userLogin: string,
   ) => Promise<void>;
   /** ORM accessor (owner: OrchestratorAgent - was `this.getOrm()`). */

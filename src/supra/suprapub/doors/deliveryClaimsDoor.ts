@@ -32,7 +32,7 @@
  * string back apart. No joined key string exists anywhere
  * in the claims path (#6117).
  */
-import { type AsyncDeliverySuppressor, type DeliverySuppressor } from "../ports/claimStorePorts";
+import { type AsyncDeliverySuppressor } from "../ports/claimStorePorts";
 
 /** One (runId, destination) pair, structured — never a parsed key string. */
 export interface DeliveryClaimInput {

@@ -599,7 +599,7 @@ export class OrchestratorAgent extends PortThink {
       agentCtx: this.ctx,
       getScreenerExecutionContext: () => this.getScreenerExecutionContext(),
       getOrm: () => this.getOrm(),
-      readSettingRaw: (key: string) => this.readSettingRawD1(key),
+      readSettingRaw: (key) => this.readSettingRawD1(key),
       audit: (type, agent, payload) => this.audit(type, agent, payload),
     };
   }
@@ -1215,7 +1215,7 @@ export class OrchestratorAgent extends PortThink {
       followupDeliveryPort: () => createFollowupDeliveryPort({
         env: this.env,
         getOrm: () => this.getOrm(),
-        getScreenerDoors: (userLogin?: string) => this.getScreenerDoors(userLogin),
+        getScreenerDoors: (userLogin) => this.getScreenerDoors(userLogin),
       }),
       deliverySuppressor: createLazySupraPubSuppressor(this.env), // #7893: SupraPub D1 claims only, no DO store.
       serviceMembershipStore: wiredMembershipStore(this.env),
@@ -1270,9 +1270,9 @@ export class OrchestratorAgent extends PortThink {
       // AGENT_DB is unbound, in which case the DO port is the
       // fallback inside createReportConfirmation.
       reportConfirmationStore: createReportConfirmationAdapter(this.env),
-      sendReportEmail: (recipient: string, title: string, fileName: string, attachmentBase64: string, userLogin?: string) =>
+      sendReportEmail: (recipient, title, fileName, attachmentBase64, userLogin) =>
         this.sendReportEmail(recipient, title, fileName, attachmentBase64, userLogin),
-      sendReportWebhook: (title: string, query: string, sheets: unknown, userLogin?: string) =>
+      sendReportWebhook: (title, query, sheets, userLogin) =>
         this.sendReportWebhook(title, query, sheets, userLogin),
     };
   }
@@ -1325,12 +1325,12 @@ export class OrchestratorAgent extends PortThink {
       ensureTables: () => this.ensureTables(),
       getOrm: () => this.getOrm(),
       getResearchAgent: (userLogin?: string) => this.getResearchAgent(userLogin),
-      runAgentTool: (cls: unknown, options: unknown) => this.runAgentTool(cls as any, options as any),
+      runAgentTool: (cls, options) => this.runAgentTool(cls as any, options),
       getReportDispatchHitl: async () => {
         const services = resolveSupraSet(this.env);
         return services ? services.getReportDispatchHitl() : true;
       },
-      createReportConfirmation: (kind: string, payloadJson: string, reportId: string | null, createdBy?: string | null) =>
+      createReportConfirmation: (kind, payloadJson, reportId, createdBy) =>
         this.createReportConfirmation(kind, payloadJson, reportId, createdBy),
     };
   }
