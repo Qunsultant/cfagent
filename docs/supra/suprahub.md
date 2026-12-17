@@ -68,7 +68,7 @@ The five capabilities below are the shared substrate: common capabilities every 
 
 | Capability | Stated role (from its doc) | Steward hub |
 |---|---|---|
-| SupraSec | "Security and trust: identity, access, membership, policy enforcement, and threat detection. It guards the platform." | **SecHub** — suprasec.md names the CISO boundary (platforms.md §2) |
+| SupraSec | "Security and trust: identity, access, membership, policy enforcement, threat detection, and secrets (storage, rotation, scoped issuance). It guards the platform." | **SecHub** — suprasec.md names the CISO boundary (platforms.md §2) |
 | SupraReg | "Registry discipline: every platform-selectable thing has one registered identity, one validating reader, and one resolution path." | **TekHub** — platform infrastructure; the capability registry is the platform's identity system for things |
 | SupraSet | "One canonical definition per configurable value, one resolution path per value, and operator-manageable settings instead of code edits." | **TekHub** — configuration resolution is shared runtime |
 | SupraRec | "The platform's single run-ledger contract: what a run record is, what each stage must record about its own work, where those records live." | **WisHub** — decided 2026-12-02: the ledger contract follows the data store, not the engine |
@@ -84,7 +84,7 @@ SupraWay is the catalogue of named operating patterns — not a capability, not 
 
 ### 2.2 Platform-wide shared capabilities — consumed through ports
 
-Beyond the five substrate capabilities (§2), seven more are consumed by
+Beyond the five substrate capabilities (§2), eight more are consumed by
 every platform through ports — no platform builds its own ledger, registry,
 config, identity, delivery, payment leg, routing, product catalog,
 report-generation path, subscription/entitlement path, or experience
@@ -96,6 +96,7 @@ shell:
 | SupraPay | The one payment leg. |
 | SupraVia | The one routing/ingress discipline: named doors. |
 | SupraSku | The one product catalog. |
+| SupraTap | The one data-ingestion path — providers, feeds, universes, stored copies. Shared, not substrate (owner ruling 2026-12-13): not every platform needs market data, but no platform builds its own ingestion. |
 | SupraDoc | The one report-generation path: every consumer needs its output rendered and none may build its own renderer; SupraPub delivers what SupraDoc generates. |
 | SupraSub | Subscriptions and entitlements: the shared commercial core — what a consumer's plan includes, checked the same way for every capability. |
 | SupraExp | The experience shell: every capability's surface renders through the one shell over the same doors. |
@@ -398,6 +399,11 @@ src/supra/<capability>/
   ports/       Named interfaces the capability exposes and consumes.
   adapters/    Implementations of ports against platform services
                (D1, R2 bucket, Workflow runtime, providers).
+  seeds/       Capability seed/reference/job-definition files (data,
+               travels with capability, #7827). Registered in SupraReg
+               generated seed index (id/owner/dependencies/version);
+               unregistered = not seeded, CI pin fails. Seeding process
+               is one engine/job in suprareg/seeding, SupraFlo R2.
   doors/       Ingress adapters (API, MCP, chat, schedule, webhook)
                that validate and route into core; doors execute nothing.
   index.ts     The capability surface other capabilities and hubs import.
@@ -440,20 +446,20 @@ Composition rules:
 3. **Every cross-hub call rides the shared substrate.** The call carries a validated SupraWho execution context; SupraSec enforces identity and policy at the boundary; SupraSet resolves the configuration for the call; the outcome is recorded in SupraRec. A call without context, or one that bypasses the policy check, is refused by name.
 4. **The control plane and the evidence plane are what make composition safe.** The control plane (identity, tenant scope, budget, approval binding, tool permissions — platforms.md §3) decides what a hub may do to another hub. The evidence plane (provenance, versions, decisions, evaluation results — platforms.md §3) records what it did, so any cross-hub effect is reconstructable through SupraLin over SupraRec records. No hub trusts another hub's claim without the context and the record.
 5. **One engine, no per-hub engines.** Every hub dispatches jobs to the one SupraFlo engine (TekHub): "Every domain platform consumes the same engine — there is no per-platform engine" (platforms.md §3). Likewise one scheduler (SupraTik), one ingress discipline (SupraVia), one ledger (SupraRec), one delivery path (SupraPub).
-6. **SupraHub is the composed surface.** The composition entry is the thin router (§5.1); the public route shape is one subdomain per hub (decided 2026-12-02 — for example `orghub.agent.openaimp.com`). Each hub's subdomain resolves through the composition layer, which dispatches on host as well as path; the control plane is still enforced once at the boundary. What is fixed: the composition is the set of hub workers plus the substrate, and the user meets it as one platform (ExpHub renders the composed surface, §5.2).
+6. **SupraHub is the composed surface.** The composition entry is the thin router (§5.1); the public route shape is ONE subdomain, `suprahub.openaimp.com` (owner ruling 2026-12-12, superseding one-subdomain-per-hub). Hub workers are internal with no subdomain; the composition layer dispatches by path/contract; the control plane is still enforced once at the boundary. What is fixed: the composition is the set of hub workers plus the substrate, and the user meets it as one platform (ExpHub renders the composed surface, §5.2).
 
 ### 5.1 Composition entry: thin router
 
-The composition worker is `suprahub`. Its `server.ts` is thin: it resolves the incoming request to the owning hub — by host (the hub's subdomain) as well as by path — enforces the control plane once at the boundary (SupraSec identity and policy, SupraWho context validation, SupraSet config resolution), then dispatches to the owning hub's worker over a portable contract — an HTTP API call, an MCP call, or a SupraQue event — resolved through SupraReg. Each hub worker exposes its server over those standard contracts; the composition worker carries the routing table (host and route segment → hub endpoint) and no domain logic and no state of its own. Every call it forwards already carries a validated SupraWho context, and its outcome is recorded in SupraRec. Because the contract is portable, a hub can deploy on any cloud; nothing in the composition depends on the hubs sharing a provider.
+The composition worker is `suprahub`. Its `server.ts` is thin: it resolves the incoming request to the owning hub by path/contract — enforces the control plane once at the boundary (SupraSec identity and policy, SupraWho context validation, SupraSet config resolution), then dispatches to the owning hub's worker over a portable contract — an HTTP API call, an MCP call, or a SupraQue event — resolved through SupraReg. Each hub worker exposes its server over those standard contracts; the composition worker carries the routing table (route segment → hub endpoint) and no domain logic and no state of its own. Every call it forwards already carries a validated SupraWho context, and its outcome is recorded in SupraRec. Because the contract is portable, a hub can deploy on any cloud; nothing in the composition depends on the hubs sharing a provider.
 
 Cloudflare service bindings are a same-cloud optimization only, never the contract: where two workers run on Cloudflare in the same account, a binding may replace the HTTP hop between them (binding named for the hub, e.g. `ORGHUB`) — but the call must work identically over HTTP if the hub moves. Any design that only works through a binding violates the cloud-agnostic rule.
 
-Alternatives considered: (a) subdomain per hub with no central router — each hub worker on its own subdomain, clients call hubs directly; rejected as the primary model because the control plane would have to be enforced separately at every hub boundary and there would be no single entry to audit. That alternative is about having no central router at all, not about the public shape: subdomains as the public shape still resolve through the composition layer (decided 2026-12-02, §5 rule 6). (b) path-based gateway worker that proxies over HTTP without enforcing the control plane — the same shape as the router minus the boundary enforcement; rejected as the primary model because it leaves the control plane to each hub. **Recommendation: the thin router over portable contracts (HTTP API, MCP, events via SupraReg), with service bindings as an optional same-cloud optimization** — single entry, control plane enforced once, substrate at the boundary; each hub has a public subdomain, but it resolves through the composition layer, never directly to the hub worker.
+Alternatives considered: (a) subdomain per hub with no central router — each hub worker on its own subdomain, clients call hubs directly; rejected as the primary model because the control plane would have to be enforced separately at every hub boundary and there would be no single entry to audit. That alternative is about having no central router at all, not about the public shape: the public shape is the one suprahub subdomain (owner ruling 2026-12-12, §5 rule 6). (b) path-based gateway worker that proxies over HTTP without enforcing the control plane — the same shape as the router minus the boundary enforcement; rejected as the primary model because it leaves the control plane to each hub. **Recommendation: the thin router over portable contracts (HTTP API, MCP, events via SupraReg), with service bindings as an optional same-cloud optimization** — single entry, control plane enforced once, substrate at the boundary; hub workers are internal with no subdomain; only the suprahub composition is public.
 
 ```mermaid
 flowchart TD
   suprahub["suprahub — composition worker, thin router"]
-  subgraph hubworkers["Hub workers — one subdomain each"]
+  subgraph hubworkers["Hub workers — internal, no subdomain"]
     orghub["orghub — orghub.agent.openaimp.com"]
     bizhub["bizhub — bizhub.agent.openaimp.com"]
     exphub["exphub — exphub.agent.openaimp.com"]
@@ -2075,7 +2081,7 @@ An agent whose core feature has no registered skill is not registered — SupraR
 ## Open questions
 
 1. **OrgHub owns no capability.** Finding, not a question: confirmed. OrgHub stewards the SupraWay catalogue (§2.1); that does not change this — catalogue stewardship is not capability ownership.
-2. **Migration sequencing — hub-by-hub, after one-of-everything (decided 2026-12-02).** Internal dispatch is decided (thin router over portable contracts, §5.1); public route shape is decided (one subdomain per hub, §5 rule 6). The directory change is deferred (§4): no directory change now; the work now is building the capabilities, removing redundancies/duplications, building one of everything, and making it work. Multi-worker and directory change happen hub-by-hub later, after the capabilities are built once and deduped. Still open: which hub is cut over first — platforming decisions come later.
+2. **Migration sequencing — hub-by-hub, after one-of-everything (decided 2026-12-02).** Internal dispatch is decided (thin router over portable contracts, §5.1); public route shape is decided (one suprahub subdomain, workers internal, §5 rule 6; owner ruling 2026-12-12). The directory change is deferred (§4): no directory change now; the work now is building the capabilities, removing redundancies/duplications, building one of everything, and making it work. Multi-worker and directory change happen hub-by-hub later, after the capabilities are built once and deduped. Still open: which hub is cut over first — platforming decisions come later.
 3. **Plug-ins — first party only or open to partners?** §12 leaves open whether plug-ins may come from partners (via the SupraMkt marketplace) or only from the platform's own hubs.
 4. **Plug-in ownership.** Who owns a plug-in — the hub whose capability it extends, or its author? §12 requires every plug-in to name an owner and a support path at registration; which of the two the owner is, is open.
 

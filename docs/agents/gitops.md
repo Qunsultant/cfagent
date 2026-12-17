@@ -820,7 +820,7 @@ Run the Tier 1 fast gate before publishing (see §7 Step 5):
 - `npx tsc --noEmit -p tsconfig.json` — typecheck clean.
 - Affected suites, not only the touched files.
 - Pin suites (`npm run test:pins`) and the migration-pin lint.
-- The policy-gate check on the PR body.
+- The **full** Policy Gate on the exact PR body/title/labels (`scripts/verify-tier1.sh --pr-body-file <file> --pr-title "<title>" --pr-labels "<labels>"`, or `PR_BODY`/`PR_TITLE`/`PR_LABELS` env): `scripts/ci/policy_gate.py` **without** `--diff-only`. `--diff-only` excludes the body/title/label letters and shipped CI-red PRs (#7654) — it is never Tier 1. Draft the PR body before Tier 1; the script fails closed without exact body/title/labels.
 - The production build.
 - The repository gates the change touches (see §7, the pin rule): `node scripts/token-coverage.mjs` reports TOTAL raw = 0 for client changes, the dangling-var() ratchet suite passes, `npm run tokens:gen -- --check` reports the token mirror in sync, and every pin the change alters is updated in the same change.
 
@@ -1750,7 +1750,9 @@ implement.
   4. `archive/` is the end state; deletion from `archive/` only via a
      Policy Gate amendment.
   Policy Gate checks (i) and (j) enforce this mechanically: pure
-  renames pass (i), and a deprecation marker without a superseding
+  renames pass (i) — including snapshot-published archive moves whose
+  delete-only commits pair with identical content at the mirrored
+  `archive/` path — and a deprecation marker without a superseding
   reference fails (j). Deprecated files are frozen — no new features,
   refactoring only to migrate consumers off them — and gain no new
   consumers (no new imports of `*.deprecated.*` files). The earlier

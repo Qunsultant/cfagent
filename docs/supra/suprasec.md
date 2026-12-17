@@ -6,7 +6,10 @@
 Governed by [`supralab.md`](supralab.md) §1 governing rule: every change is full-stack and platform-wide by default, defined and implemented once and only once, and reused without duplication; exceptions require named grounds.
 
 SupraSec owns security and trust: identity, access, membership, policy
-enforcement, and threat detection. It guards the platform. A security finding
+enforcement, threat detection, and secrets — secret storage, rotation,
+and scoped issuance of credentials to capabilities through its port.
+No capability holds its own secret store; a secret a capability needs is
+issued by SupraSec, never copied into config, code, or another store. It guards the platform. A security finding
 cannot be overruled by an agent seeking release — that is the CISO boundary
 (platforms.md §2), and it holds for every lane.
 
@@ -65,6 +68,19 @@ declared. Threat detection and containment are incomplete.
   legacy `/api/iaaa/*`-style URLs are removed with no aliases.
   Browser/callback paths (`/login`, `/auth/*`, `/.well-known/*`) stay
   canonical, and `GET /api/v2/me` is the one caller-status route.
+- **Rename without consumer effect (#7780, owner 2026-12-16):** the
+  five dual-surface security-settings operations are defined once in
+  `doors/operations.ts` — immutable `operationId` (consumer
+  binding), mutable `name`, one zod schema pair, direct service
+  handler (MCP never wraps HTTP); API path and MCP tool name both
+  derive from the one name, catalogue/metadata derive from the
+  registry, no aliases. Rename = change `name` + regenerate,
+  consumer source unchanged (pin:
+  `tests/suprasec_operation_rename_7780.test.ts`). Gap: the
+  platform-wide naming mechanism is CTO #7843 / SupraVia #7845
+  (not landed) — this registry is shaped to consume it; the
+  remaining HTTP-only `/api/v2/sec/*` routes have no operation
+  schema/MCP counterpart yet and convert under that mechanism.
 
 **Open:**
 

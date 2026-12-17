@@ -87,7 +87,9 @@
         "kind": "screener",
         "aliases": [
           "NASDAQ100"
-        ]
+        ],
+        "indexList": true,
+        "source": "wikipedia"
       },
       {
         "id": "sp100",
@@ -95,7 +97,9 @@
         "kind": "screener",
         "aliases": [
           "SP100"
-        ]
+        ],
+        "indexList": true,
+        "source": "wikipedia"
       },
       {
         "id": "sp500",
@@ -103,7 +107,9 @@
         "kind": "screener",
         "aliases": [
           "SP500"
-        ]
+        ],
+        "indexList": true,
+        "source": "wikipedia"
       },
       {
         "id": "russell2000",
@@ -111,7 +117,9 @@
         "kind": "screener",
         "aliases": [
           "RUSSELL2000"
-        ]
+        ],
+        "indexList": true,
+        "source": "holdings"
       },
       {
         "id": "russell1000",
@@ -119,7 +127,9 @@
         "kind": "index",
         "aliases": [
           "RUSSELL1000"
-        ]
+        ],
+        "indexList": true,
+        "source": "holdings"
       },
       {
         "id": "russell3000",
@@ -127,7 +137,9 @@
         "kind": "index",
         "aliases": [
           "RUSSELL3000"
-        ]
+        ],
+        "indexList": true,
+        "source": "holdings"
       },
       {
         "id": "etf",
@@ -135,7 +147,9 @@
         "kind": "screener",
         "aliases": [
           "ETF"
-        ]
+        ],
+        "indexList": true,
+        "source": "listings"
       },
       {
         "id": "lev_etf",
@@ -143,7 +157,9 @@
         "kind": "screener",
         "aliases": [
           "LEV_ETF"
-        ]
+        ],
+        "indexList": true,
+        "source": "listings"
       },
       {
         "id": "all",
@@ -159,7 +175,9 @@
         "kind": "index",
         "aliases": [
           "DOW"
-        ]
+        ],
+        "indexList": true,
+        "source": "wikipedia"
       },
       {
         "id": "sp400",
@@ -167,7 +185,19 @@
         "kind": "index",
         "aliases": [
           "SP400"
-        ]
+        ],
+        "indexList": true,
+        "source": "wikipedia"
+      },
+      {
+        "id": "tech",
+        "label": "Technology (listings)",
+        "kind": "index",
+        "aliases": [
+          "TECH_LIST"
+        ],
+        "indexList": true,
+        "source": "listings"
       }
     ],
     "sector": [
@@ -301,17 +331,54 @@
     ]
   },
   "providerDatasets": [
-    { "provider": "yahoo", "dataset": "quotes", "batch": true },
-    { "provider": "yahoo", "dataset": "fundamentals" },
-    { "provider": "yahoo", "dataset": "historicalBars" },
-    { "provider": "yahoo", "dataset": "news" },
-    { "provider": "etrade", "dataset": "quotes", "batch": true },
-    { "provider": "etrade", "dataset": "optionsChains" },
-    { "provider": "alpaca", "dataset": "quotes", "batch": true },
-    { "provider": "alpaca", "dataset": "optionsChains" },
-    { "provider": "public", "dataset": "quotes", "batch": true },
-    { "provider": "public", "dataset": "optionsChains" },
-    { "provider": "nasdaq", "dataset": "screenUniverse" }
+    {
+      "provider": "yahoo",
+      "dataset": "quotes",
+      "batch": true
+    },
+    {
+      "provider": "yahoo",
+      "dataset": "fundamentals"
+    },
+    {
+      "provider": "yahoo",
+      "dataset": "historicalBars"
+    },
+    {
+      "provider": "yahoo",
+      "dataset": "news"
+    },
+    {
+      "provider": "etrade",
+      "dataset": "quotes",
+      "batch": true
+    },
+    {
+      "provider": "etrade",
+      "dataset": "optionsChains"
+    },
+    {
+      "provider": "alpaca",
+      "dataset": "quotes",
+      "batch": true
+    },
+    {
+      "provider": "alpaca",
+      "dataset": "optionsChains"
+    },
+    {
+      "provider": "public",
+      "dataset": "quotes",
+      "batch": true
+    },
+    {
+      "provider": "public",
+      "dataset": "optionsChains"
+    },
+    {
+      "provider": "nasdaq",
+      "dataset": "screenUniverse"
+    }
   ],
   "conflations": [
     {

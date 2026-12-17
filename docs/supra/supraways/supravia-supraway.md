@@ -111,3 +111,37 @@ Implements: REQ-5, REQ-4.
 Combines: SupraReg, SupraVia, SupraExp, SupraWho.
 
 Owned by: TekHub (SupraReg, SupraVia, SupraWho), ExpHub (SupraExp).
+
+### The one spec surface way (supravia-SW-8)
+
+Exactly one OpenAPI document describes the platform:
+`getPlatformOpenApiDocument()` (`src/api/v2/platformApp.ts`), served
+canonical at `/api/v2/openapi.json` with Scalar at `/api/v2/docs`.
+Legacy surfaces are retired
+outright — `/openapi.json`, `/api/docs`, and family docs pages
+(e.g. `/api/opportunity-hunt/docs`) neither serve nor redirect; no
+bridges, no fallbacks, no aliases, never a second generator.
+Consumers migrate to the designated surface in the same slice that
+retires the old one. Every live REST operation is registered
+in a v2 route module with strict per-field schemas
+(supravia-SW-2/3); wildcards and dead spellings are retired by name;
+WebSocket and static surfaces are documented non-REST and stay out
+of the spec. The REST explorer catalogue generates from the same
+document joined with its presentation overlay. A retired generator
+archives to repo-root `archive/` lossless (gitops §22), never
+deleted outright.
+
+**Intent:** one contract truth — builder, consumer, explorer, and
+docs read the same document, so disagreement is impossible by
+construction. **Determinism:** generation determinism.
+**Evidence:** the spec-completeness pin
+(`tests/spec_completeness_7706.test.ts` — legacy surfaces retired,
+census operations registered, no bridge generator
+in `src/`), the codegen drift pin, and the explorer catalogue pin.
+Added 2026-12-15 by #7706 (SupraVia #7677).
+
+Implements: REQ-5, REQ-4.
+
+Combines: SupraVia, SupraReg, SupraExp.
+
+Owned by: TekHub (SupraVia, SupraReg), ExpHub (SupraExp).
