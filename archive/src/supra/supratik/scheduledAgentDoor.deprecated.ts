@@ -1,3 +1,4 @@
+// @deprecated superseded-by: src/supra/supratik/doors/scheduledAgentDoor.ts (#7865; zero importers, loose duplicate archived path-mirrored)
 /**
  * SupraTik ScheduledAgent door (#7506, slice 2c rebuild on fresh main).
  *

@@ -30,7 +30,7 @@ import {
   writeSupraSetSettings,
 } from "@supra/set";
 import { registerSupraSetMcpTools } from "@supra/set";
-import { registerSupraTikMcpTools } from "@supra/tik";
+import { registerSupraTikMcpTools, SUPRATIK_MCP_TOOL_METADATA } from "@supra/tik";
 import {
   SUPRASEC_MCP_TOOL_METADATA,
   registerSupraSecMcpTools,
@@ -60,7 +60,7 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
   // SupraPub pub_* metadata derived from the operations registry.
   ...SUPRAPUB_MCP_TOOL_METADATA,
   // SupraSec mcp_sec_* metadata derived from its operations registry (#7780).
-  ...SUPRASEC_MCP_TOOL_METADATA,
+  ...SUPRASEC_MCP_TOOL_METADATA, ...SUPRATIK_MCP_TOOL_METADATA,
   {
     name: "flo_async_jobs_catalogue",
     scope: "mcp:read",

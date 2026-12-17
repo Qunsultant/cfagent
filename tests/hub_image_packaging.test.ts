@@ -1,0 +1,67 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+const ROOT = path.resolve(__dirname, "..");
+const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
+
+// Per-hub image packaging pin: a hub image carries only its bundled
+// entry + runtime config, never the whole platform tree. The suprahub
+// Dockerfile copies src/scripts/config/public/generated/evaluations/
+// docs/dist; Dockerfile.hub must not, or a 36-line hub entry ships the
+// entire platform again.
+describe("per-hub Docker image packaging (Dockerfile.hub)", () => {
+  const dockerfile = read("Dockerfile.hub");
+  const runtimeStage = dockerfile.split(/AS runtime/i)[1] ?? "";
+
+  it("is parameterized by hub config and port, defaulting to tekhub", () => {
+    expect(dockerfile).toContain("ARG HUB_CONFIG=wrangler.tekhub.jsonc");
+    expect(dockerfile).toContain("ARG HUB_PORT=8788");
+  });
+
+  it("bundles only the hub entry in the build stage", () => {
+    expect(dockerfile).toContain("wrangler deploy --dry-run");
+    expect(dockerfile).toContain('--outdir /bundle -c "$HUB_CONFIG"');
+  });
+
+  it("runtime stage copies only the bundle and its generated config", () => {
+    const copies = runtimeStage
+      .split("\n")
+      .filter((line) => line.startsWith("COPY --from=build"));
+    expect(copies).toEqual([
+      "COPY --from=build /bundle ./bundle",
+      "COPY --from=build /bundle-config/wrangler.hub.jsonc ./wrangler.hub.jsonc",
+    ]);
+    for (const wholePlatform of ["./src", "./docs", "./dist", "./config", "./generated", "./evaluations", "./public", "./scripts"]) {
+      expect(runtimeStage).not.toContain(wholePlatform);
+    }
+  });
+
+  it("compose tekhub builds the per-hub image, suprahub keeps the platform image", () => {
+    const compose = read("docker-compose.yml");
+    const tekhub = compose.split("\n  tekhub:")[1] ?? "";
+    expect(tekhub).toContain("dockerfile: Dockerfile.hub");
+    expect(tekhub).toContain("HUB_CONFIG: wrangler.tekhub.jsonc");
+    const suprahub = compose.split("\n  suprahub:")[1]?.split("\n  ollama:")[0] ?? "";
+    expect(suprahub).toContain("dockerfile: Dockerfile");
+    expect(suprahub).not.toContain("Dockerfile.hub");
+  });
+
+  it("every hub in config/hub-image.json has an entry, config and bundle budget", () => {
+    const cfg = JSON.parse(read("config/hub-image.json")) as {
+      hubs: Record<string, { wranglerConfig: string; entry: string; port: number; maxBundleKiB: number }>;
+    };
+    expect(Object.keys(cfg.hubs)).toContain("tekhub");
+    for (const hub of Object.values(cfg.hubs)) {
+      expect(existsSync(path.join(ROOT, hub.wranglerConfig))).toBe(true);
+      expect(existsSync(path.join(ROOT, hub.entry))).toBe(true);
+      expect(read(hub.wranglerConfig)).toContain(hub.entry);
+      expect(hub.maxBundleKiB).toBeGreaterThan(0);
+      expect(hub.port).toBeGreaterThan(0);
+    }
+  });
+
+  it(".dockerignore whitelists the tekhub wrangler config the bundle needs", () => {
+    expect(read(".dockerignore")).toContain("!wrangler.tekhub.jsonc");
+  });
+});
