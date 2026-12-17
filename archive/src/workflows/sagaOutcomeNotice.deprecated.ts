@@ -1,4 +1,8 @@
 /**
+ * @deprecated Superseded by src/supra/suprapub/adapters/sagaOutcomeNotice.ts (SupraPub slice 5, #7579).
+ * Archived path-mirrored per gitops §22; zero callers.
+ */
+/**
  * Issue #2041 S4 — saga outcome notices (gap G-OUTCOME-NOTICE).
  *
  * A terminal saga outcome is noticed through the EXISTING

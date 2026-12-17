@@ -1,4 +1,8 @@
 /**
+ * @deprecated Superseded by src/supra/suprapub/core/screenerFollowups.ts (SupraPub slice 5, #7579).
+ * Archived path-mirrored per gitops §22; zero callers.
+ */
+/**
  * Issue #1123: the screener follow-up pipeline — one harmonized path by
  * which EVERY completed screener (stock or options) schedules its
  * follow-up work as tracked sub-jobs of the main job: report generation

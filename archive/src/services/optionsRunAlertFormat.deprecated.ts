@@ -1,4 +1,8 @@
 /**
+ * @deprecated Superseded by src/supra/suprapub/core/optionsRunAlertFormat.ts (SupraPub slice 5, #7579).
+ * Archived path-mirrored per gitops §22; zero callers.
+ */
+/**
  * Issue #5183 — the scheduled options failure alert must be diagnosable from
  * the message alone.
  *

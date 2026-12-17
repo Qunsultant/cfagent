@@ -1,4 +1,8 @@
 /**
+ * @deprecated Superseded by src/supra/suprapub/adapters/socialGoalExecutor.ts (SupraPub slice 5, #7579).
+ * Archived path-mirrored per gitops §22; zero callers.
+ */
+/**
  * #1077 Phase 5b slice 1 — the social goal executor.
  *
  * The single path by which a ScheduledAgent "social.publish" goal turns

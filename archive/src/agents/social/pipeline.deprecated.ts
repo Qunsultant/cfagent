@@ -1,4 +1,8 @@
 /**
+ * @deprecated Superseded by src/supra/suprapub/adapters/socialPipeline.ts (SupraPub slice 5, #7579).
+ * Archived path-mirrored per gitops §22; zero callers.
+ */
+/**
  * #1224 — the social daily pipeline (pipeline:social-daily).
  *
  * One scheduled goal whose executor runs ordered stages back-to-back

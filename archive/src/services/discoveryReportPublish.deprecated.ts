@@ -1,4 +1,8 @@
 /**
+ * @deprecated Superseded by src/supra/supradoc/adapters/discoveryReportPublish.ts (SupraPub slice 5, #7579).
+ * Archived path-mirrored per gitops §22; zero callers.
+ */
+/**
  * Discovery-run artifact publish (#2180).
  *
  * One seam for a discovery run's documents, mirroring every other report

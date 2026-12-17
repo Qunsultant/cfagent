@@ -1,4 +1,8 @@
 /**
+ * @deprecated Superseded by src/supra/supradoc/adapters/documentPublish.ts (SupraPub slice 5, #7579).
+ * Archived path-mirrored per gitops §22; zero callers.
+ */
+/**
  * Issue #3527 S1 — the publish stage, core slice: the report
  * INDEX legs.
  *

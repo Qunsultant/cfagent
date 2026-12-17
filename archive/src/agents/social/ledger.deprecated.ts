@@ -1,4 +1,8 @@
 /**
+ * @deprecated Superseded by src/supra/suprapub/adapters/socialLedger.ts (SupraPub slice 5, #7579).
+ * Archived path-mirrored per gitops §22; zero callers.
+ */
+/**
  * #1077 Phase 4 — draft ledger: idempotent draft storage.
  *
  * A draft is keyed by its posting day + channel: at most one draft per

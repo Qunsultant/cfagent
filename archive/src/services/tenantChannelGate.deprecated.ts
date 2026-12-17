@@ -1,4 +1,8 @@
 /**
+ * @deprecated Superseded by src/supra/suprapub/core/tenantChannelGate.ts (SupraPub slice 5, #7579).
+ * Archived path-mirrored per gitops §22; zero callers.
+ */
+/**
  * Issue #3169 (program #2218) — tenant delivery-channel gate.
  *
  * Pure gate + best-effort resolution. A tenant's channel

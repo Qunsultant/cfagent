@@ -1,4 +1,8 @@
 /**
+ * @deprecated Superseded by src/supra/suprapub/adapters/socialApprovalActions.ts (SupraPub slice 5, #7579).
+ * Archived path-mirrored per gitops §22; zero callers.
+ */
+/**
  * #1077 Phase 5b slice 3 — approve/reject actions with publish-on-approve.
  *
  * The single shared core behind BOTH approval paths (the Slack

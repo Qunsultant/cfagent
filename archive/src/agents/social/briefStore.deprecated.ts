@@ -1,4 +1,8 @@
 /**
+ * @deprecated Superseded by src/supra/suprapub/ports/socialBriefStore.ts (SupraPub slice 5, #7579).
+ * Archived path-mirrored per gitops §22; zero callers.
+ */
+/**
  * #1077 Phase 5b slice 2 — the durable social brief store
  * contract. Issue #7385: the backing store is D1
  * (`social_briefs`, src/data/d1SocialAdapter.ts); this module

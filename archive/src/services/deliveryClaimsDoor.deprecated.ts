@@ -1,4 +1,8 @@
 /**
+ * @deprecated Superseded by src/supra/suprapub/doors/deliveryClaimsDoor.ts (SupraPub slice 5, #7579).
+ * Archived path-mirrored per gitops §22; zero callers.
+ */
+/**
  * Issue #4438 — the durable delivery-suppression claims door
  * (audit item E-3 from #3943's §15): the seam + door + both
  * ends' adapters, in one leaf module (the canonical leg's

@@ -1,4 +1,8 @@
 /**
+ * @deprecated Superseded by src/supra/suprapub/adapters/orderExecutionNotifier.ts (SupraPub slice 5, #7579).
+ * Archived path-mirrored per gitops §22; zero callers.
+ */
+/**
  * Issue #3897 — Real-time Slack & Email Notifications for On-Demand and Copilot Order Placements.
  *
  * Dispatches multi-channel order notifications (Slack + Email) whenever Stock Copilot

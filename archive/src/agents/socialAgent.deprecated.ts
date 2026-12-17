@@ -1,4 +1,8 @@
 /**
+ * @deprecated Superseded by src/supra/suprapub/adapters/socialAgent.ts (SupraPub slice 5, #7579).
+ * Archived path-mirrored per gitops §22; zero callers.
+ */
+/**
  * #1077 Phase 4 + Phase 5a — SocialMediaAgent.
  *
  * Phase 4 (drafts-only skeleton):

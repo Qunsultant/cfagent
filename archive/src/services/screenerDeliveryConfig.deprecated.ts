@@ -1,4 +1,8 @@
 /**
+ * @deprecated Superseded by src/supra/suprapub/core/screenerDeliveryConfig.ts (SupraPub slice 5, #7579).
+ * Archived path-mirrored per gitops §22; zero callers.
+ */
+/**
  * Issue #1770 (slice B, F-63): the named delivery-config check for
  * screener email.
  *

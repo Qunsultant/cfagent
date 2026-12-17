@@ -1353,7 +1353,7 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 
 ## 2026-12-16 — SupraPub slice 5 remainder extraction (#7579)
 
-- Files deprecated by rename + archive move (path-mirrored, byte-identical paired archive copies; superseded-by mapping in the pin test): the 31 delivery/publishing modules listed in `tests/suprapub_remainder_7579.test.ts` (agent/service/event/workflow homes under `src/agents/`, `src/services/`, `src/events/`, `src/workflows/`) → `archive/<old path>.deprecated.ts`.
+- Files deprecated by rename + archive move (path-mirrored, superseded-by header): the 31 delivery/publishing modules listed in `tests/suprapub_remainder_7579.test.ts` (agent/service/event/workflow homes under `src/agents/`, `src/services/`, `src/events/`, `src/workflows/`) → `archive/<old path>.deprecated.ts`.
 - Date: 2026-12-16
 - Reason: SupraPub consolidation slice 5 — deterministic delivery code leaves agent/service homes for the one delivery capability (SW-59/SW-60); document publish legs converge on SupraDoc.
 - Replacement: `src/supra/suprapub/{core,ports,adapters,doors}/` behind `@supra/pub` / `@supra/pub/delivery`; `src/supra/supradoc/adapters/` behind `@supra/doc`.

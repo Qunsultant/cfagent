@@ -1,4 +1,8 @@
 /**
+ * @deprecated Superseded by src/supra/suprapub/adapters/researchPublish.ts (SupraPub slice 5, #7579).
+ * Archived path-mirrored per gitops §22; zero callers.
+ */
+/**
  * Issue #992: Research publish (autonomous options-research run, canonical store, delivery through the #308 seams) — extracted from
  * OrchestratorAgent (src/agents/orchestrator.ts) with no behaviour
  * change. The class keeps state/lifecycle ownership and composes

@@ -1,4 +1,8 @@
 /**
+ * @deprecated Superseded by src/supra/suprapub/adapters/reportDispatch.ts (SupraPub slice 5, #7579).
+ * Archived path-mirrored per gitops §22; zero callers.
+ */
+/**
  * Issue #992: Report dispatch (settings, HITL confirmations, canonical report delivery) — extracted from
  * OrchestratorAgent (src/agents/orchestrator.ts) with no behaviour
  * change. The class keeps state/lifecycle ownership and composes
