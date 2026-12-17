@@ -52,17 +52,17 @@ const BROKER_SCREENER_WORKER_PREFIXES = [
 const SCREENER_DOOR_OPERATIONS: ReadonlySet<string> = new Set(
   (
     [
-      ["POST", "screener-screen-run"],
-      ["GET", "screener-screen-read"],
-      ["GET", "screener-presets-list"],
-      ["POST", "screener-presets-create"],
-      ["POST", "screener-report-regenerate-run"],
-      ["GET", "screener-report-pdf-download"],
-      ["GET", "screener-report-xlsx-download"],
-      ["GET", "screener-report-csv-download"],
-      ["GET", "screener-latest-read"],
-      ["GET", "screener-history-list"],
-      ["GET", "screener-tasks-list"],
+      ["POST", "screener_screen_run"],
+      ["GET", "screener_screen_read"],
+      ["GET", "screener_presets_list"],
+      ["POST", "screener_presets_create"],
+      ["POST", "screener_report_regenerate_run"],
+      ["GET", "screener_report_pdf_download"],
+      ["GET", "screener_report_xlsx_download"],
+      ["GET", "screener_report_csv_download"],
+      ["GET", "screener_latest_read"],
+      ["GET", "screener_history_list"],
+      ["GET", "screener_tasks_list"],
     ] as ReadonlyArray<readonly [string, ScreenerOperationName]>
   ).map(([method, name]) => `${method} ${screenerRoutePath(name)}`),
 );

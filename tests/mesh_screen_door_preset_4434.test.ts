@@ -2,7 +2,7 @@
  * Issue #4434 (S6/N5) — Copilot screen runnability: full runnability
  * surface on the chat tool.
  *
- * - Tool schema (meshDoorCommands.ts): screener_screen_run accepts
+ * - Tool schema (meshDoorCommands.ts): mcp_screener_screen_run accepts
  *   presetId + screenMode/screenIntent (the door already validated
  *   the latter two fail-closed; the schema never exposed them).
  * - Door (meshScreenDoor.ts): presetId resolves via the existing
@@ -14,7 +14,7 @@
  *   coded FAILURE_NO_SCREENING_PROVIDER in the message — the MCP
  *   wire carries only the message text, so the code rides in it.
  * - Steering (stockCopilotPrompt.ts): the capabilities block
- *   offers screener_screen_run on every broker/mode in HITL mode, not
+ *   offers mcp_screener_screen_run on every broker/mode in HITL mode, not
  *   only Alpaca/paper.
  *
  * Deliberately NOT covered here: the async dispatch leg (the
@@ -114,7 +114,7 @@ function makeDoorHarness(env: Record<string, unknown>, sql: MockSqlStorage): Doo
   return { started, ctx };
 }
 
-describe("issue #4434 — screener_screen_run schema (presetId + screenMode/screenIntent)", () => {
+describe("issue #4434 — mcp_screener_screen_run schema (presetId + screenMode/screenIntent)", () => {
   const command = new ScreenerScreenRunCommand();
 
   it("accepts presetId, screenMode, and screenIntent alongside universe and filters", () => {
@@ -265,8 +265,8 @@ describe("issue #4434 — provider refusal surfaces coded to chat (S6/N5)", () =
   });
 });
 
-describe("issue #4434 — steering offers screener_screen_run on every broker/mode (S6/N5)", () => {
-  it("names screener_screen_run in the capabilities block for a non-Alpaca broker in HITL mode", () => {
+describe("issue #4434 — steering offers mcp_screener_screen_run on every broker/mode (S6/N5)", () => {
+  it("names mcp_screener_screen_run in the capabilities block for a non-Alpaca broker in HITL mode", () => {
     const etrade = brokerCopilotCapability("etrade");
     const capabilities = buildStockCopilotCapabilities({
       brokerId: "etrade",
@@ -277,7 +277,7 @@ describe("issue #4434 — steering offers screener_screen_run on every broker/mo
       bracketOrders: etrade.bracketOrders,
       percentBrackets: etrade.percentBrackets,
     });
-    expect(capabilities).toContain("tool_openaimp_screener_screen_run");
+    expect(capabilities).toContain("tool_openaimp_mcp_screener_screen_run");
   });
 
   it("keeps the Alpaca/paper capabilities block byte-identical", () => {

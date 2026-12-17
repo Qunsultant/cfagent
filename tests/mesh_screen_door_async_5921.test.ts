@@ -1,6 +1,6 @@
 /**
  * Issue #5921 — Copilot screen async dispatch parity: the
- * delivery:"async" leg of `screener_screen_run`.
+ * delivery:"async" leg of `mcp_screener_screen_run`.
  *
  * - Door (meshScreenDoor.ts): when the caller EXPLICITLY asks
  *   for delivery:"async", the door returns early with the run

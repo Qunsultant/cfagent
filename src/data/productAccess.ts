@@ -254,7 +254,7 @@ export function resolveStockScreeningPrimary(): {
     alternateKind:
       "provider market scan via platform.screenMarkets (read-only, no workflow/report/receipt)",
     routingRule:
-      "route by operation (run_screen / screener_screen_run), never by capability string",
+      "route by operation (run_screen / mcp_screener_screen_run), never by capability string",
     meshFollowUp:
       "disambiguate the duplicated capability string upstream (mesh lane); AGENT_CARDS untouched here",
   };

@@ -84,7 +84,7 @@
  * Batch E (#2488, the NLQ-independent mesh) adds one command
  * over the mesh screen door (src/agents/orchestrator/
  * meshScreenDoor.ts), declaring mcp:write:
- *   - `screener_screen_run` (mcp:write) — run a universe stock
+ *   - `mcp_screener_screen_run` (mcp:write) — run a universe stock
  *     screen as a JobPipelineWorkflow run through the door:
  *     the door's own NLQ-free execution service (workflow start
  *     → awaited mas_reports read-back; the paid branch when
@@ -1032,7 +1032,7 @@ export class SlackDispatchTransactionSnapCommand implements IMcpToolCommand<Slac
 }
 
 /* ------------------------------------------------------------------ */
-/* screener_screen_run (#2488)                                            */
+/* mcp_screener_screen_run (#2488)                                            */
 /* ------------------------------------------------------------------ */
 
 const SCREEN_UNIVERSE_IDS = Object.keys(UNIVERSES) as UniverseId[];

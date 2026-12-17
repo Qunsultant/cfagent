@@ -65,8 +65,8 @@ describe("screener reference implementation (#7835)", () => {
     }
   });
 
-  it("MCP screener_screen_run inputSchema is generated from the one schema", () => {
-    const tool = buildMcpCatalog().tools.find((t) => t.name === "screener_screen_run");
+  it("MCP mcp_screener_screen_run inputSchema is generated from the one schema", () => {
+    const tool = buildMcpCatalog().tools.find((t) => t.name === "mcp_screener_screen_run");
     expect(tool).toBeDefined();
     expect(tool!.inputSchema).toEqual(zodSchemaToJsonSchema(ScreenerScreenRunInputSchema));
     const cmd = readFileSync("src/mcps/openaimp/meshDoorCommands.ts", "utf8");
@@ -85,7 +85,7 @@ describe("screener reference implementation (#7835)", () => {
   });
 
   it("response projection strips undeclared fields", () => {
-    const out = projectScreenerResponse("screener-presets-list", {
+    const out = projectScreenerResponse("api_screener_presets_list", {
       presets: [{ id: "p1", name: "n", assetClass: "stocks", criteria: {}, createdAt: "2026-12-16T00:00:00.000Z", updatedAt: "2026-12-16T00:00:00.000Z", userLogin: "alice" }],
       secret: "x",
     }) as { presets: Array<Record<string, unknown>> };
@@ -111,59 +111,59 @@ describe("screener reference implementation (#7835)", () => {
   });
 });
 
-describe("screener operation naming convention (#7835 alignment)", () => {
-  // One canonical name per operation, defined once in
-  // src/supra/suprares/doors/screenerNames.ts:
-  //   <surface>-<resource...>-<verb>   (kebab segments)
-  // Derived mechanically, never hand-carried:
-  //   operation id / catalogue id = the name itself
-  //   MCP tool name = name with "-" replaced by "_"
-  //   route path = /api/ + surface/resource segments joined by "/"
-  //     (a trailing pdf/xlsx/csv resource segment becomes .pdf etc;
-  //      a declared path param appends /{param})
-  const NAMES = [
-    "screener-screen-run",
-    "screener-screen-read",
-    "screener-presets-list",
-    "screener-presets-create",
-    "screener-presets-delete",
-    "screener-report-regenerate-run",
-    "screener-report-pdf-download",
-    "screener-report-xlsx-download",
-    "screener-report-csv-download",
-    "screener-latest-read",
-    "screener-history-list",
-    "screener-tasks-list",
+describe("screener operation naming convention (#7843)", () => {
+  // Owner-approved convention (2026-12-16): api_<slug>_<operation> /
+  // mcp_<slug>_<operation>, identical remainder, underscores. The
+  // remainder is defined once in the one registry SSOT
+  // src/supra/suprares/doors/screenerNames.ts; both doors, the
+  // catalogue, client types and this parity pin derive from it.
+  // Route path = /api/ + slug/resource segments joined by "/"
+  //   (a trailing pdf/xlsx/csv resource segment becomes .pdf etc;
+  //    a declared path param appends /{param})
+  const REMAINDERS = [
+    "screener_screen_run",
+    "screener_screen_read",
+    "screener_presets_list",
+    "screener_presets_create",
+    "screener_presets_delete",
+    "screener_report_regenerate_run",
+    "screener_report_pdf_download",
+    "screener_report_xlsx_download",
+    "screener_report_csv_download",
+    "screener_latest_read",
+    "screener_history_list",
+    "screener_tasks_list",
   ];
   const derivePath = (name: string, param?: string) => {
     let path = "/api";
-    for (const seg of name.split("-").slice(0, -1)) {
+    for (const seg of name.split("_").slice(0, -1)) {
       path += ["pdf", "xlsx", "csv"].includes(seg) ? `.${seg}` : `/${seg}`;
     }
     return `${path}${param ? `/{${param}}` : ""}`;
   };
 
-  it("every door name derives mechanically from the one canonical name", () => {
-    expect(SCREENER_OPERATIONS.map((o) => o.name)).toEqual(NAMES);
+  it("api_/mcp_ doors carry the identical remainder (parity pin)", () => {
+    expect(SCREENER_OPERATIONS.map((o) => o.name)).toEqual(REMAINDERS);
     for (const op of SCREENER_OPERATIONS) {
-      expect(op.id, op.name).toBe(op.name);
+      expect(op.id, op.name).toBe(`api_${op.name}`);
       expect(op.path, op.name).toBe(
-        derivePath(op.name, op.name === "screener-presets-delete" ? "id" : undefined),
+        derivePath(op.name, op.name === "screener_presets_delete" ? "id" : undefined),
       );
       if (op.mcpTool) {
-        expect(op.mcpTool, op.name).toBe(op.name.replaceAll("-", "_"));
+        expect(op.mcpTool, op.name).toBe(`mcp_${op.name}`);
+        expect(op.mcpTool.slice(4), op.name).toBe(op.id.slice(4));
       }
     }
     const catalogue = screenerCatalogue();
-    expect(catalogue.map((e) => e.id)).toEqual(NAMES);
-    expect(catalogue.find((e) => e.id === "screener-screen-run")?.mcpTool).toBe(
-      "screener_screen_run",
+    expect(catalogue.map((e) => e.id)).toEqual(REMAINDERS.map((r) => `api_${r}`));
+    expect(catalogue.find((e) => e.id === "api_screener_screen_run")?.mcpTool).toBe(
+      "mcp_screener_screen_run",
     );
     const doc = getPlatformOpenApiDocument() as {
       paths: Record<string, Record<string, { operationId?: string }>>;
     };
     for (const op of SCREENER_OPERATIONS) {
-      expect(doc.paths[op.path]?.[op.method]?.operationId, op.name).toBe(op.name);
+      expect(doc.paths[op.path]?.[op.method]?.operationId, op.name).toBe(op.id);
     }
   });
 
@@ -184,12 +184,15 @@ describe("screener operation naming convention (#7835 alignment)", () => {
       const src = readFileSync(file, "utf8");
       if (src.includes("run_stock_screen")) offenders.push(`${file}: retired MCP spelling`);
       if (src.includes("/api/market-data/screen")) offenders.push(`${file}: retired route spelling`);
+      if (/"screener-(screen|presets|report|latest|history|tasks)-/.test(src)) {
+        offenders.push(`${file}: retired kebab operation spelling`);
+      }
       if (
         file !== "src/supra/suprares/doors/screenerNames.ts" &&
         // Code position only (assignment, argument, array/object
         // value, object key): consumers import the derived
         // constant; prose mentions in prompts/skills are not doors.
-        /(?:[:=,(\[]\s*["']screener_screen_run["']|\bscreener_screen_run\s*:)/.test(src)
+        /(?:[:=,(\[]\s*["']mcp_screener_screen_run["']|\bmcp_screener_screen_run\s*:)/.test(src)
       ) {
         offenders.push(`${file}: hand-carried MCP door name`);
       }

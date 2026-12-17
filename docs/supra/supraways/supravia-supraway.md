@@ -63,28 +63,33 @@ to their one home or archive lossless to repo-root `archive/`,
 never deleted. A route the Worker does not serve cannot be
 defined and cannot appear in any generated index.
 
-**Operation naming (one convention, #7835; programme #7843):**
-every generated operation has ONE canonical name, defined once
-in its owning capability's `doors/` home:
-`<surface>-<resource...>-<verb>` (kebab-case segments joined by
-"-"; the final segment is the verb, every segment before it is
-the surface + resource — the screener's names live in
-`src/supra/suprares/doors/screenerNames.ts`, e.g.
-`screener-screen-run`, `screener-presets-delete`,
-`screener-report-pdf-download`). Every door spelling derives
-mechanically from that one name and is never hand-carried:
-operation id and catalogue id are the name itself; the MCP tool
-name replaces "-" with "_" (`screener_screen_run`); the route
-path is `/api/` plus the surface/resource segments joined by
-"/" (`/api/screener/screen`), a trailing pdf/xlsx/csv resource
-segment renders as a format extension
-(`/api/screener/report.pdf`), and a declared path param appends
-`/{param}` (`/api/screener/presets/{id}`). Consumers import the
-derived constants; renaming an operation is a one-place change
-that regenerates every door, with no alias or redirect for the
-retired spelling. Pin tests fail the build on a hand-carried
-door name or a retired spelling in `src/`
-(`tests/screener_reference_7835.test.ts`).
+**Operation naming (one convention, owner-approved 2026-12-16;
+programme #7843):** every generated operation is named
+`api_<slug>_<operation>` / `mcp_<slug>_<operation>` — identical
+remainder, underscore separator (underscores, not dots: dots
+break Claude/OpenAI function names at consumption; e.g.
+`api_tik_schedule_create` / `mcp_tik_schedule_create`,
+`api_screener_screen_run` / `mcp_screener_screen_run`). Each
+capability has ONE registry SSOT in its `doors/` home where the
+remainder (`<slug>_<operation>`) is defined once with its one
+strict zod input/output schema, handler and scope; both doors,
+the catalogue, client types and the parity pin are generated
+from that entry, and no door name is ever hand-carried. The API
+operation id and catalogue id are `api_` + remainder; the MCP
+tool name is `mcp_` + remainder; the route path is `/api/` plus
+the slug/resource segments joined by "/" (`/api/screener/screen`),
+a trailing pdf/xlsx/csv resource segment renders as a format
+extension (`/api/screener/report.pdf`), and a declared path
+param appends `/{param}` (`/api/screener/presets/{id}`).
+Consumers (agent, MCP client, UX, Copilot, Autopilot) consume
+the doors directly under the same remainder and import the
+derived constants; renaming an operation is a one-place
+registry change that regenerates every door, with no legacy
+name, alias or redirect for the retired spelling. The parity
+pin fails the build when the api_/mcp_ remainders differ, on a
+hand-carried door name, or on a retired spelling in `src/`
+(screener: `src/supra/suprares/doors/screenerNames.ts`,
+`tests/screener_reference_7835.test.ts`).
 
 **Reference implementation:** the stock screener (#7835) — its
 12 operations (screen run/read, presets list/create/delete,
@@ -93,7 +98,7 @@ tasks) are defined once in
 `src/supra/suprares/doors/screenerRoutes.ts` from the strict
 schemas in `src/supra/suprares/doors/screenerSchemas.ts`
 (preset shapes are drizzle-zod projections of
-`mas_screener_presets`); route, MCP `screener_screen_run` schema,
+`mas_screener_presets`); route, MCP `mcp_screener_screen_run` schema,
 OpenAPI and `screenerCatalogue()` all derive from that
 definition, responses are projected at the door, and the
 domainBridge wrapper, `wrapBrokerScreener` prefix dispatch,

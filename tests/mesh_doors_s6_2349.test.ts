@@ -662,7 +662,7 @@ describe("mesh door identity carriage for batch B (#2349)", () => {
     expect(submitJob).toHaveBeenCalledTimes(1);
     const job = submitJob.mock.calls[0][0];
     expect(job.capability).toBe("mcp.tool");
-    expect(job.payload.toolName).toBe("screener_screen_run");
+    expect(job.payload.toolName).toBe("mcp_screener_screen_run");
     expect(job.payload.actingLogin).toBe("alice");
   });
 });

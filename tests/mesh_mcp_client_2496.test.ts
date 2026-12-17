@@ -22,7 +22,7 @@
  *     -> the real SDK MCP handler (src/mcps/openaimp/handler),
  *        which queues the call with server-side identity stamps
  *     -> the real executor entry (executeMCPTool, async-job shape)
- *     -> the screener_screen_run door command -> JobPipelineWorkflow.
+ *     -> the mcp_screener_screen_run door command -> JobPipelineWorkflow.
  *
  * Fakes sit only at binding seams: the manager's DO storage (the
  * Lifecycle services' storage binding), the workflow binding /
@@ -495,7 +495,7 @@ describe("issue #2496 — SDK MCP client discovery feeds the turn", () => {
     // The retired adapter's canonical names + camelCase aliases do
     // not exist in the turn anymore.
     for (const retired of [
-      "screener_screen_run",
+      "mcp_screener_screen_run",
       "knowledge_search",
       "searchKnowledge",
       "queryPlatformKnowledge",
@@ -552,7 +552,7 @@ describe("issue #2496 — chat screen through the discovered path (acceptance)",
       string,
       { execute: (input: never, opts: never) => Promise<unknown> }
     >;
-    const screenTool = tools[`${OPENAIMP_MCP_TOOL_PREFIX}screener_screen_run`];
+    const screenTool = tools[`${OPENAIMP_MCP_TOOL_PREFIX}mcp_screener_screen_run`];
     expect(screenTool).toBeDefined();
 
     // The model invokes the DISCOVERED tool. The call crosses the
@@ -570,7 +570,7 @@ describe("issue #2496 — chat screen through the discovered path (acceptance)",
     // the handler's queue point, never from tool arguments.
     expect(drive.submitted).toHaveLength(1);
     const payload = drive.submitted[0].payload as Record<string, unknown>;
-    expect(payload.toolName).toBe("screener_screen_run");
+    expect(payload.toolName).toBe("mcp_screener_screen_run");
     expect(payload.actingLogin).toBe(LOGIN);
     expect(payload.traceparent).toBe(h.traceparent);
 
@@ -578,7 +578,7 @@ describe("issue #2496 — chat screen through the discovered path (acceptance)",
     // queues (the route env's in-memory trace store).
     const hops = await meshTraceStoreForEnv(drive.routeEnv).hopsFor(h.traceId);
     expect(
-      hops.some((hop) => hop.kind === "job-queue" && hop.operation === "screener_screen_run"),
+      hops.some((hop) => hop.kind === "job-queue" && hop.operation === "mcp_screener_screen_run"),
     ).toBe(true);
 
     // The job executes through the real executor entry; the door
@@ -624,7 +624,7 @@ describe("issue #2496 — identity carriage is fail-closed", () => {
       { execute: (input: never, opts: never) => Promise<unknown> }
     >;
     await expect(
-      tools[`${OPENAIMP_MCP_TOOL_PREFIX}screener_screen_run`].execute(
+      tools[`${OPENAIMP_MCP_TOOL_PREFIX}mcp_screener_screen_run`].execute(
         { universe: "NASDAQ100" } as never,
         { toolCallId: "call-2496-3", messages: [] } as never,
       ),
@@ -635,7 +635,7 @@ describe("issue #2496 — identity carriage is fail-closed", () => {
 
   it("a door command executed without an actingLogin still refuses identity_required (execution layer unchanged)", async () => {
     await expect(
-      executeMCPTool("screener_screen_run", { universe: "NASDAQ100" }, {
+      executeMCPTool("mcp_screener_screen_run", { universe: "NASDAQ100" }, {
         env: {} as Env,
         orm: {} as never,
         sessionId: "session-2496",
@@ -659,7 +659,7 @@ describe("issue #2496 — identity carriage is fail-closed", () => {
         jsonrpc: "2.0",
         id: 7,
         method: "tools/call",
-        params: { name: "screener_screen_run", arguments: { universe: "SP500" } },
+        params: { name: "mcp_screener_screen_run", arguments: { universe: "SP500" } },
       }),
     });
     const { handleOpenaimpMcpHttpRequest } = await import("../src/mcps/openaimp/handler");
@@ -699,7 +699,7 @@ describe("issue #2496 — identity carriage is fail-closed", () => {
         jsonrpc: "2.0",
         id: 8,
         method: "tools/call",
-        params: { name: "screener_screen_run", arguments: { universe: "SP500" } },
+        params: { name: "mcp_screener_screen_run", arguments: { universe: "SP500" } },
       }),
     });
     const { handleOpenaimpMcpHttpRequest } = await import("../src/mcps/openaimp/handler");
@@ -743,7 +743,7 @@ describe("issue #2496 — CHAT_NLQ_MODE under the provided path", () => {
     const gate = drive.nlqGate(mergedNames);
     expect(gate.activeTools).toBeDefined();
     expect(gate.activeTools).not.toContain(`${OPENAIMP_MCP_TOOL_PREFIX}execute_nlq`);
-    expect(gate.activeTools).toContain(`${OPENAIMP_MCP_TOOL_PREFIX}screener_screen_run`);
+    expect(gate.activeTools).toContain(`${OPENAIMP_MCP_TOOL_PREFIX}mcp_screener_screen_run`);
     expect(gate.activeTools).toContain("createTaskDraft");
     expect(gate.activeTools).toHaveLength(mergedNames.length - 1);
   });
@@ -804,7 +804,7 @@ describe("issue #2496 — the loopback identity carrier", () => {
         jsonrpc: "2.0",
         id: 2,
         method: "tools/call",
-        params: { name: "screener_screen_run", arguments: {} },
+        params: { name: "mcp_screener_screen_run", arguments: {} },
       }),
     });
     expect(seen).toEqual([

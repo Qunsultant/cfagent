@@ -10,7 +10,7 @@
  * the only programmatic path to the options strategy engine was
  * the NLQ `options_opportunities` action, and NLQ is flagged
  * off the chat turn (CHAT_NLQ_MODE, #2488). The mesh door
- * family ended at screener_screen_run (#2488). This module is the
+ * family ended at mcp_screener_screen_run (#2488). This module is the
  * options counterpart of meshScreenDoor.ts: a door-layer
  * service that assembles the SAME structured filters the NLQ
  * parser assembles from prose and calls the SAME engine seam

@@ -422,7 +422,7 @@ describe("join key (#4357)", () => {
       job_id: wrapperId,
       job_kind: "main",
       capability: "mcp.tool",
-      display_name: "MCP: screener_screen_run",
+      display_name: "MCP: mcp_screener_screen_run",
       status: "running",
       created_at: "2026-11-13T10:22:40.000Z",
       completed_at: null,
@@ -458,7 +458,7 @@ describe("join key (#4357)", () => {
     expect(runs).toHaveLength(1);
     expect(runs[0].id).toBe(wrapperId);
     expect(runs[0].stageCount).toBe(2);
-    expect(runs[0].title).toBe("MCP: screener_screen_run");
+    expect(runs[0].title).toBe("MCP: mcp_screener_screen_run");
     expect(runs[0].workflowId).toBe(workflowId);
   });
 

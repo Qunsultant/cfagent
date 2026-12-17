@@ -119,7 +119,7 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   },
   {
     id: "door-chat-screen-run",
-    title: "Chat-turn stock screen through the mesh screen door runs as a JobPipelineWorkflow run (#2488 door path: turn tool → queue → executor → screener_screen_run → door service)",
+    title: "Chat-turn stock screen through the mesh screen door runs as a JobPipelineWorkflow run (#2488 door path: turn tool → queue → executor → mcp_screener_screen_run → door service)",
     door: "chat-turn",
     className: "ScreenerAgent",
     operation: SCREENER_SCREEN_RUN_MCP_TOOL,

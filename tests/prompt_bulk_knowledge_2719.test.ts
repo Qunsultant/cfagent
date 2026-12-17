@@ -93,7 +93,7 @@ describe("issue #2719 — moved documentation bulk is out of the prompt", () => 
 
 describe("issue #2719 — behavior steering stays in the prompt", () => {
   it("keeps the door steering lines", () => {
-    expect(prompt).toContain("'tool_openaimp_screener_screen_run'");
+    expect(prompt).toContain("'tool_openaimp_mcp_screener_screen_run'");
     expect(prompt).toContain("THE universe-screen tool");
     expect(prompt).toContain("'tool_openaimp_run_options_strategy_screen'");
     expect(prompt).toContain("NOT a universe screen");

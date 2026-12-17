@@ -1537,13 +1537,13 @@ export interface paths {
          * Run or read latest stock screener scan
          * @description Run or read latest stock screener scan
          */
-        get: operations["screener-screen-read"];
+        get: operations["api_screener_screen_read"];
         put?: never;
         /**
          * Run a stock screener scan
          * @description Run a stock screener scan
          */
-        post: operations["screener-screen-run"];
+        post: operations["api_screener_screen_run"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1561,13 +1561,13 @@ export interface paths {
          * List saved screener presets
          * @description List saved screener presets
          */
-        get: operations["screener-presets-list"];
+        get: operations["api_screener_presets_list"];
         put?: never;
         /**
          * Create a screener preset
          * @description Create a screener preset
          */
-        post: operations["screener-presets-create"];
+        post: operations["api_screener_presets_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1588,7 +1588,7 @@ export interface paths {
          * Delete a screener preset
          * @description Delete a screener preset
          */
-        delete: operations["screener-presets-delete"];
+        delete: operations["api_screener_presets_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1607,7 +1607,7 @@ export interface paths {
          * Regenerate screener PDF/XLSX report
          * @description Regenerate screener PDF/XLSX report
          */
-        post: operations["screener-report-regenerate-run"];
+        post: operations["api_screener_report_regenerate_run"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1625,7 +1625,7 @@ export interface paths {
          * Download screener PDF report
          * @description Download screener PDF report
          */
-        get: operations["screener-report-pdf-download"];
+        get: operations["api_screener_report_pdf_download"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1645,7 +1645,7 @@ export interface paths {
          * Download screener XLSX report
          * @description Download screener XLSX report
          */
-        get: operations["screener-report-xlsx-download"];
+        get: operations["api_screener_report_xlsx_download"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1665,7 +1665,7 @@ export interface paths {
          * Download screener CSV report
          * @description Download screener CSV report
          */
-        get: operations["screener-report-csv-download"];
+        get: operations["api_screener_report_csv_download"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1685,7 +1685,7 @@ export interface paths {
          * Read latest screener run (SupraRes door, D1 run record)
          * @description Read latest screener run (SupraRes door, D1 run record)
          */
-        get: operations["screener-latest-read"];
+        get: operations["api_screener_latest_read"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1705,7 +1705,7 @@ export interface paths {
          * Read screener run history (SupraRes door, D1 run records)
          * @description Read screener run history (SupraRes door, D1 run records)
          */
-        get: operations["screener-history-list"];
+        get: operations["api_screener_history_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1725,7 +1725,7 @@ export interface paths {
          * List screener tasks (SupraRes door, D1 task ledger)
          * @description List screener tasks (SupraRes door, D1 task ledger)
          */
-        get: operations["screener-tasks-list"];
+        get: operations["api_screener_tasks_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -51504,7 +51504,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    "screener-screen-read": {
+    "api_screener_screen_read": {
         parameters: {
             query?: {
                 sector?: string;
@@ -51577,7 +51577,7 @@ export interface operations {
             };
         };
     };
-    "screener-screen-run": {
+    "api_screener_screen_run": {
         parameters: {
             query?: never;
             header?: never;
@@ -51652,7 +51652,7 @@ export interface operations {
             };
         };
     };
-    "screener-presets-list": {
+    "api_screener_presets_list": {
         parameters: {
             query?: never;
             header?: never;
@@ -51714,7 +51714,7 @@ export interface operations {
             };
         };
     };
-    "screener-presets-create": {
+    "api_screener_presets_create": {
         parameters: {
             query?: never;
             header?: never;
@@ -51797,7 +51797,7 @@ export interface operations {
             };
         };
     };
-    "screener-presets-delete": {
+    "api_screener_presets_delete": {
         parameters: {
             query?: never;
             header?: never;
@@ -51861,7 +51861,7 @@ export interface operations {
             };
         };
     };
-    "screener-report-regenerate-run": {
+    "api_screener_report_regenerate_run": {
         parameters: {
             query?: never;
             header?: never;
@@ -51923,7 +51923,7 @@ export interface operations {
             };
         };
     };
-    "screener-report-pdf-download": {
+    "api_screener_report_pdf_download": {
         parameters: {
             query?: {
                 key?: string;
@@ -51989,7 +51989,7 @@ export interface operations {
             };
         };
     };
-    "screener-report-xlsx-download": {
+    "api_screener_report_xlsx_download": {
         parameters: {
             query?: {
                 key?: string;
@@ -52055,7 +52055,7 @@ export interface operations {
             };
         };
     };
-    "screener-report-csv-download": {
+    "api_screener_report_csv_download": {
         parameters: {
             query?: {
                 key?: string;
@@ -52121,7 +52121,7 @@ export interface operations {
             };
         };
     };
-    "screener-latest-read": {
+    "api_screener_latest_read": {
         parameters: {
             query?: never;
             header?: never;
@@ -52233,7 +52233,7 @@ export interface operations {
             };
         };
     };
-    "screener-history-list": {
+    "api_screener_history_list": {
         parameters: {
             query?: {
                 limit?: string;
@@ -52347,7 +52347,7 @@ export interface operations {
             };
         };
     };
-    "screener-tasks-list": {
+    "api_screener_tasks_list": {
         parameters: {
             query?: {
                 limit?: string;

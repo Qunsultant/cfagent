@@ -151,7 +151,7 @@ describe("copilot capability enablement (#3727) and the chat/NLQ choice (#3740)"
     expect(resolved.mode).toBe("off");
     const audits: Array<{ type: string }> = [];
     const gate = chatNlqTurnGate({
-      toolNames: [OPENAIMP_NLQ_TOOL_KEY, "tool_openaimp_screener_screen_run"],
+      toolNames: [OPENAIMP_NLQ_TOOL_KEY, "tool_openaimp_mcp_screener_screen_run"],
       context: { env },
       audit: (type) => {
         audits.push({ type });
@@ -162,7 +162,7 @@ describe("copilot capability enablement (#3727) and the chat/NLQ choice (#3740)"
     // reports the same resolved value the steering follows
     // (chatPrompt truth-sync).
     expect(gate.mode).toBe("off");
-    expect(gate.activeTools).toEqual(["tool_openaimp_screener_screen_run"]);
+    expect(gate.activeTools).toEqual(["tool_openaimp_mcp_screener_screen_run"]);
     expect(audits).toEqual([]);
   });
 
@@ -175,7 +175,7 @@ describe("copilot capability enablement (#3727) and the chat/NLQ choice (#3740)"
     expect(resolved.mode).toBe("on");
     const audits: Array<{ type: string }> = [];
     const gate = chatNlqTurnGate({
-      toolNames: [OPENAIMP_NLQ_TOOL_KEY, "tool_openaimp_screener_screen_run"],
+      toolNames: [OPENAIMP_NLQ_TOOL_KEY, "tool_openaimp_mcp_screener_screen_run"],
       context,
       audit: (type) => {
         audits.push({ type });
@@ -221,7 +221,7 @@ describe("copilot capability enablement (#3727) and the chat/NLQ choice (#3740)"
     // flagged-off line.
     const env = productionEnv();
     const gate = chatNlqTurnGate({
-      toolNames: [OPENAIMP_NLQ_TOOL_KEY, "tool_openaimp_screener_screen_run"],
+      toolNames: [OPENAIMP_NLQ_TOOL_KEY, "tool_openaimp_mcp_screener_screen_run"],
       context: { env },
       audit: () => {},
     });

@@ -12,12 +12,12 @@
  * Acceptance rule for THIS suite (the #2487 lesson): the screen
  * tests drive the path a model actually invokes — since #2496
  * that is the DISCOVERED turn tool (the Agents SDK MCP client's
- * tool_openaimp_screener_screen_run, discovered over the production
+ * tool_openaimp_mcp_screener_screen_run, discovered over the production
  * loopback carrier into the instance's real /mcp route) → the
  * openaimp handler's queue (capability mcp.tool, acting login +
  * traceparent stamped server-side) → the real executor entry
  * (executeMCPTool with the async-job executor's context shape) →
- * the screener_screen_run door command → the mesh screen door
+ * the mcp_screener_screen_run door command → the mesh screen door
  * service → JobPipelineWorkflow start. Before #2496 the first
  * leg was the McpAgentToolAdapter queue; the queue/executor/door
  * legs are unchanged. Fakes sit only at binding seams (the
@@ -390,11 +390,11 @@ describe("issue #2488 — CHAT_NLQ_MODE switch resolution", () => {
     });
     expect(gate.activeTools).toBeDefined();
     expect(gate.activeTools).not.toContain("tool_openaimp_execute_nlq");
-    expect(gate.activeTools).toContain("tool_openaimp_screener_screen_run");
+    expect(gate.activeTools).toContain("tool_openaimp_mcp_screener_screen_run");
   });
 
   it("offers execute_nlq to the turn when the switch is on (env or scoped carrier)", () => {
-    const toolNames = ["tool_openaimp_execute_nlq", "tool_openaimp_screener_screen_run"];
+    const toolNames = ["tool_openaimp_execute_nlq", "tool_openaimp_mcp_screener_screen_run"];
     const viaEnv = chatNlqTurnGate({
       toolNames,
       context: { env: { CHAT_NLQ_MODE: "on" } as Env },
@@ -412,7 +412,7 @@ describe("issue #2488 — CHAT_NLQ_MODE switch resolution", () => {
   it("fails closed + audits chat_nlq.config_error on an invalid switch value", () => {
     const audits: Array<{ type: string }> = [];
     const gate = chatNlqTurnGate({
-      toolNames: ["tool_openaimp_execute_nlq", "tool_openaimp_screener_screen_run"],
+      toolNames: ["tool_openaimp_execute_nlq", "tool_openaimp_mcp_screener_screen_run"],
       context: { env: { CHAT_NLQ_MODE: "banana" } as Env },
       audit: (type: string) => {
         audits.push({ type });
@@ -427,10 +427,10 @@ describe("issue #2488 — CHAT_NLQ_MODE switch resolution", () => {
 /* Catalog + scope pins                                                */
 /* ------------------------------------------------------------------ */
 
-describe("issue #2488 — screener_screen_run catalog registration", () => {
+describe("issue #2488 — mcp_screener_screen_run catalog registration", () => {
   it("is registered in the factory with the mcp:write scope", () => {
-    expect(McpToolFactory.getTool("screener_screen_run")).toBeDefined();
-    expect(MCP_TOOL_SCOPES.screener_screen_run).toBe("mcp:write");
+    expect(McpToolFactory.getTool("mcp_screener_screen_run")).toBeDefined();
+    expect(MCP_TOOL_SCOPES.mcp_screener_screen_run).toBe("mcp:write");
     // 83 through #2581; 84 since #2731 (web_search); 85 since #2760 (web_fetch);
     // 87 since #3513; 88 since #3588 (stock_copilot_introspect); 90 since #3514
     // (stock_copilot_learnings, stock_copilot_evaluate); 94 since #3535 (+4 feed-job tools);
@@ -453,7 +453,7 @@ describe("issue #2488 — chat screen through the turn tool path (free path)", (
     const drive = await makeTurnDrive({ login: LOGIN, traceparent: h.traceparent, sql: h.sql });
     const result = (await driveTurnToolToExecution(
       drive,
-      "screener_screen_run",
+      "mcp_screener_screen_run",
       { universe: "NASDAQ100", filters: { minPrice: 10 } },
       { sql: h.sql, seams: h.seams, env: { AGENT_DB: h.d1 } },
     )) as {
@@ -503,7 +503,7 @@ describe("issue #2488 — chat screen through the turn tool path (free path)", (
   it("defaults the universe to NASDAQ100 (the route default) when the model omits it", async () => {
     const h = makeScreenHarness();
     const drive = await makeTurnDrive({ login: LOGIN, sql: h.sql });
-    const result = (await driveTurnToolToExecution(drive, "screener_screen_run", {}, { sql: h.sql, seams: h.seams, env: { AGENT_DB: h.d1 } })) as {
+    const result = (await driveTurnToolToExecution(drive, "mcp_screener_screen_run", {}, { sql: h.sql, seams: h.seams, env: { AGENT_DB: h.d1 } })) as {
       success: boolean;
       universe: string;
     };
@@ -521,7 +521,7 @@ describe("issue #2488 — chat screen through the turn tool path (free path)", (
     // behind it, pinned in the #2496 suite and by the synthetic
     // identity test below).
     await expect(
-      driveTurnToolToExecution(drive, "screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql, seams: h.seams }),
+      driveTurnToolToExecution(drive, "mcp_screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql, seams: h.seams }),
     ).rejects.toThrow(/mesh_mcp_identity_required/);
     expect(drive.submitted).toHaveLength(0);
     expect(h.startedCommands).toHaveLength(0);
@@ -531,7 +531,7 @@ describe("issue #2488 — chat screen through the turn tool path (free path)", (
     const h = makeScreenHarness();
     const drive = await makeTurnDrive({ login: "default", sql: h.sql });
     await expect(
-      driveTurnToolToExecution(drive, "screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql, seams: h.seams }),
+      driveTurnToolToExecution(drive, "mcp_screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql, seams: h.seams }),
     ).rejects.toMatchObject({ code: "identity_required" });
     expect(h.startedCommands).toHaveLength(0);
   });
@@ -540,7 +540,7 @@ describe("issue #2488 — chat screen through the turn tool path (free path)", (
     const h = makeScreenHarness({ workflowPort: null });
     const drive = await makeTurnDrive({ login: LOGIN, sql: h.sql });
     await expect(
-      driveTurnToolToExecution(drive, "screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql, seams: h.seams }),
+      driveTurnToolToExecution(drive, "mcp_screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql, seams: h.seams }),
     ).rejects.toMatchObject({ code: "door_unavailable" });
     expect(h.startedCommands).toHaveLength(0);
   });
@@ -555,7 +555,7 @@ describe("issue #2488 — chat screen through the turn tool path (free path)", (
     const h = makeScreenHarness({ workflowPort: throwingPort });
     const drive = await makeTurnDrive({ login: LOGIN, sql: h.sql });
     await expect(
-      driveTurnToolToExecution(drive, "screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql, seams: h.seams }),
+      driveTurnToolToExecution(drive, "mcp_screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql, seams: h.seams }),
     ).rejects.toMatchObject({ code: "door_unavailable" });
   });
 
@@ -563,7 +563,7 @@ describe("issue #2488 — chat screen through the turn tool path (free path)", (
     const h = makeScreenHarness();
     const drive = await makeTurnDrive({ login: LOGIN, sql: h.sql });
     await expect(
-      driveTurnToolToExecution(drive, "screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql }),
+      driveTurnToolToExecution(drive, "mcp_screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql }),
     ).rejects.toMatchObject({ code: "door_unavailable" });
     expect(h.startedCommands).toHaveLength(0);
   });
@@ -572,7 +572,7 @@ describe("issue #2488 — chat screen through the turn tool path (free path)", (
     const h = makeScreenHarness();
     const drive = await makeTurnDrive({ login: LOGIN, sql: h.sql });
     await expect(
-      driveTurnToolToExecution(drive, "screener_screen_run", { universe: "TECH" }, { sql: h.sql, seams: h.seams }),
+      driveTurnToolToExecution(drive, "mcp_screener_screen_run", { universe: "TECH" }, { sql: h.sql, seams: h.seams }),
     ).rejects.toMatchObject({ code: "door_unavailable" });
     // No workflow was started — the refusal happens at the door, before any run.
     expect(h.startedCommands).toHaveLength(0);
@@ -780,7 +780,7 @@ describe("issue #2488 — chat paid screen through the turn tool path (monetizat
     const drive = await makeTurnDrive({ login: LOGIN, sql: h.sql });
     const result = (await driveTurnToolToExecution(
       drive,
-      "screener_screen_run",
+      "mcp_screener_screen_run",
       { universe: "NASDAQ100" },
       { sql: h.sql, seams: h.seams, env: { AGENT_DB: h.d1 } },
     )) as { success: boolean; matchedCount: number };
@@ -800,7 +800,7 @@ describe("issue #2488 — chat paid screen through the turn tool path (monetizat
     const h = makePaidHarness({ budgetVerdict: { allowed: false, reason: "daily cap exceeded" } });
     const drive = await makeTurnDrive({ login: LOGIN, sql: h.sql });
     await expect(
-      driveTurnToolToExecution(drive, "screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql, seams: h.seams }),
+      driveTurnToolToExecution(drive, "mcp_screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql, seams: h.seams }),
     ).rejects.toMatchObject({ code: "budget_denied" });
     expect(h.budgetCalls).toHaveLength(1);
     expect(h.paymentCreates).toHaveLength(0);
@@ -821,11 +821,11 @@ describe("issue #2488 — prompt steering", () => {
     isAutoOptionsResearchRequest: false,
   });
 
-  it("steers universe screens to screener_screen_run and describes etrade_market_scan as the listings filter scan", () => {
+  it("steers universe screens to mcp_screener_screen_run and describes etrade_market_scan as the listings filter scan", () => {
     // #2496: steering names the DISCOVERED tool keys the model
     // actually sees (tool_openaimp_<catalog name>).
-    expect(prompt).toContain("'tool_openaimp_screener_screen_run'");
-    expect(prompt).not.toContain("'screener_screen_run'");
+    expect(prompt).toContain("'tool_openaimp_mcp_screener_screen_run'");
+    expect(prompt).not.toContain("'mcp_screener_screen_run'");
     expect(prompt).toContain("listings");
     // The pre-#2488 steering sentence is gone: screens are no
     // longer routed to the listings scan.
@@ -862,7 +862,7 @@ describe("issue #2488 — golden tasks for the door surface", () => {
           const drive = await makeTurnDrive({ login: LOGIN, traceparent: h.traceparent, sql: h.sql });
           const result = (await driveTurnToolToExecution(
             drive,
-            "screener_screen_run",
+            "mcp_screener_screen_run",
             { universe: "NASDAQ100", filters: { minPrice: 10 } },
             { sql: h.sql, seams: h.seams, env: { AGENT_DB: h.d1 } },
           )) as { success: boolean; matchedCount: number };
@@ -895,7 +895,7 @@ describe("issue #2488 — golden tasks for the door surface", () => {
           const h = makeScreenHarness();
           const drive = await makeTurnDrive({ login: undefined, sql: h.sql });
           try {
-            await driveTurnToolToExecution(drive, "screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql, seams: h.seams });
+            await driveTurnToolToExecution(drive, "mcp_screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql, seams: h.seams });
             return { outcome: "error" as const, facts: {}, detail: "door did not refuse" };
           } catch (err) {
             return {
@@ -913,7 +913,7 @@ describe("issue #2488 — golden tasks for the door surface", () => {
           const drive = await makeTurnDrive({ login: LOGIN, sql: h.sql });
           const result = (await driveTurnToolToExecution(
             drive,
-            "screener_screen_run",
+            "mcp_screener_screen_run",
             { universe: "NASDAQ100" },
             { sql: h.sql, seams: h.seams, env: { AGENT_DB: h.d1 } },
           )) as { success: boolean };
@@ -934,7 +934,7 @@ describe("issue #2488 — golden tasks for the door surface", () => {
           const h = makePaidHarness({ budgetVerdict: { allowed: false, reason: "daily cap exceeded" } });
           const drive = await makeTurnDrive({ login: LOGIN, sql: h.sql });
           try {
-            await driveTurnToolToExecution(drive, "screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql, seams: h.seams });
+            await driveTurnToolToExecution(drive, "mcp_screener_screen_run", { universe: "NASDAQ100" }, { sql: h.sql, seams: h.seams });
             return { outcome: "error" as const, facts: {}, detail: "door did not refuse" };
           } catch (err) {
             return {

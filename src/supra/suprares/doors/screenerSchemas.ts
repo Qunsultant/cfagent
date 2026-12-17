@@ -4,7 +4,7 @@
  *
  * Every screener operation is defined once in screenerRoutes.ts
  * from the strict zod schemas here; the REST route, the MCP
- * `screener_screen_run` tool schema, the OpenAPI document and the
+ * `mcp_screener_screen_run` tool schema, the OpenAPI document and the
  * generated catalogue all derive from that one definition. No
  * screener schema lives in src/api/routeSchemas.ts,
  * src/api/v2/domainSchemas.ts or the MCP command any more.
@@ -355,7 +355,7 @@ export const ScreenerLimitQuerySchema = z.strictObject({
 });
 
 /* ------------------------------------------------------------------ */
-/* MCP screener_screen_run input (generated tool schema)                  */
+/* MCP mcp_screener_screen_run input (generated tool schema)                  */
 /* ------------------------------------------------------------------ */
 
 const SCREEN_UNIVERSE_IDS = Object.keys(UNIVERSES) as UniverseId[];

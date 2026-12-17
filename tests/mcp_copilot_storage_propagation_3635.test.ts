@@ -9,7 +9,7 @@
  *    is genuinely unavailable).
  * 2. The same call with storage supplied on the handler context returns
  *    live status synchronously (submitJob never called) — the fix.
- * 3. The screener_screen_run door's identical sync-path refusal
+ * 3. The mcp_screener_screen_run door's identical sync-path refusal
  *    (meshScreenDoor.ts ensureTables) is covered by the same
  *    propagation: storage-carrying context no longer refuses.
  */
@@ -105,7 +105,7 @@ describe("Issue #3635: /mcp surface propagates instance SQL storage", () => {
     expect(data.result.content).toBeDefined();
   });
 
-  it("screener_screen_run door no longer refuses at ensureTables when storage is supplied", () => {
+  it("mcp_screener_screen_run door no longer refuses at ensureTables when storage is supplied", () => {
     const sql = mockSql();
     const withStorage = meshScreenDoorContextFromMcp({
       env: {},

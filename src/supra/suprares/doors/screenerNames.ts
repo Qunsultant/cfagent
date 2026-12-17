@@ -1,69 +1,76 @@
 /**
- * Issue #7835 — the one screener operation naming convention
- * (SupraVia reference implementation; supravia-SW-3; naming
- * programme Qunsultant/cfagent#7843).
+ * Issue #7835 — the one screener operation registry (SupraVia
+ * reference implementation; supravia-SW-3; naming programme
+ * Qunsultant/cfagent#7843).
  *
- * Every stock-screener operation has ONE canonical name, defined
- * once here:
+ * Owner-approved naming convention (2026-12-16, #7843):
  *
- *   <surface>-<resource...>-<verb>
+ *   api_<slug>_<operation>  /  mcp_<slug>_<operation>
  *
- * Kebab-case segments joined by "-". The final segment is the
- * verb; every segment before it is the surface + resource. Every
- * door spelling derives mechanically from that one name — no
+ * Identical remainder, underscore separator (underscores, not
+ * dots — dots break Claude/OpenAI function names at
+ * consumption). This file is the one registry SSOT for the
+ * screener capability: each operation's remainder name
+ * (`<slug>_<operation>`, slug `screener`) is defined once here,
+ * and every door spelling derives mechanically from it — no
  * door name is ever hand-carried:
  *
- *   operation id / catalogue id = the name itself
- *     ("screener-screen-run")
- *   MCP tool name = name with "-" replaced by "_"
- *     ("screener_screen_run")
- *   route path = "/api/" + surface/resource segments joined by
+ *   API operation id / catalogue id = "api_" + remainder
+ *     ("api_screener_screen_run")
+ *   MCP tool name = "mcp_" + remainder
+ *     ("mcp_screener_screen_run")
+ *   route path = "/api/" + slug/resource segments joined by
  *     "/" ("/api/screener/screen"); a trailing pdf/xlsx/csv
  *     resource segment renders as a format extension
- *     ("screener-report-pdf-download" -> "/api/screener/report.pdf");
+ *     ("screener_report_pdf_download" -> "/api/screener/report.pdf");
  *     a declared path param appends "/{param}"
- *     ("screener-presets-delete" + id -> "/api/screener/presets/{id}")
+ *     ("screener_presets_delete" + id -> "/api/screener/presets/{id}")
  *
- * Consumers import the derived constants from here; a pin in
- * tests/screener_reference_7835.test.ts fails the build on a
- * hand-carried door name or a retired spelling in src/.
+ * The final remainder segment is the verb; every segment before
+ * it is slug + resource. Consumers import the derived constants
+ * from here; the parity pin in
+ * tests/screener_reference_7835.test.ts fails the build when the
+ * api_/mcp_ remainders differ, on a hand-carried door name, or
+ * on a retired spelling in src/. No legacy names, no aliases.
  */
 
 export const SCREENER_OPERATION_NAMES = [
-  "screener-screen-run",
-  "screener-screen-read",
-  "screener-presets-list",
-  "screener-presets-create",
-  "screener-presets-delete",
-  "screener-report-regenerate-run",
-  "screener-report-pdf-download",
-  "screener-report-xlsx-download",
-  "screener-report-csv-download",
-  "screener-latest-read",
-  "screener-history-list",
-  "screener-tasks-list",
+  "screener_screen_run",
+  "screener_screen_read",
+  "screener_presets_list",
+  "screener_presets_create",
+  "screener_presets_delete",
+  "screener_report_regenerate_run",
+  "screener_report_pdf_download",
+  "screener_report_xlsx_download",
+  "screener_report_csv_download",
+  "screener_latest_read",
+  "screener_history_list",
+  "screener_tasks_list",
 ] as const;
 
 export type ScreenerOperationName = (typeof SCREENER_OPERATION_NAMES)[number];
 
-/** Operation id (OpenAPI operationId, catalogue id): the name itself. */
-export function screenerOperationId(
+/** API operation id (OpenAPI operationId, catalogue id): api_<remainder>. */
+export function screenerApiOperationId(
   name: ScreenerOperationName,
-): ScreenerOperationName {
-  return name;
+): `api_${ScreenerOperationName}` {
+  return `api_${name}`;
 }
 
-/** MCP tool name: "-" becomes "_". */
-export function screenerMcpToolName(name: ScreenerOperationName): string {
-  return name.replaceAll("-", "_");
+/** MCP tool name: mcp_<remainder> — identical remainder to the API door. */
+export function screenerMcpToolName(
+  name: ScreenerOperationName,
+): `mcp_${ScreenerOperationName}` {
+  return `mcp_${name}`;
 }
 
-/** Route path: "/api/" + surface/resource segments (verb dropped). */
+/** Route path: "/api/" + slug/resource segments (verb dropped). */
 export function screenerRoutePath(
   name: ScreenerOperationName,
   pathParam?: string,
 ): string {
-  const resource = name.split("-").slice(0, -1);
+  const resource = name.split("_").slice(0, -1);
   let path = "/api";
   for (const segment of resource) {
     path +=
@@ -76,5 +83,5 @@ export function screenerRoutePath(
 
 /** The one MCP-exposed screener operation's derived tool name. */
 export const SCREENER_SCREEN_RUN_MCP_TOOL = screenerMcpToolName(
-  "screener-screen-run",
+  "screener_screen_run",
 );

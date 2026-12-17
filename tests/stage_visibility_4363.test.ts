@@ -214,7 +214,7 @@ describe("4363-P04 a mid-run change refuses by name", () => {
 });
 
 describe("4363-P05 the tool surfaces", () => {
-  it("screener_screen_run accepts the mode; set_job_execution_mode is registered and gated", () => {
+  it("mcp_screener_screen_run accepts the mode; set_job_execution_mode is registered and gated", () => {
     const door = readFileSync(join(root, "src/mcps/openaimp/meshDoorCommands.ts"), "utf8");
     // G1 #7055: the mode input is declared once, in the zod schema —
     // the hand-written jsonSchema literal is gone. #7835: that one

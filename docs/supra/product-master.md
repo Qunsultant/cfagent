@@ -13,7 +13,7 @@ Verified against `origin/main` `9b3ee8530` (2026-12-01 census).
 
 | Code | Product | Evidence | Features | SupraStack capabilities | Status |
 |---|---|---|---|---|---|
-| PRD-STKSCR | Stock Screener | job `screener`/`stockscr`; door `screener_screen_run`; Stock Hub | feed→store→enrich→store→analyze→store→generate→store→deliver→store; PDF/XLSX/CSV | SupraRes, SupraFlo, SupraTap, SupraRec, SupraPub, SupraTik, SupraWho | live |
+| PRD-STKSCR | Stock Screener | job `screener`/`stockscr`; door `mcp_screener_screen_run`; Stock Hub | feed→store→enrich→store→analyze→store→generate→store→deliver→store; PDF/XLSX/CSV | SupraRes, SupraFlo, SupraTap, SupraRec, SupraPub, SupraTik, SupraWho | live |
 | PRD-FEED | Feed Pull (market data) | job `feed`; 25+ feed jobs (quotes/fundamentals/sentiment/technicals/sectors across providers) | scheduled/manual provider pulls per universe | SupraTap, SupraFlo, SupraTik | live |
 | PRD-GOALSCR | Goal Screen | job `goalScreen`/`goalscr`; goal-screen tab | feed→enrich→analyze(goal)→store→serve→deliver; quota/plan/ledger legs | SupraRes, SupraFlo, SupraCap, SupraPub, SupraRec | live |
 | PRD-OPTSCR | Options Strategy Screen | door `run_options_strategy_screen`; `optionsPipelineJobs`; premium route `/premium/options-scan` | strategy screens, options reports, premium path | SupraRes, SupraFlo, SupraTap, SupraPub, SupraPay | live |

@@ -111,7 +111,7 @@ describe("#658 R2 — tool surface parity (native set + runtime discovery)", () 
     });
     expect(gate.activeTools).toBeDefined();
     expect(gate.activeTools).not.toContain("tool_openaimp_execute_nlq");
-    expect(gate.activeTools).toContain("tool_openaimp_screener_screen_run");
+    expect(gate.activeTools).toContain("tool_openaimp_mcp_screener_screen_run");
   });
 
   it("the documented aliases and adapter-added tools are present", () => {

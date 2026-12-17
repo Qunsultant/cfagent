@@ -7,10 +7,11 @@
  * document, the MCP tool schema (the command carries
  * ScreenerScreenRunInputSchema from screenerSchemas.ts) and the
  * generated catalogue (screenerCatalogue) all derive from it.
- * Every door name derives mechanically from the one canonical
- * operation name (screenerNames.ts): operation id = the name,
- * MCP tool = underscores, route path = /api/ + resource
- * segments. No door name is hand-carried.
+ * Every door name derives mechanically from the one registry
+ * remainder (screenerNames.ts, owner-approved convention #7843):
+ * API operation id = api_<remainder>, MCP tool =
+ * mcp_<remainder> (identical remainder), route path = /api/ +
+ * resource segments. No door name is hand-carried.
  * No domainBridge wrapper, no wrapBrokerScreener prefix dispatch
  * and no hand catalogue entry serves these 12 operations: the
  * door authenticates once (resolveApiCaller — identity never
@@ -37,7 +38,7 @@ import { handleScreenerResearchRoutes } from "../../../server/routes/handlers/sc
 import { createScreenerDoors } from "./screenerDoors";
 import {
   screenerMcpToolName,
-  screenerOperationId,
+  screenerApiOperationId,
   screenerRoutePath,
   type ScreenerOperationName,
 } from "./screenerNames";
@@ -62,14 +63,14 @@ import {
   StockScreenResponseSchema,
 } from "./screenerSchemas";
 
-/** The canonical operation name is the operation id (screenerNames.ts). */
-export type ScreenerOperationId = ScreenerOperationName;
+/** The API operation id: api_ + registry remainder (screenerNames.ts). */
+export type ScreenerOperationId = `api_${ScreenerOperationName}`;
 
 export interface ScreenerOperation {
-  /** The one canonical name; every door spelling derives from it. */
+  /** The one registry remainder; api_/mcp_ door names derive from it. */
   name: ScreenerOperationName;
-  /** Derived: the name itself. */
-  id: ScreenerOperationName;
+  /** Derived: api_ + remainder. */
+  id: ScreenerOperationId;
   method: "get" | "post" | "delete";
   /** Derived: /api/ + resource segments. */
   path: string;
@@ -96,10 +97,10 @@ type ScreenerOperationDef = Omit<ScreenerOperation, "id" | "path" | "mcpTool"> &
 
 const asSchema = (s: unknown): z.ZodTypeAny => s as z.ZodTypeAny;
 
-/** The 12 stock-screener operations, defined once by canonical name. */
+/** The 12 stock-screener operations, defined once by registry remainder. */
 const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
   {
-    name: "screener-screen-run",
+    name: "screener_screen_run",
     method: "post",
     summary: "Run a stock screener scan",
     requestBody: asSchema(StockScreenRequestSchema),
@@ -109,20 +110,20 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
     mcpInputSchema: asSchema(ScreenerScreenRunInputSchema),
   },
   {
-    name: "screener-screen-read",
+    name: "screener_screen_read",
     method: "get",
     summary: "Run or read latest stock screener scan",
     requestQuery: asSchema(MarketScreenQuerySchema),
     responseSchema: asSchema(StockScreenResponseSchema),
   },
   {
-    name: "screener-presets-list",
+    name: "screener_presets_list",
     method: "get",
     summary: "List saved screener presets",
     responseSchema: asSchema(PresetsListResponseSchema),
   },
   {
-    name: "screener-presets-create",
+    name: "screener_presets_create",
     method: "post",
     summary: "Create a screener preset",
     // Partial at the route (auth-first): the handler authenticates
@@ -133,7 +134,7 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
     successStatus: 201,
   },
   {
-    name: "screener-presets-delete",
+    name: "screener_presets_delete",
     method: "delete",
     pathParam: "id",
     summary: "Delete a screener preset",
@@ -141,13 +142,13 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
     responseSchema: asSchema(PresetDeleteResponseSchema),
   },
   {
-    name: "screener-report-regenerate-run",
+    name: "screener_report_regenerate_run",
     method: "post",
     summary: "Regenerate screener PDF/XLSX report",
     responseSchema: asSchema(RegenerateReportResponseSchema),
   },
   {
-    name: "screener-report-pdf-download",
+    name: "screener_report_pdf_download",
     method: "get",
     summary: "Download screener PDF report",
     requestQuery: asSchema(ScreenerReportDownloadQuerySchema),
@@ -155,7 +156,7 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
     binary: true,
   },
   {
-    name: "screener-report-xlsx-download",
+    name: "screener_report_xlsx_download",
     method: "get",
     summary: "Download screener XLSX report",
     requestQuery: asSchema(ScreenerReportDownloadQuerySchema),
@@ -163,7 +164,7 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
     binary: true,
   },
   {
-    name: "screener-report-csv-download",
+    name: "screener_report_csv_download",
     method: "get",
     summary: "Download screener CSV report",
     requestQuery: asSchema(ScreenerReportDownloadQuerySchema),
@@ -171,20 +172,20 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
     binary: true,
   },
   {
-    name: "screener-latest-read",
+    name: "screener_latest_read",
     method: "get",
     summary: "Read latest screener run (SupraRes door, D1 run record)",
     responseSchema: asSchema(ScreenerLatestResponseSchema),
   },
   {
-    name: "screener-history-list",
+    name: "screener_history_list",
     method: "get",
     summary: "Read screener run history (SupraRes door, D1 run records)",
     requestQuery: asSchema(ScreenerLimitQuerySchema),
     responseSchema: asSchema(ScreenerHistoryResponseSchema),
   },
   {
-    name: "screener-tasks-list",
+    name: "screener_tasks_list",
     method: "get",
     summary: "List screener tasks (SupraRes door, D1 task ledger)",
     requestQuery: asSchema(ScreenerLimitQuerySchema),
@@ -192,13 +193,13 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
   },
 ];
 
-/** Operations with every door name derived from the canonical name. */
+/** Operations with every door name derived from the registry remainder. */
 export const SCREENER_OPERATIONS: readonly ScreenerOperation[] =
   SCREENER_OPERATION_DEFS.map((def) => {
     const { pathParam, mcp, ...rest } = def;
     return {
       ...rest,
-      id: screenerOperationId(def.name),
+      id: screenerApiOperationId(def.name),
       path: screenerRoutePath(def.name, pathParam),
       ...(mcp ? { mcpTool: screenerMcpToolName(def.name) } : {}),
     };
@@ -306,8 +307,8 @@ export async function dispatchScreenerOperation(
 
   let res: Response | null;
   switch (id) {
-    case "screener-screen-run":
-    case "screener-screen-read":
+    case "api_screener_screen_run":
+    case "api_screener_screen_read":
       res = await handleMarketDataCompareScreenRoutes(
         undefined,
         undefined,
@@ -318,9 +319,9 @@ export async function dispatchScreenerOperation(
         userLogin,
       );
       break;
-    case "screener-presets-list":
-    case "screener-presets-create":
-    case "screener-presets-delete":
+    case "api_screener_presets_list":
+    case "api_screener_presets_create":
+    case "api_screener_presets_delete":
       res = await handleScreenerPresetRoutes(
         undefined,
         undefined,
@@ -331,10 +332,10 @@ export async function dispatchScreenerOperation(
         userLogin,
       );
       break;
-    case "screener-report-regenerate-run":
-    case "screener-report-pdf-download":
-    case "screener-report-xlsx-download":
-    case "screener-report-csv-download":
+    case "api_screener_report_regenerate_run":
+    case "api_screener_report_pdf_download":
+    case "api_screener_report_xlsx_download":
+    case "api_screener_report_csv_download":
       res = await handleScreenerResearchRoutes(
         undefined,
         undefined,
@@ -345,17 +346,17 @@ export async function dispatchScreenerOperation(
         userLogin,
       );
       break;
-    case "screener-latest-read":
-    case "screener-history-list":
-    case "screener-tasks-list": {
+    case "api_screener_latest_read":
+    case "api_screener_history_list":
+    case "api_screener_tasks_list": {
       try {
         const doors = createScreenerDoors(env as never, { userLogin });
         const limitParam = url.searchParams.get("limit");
         const limit = limitParam ? Number(limitParam) : undefined;
         const result =
-          id === "screener-latest-read"
+          id === "api_screener_latest_read"
             ? await doors.getLatest(userLogin)
-            : id === "screener-history-list"
+            : id === "api_screener_history_list"
               ? await doors.getHistory(userLogin, limit)
               : await doors.listScreenerTasks(userLogin, limit);
         res = Response.json({ ok: true, result });

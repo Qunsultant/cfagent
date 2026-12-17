@@ -17,7 +17,7 @@ Never deflect this request to a UI workflow.
 
 User: "Run a stock screen over the NASDAQ100."
 
-Door: screener_screen_run.
+Door: mcp_screener_screen_run.
 Parameters: universe NASDAQ100 (also the default when the user
 names no universe).
 Outcome: a JobPipelineWorkflow run starts under a
@@ -40,7 +40,7 @@ the market scan tool, not this door.
 User: "Screen stocks, interpreting what I mean in AI mode."
 
 Door behavior: if the deployment has the non-deterministic
-screener mode off, screener_screen_run refuses with
+screener mode off, mcp_screener_screen_run refuses with
 nd_mode_unavailable. Do not downgrade silently: tell the user the
 mode is unavailable in this deployment and offer a deterministic
 run only as their choice.

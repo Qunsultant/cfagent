@@ -75,7 +75,7 @@ flowchart TD
 | 1. DOs | All | Every subject area has a home DO (see §3.1). The DO's SQLite is authoritative for execution state; D1 is the projection — except the D1-native substrate families and the run-ledger family, which are D1-authoritative (§2.3). The SessionStore DO is the only DO whose data is KV-shaped (`kv_store`), not table-shaped. |
 | 2. Agents | SA-1, SA-2, SA-5, SA-6, SA-7, SA-8 | Each agent owns the stores of its subject area on its own DO (OrchestratorAgent: reports/jobs/audit; ScreenerAgent: screens; ResearchAgent: research; ScheduledAgent: schedules/chains; TradingAgent: trades; PaymentsAgent: payments; ReportAssetAgent: assets). Three agents (Browser, AiSearch, Sandbox) have no durable store; TickerAgent writes the ticker-push record on its own DO — see §5 H-13. |
 | 3. APIs (HTTP routes) | All | 81 route files under `src/agents/routes/`; every read/write goes through a route handler that receives a storage handle (`ctx.storage.sql` / `getStorageSql()`) and builds ports from it. The exceptions are the direct-SQL route sites listed in §3.5. |
-| 4. MCP | SA-1, SA-2, SA-6, SA-7, SA-8 | ~142 tool registrations / 133 distinct tool names. Queueing is an allowlist (`SYNCHRONOUS_MCP_TOOLS`): anything not listed gets an async-job receipt instead of a result. Trading tools are synchronous by design; `screener_screen_run` gets a workflow run record; `run_options_strategy_screen` does not (§5). |
+| 4. MCP | SA-1, SA-2, SA-6, SA-7, SA-8 | ~142 tool registrations / 133 distinct tool names. Queueing is an allowlist (`SYNCHRONOUS_MCP_TOOLS`): anything not listed gets an async-job receipt instead of a result. Trading tools are synchronous by design; `mcp_screener_screen_run` gets a workflow run record; `run_options_strategy_screen` does not (§5). |
 | 5. Services | SA-1, SA-2, SA-4, SA-5, SA-6 | The job-pipeline engine, scheduled tasks/firer, chain pipeline, feed jobs, report services, and projection/reconcile services are the writers of SA-1/SA-2/SA-5; they all write through the port layer except the sites in §3.5. |
 | 6. Products (NextGenTP) | SA-2, SA-5, SA-6, SA-7, SA-8, SA-9 | Screeners, options hub, reports, schedules/goals, workflow runs/catalog, chat/Copilot, data hub, platform admin, audit vault, billing — every panel reads through the HTTP routes (§1.3 row 3) or the MCP tools in chat; no client code touches storage directly (verified by survey). |
 | 7. Security | SA-3, SA-9, and the tenancy marking on every area | Audit chain (hash-chained `mas_events` + IAAA audit log), IAAA identity/binding, PDP-gated routes (5 sites), per-login DO isolation (authorization by construction), tenant-scoped D1 reads, session/token hashing. See §2.4 and §4 SA-3/SA-9. |
@@ -100,7 +100,7 @@ flowchart LR
     CHAT -->|"NLQ / mesh door"| MCP
     MCP -->|"synchronous tools"| DO
     MCP -->|"queued (allowlist) — async-job receipt"| DO
-    MCP -->|"screener_screen_run — workflow run record"| DO
+    MCP -->|"mcp_screener_screen_run — workflow run record"| DO
     MCP -->|"trading tools (synchronous, never queued)"| DO
     ROUTES -->|"storage handle + ports"| DO
     ROUTES -->|"Drizzle catalogue"| D1P

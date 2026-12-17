@@ -109,7 +109,7 @@ describe("product access resolution (listed products)", () => {
     expect(access.canonicalName).toBe(
       TRADING_PAID_SERVICES.STOCK_SIGNALS.name,
     );
-    expect(access.chat?.command).toBe("screener_screen_run");
+    expect(access.chat?.command).toBe("mcp_screener_screen_run");
     expect(access.chat?.workflow).toBe("JobPipelineWorkflow");
     expect(access.chat?.workflowBinding).toBe("JOB_PIPELINE_WORKFLOW");
     expect(access.chat?.durable).toBe(true);
@@ -244,7 +244,7 @@ describe("dual-card resolution (F4)", () => {
 
 describe("drift pins", () => {
   it("chat command map and gate values are pinned", () => {
-    expect(PRODUCT_CHAT_ROUTES.stock?.command).toBe("screener_screen_run");
+    expect(PRODUCT_CHAT_ROUTES.stock?.command).toBe("mcp_screener_screen_run");
     expect(PRODUCT_CHAT_ROUTES.options?.command).toBe(
       "paid_options_screener",
     );
@@ -392,7 +392,7 @@ describe("chat-path workflow start (product level, #2468 §3 acceptance)", () =>
     const access = resolveProductAccess(stockEntry(seededCatalog()), [
       stockPriceRow(0.02, "proposed"),
     ]);
-    expect(access.chat?.command).toBe("screener_screen_run");
+    expect(access.chat?.command).toBe("mcp_screener_screen_run");
     const { startedCommands, ctx } = makeDoorHarness();
     const result = await runStockScreenViaDoor(undefined, undefined, ctx, LOGIN, {
       universe: "NASDAQ100",
