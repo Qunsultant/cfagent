@@ -68,27 +68,40 @@ declared. Threat detection and containment are incomplete.
   legacy `/api/iaaa/*`-style URLs are removed with no aliases.
   Browser/callback paths (`/login`, `/auth/*`, `/.well-known/*`) stay
   canonical, and `GET /api/v2/me` is the one caller-status route.
-- **Rename without consumer effect (#7780, owner 2026-12-16):** the
-  five dual-surface security-settings operations are defined once in
-  `doors/operations.ts` — immutable `operationId` (consumer
-  binding), mutable `name`, one zod schema pair, direct service
-  handler (MCP never wraps HTTP); API door name and MCP tool
-  name both derive from the one name in the CFO naming standard
-  (owner approved 2026-12-16; underscores, not dashes):
+- **Rename without consumer effect (#7780, owner 2026-12-16;
+  registry completion #7877, owner redirect 2026-12-17):** every
+  `/api/v2/sec/*` route is a registered operation defined once
+  in `doors/operations.ts` (+ `doors/routeOperations.ts`) —
+  immutable `operationId` (consumer binding), mutable `name`,
+  one zod schema pair, direct in-process handler (MCP never
+  wraps HTTP); API door name and MCP tool name both derive from
+  the one name in the CFO naming standard (owner approved
+  2026-12-16; underscores, not dashes):
   `api_<slug>_<operation>` / `mcp_<slug>_<operation>` — identical
   remainder, underscore separator (here `api_sec_*` /
   `mcp_sec_*`, e.g.
   `api_sec_get_governed_halt` / `mcp_sec_get_governed_halt`;
   API path unchanged under `/api/v2/sec/...`, API door name is
-  the OpenAPI operationId). Catalogue/metadata derive from the
+  the OpenAPI operationId). Inventory 2026-12-17: 72 sec routes
+  = 70 registered operations (5 security-settings service
+  operations + 65 route operations across iaaa, governance,
+  pdp/pep/pip, api-keys, admin/service-user, delegations,
+  public, broker OAuth) + 2 named exclusions — the deprecated
+  `POST /api/v2/sec/iaaa/role-grants/grant|revoke` aliases
+  (#6165), which keep serving with no MCP tool. Route-operation
+  handler gates (session, tenant/platform admin, PDP, step-up)
+  are the enforcement on both surfaces, unchanged; the MCP door
+  carries the boundary-resolved caller in-process
+  (`doors/callerCarrier.ts`, fail-closed for api-key/bearer-jwt
+  principal kinds). Catalogue/metadata derive from the
   registry, no aliases. Rename = change `name` + regenerate,
-  consumer source unchanged (pin:
-  `tests/suprasec_operation_rename_7780.test.ts`). Gap: the
+  consumer source unchanged (pins:
+  `tests/suprasec_operation_rename_7780.test.ts`,
+  `tests/suprasec_registry_parity_7877.test.ts`). Gap: the
   platform-wide naming mechanism is CTO #7843 / SupraVia #7845
-  (not landed) — this registry is shaped to consume it; the
-  remaining HTTP-only `/api/v2/sec/*` routes (~68) have no
-  operation schema/MCP counterpart yet, are not registered, and
-  convert under that mechanism — named follow-on.
+  (not landed) — this registry is shaped to consume it;
+  extracting per-route service functions from the door handlers
+  is the named follow-on behind the handler binding.
 
 **Open:**
 

@@ -103,8 +103,8 @@ describe("suprasec door (#7577)", () => {
     expect(cat.surfaces).toEqual(["api", "mcp"]);
     expect(cat.apiEndpoints).toEqual([...SUPRASEC_API_ENDPOINTS]);
     expect(cat.mcpTools).toEqual([...SUPRASEC_MCP_TOOLS]);
-    expect(cat.apiEndpoints).toHaveLength(5);
-    expect(cat.mcpTools).toHaveLength(5);
+    expect(cat.apiEndpoints).toHaveLength(70); // #7877 registry completion
+    expect(cat.mcpTools).toHaveLength(70);
   });
   it("registry entry names alias + barrel module", () => {
     expect(SUPRASEC_REGISTRY_ENTRY.alias).toBe("@supra/sec");

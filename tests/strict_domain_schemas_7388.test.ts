@@ -994,7 +994,14 @@ describe("strict domain schemas 7388 — slice 7 iaaa (iaaaRoutes)", () => {
     for (const [p, method, params] of queryPaths) {
       const idx = specText.indexOf(`"${p}": {`);
       expect(idx).toBeGreaterThan(-1);
-      const methodIdx = specText.indexOf(`        ${method}: {`, idx);
+      // #7877: sec operations carry api_sec_* operationIds, so the
+      // path entry references operations["api_sec_..."] and the
+      // parameter block lives in the operations interface.
+      const ref = specText
+        .slice(idx, idx + 600)
+        .match(new RegExp(`${method}: operations\\["([^"]+)"\\]`));
+      expect(ref).not.toBeNull();
+      const methodIdx = specText.indexOf(`    ${ref![1]}: {`);
       expect(methodIdx).toBeGreaterThan(-1);
       const chunk = specText.slice(methodIdx, methodIdx + 1200);
       expect(chunk).toContain("query?: {");

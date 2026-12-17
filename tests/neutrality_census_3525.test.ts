@@ -3528,7 +3528,12 @@ const BASELINE: Array<[string, string, number]> = [
   // #7376 INTEGRATION: mounts existing E*TRADE OAuth/status/diagnostics routes
   // (`/auth/etrade/*`, `/api/v2/sec/etrade/oauth/*`, `/api/etrade/diagnostics`) into OpenAPIHono.
   // #7388 slice 1: the strict per-field ETrade* schemas wire into this module (8->19).
-  ["src/supra/suprasec/doors/authPublicRoutes.ts", "etrade", 19],
+  ["src/supra/suprasec/doors/authPublicRoutes.ts", "etrade", 10], // #7877: sec etrade operations moved to routeOperations.ts (19 -> 10)
+  // #7877 INTEGRATION: the registry-completion route operations name the
+  // provider segment their served /api/v2/sec/etrade/* and
+  // service-user/etrade/* paths carry; moved verbatim from
+  // iaaaRoutes.ts (15 -> 0) and authPublicRoutes.ts — net shrink.
+  ["src/supra/suprasec/doors/routeOperations.ts", "etrade", 19],
   // #7388 slice 1 INTEGRATION: the shared domain-schemas module names the
   // provider its E*TRADE OAuth/status/diagnostics schemas document.
   // #7388 slice 7 INTEGRATION: the service-user E*TRADE schemas
@@ -3542,7 +3547,7 @@ const BASELINE: Array<[string, string, number]> = [
   // service-user E*TRADE routes (paths, summaries, response schemas)
   // the handlers serve; the provider segment is the route's own
   // name, not brand copy.
-  ["src/supra/suprasec/doors/iaaaRoutes.ts", "etrade", 15],
+  // #7877: iaaaRoutes.ts etrade row deleted — route table moved to routeOperations.ts (15 -> 0).
   // #7388 slice 2 INTEGRATION: the quote-source schemas name the
   // providers the handler itself returns/accepts (auto/alpaca/yahoo);
   // the response enum and the body describe carry the values, and

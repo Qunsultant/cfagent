@@ -13,6 +13,7 @@
  */
 import type { Env, SessionData } from "../../../types";
 import { requireAuth } from "./auth";
+import { carriedCaller } from "./callerCarrier";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
@@ -39,6 +40,26 @@ export async function resolveApiCaller(
   request: Request,
   env: Env,
 ): Promise<ApiCaller | null> {
+  // #7877: in-process MCP door carrier (callerCarrier.ts) — the
+  // caller was resolved by this function at the MCP boundary.
+  const carried = carriedCaller(request);
+  if (carried) {
+    // Fail-closed: only the principal kinds this resolver itself
+    // produces are honored. An api-key/bearer-jwt MCP caller has
+    // no HTTP-equivalent resolution here and stays unauthenticated
+    // for route operations, exactly as on the API surface.
+    if (
+      carried.principalKind !== "session" &&
+      carried.principalKind !== "service-token"
+    ) {
+      return null;
+    }
+    return {
+      userLogin: carried.userLogin,
+      principalKind: carried.principalKind,
+      session: carried.session,
+    };
+  }
   // Issue #2681: session first, then a tenant-bound service token.
   // A verified token forwards as the service login with
   // x-principal-kind "service-token", so DO routes can tell a

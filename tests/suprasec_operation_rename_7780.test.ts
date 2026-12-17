@@ -34,21 +34,24 @@ import {
 
 describe("suprasec operation registry (#7780 rename-without-effect)", () => {
   it("CFO standard: api_sec_<operation> / mcp_sec_<operation>, identical remainder", () => {
-    expect([...SUPRASEC_API_ENDPOINTS]).toEqual([
+    // #7877: 70 registered operations; the five service
+    // operations keep their exact endpoints/names, first.
+    expect(SUPRASEC_API_ENDPOINTS).toHaveLength(70);
+    expect([...SUPRASEC_API_ENDPOINTS].slice(0, 5)).toEqual([
       "GET /api/v2/sec/door",
       "GET /api/v2/sec/idp-profile/config",
       "POST /api/v2/sec/idp-profile/config",
       "GET /api/v2/sec/governance/halt",
       "POST /api/v2/sec/governance/halt",
     ]);
-    expect([...SUPRASEC_API_NAMES]).toEqual([
+    expect([...SUPRASEC_API_NAMES].slice(0, 5)).toEqual([
       "api_sec_door_catalogue",
       "api_sec_get_idp_profile_config",
       "api_sec_write_idp_profile_config",
       "api_sec_get_governed_halt",
       "api_sec_write_governed_halt",
     ]);
-    expect([...SUPRASEC_MCP_TOOLS]).toEqual([
+    expect([...SUPRASEC_MCP_TOOLS].slice(0, 5)).toEqual([
       "mcp_sec_door_catalogue",
       "mcp_sec_get_idp_profile_config",
       "mcp_sec_write_idp_profile_config",

@@ -19,6 +19,7 @@ import { createResourceUsagePort } from "../../../telemetry/createResourceUsageP
 import type { ResourceAttribution } from "../../../telemetry/resourceUsagePorts";
 import { isWiringEnabled } from "@supra/sec/identity/providers";
 import { suprasecEnv } from "@supra/sec/adapters/envAdapter";
+import { carriedCaller } from "./callerCarrier";
 
 
 
@@ -48,6 +49,12 @@ export function isAllowedOrigin(request: Request, env: Env): boolean {
 
 
 export async function requireAuth(request: Request, env: Env): Promise<SessionData | null> {
+  // #7877: an in-process MCP door call carries its boundary-
+  // resolved caller on the Request object (callerCarrier.ts);
+  // external requests never have an entry. The carried session
+  // was validated by this same path at the MCP boundary.
+  const carried = carriedCaller(request);
+  if (carried) return carried.session;
   return (await authenticateRequest(request, env))?.session ?? null;
 }
 
