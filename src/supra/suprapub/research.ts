@@ -34,7 +34,8 @@ export {
   persistParentScreenReportCanonical,
   sendReportEmail,
   sendReportWebhook,
-} from "./adapters/reportDispatch";export {
+} from "./adapters/reportDispatch";
+export {
   executeResearchScheduleRun,
   type ResearchScheduleRunDeps,
 } from "./adapters/researchScheduleRun";
