@@ -127,7 +127,7 @@ describe("apple provider registration", () => {
     expect(apple!.displayName).toBe("Apple");
   });
 
-  it("resolves by issuer, so /api/me and session display never guess the provider", () => {
+  it("resolves by issuer, so /api/v2/me and session display never guess the provider", () => {
     const found = getProviderByIssuer("https://appleid.apple.com");
     expect(found).not.toBeNull();
     expect(found!.providerId).toBe("apple");

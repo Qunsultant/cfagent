@@ -29,7 +29,7 @@ import {
   MCP_RESOURCES,
   MCP_SERVER_INFO,
 } from "../src/mcps/openaimp/index";
-import { resolveToolScope } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import {
   buildMcpCatalog,
   type ServedMcpCatalog,
