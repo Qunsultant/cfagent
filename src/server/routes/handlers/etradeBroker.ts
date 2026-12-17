@@ -102,7 +102,7 @@ export interface EtradeBrokerRouteDeps {
   /** ORM accessor (owner: OrchestratorAgent - was `this.getOrm()`). */
   getOrm?: () => DatabaseORM;
   /** Screening-settings reader (owner: OrchestratorAgent - was `this.readSettingRaw()`). */
-  readSettingRaw(key: string): Promise<string | null>;
+  readSettingRaw(key: string): string | null | Promise<string | null>;
   /**
    * #7577 (f) — the D1 reader for the broker-environment key, supplied
    * by the host (routeDispatch). The switch + GET read the env through

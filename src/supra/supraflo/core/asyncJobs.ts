@@ -1092,7 +1092,7 @@ export async function recoverStaleRunningAsyncJobs(
   deps.ensureTables();
   // Issue #6503 step 13 — the batch cap is the managed
   // `asyncJob.staleSweepBatchLimit` (default 100 rows per tick).
-  const reapPolicy = resolveStaleReapPolicy(execution, universal, deps);
+  const reapPolicy = await resolveStaleReapPolicy(execution, universal, deps);
   const rows = await ports(execution, universal, deps).read.listRunning(deps.sessionKey(), reapPolicy.batchLimit) as unknown as Array<Record<string, unknown>>;
   const nowMs = Date.now();
   let failed = 0;
@@ -1396,7 +1396,7 @@ export async function getAsyncJob(
   // age; only a stale heartbeat (or a pre-heartbeat row past the
   // reap backstop) is failed. Issue #6503 step 13 — the backstop
   // is the managed `asyncJob.staleRunningReapMs` (default 2h).
-  const reapPolicy = resolveStaleReapPolicy(execution, universal, deps);
+  const reapPolicy = await resolveStaleReapPolicy(execution, universal, deps);
   if (row.status === "running" && typeof row.started_at === "string" &&
     Date.now() - Date.parse(row.started_at) > reapPolicy.reapMs &&
     isHeartbeatStale(row, Date.now(), reapPolicy.reapMs)) {
@@ -1470,15 +1470,15 @@ const STALE_RUNNING_REAP_MESSAGE =
  * 100 rows). A context without the reader (tests, bare contexts)
  * falls back to env/default, so existing behavior is unchanged.
  */
-export function resolveStaleReapPolicy(
+export async function resolveStaleReapPolicy(
   // #6983: the composed pair leads every handler signature (see ports).
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: AsyncJobsDeps,
-): {
+): Promise<{
   reapMs: number;
   batchLimit: number;
-} {
+}> {
   void execution;
   void universal;
   const envRecord = deps.env as unknown as Record<string, unknown> | undefined;
@@ -1865,7 +1865,7 @@ export async function sweepStaleAsyncJobs(
   // Issue #6503 step 13 — the batch cap and the reap backstop are
   // the managed `asyncJob.staleSweepBatchLimit` /
   // `asyncJob.staleRunningReapMs` (defaults 100 rows / 2h).
-  const reapPolicy = resolveStaleReapPolicy(execution, universal, deps);
+  const reapPolicy = await resolveStaleReapPolicy(execution, universal, deps);
   const rows = await ports(execution, universal, deps).read.listRunning(deps.sessionKey(), reapPolicy.batchLimit) as unknown as Array<Record<string, unknown>>;
   let alerted = 0;
   let reaped = 0;

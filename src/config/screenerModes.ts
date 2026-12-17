@@ -224,7 +224,7 @@ export async function resolveScreenerNdGateResolved(deps: {
   env?: unknown;
   readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   className?: string;
-}): AgentConfigResolution {
+}): Promise<AgentConfigResolution> {
   return await resolveAgentConfigAsync(
     "screenerNdMode",
     { className: deps.className ?? SCREENER_ND_CAPABILITY_IDENTITY },
@@ -256,7 +256,9 @@ export async function resolveScreenerNdGateForHost(deps: {
   env?: unknown;
   readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   className?: string;
-}): ResolvedScreenerNdGateForHost {
+}): Promise<ResolvedScreenerNdGateForHost> {
   const resolved = await resolveScreenerNdGateResolved(deps);
   return { ...toResolvedScreenerNdGate(resolved), source: resolved.source };
 }
+
+export function resolveScreenerNdGateForHostSync(input: { env: Env; readSettingRaw?: (key: string) => string | null }): ResolvedScreenerNdGateForHost { const resolved = resolveAgentConfig("screenerNdMode", { className: "ScheduledAgent" }, { env: input.env, readSettingRaw: input.readSettingRaw }); return { gate: gateFromResolved(resolved), resolved }; }

@@ -93,7 +93,7 @@ export function screenModeFieldsFromRequest(
       };
 }
 
-export function screenModeSelectionFromFields(
+export async function screenModeSelectionFromFields(
   env: unknown,
   fields: { screenMode?: unknown; screenIntent?: unknown },
   opts?: {
@@ -175,7 +175,7 @@ export async function admitScreenModeSelection(
     readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   },
 ): Promise<ScreenModeSelection> {
-  const selection = screenModeSelectionFromFields(
+  const selection = await screenModeSelectionFromFields(
     env,
     screenModeFieldsFromRequest(method, body, query),
     opts,

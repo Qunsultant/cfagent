@@ -243,7 +243,7 @@ import {
   type SchemaMigrationScopedModes,
 } from "./schemaMigrationModes";
 import {
-  resolveScreenerNdGateForHost,
+  resolveScreenerNdGateForHostSync,
   type ResolvedScreenerNdGateForHost,
 } from "./screenerModes";
 import type { UniversalEnvContext } from "./environment";
@@ -765,7 +765,7 @@ function buildScreenerSection(
   identity?: UniversalModesIdentity,
 ): UniversalScreenerModes {
   return {
-    ndGate: await resolveScreenerNdGateForHost({
+    ndGate: await resolveScreenerNdGateForHostSync({
       env,
       readSettingRaw: identity?.readSettingRaw,
       className: identity?.className,

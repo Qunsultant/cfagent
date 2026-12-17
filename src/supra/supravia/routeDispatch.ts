@@ -295,7 +295,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     getOrm: () => deps.getOrm(),
     // Issue #3922: the instance's settings reader, forwarded
     // into the MCP tool context (the ND gate's stored layer).
-    readSettingRaw: async (key) => deps.readSettingRaw(key),
+    readSettingRaw: (key) => deps.readSettingRaw(key),
     getStorageSql: () => deps.ctx.storage.sql,
     // Issue #1661: DO blob handle for full capture on NLQ legs.
     getStorage: () => deps.ctx.storage,
@@ -531,7 +531,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     env: deps.env,
     // Issue #3922: the instance's settings reader (the ND
     // backstop gate's stored layer on the redemption start).
-    readSettingRaw: async (key) => deps.readSettingRaw(key),
+    readSettingRaw: (key) => deps.readSettingRaw(key),
     getOrm: () => deps.getOrm(),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
   }, request, url, path, sessionId);
@@ -592,7 +592,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   const brokerOptionsResponse = await handleBrokerOptionsRoutes(execution, universal, {
     env: deps.env,
     getOrm: () => deps.getOrm(),
-    readSettingRaw: async (key) => deps.readSettingRaw(key),
+    readSettingRaw: (key) => deps.readSettingRaw(key),
     // #7577 (f): the D1 reader for the broker-environment key only.
     readSettingRawD1: (key) => deps.readSettingRawD1(key),
   }, request, url, path, sessionId);
@@ -604,7 +604,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   const brokerReadsResponse = await handleBrokerReadsRoutes(execution, universal, {
     env: deps.env,
     getOrm: () => deps.getOrm(),
-    readSettingRaw: async (key) => deps.readSettingRaw(key),
+    readSettingRaw: (key) => deps.readSettingRaw(key),
     // #7577 (f): the D1 reader for the broker-environment key only.
     readSettingRawD1: (key) => deps.readSettingRawD1(key),
   }, request, url, path, sessionId);
@@ -616,7 +616,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   const brokerRiskResponse = await handleBrokerRiskRoutes(execution, universal, {
     env: deps.env,
     getOrm: () => deps.getOrm(),
-    readSettingRaw: async (key) => deps.readSettingRaw(key),
+    readSettingRaw: (key) => deps.readSettingRaw(key),
     // #7577 (f): the D1 reader for the broker-environment key only.
     readSettingRawD1: (key) => deps.readSettingRawD1(key),
   }, request, url, path, sessionId);
@@ -628,7 +628,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   const brokerScreenResponse = await handleBrokerScreenRoutes(execution, universal, {
     env: deps.env,
     getOrm: () => deps.getOrm(),
-    readSettingRaw: async (key) => deps.readSettingRaw(key),
+    readSettingRaw: (key) => deps.readSettingRaw(key),
     // #7577 (f): the D1 reader for the broker-environment key only.
     readSettingRawD1: (key) => deps.readSettingRawD1(key),
     // Issue #4433: the agent the engine seam gates + reads back through.
@@ -642,7 +642,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   const brokerConnectResponse = await handleBrokerConnectRoutes(execution, universal, {
     env: deps.env,
     getOrm: () => deps.getOrm(),
-    readSettingRaw: async (key) => deps.readSettingRaw(key),
+    readSettingRaw: (key) => deps.readSettingRaw(key),
     // #7577 (f): the D1 reader for the broker-environment key only.
     readSettingRawD1: (key) => deps.readSettingRawD1(key),
   }, request, url, path, sessionId);
@@ -687,10 +687,10 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     scheduleScreenerFollowups: (outcome: ScreenerRunOutcome, userLogin: string) =>
       scheduleScreenerFollowups(undefined, undefined, deps.asyncJobsContext(), outcome, userLogin),
     getOrm: () => deps.getOrm(),
-    readSettingRaw: async (key) => deps.readSettingRaw(key),
+    readSettingRaw: (key) => deps.readSettingRaw(key),
     // #7577 (f): the D1 reader/writer for the broker-environment key only.
     readSettingRawD1: (key) => deps.readSettingRawD1(key),
-    writeSetting: async (key, value) => deps.writeSetting(key, value),
+    writeSetting: (key, value) => deps.writeSetting(key, value),
     writeSettingD1: (key, value) => deps.writeSettingD1(key, value),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
@@ -714,10 +714,10 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     scheduleScreenerFollowups: (outcome: ScreenerRunOutcome, userLogin: string) =>
       scheduleScreenerFollowups(undefined, undefined, deps.asyncJobsContext(), outcome, userLogin),
     getOrm: () => deps.getOrm(),
-    readSettingRaw: async (key) => deps.readSettingRaw(key),
+    readSettingRaw: (key) => deps.readSettingRaw(key),
     // #7577 (f): the D1 reader for the broker-environment key only.
     readSettingRawD1: (key) => deps.readSettingRawD1(key),
-    writeSetting: async (key, value) => deps.writeSetting(key, value),
+    writeSetting: (key, value) => deps.writeSetting(key, value),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
     persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
@@ -776,8 +776,8 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     env: deps.env,
     traceId: parseTraceparent(request.headers.get("traceparent"))?.traceId ?? null,
     getOrm: () => deps.getOrm(),
-    readSettingRaw: async (key) => deps.readSettingRaw(key),
-    writeSetting: async (key, value) => deps.writeSetting(key, value),
+    readSettingRaw: (key) => deps.readSettingRaw(key),
+    writeSetting: (key, value) => deps.writeSetting(key, value),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
     persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
@@ -853,7 +853,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     env: deps.env,
     // Issue #3922: the instance's settings reader (the ND
     // gate's stored layer for this route's mode admission).
-    readSettingRaw: async (key) => deps.readSettingRaw(key),
+    readSettingRaw: (key) => deps.readSettingRaw(key),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin),
     persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
@@ -870,7 +870,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     env: deps.env,
     // Issue #3922: the instance's settings reader (the ND
     // gate's stored layer for this route's mode admission).
-    readSettingRaw: async (key) => deps.readSettingRaw(key),
+    readSettingRaw: (key) => deps.readSettingRaw(key),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin),
     persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
@@ -897,8 +897,8 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     traceId: parseTraceparent(request.headers.get("traceparent"))?.traceId ?? null,
     // Issue #1661: DO blob handle for full capture on the backtest leg.
     getStorage: () => deps.ctx.storage,
-    readSettingRaw: async (key) => deps.readSettingRaw(key),
-    writeSetting: async (key, value) => deps.writeSetting(key, value),
+    readSettingRaw: (key) => deps.readSettingRaw(key),
+    writeSetting: (key, value) => deps.writeSetting(key, value),
     env: deps.env,
   }, request, url, path, sessionId);
   if (screenerResearchResponse) return screenerResearchResponse;
@@ -911,7 +911,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     env: deps.env,
     // Issue 6406 — the hunt's holdings read reuses the broker-reads blocks.
     getOrm: () => deps.getOrm(),
-    readSettingRaw: async (key) => deps.readSettingRaw(key),
+    readSettingRaw: (key) => deps.readSettingRaw(key),
     // #7577 (f): the D1 reader for the broker-environment key only.
     readSettingRawD1: (key) => deps.readSettingRawD1(key),
   }, request, url, path, sessionId);
@@ -1064,14 +1064,14 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   const copilotChannelsResponse = await handleCopilotChannelsRoutes(execution, universal, {
     env: deps.env,
     getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),
-    readSettingRaw: async (key) => deps.readSettingRaw(key),
+    readSettingRaw: (key) => deps.readSettingRaw(key),
     // #7577: channel/voice entries are D1-backed (SupraSet).
     readSettingRawAsync: (key) => deps.readSettingRawD1(key),
     writeSettingAsync: (key, value) => deps.writeSettingD1(key, value),
     // Issue #3741: the config write door writes through the
     // instance's own settings machinery and audits through the
     // instance's audit history (the stock-copilot idiom).
-    writeSetting: async (key, value) => deps.writeSetting(key, value),
+    writeSetting: (key, value) => deps.writeSetting(key, value),
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
   }, request, url, path, sessionId);
   if (copilotChannelsResponse) return copilotChannelsResponse;

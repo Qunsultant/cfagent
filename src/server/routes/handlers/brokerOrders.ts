@@ -63,7 +63,7 @@ import {
   scopedCancelLedger,
 } from "../../../services/brokerOrderCancel";
 import { createSqlCancelPreviewStore } from "../../../services/cancelPreviewStore";
-import { resolveTradingLimits } from "../../../trading";
+import { resolveTradingLimitsAsync } from "../../../trading";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
 import type { DatabaseORM } from "../../../orm";
 import type { EtradeBrokerRouteDeps } from "./etradeBroker";
@@ -839,7 +839,7 @@ export async function handleBrokerOrderRoutes(
         );
       }
 
-      const limits = resolveTradingLimits({
+      const limits = await resolveTradingLimitsAsync({
         symbol,
         env: ctx.env,
         readSetting: (key) => ctx.readSettingRaw(key),
@@ -919,7 +919,7 @@ export async function handleBrokerOrderRoutes(
         );
       }
 
-      const limits = resolveTradingLimits({
+      const limits = await resolveTradingLimitsAsync({
         env: ctx.env,
         readSetting: (key) => ctx.readSettingRaw(key),
       });

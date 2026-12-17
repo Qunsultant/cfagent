@@ -152,7 +152,7 @@ export interface RunStockScreenViaEngineInput {
   portfolioContext?: boolean;
   commandOverrides?: EngineScreenCommandOverrides;
   /** Issue #3922: forwarded to the ND backstop so the gate resolves through the stored layer. */
-  readSettingRaw?: (key: string) => string | null;
+  readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   /** Injectable for tests; defaults to createWorkflowPorts(env). Explicit null = unavailable (coded failure). */
   workflowPort?: WorkflowPort | null;
   /** Injectable for tests; defaults to readJobHistory(env, ...). */

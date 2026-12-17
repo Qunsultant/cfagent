@@ -90,7 +90,7 @@ function settingsPortFor(sql: {
 /** Build a settings reader over any exec-shaped sql store (DO SqlStorage or DatabaseORM). */
 export function settingReadFromSql(sql: {
   exec: (q: string, ...a: unknown[]) => Iterable<unknown>;
-}): ScreeningSettingRead {
+}): (key: string) => string | null {
   return (key: string) => {
     const port = settingsPortFor(sql);
     port.ensureSchema();

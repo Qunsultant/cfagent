@@ -138,7 +138,7 @@ export async function createTradePorts(
   },
   orm?: TradeOrmInput,
   opts?: TradePortsOptions,
-): TradePort | undefined {
+): Promise<TradePort | undefined> {
   if (await tradesInMemoryEnabled(env, opts)) {
     return createInMemoryTradePorts();
   }

@@ -271,7 +271,7 @@ export async function buildStockScreenRunSpec(args: {
    * pre-admitted selection rides — the ND gate then resolves
    * through the stored layer. Absent → env-only admission.
    */
-  readSettingRaw?: (key: string) => string | null;
+  readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   /** Issue #2908 (G1): provenance the route knows; trigger defaults by source (goal -> "goal", nlq/mesh -> "copilot" (#5053), else "manual"). */
   trigger?: StockScreenTrigger;
   userLogin?: string;

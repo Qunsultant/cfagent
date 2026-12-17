@@ -1283,7 +1283,7 @@ export class OrchestratorAgent extends PortThink {
       // Issue #3922: the instance's settings reader, forwarded
       // into the turn's tool context (the ND gate's stored layer).
       // #7577 named exception: ND gate stays DO (own slice).
-      readSettingRaw: async (key) => this.readSettingRaw(key),
+      readSettingRaw: (key) => this.readSettingRaw(key),
       ensureTables: () => this.ensureTables(),
       getOrm: () => this.getOrm(),
       // Issue #1686: the DO blob handle, so chat-turn tool screens
@@ -3230,7 +3230,7 @@ export class OrchestratorAgent extends PortThink {
             // #7577 named exception: NLQ gate stays DO (own slice).
             className: "OrchestratorAgent",
             registrationId: copilotRegistrationForSourceTab(sourceTab),
-            readSettingRaw: async (key) => this.readSettingRaw(key),
+            readSettingRaw: (key) => this.readSettingRaw(key),
           },
           audit: (type, payload) => this.audit(type, "orchestrator", payload),
         });
