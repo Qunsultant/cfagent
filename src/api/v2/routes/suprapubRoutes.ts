@@ -1,3 +1,4 @@
+import { readDoorInput } from "./doorInput";
 /**
  * #7579 — SupraPub REST doors on the v2 Hono API, generated
  * from the one operations registry (@supra/pub/doors): each
@@ -36,7 +37,8 @@ export function registerV2SupraPubRoutes(app: OpenAPIHono<V2HonoEnv>): void {
               "application/json": { schema: op.outputSchema },
             },
           },
-          401: {
+          400: { description: "Invalid input", content: { "application/json": { schema: V2ErrorSchema } } },
+        401: {
             description: "Authentication required",
             content: { "application/json": { schema: V2ErrorSchema } },
           },
@@ -54,10 +56,7 @@ export function registerV2SupraPubRoutes(app: OpenAPIHono<V2HonoEnv>): void {
             401,
           );
         }
-        const input =
-          op.method === "post"
-            ? op.inputSchema.parse(await c.req.json().catch(() => ({})))
-            : op.inputSchema.parse({});
+        const parsedInput = await readDoorInput(c.req.raw); if (parsedInput.ok === false) return c.json({ ok: false as const, code: "invalid_json", error: parsedInput.error }, 400); const input = op.inputSchema.parse(parsedInput.input);
         const output = op.outputSchema.parse(
           await op.handler(c.env, input, {
             userLogin: caller.userLogin,
