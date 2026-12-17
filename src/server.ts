@@ -123,18 +123,9 @@ async function handleFetch(request: Request, env: Env, ctx?: ExecutionContext): 
     const staticAsset = await serveStaticAsset(request, path, env);
     if (staticAsset) return staticAsset;
 
-    // #7781: standalone SecHub consumption. When SECHUB_MODE=standalone,
-    // security paths proxy to the independently deployable SecHub
-    // service through the client port (fail-closed 503 when
-    // unconfigured/unreachable — never a silent in-process fallback
-    // that would split session state across two D1 databases).
-    // SecHub applies its own CSRF gate, so the proxy sits before the
-    // ingress app. In-process mode (default) returns null here and
-    // dispatch is unchanged.
-    const sechubResponse = await proxySechubPathIfStandalone(
-      request,
-      env as unknown as Record<string, string | undefined>,
-    );
+    // #7781: SECHUB_MODE=standalone proxies sec paths to SecHub
+    // (fail-closed 503; in-process default returns null).
+    const sechubResponse = await proxySechubPathIfStandalone(request, env as never);
     if (sechubResponse) return sechubResponse;
 
     // Issue #7387: ONE CSRF mechanism — Hono's built-in `csrf`
