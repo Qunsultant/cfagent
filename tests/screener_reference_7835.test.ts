@@ -21,15 +21,15 @@ import {
 import {
   ScreenerPresetSchema,
   StockScreenResponseSchema,
-  RunStockScreenInputSchema,
+  ScreenerScreenRunInputSchema,
 } from "../src/supra/suprares/doors/screenerSchemas";
 import { getPlatformOpenApiDocument } from "../src/api/v2/platformApp";
 import { buildMcpCatalog } from "../src/mcps/openaimp/catalog";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 
 const EXPECTED = [
-  "POST /api/market-data/screen",
-  "GET /api/market-data/screen",
+  "POST /api/screener/screen",
+  "GET /api/screener/screen",
   "GET /api/screener/presets",
   "POST /api/screener/presets",
   "DELETE /api/screener/presets/{id}",
@@ -52,7 +52,7 @@ describe("screener reference implementation (#7835)", () => {
     expect(screenerCatalogue().map((e) => `${e.method} ${e.path}`)).toEqual(EXPECTED);
     for (const file of ["src/client/iaaaEndpointCatalog.ts", "src/client/restEndpointOverlay.ts"]) {
       const src = readFileSync(file, "utf8");
-      for (const p of ["/api/market-data/screen", "/api/screener/presets", "/api/screener/latest"]) {
+      for (const p of ["/api/screener/screen", "/api/screener/presets", "/api/screener/latest"]) {
         expect(src, `${file} hand-lists ${p}`).not.toContain(`"${p}"`);
       }
     }
@@ -65,10 +65,10 @@ describe("screener reference implementation (#7835)", () => {
     }
   });
 
-  it("MCP run_stock_screen inputSchema is generated from the one schema", () => {
-    const tool = buildMcpCatalog().tools.find((t) => t.name === "run_stock_screen");
+  it("MCP mcp_screener_screen_run inputSchema is generated from the one schema", () => {
+    const tool = buildMcpCatalog().tools.find((t) => t.name === "mcp_screener_screen_run");
     expect(tool).toBeDefined();
-    expect(tool!.inputSchema).toEqual(zodSchemaToJsonSchema(RunStockScreenInputSchema));
+    expect(tool!.inputSchema).toEqual(zodSchemaToJsonSchema(ScreenerScreenRunInputSchema));
     const cmd = readFileSync("src/mcps/openaimp/meshDoorCommands.ts", "utf8");
     expect(cmd).not.toContain("Optional structured screener filters");
   });
@@ -85,7 +85,7 @@ describe("screener reference implementation (#7835)", () => {
   });
 
   it("response projection strips undeclared fields", () => {
-    const out = projectScreenerResponse("presets-list", {
+    const out = projectScreenerResponse("api_screener_presets_list", {
       presets: [{ id: "p1", name: "n", assetClass: "stocks", criteria: {}, createdAt: "2026-12-16T00:00:00.000Z", updatedAt: "2026-12-16T00:00:00.000Z", userLogin: "alice" }],
       secret: "x",
     }) as { presets: Array<Record<string, unknown>> };
@@ -108,5 +108,95 @@ describe("screener reference implementation (#7835)", () => {
     const src = readFileSync("src/supra/suprares/doors/screenerRoutes.ts", "utf8");
     expect(src).not.toContain('headers.get("x-user-login")');
     expect(src).toContain("resolveApiCaller");
+  });
+});
+
+describe("screener operation naming convention (#7843)", () => {
+  // Owner-approved convention (2026-12-16): api_<slug>_<operation> /
+  // mcp_<slug>_<operation>, identical remainder, underscores. The
+  // remainder is defined once in the one registry SSOT
+  // src/supra/suprares/doors/screenerNames.ts; both doors, the
+  // catalogue, client types and this parity pin derive from it.
+  // Route path = /api/ + slug/resource segments joined by "/"
+  //   (a trailing pdf/xlsx/csv resource segment becomes .pdf etc;
+  //    a declared path param appends /{param})
+  const REMAINDERS = [
+    "screener_screen_run",
+    "screener_screen_read",
+    "screener_presets_list",
+    "screener_presets_create",
+    "screener_presets_delete",
+    "screener_report_regenerate_run",
+    "screener_report_pdf_download",
+    "screener_report_xlsx_download",
+    "screener_report_csv_download",
+    "screener_latest_read",
+    "screener_history_list",
+    "screener_tasks_list",
+  ];
+  const derivePath = (name: string, param?: string) => {
+    let path = "/api";
+    for (const seg of name.split("_").slice(0, -1)) {
+      path += ["pdf", "xlsx", "csv"].includes(seg) ? `.${seg}` : `/${seg}`;
+    }
+    return `${path}${param ? `/{${param}}` : ""}`;
+  };
+
+  it("api_/mcp_ doors carry the identical remainder (parity pin)", () => {
+    expect(SCREENER_OPERATIONS.map((o) => o.name)).toEqual(REMAINDERS);
+    for (const op of SCREENER_OPERATIONS) {
+      expect(op.id, op.name).toBe(`api_${op.name}`);
+      expect(op.path, op.name).toBe(
+        derivePath(op.name, op.name === "screener_presets_delete" ? "id" : undefined),
+      );
+      if (op.mcpTool) {
+        expect(op.mcpTool, op.name).toBe(`mcp_${op.name}`);
+        expect(op.mcpTool.slice(4), op.name).toBe(op.id.slice(4));
+      }
+    }
+    const catalogue = screenerCatalogue();
+    expect(catalogue.map((e) => e.id)).toEqual(REMAINDERS.map((r) => `api_${r}`));
+    expect(catalogue.find((e) => e.id === "api_screener_screen_run")?.mcpTool).toBe(
+      "mcp_screener_screen_run",
+    );
+    const doc = getPlatformOpenApiDocument() as {
+      paths: Record<string, Record<string, { operationId?: string }>>;
+    };
+    for (const op of SCREENER_OPERATIONS) {
+      expect(doc.paths[op.path]?.[op.method]?.operationId, op.name).toBe(op.id);
+    }
+  });
+
+  it("no hand-carried door name or retired spelling survives in src/", async () => {
+    const { readdirSync, statSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir)) {
+        const full = join(dir, entry);
+        if (statSync(full).isDirectory()) walk(full);
+        else if (/\.(ts|tsx|md)$/.test(entry)) files.push(full);
+      }
+    };
+    walk("src");
+    const offenders: string[] = [];
+    for (const file of files) {
+      const src = readFileSync(file, "utf8");
+      if (src.includes("run_stock_screen")) offenders.push(`${file}: retired MCP spelling`);
+      if (src.includes("/api/market-data/screen")) offenders.push(`${file}: retired route spelling`);
+      if (/"screener-(screen|presets|report|latest|history|tasks)-/.test(src)) {
+        offenders.push(`${file}: retired kebab operation spelling`);
+      }
+      if (
+        file !== "src/supra/suprares/doors/screenerNames.ts" &&
+        // Code position only (assignment, argument, array/object
+        // value, object key): consumers import the derived
+        // constant; prose mentions in prompts/skills are not doors.
+        /(?:[:=,(\[]\s*["']mcp_screener_screen_run["']|\bmcp_screener_screen_run\s*:)/.test(src)
+      ) {
+        offenders.push(`${file}: hand-carried MCP door name`);
+      }
+    }
+    expect(offenders).toEqual([]);
   });
 });

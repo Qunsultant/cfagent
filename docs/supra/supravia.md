@@ -2,7 +2,10 @@
 
 **Status:** Capability document, updated 2026-12-15 (#7706, SupraVia programme #7677 slice 1). Issue: #7013.
 **Capability map:** [`supralab.md`](supralab.md). **Explicit-route programme:**
-#6924 (open).
+#6924 (open). **Design:**
+[`docs/architecture/design/supravia-design.md`](../architecture/design/supravia-design.md)
+(define-once operation model, one-name naming, rename-in-one-place).
+**Ways:** [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md).
 
 Governed by [`supralab.md`](supralab.md) §1 governing rule: every change is full-stack and platform-wide by default, defined and implemented once and only once, and reused without duplication; exceptions require named grounds.
 

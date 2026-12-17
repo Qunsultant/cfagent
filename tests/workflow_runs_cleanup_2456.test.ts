@@ -124,7 +124,7 @@ describe("buildWorkflowRuns request-trace filter (#2456)", () => {
       jobs: [
         traceJob("trace-1", "/autopilot"),
         traceJob("trace-2", "/runs"),
-        traceJob("trace-3", "/market-data/screen"),
+        traceJob("trace-3", "/screener/screen"),
         chainMain(),
         chainReport(),
       ],

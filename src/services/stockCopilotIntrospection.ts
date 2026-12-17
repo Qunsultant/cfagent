@@ -59,6 +59,7 @@ import {
   resolveStockCopilotRsiModeState,
   type StockCopilotRsiMode,
 } from "./stockCopilotRsiMode";
+import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../supra/suprares/doors/screenerNames";
 
 export interface PipelineToolItem {
   name: string;
@@ -203,7 +204,7 @@ export function buildPipelineStageCatalog(): PipelineStageMapping[] {
       description: "Scores candidate setups against trading strategies and applies mathematical portfolio risk sizing.",
       tools: [
         {
-          name: "run_stock_screen",
+          name: SCREENER_SCREEN_RUN_MCP_TOOL,
           description: "Multi-pattern criteria evaluation across active universe.",
           role: "Alpha candidate filtering.",
         },

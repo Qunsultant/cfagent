@@ -4,7 +4,7 @@
  *
  * Every screener operation is defined once in screenerRoutes.ts
  * from the strict zod schemas here; the REST route, the MCP
- * `run_stock_screen` tool schema, the OpenAPI document and the
+ * `mcp_screener_screen_run` tool schema, the OpenAPI document and the
  * generated catalogue all derive from that one definition. No
  * screener schema lives in src/api/routeSchemas.ts,
  * src/api/v2/domainSchemas.ts or the MCP command any more.
@@ -35,7 +35,7 @@ export const ScreenerErrorResponseSchema = z.object({
 });
 
 /* ------------------------------------------------------------------ */
-/* Screen run (POST+GET /api/market-data/screen)                       */
+/* Screen run (POST+GET /api/screener/screen)                       */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -87,7 +87,7 @@ export const StockScreenRequestSchema = z
   )
   .meta({ id: "StockScreenRequest" });
 
-/** GET /api/market-data/screen query — every param is read as a string. */
+/** GET /api/screener/screen query — every param is read as a string. */
 export const MarketScreenQuerySchema = z.strictObject({
   sector: z.string().optional(),
   search: z.string().optional(),
@@ -355,7 +355,7 @@ export const ScreenerLimitQuerySchema = z.strictObject({
 });
 
 /* ------------------------------------------------------------------ */
-/* MCP run_stock_screen input (generated tool schema)                  */
+/* MCP mcp_screener_screen_run input (generated tool schema)                  */
 /* ------------------------------------------------------------------ */
 
 const SCREEN_UNIVERSE_IDS = Object.keys(UNIVERSES) as UniverseId[];
@@ -365,7 +365,7 @@ const SCREEN_UNIVERSE_IDS = Object.keys(UNIVERSES) as UniverseId[];
  * serves; the command carries this schema and the catalogue
  * derives its inputSchema from it (supravia-SW-2).
  */
-export const RunStockScreenInputSchema = z.object({
+export const ScreenerScreenRunInputSchema = z.object({
   universe: z
     .enum(SCREEN_UNIVERSE_IDS as [UniverseId, ...UniverseId[]])
     .optional()

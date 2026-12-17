@@ -1112,7 +1112,7 @@ const EXPECTED_INVENTORY = [
   "handleMarketDataCompareScreenRoutes :: endsWith(\"/foss/compare\")",
   "handleMarketDataCompareScreenRoutes :: endsWith(\"/market-data/providers\")",
   "handleMarketDataCompareScreenRoutes :: endsWith(\"/foss/providers\")",
-  "handleMarketDataCompareScreenRoutes :: endsWith(\"/market-data/screen\")",
+  "handleMarketDataCompareScreenRoutes :: endsWith(\"/screener/screen\")",
   "handleMarketDataCompareScreenRoutes :: endsWith(\"/foss/screen\")",
   "handleMarketDataCompareScreenRoutes :: endsWith(\"/yfinance/screen\")",
   "handleScreenerResearchRoutes :: endsWith(\"/screener/latest\")",

@@ -174,7 +174,7 @@ import {
   BrowserScrapeTablesCommand,
   SlackSendPreTradeApprovalCommand,
   SlackDispatchTransactionSnapCommand,
-  RunStockScreenCommand,
+  ScreenerScreenRunCommand,
   RunOptionsStrategyScreenCommand,
   OptionsCopilotStageControlCommand,
   StockCopilotStatusCommand,
@@ -1598,7 +1598,7 @@ export const McpToolFactory = PlatformCommandRegistry;
     // flagged off in the turn (CHAT_NLQ_MODE). Same identity
     // discipline as batches A–D; the door has no
     // direct-ScreenerAgent fallback.
-    self.registerTool(new RunStockScreenCommand());
+    self.registerTool(new ScreenerScreenRunCommand());
 
     // Agent Mesh #2581: the chat turn's options strategy
     // screen as a mesh door command over the door layer's

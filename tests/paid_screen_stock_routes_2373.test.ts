@@ -7,7 +7,7 @@
  *
  * TDD: written before the handler wiring. The handlers under test are
  * handleEtradeBrokerRoutes (/etrade/screen) and
- * handleMarketDataCompareScreenRoutes (/market-data/screen and
+ * handleMarketDataCompareScreenRoutes (/screener/screen and
  * siblings); the broker builder under test is
  * buildStockScreenWorkflowCommand in screenExecutionBroker.ts.
  *
@@ -518,11 +518,11 @@ describe("POST /etrade/screen under #2373 Slice A", () => {
 /* Market-data route                                                   */
 /* ------------------------------------------------------------------ */
 
-describe("POST /market-data/screen under #2373 Slice A", () => {
+describe("POST /screener/screen under #2373 Slice A", () => {
   it("flag ON + async + uncovered → payment workflow submitted, no screener, no scan", async () => {
     const payment = paymentBinding();
     const { audits, ctx } = marketCtx(envFor(payment, true), throwingAgent());
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/market-data/screen", { async: true, email: EMAIL }), urlOf("/api/market-data/screen"), "/api/market-data/screen", "s");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/screener/screen", { async: true, email: EMAIL }), urlOf("/api/screener/screen"), "/api/screener/screen", "s");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(202);
     const body = (await res!.json()) as Record<string, unknown>;
@@ -550,7 +550,7 @@ describe("POST /market-data/screen under #2373 Slice A", () => {
     coveredAccount();
     const payment = paymentBinding();
     const { ctx } = marketCtx(envFor(payment, true), throwingAgent());
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/market-data/screen", { async: true, email: EMAIL }), urlOf("/api/market-data/screen"), "/api/market-data/screen", "s");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/screener/screen", { async: true, email: EMAIL }), urlOf("/api/screener/screen"), "/api/screener/screen", "s");
     expect(res!.status).toBe(202);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.status).toBe("payment_started");
@@ -562,7 +562,7 @@ describe("POST /market-data/screen under #2373 Slice A", () => {
   it("flag ON + GET async=1 with email in the query → payment_started (email from query)", async () => {
     const payment = paymentBinding();
     const { ctx } = marketCtx(envFor(payment, true), throwingAgent());
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("GET", `/api/market-data/screen?async=1&email=${encodeURIComponent(EMAIL)}`), urlOf(`/api/market-data/screen?async=1&email=${encodeURIComponent(EMAIL)}`), "/api/market-data/screen", "s");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("GET", `/api/screener/screen?async=1&email=${encodeURIComponent(EMAIL)}`), urlOf(`/api/screener/screen?async=1&email=${encodeURIComponent(EMAIL)}`), "/api/screener/screen", "s");
     expect(res!.status).toBe(202);
     expect(payment.creates).toHaveLength(1);
     expect(payment.creates[0].params.email).toBe(EMAIL);
@@ -575,7 +575,7 @@ describe("POST /market-data/screen under #2373 Slice A", () => {
   it("flag ON + async + no email + uncovered → 400 checkout_email_required, no payment workflow started", async () => {
     const payment = paymentBinding();
     const { ctx } = marketCtx(envFor(payment, true), throwingAgent());
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/market-data/screen", { async: true }), urlOf("/api/market-data/screen"), "/api/market-data/screen", "s");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/screener/screen", { async: true }), urlOf("/api/screener/screen"), "/api/screener/screen", "s");
     expect(res!.status).toBe(400);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.code).toBe("checkout_email_required");
@@ -587,7 +587,7 @@ describe("POST /market-data/screen under #2373 Slice A", () => {
     freeRunState.used = 0;
     const payment = paymentBinding();
     const { ctx } = marketCtx(envFor(payment, true), throwingAgent());
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/market-data/screen", { async: true }), urlOf("/api/market-data/screen"), "/api/market-data/screen", "s");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/screener/screen", { async: true }), urlOf("/api/screener/screen"), "/api/screener/screen", "s");
     expect(res!.status).toBe(202);
     expect(payment.creates).toHaveLength(1);
     expect(payment.creates[0].params.email).toBe("");
@@ -602,7 +602,7 @@ describe("POST /market-data/screen under #2373 Slice A", () => {
     storeState.dataProviderId = "etrade";
     const payment = paymentBinding();
     const { ctx } = marketCtx(envFor(payment, true), throwingAgent());
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/market-data/screen", { async: true, email: EMAIL }), urlOf("/api/market-data/screen"), "/api/market-data/screen", "s");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/screener/screen", { async: true, email: EMAIL }), urlOf("/api/screener/screen"), "/api/screener/screen", "s");
     expect(res!.status).toBe(409);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.code).toBe("FAILURE_PROVIDER_MISMATCH");
@@ -615,7 +615,7 @@ describe("POST /market-data/screen under #2373 Slice A", () => {
     storeState.dataProviderId = "yahoo";
     const payment = paymentBinding();
     const { ctx } = marketCtx(envFor(payment, true), throwingAgent());
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/market-data/screen", { async: true, email: EMAIL }), urlOf("/api/market-data/screen"), "/api/market-data/screen", "s");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/screener/screen", { async: true, email: EMAIL }), urlOf("/api/screener/screen"), "/api/screener/screen", "s");
     expect(res!.status).toBe(202);
     expect(payment.creates).toHaveLength(1);
     expect(payment.creates[0].params.screenerCommand.provider).toBe("yahoo");
@@ -624,7 +624,7 @@ describe("POST /market-data/screen under #2373 Slice A", () => {
   it("flag ON + GET async=1 with no email + uncovered → 400 checkout_email_required", async () => {
     const payment = paymentBinding();
     const { ctx } = marketCtx(envFor(payment, true), throwingAgent());
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("GET", "/api/market-data/screen?async=1"), urlOf("/api/market-data/screen?async=1"), "/api/market-data/screen", "s");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("GET", "/api/screener/screen?async=1"), urlOf("/api/screener/screen?async=1"), "/api/screener/screen", "s");
     expect(res!.status).toBe(400);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.code).toBe("checkout_email_required");
@@ -634,7 +634,7 @@ describe("POST /market-data/screen under #2373 Slice A", () => {
   it("flag ON + sync (no async) → the goal route's 402, no free run", async () => {
     const payment = paymentBinding();
     const { ctx } = marketCtx(envFor(payment, true), throwingAgent());
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/market-data/screen", { email: EMAIL }), urlOf("/api/market-data/screen"), "/api/market-data/screen", "s");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/screener/screen", { email: EMAIL }), urlOf("/api/screener/screen"), "/api/screener/screen", "s");
     expect(res!.status).toBe(402);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.error).toBe("monetization_enabled_workflow_required");
@@ -644,7 +644,7 @@ describe("POST /market-data/screen under #2373 Slice A", () => {
   it("flag ON + async + payment-workflow start failure → 503, no run started", async () => {
     const payment = paymentBinding({ failCreate: true });
     const { ctx } = marketCtx(envFor(payment, true), throwingAgent());
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/market-data/screen", { async: true, email: EMAIL }), urlOf("/api/market-data/screen"), "/api/market-data/screen", "s");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/screener/screen", { async: true, email: EMAIL }), urlOf("/api/screener/screen"), "/api/screener/screen", "s");
     expect(res!.status).toBe(503);
     expect(payment.creates).toHaveLength(0);
   });
@@ -654,7 +654,7 @@ describe("POST /market-data/screen under #2373 Slice A", () => {
     const agent = cannedAgent();
     const { ctx } = marketCtx(envFor(payment, false), agent);
     (ctx as any).runStockScreenViaEngine = delegateSeamFake((agent as any).runScreen);
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/market-data/screen", {}), urlOf("/api/market-data/screen"), "/api/market-data/screen", "s");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/screener/screen", {}), urlOf("/api/screener/screen"), "/api/screener/screen", "s");
     expect(res!.status).toBe(200);
     expect(payment.creates).toHaveLength(0);
   });
@@ -689,12 +689,12 @@ describe("ND screenMode under #2373 Slice A", () => {
     const env = envFor(payment, true);
     env.SCREENER_ND_MODE = "on";
     const { ctx } = marketCtx(env, throwingAgent());
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/market-data/screen", {
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/screener/screen", {
         async: true,
         email: EMAIL,
         screenMode: "non-deterministic",
         screenIntent: "find oversold bounces",
-      }), urlOf("/api/market-data/screen"), "/api/market-data/screen", "s");
+      }), urlOf("/api/screener/screen"), "/api/screener/screen", "s");
     expect(res!.status).toBe(202);
     expect(payment.creates).toHaveLength(1);
     expect(payment.creates[0].params.screenerCommand.screenMode).toBe("non-deterministic");

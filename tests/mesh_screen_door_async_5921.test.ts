@@ -1,6 +1,6 @@
 /**
  * Issue #5921 — Copilot screen async dispatch parity: the
- * delivery:"async" leg of `run_stock_screen`.
+ * delivery:"async" leg of `mcp_screener_screen_run`.
  *
  * - Door (meshScreenDoor.ts): when the caller EXPLICITLY asks
  *   for delivery:"async", the door returns early with the run
@@ -30,7 +30,7 @@ import {
   runStockScreenViaDoor,
   type MeshScreenDoorDeps,
 } from "../src/agents/orchestrator/meshScreenDoor";
-import { RunStockScreenCommand } from "../src/mcps/openaimp/meshDoorCommands";
+import { ScreenerScreenRunCommand } from "../src/mcps/openaimp/meshDoorCommands";
 import { workflowRunUrl } from "../src/services/providerUxLinks";
 import type { WorkflowJobCommand, WorkflowPort } from "../src/workflows/workflowPorts";
 import { MockSqlStorage } from "./mock-sql";
@@ -298,8 +298,8 @@ describe("issue #5921 — paid async: receipt after the payment submission, no a
 });
 
 describe("issue #5921 — tool description names the async dispatch receipt", () => {
-  it("RunStockScreenCommand describes the async receipt on the command and the delivery field", () => {
-    const command = new RunStockScreenCommand();
+  it("ScreenerScreenRunCommand describes the async receipt on the command and the delivery field", () => {
+    const command = new ScreenerScreenRunCommand();
     expect(command.description).toContain("dispatch receipt");
     expect(command.description).toContain('delivery:"async"');
     const props = ((zodSchemaToJsonSchema(command.zodSchema) as any) as { properties: Record<string, { description?: string }> })

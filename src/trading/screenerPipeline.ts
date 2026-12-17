@@ -6,7 +6,7 @@
  * and both the manual and scheduled stock-screen paths run through
  * ScreenerAgent into it. It is NOT itself an entry point — the entry
  * points are the REST routes (POST /api/etrade/screen,
- * POST /api/market-data/screen), the NLQ port, and the autonomousMarketScreen
+ * POST /api/screener/screen), the NLQ port, and the autonomousMarketScreen
  * schedule callback, and since issue #959 every one of them validates
  * its criteria through the single shared schema module,
  * src/trading/screeningSchemas.ts, before anything reaches this

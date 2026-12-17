@@ -246,7 +246,7 @@ describe("Cloudflare Feature Flags (Issue #1806)", () => {
       expect(matchFeatureForRoute("/api/etrade/screen")).toBe("screener");
       // Issue #2596: the options contract screen is its own product flag now.
       expect(matchFeatureForRoute("/api/options/screen")).toBe("options_contract_screen");
-      expect(matchFeatureForRoute("/api/market-data/screen")).toBe("screener");
+      expect(matchFeatureForRoute("/api/screener/screen")).toBe("screener");
       expect(matchFeatureForRoute("/screener/presets")).toBe("screener");
     });
 

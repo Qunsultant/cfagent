@@ -47,7 +47,7 @@ const mcpReq = (headers?: Record<string, string>) =>
       jsonrpc: "2.0",
       id: 1,
       method: "tools/call",
-      params: { name: "run_stock_screen", arguments: {} },
+      params: { name: "mcp_screener_screen_run", arguments: {} },
     }),
   });
 

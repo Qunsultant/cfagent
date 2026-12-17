@@ -85,7 +85,6 @@ vi.mock("../src/trading", async () => {
   // + isStockScreenProvider from the barrel — the fake must re-export
   // the real values too (same leaf-module pattern, never a copy).
   const schemas = await vi.importActual<any>("../src/trading/screeningSchemas");
-  const universes = await vi.importActual<any>("../src/trading/universes");
   const contract = await vi.importActual<any>("../src/trading/dataProviders/contract");
   const pipeline = await vi.importActual<any>("../src/trading/screenerPipeline");
   return {
@@ -94,11 +93,11 @@ vi.mock("../src/trading", async () => {
     // screenIntentInterpreter, which reads stockScreenerFilterSchema
     // from the barrel — re-export the real schema (leaf pattern).
     stockScreenerFilterSchema: schemas.stockScreenerFilterSchema,
-    // Issue #7835: the SupraRes screener schema home reads
-    // stockScreenerFilterFields + UNIVERSES from the barrel — re-export
-    // the real values (leaf pattern) or collection fails.
+    // Issue #7835: the SupraRes screener door schemas read
+    // stockScreenerFilterFields + UNIVERSES from the barrel —
+    // re-export the real values (leaf pattern).
     stockScreenerFilterFields: schemas.stockScreenerFilterFields,
-    UNIVERSES: universes.UNIVERSES,
+    UNIVERSES: (await vi.importActual<any>("../src/trading/universes")).UNIVERSES,
     DATA_PROVIDER_IDS: contract.DATA_PROVIDER_IDS,
     isStockScreenProvider: pipeline.isStockScreenProvider,
   };
@@ -216,7 +215,7 @@ const QUOTE_MARKERS = [
 const SCREEN_MARKERS = [
   '(path.endsWith(\"/market-data/compare\") || path.endsWith(\"/foss/compare\")) && (request.method === \"POST\" || request.method === \"GET\")',
   '(path.endsWith(\"/market-data/providers\") || path.endsWith(\"/foss/providers\")) && request.method === \"GET\"',
-  '(path.endsWith(\"/market-data/screen\") || path.endsWith(\"/foss/screen\") || path.endsWith(\"/yfinance/screen\")) && (request.method === \"POST\" || request.method === \"GET\")',
+  '(path.endsWith(\"/screener/screen\") || path.endsWith(\"/foss/screen\") || path.endsWith(\"/yfinance/screen\")) && (request.method === \"POST\" || request.method === \"GET\")',
 ];
 
 function assertOrdered(srcText: string, markers: string[]) {
@@ -254,7 +253,7 @@ describe("market-data research route inventory (extraction #377)", () => {
   '(path.endsWith(\"/market-data/research\") || path.endsWith(\"/foss/research\")) && request.method === \"GET\"',
   '(path.endsWith(\"/market-data/compare\") || path.endsWith(\"/foss/compare\")) && (request.method === \"POST\" || request.method === \"GET\")',
   '(path.endsWith(\"/market-data/providers\") || path.endsWith(\"/foss/providers\")) && request.method === \"GET\"',
-  '(path.endsWith(\"/market-data/screen\") || path.endsWith(\"/foss/screen\") || path.endsWith(\"/yfinance/screen\")) && (request.method === \"POST\" || request.method === \"GET\")',
+  '(path.endsWith(\"/screener/screen\") || path.endsWith(\"/foss/screen\") || path.endsWith(\"/yfinance/screen\")) && (request.method === \"POST\" || request.method === \"GET\")',
     ]) {
       expect(orchSrc, `leftover inline condition: ${cond}`).not.toContain(cond);
     }
@@ -331,10 +330,10 @@ describe("market-data research handler behavior (extraction #377)", () => {
     expect(await res!.json()).toEqual({ providers: [{ provider: "yfinance", ok: true }] });
   });
 
-  it("POST /market-data/screen runs the screener and audits, returning stocks as results", async () => {
+  it("POST /screener/screen runs the screener and audits, returning stocks as results", async () => {
     const ctx = baseCtx();
     const filters = { sector: "Technology", maxRsi: 65 };
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/market-data/screen", filters), urlOf("/api/market-data/screen"), "/api/market-data/screen", "s");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/screener/screen", filters), urlOf("/api/screener/screen"), "/api/screener/screen", "s");
     expect(res).not.toBeNull();
     const body = (await res!.json()) as any;
     expect(body.stocks).toEqual([{ symbol: "NVDA" }]);
@@ -356,8 +355,8 @@ describe("market-data research handler behavior (extraction #377)", () => {
     );
   });
 
-  it("GET /market-data/screen maps query params to filters", async () => {
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, baseCtx(), req("GET", "/api/market-data/screen?sector=Tech&maxRsi=70&gainersOnly=true"), urlOf("/api/market-data/screen?sector=Tech&maxRsi=70&gainersOnly=true"), "/api/market-data/screen", "s");
+  it("GET /screener/screen maps query params to filters", async () => {
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, baseCtx(), req("GET", "/api/screener/screen?sector=Tech&maxRsi=70&gainersOnly=true"), urlOf("/api/screener/screen?sector=Tech&maxRsi=70&gainersOnly=true"), "/api/screener/screen", "s");
     expect(res).not.toBeNull();
     expect(screenerMocks.fns.runScreen).toHaveBeenCalledWith(
       expect.objectContaining({

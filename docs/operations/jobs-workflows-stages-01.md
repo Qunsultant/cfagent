@@ -109,7 +109,7 @@ The engine's four mode axes — `concurrency` (sequential|parallel), `pacing`
 (batch|online), `delivery` (sync|async), `shape` (monolith|sharded) — are
 chosen at start, not hard-coded per family:
 
-- `run_stock_screen` takes an `executionMode` object; an omitted axis takes the
+- `mcp_screener_screen_run` takes an `executionMode` object; an omitted axis takes the
   family default from configuration (`SCREENER_DEFAULT_EXECUTION_MODE`), and
   `online + sync` is refused by the engine's resolver before any run starts.
 - The mode is recorded on the job definition and surfaced: the job-status read
