@@ -11,8 +11,8 @@ export {
   persistWorkflowGoalScreenReport,
   deliverWorkflowGoalScreenOutcome,
 } from "./doors/goalScreenDispatch";
+export { createD1DeliverySuppressor } from "./core/suppressor";
 export {
-  createD1DeliverySuppressor,
   type WorkflowScreenStoreService,
   type WorkflowScreenDeliverService,
   createWorkflowScreenStoreService,

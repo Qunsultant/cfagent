@@ -66,3 +66,34 @@ export function hasDurableClaimStore(env: unknown): boolean {
     (env as { AGENT_DB?: unknown } | null | undefined)?.AGENT_DB,
   );
 }
+
+/**
+ * The D1 delivery-claims suppressor: first-wins claims in
+ * mas_delivery_claims (migration 0097). An unbound AGENT_DB
+ * refuses by name at claim time — a delivery is never sent
+ * unclaimed.
+ */
+export function createD1DeliverySuppressor(env: unknown): AsyncDeliverySuppressor {
+  const refuse = (): never => {
+    throw new Error(
+      "DELIVERY_CLAIMS_D1_UNBOUND: AGENT_DB is not bound, so workflow-resident delivery cannot claim suppression durably",
+    );
+  };
+  const claims = () => {
+    const d1 = (env as { AGENT_DB?: D1Database }).AGENT_DB;
+    if (!d1) refuse();
+    return createD1DeliveryClaims(d1 as D1Database);
+  };
+  return {
+    async tryClaim(runId, destination) {
+      return claims().claim(runId, destination, new Date().toISOString());
+    },
+    async wasClaimed(runId, destination) {
+      return claims().has(runId, destination);
+    },
+    async release(runId, destination) {
+      await claims().release(runId, destination);
+    },
+  };
+}
+

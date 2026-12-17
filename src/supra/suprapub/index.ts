@@ -39,7 +39,7 @@ export {
   createSupraPubSuppressor,
   hasDurableClaimStore,
 } from "./core/suppressor";
-export { createD1DeliverySuppressor } from "./adapters/workflowScreenDelivery";
+export { createD1DeliverySuppressor } from "./core/suppressor";
 export {
   readWebhookEndpoints,
   resolveWebhookEndpoint,
