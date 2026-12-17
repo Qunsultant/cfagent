@@ -59,7 +59,7 @@ describe("#5039 single deployment-default tenant", () => {
     expect(canonicalSeedSrc).toContain("DEPLOYMENT_DEFAULT_WORKSPACE_ID");
     expect(canonicalSeedSrc).not.toMatch(/workspaceId:\s*"primary"/);
 
-    const scheduledAgentSrc = readSource("src/agents/scheduled-agent.ts");
+    const scheduledAgentSrc = readSource("src/supra/supratik/core/synthesized.ts");
     expect(scheduledAgentSrc).toContain("DEPLOYMENT_DEFAULT_TENANT_ID");
     expect(scheduledAgentSrc).not.toMatch(/tenantId:\s*string\s*=\s*"primary"/);
 

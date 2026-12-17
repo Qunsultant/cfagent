@@ -20,7 +20,7 @@
  *    the "unconfigured" candidate from the Dec 7 run is named
  *    before the fetch, never hidden behind FEED_FETCH_FAILED.
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
@@ -93,6 +93,8 @@ function unconfiguredProvider(calls: { fetch: number }): DataProvider {
 }
 
 describe("feed failure names its cause (#7316)", () => {
+  beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }); vi.setSystemTime(T0); });
+  afterEach(() => { vi.useRealTimers(); });
   it("runFeedJob: a provider throw records FEED_FETCH_FAILED with the cause on the result and the stored run", async () => {
     const datasetStore = new InMemoryFeedDatasetStore();
     const result = await runFeedJob(

@@ -250,7 +250,7 @@ describe("SupraTik phase 1 item 5 — async-job surface on ScheduledAgent (#3121
     const rows = listJobs(d1);
     expect(rows).toHaveLength(1);
     expect(rows[0].status).toBe("failed");
-    expect(String(rows[0].error)).toContain("routeRequest is not wired on ScheduledAgent");
+    expect(String(rows[0].error)).toContain("FAILURE_ASYNC_JOB_PORT_UNWIRED");
     // The callback ledger row records the dispatch (which completed);
     // the job's failure lives on the job row, not the callback row.
     // No schedule id is stamped, so the row id is the

@@ -17,7 +17,7 @@
  *  4. Item 2 — the callback methods live on this host now: trigger-screen
  *     / trigger-renew / :id/trigger run the real methods, which record
  *     one D1 run row and run the domain execution DIRECTLY, in process,
- *     through the SupraTik seam (`@supra/tik`, mocked here) — no
+ *     through the SupraTik seam (core/callbacks, mocked here) — no
  *     delegation fetch, no double record, no execute RPC. The RPC mock
  *     stands only for the executions that still ride it (none of the
  *     trigger routes).
@@ -73,8 +73,9 @@ vi.mock("../src/supra/suprasec/core/identity/etradeOAuth", () => ({
 // directly, not the domain work itself.
 const mockAutonomousMarketScreen = vi.hoisted(() => vi.fn());
 const mockAutoRenewETradeTokens = vi.hoisted(() => vi.fn());
-vi.mock("@supra/tik", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../src/supra/supratik/index")>();
+vi.mock("../src/supra/supratik/core/callbacks", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../src/supra/supratik/core/callbacks")>();
   return {
     ...actual,
     autonomousMarketScreen: mockAutonomousMarketScreen,

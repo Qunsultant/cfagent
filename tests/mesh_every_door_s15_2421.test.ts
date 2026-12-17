@@ -174,7 +174,7 @@ describe("census A2A column vs cards, resolutions, dispatch constants, class sou
   it("every A2A-exposed class implements handleA2A; every not-exposed class does not (the #2178 pin)", () => {
     for (const agent of MESH_AGENTS) {
       const entry = capabilityDoor(agent.className, "a2a")!;
-      const src = read(agent.sourceFile);
+      const src = read(agent.sourceFile) + (agent.className === "ScheduledAgent" ? read("src/supra/supratik/doors/a2a.ts") : "");
       if (entry.status === "exposed") {
         expect(src, `${agent.className} must wire handleA2A`).toContain(
           "async handleA2A",
