@@ -295,6 +295,34 @@ describe("REST foss routes", () => {
       runGit(tempRepoDir, ["commit", "-m", `refactor: archive edited report ${i}`]);
     }
 
+    // Branch 8e: archive copies carry only a deprecation header
+    // prepended to identical content — paired moves (#7847).
+    runGit(tempRepoDir, ["checkout", "main"]);
+    runGit(tempRepoDir, ["checkout", "-b", "branch-archive-header"]);
+    fs.mkdirSync(path.join(tempRepoDir, "archive", "docs", "plans"), { recursive: true });
+    for (let i = 1; i <= 7; i++) {
+      const original = fs.readFileSync(
+        path.join(tempRepoDir, "docs", "plans", `report-${i}.md`),
+        "utf8"
+      );
+      fs.writeFileSync(
+        path.join(tempRepoDir, "archive", "docs", "plans", `report-${i}.deprecated.md`),
+        `/** @deprecated Superseded by successor. Archived path-mirrored. */\n${original}`
+      );
+    }
+    fs.mkdirSync(path.join(tempRepoDir, "changelog.d"), { recursive: true });
+    fs.writeFileSync(
+      path.join(tempRepoDir, "changelog.d", "7847-archive-header.md"),
+      "### Added\n\n- **Archive header fixture (#7847):** batched-rename guard test\n"
+    );
+    runGit(tempRepoDir, ["add", "-A"]);
+    runGit(tempRepoDir, ["commit", "-m", "refactor: add header archive copies"]);
+    for (let i = 1; i <= 7; i++) {
+      fs.unlinkSync(path.join(tempRepoDir, "docs", "plans", `report-${i}.md`));
+      runGit(tempRepoDir, ["add", "-A"]);
+      runGit(tempRepoDir, ["commit", "-m", `refactor: archive header report ${i}`]);
+    }
+
     // Branch 9: deprecation that names its superseding module.
     runGit(tempRepoDir, ["checkout", "main"]);
     runGit(tempRepoDir, ["checkout", "-b", "branch-deprecation-good"]);
@@ -932,6 +960,19 @@ describe("rewritten wrapper", () => {
     );
     expect(res.status).toBe(1);
     expect(res.stdout).toContain("batched-rename guard");
+  });
+
+  it("passes >5 delete-only commits paired with deprecation-header archive copies", () => {
+    const res = runPolicyGate(
+      {
+        PR_TITLE: "refactor: archive header plans reports (#7847) #coo-spr9",
+        PR_BODY: "Fixes #7846\n\n## Agent\n#coo-spr9\n\n- [ ] Process documentation impact: none\n\nOut of scope: none\n\nReuse class: enhancement — fixture body\n\nDependencies: none\n\nADD.md conformance: fixture — Policy Gate check (m)",
+        PR_LABELS: "lane:coo-spr9",
+      },
+      ["--base", "main", "--head", "branch-archive-header"]
+    );
+    expect(res.stdout).not.toContain("batched-rename guard");
+    expect(res.status).toBe(0);
   });
 
   it("passes a deprecation that names its superseding module", () => {

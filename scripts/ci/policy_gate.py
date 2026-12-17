@@ -694,7 +694,11 @@ def evaluate_policy(
         # whose path reappears with identical content at the mirrored
         # archive/ path in the same PR is a rename, not a deletion —
         # snapshot publishing cannot batch the rename, so the guard
-        # recognizes the pair. Edited archive copies do not pair.
+        # recognizes the pair. A deprecation header prepended to the
+        # otherwise-identical copy also pairs (gitops §22 header
+        # standard; #7847 proved identical-only pairing steals the
+        # rename pairing from the live successor and trips AOP).
+        # Body-edited archive copies do not pair.
         def _paired_archive_move(deleted: str) -> bool:
             _stem, _dot, _ext = deleted.rpartition(".")
             _candidates = {
@@ -706,7 +710,22 @@ def evaluate_policy(
                 return False
             # Not gated on added_all: git rename detection (-M) pairs
             # identical copies itself, so they never appear as adds.
-            return any(_show(head, candidate) == _old for candidate in _candidates)
+            def _pairs(content):
+                if content is None:
+                    return False
+                if content == _old:
+                    return True
+                if not content.endswith(_old):
+                    return False
+                prefix = content[: -len(_old)] if _old else content
+                # Header-only: comment lines/block + whitespace, and it
+                # must carry the deprecation marker.
+                if "@" + "deprecated" not in prefix:
+                    return False
+                stripped = re.sub(r"/\*.*?\*/", "", prefix, flags=re.S)
+                stripped = re.sub(r"(?m)^\s*(//|#|<!--|-->).*$", "", stripped)
+                return stripped.strip() == ""
+            return any(_pairs(_show(head, candidate)) for candidate in _candidates)
 
         _commits = subprocess.run(
             ["git", "rev-list", "--no-merges", f"{merge_base}..{head}"],
