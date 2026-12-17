@@ -22,7 +22,7 @@ import type { DatabaseORM } from "../../../orm";
 import type { GoalDrivenScreenResult } from "../../../services/goalDrivenScreen";
 import { recordGoalRunOutcome } from "../../../services/goalScreenReports";
 import type { Env } from "../../../types";
-import { recordScreeningActivity } from "../../../services/screeningActivity";
+import { recordScreeningActivityD1 } from "../adapters/d1ScreeningActivity";
 import { yahooDataModeLabel } from "../../../workflows/stockScreenPlanner";
 import {
   createScreeningDeliverySenders,
@@ -39,19 +39,8 @@ import { resolveTenantChannelGate } from "../core/tenantChannelGate";
 export interface GoalScreenDispatchDeps {
   env: unknown;
   getOrm: () => DatabaseORM;
-  /**
-   * Issue #6699 — the screening-activity recorder. Defaults to
-   * the DO table write; workflow residency passes a named skip
-   * (mas_screening_activity is DO-resident until #6008 lands
-   * its D1 convergence).
-   */
-  recordActivity?: typeof recordScreeningActivity;
-  /**
-   * Issue #6699 — the activity SQL handle deliverScreeningContent
-   * records through. Defaults to the ORM; workflow residency
-   * passes null (the same named skip).
-   */
-  activitySql?: unknown;
+  /** #7884: activity records to D1 mas_screening_activity only. */
+  recordActivity?: typeof recordScreeningActivityD1;
 }
 
 /**
@@ -193,7 +182,7 @@ export async function persistWorkflowGoalScreenReport(
     // (deps.env is unknown-typed here; the mount passes the full env).
     { env: deps.env as unknown as Partial<Env>, userLogin },
   );
-  (deps.recordActivity ?? recordScreeningActivity)(orm as any, {
+  await (deps.recordActivity ?? recordScreeningActivityD1)(deps.env, {
     userLogin,
     kind: "screen_run",
     summary: `Goal screen ${result.goalKind} (${result.outlook}) — ${result.status}, ${result.counts.hits} hit(s).`,
@@ -250,7 +239,7 @@ export async function deliverWorkflowGoalScreenOutcome(
     },
     ...(emailTo ? { emailTo } : {}),
     senders: createScreeningDeliverySenders(deps.env, orm, userLogin),
-    sql: (deps.activitySql === undefined ? orm : deps.activitySql) as any,
+    env: deps.env,
     userLogin,
     ...(channelGate ? { channelGate } : {}),
   });

@@ -133,6 +133,8 @@ consumer only).
 | 4 | Social | this slice (#7647): publishers/live transport/config/draft/approval-card delivery/token-health moved from `src/agents/social/`, `createSocialTransport` behind the transport port, channel registry gains `social`, `pub_social_channel` door (REST `GET /api/v2/pub/social` + MCP); stores/orchestration remain slice 5 |
 | 5 | Agent-resident remainder | this slice (#7579): research publish/dispatch, deliver jobs/pipeline, screening/followup/workflow delivery, screener publishers, recipient verification, tenant gate, identity/claims, order/saga notices, social approval/ledger/brief/goal/pipeline moved to core/ports/adapters/doors behind `@supra/pub` + `@supra/pub/delivery`; document publish to SupraDoc; old homes archived, zero old-path imports pinned |
 | 6 | Config/UX convergence | this slice (#7858): `pub_send` generated send door with caller identity/authz + SupraSet defaults, SupraPub panel, wiring audit with loose ends #7859/#7860/#7861, three-doc sync |
+| A | Registry completion | this slice (#7884): social/Slack/webhook endpoints become registry operations; legacy `/api/social/*` dispatch + wrapper schemas and hand Slack `IMcpToolCommand` tools deleted; thin HMAC ingress adapter delegates external callback URLs to registry handlers; tekhub catalogue via the one registrar |
+| D | Schema-driven UI | this slice (#7889), sequenced after A: catalogue carries per-operation input JSON Schema (`z.toJSONSchema` from registry Zod, one derivation); generic client renderer (enum/string/boolean/number/required + JSON fallback) generates one form per operation in the panel; hand send-test form and badges deleted; catalogue/panel drift pins |
 
 Order is owner-directed: Slack first (verified working before and after
 the move), then foundation + webhook (2026-12-11/12 reorder), then
@@ -164,6 +166,26 @@ SupraPub panel consumes the same doors. Audit loose ends: SupraReg
 composition entry (`/api/v2/platforms/tekhub/pub/door`, 401 without a
 caller) — pinned in the same test.
 
+Schema-driven UI (slice D, #7889): `supraPubDoorCatalogue()` projects
+each registry operation into `operations[]` with
+`supraPubOperationInputJsonSchema(op)` — `z.toJSONSchema(op.inputSchema)`
+minus `$schema`, the one JSON Schema derivation (no build-time
+descriptor, no second copy). The client renderer
+(`src/client/SchemaOperationForm.tsx`) is capability-generic:
+`schemaFields`/`schemaFieldKind`/`coerceSchemaFormValues` classify
+and coerce enum/string/boolean/number/required fields and fall back
+to a JSON textarea for nested/array/record/union fields; the door
+re-validates with its strict Zod schema. `SupraPubPanel` maps the
+catalogue operations to generated forms and invokes through
+`invokeSupraPubOperation` (query encoding for query-input GETs, JSON
+body for POSTs); `suprapubApi.ts` keeps only the typed catalogue
+read, the generic invoke, and the shared error type — hand
+send/descriptor helpers deleted. Drift is pinned both ways in
+`tests/suprapub_schema_ui_7889.test.tsx`: catalogue operations equal
+the registry (schema deep-equal to the derivation), and the panel
+fed the real catalogue renders a form + every schema field for
+every operation.
+
 Verified not delivery, left in place: `nativeWebhook` (payments
 inbound recognition), `scheduleWebhookFollowup` (scheduling domain
 core), `settingsWebhook` (orchestrator inbound receiver; its sender
@@ -187,3 +209,18 @@ yet (loose end). Deploy held — merged is not live.
 ## Research schedule run residual (#7798)
 
 The scheduled research run execution core moved from the Orchestrator folder into SupraPub adapters, deps injected by the firing host (Orchestrator callback or SupraTik). Execution unchanged; no new door — existing `@supra/pub/research` entry is the surface. Confirmation TTL resolves through SupraSet's externalized setting with its published default as fallback.
+
+## One-job completion design (#7884)
+
+Consolidation design: cherry-pick registry/gate-Set/schema-UI onto
+current main, resolving the `pub` family collision by union
+(retry + deliver-job keys/defaults/validate in one family entry)
+and the routes collision by composing readDoorInput +
+ExecutionContext threading inside the coded-error mapping.
+Zero-DO deletions are adapter deletions with D1 replacements
+already present (social D1, direct notifier, D1 claims) or built
+in this job (D1 replay claim store over mas_delivery_claims, D1
+screening-activity recorder, D1-only confirmations). Every
+unbound-D1 path fails closed by name; no memory/DO fallback, no
+data migration. Enforcement: `tests/suprapub_zero_do_7884.test.ts`
+plus the registry/Set/schema-UI suites.

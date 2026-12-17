@@ -82,6 +82,7 @@ import {
   deliveryDestinationFor,
   scopedDeliveryClaimRunId,
   type DeliverySuppressor,
+  type AsyncDeliverySuppressor,
 } from "@supra/pub";
 import { createAsyncJobPorts, type AsyncJobPorts } from "../../../data/createAsyncJobPorts";
 import { createInMemoryJobPipelineStores } from "../../../data/inMemoryJobPipelineAdapter";
@@ -195,7 +196,7 @@ export interface AsyncJobsDeps {
    * builder supplies the SQL-backed suppressor, so
    * production claims survive an instance eviction.
    */
-  deliverySuppressor?: DeliverySuppressor;
+  deliverySuppressor?: DeliverySuppressor | AsyncDeliverySuppressor;
   /** Issue #2567: the stuck-running alert delivery hook. The
    *  orchestrator builder wires the Slack operator surface
    *  (postSlackText); a context without one still claims + audits

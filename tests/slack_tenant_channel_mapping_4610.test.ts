@@ -225,7 +225,7 @@ describe("Issue #4610 (G15): Slack delivery goes only to the run tenant's mapped
       getOrm: () => undefined as never,
       getScreenerDoors: () => null as never,
       getTenantChannelGate: async () =>
-        channelGateFromConfig("tenant-b", DEFAULT_TENANT_CHANNELS, null),
+        channelGateFromConfig("tenant-b", DEFAULT_TENANT_CHANNELS, null, null, {}),
       audit: (type, payload) => audits.push({ type, payload }),
     });
 
@@ -254,8 +254,8 @@ describe("Issue #4610 (G15): Slack delivery goes only to the run tenant's mapped
 
     // 2. ScreeningContent & DiscoveryDirect: mapped tenant-a delivers ONLY to C-TENANT-A; unmapped tenant-b is refused + audited
     const slackSends: Array<{ text: string; channel?: string }> = [];
-    const gateA = channelGateFromConfig("tenant-a", DEFAULT_TENANT_CHANNELS, "C-TENANT-A");
-    const gateB = channelGateFromConfig("tenant-b", DEFAULT_TENANT_CHANNELS, null);
+    const gateA = channelGateFromConfig("tenant-a", DEFAULT_TENANT_CHANNELS, "C-TENANT-A", null, {});
+    const gateB = channelGateFromConfig("tenant-b", DEFAULT_TENANT_CHANNELS, null, null, {});
 
     const contentA = await deliverScreeningContent({
       channels: ["slack"],

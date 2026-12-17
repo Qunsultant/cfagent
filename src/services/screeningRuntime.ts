@@ -468,7 +468,7 @@ export async function executeGoalScreenRun(input: {
       },
       emailTo: input.emailTo,
       senders: createScreeningDeliverySenders(input.env, input.orm, input.userLogin),
-      sql: input.orm as any,
+      env: input.env,
       userLogin: input.userLogin,
       actor: input.actor,
       ...(channelGate ? { channelGate } : {}),

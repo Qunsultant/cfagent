@@ -19,6 +19,7 @@
 import type { Env } from "../../../types";
 import type { AsyncJobChannel } from "../../../types";
 import { createD1DeliveryClaims } from "../../../data/d1DeliveryClaimsAdapter";
+import { recordScreeningActivityD1 } from "./d1ScreeningActivity";
 import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
 import { auditEventPort } from "../../../data/createAuditEventPorts";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
@@ -217,14 +218,7 @@ function goalDispatchContext(env: Env) {
         storeCanonicalReport: async (input: never) =>
           storeReportAtGeneration(input, env),
       }) as never,
-    recordActivity: () => {
-      structuredLog.warn("workflowScreenDelivery.activity_skipped", {
-        message:
-          "[workflowScreenDelivery] screening activity record skipped in workflow residency (mas_screening_activity is DO-resident until #6008)",
-      });
-      return null;
-    },
-    activitySql: null,
+    recordActivity: recordScreeningActivityD1,
   };
 }
 
@@ -239,11 +233,6 @@ export function createWorkflowScreenStoreService(env: Env): WorkflowScreenStoreS
 export function createWorkflowScreenDeliverService(env: Env): WorkflowScreenDeliverService {
   return {
     deliverGoalOutcome: (envelope, userLogin, channels, emailTo) => {
-      structuredLog.warn("workflowScreenDelivery.activity_skipped", {
-        message:
-          "[workflowScreenDelivery] screening activity record skipped in workflow residency (mas_screening_activity is DO-resident until #6008)",
-        userLogin,
-      });
       return deliverWorkflowGoalScreenOutcome(undefined, undefined, goalDispatchContext(env), envelope, userLogin, channels, emailTo);
     },
     deliverOutcome: async (outcome, userLogin, deliveryId, chainId) => {
@@ -292,12 +281,12 @@ resolvePlatformId(env.PLATFORM_ID),
         ? (chainId ?? crypto.randomUUID())
         : undefined;
       if (effectiveChainId) {
-        structuredLog.warn("workflowScreenDelivery.stage_transition_skipped", {
-          message:
-            "[workflowScreenDelivery] stage transition record skipped in workflow residency (mas_screening_activity is DO-resident until #6008)",
-          stage: "generate",
-          chainId: effectiveChainId,
-          jobId,
+        await recordScreeningActivityD1(env, {
+          userLogin,
+          kind: "stage_transition",
+          summary: `Stage generate transition for job ${jobId} (chain ${effectiveChainId}).`,
+          detail: { stage: "generate", chainId: effectiveChainId, jobId },
+          refId: jobId,
         });
       }
       const config = resolveScreenerFollowupConfig(env as unknown as Record<string, unknown>);
@@ -360,11 +349,13 @@ resolvePlatformId(env.PLATFORM_ID),
             error: message,
           },
           {
-            recordTransition: () => {
-              structuredLog.warn("workflowScreenDelivery.stage_transition_skipped", {
-                message:
-                  "[workflowScreenDelivery] serve-failure transition record skipped in workflow residency (mas_screening_activity is DO-resident until #6008)",
-                jobId,
+            recordTransition: (t) => {
+              void recordScreeningActivityD1(env, {
+                userLogin: t.userLogin,
+                kind: "stage_transition",
+                summary: `Stage ${t.stage} ${t.status} for job ${t.jobId}: ${t.reason}`,
+                detail: { stage: t.stage, jobId: t.jobId, status: t.status, reason: t.reason },
+                refId: t.jobId,
               });
             },
             audit: (type, _agent, payload) => {

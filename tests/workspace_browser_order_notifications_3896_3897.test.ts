@@ -34,8 +34,8 @@ describe("Issue #3896 — Synchronous Browser, Web Fetch/Search, and Sandbox MCP
       "run_quant_backtest",
       "think_trade_validation",
       "dispatch_trading_webhook",
-      "slack_dispatch_transaction_snap",
-      "slack_send_pre_trade_approval",
+      "pub_slack_transaction_snap",
+      "pub_slack_pre_trade_approval",
     ];
     for (const toolName of syncTools) {
       expect(isSynchronousMcpTool(toolName), `Expected ${toolName} to be synchronous`).toBe(true);

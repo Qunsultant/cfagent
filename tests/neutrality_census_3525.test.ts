@@ -1559,6 +1559,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprareg/core/capabilityRoutes.ts", "alpaca", 2],
   ["src/agents/orchestrator/autopilot.ts", "etrade", 7],
   ["src/supra/suprapub/doors/goalScreenDispatch.ts", "yahoo", 1],
+  // #7884 INTEGRATION: public door path pre-trade-approval names the gate, not a provider.
+  ["src/supra/suprapub/doors/operations.ts", "etrade", 1],
   ["src/agents/orchestrator/meshDoors.ts", "alpaca", 12],
   ["src/agents/orchestrator/meshDoors.ts", "etrade", 30],
   ["src/agents/orchestrator/meshDoors.ts", "nasdaq", 1],

@@ -1,12 +1,17 @@
 /**
- * Issue #1382: client API for the social posting panel.
+ * Client API for the social posting panel (#7884, #7579
+ * registry completion slice A).
  *
- * Reuses the existing session-gated routes only — no new backend routes.
- * Same-origin fetch carries the session cookie, exactly as in jobsApi.
- * The brief editor stores only what the user types; this module never
- * invents content.
+ * Calls the SupraPub registry doors (`/api/v2/pub/social/*`)
+ * through the typed platform client — shapes derive from the
+ * generated OpenAPI paths, so they cannot drift from the door
+ * schemas. The legacy `/api/social/*` routes are deleted.
+ * Same-origin session cookie, exactly as in suprapubApi.
+ * The brief editor stores only what the user types; this
+ * module never invents content.
  */
-
+import { platformApiClient, type GeneratedPlatformPaths } from "./v2/apiClient";
+import { SupraPubApiError } from "./suprapubApi";
 
 /** Server cap (src/supra/suprapub/ports/socialBriefStore.ts SOCIAL_BRIEF_MAX_CHARS). */
 export const SOCIAL_BRIEF_MAX_CHARS = 4000;
@@ -19,63 +24,83 @@ export const SOCIAL_CHANNEL_ORDER = ["threads", "x", "facebook", "instagram", "l
 
 export type SocialChannelId = (typeof SOCIAL_CHANNEL_ORDER)[number];
 
-export interface PendingApproval {
-  date: string;
-  channel: string;
-  draftId: string;
-  requestedAtMs: number;
-  text: string;
-  status: string;
-}
+type Json200<Path extends keyof GeneratedPlatformPaths, Method extends "get" | "post"> =
+  GeneratedPlatformPaths[Path] extends Record<
+    Method,
+    { responses: { 200: { content: { "application/json": infer Body } } } }
+  >
+    ? Body
+    : never;
 
-export interface ChannelTokenHealth {
-  channel: string;
-  tokenEnvVar: string;
-  accountEnvVar?: string;
-  presence: "configured" | "unconfigured";
-  accountPresence?: "configured" | "unconfigured";
-  validity: "valid" | "invalid" | "unknown";
-  validated: boolean;
-  validationEndpoint: string | null;
-  validationEndpointConfirmed: boolean;
-}
+export type PendingApproval =
+  Json200<"/api/v2/pub/social/approvals", "get">["approvals"][number];
+
+export type ChannelTokenHealth =
+  Json200<"/api/v2/pub/social/token-health", "get">["channels"][number];
+
+export type SocialPostItem =
+  Json200<"/api/v2/pub/social/posts", "get">["posts"][number];
 
 /** Today's wall-clock date in America/New_York, matching the server default. */
 export function todayInNewYork(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(now);
 }
 
-async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await globalThis.fetch(path, init);
-  const data = (await response.json()) as T & { error?: string };
-  if (!response.ok) throw new Error(data.error || `Request failed: ${path}`);
+function throwForFailure(result: { error: unknown; response: Response }): never {
+  const data = result.error as { error?: string } | undefined;
+  throw new SupraPubApiError(
+    result.response.status,
+    data?.error || `Request failed (${result.response.status})`,
+  );
+}
+
+export async function getBrief(date: string = todayInNewYork()) {
+  const { data, error, response } = await platformApiClient.GET(
+    "/api/v2/pub/social/brief",
+    { params: { query: { date } } },
+  );
+  if (!response.ok || !data) throwForFailure({ error, response });
   return data;
 }
 
-export function getBrief(date: string = todayInNewYork()) {
-  return api<{ ok: boolean; date: string; brief: string | null }>(
-    `/api/social/brief?date=${encodeURIComponent(date)}`,
-  );
-}
-
 export function saveBrief(text: string, date: string = todayInNewYork()) {
+  // Synchronous validation, before any fetch is issued.
   if (typeof text !== "string" || !text.trim()) {
-    throw new Error("Brief text must be a non-empty string.");
+    throw new SupraPubApiError(400, "Brief text must be a non-empty string.");
   }
   if (text.length > SOCIAL_BRIEF_MAX_CHARS) {
-    throw new Error(`Brief text must be ${SOCIAL_BRIEF_MAX_CHARS} characters or fewer.`);
+    throw new SupraPubApiError(413, `Brief text must be ${SOCIAL_BRIEF_MAX_CHARS} characters or fewer.`);
   }
-  return api<{ ok: boolean; date: string }>("/api/social/brief", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text, date }),
-  });
+  return (async () => {
+    const { data, error, response } = await platformApiClient.POST(
+      "/api/v2/pub/social/brief",
+      { body: { text, date } },
+    );
+    if (!response.ok || !data) throwForFailure({ error, response });
+    return data;
+  })();
 }
 
-export function listPendingApprovals(date: string = todayInNewYork()) {
-  return api<{ ok: boolean; date: string; approvals: PendingApproval[] }>(
-    `/api/social/approvals?date=${encodeURIComponent(date)}`,
+export async function listPendingApprovals(date: string = todayInNewYork()) {
+  const { data, error, response } = await platformApiClient.GET(
+    "/api/v2/pub/social/approvals",
+    { params: { query: { date } } },
   );
+  if (!response.ok || !data) throwForFailure({ error, response });
+  return data;
+}
+
+export async function decideApproval(
+  date: string,
+  channel: SocialChannelId,
+  action: "approve" | "reject",
+) {
+  const { data, error, response } = await platformApiClient.POST(
+    "/api/v2/pub/social/approval",
+    { body: { date, channel, action } },
+  );
+  if (!response.ok || !data) throwForFailure({ error, response });
+  return data;
 }
 
 export async function getTokenHealth(): Promise<{
@@ -83,48 +108,22 @@ export async function getTokenHealth(): Promise<{
   channels: Record<string, ChannelTokenHealth>;
   rawChannels: ChannelTokenHealth[];
 }> {
-  const data = await api<{
-    ok: boolean;
-    channels: ChannelTokenHealth[] | Record<string, ChannelTokenHealth>;
-  }>("/api/social/token-health");
-
-  const byChannel: Record<string, ChannelTokenHealth> = {};
-  const rawChannels: ChannelTokenHealth[] = [];
-
-  if (Array.isArray(data.channels)) {
-    for (const c of data.channels) {
-      if (c && typeof c === "object" && c.channel) {
-        byChannel[c.channel] = c;
-        rawChannels.push(c);
-      }
-    }
-  } else if (data.channels && typeof data.channels === "object") {
-    Object.assign(byChannel, data.channels);
-    rawChannels.push(...Object.values(data.channels));
-  }
-
-  return { ok: data.ok, channels: byChannel, rawChannels };
-}
-
-export interface SocialPostItem {
-  channel: string;
-  draftId: string;
-  date: string;
-  status: string;
-  text: string;
-  platformPostId?: string | null;
-  submissionEndpoint: string;
-  postUrl: string | null;
-  createdAtMs: number;
-  approval?: {
-    approver: string;
-    approvedAtMs: number;
-  };
-}
-
-export function listPosts(date: string = todayInNewYork()) {
-  return api<{ ok: boolean; date: string; posts: SocialPostItem[] }>(
-    `/api/social/posts?date=${encodeURIComponent(date)}`,
+  const { data, error, response } = await platformApiClient.GET(
+    "/api/v2/pub/social/token-health",
   );
+  if (!response.ok || !data) throwForFailure({ error, response });
+  const byChannel: Record<string, ChannelTokenHealth> = {};
+  for (const c of data.channels) {
+    byChannel[c.channel] = c;
+  }
+  return { ok: data.ok, channels: byChannel, rawChannels: data.channels };
 }
 
+export async function listPosts(date: string = todayInNewYork()) {
+  const { data, error, response } = await platformApiClient.GET(
+    "/api/v2/pub/social/posts",
+    { params: { query: { date } } },
+  );
+  if (!response.ok || !data) throwForFailure({ error, response });
+  return data;
+}

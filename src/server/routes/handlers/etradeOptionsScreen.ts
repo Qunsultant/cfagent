@@ -14,7 +14,7 @@
 
 import {
   deliverGatedSlack,
-  createDeliverySuppressor,
+  createD1DeliverySuppressor,
 } from "@supra/pub";
 import { unauthenticatedResponse } from "./routeIdentity";
 import {
@@ -69,7 +69,6 @@ import {
   createManualOptionsScreenDelivery,
 } from "../../../workflows/manualOptionsScreen";
 import { createSqlStageClaimStore } from "../../../data/stageClaimsStore";
-import { createSqlDeliverySuppressionStore } from "../../../data/deliveryClaimsStore";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { getOtelJobPipelineObservers } from "../../../observability/otelJobPipelineObservers";
@@ -232,9 +231,7 @@ async function executeOptionsScreenViaSync(args: ExecuteOptionsScreenArgs, gener
       // and key space the followup.deliver executor claims into,
       // so a re-run/replay of the same run never re-sends).
       // Same store handle shape as the stage claims above.
-      suppressor: createDeliverySuppressor(
-        createSqlDeliverySuppressionStore(() => (ctx.agentCtx?.storage as any).sql),
-      ),
+      suppressor: createD1DeliverySuppressor(ctx.env),
     }),
     record: createManualOptionsRecordBuilder(ctx as never),
     demoFallback: isDemoCalibratedChainsEnabled(),

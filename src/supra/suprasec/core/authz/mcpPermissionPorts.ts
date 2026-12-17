@@ -355,7 +355,7 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // outbound side effect; no caller-supplied webhook is accepted).
   browser_snap_transaction: "mcp:write",
   browser_capture_page: "mcp:write",
-  slack_dispatch_transaction_snap: "mcp:write",
+  pub_slack_transaction_snap: "mcp:write",
   // #2488: the mesh screen door — starting a screen workflow
   // changes state (and is budget-gated inside the door when
   // monetization is on); the command itself moves no money.
@@ -442,7 +442,7 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // it posts the strict HITL gate card for a trade draft (part of
   // the trade flow, alongside the proposal commands); the ticket
   // approves and executes nothing by itself.
-  slack_send_pre_trade_approval: "mcp:trade",
+  pub_slack_pre_trade_approval: "mcp:trade",
   // #2375 (mesh S9): the TradingAgent approval door's workflow
   // commands — submitting a proposal to the approval door and
   // delivering the human's decision are order-flow acts (the start

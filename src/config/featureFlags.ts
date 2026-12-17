@@ -208,8 +208,10 @@ export function matchFeatureForRoute(pathname: string): FeatureFlag | null {
     return "autopilot";
   }
 
-  // Social publishing
-  if (p.startsWith("/api/social") || p.startsWith("/social")) {
+  // Social publishing (panel surface; SupraPub registry doors
+  // under /api/v2/pub/social/* are caller-gated and readable
+  // while posting is disabled — #7884)
+  if (p.startsWith("/social")) {
     return "social_publishing";
   }
 

@@ -172,8 +172,6 @@ import {
   BrowserSnapTransactionCommand,
   BrowserCapturePageCommand,
   BrowserScrapeTablesCommand,
-  SlackSendPreTradeApprovalCommand,
-  SlackDispatchTransactionSnapCommand,
   RunStockScreenCommand,
   RunOptionsStrategyScreenCommand,
   OptionsCopilotStageControlCommand,
@@ -1587,8 +1585,9 @@ export const McpToolFactory = PlatformCommandRegistry;
     self.registerTool(new BrowserSnapTransactionCommand());
     self.registerTool(new BrowserCapturePageCommand());
     self.registerTool(new BrowserScrapeTablesCommand());
-    self.registerTool(new SlackSendPreTradeApprovalCommand());
-    self.registerTool(new SlackDispatchTransactionSnapCommand());
+    // #7884: Slack delivery tools are SupraPub registry operations
+    // (pub_slack_pre_trade_approval / pub_slack_transaction_snap)
+    // on /mcp/v2 — no hand IMcpToolCommand delivery tools here.
 
     // Agent Mesh #2488 (the NLQ-independent mesh): the chat
     // turn's universe stock screen as a mesh door command over

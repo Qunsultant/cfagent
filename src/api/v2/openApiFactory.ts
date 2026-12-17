@@ -88,6 +88,17 @@ export function createUnifiedOpenApiHono<
       const custom = options.onError(err, c.req.path);
       if (custom) return custom;
     }
+    // Malformed JSON body is a client error, never a 500
+    // (#7884: legacy social brief answered 400).
+    if (
+      err instanceof SyntaxError ||
+      (err instanceof Error && /malformed json|unexpected token|not valid json/i.test(err.message))
+    ) {
+      return c.json(
+        { ok: false as const, code: "invalid_request", error: "Request body must be valid JSON." },
+        400,
+      );
+    }
     const message = err instanceof Error ? err.message : "Unexpected internal error";
     return c.json(
       { ok: false as const, code: "internal_error", error: message },

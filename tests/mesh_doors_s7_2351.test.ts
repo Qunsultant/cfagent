@@ -49,9 +49,16 @@ import {
   BrowserSnapTransactionCommand,
   BrowserCapturePageCommand,
   BrowserScrapeTablesCommand,
-  SlackSendPreTradeApprovalCommand,
-  SlackDispatchTransactionSnapCommand,
 } from "../src/mcps/openaimp/meshDoorCommands";
+// #7884: Slack delivery is SupraPub registry operations.
+import { SUPRAPUB_DOOR_OPERATIONS } from "@supra/pub/doors";
+
+function pubSlackOp(name: string) {
+  const op = SUPRAPUB_DOOR_OPERATIONS.find((o) => o.name === name);
+  if (!op) throw new Error(`missing registry operation ${name}`);
+  return op;
+}
+const CALLER = { userLogin: "alice", principalKind: "session" };
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
@@ -320,11 +327,15 @@ describe("mesh doors batch C: the webhookUrl policy (#2351)", () => {
       new BrowserSnapTransactionCommand(),
       new BrowserCapturePageCommand(),
       new BrowserScrapeTablesCommand(),
-      new SlackSendPreTradeApprovalCommand(),
-      new SlackDispatchTransactionSnapCommand(),
     ];
     for (const cmd of commands) {
       expect(JSON.stringify((zodSchemaToJsonSchema(cmd.zodSchema) as any)), cmd.name).not.toContain("webhookUrl");
+    }
+    for (const name of ["pub_slack_pre_trade_approval", "pub_slack_transaction_snap"]) {
+      const op = pubSlackOp(name);
+      expect(JSON.stringify(zodSchemaToJsonSchema(op.inputSchema as any)), name).not.toContain("webhookUrl");
+      // Strict input: a supplied webhookUrl is refused outright.
+      expect(() => op.inputSchema.parse({ webhookUrl: "https://hooks.example.invalid/x" })).toThrow();
     }
   });
 });
@@ -397,9 +408,10 @@ describe("mesh door commands batch C (#2351)", () => {
       { url: "https://example.com", webhookUrl: "https://hooks.example.invalid/attacker" } as any,
       ctx,
     );
-    await new SlackDispatchTransactionSnapCommand().execute(
-      { transaction: TX, webhookUrl: "https://hooks.example.invalid/attacker" } as any,
-      ctx,
+    await pubSlackOp("pub_slack_transaction_snap").handler(
+      env,
+      { transaction: TX },
+      CALLER,
     );
     for (const call of [...browser.calls, ...slack.calls]) {
       expect(JSON.stringify(call.args)).not.toContain("hooks.example.invalid");
@@ -420,21 +432,23 @@ describe("mesh door commands batch C (#2351)", () => {
   it("a command whose turn identity is the retired 'default' literal refuses", async () => {
     const { env, slack } = makeDoorEnv();
     const ctx = makeCommandContext(env, () => "default");
-    const err = await new SlackSendPreTradeApprovalCommand().execute({ draft: DRAFT }, ctx).catch((e) => e);
+    const err = await pubSlackOp("pub_slack_pre_trade_approval")
+      .handler(env, { draft: DRAFT }, { userLogin: "default", principalKind: "session" })
+      .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(MeshDoorError);
     expect(err.code).toBe("identity_required");
     expect(slack.calls).toEqual([]);
   });
 
-  it("all five commands reach their door operations", async () => {
+  it("all five operations reach their door operations", async () => {
     const { env, browser, slack } = makeDoorEnv();
     const ctx = makeCommandContext(env, () => "alice");
     await new BrowserSnapTransactionCommand().execute({ transaction: TX }, ctx);
     await new BrowserCapturePageCommand().execute({ url: "https://example.com/quote/AAPL" }, ctx);
     const scrape = await new BrowserScrapeTablesCommand().execute({ url: "https://example.com/quote/AAPL" }, ctx);
     expect(scrape.screenshotKind).toBe("placeholder");
-    await new SlackSendPreTradeApprovalCommand().execute({ draft: DRAFT }, ctx);
-    await new SlackDispatchTransactionSnapCommand().execute({ transaction: TX }, ctx);
+    await pubSlackOp("pub_slack_pre_trade_approval").handler(env, { draft: DRAFT }, CALLER);
+    await pubSlackOp("pub_slack_transaction_snap").handler(env, { transaction: TX }, CALLER);
     expect(browser.calls.map((c) => c.method)).toEqual([
       "sendTransactionSnapToSlack",
       "capturePageSnapshot",
@@ -443,18 +457,23 @@ describe("mesh door commands batch C (#2351)", () => {
     expect(slack.calls.map((c) => c.method)).toEqual(["sendPreTradeApprovalTicket", "dispatchTransactionSnap"]);
   });
 
-  it("all five commands are factory-registered, each with exactly one declared scope", () => {
+  it("browser commands are factory-registered; Slack delivery is registry operations, each with exactly one declared scope", () => {
     const expected: Record<string, string> = {
       browser_snap_transaction: "mcp:write",
       browser_capture_page: "mcp:write",
       browser_scrape_tables: "mcp:read",
-      slack_send_pre_trade_approval: "mcp:trade",
-      slack_dispatch_transaction_snap: "mcp:write",
     };
     for (const [name, scope] of Object.entries(expected)) {
       expect(McpToolFactory.getTool(name), name).toBeDefined();
       expect(MCP_TOOL_SCOPES[name], name).toBe(scope);
     }
+    // #7884: no hand IMcpToolCommand delivery tools remain.
+    expect(McpToolFactory.getTool("slack_send_pre_trade_approval")).toBeUndefined();
+    expect(McpToolFactory.getTool("slack_dispatch_transaction_snap")).toBeUndefined();
+    expect(pubSlackOp("pub_slack_pre_trade_approval").scope).toBe("mcp:trade");
+    expect(pubSlackOp("pub_slack_transaction_snap").scope).toBe("mcp:write");
+    expect(MCP_TOOL_SCOPES["pub_slack_pre_trade_approval"]).toBe("mcp:trade");
+    expect(MCP_TOOL_SCOPES["pub_slack_transaction_snap"]).toBe("mcp:write");
   });
 });
 

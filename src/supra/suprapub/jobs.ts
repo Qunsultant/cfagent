@@ -23,6 +23,8 @@ export {
   DeliverJobRegistry,
   DELIVER_JOB_DEFAULTS,
   buildDeliverJobRegistry,
+  readDeliverJobSettings,
+  type DeliverJobSettings,
   type DeliverJobDeps,
   type RunDeliverJobOptions,
   type DeliverRunResult,
