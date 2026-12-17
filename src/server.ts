@@ -73,7 +73,7 @@ import { handleScheduledEvent, handleQueueBatch } from "./server/routes/queue";
 import { createStructuredLogger } from "./observability/structuredLogger";
 import { createObservabilitySink } from "./observability/createObservabilityPorts";
 import { recordServerApiRequest } from "./observability/serverMetrics";
-import { startupGateResponse, startupJobsTriggerResponse, runStartupJobsOnce } from "./supra/supraflo/core/startupGate";
+import { startupGateResponse, startupJobsTriggerResponse, runStartupJobsOnce, isStartupGateLivenessPath } from "./supra/supraflo/core/startupGate";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -102,6 +102,12 @@ export { DiscreteJobWorkflow } from "./server/exports";
 // (contract §2.5 Core prelude); imported below and called by handleFetch.
 
 async function handleFetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
+    // #7916 liveness first: no breaker/static/CSRF/throttle/context
+    // work before health — a poll must allocate ~nothing.
+    const earlyPath = new URL(request.url).pathname;
+    if (request.method === "GET" && isStartupGateLivenessPath(earlyPath)) {
+      return Response.json({ ok: true, service: "SupraHub v2 Unified API", version: "2.0.0", runtime: "cloudflare-workers", timestampIso: new Date().toISOString() }, { status: 200 });
+    }
     // Phase 5 Slice 2 (#2000) — durable breaker production path.
     // Configures the shared registry's store + trip subscriber once
     // per isolate, before any breaker use in this request (the

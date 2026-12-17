@@ -296,3 +296,8 @@ the platform image. Per-hub bundle budgets live in
 `config/hub-image.json`; runtime contents are pinned by
 `tests/hub_image_packaging.test.ts`. Measured tekhub bundle:
 5,013 KiB (gzip 937 KiB), runtime payload ~5.0 MB.
+
+
+## Login OOM bounding (#7916)
+
+Liveness answers before any pre-route work; startup switch reads one setting key; definitions count/list are COUNT(*)/keyset-paginated; stage logs carry counts + heapUsedBytes.

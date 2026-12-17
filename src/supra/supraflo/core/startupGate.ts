@@ -60,7 +60,9 @@ export interface StartupGateResult {
 
 /** Stage log line (#7882): which stage, counts, timing — always. */
 export function logStartupStage(timing: StartupStageTiming & { phase: "start" | "done" }): void {
-  structuredLog.info("startup-jobs.stage", { ...timing });
+  const heapUsedBytes = (globalThis as { process?: { memoryUsage?: () => { heapUsed: number } } })
+    .process?.memoryUsage?.().heapUsed;
+  structuredLog.info("startup-jobs.stage", { ...timing, heapUsedBytes });
 }
 
 /** Bounded stage (#7882): never-settling stage fails by name. */
@@ -188,8 +190,8 @@ export async function startupGateEnabled(
   const { AGENT_DB: agentDb } = env;
   if (agentDb) {
     try {
-      const all = await createSupraSetSettingsStore(agentDb as never).listSettings("global");
-      const fromSettings = parseStartupGateEnabled(all["startupGate.enabled"]);
+      const value = await createSupraSetSettingsStore(agentDb as never).getSetting("global", "startupGate.enabled");
+      const fromSettings = parseStartupGateEnabled(value ?? undefined);
       if (fromSettings !== null) return fromSettings;
     } catch { /* pre-DB: env/file default stands */ }
   }
