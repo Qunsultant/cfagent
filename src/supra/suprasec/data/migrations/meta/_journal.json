@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1797372920389,
+      "tag": "20261215221520_sechub_initial",
+      "breakpoints": true
+    }
+  ]
+}

@@ -57,6 +57,7 @@ registerTransactionRunner(aspectTransactionRunner);
 setJobPipelineControlOtelResolver(resolveJobPipelineControlObservers);
 
 import { requireAuth } from "@supra/sec/doors/auth";
+import { proxySechubPathIfStandalone } from "@supra/sec/doors/sechubClient";
 import { handleCoreEarlyRoutes, handleCoreLateRoutes, ensureBreakerDurability } from "./server/routes/core";
 import { handleNavRoutes } from "./server/routes/nav";
 import { handlePrivacyRoutes, handlePrivacyChainsRoutes, handlePrivacyReportsRoutes } from "./server/routes/privacy";
@@ -122,6 +123,11 @@ async function handleFetch(request: Request, env: Env, ctx?: ExecutionContext): 
     // binding before `requireAuth` can spend a session-store read on them.
     const staticAsset = await serveStaticAsset(request, path, env);
     if (staticAsset) return staticAsset;
+
+    // #7781: SECHUB_MODE=standalone proxies sec paths to SecHub
+    // (fail-closed 503; in-process default returns null).
+    const sechubResponse = await proxySechubPathIfStandalone(request, env as never);
+    if (sechubResponse) return sechubResponse;
 
     // Issue #7387: ONE CSRF mechanism — Hono's built-in `csrf`
     // middleware, applied once by the ingress app (the front door,

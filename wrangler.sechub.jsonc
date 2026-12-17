@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "sechub",
+  "main": "src/sechubWorkerEntry.ts",
+  "compatibility_date": "2026-10-31",
+  "compatibility_flags": ["nodejs_compat"],
+  "minify": true,
+  "workers_dev": false,
+  "keep_vars": false,
+  "upload_source_maps": false,
+  "rules": [{ "type": "Text", "globs": ["**/*.sql"], "fallthrough": true }],
+  "d1_databases": [{
+    "binding": "AGENT_DB",
+    "database_name": "sechubdb",
+    "database_id": "00000000-0000-4000-8000-000000007781",
+    "migrations_dir": "src/supra/suprasec/data/migrations"
+  }]
+}

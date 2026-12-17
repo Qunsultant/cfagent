@@ -520,6 +520,7 @@
         "timeoutMs": 10000
       }
     },
+    "sechub": { "mode": "in-process", "baseUrl": "http://sechub:8788", "timeoutMs": 10000 },
     "containerDev": {
       "workerEntry": "src/containerWorkerEntry.ts",
       "compatibilityDate": "2026-10-30",
@@ -542,6 +543,10 @@
         "OTEL_INGEST_TOKEN",
         "GRAFANA_CLOUD_API_KEY",
         "FEATURE_FLAGS",
+        "SECHUB_MODE",
+        "SECHUB_BASE_URL",
+        "SECHUB_INTERNAL_TOKEN",
+        "SECHUB_TIMEOUT_MS",
         "TEKHUB_URL",
         "STARTUP_JOBS_TOKEN"
       ],

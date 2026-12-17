@@ -68,6 +68,38 @@ construction — capability home `src/supra/suprasec/`, barrel-only imports
 via `@supra/sec`, census pins proving no deep reach-ins — so extraction to
 the standalone service is a deployment change, not a rewrite.
 
+**Standalone service (#7781, SupraSec extraction PR 3).** The `sechub`
+compose service runs `src/sechubWorkerEntry.ts` under
+`wrangler.sechub.jsonc`: own Miniflare service (loopback
+`127.0.0.1:8788`), own D1 `sechubdb` (the 36 security tables,
+`src/supra/suprasec/data/`), own volume, zero Durable Object /
+workflow / queue bindings. The entry serves only the existing
+SupraSec doors — `/login`, `/auth/*`,
+`/.well-known/oauth-client-id-metadata-document`, `/api/v2/sec/*`,
+`/api/v2/me`, `/api/v2/tokens/*`, `/api/v2/auth/*`, the internal
+`POST /api/v2/sec/session/resolve`, and `/healthz`; everything else
+404s. When `SECHUB_INTERNAL_TOKEN` is configured every non-health
+request must present it (`x-sechub-internal-token`, fail-closed
+403); session-resolve refuses 503 when no token is configured.
+
+SupraHub consumption is one config switch (`SECHUB_MODE`,
+`defaults.sechub` in `src/config/environment.config.json`):
+`in-process` (default) dispatches the doors inside SupraHub,
+unchanged; `standalone` proxies security paths to SecHub through
+the client port (`src/supra/suprasec/doors/sechubClient.ts`),
+fail-closed 503 when unconfigured/unreachable — never a silent
+in-process fallback that would split session state across two D1
+databases. An unrecognized mode value fails closed to standalone.
+
+Honest remainder: in standalone mode the security *paths* cross
+only through the client port, but SupraHub code still imports
+SupraSec doors/core in-process for non-path consumers (caller
+resolution, execution context, MCP tools, PDP checks inside other
+capabilities); those move behind the port (session-resolve is the
+first) in follow-on slices. Independence proof still owed at
+runtime: compose up both services, sign in through the proxy, and
+verify session/membership state lands only in `sechubdb`.
+
 ## 4. Ownership
 
 - **Hub owner:** CISO (CISO-bhdm lane). Material risk acceptance stays with
