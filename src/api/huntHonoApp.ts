@@ -6,7 +6,7 @@
 import type { Context, Next } from "hono";
 import { z } from "zod";
 import type { Env } from "../types";
-import { resolveApiCaller } from "../server/resolveApiCaller";
+import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import { createUnifiedOpenApiHono } from "./v2/openApiFactory";
 import {
   huntJsonError,

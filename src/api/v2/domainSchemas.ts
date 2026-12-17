@@ -221,7 +221,7 @@ export const SagaStatusResponseSchema = z.object({
   tradeWorkflowId: z.string().optional(),
 }).catchall(z.unknown());
 
-// --- Auth & public OAuth (src/server/routes/auth.ts,
+// --- Auth & public OAuth (src/supra/suprasec/doors/authHandlers.ts,
 // src/supra/suprasec/core/identity/etradeOAuth.ts, src/supra/suprasec/core/identity/publicOAuth.ts) ---
 
 export const PublicClientMetadataResponseSchema = z.object({
@@ -1107,7 +1107,7 @@ export const PopulateMarketGraphResponseSchema = z.object({
 // ---------------------------------------------------------------------------
 
 // --- Privacy, user & personal (handlers: src/privacy/privacyRoutes.ts,
-// src/privacy/privacyDsar.ts, src/server/routes/auth.ts,
+// src/privacy/privacyDsar.ts, src/supra/suprasec/doors/authHandlers.ts,
 // src/server/routes/handlers/memoryReset.ts, src/server/routes/messaging.ts) ---
 
 /** Stored privacy preferences (PrivacyPreferences, privacyDsar.ts). */
@@ -3958,7 +3958,7 @@ export const BrowserTransactionSnapResponseSchema = z.object({
   timestamp: z.string(),
 }).catchall(z.unknown());
 
-// --- API keys (handler: src/server/routes/auth.ts, security/apiKeys.ts) ---
+// --- API keys (handler: src/supra/suprasec/doors/authHandlers.ts, security/apiKeys.ts) ---
 
 /** One key's public metadata (security/apiKeys ApiKeyMetadata). */
 export const ApiKeyMetadataSchema = z.object({
@@ -3969,13 +3969,24 @@ export const ApiKeyMetadataSchema = z.object({
   lastUsedAt: z.string().nullable(),
 }).catchall(z.unknown());
 
-/** GET /api/api-keys response. */
+/** DELETE /api/v2/sec/api-keys/{id} response. */
+export const ApiKeyRevokeResponseSchema = z.object({
+  ok: z.boolean(),
+}).catchall(z.unknown());
+
+/** POST /api/v2/sec/admin/service-user/revoke response. */
+export const IaaaServiceUserRevokeResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  revoked: z.array(z.string()).optional(),
+}).catchall(z.unknown());
+
+/** GET /api/v2/sec/api-keys response. */
 export const ApiKeysResponseSchema = z.object({
   keys: z.array(ApiKeyMetadataSchema),
 }).catchall(z.unknown());
 
 /**
- * POST /api/api-keys body. The handler defaults a missing label
+ * POST /api/v2/sec/api-keys body. The handler defaults a missing label
  * to ""; the route site applies `.partial()` so presence stays
  * with the handler.
  */
@@ -3984,7 +3995,7 @@ export const ApiKeyMintBodySchema = z.object({
 });
 
 /**
- * POST /api/api-keys response — the minted key and its plaintext
+ * POST /api/v2/sec/api-keys response — the minted key and its plaintext
  * secret, returned exactly once (the handler answers 201; the
  * spec documents the body under 200, the saga-202 precedent).
  */
@@ -4730,7 +4741,7 @@ export const BrokerDisconnectParamsSchema = BrokerConnectParamsSchema;
 // ---------------------------------------------------------------------------
 // #7388 slice 7 — strict per-field schemas for the iaaa bridged routes
 // (the LAST slice). Every schema is derived from the handler it documents
-// (see src/api/v2/routes/iaaaRoutes.ts); fields the handler only
+// (see src/supra/suprasec/doors/iaaaRoutes.ts); fields the handler only
 // sometimes emits are optional. Responses carry `.catchall(z.unknown())`
 // transitionally so undocumented handler fields still render; requests
 // are strict `z.object({...})`.
@@ -4757,14 +4768,14 @@ export const BrokerDisconnectParamsSchema = BrokerConnectParamsSchema;
 // - GovernanceSeedHaltResponseSchema reshaped: the old {halted,
 //   reason} matched nothing the handler emits — the handler answers
 //   {seeded, state: "halted" | "clear"} (src/data/seedGovernanceRoute.ts).
-// - POST /api/iaaa/delegations as declared is wrong: the handler
+// - POST /api/v2/sec/iaaa/delegations as declared is wrong: the handler
 //   treats the bare path as list-only and 405s POST. It becomes POST
-//   /api/iaaa/delegations/create, with POST /api/iaaa/delegations/revoke
+//   /api/v2/sec/iaaa/delegations/create, with POST /api/v2/sec/iaaa/delegations/revoke
 //   added as its pair.
 // - Nine handler-served + UI-called service-user sub-paths are added
 //   (status, provision, tokens, tokens/rotate, tokens/revoke,
 //   etrade/start, etrade/verifier, etrade/revoke).
-// - GET + POST /api/admin/service-user are dead declarations — no
+// - GET + POST /api/v2/sec/admin/service-user are dead declarations — no
 //   handler branch serves the bare path anywhere in src/
 //   (handleServiceUserRoutes returns null for it; the sub-paths carry
 //   the real surface). Kept declared with PassthroughResponseSchema
@@ -4783,10 +4794,10 @@ export const BrokerDisconnectParamsSchema = BrokerConnectParamsSchema;
 // contract (the jobId field below documents that contract).
 //
 // DO inventory (verified from live code; two legs flagged for Venus's
-// ruling, nothing moved): POST /api/governance/seed-halt threads the
+// ruling, nothing moved): POST /api/v2/sec/governance/seed-halt threads the
 // ORCHESTRATOR_AGENT DO stub (seedGovernanceHalt — writes the halt
 // mirror row only, never the DO setting); GET|POST
-// /api/iaaa/identity-profile/config threads the same stub
+// /api/v2/sec/iaaa/identity-profile/config threads the same stub
 // (get/setIdpProfileConfig — values live in the shared orchestrator
 // instance's mas_settings). Everything else in this area is Worker +
 // D1/KV: platformAdminApi + serviceUser + delegations handlers,
@@ -4795,7 +4806,7 @@ export const BrokerDisconnectParamsSchema = BrokerConnectParamsSchema;
 // port, and PDP/PEP/PIP (frozen tables + D1/KV stores).
 // ---------------------------------------------------------------------------
 
-// --- Shared shapes (handler: src/server/routes/auth.ts) ---
+// --- Shared shapes (handler: src/supra/suprasec/doors/authHandlers.ts) ---
 
 /** The session-rotation report every privilege-change response carries. */
 export const IaaaSessionRotationSchema = z.object({
@@ -4863,7 +4874,7 @@ export const IaaaMembershipSchema = z.object({
   email: z.string().optional(),
 }).catchall(z.unknown());
 
-// --- Access requests (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Access requests (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
 /** One access-request record, field-for-field the store record. */
 export const IaaaAccessRequestSchema = z.object({
@@ -4880,12 +4891,12 @@ export const IaaaAccessRequestSchema = z.object({
   decidedBy: z.string().optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/access-request body. The handler 400s a non-tenant-admin role with its own message. */
+/** POST /api/v2/sec/iaaa/access-request body. The handler 400s a non-tenant-admin role with its own message. */
 export const IaaaAccessRequestBodySchema = z.object({
   requestedRole: z.string().optional(),
 });
 
-/** POST /api/iaaa/access-request + decision response. */
+/** POST /api/v2/sec/iaaa/access-request + decision response. */
 export const IaaaAccessRequestResponseSchema = z.object({
   ok: z.boolean().optional(),
   request: IaaaAccessRequestSchema.optional(),
@@ -4895,21 +4906,21 @@ export const IaaaAccessRequestResponseSchema = z.object({
   sessionRotation: IaaaSessionRotationSchema.optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/access-request/decision body. The handler 400s a missing requestId/decision with its own message. */
+/** POST /api/v2/sec/iaaa/access-request/decision body. The handler 400s a missing requestId/decision with its own message. */
 export const IaaaAccessRequestDecisionBodySchema = z.object({
   requestId: z.string().optional(),
   decision: z.string().describe("approve | deny").optional(),
 });
 
-/** GET /api/iaaa/access-requests response (reshaped slice 7: the record list, not free-form records). */
+/** GET /api/v2/sec/iaaa/access-requests response (reshaped slice 7: the record list, not free-form records). */
 export const IaaaAccessRequestsResponseSchema = z.object({
   ok: z.boolean().optional(),
   requests: z.array(IaaaAccessRequestSchema).optional(),
 }).catchall(z.unknown());
 
-// --- Memberships (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Memberships (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
-/** GET /api/iaaa/memberships response. */
+/** GET /api/v2/sec/iaaa/memberships response. */
 export const IaaaMembershipsResponseSchema = z.object({
   ok: z.boolean().optional(),
   memberships: z.array(IaaaMembershipSchema).optional(),
@@ -4933,7 +4944,7 @@ export const IaaaMembershipMutationBodySchema = z.object({
   roleBindings: z.array(IaaaRoleBindingInputSchema).optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/membership/grant response (201, or 202 pending — see the header note). */
+/** POST /api/v2/sec/iaaa/membership/grant response (201, or 202 pending — see the header note). */
 export const IaaaMembershipGrantResponseSchema = z.object({
   ok: z.boolean().optional(),
   membership: IaaaMembershipSchema.optional(),
@@ -4948,7 +4959,7 @@ export const IaaaMembershipGrantResponseSchema = z.object({
   sessionRotation: IaaaSessionRotationSchema.optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/membership/revoke response. */
+/** POST /api/v2/sec/iaaa/membership/revoke response. */
 export const IaaaMembershipRevokeResponseSchema = z.object({
   ok: z.boolean().optional(),
   membershipId: z.string().optional(),
@@ -4957,7 +4968,7 @@ export const IaaaMembershipRevokeResponseSchema = z.object({
   sessionRotation: IaaaSessionRotationSchema.optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/membership/edit response (or 202 pending — see the header note). */
+/** POST /api/v2/sec/iaaa/membership/edit response (or 202 pending — see the header note). */
 export const IaaaMembershipEditResponseSchema = z.object({
   ok: z.boolean().optional(),
   membership: IaaaMembershipSchema.optional(),
@@ -4969,9 +4980,9 @@ export const IaaaMembershipEditResponseSchema = z.object({
   sessionRotation: IaaaSessionRotationSchema.optional(),
 }).catchall(z.unknown());
 
-// --- Permission denials (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Permission denials (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
-/** POST /api/iaaa/permission/deny + /clear body. */
+/** POST /api/v2/sec/iaaa/permission/deny + /clear body. */
 export const IaaaPermissionDenialBodySchema = z.object({
   internalUserId: z.string().optional(),
   permission: z.string().optional(),
@@ -4990,7 +5001,7 @@ export const IaaaPermissionDenialSchema = z.object({
   deniedAtMs: z.number(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/permission/deny response. */
+/** POST /api/v2/sec/iaaa/permission/deny response. */
 export const IaaaPermissionDenyResponseSchema = z.object({
   ok: z.boolean().optional(),
   denial: IaaaPermissionDenialSchema.optional(),
@@ -4998,7 +5009,7 @@ export const IaaaPermissionDenyResponseSchema = z.object({
   sessionRotation: IaaaSessionRotationSchema.optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/permission/clear response. */
+/** POST /api/v2/sec/iaaa/permission/clear response. */
 export const IaaaPermissionClearResponseSchema = z.object({
   ok: z.boolean().optional(),
   cleared: z.boolean().optional(),
@@ -5009,7 +5020,7 @@ export const IaaaPermissionClearResponseSchema = z.object({
 // --- Governance seed halt (handler: src/data/seedGovernanceRoute.ts) ---
 
 /**
- * POST /api/governance/seed-halt response, reshaped slice 7: the old
+ * POST /api/v2/sec/governance/seed-halt response, reshaped slice 7: the old
  * {halted, reason} matched nothing the handler emits — the handler
  * answers {seeded, state}. The route declares no requestBody: the
  * handler reads no body.
@@ -5019,9 +5030,9 @@ export const GovernanceSeedHaltResponseSchema = z.object({
   state: z.enum(["halted", "clear"]).optional(),
 }).catchall(z.unknown());
 
-// --- Role grants (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Role grants (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
-/** GET /api/iaaa/role-grants query (?review=true returns the review queue instead). */
+/** GET /api/v2/sec/iaaa/role-grants query (?review=true returns the review queue instead). */
 export const IaaaRoleGrantsQuerySchema = z.object({
   review: z.string().optional(),
 });
@@ -5063,7 +5074,7 @@ export const IaaaReviewQueueItemSchema = z.object({
   createdByLogin: z.string().nullable().optional(),
 }).catchall(z.unknown());
 
-/** GET /api/iaaa/role-grants response (grants, or the review queue when ?review=true). */
+/** GET /api/v2/sec/iaaa/role-grants response (grants, or the review queue when ?review=true). */
 export const IaaaRoleGrantsResponseSchema = z.object({
   ok: z.boolean().optional(),
   grants: z.array(IaaaRoleGrantSchema).optional(),
@@ -5071,8 +5082,8 @@ export const IaaaRoleGrantsResponseSchema = z.object({
 }).catchall(z.unknown());
 
 /**
- * POST /api/iaaa/role-grants/grant body. Deprecated alias (#6165 — one
- * admin-creation path, superseded by POST /api/iaaa/membership/grant);
+ * POST /api/v2/sec/iaaa/role-grants/grant body. Deprecated alias (#6165 — one
+ * admin-creation path, superseded by POST /api/v2/sec/iaaa/membership/grant);
  * kept functional, so it keeps its strict schema.
  */
 export const IaaaRoleGrantBodySchema = z.object({
@@ -5084,7 +5095,7 @@ export const IaaaRoleGrantBodySchema = z.object({
   email: z.string().optional(),
 });
 
-/** POST /api/iaaa/role-grants/grant response (201, or 202 pending — see the header note). */
+/** POST /api/v2/sec/iaaa/role-grants/grant response (201, or 202 pending — see the header note). */
 export const IaaaRoleGrantGrantResponseSchema = z.object({
   ok: z.boolean().optional(),
   grant: IaaaRoleGrantSchema.optional(),
@@ -5095,13 +5106,13 @@ export const IaaaRoleGrantGrantResponseSchema = z.object({
   sessionRotation: IaaaSessionRotationSchema.optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/role-grants/revoke body (deprecated alias, #6165). */
+/** POST /api/v2/sec/iaaa/role-grants/revoke body (deprecated alias, #6165). */
 export const IaaaRoleGrantRevokeBodySchema = z.object({
   membershipId: z.string().optional(),
   bindingIndex: z.number().optional(),
 });
 
-/** POST /api/iaaa/role-grants/revoke response. */
+/** POST /api/v2/sec/iaaa/role-grants/revoke response. */
 export const IaaaRoleGrantRevokeResponseSchema = z.object({
   ok: z.boolean().optional(),
   grantId: z.string().optional(),
@@ -5112,7 +5123,7 @@ export const IaaaRoleGrantRevokeResponseSchema = z.object({
   sessionRotation: IaaaSessionRotationSchema.optional(),
 }).catchall(z.unknown());
 
-// --- Logged-in users (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Logged-in users (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
 /** One session row in the logged-in-users listing. */
 export const IaaaLoggedInSessionSchema = z.object({
@@ -5160,7 +5171,7 @@ export const IaaaLoggedInUsersCoverageSchema = z.object({
   firstSeenNote: z.string(),
 });
 
-/** GET /api/iaaa/logged-in-users response. */
+/** GET /api/v2/sec/iaaa/logged-in-users response. */
 export const IaaaLoggedInUsersResponseSchema = z.object({
   ok: z.boolean().optional(),
   scope: z.string().optional(),
@@ -5169,12 +5180,12 @@ export const IaaaLoggedInUsersResponseSchema = z.object({
   coverage: IaaaLoggedInUsersCoverageSchema.optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/logged-in-users/revoke body. */
+/** POST /api/v2/sec/iaaa/logged-in-users/revoke body. */
 export const IaaaLoggedInUsersRevokeBodySchema = z.object({
   sessionId: z.string().optional(),
 });
 
-/** POST /api/iaaa/logged-in-users/revoke response. */
+/** POST /api/v2/sec/iaaa/logged-in-users/revoke response. */
 export const IaaaLoggedInUsersRevokeResponseSchema = z.object({
   ok: z.boolean().optional(),
   revokedSessionId: z.string().optional(),
@@ -5183,9 +5194,9 @@ export const IaaaLoggedInUsersRevokeResponseSchema = z.object({
   revokeBoundNote: z.string().optional(),
 }).catchall(z.unknown());
 
-// --- Quota usage (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Quota usage (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
-/** GET /api/iaaa/quota-usage query. */
+/** GET /api/v2/sec/iaaa/quota-usage query. */
 export const IaaaQuotaUsageQuerySchema = z.object({
   userLogin: z.string().optional(),
   tenantId: z.string().optional(),
@@ -5216,7 +5227,7 @@ export const IaaaQuotaWindowSchema = z.object({
   overrides: z.array(IaaaQuotaOverrideSchema),
 }).catchall(z.unknown());
 
-/** GET /api/iaaa/quota-usage response. */
+/** GET /api/v2/sec/iaaa/quota-usage response. */
 export const IaaaQuotaUsageResponseSchema = z.object({
   ok: z.boolean().optional(),
   scope: z.string().optional(),
@@ -5230,7 +5241,7 @@ export const IaaaQuotaUsageResponseSchema = z.object({
   overrides: z.array(IaaaQuotaOverrideSchema).optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/quota-usage/override body. The handler 400s a missing userLogin/windowKind/extraRuns/reason with its own messages. */
+/** POST /api/v2/sec/iaaa/quota-usage/override body. The handler 400s a missing userLogin/windowKind/extraRuns/reason with its own messages. */
 export const IaaaQuotaOverrideBodySchema = z.object({
   userLogin: z.string().optional(),
   windowKind: z.string().describe("daily | weekly | monthly").optional(),
@@ -5239,14 +5250,14 @@ export const IaaaQuotaOverrideBodySchema = z.object({
   tenantId: z.string().optional(),
 });
 
-/** POST /api/iaaa/quota-usage/override response. */
+/** POST /api/v2/sec/iaaa/quota-usage/override response. */
 export const IaaaQuotaOverrideResponseSchema = z.object({
   ok: z.boolean().optional(),
   override: IaaaQuotaOverrideSchema.optional(),
   audited: z.boolean().optional(),
 }).catchall(z.unknown());
 
-// --- Policy proposals (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Policy proposals (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
 /** One policy snapshot (version + permissions + role grants). */
 export const IaaaPolicySnapshotSchema = z.object({
@@ -5283,39 +5294,39 @@ export const IaaaPolicyProposalSchema = z.object({
   promotedAtMs: z.number().optional(),
 }).catchall(z.unknown());
 
-/** GET /api/iaaa/policy-proposals response. */
+/** GET /api/v2/sec/iaaa/policy-proposals response. */
 export const IaaaPolicyProposalsResponseSchema = z.object({
   ok: z.boolean().optional(),
   proposals: z.array(IaaaPolicyProposalSchema).optional(),
   skippedCorrupt: z.number().optional(),
 }).catchall(z.unknown());
 
-/** GET /api/iaaa/policy-proposals/active response. */
+/** GET /api/v2/sec/iaaa/policy-proposals/active response. */
 export const IaaaActivePolicyResponseSchema = z.object({
   ok: z.boolean().optional(),
   active: IaaaPolicySnapshotSchema.optional(),
   source: z.string().optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/policy-proposals/propose + /preview body. */
+/** POST /api/v2/sec/iaaa/policy-proposals/propose + /preview body. */
 export const IaaaPolicyProposeBodySchema = z.object({
   snapshot: IaaaPolicySnapshotInputSchema.optional(),
   correlationId: z.string().optional(),
 });
 
-/** POST /api/iaaa/policy-proposals/approve + /reject + /promote body. */
+/** POST /api/v2/sec/iaaa/policy-proposals/approve + /reject + /promote body. */
 export const IaaaPolicyDecisionBodySchema = z.object({
   proposalId: z.string().optional(),
   exceptionReason: z.string().optional(),
 });
 
-/** POST /api/iaaa/policy-proposals/propose + /approve + /reject response (201 on propose). */
+/** POST /api/v2/sec/iaaa/policy-proposals/propose + /approve + /reject response (201 on propose). */
 export const IaaaPolicyProposalResponseSchema = z.object({
   ok: z.boolean().optional(),
   proposal: IaaaPolicyProposalSchema.optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/policy-proposals/promote response. */
+/** POST /api/v2/sec/iaaa/policy-proposals/promote response. */
 export const IaaaPolicyPromoteResponseSchema = z.object({
   ok: z.boolean().optional(),
   proposal: IaaaPolicyProposalSchema.optional(),
@@ -5338,7 +5349,7 @@ export const IaaaPolicyDecisionChangeSchema = z.object({
   changed: z.boolean(),
 });
 
-/** POST /api/iaaa/policy-proposals/preview response. */
+/** POST /api/v2/sec/iaaa/policy-proposals/preview response. */
 export const IaaaPolicyPreviewResponseSchema = z.object({
   ok: z.boolean().optional(),
   beforeRef: z.string().optional(),
@@ -5347,7 +5358,7 @@ export const IaaaPolicyPreviewResponseSchema = z.object({
   changedDecisions: z.array(IaaaPolicyDecisionChangeSchema).optional(),
 }).catchall(z.unknown());
 
-// --- Bootstrap proposals (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Bootstrap proposals (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
 /** One bootstrap proposal, field-for-field the store record. */
 export const IaaaBootstrapProposalSchema = z.object({
@@ -5378,7 +5389,7 @@ export const IaaaBootstrapProposalSchema = z.object({
   applicationNote: z.string().optional(),
 }).catchall(z.unknown());
 
-/** GET /api/iaaa/bootstrap-proposals response. */
+/** GET /api/v2/sec/iaaa/bootstrap-proposals response. */
 export const IaaaBootstrapProposalsResponseSchema = z.object({
   ok: z.boolean().optional(),
   proposals: z.array(IaaaBootstrapProposalSchema).optional(),
@@ -5395,7 +5406,7 @@ export const IaaaBootstrapDivergenceSchema = z.object({
   grantedVia: z.string(),
 }).catchall(z.unknown());
 
-/** GET /api/iaaa/bootstrap-proposals/current response. */
+/** GET /api/v2/sec/iaaa/bootstrap-proposals/current response. */
 export const IaaaBootstrapCurrentResponseSchema = z.object({
   ok: z.boolean().optional(),
   entries: z.array(z.string()).optional(),
@@ -5410,7 +5421,7 @@ export const IaaaBootstrapCurrentResponseSchema = z.object({
   divergence: z.array(IaaaBootstrapDivergenceSchema).optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/bootstrap-proposals/propose body. */
+/** POST /api/v2/sec/iaaa/bootstrap-proposals/propose body. */
 export const IaaaBootstrapProposeBodySchema = z.object({
   action: z.string().describe("add | remove").optional(),
   identifier: z.string().optional(),
@@ -5418,7 +5429,7 @@ export const IaaaBootstrapProposeBodySchema = z.object({
   correlationId: z.string().optional(),
 });
 
-/** POST /api/iaaa/bootstrap-proposals/approve + /reject + /confirm-applied body. */
+/** POST /api/v2/sec/iaaa/bootstrap-proposals/approve + /reject + /confirm-applied body. */
 export const IaaaBootstrapDecisionBodySchema = z.object({
   proposalId: z.string().optional(),
   exceptionReason: z.string().optional(),
@@ -5431,7 +5442,7 @@ export const IaaaBootstrapProposalResponseSchema = z.object({
   proposal: IaaaBootstrapProposalSchema.optional(),
 }).catchall(z.unknown());
 
-// --- Stale identities + membership-index repair (handler: src/server/routes/auth.ts) ---
+// --- Stale identities + membership-index repair (handler: src/supra/suprasec/doors/authHandlers.ts) ---
 
 /** One stale-cleanup item (src/supra/suprasec/core/identity/iaaaStaleCleanup.ts). */
 export const IaaaStaleCleanupItemSchema = z.object({
@@ -5474,7 +5485,7 @@ export const IaaaStaleCleanupReportSchema = z.object({
   ranAtMs: z.number(),
 }).catchall(z.unknown());
 
-/** GET /api/iaaa/stale-identities + POST /api/iaaa/stale-identities/cleanup response. */
+/** GET /api/v2/sec/iaaa/stale-identities + POST /api/v2/sec/iaaa/stale-identities/cleanup response. */
 export const IaaaStaleIdentitiesResponseSchema = z.object({
   ok: z.boolean().optional(),
   mode: z.string().optional(),
@@ -5492,7 +5503,7 @@ export const IaaaStaleIdentitiesResponseSchema = z.object({
 }).catchall(z.unknown());
 
 /**
- * POST /api/iaaa/membership-index/repair response. The route declares no
+ * POST /api/v2/sec/iaaa/membership-index/repair response. The route declares no
  * requestBody: the mode never comes from the request body (GET is always
  * a dry-run report; POST runs in the configured mode). Memberships live
  * on D1 (#7036), so the report scans memberships and repairs nothing.
@@ -5512,9 +5523,9 @@ export const IaaaMembershipIndexRepairResponseSchema = z.object({
   note: z.string().optional(),
 }).catchall(z.unknown());
 
-// --- Identity lookup + profile (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Identity lookup + profile (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
-/** GET /api/iaaa/identity/lookup query. */
+/** GET /api/v2/sec/iaaa/identity/lookup query. */
 export const IaaaIdentityLookupQuerySchema = z.object({
   attribute: z.string().optional(),
   value: z.string().optional(),
@@ -5528,7 +5539,7 @@ export const IaaaIdentityLookupMatchSchema = z.object({
   source: z.string(),
 }).catchall(z.unknown());
 
-/** GET /api/iaaa/identity/lookup response. */
+/** GET /api/v2/sec/iaaa/identity/lookup response. */
 export const IaaaIdentityLookupResponseSchema = z.object({
   ok: z.boolean().optional(),
   code: z.string().optional(),
@@ -5536,7 +5547,7 @@ export const IaaaIdentityLookupResponseSchema = z.object({
   ambiguous: z.boolean().optional(),
 }).catchall(z.unknown());
 
-/** GET /api/iaaa/identity/profile query. */
+/** GET /api/v2/sec/iaaa/identity/profile query. */
 export const IaaaIdentityProfileQuerySchema = z.object({
   internalUserId: z.string().optional(),
   tenantId: z.string().optional(),
@@ -5558,13 +5569,13 @@ export const IaaaUserProfileViewSchema = z.object({
   internalUserId: z.string().optional(),
 }).catchall(z.unknown());
 
-/** GET /api/iaaa/identity/profile response. */
+/** GET /api/v2/sec/iaaa/identity/profile response. */
 export const IaaaIdentityProfileResponseSchema = z.object({
   ok: z.boolean().optional(),
   profile: IaaaUserProfileViewSchema.nullable().optional(),
 }).catchall(z.unknown());
 
-// --- Identity profile config (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Identity profile config (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
 /**
  * The IDP profile config. GET returns the effective config; POST
@@ -5581,16 +5592,16 @@ export const IaaaIdpProfileConfigSchema = z.object({
   retentionDays: z.number(),
 }).catchall(z.unknown());
 
-/** GET|POST /api/iaaa/identity-profile/config response. */
+/** GET|POST /api/v2/sec/iaaa/identity-profile/config response. */
 export const IaaaIdentityProfileConfigResponseSchema = z.object({
   ok: z.boolean().optional(),
   code: z.string().optional(),
   config: IaaaIdpProfileConfigSchema.optional(),
 }).catchall(z.unknown());
 
-// --- Deactivate + offboard (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Deactivate + offboard (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
-/** POST /api/iaaa/deactivate body. The handler 400s anything but { confirm: "deactivate" }. */
+/** POST /api/v2/sec/iaaa/deactivate body. The handler 400s anything but { confirm: "deactivate" }. */
 export const IaaaDeactivateBodySchema = z.object({
   confirm: z.string().describe('"deactivate"').optional(),
 });
@@ -5619,7 +5630,7 @@ export const IaaaOffboardReportSchema = z.object({
   auditEmitted: z.boolean().optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/deactivate response (200 with the full report even when verification fails). */
+/** POST /api/v2/sec/iaaa/deactivate response (200 with the full report even when verification fails). */
 export const IaaaDeactivateResponseSchema = IaaaOffboardReportSchema.extend({
   ok: z.boolean().optional(),
   subscriptionGate: z.object({
@@ -5640,20 +5651,20 @@ export const IaaaDeactivateResponseSchema = IaaaOffboardReportSchema.extend({
   }).catchall(z.unknown()).optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/offboard body. */
+/** POST /api/v2/sec/iaaa/offboard body. */
 export const IaaaOffboardBodySchema = z.object({
   internalUserId: z.string().optional(),
   login: z.string().optional(),
 });
 
-/** POST /api/iaaa/offboard response (200 with the full report even when verification fails). */
+/** POST /api/v2/sec/iaaa/offboard response (200 with the full report even when verification fails). */
 export const IaaaOffboardResponseSchema = IaaaOffboardReportSchema.extend({
   ok: z.boolean().optional(),
 }).catchall(z.unknown());
 
-// --- Security PDP / PEP / PIP (handler: src/server/routes/auth.ts handleAuthIaaaRoutes) ---
+// --- Security PDP / PEP / PIP (handler: src/supra/suprasec/doors/authHandlers.ts handleAuthIaaaRoutes) ---
 
-/** GET /api/security/pdp response. */
+/** GET /api/v2/sec/pdp response. */
 export const IaaaPdpResponseSchema = z.object({
   ok: z.boolean().optional(),
   policySource: z.object({
@@ -5675,7 +5686,7 @@ export const IaaaPdpResponseSchema = z.object({
   })).optional(),
 }).catchall(z.unknown());
 
-/** GET /api/security/pep response. */
+/** GET /api/v2/sec/pep response. */
 export const IaaaPepResponseSchema = z.object({
   ok: z.boolean().optional(),
   enforcement: z.object({
@@ -5698,7 +5709,7 @@ export const IaaaPepResponseSchema = z.object({
   decisionsAvailable: z.boolean().optional(),
 }).catchall(z.unknown());
 
-/** GET /api/security/pip response. */
+/** GET /api/v2/sec/pip response. */
 export const IaaaPipResponseSchema = z.object({
   ok: z.boolean().optional(),
   schema: z.object({
@@ -5731,7 +5742,7 @@ export const IaaaPipResponseSchema = z.object({
   }).catchall(z.unknown()).optional(),
 }).catchall(z.unknown());
 
-// --- Delegations (handler: src/server/routes/handlers/delegations.ts) ---
+// --- Delegations (handler: src/supra/suprasec/doors/delegations.ts) ---
 
 /** One delegation, field-for-field the store record (src/supra/suprasec/core/authz/delegation.ts). */
 export const IaaaDelegationSchema = z.object({
@@ -5755,14 +5766,14 @@ export const IaaaDelegationSchema = z.object({
 }).catchall(z.unknown());
 
 /**
- * GET /api/iaaa/delegations response. Note: the list handler answers
+ * GET /api/v2/sec/iaaa/delegations response. Note: the list handler answers
  * {delegations} with NO ok flag — the schema documents that exactly.
  */
 export const IaaaDelegationsResponseSchema = z.object({
   delegations: z.array(IaaaDelegationSchema).optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/delegations/create body. */
+/** POST /api/v2/sec/iaaa/delegations/create body. */
 export const IaaaDelegationCreateBodySchema = z.object({
   delegateAgentId: z.string().optional(),
   tenantId: z.string().optional(),
@@ -5776,18 +5787,18 @@ export const IaaaDelegationCreateBodySchema = z.object({
   taskId: z.string().optional(),
 });
 
-/** POST /api/iaaa/delegations/create response (201). */
+/** POST /api/v2/sec/iaaa/delegations/create response (201). */
 export const IaaaDelegationCreateResponseSchema = z.object({
   ok: z.boolean().optional(),
   delegation: IaaaDelegationSchema.optional(),
 }).catchall(z.unknown());
 
-/** POST /api/iaaa/delegations/revoke body. */
+/** POST /api/v2/sec/iaaa/delegations/revoke body. */
 export const IaaaDelegationRevokeBodySchema = z.object({
   delegationId: z.string().optional(),
 });
 
-/** POST /api/iaaa/delegations/revoke response. */
+/** POST /api/v2/sec/iaaa/delegations/revoke response. */
 export const IaaaDelegationRevokeResponseSchema = z.object({
   ok: z.boolean().optional(),
   alreadyRevoked: z.boolean().optional(),
@@ -5796,9 +5807,9 @@ export const IaaaDelegationRevokeResponseSchema = z.object({
   grantsRevoked: z.number().optional(),
 }).catchall(z.unknown());
 
-// --- Service user (handler: src/server/routes/handlers/serviceUser.ts) ---
+// --- Service user (handler: src/supra/suprasec/doors/serviceUser.ts) ---
 
-/** GET /api/admin/service-user/status response. */
+/** GET /api/v2/sec/admin/service-user/status response. */
 export const IaaaServiceUserStatusResponseSchema = z.object({
   ok: z.boolean().optional(),
   serviceUser: z.string().optional(),
@@ -5820,14 +5831,14 @@ export const IaaaServiceUserStatusResponseSchema = z.object({
   }).catchall(z.unknown()).optional(),
 }).catchall(z.unknown());
 
-/** POST /api/admin/service-user/provision body. */
+/** POST /api/v2/sec/admin/service-user/provision body. */
 export const IaaaServiceUserProvisionBodySchema = z.object({
   tier: z.string().describe("platform | tenant").optional(),
   tenantId: z.string().optional(),
 });
 
 /**
- * POST /api/admin/service-user/provision response. The jobId field
+ * POST /api/v2/sec/admin/service-user/provision response. The jobId field
  * documents the #3309 async receipt contract the client guards for
  * (response.status === 202); the handler is synchronous today and
  * never emits it — the provision mints the membership inline.
@@ -5863,13 +5874,13 @@ export const IaaaServiceTokenSchema = z.object({
   lastUsedAtMs: z.number().nullable(),
 }).catchall(z.unknown());
 
-/** GET /api/admin/service-user/tokens response. */
+/** GET /api/v2/sec/admin/service-user/tokens response. */
 export const IaaaServiceTokensResponseSchema = z.object({
   ok: z.boolean().optional(),
   tokens: z.array(IaaaServiceTokenSchema).optional(),
 }).catchall(z.unknown());
 
-/** POST /api/admin/service-user/tokens body. */
+/** POST /api/v2/sec/admin/service-user/tokens body. */
 export const IaaaServiceTokenMintBodySchema = z.object({
   label: z.string().optional(),
   tier: z.string().describe("platform | tenant").optional(),
@@ -5878,7 +5889,7 @@ export const IaaaServiceTokenMintBodySchema = z.object({
   expiresAtMs: z.number().optional(),
 });
 
-/** POST /api/admin/service-user/tokens + /tokens/rotate response (201 on mint). */
+/** POST /api/v2/sec/admin/service-user/tokens + /tokens/rotate response (201 on mint). */
 export const IaaaServiceTokenSecretResponseSchema = z.object({
   ok: z.boolean().optional(),
   token: IaaaServiceTokenSchema.optional(),
@@ -5886,25 +5897,25 @@ export const IaaaServiceTokenSecretResponseSchema = z.object({
   secret: z.string().optional(),
 }).catchall(z.unknown());
 
-/** POST /api/admin/service-user/tokens/rotate body. */
+/** POST /api/v2/sec/admin/service-user/tokens/rotate body. */
 export const IaaaServiceTokenRotateBodySchema = z.object({
   tokenId: z.string().optional(),
   expiresAtMs: z.number().optional(),
 });
 
-/** POST /api/admin/service-user/tokens/revoke body. */
+/** POST /api/v2/sec/admin/service-user/tokens/revoke body. */
 export const IaaaServiceTokenRevokeBodySchema = z.object({
   tokenId: z.string().optional(),
 });
 
-/** POST /api/admin/service-user/tokens/revoke response. */
+/** POST /api/v2/sec/admin/service-user/tokens/revoke response. */
 export const IaaaServiceTokenRevokeResponseSchema = z.object({
   ok: z.boolean().optional(),
   revoked: z.boolean().optional(),
   tokenId: z.string().optional(),
 }).catchall(z.unknown());
 
-/** POST /api/admin/service-user/etrade/start response. */
+/** POST /api/v2/sec/admin/service-user/etrade/start response. */
 export const IaaaEtradeStartResponseSchema = z.object({
   ok: z.boolean().optional(),
   authorizeUrl: z.string().optional(),
@@ -5912,12 +5923,12 @@ export const IaaaEtradeStartResponseSchema = z.object({
   serviceInternalUserId: z.string().optional(),
 }).catchall(z.unknown());
 
-/** POST /api/admin/service-user/etrade/verifier body. */
+/** POST /api/v2/sec/admin/service-user/etrade/verifier body. */
 export const IaaaEtradeVerifierBodySchema = z.object({
   verifier: z.string().optional(),
 });
 
-/** POST /api/admin/service-user/etrade/verifier response. */
+/** POST /api/v2/sec/admin/service-user/etrade/verifier response. */
 export const IaaaEtradeVerifierResponseSchema = z.object({
   ok: z.boolean().optional(),
   serviceUser: z.string().optional(),
@@ -5926,7 +5937,7 @@ export const IaaaEtradeVerifierResponseSchema = z.object({
   storedAt: z.string().optional(),
 }).catchall(z.unknown());
 
-/** POST /api/admin/service-user/etrade/revoke response. */
+/** POST /api/v2/sec/admin/service-user/etrade/revoke response. */
 export const IaaaEtradeRevokeResponseSchema = z.object({
   ok: z.boolean().optional(),
   deleted: z.boolean().optional(),

@@ -831,7 +831,7 @@
       "code": "FAILURE_IDP_PROFILE_FORBIDDEN",
       "outcome": "failure",
       "businessMessage": "You do not have access to look up identities.",
-      "technicalDetail": "GET /api/iaaa/identity/lookup refused (#5160): the caller holds no admin membership, or a tenant-admin asked outside their own tenant. No data on 403.",
+      "technicalDetail": "GET /api/v2/sec/iaaa/identity/lookup refused (#5160): the caller holds no admin membership, or a tenant-admin asked outside their own tenant. No data on 403.",
       "category": "auth",
       "retryable": false,
       "httpStatus": 403
@@ -840,7 +840,7 @@
       "code": "FAILURE_IDP_PROFILE_LOOKUP_AMBIGUOUS",
       "outcome": "failure",
       "businessMessage": "More than one identity matches that value. Narrow the search to one tenant or use a different identifier.",
-      "technicalDetail": "GET /api/iaaa/identity/lookup matched more than one identity in scope for the same attribute value (#5160): the lookup fails closed ambiguous, never a silent winner.",
+      "technicalDetail": "GET /api/v2/sec/iaaa/identity/lookup matched more than one identity in scope for the same attribute value (#5160): the lookup fails closed ambiguous, never a silent winner.",
       "category": "auth",
       "retryable": false,
       "httpStatus": 409
@@ -871,6 +871,15 @@
       "outcome": "failure",
       "retryable": false,
       "technicalDetail": "MCP tool permission scope not held by caller principal"
+    },
+    "FAILURE_MCP_TOOL_SCOPE_INVALID": {
+      "code": "FAILURE_MCP_TOOL_SCOPE_INVALID",
+      "outcome": "failure",
+      "businessMessage": "The MCP tool scope declaration is invalid: an unknown scope, or a static scope re-declaration, was refused.",
+      "technicalDetail": "declareToolScope refused the declaration (#1744): the scope is not a known MCP scope, or the tool already has an immutable static scope declaration that runtime code must never weaken. The original declaration detail rides in the BusinessError context.",
+      "category": "auth",
+      "retryable": false,
+      "httpStatus": 500
     },
     "FAILURE_MCP_SCANNER_RECEIPT_REQUIRED": {
       "code": "FAILURE_MCP_SCANNER_RECEIPT_REQUIRED",
@@ -2010,7 +2019,7 @@
       "code": "SUCCESS_IDP_PROFILE_LOOKUP",
       "outcome": "success",
       "businessMessage": "Identity lookup complete.",
-      "technicalDetail": "GET /api/iaaa/identity/lookup returned the matching identities in scope (#5160); an ambiguous value fails closed instead.",
+      "technicalDetail": "GET /api/v2/sec/iaaa/identity/lookup returned the matching identities in scope (#5160); an ambiguous value fails closed instead.",
       "category": "auth",
       "retryable": false,
       "httpStatus": 200

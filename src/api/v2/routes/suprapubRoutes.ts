@@ -7,7 +7,7 @@
  */
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { SUPRAPUB_DOOR_OPERATIONS } from "@supra/pub/doors";
-import type { V2HonoEnv } from "../authMiddleware";
+import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import { V2ErrorSchema } from "../schemas";
 
 export function registerV2SupraPubRoutes(app: OpenAPIHono<V2HonoEnv>): void {
