@@ -6,7 +6,7 @@ import type { Env } from "../types";
 /** SupraTik goal store (#7853): DML externalized here per data architecture. */
 export type TikGoalRow = typeof tikGoals.$inferSelect;
 export type TikGoalInsert = typeof tikGoals.$inferInsert;
-const db = (env: Env) => createDrizzleD1Db(env.AGENT_DB as D1Database, "tik-goals");
+const db = (env: Env) => createDrizzleD1Db(env.AGENT_DB as D1Database);
 export async function tikGoalPut(env: Env, row: TikGoalInsert): Promise<TikGoalRow> {
   const rows = await db(env).insert(tikGoals).values(row).onConflictDoUpdate({ target: tikGoals.id, set: row }).returning();
   return rows[0];
