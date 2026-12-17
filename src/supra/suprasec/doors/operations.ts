@@ -35,6 +35,7 @@
  * follow-on under #7843, named in docs/supra/suprasec.md.
  */
 import { z } from "zod";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { Env } from "../../../types";
 import {
   GovernedHaltRowSchema,
@@ -77,7 +78,7 @@ const STORE_UNAVAILABLE: SupraSecOperationResult = {
 function parseName(name: string): { resource: string; action: string } {
   const dot = name.lastIndexOf(".");
   if (dot <= 0 || dot === name.length - 1) {
-    throw new Error(`SupraSec operation name must be "<resourcePath>.<action>": ${name}`);
+    throw new BusinessError("FAILURE_UNEXPECTED_ERROR", { operationName: name });
   }
   return { resource: name.slice(0, dot), action: name.slice(dot + 1) };
 }
@@ -241,13 +242,13 @@ export function supraSecOperation(
 
 export function supraSecApiPath(operationId: string): string {
   const op = supraSecOperation(operationId);
-  if (!op) throw new Error(`Unknown SupraSec operationId: ${operationId}`);
+  if (!op) throw new BusinessError("FAILURE_UNEXPECTED_ERROR", { operationId });
   return deriveSupraSecApiPath(op.name);
 }
 
 export function supraSecMcpToolName(operationId: string): string {
   const op = supraSecOperation(operationId);
-  if (!op) throw new Error(`Unknown SupraSec operationId: ${operationId}`);
+  if (!op) throw new BusinessError("FAILURE_UNEXPECTED_ERROR", { operationId });
   return deriveSupraSecMcpToolName(op.name);
 }
 
