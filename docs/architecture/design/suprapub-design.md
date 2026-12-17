@@ -170,6 +170,20 @@ core), `settingsWebhook` (orchestrator inbound receiver; its sender
 half moved). Live verification is blocked while deploy is held by the owner;
 a merge is not a deploy and no live proof is claimed until then.
 
+Slice C wiring (#7890): outcome recording is a `deliverOnce` hook
+(`outcomeRecorder`, Rec-owned shape, evidence failure never flips a
+decided delivery); the send door resolves the real recorder/producer/
+policy lazily (doors barrel stays light) and publishes the claim-check
+retry envelope only on `failed` within `pub.retry.*` policy. The retry
+payload lives on the failed outcome record (bounded by door input
+bounds); the envelope carries the record id only. Consumer:
+`consumeDeliveryRetry` (suprapub adapters) injected into the
+screener-events work handler by the queue composition root;
+dispositions processed/retry/drop with named DLQ records. Caller
+context: `SupraPubDoorCaller.executionContext` (Pick of the Sec
+contract); REST threads the request carrier, MCP/legacy carry none
+yet (loose end). Deploy held — merged is not live.
+
 ## Research schedule run residual (#7798)
 
 The scheduled research run execution core moved from the Orchestrator folder into SupraPub adapters, deps injected by the firing host (Orchestrator callback or SupraTik). Execution unchanged; no new door — existing `@supra/pub/research` entry is the surface. Confirmation TTL resolves through SupraSet's externalized setting with its published default as fallback.
