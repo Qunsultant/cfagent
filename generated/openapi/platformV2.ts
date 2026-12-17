@@ -2077,6 +2077,1012 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/market-data/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a single-symbol market quote
+         * @description Read a single-symbol market quote
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Ticker; defaults to NVDA in rest mode, required in mcp mode. */
+                    symbol?: string;
+                    /** @description Quote provider: yfinance | alpaca | hybrid (default hybrid). */
+                    provider?: string;
+                    /** @description Mode switch: rest | mcp (invalid fails closed to rest). */
+                    mode?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Read a single-symbol market quote response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            symbol: string;
+                            /** @enum {string} */
+                            provider: "yfinance" | "alpaca" | "hybrid";
+                            /** @enum {string} */
+                            provenance: "live" | "cached" | "static" | "generated";
+                            note?: string;
+                            fromCache?: boolean;
+                            cacheAgeMs?: number;
+                            companyName?: string;
+                            name?: string;
+                            price: number;
+                            lastPrice?: number;
+                            change: number;
+                            changePercent: number;
+                            bid?: number;
+                            ask?: number;
+                            bidSize?: number;
+                            askSize?: number;
+                            volume: number;
+                            open: number;
+                            high: number;
+                            low: number;
+                            dayHigh?: number;
+                            dayLow?: number;
+                            previousClose: number;
+                            vwap?: number;
+                            trailingPE?: number;
+                            peRatio?: number;
+                            marketCap?: number;
+                            rsi14?: number;
+                            macdSignal?: string;
+                            marketState?: string;
+                            timestamp: string;
+                            currency?: string;
+                            error?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market-data/fundamentals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read company fundamentals and valuation metrics
+         * @description Read company fundamentals and valuation metrics
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Ticker; defaults to NVDA in rest mode, required in mcp mode. */
+                    symbol?: string;
+                    /** @description Mode switch: rest | mcp (invalid fails closed to rest). */
+                    mode?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Read company fundamentals and valuation metrics response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            provenance: "live" | "cached" | "static" | "generated";
+                            note?: string;
+                            symbol: string;
+                            companyName: string;
+                            sector: string;
+                            industry: string;
+                            description: string;
+                            marketCap: number;
+                            enterpriseValue?: number;
+                            peTrailing?: number;
+                            peForward?: number;
+                            pegRatio?: number;
+                            priceToBook?: number;
+                            beta?: number;
+                            fiftyTwoWeekHigh: number;
+                            fiftyTwoWeekLow: number;
+                            targetMeanPrice?: number;
+                            targetHighPrice?: number;
+                            targetLowPrice?: number;
+                            /** @enum {string} */
+                            recommendationKey?: "strong_buy" | "buy" | "hold" | "underperform" | "sell";
+                            recommendationMean?: number;
+                            numberOfAnalystOpinions?: number;
+                            dividendYield?: number;
+                            profitMargins?: number;
+                            operatingMargins?: number;
+                            returnOnEquity?: number;
+                            revenue?: number;
+                            grossProfits?: number;
+                            ebitda?: number;
+                            freeCashflow?: number;
+                            error?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market-data/bars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read historical OHLCV bars
+         * @description Read historical OHLCV bars
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Ticker; defaults to NVDA in rest mode, required in mcp mode. */
+                    symbol?: string;
+                    /** @description Bar timeframe (default 1D). */
+                    timeframe?: string;
+                    /** @description Max bars, parsed as a number (default 30). */
+                    limit?: string;
+                    /** @description Bars provider: yfinance | alpaca | hybrid (default yfinance; ignored in mcp mode). */
+                    provider?: string;
+                    /** @description Mode switch: rest | mcp (invalid fails closed to rest). */
+                    mode?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Read historical OHLCV bars response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            symbol: string;
+                            provider?: string;
+                            timeframe?: string;
+                            count: number;
+                            bars: ({
+                                /** @enum {string} */
+                                provenance: "live" | "cached" | "static" | "generated";
+                                timestamp: string;
+                                open: number;
+                                high: number;
+                                low: number;
+                                close: number;
+                                volume: number;
+                                vwap?: number;
+                                tradeCount?: number;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            /** @enum {string} */
+                            provenance: "live" | "cached" | "static" | "generated";
+                            source?: string;
+                            timestamp?: string;
+                            error?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market-data/research": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Generate a single-symbol equity research report
+         * @description Generate a single-symbol equity research report
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Ticker; defaults to NVDA in rest mode, required in mcp mode. */
+                    symbol?: string;
+                    /** @description Mode switch: rest | mcp (invalid fails closed to rest). */
+                    mode?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Generate a single-symbol equity research report response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            symbol: string;
+                            /** @enum {string} */
+                            provider: "yfinance" | "alpaca" | "hybrid";
+                            /** @enum {string} */
+                            provenance: "live" | "cached" | "static" | "generated";
+                            quote: {
+                                symbol: string;
+                                /** @enum {string} */
+                                provider: "yfinance" | "alpaca" | "hybrid";
+                                /** @enum {string} */
+                                provenance: "live" | "cached" | "static" | "generated";
+                                note?: string;
+                                fromCache?: boolean;
+                                cacheAgeMs?: number;
+                                companyName?: string;
+                                name?: string;
+                                price: number;
+                                lastPrice?: number;
+                                change: number;
+                                changePercent: number;
+                                bid?: number;
+                                ask?: number;
+                                bidSize?: number;
+                                askSize?: number;
+                                volume: number;
+                                open: number;
+                                high: number;
+                                low: number;
+                                dayHigh?: number;
+                                dayLow?: number;
+                                previousClose: number;
+                                vwap?: number;
+                                trailingPE?: number;
+                                peRatio?: number;
+                                marketCap?: number;
+                                rsi14?: number;
+                                macdSignal?: string;
+                                marketState?: string;
+                                timestamp: string;
+                                currency?: string;
+                                error?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            fundamentals: {
+                                /** @enum {string} */
+                                provenance: "live" | "cached" | "static" | "generated";
+                                note?: string;
+                                symbol: string;
+                                companyName: string;
+                                sector: string;
+                                industry: string;
+                                description: string;
+                                marketCap: number;
+                                enterpriseValue?: number;
+                                peTrailing?: number;
+                                peForward?: number;
+                                pegRatio?: number;
+                                priceToBook?: number;
+                                beta?: number;
+                                fiftyTwoWeekHigh: number;
+                                fiftyTwoWeekLow: number;
+                                targetMeanPrice?: number;
+                                targetHighPrice?: number;
+                                targetLowPrice?: number;
+                                /** @enum {string} */
+                                recommendationKey?: "strong_buy" | "buy" | "hold" | "underperform" | "sell";
+                                recommendationMean?: number;
+                                numberOfAnalystOpinions?: number;
+                                dividendYield?: number;
+                                profitMargins?: number;
+                                operatingMargins?: number;
+                                returnOnEquity?: number;
+                                revenue?: number;
+                                grossProfits?: number;
+                                ebitda?: number;
+                                freeCashflow?: number;
+                                error?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            bars: ({
+                                /** @enum {string} */
+                                provenance: "live" | "cached" | "static" | "generated";
+                                timestamp: string;
+                                open: number;
+                                high: number;
+                                low: number;
+                                close: number;
+                                volume: number;
+                                vwap?: number;
+                                tradeCount?: number;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            technicalSummary: {
+                                rsi14: number;
+                                macd: string;
+                                trend50vs200SMA: string;
+                                support: number;
+                                resistance: number;
+                                heuristic: boolean;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            aiAnalysis: string;
+                            analystRating: string;
+                            agentAttestation: {
+                                did: string;
+                                signature: string;
+                                timestamp: string;
+                                /** @enum {string} */
+                                provenance: "live" | "cached" | "static" | "generated";
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            error?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market-data/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare valuation across tickers
+         * @description Compare valuation across tickers
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Comma-separated tickers (default NVDA,AAPL,MSFT; capped at 6). */
+                    symbols?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Compare valuation across tickers response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            comparison: ({
+                                symbol: string;
+                                quote: {
+                                    symbol: string;
+                                    /** @enum {string} */
+                                    provider: "yfinance" | "alpaca" | "hybrid";
+                                    /** @enum {string} */
+                                    provenance: "live" | "cached" | "static" | "generated";
+                                    note?: string;
+                                    fromCache?: boolean;
+                                    cacheAgeMs?: number;
+                                    companyName?: string;
+                                    name?: string;
+                                    price: number;
+                                    lastPrice?: number;
+                                    change: number;
+                                    changePercent: number;
+                                    bid?: number;
+                                    ask?: number;
+                                    bidSize?: number;
+                                    askSize?: number;
+                                    volume: number;
+                                    open: number;
+                                    high: number;
+                                    low: number;
+                                    dayHigh?: number;
+                                    dayLow?: number;
+                                    previousClose: number;
+                                    vwap?: number;
+                                    trailingPE?: number;
+                                    peRatio?: number;
+                                    marketCap?: number;
+                                    rsi14?: number;
+                                    macdSignal?: string;
+                                    marketState?: string;
+                                    timestamp: string;
+                                    currency?: string;
+                                    error?: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                fundamentals: {
+                                    /** @enum {string} */
+                                    provenance: "live" | "cached" | "static" | "generated";
+                                    note?: string;
+                                    symbol: string;
+                                    companyName: string;
+                                    sector: string;
+                                    industry: string;
+                                    description: string;
+                                    marketCap: number;
+                                    enterpriseValue?: number;
+                                    peTrailing?: number;
+                                    peForward?: number;
+                                    pegRatio?: number;
+                                    priceToBook?: number;
+                                    beta?: number;
+                                    fiftyTwoWeekHigh: number;
+                                    fiftyTwoWeekLow: number;
+                                    targetMeanPrice?: number;
+                                    targetHighPrice?: number;
+                                    targetLowPrice?: number;
+                                    /** @enum {string} */
+                                    recommendationKey?: "strong_buy" | "buy" | "hold" | "underperform" | "sell";
+                                    recommendationMean?: number;
+                                    numberOfAnalystOpinions?: number;
+                                    dividendYield?: number;
+                                    profitMargins?: number;
+                                    operatingMargins?: number;
+                                    returnOnEquity?: number;
+                                    revenue?: number;
+                                    grossProfits?: number;
+                                    ebitda?: number;
+                                    freeCashflow?: number;
+                                    error?: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            error?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Compare valuation across tickers
+         * @description Compare valuation across tickers
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        symbols?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Compare valuation across tickers response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            comparison: ({
+                                symbol: string;
+                                quote: {
+                                    symbol: string;
+                                    /** @enum {string} */
+                                    provider: "yfinance" | "alpaca" | "hybrid";
+                                    /** @enum {string} */
+                                    provenance: "live" | "cached" | "static" | "generated";
+                                    note?: string;
+                                    fromCache?: boolean;
+                                    cacheAgeMs?: number;
+                                    companyName?: string;
+                                    name?: string;
+                                    price: number;
+                                    lastPrice?: number;
+                                    change: number;
+                                    changePercent: number;
+                                    bid?: number;
+                                    ask?: number;
+                                    bidSize?: number;
+                                    askSize?: number;
+                                    volume: number;
+                                    open: number;
+                                    high: number;
+                                    low: number;
+                                    dayHigh?: number;
+                                    dayLow?: number;
+                                    previousClose: number;
+                                    vwap?: number;
+                                    trailingPE?: number;
+                                    peRatio?: number;
+                                    marketCap?: number;
+                                    rsi14?: number;
+                                    macdSignal?: string;
+                                    marketState?: string;
+                                    timestamp: string;
+                                    currency?: string;
+                                    error?: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                fundamentals: {
+                                    /** @enum {string} */
+                                    provenance: "live" | "cached" | "static" | "generated";
+                                    note?: string;
+                                    symbol: string;
+                                    companyName: string;
+                                    sector: string;
+                                    industry: string;
+                                    description: string;
+                                    marketCap: number;
+                                    enterpriseValue?: number;
+                                    peTrailing?: number;
+                                    peForward?: number;
+                                    pegRatio?: number;
+                                    priceToBook?: number;
+                                    beta?: number;
+                                    fiftyTwoWeekHigh: number;
+                                    fiftyTwoWeekLow: number;
+                                    targetMeanPrice?: number;
+                                    targetHighPrice?: number;
+                                    targetLowPrice?: number;
+                                    /** @enum {string} */
+                                    recommendationKey?: "strong_buy" | "buy" | "hold" | "underperform" | "sell";
+                                    recommendationMean?: number;
+                                    numberOfAnalystOpinions?: number;
+                                    dividendYield?: number;
+                                    profitMargins?: number;
+                                    operatingMargins?: number;
+                                    returnOnEquity?: number;
+                                    revenue?: number;
+                                    grossProfits?: number;
+                                    ebitda?: number;
+                                    freeCashflow?: number;
+                                    error?: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            error?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market-data/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read market-data provider statuses
+         * @description Read market-data provider statuses
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Read market-data provider statuses response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            providers: ({
+                                /** @enum {string} */
+                                provider: "yfinance" | "alpaca" | "hybrid";
+                                name: string;
+                                configured: boolean;
+                                /** @enum {string} */
+                                mode: "live_api" | "market_data_open_data" | "simulated_engine" | "not_configured";
+                                capabilities: string[];
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            error?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market-data/snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read market snapshot and NBBO spread
+         * @description Read market snapshot and NBBO spread
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Read market snapshot and NBBO spread response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reports": {
         parameters: {
             query?: never;
@@ -4330,6 +5336,234 @@ export interface paths {
             requestBody?: never;
             responses: {
                 /** @description Download OODA research CSV report response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/screener/report.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download screener PDF report
+         * @description Download screener PDF report
+         */
+        get: {
+            parameters: {
+                query?: {
+                    key?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Download screener PDF report response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/screener/report.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download screener XLSX report
+         * @description Download screener XLSX report
+         */
+        get: {
+            parameters: {
+                query?: {
+                    key?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Download screener XLSX report response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/screener/report.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download screener CSV report
+         * @description Download screener CSV report
+         */
+        get: {
+            parameters: {
+                query?: {
+                    key?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Download screener CSV report response */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -9365,6 +10599,125 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedules/webhook/followup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mint a schedule follow-up from a signed webhook
+         * @description Mint a schedule follow-up from a signed webhook
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        workflowId?: string;
+                        scheduleId?: string;
+                        asyncJobId?: string;
+                        /** @enum {string} */
+                        capability?: "followup.report" | "followup.deliver" | "followup.notify";
+                        runAt?: string;
+                        userLogin?: string;
+                        outcome?: {
+                            /** @enum {string} */
+                            kind: "stock" | "options" | "discovery" | "goal";
+                            /** @enum {string} */
+                            trigger: "manual" | "scheduled";
+                            success: boolean;
+                            pdfKeys: string[];
+                            scheduleId?: string;
+                            workflowId?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        /** @enum {string} */
+                        channel?: "email" | "slack" | "webhook";
+                        artifacts?: {
+                            key: string;
+                            fileName: string;
+                        }[];
+                        /** @enum {string} */
+                        event?: "started" | "completed" | "failed" | "delivered";
+                        retryOf?: string;
+                        chainId?: string;
+                        timestamp?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Mint a schedule follow-up from a signed webhook response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            jobId: string;
+                            /** @enum {string} */
+                            status: "queued";
+                            statusUrl: string;
+                            /** @enum {string} */
+                            capability: "followup.report" | "followup.deliver" | "followup.notify";
+                            runAt: string;
+                            workflowId: string;
+                            scheduleId: string | null;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -27916,6 +29269,878 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ads/banner-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read server-resolved ad banner config
+         * @description Read server-resolved ad banner config
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Read server-resolved ad banner config response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            tier: "Free" | "Subscribed";
+                            adsAllowed: boolean;
+                            googleUnitsAllowed: boolean;
+                            amazonUnitsAllowed: boolean;
+                            sponsorSpotlightAllowed: boolean;
+                            adNetworkStripAllowed: boolean;
+                            googlePublisherId: string;
+                            googleAdSlots: {
+                                [key: string]: string;
+                            };
+                            amazonPublisherId: string;
+                            amazonAdSlots: {
+                                [key: string]: string;
+                            };
+                            associatesTrackingId: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ads/click": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record sponsored ad click
+         * @description Record sponsored ad click
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        id?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Record sponsored ad click response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success: boolean;
+                            clicks?: number;
+                            impressions?: number;
+                            earnings?: number;
+                            error?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/external-ads/impression": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record external ad impression
+         * @description Record external ad impression
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        id?: string;
+                        /** @description rest | mcp */
+                        mode?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Record external ad impression response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success: boolean;
+                            clicks?: number;
+                            impressions?: number;
+                            earnings?: number;
+                            error?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/external-ads/click": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record external ad click
+         * @description Record external ad click
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        id?: string;
+                        /** @description rest | mcp */
+                        mode?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Record external ad click response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success: boolean;
+                            clicks?: number;
+                            impressions?: number;
+                            earnings?: number;
+                            error?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/referrals/click": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record referral click
+         * @description Record referral click
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        id?: string;
+                        /** @description rest | mcp */
+                        mode?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Record referral click response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success: boolean;
+                            clicks?: number;
+                            impressions?: number;
+                            earnings?: number;
+                            error?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payments/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read payment gateway status and agent DIDs
+         * @description Read payment gateway status and agent DIDs
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Read payment gateway status and agent DIDs response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            gateways: ({
+                                /** @description stripe | paypal | lemonsqueezy */
+                                id: string;
+                                name: string;
+                                configured: boolean;
+                                /** @enum {string} */
+                                mode: "live" | "sandbox" | "simulated" | "mcp_remote";
+                                capabilities: string[];
+                                mcpServerUrl?: string;
+                                /** @enum {string} */
+                                protocol: "mcp_json_rpc" | "rest_api" | "sandbox_simulated";
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            agentDids: {
+                                [key: string]: string;
+                            };
+                            userDid: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payments/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List payment transaction ledger
+         * @description List payment transaction ledger
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description rest | mcp */
+                    mode?: string;
+                    limit?: string;
+                    status?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List payment transaction ledger response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            transactions: ({
+                                id: string;
+                                sessionId: string;
+                                action: string;
+                                amount: number;
+                                currency: string;
+                                customer: string;
+                                gateway: string;
+                                gatewayRef: string;
+                                status: string;
+                                checkoutUrl: string;
+                                proposerDid: string;
+                                authorizerDid?: string;
+                                proofSignature: string;
+                                note: string;
+                                createdAt: string;
+                                updatedAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            summary?: {
+                                totalVolume: number;
+                                completedCount: number;
+                                pendingCount: number;
+                                verifiedDidCount: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payments/create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create payment draft (HITL) or checkout (immediate)
+         * @description Create payment draft (HITL) or checkout (immediate)
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        amount?: number;
+                        currency?: string;
+                        customer?: string;
+                        /** @description charge | refund | invoice; defaults to charge */
+                        action?: string;
+                        /** @description stripe | paypal | lemonsqueezy | sandbox; defaults to stripe */
+                        gateway?: string;
+                        description?: string;
+                        /** @description rest | mcp */
+                        mode?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Create payment draft (HITL) or checkout (immediate) response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success: boolean;
+                            transaction?: {
+                                id: string;
+                                sessionId: string;
+                                action: string;
+                                amount: number;
+                                currency: string;
+                                customer: string;
+                                gateway: string;
+                                gatewayRef: string;
+                                status: string;
+                                checkoutUrl: string;
+                                proposerDid: string;
+                                authorizerDid?: string;
+                                proofSignature: string;
+                                note: string;
+                                createdAt: string;
+                                updatedAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            error?: string;
+                            code?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payments/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm or reject a payment draft
+         * @description Confirm or reject a payment draft
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        draftId?: string;
+                        /** @description approved | rejected; defaults to approved */
+                        decision?: string;
+                        note?: string;
+                        /** @description rest | mcp */
+                        mode?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Confirm or reject a payment draft response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success: boolean;
+                            /** @description completed | rejected */
+                            status: string;
+                            draftId: string;
+                            checkoutUrl?: string;
+                            gatewayRef?: string;
+                            authorizerDid?: string;
+                            decision?: string;
+                            executorDid?: string;
+                            executedAt?: string;
+                            transaction?: {
+                                id: string;
+                                sessionId: string;
+                                action: string;
+                                amount: number;
+                                currency: string;
+                                customer: string;
+                                gateway: string;
+                                gatewayRef: string;
+                                status: string;
+                                checkoutUrl: string;
+                                proposerDid: string;
+                                authorizerDid?: string;
+                                proofSignature: string;
+                                note: string;
+                                createdAt: string;
+                                updatedAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/data-providers": {
         parameters: {
             query?: never;
@@ -33021,6 +35246,5438 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/etrade/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read broker broker status
+         * @description Read broker broker status
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Status mode: rest | mcp. Invalid values fail closed to rest. */
+                    mode?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Read broker broker status response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            broker: string;
+                            name: string;
+                            configured: boolean;
+                            mode: string;
+                            protocol: string;
+                            environment: string;
+                            activeEnvironment?: string;
+                            mcpServerUrl?: string;
+                            apiUrl?: string;
+                            configuredApiUrl?: string;
+                            urlMismatch?: boolean;
+                            hasApiKey?: boolean;
+                            credentialSource?: string;
+                            keyIdLast4?: string;
+                            oauthAuthenticated?: boolean;
+                            oauthExpiresAtEt?: string;
+                            oauthRenewable?: boolean;
+                            capabilities: string[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/etrade/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List broker accounts
+         * @description List broker accounts
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Discovery mode: rest | mcp. mcp adds asOf. */
+                    mode?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List broker accounts response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            accounts: ({
+                                accountId: string;
+                                accountKey: string;
+                                accountIdKey?: string;
+                                accountDesc: string;
+                                accountName?: string;
+                                accountType: string;
+                                accountMode?: string;
+                                accountStatus?: string;
+                                institutionType?: string;
+                                shareWorksAccount?: boolean;
+                                fcCheckMkt?: boolean;
+                                lineOfCredit?: boolean;
+                                openDate?: number;
+                                closedDate?: number;
+                                netAccountValue: number;
+                                totalAccountValue: number;
+                                cashAvailableForInvestment: number;
+                                marginBuyingPower?: number;
+                                dayTraderStatus: boolean;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            asOf?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/etrade/positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List broker positions
+         * @description List broker positions
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Positions mode: rest | mcp. */
+                    mode?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List broker positions response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            account: {
+                                accountId: string;
+                                accountKey: string;
+                                accountIdKey?: string;
+                                accountDesc: string;
+                                accountName?: string;
+                                accountType: string;
+                                accountMode?: string;
+                                accountStatus?: string;
+                                institutionType?: string;
+                                shareWorksAccount?: boolean;
+                                fcCheckMkt?: boolean;
+                                lineOfCredit?: boolean;
+                                openDate?: number;
+                                closedDate?: number;
+                                netAccountValue: number;
+                                totalAccountValue: number;
+                                cashAvailableForInvestment: number;
+                                marginBuyingPower?: number;
+                                dayTraderStatus: boolean;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            accounts?: ({
+                                accountId: string;
+                                accountKey: string;
+                                accountIdKey?: string;
+                                accountDesc: string;
+                                accountName?: string;
+                                accountType: string;
+                                accountMode?: string;
+                                accountStatus?: string;
+                                institutionType?: string;
+                                shareWorksAccount?: boolean;
+                                fcCheckMkt?: boolean;
+                                lineOfCredit?: boolean;
+                                openDate?: number;
+                                closedDate?: number;
+                                netAccountValue: number;
+                                totalAccountValue: number;
+                                cashAvailableForInvestment: number;
+                                marginBuyingPower?: number;
+                                dayTraderStatus: boolean;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            positions: ({
+                                symbol: string;
+                                description: string;
+                                quantity: number;
+                                securityType?: string;
+                                /** @enum {string} */
+                                positionType?: "LONG" | "SHORT";
+                                /** @enum {string} */
+                                optionType?: "CALL" | "PUT";
+                                strikePrice?: number;
+                                expirationDate?: string;
+                                costBasisKnown?: boolean;
+                                pricePaid: number;
+                                costBasis: number;
+                                currentPrice: number;
+                                marketPrice: number;
+                                marketValue: number;
+                                totalGain: number;
+                                unrealizedGainLoss: number;
+                                totalGainPercent: number;
+                                unrealizedGainLossPercent: number;
+                                daysGain: number;
+                                daysGainPercent: number;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            totalPortfolioValue?: number;
+                            totalCash?: number;
+                            positionsCount?: number;
+                            asOf?: string;
+                            error?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/etrade/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read broker quote
+         * @description Read broker quote
+         */
+        get: {
+            parameters: {
+                query?: {
+                    symbol?: string;
+                    /** @description Quote mode: rest | mcp. */
+                    mode?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Read broker quote response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            symbol: string;
+                            companyName: string;
+                            lastPrice: number;
+                            price?: number;
+                            change: number;
+                            changePercent: number;
+                            bid: number;
+                            ask: number;
+                            bidSize?: number;
+                            askSize?: number;
+                            volume: number;
+                            averageVolume?: number;
+                            open: number;
+                            high: number;
+                            low: number;
+                            previousClose?: number;
+                            peRatio?: number;
+                            marketCap?: number;
+                            week52High?: number;
+                            week52Low?: number;
+                            high52?: number;
+                            low52?: number;
+                            rsi?: number;
+                            macdSignal?: string;
+                            sector?: string;
+                            listingExchange?: string;
+                            source?: string;
+                            quoteStatus?: string;
+                            dateTime?: string;
+                            timestamp: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/etrade/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List broker order history
+         * @description List broker order history
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List broker order history response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            count: number;
+                            trades: {
+                                [key: string]: unknown;
+                            }[];
+                            orders?: {
+                                [key: string]: unknown;
+                            }[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/etrade/screen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Screen equities (broker)
+         * @description Screen equities (broker)
+         */
+        get: {
+            parameters: {
+                query?: {
+                    sector?: string;
+                    maxRsi?: string;
+                    minRsi?: string;
+                    /** @description "true" enables. */
+                    gainersOnly?: string;
+                    /** @description "true" enables. */
+                    losersOnly?: string;
+                    universe?: string;
+                    /** @description "1" starts an async workflow screen (202). */
+                    async?: string;
+                    /** @description Scan mode: screened | listings. */
+                    mode?: string;
+                    /** @description deterministic | non-deterministic (async only). */
+                    screenMode?: string;
+                    screenIntent?: string;
+                    /** @description Checkout contact, required only when monetization is on. */
+                    email?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Screen equities (broker) response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            universe?: string;
+                            totalScanned?: number;
+                            totalScreened?: number;
+                            matchedCount?: number;
+                            opportunities?: {
+                                [key: string]: unknown;
+                            }[];
+                            stocks?: {
+                                [key: string]: unknown;
+                            }[];
+                            discoveryMessage?: string;
+                            scannedAt?: string;
+                            pdfKey?: string;
+                            pdfStatus?: string;
+                            pdfError?: string;
+                            reportUrl?: string;
+                            xlsxKey?: string;
+                            xlsxStatus?: string;
+                            xlsxUrl?: string;
+                            sharded?: boolean;
+                            universes?: ({
+                                universe: string;
+                                totalScanned: number;
+                                matchedCount: number;
+                                opportunities: {
+                                    [key: string]: unknown;
+                                }[];
+                                stocks: {
+                                    [key: string]: unknown;
+                                }[];
+                                discoveryMessage?: string;
+                                scannedAt?: string;
+                                reportUrl?: string;
+                                success: boolean;
+                                error?: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            filterApplied?: {
+                                [key: string]: unknown;
+                            };
+                            filterSummary?: string;
+                            status?: string;
+                            validationError?: string;
+                            jobId?: string;
+                            workflowId?: string;
+                            existing?: boolean;
+                            statusUrl?: string;
+                            runRequestId?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Screen equities (broker)
+         * @description Screen equities (broker)
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        sector?: string;
+                        minPrice?: number;
+                        maxPrice?: number;
+                        /** @description ALL | NASDAQ | NYSE | AMEX */
+                        exchange?: string;
+                        minMarketCap?: number;
+                        maxPeRatio?: number;
+                        maxRsi?: number;
+                        minRsi?: number;
+                        maxPercentB?: number;
+                        minPercentB?: number;
+                        requireSqueezeGate?: boolean;
+                        requireAboveAnchoredVwap?: boolean;
+                        minAtrPct?: number;
+                        maxAtrPct?: number;
+                        /** @description UP | DN | RNG */
+                        regimeFilter?: string;
+                        minCompositeBiasScore?: number;
+                        requireNoRecentDeathCross?: boolean;
+                        requireOrbBreakout?: boolean;
+                        minAbsGapPct?: number;
+                        requirePreMarketMomentumGap?: boolean;
+                        gainersOnly?: boolean;
+                        losersOnly?: boolean;
+                        /** @description oversold | overbought | neutral | any */
+                        rsiFilter?: string;
+                        /** @description bullish_breakout | bearish_pullback | high_relative_volume | any */
+                        momentum?: string;
+                        /** @description gainers | losers | active | all | movers */
+                        gainersLosers?: string;
+                        minVolume?: number;
+                        search?: string;
+                        limit?: number;
+                        /** @description Known screening universe name, or "ALL" for the sharded run. */
+                        universe?: string;
+                        symbols?: string[];
+                        minScore?: number;
+                        emailTo?: string;
+                        pushToSlack?: boolean;
+                        slackChannel?: string;
+                        webhookUrl?: string;
+                        generatePdf?: boolean;
+                        patternRef?: {
+                            patternId: string;
+                            version: string;
+                        };
+                        patternQualifications?: string[];
+                        providerId?: string;
+                        brokerId?: string;
+                        async?: boolean;
+                        email?: string;
+                        /** @description deterministic | non-deterministic (async only) */
+                        screenMode?: string;
+                        screenIntent?: string;
+                        /** @description screened | listings */
+                        mode?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Screen equities (broker) response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            universe?: string;
+                            totalScanned?: number;
+                            totalScreened?: number;
+                            matchedCount?: number;
+                            opportunities?: {
+                                [key: string]: unknown;
+                            }[];
+                            stocks?: {
+                                [key: string]: unknown;
+                            }[];
+                            discoveryMessage?: string;
+                            scannedAt?: string;
+                            pdfKey?: string;
+                            pdfStatus?: string;
+                            pdfError?: string;
+                            reportUrl?: string;
+                            xlsxKey?: string;
+                            xlsxStatus?: string;
+                            xlsxUrl?: string;
+                            sharded?: boolean;
+                            universes?: ({
+                                universe: string;
+                                totalScanned: number;
+                                matchedCount: number;
+                                opportunities: {
+                                    [key: string]: unknown;
+                                }[];
+                                stocks: {
+                                    [key: string]: unknown;
+                                }[];
+                                discoveryMessage?: string;
+                                scannedAt?: string;
+                                reportUrl?: string;
+                                success: boolean;
+                                error?: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            filterApplied?: {
+                                [key: string]: unknown;
+                            };
+                            filterSummary?: string;
+                            status?: string;
+                            validationError?: string;
+                            jobId?: string;
+                            workflowId?: string;
+                            existing?: boolean;
+                            statusUrl?: string;
+                            runRequestId?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/etrade/order/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview broker order
+         * @description Preview broker order
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        symbol?: string;
+                        quantity?: string | number;
+                        /** @description BUY | SELL | BUY_TO_COVER | SELL_SHORT */
+                        orderAction?: string;
+                        /** @description BUY | SELL | BUY_TO_COVER | SELL_SHORT */
+                        action?: string;
+                        /** @description MARKET | LIMIT | STOP | STOP_LIMIT */
+                        orderType?: string;
+                        limitPrice?: string | number;
+                        stopPrice?: string | number;
+                        optionLegs?: ({
+                            securityType: string;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                        /** @description equity | options */
+                        assetClass?: string;
+                        strategyNetDebit?: number;
+                        /** @description broker | local */
+                        mode?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Preview broker order response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            orderId: string;
+                            symbol: string;
+                            orderAction: string;
+                            quantity: number;
+                            orderType: string;
+                            estimatedPrice?: number;
+                            estimatedTotal?: number;
+                            proposerDid?: string;
+                            broker?: string;
+                            optionLegs?: ({
+                                securityType: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            strategyNetDebit?: number;
+                            policyVerdict?: {
+                                [key: string]: unknown;
+                            };
+                            expirationScheduleId?: string;
+                            expiresAt?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/etrade/order/execute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Execute HITL-approved broker order
+         * @description Execute HITL-approved broker order
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        orderId?: string;
+                        draftId?: string;
+                        /** @description approved | rejected */
+                        decision?: string;
+                        action?: string;
+                        orderAction?: string;
+                        symbol?: string;
+                        quantity?: string | number;
+                        previewId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Execute HITL-approved broker order response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success: boolean;
+                            orderId: string;
+                            executionId?: string;
+                            brokerOrderRef?: string;
+                            authorizerDid?: string;
+                            /** @enum {string} */
+                            status?: "executed" | "submitted" | "rejected" | "failed";
+                            symbol?: string;
+                            action?: string;
+                            quantity?: number;
+                            executionPrice?: number;
+                            totalSettled?: number;
+                            didAttestation?: {
+                                proposerDid: string;
+                                authorizerDid: string;
+                                signature: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            message?: string;
+                            timestamp?: string;
+                            broker?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trading/options/llm-ideas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evaluate quant option candidates with the LLM
+         * @description Evaluate quant option candidates with the LLM
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        symbol?: string;
+                        question?: string;
+                        refresh?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Evaluate quant option candidates with the LLM response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            mode: "llm_evaluation_of_quant_candidates";
+                            error?: string;
+                            isSynthetic?: boolean;
+                            notice?: string;
+                            llm: {
+                                /** @enum {string} */
+                                status: "complete" | "error";
+                                model: string;
+                                answer?: string;
+                                error?: string;
+                                contractSymbols?: string[];
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            quant?: {
+                                ranked: ({
+                                    candidate: {
+                                        id: string;
+                                        rank: number;
+                                        type: string;
+                                        label: string;
+                                        symbol: string;
+                                        underlyingPrice: number;
+                                        expirationDate: string;
+                                        /** @enum {string} */
+                                        dataFreshness: "FRESH" | "STALE" | "UNKNOWN";
+                                        legs: {
+                                            [key: string]: unknown;
+                                        }[];
+                                        netDebit: number;
+                                        estimatedFees: number;
+                                        maxProfit: number | null;
+                                        maxProfitUnbounded: boolean;
+                                        maxLoss: number;
+                                        breakevens: number[];
+                                        targetPnl: number;
+                                        targetRewardRisk: number;
+                                        modelImpliedProbabilityOfProfit: number;
+                                        netGreeks: {
+                                            delta: number;
+                                            gamma: number;
+                                            theta: number;
+                                            vega: number;
+                                        } & {
+                                            [key: string]: unknown;
+                                        };
+                                        liquidityScore: number;
+                                        score: number;
+                                        scoreBreakdown: {
+                                            [key: string]: unknown;
+                                        };
+                                        payoffCurve: ({
+                                            underlyingPrice: number;
+                                            pnl: number;
+                                        } & {
+                                            [key: string]: unknown;
+                                        })[];
+                                        scenarios: {
+                                            [key: string]: unknown;
+                                        }[];
+                                        explanations: string[];
+                                    } & {
+                                        [key: string]: unknown;
+                                    };
+                                    rank: number;
+                                    compositeScore: number;
+                                    components: {
+                                        engineScore: number;
+                                        probability: number;
+                                        rewardRisk: number;
+                                        capitalSafety: number;
+                                        liquidity: number;
+                                    } & {
+                                        [key: string]: unknown;
+                                    };
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                scoreWeights: {
+                                    [key: string]: unknown;
+                                };
+                                candidateCount: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            groups?: {
+                                [key: string]: unknown;
+                            }[];
+                            finalAnalysis?: {
+                                [key: string]: unknown;
+                            };
+                            llmInput?: {
+                                [key: string]: unknown;
+                            };
+                            retrievedData: {
+                                symbol: string;
+                                question: string;
+                                dataSource: string;
+                                expirations: {
+                                    [key: string]: unknown;
+                                }[];
+                                optionChains: unknown[];
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            dataCoverage: {
+                                expirationCount: number;
+                                chainCount: number;
+                                contractCount: number;
+                                sentContractCount: number;
+                                estimatedInputTokens: number;
+                                inputTruncated: boolean;
+                                cached?: boolean;
+                                fetchedAt?: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trading/options/llm-ideas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evaluate quant option candidates with the LLM
+         * @description Evaluate quant option candidates with the LLM
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        symbol?: string;
+                        question?: string;
+                        refresh?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Evaluate quant option candidates with the LLM response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            mode: "llm_evaluation_of_quant_candidates";
+                            error?: string;
+                            isSynthetic?: boolean;
+                            notice?: string;
+                            llm: {
+                                /** @enum {string} */
+                                status: "complete" | "error";
+                                model: string;
+                                answer?: string;
+                                error?: string;
+                                contractSymbols?: string[];
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            quant?: {
+                                ranked: ({
+                                    candidate: {
+                                        id: string;
+                                        rank: number;
+                                        type: string;
+                                        label: string;
+                                        symbol: string;
+                                        underlyingPrice: number;
+                                        expirationDate: string;
+                                        /** @enum {string} */
+                                        dataFreshness: "FRESH" | "STALE" | "UNKNOWN";
+                                        legs: {
+                                            [key: string]: unknown;
+                                        }[];
+                                        netDebit: number;
+                                        estimatedFees: number;
+                                        maxProfit: number | null;
+                                        maxProfitUnbounded: boolean;
+                                        maxLoss: number;
+                                        breakevens: number[];
+                                        targetPnl: number;
+                                        targetRewardRisk: number;
+                                        modelImpliedProbabilityOfProfit: number;
+                                        netGreeks: {
+                                            delta: number;
+                                            gamma: number;
+                                            theta: number;
+                                            vega: number;
+                                        } & {
+                                            [key: string]: unknown;
+                                        };
+                                        liquidityScore: number;
+                                        score: number;
+                                        scoreBreakdown: {
+                                            [key: string]: unknown;
+                                        };
+                                        payoffCurve: ({
+                                            underlyingPrice: number;
+                                            pnl: number;
+                                        } & {
+                                            [key: string]: unknown;
+                                        })[];
+                                        scenarios: {
+                                            [key: string]: unknown;
+                                        }[];
+                                        explanations: string[];
+                                    } & {
+                                        [key: string]: unknown;
+                                    };
+                                    rank: number;
+                                    compositeScore: number;
+                                    components: {
+                                        engineScore: number;
+                                        probability: number;
+                                        rewardRisk: number;
+                                        capitalSafety: number;
+                                        liquidity: number;
+                                    } & {
+                                        [key: string]: unknown;
+                                    };
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                scoreWeights: {
+                                    [key: string]: unknown;
+                                };
+                                candidateCount: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            groups?: {
+                                [key: string]: unknown;
+                            }[];
+                            finalAnalysis?: {
+                                [key: string]: unknown;
+                            };
+                            llmInput?: {
+                                [key: string]: unknown;
+                            };
+                            retrievedData: {
+                                symbol: string;
+                                question: string;
+                                dataSource: string;
+                                expirations: {
+                                    [key: string]: unknown;
+                                }[];
+                                optionChains: unknown[];
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            dataCoverage: {
+                                expirationCount: number;
+                                chainCount: number;
+                                contractCount: number;
+                                sentContractCount: number;
+                                estimatedInputTokens: number;
+                                inputTruncated: boolean;
+                                cached?: boolean;
+                                fetchedAt?: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trading/options/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare quant and LLM strategy rankings
+         * @description Compare quant and LLM strategy rankings
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        symbol?: string;
+                        /** @description bullish | bearish | range_bound | large_move */
+                        thesis?: string;
+                        targetPrice?: number;
+                        targetDate?: string;
+                        /** @description rise | unchanged | fall */
+                        expectedIvDirection?: string;
+                        maxPlannedLoss?: number;
+                        minRewardRisk?: number;
+                        optimizationBias?: number;
+                        /** @description live | calibrated-demo */
+                        dataMode?: string;
+                        minDte?: number;
+                        maxDte?: number;
+                        minVolume?: number;
+                        minOpenInterest?: number;
+                        maxSpreadPct?: number;
+                        maxQuoteAgeSeconds?: number;
+                        contractLimit?: number;
+                        candidateLimit?: number;
+                        maxStrikesPerSide?: number;
+                        maxIronCondors?: number;
+                        allowedStrategies?: string[];
+                        evaluateAllStrategies?: boolean;
+                        /** @description thesis | all | no-view */
+                        strategyMode?: string;
+                        farDated?: boolean;
+                        expirationDteBands?: ({
+                            minDte: number;
+                            maxDte: number;
+                            maxExpirations?: number;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                        /** @description warn | exclude */
+                        eventPolicy?: string;
+                        eventCalendar?: {
+                            [key: string]: unknown;
+                        };
+                        riskFreeRate?: number;
+                        dividendYield?: number;
+                        feesPerContract?: number;
+                        /** @description conservative | balanced | aggressive */
+                        riskProfile?: string;
+                        alternatives?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Compare quant and LLM strategy rankings response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            mode: "same_candidate_ranking";
+                            quant: {
+                                ranked: ({
+                                    candidate: {
+                                        id: string;
+                                        rank: number;
+                                        type: string;
+                                        label: string;
+                                        symbol: string;
+                                        underlyingPrice: number;
+                                        expirationDate: string;
+                                        /** @enum {string} */
+                                        dataFreshness: "FRESH" | "STALE" | "UNKNOWN";
+                                        legs: {
+                                            [key: string]: unknown;
+                                        }[];
+                                        netDebit: number;
+                                        estimatedFees: number;
+                                        maxProfit: number | null;
+                                        maxProfitUnbounded: boolean;
+                                        maxLoss: number;
+                                        breakevens: number[];
+                                        targetPnl: number;
+                                        targetRewardRisk: number;
+                                        modelImpliedProbabilityOfProfit: number;
+                                        netGreeks: {
+                                            delta: number;
+                                            gamma: number;
+                                            theta: number;
+                                            vega: number;
+                                        } & {
+                                            [key: string]: unknown;
+                                        };
+                                        liquidityScore: number;
+                                        score: number;
+                                        scoreBreakdown: {
+                                            [key: string]: unknown;
+                                        };
+                                        payoffCurve: ({
+                                            underlyingPrice: number;
+                                            pnl: number;
+                                        } & {
+                                            [key: string]: unknown;
+                                        })[];
+                                        scenarios: {
+                                            [key: string]: unknown;
+                                        }[];
+                                        explanations: string[];
+                                    } & {
+                                        [key: string]: unknown;
+                                    };
+                                    rank: number;
+                                    compositeScore: number;
+                                    components: {
+                                        engineScore: number;
+                                        probability: number;
+                                        rewardRisk: number;
+                                        capitalSafety: number;
+                                        liquidity: number;
+                                    } & {
+                                        [key: string]: unknown;
+                                    };
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                scoreWeights: {
+                                    [key: string]: unknown;
+                                };
+                                candidateCount: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            llm: {
+                                /** @enum {string} */
+                                status: "complete" | "error";
+                                model: string;
+                                ranked?: ({
+                                    candidateId: string;
+                                    rank?: number;
+                                    score: number;
+                                    rationale: string;
+                                    risks: string[];
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                error?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            llmInput: {
+                                [key: string]: unknown;
+                            };
+                            quantStrategyPool: ({
+                                type: string;
+                                label: string;
+                                generated: number;
+                                bestScore: number;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            screen: {
+                                scannedAt?: string;
+                                underlyingsScanned: number;
+                                contractsEvaluated: number;
+                                contractsMatched: number;
+                                quoteQuality?: {
+                                    [key: string]: unknown;
+                                };
+                                fetchErrors?: ({
+                                    symbol: string;
+                                    reason: string;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                warnings?: string[];
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            contracts: {
+                                [key: string]: unknown;
+                            }[];
+                            contractRejections: {
+                                [key: string]: unknown;
+                            }[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trading/options/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare quant and LLM strategy rankings
+         * @description Compare quant and LLM strategy rankings
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        symbol?: string;
+                        /** @description bullish | bearish | range_bound | large_move */
+                        thesis?: string;
+                        targetPrice?: number;
+                        targetDate?: string;
+                        /** @description rise | unchanged | fall */
+                        expectedIvDirection?: string;
+                        maxPlannedLoss?: number;
+                        minRewardRisk?: number;
+                        optimizationBias?: number;
+                        /** @description live | calibrated-demo */
+                        dataMode?: string;
+                        minDte?: number;
+                        maxDte?: number;
+                        minVolume?: number;
+                        minOpenInterest?: number;
+                        maxSpreadPct?: number;
+                        maxQuoteAgeSeconds?: number;
+                        contractLimit?: number;
+                        candidateLimit?: number;
+                        maxStrikesPerSide?: number;
+                        maxIronCondors?: number;
+                        allowedStrategies?: string[];
+                        evaluateAllStrategies?: boolean;
+                        /** @description thesis | all | no-view */
+                        strategyMode?: string;
+                        farDated?: boolean;
+                        expirationDteBands?: ({
+                            minDte: number;
+                            maxDte: number;
+                            maxExpirations?: number;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                        /** @description warn | exclude */
+                        eventPolicy?: string;
+                        eventCalendar?: {
+                            [key: string]: unknown;
+                        };
+                        riskFreeRate?: number;
+                        dividendYield?: number;
+                        feesPerContract?: number;
+                        /** @description conservative | balanced | aggressive */
+                        riskProfile?: string;
+                        alternatives?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Compare quant and LLM strategy rankings response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            mode: "same_candidate_ranking";
+                            quant: {
+                                ranked: ({
+                                    candidate: {
+                                        id: string;
+                                        rank: number;
+                                        type: string;
+                                        label: string;
+                                        symbol: string;
+                                        underlyingPrice: number;
+                                        expirationDate: string;
+                                        /** @enum {string} */
+                                        dataFreshness: "FRESH" | "STALE" | "UNKNOWN";
+                                        legs: {
+                                            [key: string]: unknown;
+                                        }[];
+                                        netDebit: number;
+                                        estimatedFees: number;
+                                        maxProfit: number | null;
+                                        maxProfitUnbounded: boolean;
+                                        maxLoss: number;
+                                        breakevens: number[];
+                                        targetPnl: number;
+                                        targetRewardRisk: number;
+                                        modelImpliedProbabilityOfProfit: number;
+                                        netGreeks: {
+                                            delta: number;
+                                            gamma: number;
+                                            theta: number;
+                                            vega: number;
+                                        } & {
+                                            [key: string]: unknown;
+                                        };
+                                        liquidityScore: number;
+                                        score: number;
+                                        scoreBreakdown: {
+                                            [key: string]: unknown;
+                                        };
+                                        payoffCurve: ({
+                                            underlyingPrice: number;
+                                            pnl: number;
+                                        } & {
+                                            [key: string]: unknown;
+                                        })[];
+                                        scenarios: {
+                                            [key: string]: unknown;
+                                        }[];
+                                        explanations: string[];
+                                    } & {
+                                        [key: string]: unknown;
+                                    };
+                                    rank: number;
+                                    compositeScore: number;
+                                    components: {
+                                        engineScore: number;
+                                        probability: number;
+                                        rewardRisk: number;
+                                        capitalSafety: number;
+                                        liquidity: number;
+                                    } & {
+                                        [key: string]: unknown;
+                                    };
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                scoreWeights: {
+                                    [key: string]: unknown;
+                                };
+                                candidateCount: number;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            llm: {
+                                /** @enum {string} */
+                                status: "complete" | "error";
+                                model: string;
+                                ranked?: ({
+                                    candidateId: string;
+                                    rank?: number;
+                                    score: number;
+                                    rationale: string;
+                                    risks: string[];
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                error?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            llmInput: {
+                                [key: string]: unknown;
+                            };
+                            quantStrategyPool: ({
+                                type: string;
+                                label: string;
+                                generated: number;
+                                bestScore: number;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            screen: {
+                                scannedAt?: string;
+                                underlyingsScanned: number;
+                                contractsEvaluated: number;
+                                contractsMatched: number;
+                                quoteQuality?: {
+                                    [key: string]: unknown;
+                                };
+                                fetchErrors?: ({
+                                    symbol: string;
+                                    reason: string;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                warnings?: string[];
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            contracts: {
+                                [key: string]: unknown;
+                            }[];
+                            contractRejections: {
+                                [key: string]: unknown;
+                            }[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trading/options/comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run 3-way llm/quant/hybrid strategy comparison
+         * @description Run 3-way llm/quant/hybrid strategy comparison
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        symbol?: string;
+                        /** @description bullish | bearish | range_bound | large_move */
+                        thesis?: string;
+                        targetPrice?: number;
+                        targetDate?: string;
+                        /** @description rise | unchanged | fall */
+                        expectedIvDirection?: string;
+                        maxPlannedLoss?: number;
+                        minRewardRisk?: number;
+                        optimizationBias?: number;
+                        /** @description live | calibrated-demo */
+                        dataMode?: string;
+                        minDte?: number;
+                        maxDte?: number;
+                        minVolume?: number;
+                        minOpenInterest?: number;
+                        maxSpreadPct?: number;
+                        maxQuoteAgeSeconds?: number;
+                        contractLimit?: number;
+                        maxStrikesPerSide?: number;
+                        maxIronCondors?: number;
+                        allowedStrategies?: string[];
+                        evaluateAllStrategies?: boolean;
+                        /** @description thesis | all | no-view */
+                        strategyMode?: string;
+                        farDated?: boolean;
+                        /** @description warn | exclude */
+                        eventPolicy?: string;
+                        eventCalendar?: {
+                            [key: string]: unknown;
+                        };
+                        riskFreeRate?: number;
+                        dividendYield?: number;
+                        feesPerContract?: number;
+                        candidateLimit?: number | "all";
+                        strategyFilter?: {
+                            strategyTypes?: string[];
+                            minProbabilityOfProfit?: number;
+                            maxNetDebit?: number;
+                            minNetCredit?: number;
+                            minTargetPnl?: number;
+                            minMaxProfit?: number;
+                            minRewardRisk?: number;
+                            maxProfitGreaterThanMaxLoss?: boolean;
+                            maxBreakevenDistancePct?: number;
+                            maxLegs?: number;
+                            requireFresh?: boolean;
+                        };
+                        /** @description conservative | balanced | aggressive */
+                        riskProfile?: string;
+                        alternatives?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Run 3-way llm/quant/hybrid strategy comparison response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "compared" | "no_candidates";
+                            reason?: string;
+                            artifact?: {
+                                [key: string]: unknown;
+                            };
+                            generationNotes?: {
+                                [key: string]: unknown;
+                            };
+                            symbol: string;
+                            dataSource: string;
+                            screen: {
+                                scannedAt?: string;
+                                underlyingsScanned: number;
+                                contractsEvaluated: number;
+                                contractsMatched: number;
+                                quoteQuality?: {
+                                    [key: string]: unknown;
+                                };
+                                fetchErrors?: ({
+                                    symbol: string;
+                                    reason: string;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                warnings?: string[];
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            contractRejections: {
+                                [key: string]: unknown;
+                            }[];
+                            snapshotError?: string;
+                            timestamp?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trading/options/comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run 3-way llm/quant/hybrid strategy comparison
+         * @description Run 3-way llm/quant/hybrid strategy comparison
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        symbol?: string;
+                        /** @description bullish | bearish | range_bound | large_move */
+                        thesis?: string;
+                        targetPrice?: number;
+                        targetDate?: string;
+                        /** @description rise | unchanged | fall */
+                        expectedIvDirection?: string;
+                        maxPlannedLoss?: number;
+                        minRewardRisk?: number;
+                        optimizationBias?: number;
+                        /** @description live | calibrated-demo */
+                        dataMode?: string;
+                        minDte?: number;
+                        maxDte?: number;
+                        minVolume?: number;
+                        minOpenInterest?: number;
+                        maxSpreadPct?: number;
+                        maxQuoteAgeSeconds?: number;
+                        contractLimit?: number;
+                        maxStrikesPerSide?: number;
+                        maxIronCondors?: number;
+                        allowedStrategies?: string[];
+                        evaluateAllStrategies?: boolean;
+                        /** @description thesis | all | no-view */
+                        strategyMode?: string;
+                        farDated?: boolean;
+                        /** @description warn | exclude */
+                        eventPolicy?: string;
+                        eventCalendar?: {
+                            [key: string]: unknown;
+                        };
+                        riskFreeRate?: number;
+                        dividendYield?: number;
+                        feesPerContract?: number;
+                        candidateLimit?: number | "all";
+                        strategyFilter?: {
+                            strategyTypes?: string[];
+                            minProbabilityOfProfit?: number;
+                            maxNetDebit?: number;
+                            minNetCredit?: number;
+                            minTargetPnl?: number;
+                            minMaxProfit?: number;
+                            minRewardRisk?: number;
+                            maxProfitGreaterThanMaxLoss?: boolean;
+                            maxBreakevenDistancePct?: number;
+                            maxLegs?: number;
+                            requireFresh?: boolean;
+                        };
+                        /** @description conservative | balanced | aggressive */
+                        riskProfile?: string;
+                        alternatives?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Run 3-way llm/quant/hybrid strategy comparison response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "compared" | "no_candidates";
+                            reason?: string;
+                            artifact?: {
+                                [key: string]: unknown;
+                            };
+                            generationNotes?: {
+                                [key: string]: unknown;
+                            };
+                            symbol: string;
+                            dataSource: string;
+                            screen: {
+                                scannedAt?: string;
+                                underlyingsScanned: number;
+                                contractsEvaluated: number;
+                                contractsMatched: number;
+                                quoteQuality?: {
+                                    [key: string]: unknown;
+                                };
+                                fetchErrors?: ({
+                                    symbol: string;
+                                    reason: string;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                warnings?: string[];
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            contractRejections: {
+                                [key: string]: unknown;
+                            }[];
+                            snapshotError?: string;
+                            timestamp?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trading/options/comparison/outcomes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read comparison ledger outcomes for a run
+         * @description Read comparison ledger outcomes for a run
+         */
+        get: {
+            parameters: {
+                query?: {
+                    runId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Read comparison ledger outcomes for a run response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            runId: string;
+                            outcomes: ({
+                                id: string;
+                                run_id: string;
+                                arm: string;
+                                candidate_id: string;
+                                structure: string;
+                                symbol: string;
+                                status: string;
+                                provenance: string;
+                                created_at: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trading/options/comparison/outcomes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read comparison ledger outcomes for a run
+         * @description Read comparison ledger outcomes for a run
+         */
+        get: {
+            parameters: {
+                query?: {
+                    runId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Read comparison ledger outcomes for a run response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            runId: string;
+                            outcomes: ({
+                                id: string;
+                                run_id: string;
+                                arm: string;
+                                candidate_id: string;
+                                structure: string;
+                                symbol: string;
+                                status: string;
+                                provenance: string;
+                                created_at: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trading/options/strategies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rank option strategies (viewed or no-view)
+         * @description Rank option strategies (viewed or no-view)
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        symbol?: string;
+                        /** @description bullish | bearish | range_bound | large_move */
+                        thesis?: string;
+                        targetPrice?: number;
+                        targetDate?: string;
+                        /** @description rise | unchanged | fall */
+                        expectedIvDirection?: string;
+                        maxPlannedLoss?: number;
+                        minRewardRisk?: number;
+                        optimizationBias?: number;
+                        /** @description live | calibrated-demo */
+                        dataMode?: string;
+                        minDte?: number;
+                        maxDte?: number;
+                        minVolume?: number;
+                        minOpenInterest?: number;
+                        maxSpreadPct?: number;
+                        maxQuoteAgeSeconds?: number;
+                        contractLimit?: number;
+                        maxStrikesPerSide?: number;
+                        maxIronCondors?: number;
+                        allowedStrategies?: string[];
+                        evaluateAllStrategies?: boolean;
+                        /** @description thesis | all | no-view */
+                        strategyMode?: string;
+                        farDated?: boolean;
+                        /** @description warn | exclude */
+                        eventPolicy?: string;
+                        eventCalendar?: {
+                            [key: string]: unknown;
+                        };
+                        riskFreeRate?: number;
+                        dividendYield?: number;
+                        feesPerContract?: number;
+                        candidateLimit?: number | "all";
+                        strategyFilter?: {
+                            strategyTypes?: string[];
+                            minProbabilityOfProfit?: number;
+                            maxNetDebit?: number;
+                            minNetCredit?: number;
+                            minTargetPnl?: number;
+                            minMaxProfit?: number;
+                            minRewardRisk?: number;
+                            maxProfitGreaterThanMaxLoss?: boolean;
+                            maxBreakevenDistancePct?: number;
+                            maxLegs?: number;
+                            requireFresh?: boolean;
+                        };
+                        /** @description conservative | balanced | aggressive */
+                        riskProfile?: string;
+                        alternatives?: number;
+                        minProbabilityOfProfit?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Rank option strategies (viewed or no-view) response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "ranked_candidates" | "no_candidates";
+                            strategyMode?: string;
+                            scoreModel?: string;
+                            ranked?: ({
+                                candidate: {
+                                    id: string;
+                                    rank: number;
+                                    type: string;
+                                    label: string;
+                                    symbol: string;
+                                    underlyingPrice: number;
+                                    expirationDate: string;
+                                    /** @enum {string} */
+                                    dataFreshness: "FRESH" | "STALE" | "UNKNOWN";
+                                    legs: {
+                                        [key: string]: unknown;
+                                    }[];
+                                    netDebit: number;
+                                    estimatedFees: number;
+                                    maxProfit: number | null;
+                                    maxProfitUnbounded: boolean;
+                                    maxLoss: number;
+                                    breakevens: number[];
+                                    targetPnl: number;
+                                    targetRewardRisk: number;
+                                    modelImpliedProbabilityOfProfit: number;
+                                    netGreeks: {
+                                        delta: number;
+                                        gamma: number;
+                                        theta: number;
+                                        vega: number;
+                                    } & {
+                                        [key: string]: unknown;
+                                    };
+                                    liquidityScore: number;
+                                    score: number;
+                                    scoreBreakdown: {
+                                        [key: string]: unknown;
+                                    };
+                                    payoffCurve: ({
+                                        underlyingPrice: number;
+                                        pnl: number;
+                                    } & {
+                                        [key: string]: unknown;
+                                    })[];
+                                    scenarios: {
+                                        [key: string]: unknown;
+                                    }[];
+                                    explanations: string[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                rank: number;
+                                compositeScore: number;
+                                components: {
+                                    engineScore: number;
+                                    probability: number;
+                                    rewardRisk: number;
+                                    capitalSafety: number;
+                                    liquidity: number;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            candidates?: ({
+                                id?: string;
+                                rank?: number;
+                                type?: string;
+                                label?: string;
+                                symbol?: string;
+                                underlyingPrice?: number;
+                                expirationDate?: string;
+                                /** @enum {string} */
+                                dataFreshness?: "FRESH" | "STALE" | "UNKNOWN";
+                                legs?: {
+                                    [key: string]: unknown;
+                                }[];
+                                netDebit?: number;
+                                estimatedFees?: number;
+                                maxProfit?: number | null;
+                                maxProfitUnbounded?: boolean;
+                                maxLoss?: number;
+                                breakevens?: number[];
+                                targetPnl?: number;
+                                targetRewardRisk?: number;
+                                modelImpliedProbabilityOfProfit?: number;
+                                netGreeks?: {
+                                    delta: number;
+                                    gamma: number;
+                                    theta: number;
+                                    vega: number;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                liquidityScore?: number;
+                                score?: number;
+                                scoreBreakdown?: {
+                                    [key: string]: unknown;
+                                };
+                                payoffCurve?: ({
+                                    underlyingPrice: number;
+                                    pnl: number;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                scenarios?: {
+                                    [key: string]: unknown;
+                                }[];
+                                explanations?: string[];
+                                structureRewardRisk?: number | null;
+                                scoreModel?: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            riskReports?: ({
+                                id: string;
+                                maxLoss: number;
+                                maxProfit: number | null;
+                                maxProfitUnbounded: boolean;
+                                breakevens: number[];
+                                probabilityOfProfit: number;
+                                netGreeks: {
+                                    [key: string]: unknown;
+                                };
+                                budgetUsedPct: number;
+                                withinBudget: boolean;
+                                worstScenario: {
+                                    [key: string]: unknown;
+                                };
+                                bestScenario: {
+                                    [key: string]: unknown;
+                                };
+                                isCredit: boolean;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            evaluations?: {
+                                [key: string]: unknown;
+                            }[];
+                            nameLedger?: {
+                                [key: string]: unknown;
+                            }[];
+                            screenedOut?: ({
+                                id: string;
+                                reason: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            excluded?: {
+                                [key: string]: unknown;
+                            }[];
+                            screen: {
+                                scannedAt?: string;
+                                underlyingsScanned: number;
+                                contractsEvaluated: number;
+                                contractsMatched: number;
+                                quoteQuality?: {
+                                    [key: string]: unknown;
+                                };
+                                fetchErrors?: ({
+                                    symbol: string;
+                                    reason: string;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                warnings?: string[];
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            contracts: {
+                                [key: string]: unknown;
+                            }[];
+                            contractRejections?: {
+                                [key: string]: unknown;
+                            }[];
+                            dataSource: string;
+                            snapshotError?: string;
+                            pdfKey?: string;
+                            reportUrl?: string;
+                            xlsxKey?: string;
+                            xlsxUrl?: string;
+                            csvKey?: string;
+                            csvUrl?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trading/options/strategies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rank option strategies (viewed or no-view)
+         * @description Rank option strategies (viewed or no-view)
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        symbol?: string;
+                        /** @description bullish | bearish | range_bound | large_move */
+                        thesis?: string;
+                        targetPrice?: number;
+                        targetDate?: string;
+                        /** @description rise | unchanged | fall */
+                        expectedIvDirection?: string;
+                        maxPlannedLoss?: number;
+                        minRewardRisk?: number;
+                        optimizationBias?: number;
+                        /** @description live | calibrated-demo */
+                        dataMode?: string;
+                        minDte?: number;
+                        maxDte?: number;
+                        minVolume?: number;
+                        minOpenInterest?: number;
+                        maxSpreadPct?: number;
+                        maxQuoteAgeSeconds?: number;
+                        contractLimit?: number;
+                        maxStrikesPerSide?: number;
+                        maxIronCondors?: number;
+                        allowedStrategies?: string[];
+                        evaluateAllStrategies?: boolean;
+                        /** @description thesis | all | no-view */
+                        strategyMode?: string;
+                        farDated?: boolean;
+                        /** @description warn | exclude */
+                        eventPolicy?: string;
+                        eventCalendar?: {
+                            [key: string]: unknown;
+                        };
+                        riskFreeRate?: number;
+                        dividendYield?: number;
+                        feesPerContract?: number;
+                        candidateLimit?: number | "all";
+                        strategyFilter?: {
+                            strategyTypes?: string[];
+                            minProbabilityOfProfit?: number;
+                            maxNetDebit?: number;
+                            minNetCredit?: number;
+                            minTargetPnl?: number;
+                            minMaxProfit?: number;
+                            minRewardRisk?: number;
+                            maxProfitGreaterThanMaxLoss?: boolean;
+                            maxBreakevenDistancePct?: number;
+                            maxLegs?: number;
+                            requireFresh?: boolean;
+                        };
+                        /** @description conservative | balanced | aggressive */
+                        riskProfile?: string;
+                        alternatives?: number;
+                        minProbabilityOfProfit?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Rank option strategies (viewed or no-view) response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "ranked_candidates" | "no_candidates";
+                            strategyMode?: string;
+                            scoreModel?: string;
+                            ranked?: ({
+                                candidate: {
+                                    id: string;
+                                    rank: number;
+                                    type: string;
+                                    label: string;
+                                    symbol: string;
+                                    underlyingPrice: number;
+                                    expirationDate: string;
+                                    /** @enum {string} */
+                                    dataFreshness: "FRESH" | "STALE" | "UNKNOWN";
+                                    legs: {
+                                        [key: string]: unknown;
+                                    }[];
+                                    netDebit: number;
+                                    estimatedFees: number;
+                                    maxProfit: number | null;
+                                    maxProfitUnbounded: boolean;
+                                    maxLoss: number;
+                                    breakevens: number[];
+                                    targetPnl: number;
+                                    targetRewardRisk: number;
+                                    modelImpliedProbabilityOfProfit: number;
+                                    netGreeks: {
+                                        delta: number;
+                                        gamma: number;
+                                        theta: number;
+                                        vega: number;
+                                    } & {
+                                        [key: string]: unknown;
+                                    };
+                                    liquidityScore: number;
+                                    score: number;
+                                    scoreBreakdown: {
+                                        [key: string]: unknown;
+                                    };
+                                    payoffCurve: ({
+                                        underlyingPrice: number;
+                                        pnl: number;
+                                    } & {
+                                        [key: string]: unknown;
+                                    })[];
+                                    scenarios: {
+                                        [key: string]: unknown;
+                                    }[];
+                                    explanations: string[];
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                rank: number;
+                                compositeScore: number;
+                                components: {
+                                    engineScore: number;
+                                    probability: number;
+                                    rewardRisk: number;
+                                    capitalSafety: number;
+                                    liquidity: number;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            candidates?: ({
+                                id?: string;
+                                rank?: number;
+                                type?: string;
+                                label?: string;
+                                symbol?: string;
+                                underlyingPrice?: number;
+                                expirationDate?: string;
+                                /** @enum {string} */
+                                dataFreshness?: "FRESH" | "STALE" | "UNKNOWN";
+                                legs?: {
+                                    [key: string]: unknown;
+                                }[];
+                                netDebit?: number;
+                                estimatedFees?: number;
+                                maxProfit?: number | null;
+                                maxProfitUnbounded?: boolean;
+                                maxLoss?: number;
+                                breakevens?: number[];
+                                targetPnl?: number;
+                                targetRewardRisk?: number;
+                                modelImpliedProbabilityOfProfit?: number;
+                                netGreeks?: {
+                                    delta: number;
+                                    gamma: number;
+                                    theta: number;
+                                    vega: number;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                liquidityScore?: number;
+                                score?: number;
+                                scoreBreakdown?: {
+                                    [key: string]: unknown;
+                                };
+                                payoffCurve?: ({
+                                    underlyingPrice: number;
+                                    pnl: number;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                scenarios?: {
+                                    [key: string]: unknown;
+                                }[];
+                                explanations?: string[];
+                                structureRewardRisk?: number | null;
+                                scoreModel?: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            riskReports?: ({
+                                id: string;
+                                maxLoss: number;
+                                maxProfit: number | null;
+                                maxProfitUnbounded: boolean;
+                                breakevens: number[];
+                                probabilityOfProfit: number;
+                                netGreeks: {
+                                    [key: string]: unknown;
+                                };
+                                budgetUsedPct: number;
+                                withinBudget: boolean;
+                                worstScenario: {
+                                    [key: string]: unknown;
+                                };
+                                bestScenario: {
+                                    [key: string]: unknown;
+                                };
+                                isCredit: boolean;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            evaluations?: {
+                                [key: string]: unknown;
+                            }[];
+                            nameLedger?: {
+                                [key: string]: unknown;
+                            }[];
+                            screenedOut?: ({
+                                id: string;
+                                reason: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            excluded?: {
+                                [key: string]: unknown;
+                            }[];
+                            screen: {
+                                scannedAt?: string;
+                                underlyingsScanned: number;
+                                contractsEvaluated: number;
+                                contractsMatched: number;
+                                quoteQuality?: {
+                                    [key: string]: unknown;
+                                };
+                                fetchErrors?: ({
+                                    symbol: string;
+                                    reason: string;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                warnings?: string[];
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            contracts: {
+                                [key: string]: unknown;
+                            }[];
+                            contractRejections?: {
+                                [key: string]: unknown;
+                            }[];
+                            dataSource: string;
+                            snapshotError?: string;
+                            pdfKey?: string;
+                            reportUrl?: string;
+                            xlsxKey?: string;
+                            xlsxUrl?: string;
+                            csvKey?: string;
+                            csvUrl?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trading/options/best-trade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pick the best option trade
+         * @description Pick the best option trade
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        symbol?: string;
+                        /** @description bullish | bearish | range_bound | large_move */
+                        thesis?: string;
+                        targetPrice?: number;
+                        targetDate?: string;
+                        /** @description rise | unchanged | fall */
+                        expectedIvDirection?: string;
+                        maxPlannedLoss?: number;
+                        minRewardRisk?: number;
+                        optimizationBias?: number;
+                        /** @description live | calibrated-demo */
+                        dataMode?: string;
+                        minDte?: number;
+                        maxDte?: number;
+                        minVolume?: number;
+                        minOpenInterest?: number;
+                        maxSpreadPct?: number;
+                        maxQuoteAgeSeconds?: number;
+                        contractLimit?: number;
+                        maxStrikesPerSide?: number;
+                        maxIronCondors?: number;
+                        allowedStrategies?: string[];
+                        evaluateAllStrategies?: boolean;
+                        /** @description thesis | all | no-view */
+                        strategyMode?: string;
+                        farDated?: boolean;
+                        /** @description warn | exclude */
+                        eventPolicy?: string;
+                        eventCalendar?: {
+                            [key: string]: unknown;
+                        };
+                        riskFreeRate?: number;
+                        dividendYield?: number;
+                        feesPerContract?: number;
+                        candidateLimit?: number | "all";
+                        strategyFilter?: {
+                            strategyTypes?: string[];
+                            minProbabilityOfProfit?: number;
+                            maxNetDebit?: number;
+                            minNetCredit?: number;
+                            minTargetPnl?: number;
+                            minMaxProfit?: number;
+                            minRewardRisk?: number;
+                            maxProfitGreaterThanMaxLoss?: boolean;
+                            maxBreakevenDistancePct?: number;
+                            maxLegs?: number;
+                            requireFresh?: boolean;
+                        };
+                        /** @description conservative | balanced | aggressive */
+                        riskProfile?: string;
+                        alternatives?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Pick the best option trade response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            bestTrade: {
+                                /** @description recommended | research_only | no_trade */
+                                status: string;
+                                riskProfile?: string;
+                                confidence?: string;
+                                best?: {
+                                    candidate: {
+                                        id: string;
+                                        rank: number;
+                                        type: string;
+                                        label: string;
+                                        symbol: string;
+                                        underlyingPrice: number;
+                                        expirationDate: string;
+                                        /** @enum {string} */
+                                        dataFreshness: "FRESH" | "STALE" | "UNKNOWN";
+                                        legs: {
+                                            [key: string]: unknown;
+                                        }[];
+                                        netDebit: number;
+                                        estimatedFees: number;
+                                        maxProfit: number | null;
+                                        maxProfitUnbounded: boolean;
+                                        maxLoss: number;
+                                        breakevens: number[];
+                                        targetPnl: number;
+                                        targetRewardRisk: number;
+                                        modelImpliedProbabilityOfProfit: number;
+                                        netGreeks: {
+                                            delta: number;
+                                            gamma: number;
+                                            theta: number;
+                                            vega: number;
+                                        } & {
+                                            [key: string]: unknown;
+                                        };
+                                        liquidityScore: number;
+                                        score: number;
+                                        scoreBreakdown: {
+                                            [key: string]: unknown;
+                                        };
+                                        payoffCurve: ({
+                                            underlyingPrice: number;
+                                            pnl: number;
+                                        } & {
+                                            [key: string]: unknown;
+                                        })[];
+                                        scenarios: {
+                                            [key: string]: unknown;
+                                        }[];
+                                        explanations: string[];
+                                    } & {
+                                        [key: string]: unknown;
+                                    };
+                                    rank: number;
+                                    compositeScore: number;
+                                    components: {
+                                        engineScore: number;
+                                        probability: number;
+                                        rewardRisk: number;
+                                        capitalSafety: number;
+                                        liquidity: number;
+                                    } & {
+                                        [key: string]: unknown;
+                                    };
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                alternatives?: ({
+                                    candidate: {
+                                        id: string;
+                                        rank: number;
+                                        type: string;
+                                        label: string;
+                                        symbol: string;
+                                        underlyingPrice: number;
+                                        expirationDate: string;
+                                        /** @enum {string} */
+                                        dataFreshness: "FRESH" | "STALE" | "UNKNOWN";
+                                        legs: {
+                                            [key: string]: unknown;
+                                        }[];
+                                        netDebit: number;
+                                        estimatedFees: number;
+                                        maxProfit: number | null;
+                                        maxProfitUnbounded: boolean;
+                                        maxLoss: number;
+                                        breakevens: number[];
+                                        targetPnl: number;
+                                        targetRewardRisk: number;
+                                        modelImpliedProbabilityOfProfit: number;
+                                        netGreeks: {
+                                            delta: number;
+                                            gamma: number;
+                                            theta: number;
+                                            vega: number;
+                                        } & {
+                                            [key: string]: unknown;
+                                        };
+                                        liquidityScore: number;
+                                        score: number;
+                                        scoreBreakdown: {
+                                            [key: string]: unknown;
+                                        };
+                                        payoffCurve: ({
+                                            underlyingPrice: number;
+                                            pnl: number;
+                                        } & {
+                                            [key: string]: unknown;
+                                        })[];
+                                        scenarios: {
+                                            [key: string]: unknown;
+                                        }[];
+                                        explanations: string[];
+                                    } & {
+                                        [key: string]: unknown;
+                                    };
+                                    rank: number;
+                                    compositeScore: number;
+                                    components: {
+                                        engineScore: number;
+                                        probability: number;
+                                        rewardRisk: number;
+                                        capitalSafety: number;
+                                        liquidity: number;
+                                    } & {
+                                        [key: string]: unknown;
+                                    };
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                tradePlan?: {
+                                    [key: string]: unknown;
+                                }[];
+                                rationale?: string[];
+                                blockers?: string[];
+                                humanApprovalRequired?: boolean;
+                                disclaimer?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            evaluations?: {
+                                [key: string]: unknown;
+                            }[];
+                            nameLedger?: {
+                                [key: string]: unknown;
+                            }[];
+                            screen: {
+                                scannedAt?: string;
+                                underlyingsScanned: number;
+                                contractsEvaluated: number;
+                                contractsMatched: number;
+                                quoteQuality?: {
+                                    [key: string]: unknown;
+                                };
+                                fetchErrors?: ({
+                                    symbol: string;
+                                    reason: string;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                warnings?: string[];
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            contracts: {
+                                [key: string]: unknown;
+                            }[];
+                            contractRejections: {
+                                [key: string]: unknown;
+                            }[];
+                            dataSource: string;
+                            snapshotError?: string;
+                            pdfKey?: string;
+                            reportUrl?: string;
+                            xlsxKey?: string;
+                            xlsxUrl?: string;
+                            csvKey?: string;
+                            csvUrl?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trading/options/best-trade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pick the best option trade
+         * @description Pick the best option trade
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        symbol?: string;
+                        /** @description bullish | bearish | range_bound | large_move */
+                        thesis?: string;
+                        targetPrice?: number;
+                        targetDate?: string;
+                        /** @description rise | unchanged | fall */
+                        expectedIvDirection?: string;
+                        maxPlannedLoss?: number;
+                        minRewardRisk?: number;
+                        optimizationBias?: number;
+                        /** @description live | calibrated-demo */
+                        dataMode?: string;
+                        minDte?: number;
+                        maxDte?: number;
+                        minVolume?: number;
+                        minOpenInterest?: number;
+                        maxSpreadPct?: number;
+                        maxQuoteAgeSeconds?: number;
+                        contractLimit?: number;
+                        maxStrikesPerSide?: number;
+                        maxIronCondors?: number;
+                        allowedStrategies?: string[];
+                        evaluateAllStrategies?: boolean;
+                        /** @description thesis | all | no-view */
+                        strategyMode?: string;
+                        farDated?: boolean;
+                        /** @description warn | exclude */
+                        eventPolicy?: string;
+                        eventCalendar?: {
+                            [key: string]: unknown;
+                        };
+                        riskFreeRate?: number;
+                        dividendYield?: number;
+                        feesPerContract?: number;
+                        candidateLimit?: number | "all";
+                        strategyFilter?: {
+                            strategyTypes?: string[];
+                            minProbabilityOfProfit?: number;
+                            maxNetDebit?: number;
+                            minNetCredit?: number;
+                            minTargetPnl?: number;
+                            minMaxProfit?: number;
+                            minRewardRisk?: number;
+                            maxProfitGreaterThanMaxLoss?: boolean;
+                            maxBreakevenDistancePct?: number;
+                            maxLegs?: number;
+                            requireFresh?: boolean;
+                        };
+                        /** @description conservative | balanced | aggressive */
+                        riskProfile?: string;
+                        alternatives?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Pick the best option trade response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            bestTrade: {
+                                /** @description recommended | research_only | no_trade */
+                                status: string;
+                                riskProfile?: string;
+                                confidence?: string;
+                                best?: {
+                                    candidate: {
+                                        id: string;
+                                        rank: number;
+                                        type: string;
+                                        label: string;
+                                        symbol: string;
+                                        underlyingPrice: number;
+                                        expirationDate: string;
+                                        /** @enum {string} */
+                                        dataFreshness: "FRESH" | "STALE" | "UNKNOWN";
+                                        legs: {
+                                            [key: string]: unknown;
+                                        }[];
+                                        netDebit: number;
+                                        estimatedFees: number;
+                                        maxProfit: number | null;
+                                        maxProfitUnbounded: boolean;
+                                        maxLoss: number;
+                                        breakevens: number[];
+                                        targetPnl: number;
+                                        targetRewardRisk: number;
+                                        modelImpliedProbabilityOfProfit: number;
+                                        netGreeks: {
+                                            delta: number;
+                                            gamma: number;
+                                            theta: number;
+                                            vega: number;
+                                        } & {
+                                            [key: string]: unknown;
+                                        };
+                                        liquidityScore: number;
+                                        score: number;
+                                        scoreBreakdown: {
+                                            [key: string]: unknown;
+                                        };
+                                        payoffCurve: ({
+                                            underlyingPrice: number;
+                                            pnl: number;
+                                        } & {
+                                            [key: string]: unknown;
+                                        })[];
+                                        scenarios: {
+                                            [key: string]: unknown;
+                                        }[];
+                                        explanations: string[];
+                                    } & {
+                                        [key: string]: unknown;
+                                    };
+                                    rank: number;
+                                    compositeScore: number;
+                                    components: {
+                                        engineScore: number;
+                                        probability: number;
+                                        rewardRisk: number;
+                                        capitalSafety: number;
+                                        liquidity: number;
+                                    } & {
+                                        [key: string]: unknown;
+                                    };
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                alternatives?: ({
+                                    candidate: {
+                                        id: string;
+                                        rank: number;
+                                        type: string;
+                                        label: string;
+                                        symbol: string;
+                                        underlyingPrice: number;
+                                        expirationDate: string;
+                                        /** @enum {string} */
+                                        dataFreshness: "FRESH" | "STALE" | "UNKNOWN";
+                                        legs: {
+                                            [key: string]: unknown;
+                                        }[];
+                                        netDebit: number;
+                                        estimatedFees: number;
+                                        maxProfit: number | null;
+                                        maxProfitUnbounded: boolean;
+                                        maxLoss: number;
+                                        breakevens: number[];
+                                        targetPnl: number;
+                                        targetRewardRisk: number;
+                                        modelImpliedProbabilityOfProfit: number;
+                                        netGreeks: {
+                                            delta: number;
+                                            gamma: number;
+                                            theta: number;
+                                            vega: number;
+                                        } & {
+                                            [key: string]: unknown;
+                                        };
+                                        liquidityScore: number;
+                                        score: number;
+                                        scoreBreakdown: {
+                                            [key: string]: unknown;
+                                        };
+                                        payoffCurve: ({
+                                            underlyingPrice: number;
+                                            pnl: number;
+                                        } & {
+                                            [key: string]: unknown;
+                                        })[];
+                                        scenarios: {
+                                            [key: string]: unknown;
+                                        }[];
+                                        explanations: string[];
+                                    } & {
+                                        [key: string]: unknown;
+                                    };
+                                    rank: number;
+                                    compositeScore: number;
+                                    components: {
+                                        engineScore: number;
+                                        probability: number;
+                                        rewardRisk: number;
+                                        capitalSafety: number;
+                                        liquidity: number;
+                                    } & {
+                                        [key: string]: unknown;
+                                    };
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                tradePlan?: {
+                                    [key: string]: unknown;
+                                }[];
+                                rationale?: string[];
+                                blockers?: string[];
+                                humanApprovalRequired?: boolean;
+                                disclaimer?: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            evaluations?: {
+                                [key: string]: unknown;
+                            }[];
+                            nameLedger?: {
+                                [key: string]: unknown;
+                            }[];
+                            screen: {
+                                scannedAt?: string;
+                                underlyingsScanned: number;
+                                contractsEvaluated: number;
+                                contractsMatched: number;
+                                quoteQuality?: {
+                                    [key: string]: unknown;
+                                };
+                                fetchErrors?: ({
+                                    symbol: string;
+                                    reason: string;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                warnings?: string[];
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            contracts: {
+                                [key: string]: unknown;
+                            }[];
+                            contractRejections: {
+                                [key: string]: unknown;
+                            }[];
+                            dataSource: string;
+                            snapshotError?: string;
+                            pdfKey?: string;
+                            reportUrl?: string;
+                            xlsxKey?: string;
+                            xlsxUrl?: string;
+                            csvKey?: string;
+                            csvUrl?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trading/options/screen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Screen option contracts
+         * @description Screen option contracts
+         */
+        get: {
+            parameters: {
+                query?: {
+                    sector?: string;
+                    contractType?: string;
+                    minDelta?: string;
+                    maxDelta?: string;
+                    minGamma?: string;
+                    maxGamma?: string;
+                    minTheta?: string;
+                    maxTheta?: string;
+                    minIv?: string;
+                    maxIv?: string;
+                    minVolume?: string;
+                    minOi?: string;
+                    maxSpreadPct?: string;
+                    maxQuoteAgeSeconds?: string;
+                    minDte?: string;
+                    maxDte?: string;
+                    moneyness?: string;
+                    symbols?: string;
+                    maxUnderlyings?: string;
+                    limit?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Screen option contracts response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            totalUnderlyingsScanned: number;
+                            totalContractsEvaluated: number;
+                            matchedCount: number;
+                            totalMatches?: number;
+                            rejectionCount?: number;
+                            filterApplied: {
+                                [key: string]: unknown;
+                            };
+                            filterSummary: string;
+                            contracts: {
+                                [key: string]: unknown;
+                            }[];
+                            scannedAt: string;
+                            /** @enum {string} */
+                            dataSource?: "live" | "calibrated-demo";
+                            quoteQuality?: {
+                                [key: string]: unknown;
+                            };
+                            /** @enum {string} */
+                            status: "matches_found" | "no_matches" | "error";
+                            validationError?: string;
+                            fetchErrors?: ({
+                                symbol: string;
+                                reason: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            warnings?: string[];
+                            rejections?: {
+                                [key: string]: unknown;
+                            }[];
+                            putCallRatios?: {
+                                [key: string]: {
+                                    putCallRatio: number;
+                                    signal: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            pdfKey?: string;
+                            reportUrl?: string;
+                            xlsxKey?: string;
+                            xlsxUrl?: string;
+                            csvKey?: string;
+                            csvUrl?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Screen option contracts
+         * @description Screen option contracts
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        underlyingSymbols?: string[];
+                        maxUnderlyings?: number;
+                        sector?: string;
+                        /** @description CALL | PUT | BOTH */
+                        contractType?: string;
+                        minVolume?: number;
+                        minOpenInterest?: number;
+                        maxSpreadPct?: number;
+                        maxQuoteAgeSeconds?: number;
+                        minDelta?: number;
+                        maxDelta?: number;
+                        minGamma?: number;
+                        maxGamma?: number;
+                        minTheta?: number;
+                        maxTheta?: number;
+                        minVega?: number;
+                        maxVega?: number;
+                        minRho?: number;
+                        maxRho?: number;
+                        minPrice?: number;
+                        maxPrice?: number;
+                        minImpliedVolatility?: number;
+                        maxImpliedVolatility?: number;
+                        minDte?: number;
+                        maxDte?: number;
+                        expirationDteBands?: {
+                            minDte: number;
+                            maxDte: number;
+                            maxExpirations?: number;
+                        }[];
+                        /** @description ITM | OTM | ATM | ALL */
+                        moneyness?: string;
+                        maxStrikeDistancePct?: number;
+                        limit?: number;
+                        /** @description volume | spreadPct | iv | volumeOiRatio | dte | strikeDistance */
+                        sortBy?: string;
+                        pushToSlack?: boolean;
+                        slackChannel?: string;
+                        universe?: string;
+                        emailTo?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Screen option contracts response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            totalUnderlyingsScanned: number;
+                            totalContractsEvaluated: number;
+                            matchedCount: number;
+                            totalMatches?: number;
+                            rejectionCount?: number;
+                            filterApplied: {
+                                [key: string]: unknown;
+                            };
+                            filterSummary: string;
+                            contracts: {
+                                [key: string]: unknown;
+                            }[];
+                            scannedAt: string;
+                            /** @enum {string} */
+                            dataSource?: "live" | "calibrated-demo";
+                            quoteQuality?: {
+                                [key: string]: unknown;
+                            };
+                            /** @enum {string} */
+                            status: "matches_found" | "no_matches" | "error";
+                            validationError?: string;
+                            fetchErrors?: ({
+                                symbol: string;
+                                reason: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            warnings?: string[];
+                            rejections?: {
+                                [key: string]: unknown;
+                            }[];
+                            putCallRatios?: {
+                                [key: string]: {
+                                    putCallRatio: number;
+                                    signal: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            pdfKey?: string;
+                            reportUrl?: string;
+                            xlsxKey?: string;
+                            xlsxUrl?: string;
+                            csvKey?: string;
+                            csvUrl?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trading/options/screen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Screen option contracts
+         * @description Screen option contracts
+         */
+        get: {
+            parameters: {
+                query?: {
+                    sector?: string;
+                    contractType?: string;
+                    minDelta?: string;
+                    maxDelta?: string;
+                    minGamma?: string;
+                    maxGamma?: string;
+                    minTheta?: string;
+                    maxTheta?: string;
+                    minIv?: string;
+                    maxIv?: string;
+                    minVolume?: string;
+                    minOi?: string;
+                    maxSpreadPct?: string;
+                    maxQuoteAgeSeconds?: string;
+                    minDte?: string;
+                    maxDte?: string;
+                    moneyness?: string;
+                    symbols?: string;
+                    maxUnderlyings?: string;
+                    limit?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Screen option contracts response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            totalUnderlyingsScanned: number;
+                            totalContractsEvaluated: number;
+                            matchedCount: number;
+                            totalMatches?: number;
+                            rejectionCount?: number;
+                            filterApplied: {
+                                [key: string]: unknown;
+                            };
+                            filterSummary: string;
+                            contracts: {
+                                [key: string]: unknown;
+                            }[];
+                            scannedAt: string;
+                            /** @enum {string} */
+                            dataSource?: "live" | "calibrated-demo";
+                            quoteQuality?: {
+                                [key: string]: unknown;
+                            };
+                            /** @enum {string} */
+                            status: "matches_found" | "no_matches" | "error";
+                            validationError?: string;
+                            fetchErrors?: ({
+                                symbol: string;
+                                reason: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            warnings?: string[];
+                            rejections?: {
+                                [key: string]: unknown;
+                            }[];
+                            putCallRatios?: {
+                                [key: string]: {
+                                    putCallRatio: number;
+                                    signal: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            pdfKey?: string;
+                            reportUrl?: string;
+                            xlsxKey?: string;
+                            xlsxUrl?: string;
+                            csvKey?: string;
+                            csvUrl?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Screen option contracts
+         * @description Screen option contracts
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        underlyingSymbols?: string[];
+                        maxUnderlyings?: number;
+                        sector?: string;
+                        /** @description CALL | PUT | BOTH */
+                        contractType?: string;
+                        minVolume?: number;
+                        minOpenInterest?: number;
+                        maxSpreadPct?: number;
+                        maxQuoteAgeSeconds?: number;
+                        minDelta?: number;
+                        maxDelta?: number;
+                        minGamma?: number;
+                        maxGamma?: number;
+                        minTheta?: number;
+                        maxTheta?: number;
+                        minVega?: number;
+                        maxVega?: number;
+                        minRho?: number;
+                        maxRho?: number;
+                        minPrice?: number;
+                        maxPrice?: number;
+                        minImpliedVolatility?: number;
+                        maxImpliedVolatility?: number;
+                        minDte?: number;
+                        maxDte?: number;
+                        expirationDteBands?: {
+                            minDte: number;
+                            maxDte: number;
+                            maxExpirations?: number;
+                        }[];
+                        /** @description ITM | OTM | ATM | ALL */
+                        moneyness?: string;
+                        maxStrikeDistancePct?: number;
+                        limit?: number;
+                        /** @description volume | spreadPct | iv | volumeOiRatio | dte | strikeDistance */
+                        sortBy?: string;
+                        pushToSlack?: boolean;
+                        slackChannel?: string;
+                        universe?: string;
+                        emailTo?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Screen option contracts response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            totalUnderlyingsScanned: number;
+                            totalContractsEvaluated: number;
+                            matchedCount: number;
+                            totalMatches?: number;
+                            rejectionCount?: number;
+                            filterApplied: {
+                                [key: string]: unknown;
+                            };
+                            filterSummary: string;
+                            contracts: {
+                                [key: string]: unknown;
+                            }[];
+                            scannedAt: string;
+                            /** @enum {string} */
+                            dataSource?: "live" | "calibrated-demo";
+                            quoteQuality?: {
+                                [key: string]: unknown;
+                            };
+                            /** @enum {string} */
+                            status: "matches_found" | "no_matches" | "error";
+                            validationError?: string;
+                            fetchErrors?: ({
+                                symbol: string;
+                                reason: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            warnings?: string[];
+                            rejections?: {
+                                [key: string]: unknown;
+                            }[];
+                            putCallRatios?: {
+                                [key: string]: {
+                                    putCallRatio: number;
+                                    signal: string;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                            };
+                            pdfKey?: string;
+                            reportUrl?: string;
+                            xlsxKey?: string;
+                            xlsxUrl?: string;
+                            csvKey?: string;
+                            csvUrl?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trading/options/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Regenerate a stored options run
+         * @description Regenerate a stored options run
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        reportId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Regenerate a stored options run response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success?: boolean;
+                            action?: string;
+                            channel?: string;
+                            summary?: string;
+                            status?: string;
+                            error?: string;
+                            meta?: {
+                                symbol?: string;
+                                underlyingsCount?: number;
+                                contractsCount?: number;
+                                strategiesCount?: number;
+                                generatedAt: string;
+                                environment: string;
+                                cached: boolean;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            result?: {
+                                [key: string]: unknown;
+                            };
+                            text?: string;
+                            blocks?: {
+                                [key: string]: unknown;
+                            }[];
+                            html?: string;
+                            spokenText?: string;
+                            displayMarkdown?: string;
+                            content?: ({
+                                type: string;
+                                text: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            reportUrl?: string;
+                            xlsxUrl?: string;
+                            csvKey?: string;
+                            csvUrl?: string;
+                            missing?: string[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trading/options/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Regenerate a stored options run
+         * @description Regenerate a stored options run
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        reportId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Regenerate a stored options run response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success?: boolean;
+                            action?: string;
+                            channel?: string;
+                            summary?: string;
+                            status?: string;
+                            error?: string;
+                            meta?: {
+                                symbol?: string;
+                                underlyingsCount?: number;
+                                contractsCount?: number;
+                                strategiesCount?: number;
+                                generatedAt: string;
+                                environment: string;
+                                cached: boolean;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            result?: {
+                                [key: string]: unknown;
+                            };
+                            text?: string;
+                            blocks?: {
+                                [key: string]: unknown;
+                            }[];
+                            html?: string;
+                            spokenText?: string;
+                            displayMarkdown?: string;
+                            content?: ({
+                                type: string;
+                                text: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            reportUrl?: string;
+                            xlsxUrl?: string;
+                            csvKey?: string;
+                            csvUrl?: string;
+                            missing?: string[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trading/options/unified": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Unified options intelligence query
+         * @description Unified options intelligence query
+         */
+        get: {
+            parameters: {
+                query?: {
+                    action?: string;
+                    symbol?: string;
+                    symbols?: string;
+                    thesis?: string;
+                    targetPrice?: string;
+                    riskProfile?: string;
+                    channel?: string;
+                    limit?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Unified options intelligence query response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success?: boolean;
+                            action?: string;
+                            channel?: string;
+                            summary?: string;
+                            status?: string;
+                            error?: string;
+                            meta?: {
+                                symbol?: string;
+                                underlyingsCount?: number;
+                                contractsCount?: number;
+                                strategiesCount?: number;
+                                generatedAt: string;
+                                environment: string;
+                                cached: boolean;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            result?: {
+                                [key: string]: unknown;
+                            };
+                            text?: string;
+                            blocks?: {
+                                [key: string]: unknown;
+                            }[];
+                            html?: string;
+                            spokenText?: string;
+                            displayMarkdown?: string;
+                            content?: ({
+                                type: string;
+                                text: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            reportUrl?: string;
+                            xlsxUrl?: string;
+                            csvKey?: string;
+                            csvUrl?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Unified options intelligence query
+         * @description Unified options intelligence query
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description screen | strategies | best_trade | opportunities | recommend | compare | llm_ideas | llm_evaluate | config | catalog | discovery */
+                        action?: string;
+                        symbol?: string;
+                        symbols?: string[];
+                        maxSymbols?: number;
+                        /** @description bullish | bearish | range_bound | large_move */
+                        thesis?: string;
+                        targetPrice?: number;
+                        targetDate?: string;
+                        /** @description rise | unchanged | fall */
+                        expectedIvDirection?: string;
+                        /** @description conservative | balanced | aggressive */
+                        riskProfile?: string;
+                        allowedStrategies?: string[];
+                        maxPlannedLoss?: number;
+                        minRewardRisk?: number;
+                        optimizationBias?: number;
+                        /** @description strategy_fit | per_name_best */
+                        mode?: string;
+                        perSymbol?: {
+                            [key: string]: {
+                                thesis?: string;
+                                target?: {
+                                    /** @description absolute | percent | em */
+                                    kind: string;
+                                    price?: number;
+                                    pct?: number;
+                                    multiple?: number;
+                                };
+                            };
+                        };
+                        eventCalendarBySymbol?: {
+                            [key: string]: {
+                                [key: string]: unknown;
+                            };
+                        };
+                        statedTarget?: {
+                            price: number;
+                            symbol?: string;
+                        };
+                        minDte?: number;
+                        maxDte?: number;
+                        offset?: number;
+                        profileId?: string;
+                        profileName?: string;
+                        filter?: {
+                            underlyingSymbols?: string[];
+                            maxUnderlyings?: number;
+                            sector?: string;
+                            /** @description CALL | PUT | BOTH */
+                            contractType?: string;
+                            minVolume?: number;
+                            minOpenInterest?: number;
+                            maxSpreadPct?: number;
+                            maxQuoteAgeSeconds?: number;
+                            minDelta?: number;
+                            maxDelta?: number;
+                            minGamma?: number;
+                            maxGamma?: number;
+                            minTheta?: number;
+                            maxTheta?: number;
+                            minVega?: number;
+                            maxVega?: number;
+                            minRho?: number;
+                            maxRho?: number;
+                            minPrice?: number;
+                            maxPrice?: number;
+                            minImpliedVolatility?: number;
+                            maxImpliedVolatility?: number;
+                            minDte?: number;
+                            maxDte?: number;
+                            expirationDteBands?: {
+                                minDte: number;
+                                maxDte: number;
+                                maxExpirations?: number;
+                            }[];
+                            /** @description ITM | OTM | ATM | ALL */
+                            moneyness?: string;
+                            maxStrikeDistancePct?: number;
+                            limit?: number;
+                            /** @description volume | spreadPct | iv | volumeOiRatio | dte | strikeDistance */
+                            sortBy?: string;
+                        };
+                        /** @description ui | slack | email | voice | webhook | mcp | chat */
+                        channel?: string;
+                        question?: string;
+                        limit?: number;
+                        userLogin?: string;
+                        /** @description paper | live */
+                        overrideEnv?: string;
+                        evaluateAllStrategies?: boolean;
+                        /** @description thesis | all | no-view */
+                        strategyMode?: string;
+                        farDated?: boolean;
+                        /** @description scheduled | manual | triggered | copilot | autopilot */
+                        trigger?: string;
+                        candidateLimit?: number | "all";
+                        pushToSlack?: boolean;
+                        slackChannel?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Unified options intelligence query response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success?: boolean;
+                            action?: string;
+                            channel?: string;
+                            summary?: string;
+                            status?: string;
+                            error?: string;
+                            meta?: {
+                                symbol?: string;
+                                underlyingsCount?: number;
+                                contractsCount?: number;
+                                strategiesCount?: number;
+                                generatedAt: string;
+                                environment: string;
+                                cached: boolean;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            result?: {
+                                [key: string]: unknown;
+                            };
+                            text?: string;
+                            blocks?: {
+                                [key: string]: unknown;
+                            }[];
+                            html?: string;
+                            spokenText?: string;
+                            displayMarkdown?: string;
+                            content?: ({
+                                type: string;
+                                text: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            reportUrl?: string;
+                            xlsxUrl?: string;
+                            csvKey?: string;
+                            csvUrl?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trading/options/unified": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Unified options intelligence query
+         * @description Unified options intelligence query
+         */
+        get: {
+            parameters: {
+                query?: {
+                    action?: string;
+                    symbol?: string;
+                    symbols?: string;
+                    thesis?: string;
+                    targetPrice?: string;
+                    riskProfile?: string;
+                    channel?: string;
+                    limit?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Unified options intelligence query response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success?: boolean;
+                            action?: string;
+                            channel?: string;
+                            summary?: string;
+                            status?: string;
+                            error?: string;
+                            meta?: {
+                                symbol?: string;
+                                underlyingsCount?: number;
+                                contractsCount?: number;
+                                strategiesCount?: number;
+                                generatedAt: string;
+                                environment: string;
+                                cached: boolean;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            result?: {
+                                [key: string]: unknown;
+                            };
+                            text?: string;
+                            blocks?: {
+                                [key: string]: unknown;
+                            }[];
+                            html?: string;
+                            spokenText?: string;
+                            displayMarkdown?: string;
+                            content?: ({
+                                type: string;
+                                text: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            reportUrl?: string;
+                            xlsxUrl?: string;
+                            csvKey?: string;
+                            csvUrl?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Unified options intelligence query
+         * @description Unified options intelligence query
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description screen | strategies | best_trade | opportunities | recommend | compare | llm_ideas | llm_evaluate | config | catalog | discovery */
+                        action?: string;
+                        symbol?: string;
+                        symbols?: string[];
+                        maxSymbols?: number;
+                        /** @description bullish | bearish | range_bound | large_move */
+                        thesis?: string;
+                        targetPrice?: number;
+                        targetDate?: string;
+                        /** @description rise | unchanged | fall */
+                        expectedIvDirection?: string;
+                        /** @description conservative | balanced | aggressive */
+                        riskProfile?: string;
+                        allowedStrategies?: string[];
+                        maxPlannedLoss?: number;
+                        minRewardRisk?: number;
+                        optimizationBias?: number;
+                        /** @description strategy_fit | per_name_best */
+                        mode?: string;
+                        perSymbol?: {
+                            [key: string]: {
+                                thesis?: string;
+                                target?: {
+                                    /** @description absolute | percent | em */
+                                    kind: string;
+                                    price?: number;
+                                    pct?: number;
+                                    multiple?: number;
+                                };
+                            };
+                        };
+                        eventCalendarBySymbol?: {
+                            [key: string]: {
+                                [key: string]: unknown;
+                            };
+                        };
+                        statedTarget?: {
+                            price: number;
+                            symbol?: string;
+                        };
+                        minDte?: number;
+                        maxDte?: number;
+                        offset?: number;
+                        profileId?: string;
+                        profileName?: string;
+                        filter?: {
+                            underlyingSymbols?: string[];
+                            maxUnderlyings?: number;
+                            sector?: string;
+                            /** @description CALL | PUT | BOTH */
+                            contractType?: string;
+                            minVolume?: number;
+                            minOpenInterest?: number;
+                            maxSpreadPct?: number;
+                            maxQuoteAgeSeconds?: number;
+                            minDelta?: number;
+                            maxDelta?: number;
+                            minGamma?: number;
+                            maxGamma?: number;
+                            minTheta?: number;
+                            maxTheta?: number;
+                            minVega?: number;
+                            maxVega?: number;
+                            minRho?: number;
+                            maxRho?: number;
+                            minPrice?: number;
+                            maxPrice?: number;
+                            minImpliedVolatility?: number;
+                            maxImpliedVolatility?: number;
+                            minDte?: number;
+                            maxDte?: number;
+                            expirationDteBands?: {
+                                minDte: number;
+                                maxDte: number;
+                                maxExpirations?: number;
+                            }[];
+                            /** @description ITM | OTM | ATM | ALL */
+                            moneyness?: string;
+                            maxStrikeDistancePct?: number;
+                            limit?: number;
+                            /** @description volume | spreadPct | iv | volumeOiRatio | dte | strikeDistance */
+                            sortBy?: string;
+                        };
+                        /** @description ui | slack | email | voice | webhook | mcp | chat */
+                        channel?: string;
+                        question?: string;
+                        limit?: number;
+                        userLogin?: string;
+                        /** @description paper | live */
+                        overrideEnv?: string;
+                        evaluateAllStrategies?: boolean;
+                        /** @description thesis | all | no-view */
+                        strategyMode?: string;
+                        farDated?: boolean;
+                        /** @description scheduled | manual | triggered | copilot | autopilot */
+                        trigger?: string;
+                        candidateLimit?: number | "all";
+                        pushToSlack?: boolean;
+                        slackChannel?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Unified options intelligence query response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success?: boolean;
+                            action?: string;
+                            channel?: string;
+                            summary?: string;
+                            status?: string;
+                            error?: string;
+                            meta?: {
+                                symbol?: string;
+                                underlyingsCount?: number;
+                                contractsCount?: number;
+                                strategiesCount?: number;
+                                generatedAt: string;
+                                environment: string;
+                                cached: boolean;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            result?: {
+                                [key: string]: unknown;
+                            };
+                            text?: string;
+                            blocks?: {
+                                [key: string]: unknown;
+                            }[];
+                            html?: string;
+                            spokenText?: string;
+                            displayMarkdown?: string;
+                            content?: ({
+                                type: string;
+                                text: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            reportUrl?: string;
+                            xlsxUrl?: string;
+                            csvKey?: string;
+                            csvUrl?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trading/options/recommend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recommend options strategy
+         * @description Recommend options strategy
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        symbol?: string;
+                        /** @description bullish | bearish | range_bound | large_move */
+                        thesis?: string;
+                        targetPrice?: number;
+                        targetDate?: string;
+                        /** @description rise | unchanged | fall */
+                        expectedIvDirection?: string;
+                        maxPlannedLoss?: number;
+                        minRewardRisk?: number;
+                        optimizationBias?: number;
+                        /** @description live | calibrated-demo */
+                        dataMode?: string;
+                        minDte?: number;
+                        maxDte?: number;
+                        minVolume?: number;
+                        minOpenInterest?: number;
+                        maxSpreadPct?: number;
+                        maxQuoteAgeSeconds?: number;
+                        contractLimit?: number;
+                        candidateLimit?: number;
+                        maxStrikesPerSide?: number;
+                        maxIronCondors?: number;
+                        allowedStrategies?: string[];
+                        evaluateAllStrategies?: boolean;
+                        /** @description thesis | all | no-view */
+                        strategyMode?: string;
+                        farDated?: boolean;
+                        expirationDteBands?: ({
+                            minDte: number;
+                            maxDte: number;
+                            maxExpirations?: number;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                        /** @description warn | exclude */
+                        eventPolicy?: string;
+                        eventCalendar?: {
+                            [key: string]: unknown;
+                        };
+                        riskFreeRate?: number;
+                        dividendYield?: number;
+                        feesPerContract?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Recommend options strategy response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "ranked_candidates" | "no_candidates";
+                            request: {
+                                [key: string]: unknown;
+                            };
+                            generatedAt: string;
+                            modelVersion: string;
+                            dataSource: string;
+                            assumptions: string[];
+                            scoreWeights: {
+                                [key: string]: unknown;
+                            };
+                            candidates: ({
+                                id: string;
+                                rank: number;
+                                type: string;
+                                label: string;
+                                symbol: string;
+                                underlyingPrice: number;
+                                expirationDate: string;
+                                /** @enum {string} */
+                                dataFreshness: "FRESH" | "STALE" | "UNKNOWN";
+                                legs: {
+                                    [key: string]: unknown;
+                                }[];
+                                netDebit: number;
+                                estimatedFees: number;
+                                maxProfit: number | null;
+                                maxProfitUnbounded: boolean;
+                                maxLoss: number;
+                                breakevens: number[];
+                                targetPnl: number;
+                                targetRewardRisk: number;
+                                modelImpliedProbabilityOfProfit: number;
+                                netGreeks: {
+                                    delta: number;
+                                    gamma: number;
+                                    theta: number;
+                                    vega: number;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                liquidityScore: number;
+                                score: number;
+                                scoreBreakdown: {
+                                    [key: string]: unknown;
+                                };
+                                payoffCurve: ({
+                                    underlyingPrice: number;
+                                    pnl: number;
+                                } & {
+                                    [key: string]: unknown;
+                                })[];
+                                scenarios: {
+                                    [key: string]: unknown;
+                                }[];
+                                explanations: string[];
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            excluded: ({
+                                reason: string;
+                                count: number;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                            evaluations: {
+                                [key: string]: unknown;
+                            }[];
+                            nameLedger: {
+                                [key: string]: unknown;
+                            }[];
+                            contracts: {
+                                [key: string]: unknown;
+                            }[];
+                            screen: {
+                                scannedAt: string;
+                                underlyingsScanned: number;
+                                contractsEvaluated: number;
+                                contractsMatched: number;
+                                quoteQuality: {
+                                    [key: string]: unknown;
+                                };
+                                fetchErrors: string[];
+                                warnings: string[];
+                                validationError?: string | null;
+                                status: string;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                            contractRejections: {
+                                [key: string]: unknown;
+                            }[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/.well-known/agent.json": {
         parameters: {
             query?: never;
@@ -34930,80 +42587,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/saga/journey-decision": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Evaluate saga journey gate decision
-         * @description Evaluate saga journey gate decision
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Evaluate saga journey gate decision response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/saga/start": {
         parameters: {
             query?: never;
@@ -35278,6 +42861,185 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/saga/journey-decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a saga journey gate decision
+         * @description Answer a saga journey gate decision
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        sagaId?: string;
+                        /** @description approved | denied */
+                        decision?: string;
+                        /** @description panel | chat; defaults to panel */
+                        surface?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Answer a saga journey gate decision response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            accepted: boolean;
+                            superseded?: boolean;
+                            decidedBy?: string;
+                            error?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meter/event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a saga meter usage event (internal)
+         * @description Record a saga meter usage event (internal)
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        receiptId?: string;
+                        /** @description stripe | x402 */
+                        protocol?: string;
+                        userLogin?: string;
+                        priceUSD?: number;
+                        /** @description saga */
+                        category?: string;
+                        tenantId?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Record a saga meter usage event (internal) response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            duplicate: boolean;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -36961,7 +44723,68 @@ export interface paths {
                 };
             };
         };
-        delete?: never;
+        /**
+         * Clear email delivery destination
+         * @description Clear email delivery destination
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Clear email delivery destination response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            email: string | null;
+                            fallbackConfigured: boolean;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -40106,6 +47929,413 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/telemetry/decisions/{id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply an approved calibration decision
+         * @description Apply an approved calibration decision
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Apply an approved calibration decision response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            decision: {
+                                id: string;
+                                tenantId: string;
+                                actorKey: string;
+                                promptKey: string;
+                                /** @enum {string} */
+                                dimension: "thesis" | "agent" | "structure" | "regime" | "month";
+                                sliceKey: string;
+                                snapshot: {
+                                    key: string;
+                                    evaluated: number;
+                                    hits: number;
+                                    hitRate: number | null;
+                                    falsificationRate: number | null;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                falsifyingOutcomeIds: string[];
+                                calibrationNote: string;
+                                proposedBy: string;
+                                proposedAtMs: number;
+                                /** @enum {string} */
+                                status: "proposed" | "approved" | "rejected" | "applied" | "superseded" | "expired";
+                                decidedBy?: string | null;
+                                decidedAtMs?: number | null;
+                                appliedBy?: string | null;
+                                appliedAtMs?: number | null;
+                                priorNote?: string | null;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/telemetry/decisions/{id}/supersede": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Supersede a calibration decision
+         * @description Supersede a calibration decision
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Supersede a calibration decision response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            decision: {
+                                id: string;
+                                tenantId: string;
+                                actorKey: string;
+                                promptKey: string;
+                                /** @enum {string} */
+                                dimension: "thesis" | "agent" | "structure" | "regime" | "month";
+                                sliceKey: string;
+                                snapshot: {
+                                    key: string;
+                                    evaluated: number;
+                                    hits: number;
+                                    hitRate: number | null;
+                                    falsificationRate: number | null;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                falsifyingOutcomeIds: string[];
+                                calibrationNote: string;
+                                proposedBy: string;
+                                proposedAtMs: number;
+                                /** @enum {string} */
+                                status: "proposed" | "approved" | "rejected" | "applied" | "superseded" | "expired";
+                                decidedBy?: string | null;
+                                decidedAtMs?: number | null;
+                                appliedBy?: string | null;
+                                appliedAtMs?: number | null;
+                                priorNote?: string | null;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/telemetry/decisions/{id}/expire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Expire a calibration decision
+         * @description Expire a calibration decision
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Expire a calibration decision response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            decision: {
+                                id: string;
+                                tenantId: string;
+                                actorKey: string;
+                                promptKey: string;
+                                /** @enum {string} */
+                                dimension: "thesis" | "agent" | "structure" | "regime" | "month";
+                                sliceKey: string;
+                                snapshot: {
+                                    key: string;
+                                    evaluated: number;
+                                    hits: number;
+                                    hitRate: number | null;
+                                    falsificationRate: number | null;
+                                } & {
+                                    [key: string]: unknown;
+                                };
+                                falsifyingOutcomeIds: string[];
+                                calibrationNote: string;
+                                proposedBy: string;
+                                proposedAtMs: number;
+                                /** @enum {string} */
+                                status: "proposed" | "approved" | "rejected" | "applied" | "superseded" | "expired";
+                                decidedBy?: string | null;
+                                decidedAtMs?: number | null;
+                                appliedBy?: string | null;
+                                appliedAtMs?: number | null;
+                                priorNote?: string | null;
+                            } & {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/webhooks/{endpointId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Receive a managed webhook delivery
+         * @description Receive a managed webhook delivery
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    endpointId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Receive a managed webhook delivery response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            receiptId?: string;
+                            eventType?: string;
+                            /** @description queued */
+                            outcome?: string;
+                            error?: string;
+                            code?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/health": {
         parameters: {
             query?: never;
@@ -40258,7 +48488,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** SupraPub delivery door catalogue (channels, API + MCP surfaces) */
+        /** SupraPub delivery door catalogue (channels, API + MCP surfaces). */
         get: {
             parameters: {
                 query?: never;
@@ -40268,7 +48498,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description SupraPub delivery door catalogue */
+                /** @description SupraPub delivery door catalogue (channels, API + MCP surfaces). */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -40279,7 +48509,7 @@ export interface paths {
                             ok: true;
                             /** @enum {string} */
                             capability: "SupraPub";
-                            channels: ("slack" | "email" | "webhook")[];
+                            channels: ("slack" | "email" | "webhook" | "social")[];
                             doors: {
                                 name: string;
                                 /** @enum {string} */
@@ -40316,7 +48546,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** SupraPub email channel descriptor (configured transports, API + MCP surfaces) */
+        /** SupraPub email channel descriptor (configured transports, API + MCP surfaces). */
         get: {
             parameters: {
                 query?: never;
@@ -40326,7 +48556,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description SupraPub email channel descriptor */
+                /** @description SupraPub email channel descriptor (configured transports, API + MCP surfaces). */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -40351,6 +48581,459 @@ export interface paths {
                                 description: string;
                             }[];
                         };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/pub/social": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SupraPub social channel descriptor (posting flags, platform disposition and token presence, API + MCP surfaces). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description SupraPub social channel descriptor (posting flags, platform disposition and token presence, API + MCP surfaces). */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            /** @enum {string} */
+                            capability: "SupraPub";
+                            /** @enum {string} */
+                            channel: "social";
+                            postingEnabled: boolean;
+                            livePublishing: boolean;
+                            platforms: {
+                                /** @enum {string} */
+                                platform: "threads" | "x" | "facebook" | "instagram" | "linkedin";
+                                /** @enum {string} */
+                                disposition: "autonomous" | "approval";
+                                tokenConfigured: boolean;
+                                accountConfigured?: boolean;
+                            }[];
+                            doors: {
+                                name: string;
+                                /** @enum {string} */
+                                surface: "api" | "mcp";
+                                path: string;
+                                description: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/supradoc/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate report asset from canonical payload (formats selectable; optional schedule/publish/payment) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        type: "screener";
+                        data: {
+                            title?: string;
+                            summary?: string;
+                            opportunities: {
+                                [key: string]: unknown;
+                            }[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                        config?: {
+                            title?: string;
+                            summary?: string;
+                        };
+                        schedule?: {
+                            cron: string;
+                            timezone?: string;
+                        };
+                        publish?: {
+                            channels: ("slack" | "email" | "webhook" | "chat")[];
+                            destination?: string;
+                        };
+                        payment?: {
+                            /** @enum {string} */
+                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                            receiptId?: string;
+                        };
+                        queue?: {
+                            /** @enum {string} */
+                            priority?: "low" | "normal" | "high";
+                            idempotencyKey?: string;
+                        };
+                        key?: string;
+                        fileName?: string;
+                    } | {
+                        /** @enum {string} */
+                        type: "options";
+                        data: {
+                            title?: string;
+                            summary?: string;
+                            scannedAt?: string;
+                            generatedAt?: string;
+                            contracts?: {
+                                [key: string]: unknown;
+                            }[];
+                            opportunities?: {
+                                [key: string]: unknown;
+                            }[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                        config?: {
+                            title?: string;
+                            summary?: string;
+                        };
+                        schedule?: {
+                            cron: string;
+                            timezone?: string;
+                        };
+                        publish?: {
+                            channels: ("slack" | "email" | "webhook" | "chat")[];
+                            destination?: string;
+                        };
+                        payment?: {
+                            /** @enum {string} */
+                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                            receiptId?: string;
+                        };
+                        queue?: {
+                            /** @enum {string} */
+                            priority?: "low" | "normal" | "high";
+                            idempotencyKey?: string;
+                        };
+                        key?: string;
+                        fileName?: string;
+                    } | {
+                        /** @enum {string} */
+                        type: "research";
+                        data: {
+                            title?: string;
+                            summary?: string;
+                            runId: string;
+                            ideas: {
+                                [key: string]: unknown;
+                            }[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                        config?: {
+                            title?: string;
+                            summary?: string;
+                        };
+                        schedule?: {
+                            cron: string;
+                            timezone?: string;
+                        };
+                        publish?: {
+                            channels: ("slack" | "email" | "webhook" | "chat")[];
+                            destination?: string;
+                        };
+                        payment?: {
+                            /** @enum {string} */
+                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                            receiptId?: string;
+                        };
+                        queue?: {
+                            /** @enum {string} */
+                            priority?: "low" | "normal" | "high";
+                            idempotencyKey?: string;
+                        };
+                        key?: string;
+                        fileName?: string;
+                    } | {
+                        /** @enum {string} */
+                        type: "opportunity-hunt";
+                        data: {
+                            title?: string;
+                            summary?: string;
+                            setups: {
+                                [key: string]: unknown;
+                            }[];
+                            asOf: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                        config?: {
+                            title?: string;
+                            summary?: string;
+                        };
+                        schedule?: {
+                            cron: string;
+                            timezone?: string;
+                        };
+                        publish?: {
+                            channels: ("slack" | "email" | "webhook" | "chat")[];
+                            destination?: string;
+                        };
+                        payment?: {
+                            /** @enum {string} */
+                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                            receiptId?: string;
+                        };
+                        queue?: {
+                            /** @enum {string} */
+                            priority?: "low" | "normal" | "high";
+                            idempotencyKey?: string;
+                        };
+                        key?: string;
+                        fileName?: string;
+                    } | {
+                        /** @enum {string} */
+                        type: "goal-screen";
+                        data: {
+                            title?: string;
+                            summary?: string;
+                            goalKind: string;
+                            hits: {
+                                [key: string]: unknown;
+                            }[];
+                            counts: {
+                                [key: string]: unknown;
+                            };
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                        config?: {
+                            title?: string;
+                            summary?: string;
+                        };
+                        schedule?: {
+                            cron: string;
+                            timezone?: string;
+                        };
+                        publish?: {
+                            channels: ("slack" | "email" | "webhook" | "chat")[];
+                            destination?: string;
+                        };
+                        payment?: {
+                            /** @enum {string} */
+                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                            receiptId?: string;
+                        };
+                        queue?: {
+                            /** @enum {string} */
+                            priority?: "low" | "normal" | "high";
+                            idempotencyKey?: string;
+                        };
+                        key?: string;
+                        fileName?: string;
+                    } | {
+                        /** @enum {string} */
+                        type: "discovery";
+                        data: {
+                            title?: string;
+                            summary?: string;
+                            symbols: string[];
+                            outcomes: {
+                                [key: string]: unknown;
+                            }[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                        config?: {
+                            title?: string;
+                            summary?: string;
+                        };
+                        schedule?: {
+                            cron: string;
+                            timezone?: string;
+                        };
+                        publish?: {
+                            channels: ("slack" | "email" | "webhook" | "chat")[];
+                            destination?: string;
+                        };
+                        payment?: {
+                            /** @enum {string} */
+                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                            receiptId?: string;
+                        };
+                        queue?: {
+                            /** @enum {string} */
+                            priority?: "low" | "normal" | "high";
+                            idempotencyKey?: string;
+                        };
+                        key?: string;
+                        fileName?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Generated asset outcomes */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupraDocGenerateResponse"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/supradoc/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List acting user report assets */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Assets */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupraDocListResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/supradoc/assets/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one report asset by key */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Asset */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupraDocGetResponse"];
                     };
                 };
                 /** @description Authentication required */
@@ -40508,6 +49191,1326 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/set/door": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SupraSet door catalogue (settings estate, API + MCP surfaces) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description SupraSet door catalogue */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            capability: "supraset";
+                            /** @enum {string} */
+                            alias: "@supra/set";
+                            surfaces: ("api" | "mcp")[];
+                            apiEndpoints: string[];
+                            mcpTools: string[];
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/set/managed-settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one global managed setting (D1 mas_settings) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Stored value, or null when absent */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            key: string;
+                            value: string | null;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/set/managed-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write one global managed setting (platform-admin only) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        key: string;
+                        value: string;
+                        /**
+                         * @default global
+                         * @enum {string}
+                         */
+                        scope?: "global" | "tenant" | "login";
+                        scopeId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Stored value */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            key: string;
+                            value: string;
+                        };
+                    };
+                };
+                /** @description Unsupported scope or missing scopeId */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Platform-admin membership required, or the key is not writable through the generic port */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/set/copilot/{login}/settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one per-login stock-copilot setting (own login, or platform admin) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    login: string;
+                    key: "stock_copilot:cadence" | "stock_copilot:execution_mode" | "stock_copilot:chat_execution_mode" | "stock_copilot:rsi_mode" | "stock_copilot:sessions" | "stock_copilot:strategies" | "stock_copilot:universe" | "stock_copilot:pause_until" | "stock_copilot:around_the_clock" | "stock_copilot:invocation_mode" | "etrade:environment";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Stored value, or null when absent (defaulted names the fallback) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            key: "stock_copilot:cadence" | "stock_copilot:execution_mode" | "stock_copilot:chat_execution_mode" | "stock_copilot:rsi_mode" | "stock_copilot:sessions" | "stock_copilot:strategies" | "stock_copilot:universe" | "stock_copilot:pause_until" | "stock_copilot:around_the_clock" | "stock_copilot:invocation_mode" | "etrade:environment";
+                            value: string | null;
+                            login: string;
+                            defaulted: boolean;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description A caller reads only their own login's settings (unless platform admin) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/set/copilot/{login}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write one per-login stock-copilot setting (own login, or platform admin) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    login: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        key: "stock_copilot:cadence" | "stock_copilot:execution_mode" | "stock_copilot:chat_execution_mode" | "stock_copilot:rsi_mode" | "stock_copilot:sessions" | "stock_copilot:strategies" | "stock_copilot:universe" | "stock_copilot:pause_until" | "stock_copilot:around_the_clock" | "stock_copilot:invocation_mode" | "etrade:environment";
+                        value: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Stored value */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            key: "stock_copilot:cadence" | "stock_copilot:execution_mode" | "stock_copilot:chat_execution_mode" | "stock_copilot:rsi_mode" | "stock_copilot:sessions" | "stock_copilot:strategies" | "stock_copilot:universe" | "stock_copilot:pause_until" | "stock_copilot:around_the_clock" | "stock_copilot:invocation_mode" | "etrade:environment";
+                            value: string | null;
+                            login: string;
+                            defaulted: boolean;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description A caller writes only their own login's settings (unless platform admin) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/set/report-dispatch/hitl": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the report-dispatch HITL flag (default ON) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description HITL enabled state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Set the report-dispatch HITL flag (platform-admin only) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        enabled: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description HITL enabled state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            enabled: boolean;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Platform-admin membership required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/set/report-confirmation/ttl": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the report-confirmation TTL (default 24h) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description TTL in ms; defaulted names the 24h default */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ttlMs: number;
+                            defaulted: boolean;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Set the report-confirmation TTL (platform-admin only) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        ttlMs: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description TTL in ms */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ttlMs: number;
+                            defaulted: boolean;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Platform-admin membership required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/set/research-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the effective research config (stored overrides over defaults) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Effective research config */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            marketCapMin: number;
+                            priceCap: number | null;
+                            universe: string;
+                            etfsIncluded: boolean;
+                            maxIdeas: number;
+                            quoteFreshnessSeconds: number;
+                            maxQuoteAgeSeconds: number;
+                            maxSpreadPct: number;
+                            minOptionVolume: number;
+                            minOpenInterest: number;
+                            minDte: number;
+                            nearExpiryMinDte: number;
+                            nearExpiryMaxDte: number;
+                            leapsExpiryMinDte: number;
+                            maxExpiriesPerBand: number;
+                            calibratedNearMaxDte: number;
+                            calibratedLeapsMaxDte: number;
+                            assignmentRiskDte: number;
+                            ownershipStrategiesAllowed: boolean;
+                            pmccEnabled: boolean;
+                            autoEmail: boolean;
+                            emailTo: string;
+                            riskFreeRate: number;
+                            dividendYield: number;
+                            feePerContract: number;
+                            slippagePerContract: number;
+                            maxCandidates: number;
+                            maxChainsPerRun: number;
+                            oodaMaxIterations: number;
+                            rulesVersion: string;
+                            stageModes: {
+                                [key: string]: unknown;
+                            };
+                            rules: {
+                                [key: string]: unknown;
+                            };
+                            stageTimeouts: {
+                                [key: string]: unknown;
+                            };
+                            stageRetryBuckets: {
+                                [key: string]: unknown;
+                            };
+                            settlementWaitMs: number | null;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Write a research-config patch (platform-admin only; unknown keys are refused) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        marketCapMin?: number;
+                        priceCap?: number | null;
+                        universe?: string;
+                        etfsIncluded?: boolean;
+                        maxIdeas?: number;
+                        quoteFreshnessSeconds?: number;
+                        maxQuoteAgeSeconds?: number;
+                        maxSpreadPct?: number;
+                        minOptionVolume?: number;
+                        minOpenInterest?: number;
+                        minDte?: number;
+                        nearExpiryMinDte?: number;
+                        nearExpiryMaxDte?: number;
+                        leapsExpiryMinDte?: number;
+                        maxExpiriesPerBand?: number;
+                        calibratedNearMaxDte?: number;
+                        calibratedLeapsMaxDte?: number;
+                        assignmentRiskDte?: number;
+                        ownershipStrategiesAllowed?: boolean;
+                        pmccEnabled?: boolean;
+                        autoEmail?: boolean;
+                        emailTo?: string;
+                        riskFreeRate?: number;
+                        dividendYield?: number;
+                        feePerContract?: number;
+                        slippagePerContract?: number;
+                        maxCandidates?: number;
+                        maxChainsPerRun?: number;
+                        oodaMaxIterations?: number;
+                        rulesVersion?: string;
+                        stageModes?: {
+                            [key: string]: unknown;
+                        };
+                        rules?: {
+                            [key: string]: unknown;
+                        };
+                        stageTimeouts?: {
+                            [key: string]: unknown;
+                        };
+                        stageRetryBuckets?: {
+                            [key: string]: unknown;
+                        };
+                        settlementWaitMs?: number | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Effective research config after the patch */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            marketCapMin: number;
+                            priceCap: number | null;
+                            universe: string;
+                            etfsIncluded: boolean;
+                            maxIdeas: number;
+                            quoteFreshnessSeconds: number;
+                            maxQuoteAgeSeconds: number;
+                            maxSpreadPct: number;
+                            minOptionVolume: number;
+                            minOpenInterest: number;
+                            minDte: number;
+                            nearExpiryMinDte: number;
+                            nearExpiryMaxDte: number;
+                            leapsExpiryMinDte: number;
+                            maxExpiriesPerBand: number;
+                            calibratedNearMaxDte: number;
+                            calibratedLeapsMaxDte: number;
+                            assignmentRiskDte: number;
+                            ownershipStrategiesAllowed: boolean;
+                            pmccEnabled: boolean;
+                            autoEmail: boolean;
+                            emailTo: string;
+                            riskFreeRate: number;
+                            dividendYield: number;
+                            feePerContract: number;
+                            slippagePerContract: number;
+                            maxCandidates: number;
+                            maxChainsPerRun: number;
+                            oodaMaxIterations: number;
+                            rulesVersion: string;
+                            stageModes: {
+                                [key: string]: unknown;
+                            };
+                            rules: {
+                                [key: string]: unknown;
+                            };
+                            stageTimeouts: {
+                                [key: string]: unknown;
+                            };
+                            stageRetryBuckets: {
+                                [key: string]: unknown;
+                            };
+                            settlementWaitMs: number | null;
+                        };
+                    };
+                };
+                /** @description The patch was refused (unknown key, rules change without a version bump, invalid value) — nothing was written */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Platform-admin membership required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/set/settings-changed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deliver a settings-change notification (fact only — the subscriber re-resolves the selection) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "broker_selection_changed" | "mode_changed";
+                        login: string;
+                        /** Format: date-time */
+                        changedAt: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Notification accepted (the subscriber never throws for a bad payload — it logs and ignores it) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            accepted: boolean;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description A caller notifies only for their own login (unless platform admin) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description D1 settings store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/door": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SupraSec door catalogue (security settings estate, API + MCP surfaces) */
+        get: operations["suprasec:op:door-catalogue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/idp-profile/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the effective IdP profile config (defaults, then D1 overrides) */
+        get: operations["suprasec:op:idp-profile-config-read"];
+        put?: never;
+        /** Write the IdP profile config (platform-admin only; invalid values are refused) */
+        post: operations["suprasec:op:idp-profile-config-write"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/governance/halt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the governed-halt mirror state for the tenant (fail-closed: an unreadable mirror reads halted) */
+        get: operations["suprasec:op:governed-halt-read"];
+        put?: never;
+        /** Set the governed halt — D1 mirror only, single leg (platform-admin only) */
+        post: operations["suprasec:op:governed-halt-write"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/lin/door": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SupraLin door catalogue (reconciles + audit estate, API + MCP surfaces) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description SupraLin door catalogue */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            capability: "supralin";
+                            /** @enum {string} */
+                            alias: "@supra/lin";
+                            surfaces: ("api" | "mcp")[];
+                            apiEndpoints: string[];
+                            mcpTools: string[];
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/lin/audit/event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record one audit event in D1 mas_events (platform-admin only; fail-closed when AGENT_DB is unbound) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        type: string;
+                        agent: string;
+                        payload: {
+                            [key: string]: unknown;
+                        };
+                        envelope?: {
+                            tenantId?: string | null;
+                            principalId?: string | null;
+                            traceId?: string | null;
+                            correlationId?: string | null;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description The stored audit record */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            id: string;
+                            type: string;
+                            agent: string;
+                            payload: {
+                                [key: string]: unknown;
+                            };
+                            created_at: string;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Platform-admin membership required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Audit store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/lin/reconcile/usage-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reconcile usage events Worker-side over the D1 primary store (platform-admin only; unbound AGENT_DB is a named refusal) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        limit?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Reconcile report */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            checked: number;
+                            reconciled: number;
+                            alreadyCurrent: number;
+                            tenantDeterministic: number;
+                            tenantApproximate: number;
+                            tenantUnattributed: number;
+                            prunedDo: number;
+                            prunedMirror: number;
+                            errors: {
+                                id: string;
+                                error: string;
+                            }[];
+                            refused?: string;
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Platform-admin membership required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/lin/reconcile/shard-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reconcile terminal rails jobs into the shard-job projection (platform-admin only; fail-closed when AGENT_DB is unbound) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        tenantId: string;
+                        railsJobs: {
+                            jobId: string;
+                            chainId?: string;
+                            status: string;
+                            stage?: string;
+                            capability: string;
+                            error?: string;
+                            createdAt: string;
+                            updatedAt: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Reconcile report */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            checked: number;
+                            reconciled: number;
+                            alreadyCurrent: number;
+                            errors: string[];
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Platform-admin membership required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Shard-job store is not bound */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/platforms/tekhub/pub/door": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SupraPub door catalogue served by the tekhub platform worker */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description SupraPub delivery door catalogue from tekhub */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            /** @enum {string} */
+                            capability: "SupraPub";
+                            channels: ("slack" | "email" | "webhook" | "social")[];
+                            doors: {
+                                name: string;
+                                /** @enum {string} */
+                                surface: "api" | "mcp" | "edge";
+                                path: string;
+                                description: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Platform worker unreachable */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -41453,6 +51456,43 @@ export interface components {
             error: string;
             details?: unknown;
         };
+        SupraDocGenerateResponse: {
+            /** @enum {boolean} */
+            ok: true;
+            key: string;
+            fileName: string;
+            outcomes?: components["schemas"]["SupraDocOutcome"][];
+        } | components["schemas"]["SupraDocFailure"];
+        SupraDocOutcome: {
+            format: string;
+            status: string;
+            key?: string;
+            fileName?: string;
+            error?: string;
+        };
+        SupraDocFailure: {
+            /** @enum {boolean} */
+            ok: false;
+            code: string;
+            error: string;
+        };
+        SupraDocListResponse: {
+            /** @enum {boolean} */
+            ok: true;
+            assets: components["schemas"]["SupraDocAssetMeta"][];
+        } | components["schemas"]["SupraDocFailure"];
+        SupraDocAssetMeta: {
+            key: string;
+            fileName: string;
+            storedAt: string;
+        };
+        SupraDocGetResponse: {
+            /** @enum {boolean} */
+            ok: true;
+            fileName: string;
+            byteLength: number;
+            base64: string;
+        } | components["schemas"]["SupraDocFailure"];
         V2MeResponse: {
             authenticated: boolean;
             userLogin: string | null;
@@ -41571,4 +51611,365 @@ export interface components {
     pathItems: never;
 }
 export type $defs = Record<string, never>;
-export type operations = Record<string, never>;
+export interface operations {
+    "suprasec:op:door-catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SupraSec door catalogue (security settings estate, API + MCP surfaces) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        capability: "suprasec";
+                        /** @enum {string} */
+                        alias: "@supra/sec";
+                        surfaces: ("api" | "mcp")[];
+                        apiEndpoints: string[];
+                        mcpTools: string[];
+                        operations: {
+                            operationId: string;
+                            name: string;
+                            /** @enum {string} */
+                            method: "get" | "post";
+                            apiPath: string;
+                            mcpToolName: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The write was refused — nothing was written */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Platform-admin membership required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description D1 settings store is not bound */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    "suprasec:op:idp-profile-config-read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read the effective IdP profile config (defaults, then D1 overrides) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        storeAll: boolean;
+                        excludedAttributes: string[];
+                        retentionDays: number;
+                    };
+                };
+            };
+            /** @description The write was refused — nothing was written */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Platform-admin membership required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description D1 settings store is not bound */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    "suprasec:op:idp-profile-config-write": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    storeAll: boolean;
+                    excludedAttributes: string[];
+                    retentionDays: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Write the IdP profile config (platform-admin only; invalid values are refused) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        storeAll: boolean;
+                        excludedAttributes: string[];
+                        retentionDays: number;
+                    };
+                };
+            };
+            /** @description The write was refused — nothing was written */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Platform-admin membership required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description D1 settings store is not bound */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    "suprasec:op:governed-halt-read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read the governed-halt mirror state for the tenant (fail-closed: an unreadable mirror reads halted) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                        /** @enum {string} */
+                        state: "halted" | "clear";
+                        halted: boolean;
+                        row: {
+                            eventId: string;
+                            tenantId: string;
+                            /** @enum {string} */
+                            scope: "global" | "chain";
+                            scopeId: string | null;
+                            /** @enum {string} */
+                            state: "halted" | "clear";
+                            setBy: string;
+                            setAtMs: number;
+                            reason: string;
+                            version: number;
+                            provenance: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description The write was refused — nothing was written */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Platform-admin membership required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description D1 settings store is not bound */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    "suprasec:op:governed-halt-write": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    state: "halted" | "clear";
+                    setBy: string;
+                    reason: string;
+                    /**
+                     * @default global
+                     * @enum {string}
+                     */
+                    scope?: "global" | "chain";
+                    scopeId?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Set the governed halt — D1 mirror only, single leg (platform-admin only) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        eventId: string;
+                        tenantId: string;
+                        /** @enum {string} */
+                        scope: "global" | "chain";
+                        scopeId: string | null;
+                        /** @enum {string} */
+                        state: "halted" | "clear";
+                        setBy: string;
+                        setAtMs: number;
+                        reason: string;
+                        version: number;
+                        provenance: string;
+                    };
+                };
+            };
+            /** @description The write was refused — nothing was written */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Platform-admin membership required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description D1 settings store is not bound */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+}

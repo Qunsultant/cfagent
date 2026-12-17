@@ -365,7 +365,16 @@ import {
   SOCIAL_DAILY_PIPELINE_ID,
 } from "./social/pipeline";
 import { executeSocialGoal, priorDates } from "./social/goalExecutor";
-import { buildSocialEnv } from "./social/config";
+import {
+  buildSocialEnv,
+  deliverPendingApprovals,
+  fetchSlackPost,
+  type SlackPostFn,
+  createMemoryDryRunSink,
+  type DryRunSink,
+  type SocialTransport,
+  createFetchSocialTransport,
+} from "@supra/pub";
 import {
   postSlackText,
   runResourceCapAlert,
@@ -374,17 +383,6 @@ import {
 } from "./resourceGoals";
 import { createOtelMetrics } from "../observability/otelMetricsProvider";
 import { createD1ResourceDb } from "../data/d1ResourceUsageAdapter";
-import {
-  deliverPendingApprovals,
-  fetchSlackPost,
-  type SlackPostFn,
-} from "./social/delivery";
-import {
-  createMemoryDryRunSink,
-  type DryRunSink,
-  type SocialTransport,
-} from "./social/publisher";
-import { createFetchSocialTransport } from "./social/liveTransport";
 import { readAgentDbHalt } from "../data/createGovernancePorts";
 import type { HaltReader } from "../data/governancePorts";
 import {
@@ -404,9 +402,7 @@ import {
   type ResearchPublishDeps,
 } from "./orchestrator/researchPublish";
 import {
-  REPORT_DISPATCH_HITL_KEY,
   createReportConfirmation as createReportConfirmationModule,
-  getReportDispatchHitl as getReportDispatchHitlModule,
   persistScreenerReportCanonical as persistScreenerReportCanonicalModule,
   sendReportEmail as sendReportEmailModule,
   sendReportWebhook as sendReportWebhookModule,
@@ -419,6 +415,7 @@ import {
   type AutopilotDeps,
 } from "./orchestrator/autopilot";
 import { createReportConfirmationAdapter } from "../data/createReportConfirmationPorts";
+import { resolveSupraSet } from "@supra/set";
 import { REPORT_CONFIRMATION_TTL_MS } from "./orchestrator/reportConfirmationTtl";
 import { RESEARCH_TASK_HEARTBEAT_MS } from "./orchestrator";
 // Issue #7215 — the SupraTik capability surface. ScheduledAgent is
@@ -1968,9 +1965,15 @@ export class ScheduledAgent extends PortThink {
     return sendReportWebhookModule(undefined, undefined, this.reportDispatchContext(), title, query, sheets, userLogin);
   }
 
-  /** Issue #992: extracted to ./orchestrator/reportDispatch.ts (getReportDispatchHitl); Issue #7215 — the same read on this host, for the direct research publish. */
-  private getReportDispatchHitl(): boolean {
-    return getReportDispatchHitlModule(undefined, undefined, this.reportDispatchContext(), REPORT_DISPATCH_HITL_KEY);
+  /**
+   * Issue #7577 — the report-dispatch HITL flag is SupraSet-owned
+   * (D1); this host only delegates, for the direct research
+   * publish. Fail-closed ON when the store is unbound, mirroring
+   * the Orchestrator's composition.
+   */
+  private async getReportDispatchHitl(): Promise<boolean> {
+    const services = resolveSupraSet(this.env);
+    return services ? services.getReportDispatchHitl() : true;
   }
 
   /** Issue #992: extracted to ./orchestrator/reportDispatch.ts (createReportConfirmation); Issue #7215 — the same write on this host, for the direct research publish. */
@@ -2666,7 +2669,7 @@ export class ScheduledAgent extends PortThink {
     );
   }
 
-  // Issue #992: extracted to ../supra/supraflo/asyncJobs.ts (executeAsyncJob);
+  // Issue #992: extracted to ../supra/supraflo/core/asyncJobs.ts (executeAsyncJob);
   // Issue #3788: records its own run — see the token-renewal wrapper above
   // (the #2964 carried gap for internal-only callbacks). Every
   // invocation of this method is a firing (SDK schedule or manual
@@ -2704,7 +2707,7 @@ export class ScheduledAgent extends PortThink {
     );
   }
 
-  // Issue #3784: extracted to ../supra/supraflo/asyncJobs.ts
+  // Issue #3784: extracted to ../supra/supraflo/core/asyncJobs.ts
   // (sweepStaleAsyncJobs) — the scheduled callback that applies the
   // read path's reap + stuck alert to stale `running` rows without
   // a read. Armed from onStart beside the #618 ledger sweep.
