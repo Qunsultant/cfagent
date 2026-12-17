@@ -70,19 +70,28 @@ const defaultRunner: StartupGateRunner = async (env) => {
   };
 };
 
-const gateByEnv = new WeakMap<object, Promise<StartupGateResult>>();
+// #7882 single-flight is module-global per isolate: Miniflare
+// hands a fresh env object per request, so a WeakMap keyed by env
+// reran migration->seeding on every readiness poll (CPU 216%).
+let gatePromise: Promise<StartupGateResult> | null = null;
 
 export function ensureStartupGate(
   env: Record<string, unknown> & { AGENT_DB?: unknown },
   runGate: StartupGateRunner = defaultRunner,
 ): Promise<StartupGateResult> {
-  const existing = gateByEnv.get(env);
-  if (existing) return existing;
+  if (gatePromise) return gatePromise;
   const gate = runGate(env);
-  gateByEnv.set(env, gate);
+  gatePromise = gate;
   // A failed gate may retry on the next request (named 503 until then).
-  gate.catch(() => gateByEnv.delete(env));
+  gate.catch(() => {
+    if (gatePromise === gate) gatePromise = null;
+  });
   return gate;
+}
+
+/** Test isolation only: forget the single-flight gate. */
+export function resetStartupGateForTests(): void {
+  gatePromise = null;
 }
 
 /** Liveness is never gated (#7857). */

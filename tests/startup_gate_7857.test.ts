@@ -7,13 +7,15 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   isStartupGateLivenessPath,
   isStartupGatePath,
   resolveStartupGateConfig,
   startupGatePollDelayMs,
   startupGateResponse,
+  ensureStartupGate,
+  resetStartupGateForTests,
 } from "../src/supra/supraflo/core/startupGate";
 // @ts-expect-error plain .mjs entrypoint, no types
 import { loadContainerDevConfig, pollStartupGateReadiness } from "../scripts/docker-entrypoint.mjs";
@@ -22,6 +24,7 @@ const ROOT = path.resolve(__dirname, "..");
 const ready = async () => ({ state: "ready" as const });
 
 describe("startup gate liveness/readiness (#7857)", () => {
+  beforeEach(() => resetStartupGateForTests());
   it("liveness is never gated, readiness + catalogue are", async () => {
     expect(isStartupGateLivenessPath("/api/v2/health")).toBe(true);
     expect(isStartupGatePath("/api/v2/health")).toBe(false);
@@ -128,5 +131,41 @@ describe("startup gate liveness/readiness (#7857)", () => {
     expect(src).not.toContain('child.kill("SIGTERM")');
     expect(src).toContain("AbortSignal.timeout(gate.pollFetchTimeoutMs)");
     expect(src).toContain("AbortSignal.timeout(cfg.startupGate.cronFetchTimeoutMs)");
+  });
+});
+
+describe("startup gate poll + single-flight (#7882)", () => {
+  beforeEach(() => resetStartupGateForTests());
+
+  it("poll fetch timeout outlives the gate timeout (both resolvers)", () => {
+    const cfg = resolveStartupGateConfig({});
+    expect(cfg.pollFetchTimeoutMs).toBeGreaterThan(cfg.timeoutMs);
+    // Even a too-small env override is clamped above the gate.
+    const clamped = resolveStartupGateConfig({
+      STARTUP_GATE_POLL_FETCH_TIMEOUT_MS: "5000",
+    });
+    expect(clamped.pollFetchTimeoutMs).toBe(
+      clamped.timeoutMs + clamped.pollFetchTimeoutMarginMs,
+    );
+    const entry = loadContainerDevConfig(
+      path.join(ROOT, "src/config/environment.config.json"),
+      { STARTUP_GATE_POLL_FETCH_TIMEOUT_MS: "5000" },
+    );
+    expect(entry.startupGate.pollFetchTimeoutMs).toBeGreaterThan(
+      entry.startupGate.timeoutMs,
+    );
+  });
+
+  it("gate is single-flight across fresh env objects", async () => {
+    let calls = 0;
+    const runner = async () => {
+      calls += 1;
+      return { state: "ready" as const };
+    };
+    // Miniflare hands a fresh env per request; seeding must run once.
+    await ensureStartupGate({}, runner);
+    await ensureStartupGate({}, runner);
+    await ensureStartupGate({ AGENT_DB: {} }, runner);
+    expect(calls).toBe(1);
   });
 });

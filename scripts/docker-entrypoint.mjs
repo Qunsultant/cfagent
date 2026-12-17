@@ -90,11 +90,18 @@ export function loadStartupGateConfig(raw, env = process.env) {
   if (!block || typeof block.readinessPath !== "string") {
     throw new Error("Invalid or missing defaults.startupGate in environment config");
   }
+  const timeoutMs = parsePositiveInt(env.STARTUP_GATE_TIMEOUT_MS, block.timeoutMs);
+  const pollFetchTimeoutMarginMs = parsePositiveInt(env.STARTUP_GATE_POLL_FETCH_TIMEOUT_MARGIN_MS, block.pollFetchTimeoutMarginMs);
   return {
     livenessPath: block.livenessPath,
     readinessPath: block.readinessPath,
-    timeoutMs: parsePositiveInt(env.STARTUP_GATE_TIMEOUT_MS, block.timeoutMs),
-    pollFetchTimeoutMs: parsePositiveInt(env.STARTUP_GATE_POLL_FETCH_TIMEOUT_MS, block.pollFetchTimeoutMs),
+    timeoutMs,
+    // #7882 invariant: poll must outlive the gate it waits on.
+    pollFetchTimeoutMs: Math.max(
+      parsePositiveInt(env.STARTUP_GATE_POLL_FETCH_TIMEOUT_MS, block.pollFetchTimeoutMs),
+      timeoutMs + pollFetchTimeoutMarginMs,
+    ),
+    pollFetchTimeoutMarginMs,
     pollInitialDelayMs: parsePositiveInt(env.STARTUP_GATE_POLL_INITIAL_DELAY_MS, block.pollInitialDelayMs),
     pollMaxDelayMs: parsePositiveInt(env.STARTUP_GATE_POLL_MAX_DELAY_MS, block.pollMaxDelayMs),
     pollBackoffMultiplier: parsePositiveInt(env.STARTUP_GATE_POLL_BACKOFF_MULTIPLIER, block.pollBackoffMultiplier),

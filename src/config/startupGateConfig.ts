@@ -14,6 +14,7 @@ export interface StartupGateConfig {
   readinessPath: string;
   timeoutMs: number;
   pollFetchTimeoutMs: number;
+  pollFetchTimeoutMarginMs: number;
   pollInitialDelayMs: number;
   pollMaxDelayMs: number;
   pollBackoffMultiplier: number;
@@ -33,14 +34,25 @@ function positiveInt(raw: unknown, fallback: number): number {
 export function resolveStartupGateConfig(
   env: Record<string, unknown> = {},
 ): StartupGateConfig {
+  const timeoutMs = positiveInt(env.STARTUP_GATE_TIMEOUT_MS, FILE_DEFAULTS.timeoutMs);
+  const pollFetchTimeoutMarginMs = positiveInt(
+    env.STARTUP_GATE_POLL_FETCH_TIMEOUT_MARGIN_MS,
+    FILE_DEFAULTS.pollFetchTimeoutMarginMs,
+  );
   return {
     livenessPath: FILE_DEFAULTS.livenessPath,
     readinessPath: FILE_DEFAULTS.readinessPath,
-    timeoutMs: positiveInt(env.STARTUP_GATE_TIMEOUT_MS, FILE_DEFAULTS.timeoutMs),
-    pollFetchTimeoutMs: positiveInt(
-      env.STARTUP_GATE_POLL_FETCH_TIMEOUT_MS,
-      FILE_DEFAULTS.pollFetchTimeoutMs,
+    timeoutMs,
+    // #7882 invariant: the entrypoint poll must outlive the gate
+    // it waits on, or it aborts before readiness can answer.
+    pollFetchTimeoutMs: Math.max(
+      positiveInt(
+        env.STARTUP_GATE_POLL_FETCH_TIMEOUT_MS,
+        FILE_DEFAULTS.pollFetchTimeoutMs,
+      ),
+      timeoutMs + pollFetchTimeoutMarginMs,
     ),
+    pollFetchTimeoutMarginMs,
     pollInitialDelayMs: positiveInt(
       env.STARTUP_GATE_POLL_INITIAL_DELAY_MS,
       FILE_DEFAULTS.pollInitialDelayMs,
