@@ -76,7 +76,7 @@ export async function completeEtradeOrderRejection(args: {
       // Ignore cancel error if already triggered
     }
   }
-  const trades = createTradePorts(ctx.env, ctx.getOrm?.(), { readSetting: ctx.readSettingRaw });
+  const trades = await createTradePorts(ctx.env, ctx.getOrm?.(), { readSetting: ctx.readSettingRaw });
   if (trades) {
     await trades.update(orderId, {
       status: "rejected",
@@ -187,7 +187,7 @@ export async function completeEtradeOrderPreview(args: {
     if (expSchedule?.id) {
       preview.expirationScheduleId = expSchedule.id;
       preview.expiresAt = new Date(Date.now() + 900 * 1000).toISOString();
-      const trades = createTradePorts(ctx.env, ctx.getOrm?.(), { readSetting: ctx.readSettingRaw });
+      const trades = await createTradePorts(ctx.env, ctx.getOrm?.(), { readSetting: ctx.readSettingRaw });
       await trades?.update(preview.orderId, {
         expirationScheduleId: expSchedule.id,
         updatedAt: new Date().toISOString(),
@@ -298,7 +298,7 @@ export async function completeEtradeOrderExecution(args: {
       userLogin,
     });
     if (result.success) {
-      const trades = createTradePorts(ctx.env, ctx.getOrm?.(), { readSetting: ctx.readSettingRaw });
+      const trades = await createTradePorts(ctx.env, ctx.getOrm?.(), { readSetting: ctx.readSettingRaw });
       await trades?.update(orderId, {
         status: "executed",
         orderRef: result.executionId,

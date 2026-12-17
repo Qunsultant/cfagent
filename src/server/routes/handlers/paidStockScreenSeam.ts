@@ -301,7 +301,7 @@ export async function submitPaidStockScreenOrNull(
     if (args.readSettingRaw) {
       const { isPortfolioContextEnabled } =
         await import("../../../services/screeningFlags");
-      portfolioContext = isPortfolioContextEnabled(args.readSettingRaw);
+      portfolioContext = await isPortfolioContextEnabled(args.readSettingRaw);
     }
     const storedBroker = await resolveTenantBrokerSelection(args.env);
     const paidCommand = buildStockScreenWorkflowCommand(args.spec, {

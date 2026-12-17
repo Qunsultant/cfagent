@@ -209,7 +209,7 @@ export function createFitDiscoveryRunner(deps: {
     deps.settingRead ?? (deps.sql ? settingReadFromSql(deps.sql) : null);
   return {
     async run(request: DiscoveryModeRequest): Promise<FitDiscoveryRunOutcome> {
-      if (settingRead && !isNlqFitDiscoveryEnabled(settingRead)) {
+      if (settingRead && !await isNlqFitDiscoveryEnabled(settingRead)) {
         return {
           ok: false,
           weightsApplied: false,
@@ -362,7 +362,7 @@ export function createFitDiscoveryRunner(deps: {
       let result = raw;
       let weightsApplied = false;
       let notes: string[] = [];
-      if (deps.sql && settingRead && isWeightsV2RankingEnabled(settingRead)) {
+      if (deps.sql && settingRead && await isWeightsV2RankingEnabled(settingRead)) {
         const regime = OUTLOOK_TO_WEIGHTS_REGIME[request.outlook];
         const weights = getStrategyWeightsV2(deps.sql);
         const blended = applyWeightsV2Ranking(raw, weights, regime);

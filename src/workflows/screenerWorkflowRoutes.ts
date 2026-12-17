@@ -104,9 +104,9 @@ export function screenModeSelectionFromFields(
      * resolves through the one resolver's stored layer too.
      * Absent → the env-only resolution, exactly as before.
      */
-    readSettingRaw?: (key: string) => string | null;
+    readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   },
-): ScreenModeSelection {
+): Promise<ScreenModeSelection> {
   const { screenMode, screenIntent } = fields;
   if (screenMode === undefined || screenMode === "deterministic") {
     if (screenIntent !== undefined) {
@@ -124,7 +124,7 @@ export function screenModeSelectionFromFields(
       error: `screenMode must be "deterministic" or "non-deterministic" when present, got "${String(screenMode)}".`,
     };
   }
-  const gate = resolveScreenerNdGateForHost({ env, readSettingRaw: opts?.readSettingRaw });
+  const gate = await resolveScreenerNdGateForHost({ env, readSettingRaw: opts?.readSettingRaw });
   if (gate.invalid) {
     structuredLog.warn("screenerWorkflowRoutes.nd_mode_invalid_value", {
       message: `[screener-workflow] ${screenerNdConfigErrorEvent()}: SCREENER_ND_MODE value ${JSON.stringify(gate.raw)} is not "on"/"off" — failing closed to off.`,
@@ -164,7 +164,7 @@ export function screenModeSelectionFromFields(
  * refuses 400 on. Both screen routes use this instead of
  * open-coding the select-then-strip sequence.
  */
-export function admitScreenModeSelection(
+export async function admitScreenModeSelection(
   env: unknown,
   method: string,
   body: { screenMode?: unknown; screenIntent?: unknown },
@@ -172,9 +172,9 @@ export function admitScreenModeSelection(
   opts?: {
     asyncRequested?: boolean;
     /** Issue #3922: forwarded to screenModeSelectionFromFields. */
-    readSettingRaw?: (key: string) => string | null;
+    readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   },
-): ScreenModeSelection {
+): Promise<ScreenModeSelection> {
   const selection = screenModeSelectionFromFields(
     env,
     screenModeFieldsFromRequest(method, body, query),
@@ -196,16 +196,16 @@ export function admitScreenModeSelection(
  * untouched. Wired seams refuse earlier (400); this is the
  * guarantee for every other present or future caller.
  */
-export function assertScreenModeGate(
+export async function assertScreenModeGate(
   env: Env,
   command: WorkflowJobCommand,
   deps?: {
     /** Issue #3922: forwarded to resolveScreenerNdGateForHost. */
-    readSettingRaw?: (key: string) => string | null;
+    readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   },
-): void {
+): Promise<void> {
   if (command.screenMode !== "non-deterministic") return;
-  const gate = resolveScreenerNdGateForHost({ env, readSettingRaw: deps?.readSettingRaw });
+  const gate = await resolveScreenerNdGateForHost({ env, readSettingRaw: deps?.readSettingRaw });
   if (gate.invalid) {
     structuredLog.warn("screenerWorkflowRoutes.nd_mode_invalid_value", {
       message: `[screener-workflow] ${screenerNdConfigErrorEvent()}: SCREENER_ND_MODE value ${JSON.stringify(gate.raw)} is not "on"/"off" — failing closed to off.`,
@@ -231,7 +231,7 @@ export async function tryStartScreenerWorkflow(
      * gate then resolves through the stored layer too. Absent
      * → the env-only resolution, exactly as before.
      */
-    readSettingRaw?: (key: string) => string | null;
+    readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   },
 ): Promise<WorkflowHandle | null> {
   // Issue #2530 backstop, BEFORE the fallback try/catch — see
@@ -240,7 +240,7 @@ export async function tryStartScreenerWorkflow(
   // means "fall back to the synchronous screen", which for an
   // ND request would be a silent downgrade to a deterministic
   // run the caller did not ask for).
-  assertScreenModeGate(env, command, { readSettingRaw: deps?.readSettingRaw });
+  await assertScreenModeGate(env, command, { readSettingRaw: deps?.readSettingRaw });
   try {
     const ports = createWorkflowPorts(env);
     if (!ports) return null;

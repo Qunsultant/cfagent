@@ -73,7 +73,7 @@ export { SyncTradePortAdapter } from "./tradePorts";
  */
 export function tradesD1Enabled(env?: {
   TRADES_D1_ENABLED?: string;
-}): boolean {
+}): Promise<boolean> {
   return env?.TRADES_D1_ENABLED !== "false";
 }
 
@@ -85,7 +85,7 @@ export function tradesD1Enabled(env?: {
  * carrier + the default (OFF).
  */
 export type TradePortsOptions = {
-  readSetting?: (key: string) => string | null | undefined;
+  readSetting?: (key: string) => string | null | undefined | Promise<string | null | undefined>;
 };
 
 /**
@@ -96,12 +96,12 @@ export type TradePortsOptions = {
  * in-memory twin. Strict parse (only the literal "true"
  * enables); anything else falls through to OFF.
  */
-export function tradesInMemoryEnabled(
+export async function tradesInMemoryEnabled(
   env?: { TRADES_IN_MEMORY_ENABLED?: string },
   opts?: TradePortsOptions,
 ): boolean {
   return resolveTradesInMemoryEnabled({
-    managed: opts?.readSetting?.(TRADES_IN_MEMORY_SETTING_KEY),
+    managed: await opts?.readSetting?.(TRADES_IN_MEMORY_SETTING_KEY),
     env: env?.TRADES_IN_MEMORY_ENABLED,
   });
 }
@@ -130,7 +130,7 @@ export type TradeOrmInput = {
  * the host's sync trades repository, else undefined (no
  * persist — today's absence behaviour).
  */
-export function createTradePorts(
+export async function createTradePorts(
   env?: {
     AGENT_DB?: unknown;
     TRADES_D1_ENABLED?: string;
@@ -139,7 +139,7 @@ export function createTradePorts(
   orm?: TradeOrmInput,
   opts?: TradePortsOptions,
 ): TradePort | undefined {
-  if (tradesInMemoryEnabled(env, opts)) {
+  if (await tradesInMemoryEnabled(env, opts)) {
     return createInMemoryTradePorts();
   }
   if (tradesD1Enabled(env) && env?.AGENT_DB) {

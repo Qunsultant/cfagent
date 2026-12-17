@@ -488,7 +488,7 @@ export async function runStockScreenViaDoor(
   }
   let screenIntent: string | undefined;
   if (ndRequested) {
-    const gate = resolveScreenerNdGateForHost({ env: deps.env, readSettingRaw: deps.readSettingRaw });
+    const gate = await resolveScreenerNdGateForHost({ env: deps.env, readSettingRaw: deps.readSettingRaw });
     if (gate.invalid) {
       structuredLog.warn("meshScreenDoor.nd_mode_invalid_value", {
         message: `[mesh-screen-door] ${screenerNdConfigErrorEvent()}: SCREENER_ND_MODE value ${JSON.stringify(gate.raw)} is not "on"/"off" — failing closed to off.`,

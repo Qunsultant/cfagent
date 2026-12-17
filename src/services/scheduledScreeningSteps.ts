@@ -63,7 +63,7 @@ export async function runScheduledScreeningSteps(
   // research run itself is NOT gated — it predates the screening
   // system and has its own controls. A settings read failure reads
   // as paused (fail-closed, the #756 kill-switch idiom).
-  const screeningPaused = isScreeningScheduledPaused(readSetting);
+  const screeningPaused = await isScreeningScheduledPaused(readSetting);
 
   // Discovery is advisory and never fails the firing. Portfolio
   // state is not supplied on this path, so portfolio discovery
@@ -212,7 +212,7 @@ export async function runScheduledScreeningSteps(
             summary: `Scheduled discovery run: ${out.discoveryPersisted ?? 0} proposed goal(s) persisted (proposed-only; nothing activates without confirmation).`,
             actor: "scheduled-tick",
           });
-          if (isScreeningChannelsEnabled(readSetting)) {
+          if (await isScreeningChannelsEnabled(readSetting)) {
             try {
               const { deliverScreeningContent, createScreeningDeliverySenders } =
                 await import("@supra/pub/delivery");

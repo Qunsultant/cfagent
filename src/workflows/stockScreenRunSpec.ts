@@ -245,7 +245,7 @@ export type BuildStockScreenRunSpecResult =
   | { ok: true; spec: StockScreenRunSpec }
   | { ok: false; error: string };
 
-export function buildStockScreenRunSpec(args: {
+export async function buildStockScreenRunSpec(args: {
   env: unknown;
   method: string;
   rawFilters: Record<string, unknown> & {
@@ -281,10 +281,10 @@ export function buildStockScreenRunSpec(args: {
   patternRef?: StockScreenPatternRef;
   presetRef?: StockScreenPresetRef;
   patternQualifications?: string[];
-}): BuildStockScreenRunSpecResult {
+}): Promise<BuildStockScreenRunSpecResult> {
   const modeSelection =
     args.modeSelection ??
-    admitScreenModeSelection(args.env, args.method, args.rawFilters, args.query, {
+    await admitScreenModeSelection(args.env, args.method, args.rawFilters, args.query, {
       asyncRequested: args.asyncRequested,
       readSettingRaw: args.readSettingRaw,
     });
@@ -312,7 +312,7 @@ export function buildStockScreenRunSpec(args: {
   const resolvedDelivery = manualSource
     ? resolveManualDelivery(
         (args.env ?? {}) as Record<string, unknown>,
-        args.readSettingRaw ? readPipelineSettings(args.readSettingRaw) : undefined,
+        args.readSettingRaw ? await readPipelineSettings(args.readSettingRaw) : undefined,
         { emailTo, pushToSlack, slackChannel, webhookUrl },
       )
     : null;

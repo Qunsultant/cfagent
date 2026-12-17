@@ -1859,7 +1859,7 @@ export class ScheduledTasksService {
       // sharded scheduled run simply runs unmodified; the
       // monolithic path â€” the default â€” carries it.
       const portfolioContext = this.platformDeps?.sql
-        ? isPortfolioContextEnabled(settingReadFromSql(this.platformDeps.sql))
+        ? await isPortfolioContextEnabled(settingReadFromSql(this.platformDeps.sql))
         : false;
       // Issue #3655: the effective provider resolves from the tenant's
       // dataProviderId at RUN time (explicit payload provider wins;

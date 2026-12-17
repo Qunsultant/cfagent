@@ -59,7 +59,7 @@ import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 export interface BrokerScreenRouteDeps {
   env: Env;
   getOrm?: () => DatabaseORM | undefined;
-  readSettingRaw?: (key: string) => string | null | undefined;
+  readSettingRaw?: (key: string) => string | null | undefined | Promise<string | null | undefined>;
   /** #7577 (f) — the D1 reader for the broker-environment key, supplied by the host. */
   readSettingRawD1?: SettingsReader;
   /**
@@ -235,7 +235,7 @@ export async function handleBrokerScreenRoutes(
   // manual delivery defaults as buildStockScreenRunSpec.
   const resolvedDelivery = resolveManualDelivery(
     deps.env as unknown as Record<string, unknown>,
-    readPipelineSettings(readSetting),
+    await readPipelineSettings(readSetting),
     {},
   );
   const spec: StockScreenRunSpec = {

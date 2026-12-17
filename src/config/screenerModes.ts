@@ -56,7 +56,7 @@ import {
 } from "./modeSwitch";
 import {
   registerAgentConfigEntry,
-  resolveAgentConfig,
+  resolveAgentConfig, resolveAgentConfigAsync,
   type AgentConfigResolution,
   type AgentConfigSource,
 } from "../services/agentConfigResolver";
@@ -220,12 +220,12 @@ export function resolveScreenerNdGate(envValue: unknown): ResolvedScreenerNdGate
  * env > built-in off, per capability identity. The env-only seams keep
  * using resolveScreenerNdGate, whose behavior is unchanged.
  */
-export function resolveScreenerNdGateResolved(deps: {
+export async function resolveScreenerNdGateResolved(deps: {
   env?: unknown;
-  readSettingRaw?: (key: string) => string | null;
+  readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   className?: string;
 }): AgentConfigResolution {
-  return resolveAgentConfig(
+  return await resolveAgentConfigAsync(
     "screenerNdMode",
     { className: deps.className ?? SCREENER_ND_CAPABILITY_IDENTITY },
     {
@@ -252,11 +252,11 @@ export interface ResolvedScreenerNdGateForHost extends ResolvedScreenerNdGate {
  * through this one helper so every seam reads the gate the same
  * way.
  */
-export function resolveScreenerNdGateForHost(deps: {
+export async function resolveScreenerNdGateForHost(deps: {
   env?: unknown;
-  readSettingRaw?: (key: string) => string | null;
+  readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   className?: string;
 }): ResolvedScreenerNdGateForHost {
-  const resolved = resolveScreenerNdGateResolved(deps);
+  const resolved = await resolveScreenerNdGateResolved(deps);
   return { ...toResolvedScreenerNdGate(resolved), source: resolved.source };
 }

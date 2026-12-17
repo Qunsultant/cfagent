@@ -765,7 +765,7 @@ function buildScreenerSection(
   identity?: UniversalModesIdentity,
 ): UniversalScreenerModes {
   return {
-    ndGate: resolveScreenerNdGateForHost({
+    ndGate: await resolveScreenerNdGateForHost({
       env,
       readSettingRaw: identity?.readSettingRaw,
       className: identity?.className,

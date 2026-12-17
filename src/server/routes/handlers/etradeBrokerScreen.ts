@@ -225,7 +225,7 @@ export async function executeEtradeScreen(args: {
   // storage owns mas_settings; the screener agent cannot read it) and
   // rides the run request — the engine seam carries it onto the
   // command, so every shard sees it (issue #4278).
-  const portfolioContext = isPortfolioContextEnabled(ctx.readSettingRaw);
+  const portfolioContext = await isPortfolioContextEnabled(ctx.readSettingRaw);
   // Issue #2827: async path via ScreenExecutionBroker. The
   // workflow owns store + deliver per shard, so nothing is
   // persisted, published, or audited-as-complete here.
