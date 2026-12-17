@@ -10,8 +10,8 @@
  * named reason, never a TypeError, never a silent DO fallback.
  */
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
-import type { V2HonoEnv } from "../authMiddleware";
-import { isV2PlatformAdmin } from "../authMiddleware";
+import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
+import { isV2PlatformAdmin } from "@supra/sec/doors/callerMiddleware";
 import { V2ErrorSchema } from "../schemas";
 import type { Env } from "../../../types";
 import {

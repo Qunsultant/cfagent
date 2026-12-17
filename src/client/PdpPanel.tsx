@@ -3,9 +3,9 @@
  * live state, read-only.
  *
  * Reads live state only, from two real sources:
- * - GET /api/iaaa/policy-proposals/active (existing, #2838) for the
+ * - GET /api/v2/sec/iaaa/policy-proposals/active (existing, #2838) for the
  *   active policy snapshot and its source (compiled vs pap-promoted).
- * - GET /api/security/pdp (new, this slice) for the resolved policy
+ * - GET /api/v2/sec/pdp (new, this slice) for the resolved policy
  *   source (IAAA_PDP_POLICY_SOURCE code|snapshot + invalid flag), the
  *   frozen OBLIGATION_POLICY entries, and their live
  *   evaluateWithObligations() coverage.

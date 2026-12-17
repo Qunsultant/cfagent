@@ -36,7 +36,7 @@ import {
   authorizeMcpToolCall,
   createProductionMcpPermissionPort,
   executeWithPermissionGate,
-} from "../mcps/openaimp/mcpPermissionPorts";
+} from "@supra/sec/authz/mcpPermissionPorts";
 import { isSynchronousMcpTool } from "../config/asyncJobModes";
 import {
   createAgentScheduleManagementTool as buildAgentScheduleManagementTool,

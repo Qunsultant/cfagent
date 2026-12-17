@@ -2,7 +2,7 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { supraDocV2Door } from "@supra/doc";
 import { SupraDocGenerateInput } from "@supra/doc";
-import type { V2HonoEnv } from "../authMiddleware";
+import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import { V2ErrorSchema } from "../schemas";
 const SupraDocFailure = z.object({ ok: z.literal(false), code: z.string(), error: z.string() }).openapi("SupraDocFailure");
 const SupraDocOutcome = z.object({ format: z.string(), status: z.string(), key: z.string().optional(), fileName: z.string().optional(), error: z.string().optional() }).openapi("SupraDocOutcome");

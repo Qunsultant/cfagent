@@ -21,7 +21,7 @@
  *   No trial offered anywhere means an honest "none available".
  * - Step 3 shows LIVE E*TRADE status from the status endpoint.
  *   "Connect E*TRADE" navigates to the real OAuth start
- *   (/api/etrade/oauth/start?mode=redirect) after persisting the
+ *   (/api/v2/sec/etrade/oauth/start?mode=redirect) after persisting the
  *   current step server-side, so the flow resumes after the
  *   callback. "Continue without connecting" is an explicit honest
  *   path — the summary then records brokerage as not connected.

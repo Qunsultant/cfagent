@@ -13,7 +13,7 @@ import { buildMcpCatalog } from "../../../mcps/openaimp/catalog";
 import { handleWorkerOpenaimpMcpRequest } from "../../../mcps/openaimp/workerHandler";
 import { handleWorkerScannerMcpRequest } from "../../../mcps/scanner/workerScannerHandler";
 import { bearerKeyFromRequest, verifyApiKey } from "@supra/sec/identity/apiKeys";
-import { requireAuth } from "../../../server/auth";
+import { requireAuth } from "@supra/sec/doors/auth";
 import {
   createDomainOpenApiApp,
   dispatchOpenApiDomainApp,

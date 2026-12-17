@@ -19,8 +19,8 @@
  * module only DESCRIBES it.
  *
  * Honesty rule (same as the catalog): GENERATED schemas exist for
- * the pilot set (GET /api/me, GET /health + /health alias,
- * GET /api/iaaa/overview) AND for the stock set (issue #2860 Factor
+ * the pilot set (GET /api/v2/me, GET /health + /health alias,
+ * GET /api/v2/sec/iaaa/overview) AND for the stock set (issue #2860 Factor
  * 13: POST/GET /api/market-data/screen, GET /api/reports,
  * GET /api/reports/{id}, POST /api/reports/replay, the
  * /api/screener/presets CRUD, GET /api/screener/report.pdf|xlsx|csv,
@@ -87,7 +87,7 @@ export const OPENAPI_NOT_SPECIFIED =
   "schema: not yet specified (spike pilot coverage)";
 
 /** Pilot endpoints with hand-written schemas (shapes read from the handlers). */
-const PILOT_PATHS = new Set(["/api/me", "/health", "/api/health", "/api/iaaa/overview"]);
+const PILOT_PATHS = new Set(["/api/v2/me", "/health", "/api/health", "/api/v2/sec/iaaa/overview"]);
 
 /** Catalog auth kinds that require the session cookie for the operation. */
 const SESSION_AUTH = new Set(["session", "session-or-apikey", "platform-admin"]);
@@ -113,7 +113,7 @@ function operationFor(
   if (entry.method === "ANY" && isPilot) {
     // The handler does not restrict the method (catalog method: ANY).
     // GET is the documented contract: /health is fetched with GET by
-    // scripts/qa-smoke.mjs, and /api/me is read with a browser GET by
+    // scripts/qa-smoke.mjs, and /api/v2/me is read with a browser GET by
     // the owner (activation flow). No other method is claimed.
     base.description +=
       "\n\nNote: the handler does not restrict the method (catalog method: ANY); " +
@@ -137,7 +137,7 @@ function operationFor(
 }
 
 function pilotResponses(entry: ApiEndpointEntry, path: string): Record<string, unknown> {
-  if (path === "/api/me") {
+  if (path === "/api/v2/me") {
     return {
       "200": {
         description:
@@ -160,7 +160,7 @@ function pilotResponses(entry: ApiEndpointEntry, path: string): Record<string, u
       },
     };
   }
-  if (path === "/api/iaaa/overview") {
+  if (path === "/api/v2/sec/iaaa/overview") {
     return {
       "200": {
         description:
@@ -774,7 +774,7 @@ export function buildOpenApiSpec(): Record<string, unknown> {
     }
     for (const url of urls) {
       // Merge, never overwrite: two catalog entries can share one path
-      // (e.g. GET + POST /api/schedule/goals, list + mint /api/api-keys).
+      // (e.g. GET + POST /api/schedule/goals, list + mint /api/v2/sec/api-keys).
       // Each operation keeps its own entry's gating note.
       const item: PathItem = paths[url] ?? {};
       const methods = methodsFor(entry, url);
@@ -834,7 +834,7 @@ export function buildOpenApiSpec(): Record<string, unknown> {
   }
 
   // Issue #1024 P2: the contract set is chanfana-generated
-  // (contractPaths, above) — the catalog DOES carry the /api/me
+  // (contractPaths, above) — the catalog DOES carry the /api/v2/me
   // entry, so this item overwrites the catalog-generated pilot
   // operation with the adapter's real schema; a future catalog
   // change to a contract path must reuse these schemas, not
@@ -894,7 +894,7 @@ export function buildOpenApiSpec(): Record<string, unknown> {
       description:
         "OpenAPI spec (issue #1024 Phase 1; Scalar docs since #6801). Spec generated from the " +
         "IAAA-UI API catalog; generated schemas cover the pilot set " +
-        "(/api/me, /health, /api/iaaa/overview) and the stock set " +
+        "(/api/v2/me, /health, /api/v2/sec/iaaa/overview) and the stock set " +
         "(#2860 Factor 13: /api/market-data/screen, /api/reports, " +
         "/api/reports/{id}, /api/reports/replay, /api/screener/presets, " +
         "/api/screener/report.pdf|xlsx|csv, /api/screener/report/regenerate) " +

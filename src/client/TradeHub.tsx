@@ -950,7 +950,7 @@ export function TradeHub({
     const envToUse = override || activeEnv;
     setOauthLoading(true);
     try {
-      const { data, response } = await platformApiClient.GET("/api/etrade/oauth/status", {
+      const { data, response } = await platformApiClient.GET("/api/v2/sec/etrade/oauth/status", {
         headers: { "x-environment": envToUse },
       });
       if (response.ok) {
@@ -994,7 +994,7 @@ export function TradeHub({
       ? window.setTimeout(() => controller.abort(), 30000)
       : undefined;
     try {
-      const { data, error, response } = await platformApiClient.GET("/api/etrade/oauth/start", {
+      const { data, error, response } = await platformApiClient.GET("/api/v2/sec/etrade/oauth/start", {
         headers: { "x-environment": envToUse },
         signal: controller?.signal,
       });
@@ -1036,7 +1036,7 @@ export function TradeHub({
     setOauthSubmitting(true);
     setOauthMsg("");
     try {
-      const { data, error, response } = await platformApiClient.POST("/api/etrade/oauth/verifier", {
+      const { data, error, response } = await platformApiClient.POST("/api/v2/sec/etrade/oauth/verifier", {
         headers: { "x-environment": activeEnv },
         body: {
           verifier: oauthPin.trim(),
@@ -1067,7 +1067,7 @@ export function TradeHub({
     setOauthLoading(true);
     setOauthMsg("");
     try {
-      const { data, error, response } = await platformApiClient.POST("/api/etrade/oauth/renew", {
+      const { data, error, response } = await platformApiClient.POST("/api/v2/sec/etrade/oauth/renew", {
         headers: { "x-environment": activeEnv },
       });
       const body = (response.ok ? data : error) as { success?: unknown; error?: unknown } | undefined;
@@ -1097,7 +1097,7 @@ export function TradeHub({
       // confirmed revoke. A failed revoke leaves the panel exactly
       // as the server reports it — no optimistic flip, no blind
       // refetch snap-back.
-      const { data, error, response } = await platformApiClient.POST("/api/etrade/oauth/revoke", {
+      const { data, error, response } = await platformApiClient.POST("/api/v2/sec/etrade/oauth/revoke", {
         headers: { "x-environment": activeEnv },
       });
       const body = (response.ok ? data : error) as { success?: unknown; error?: unknown; message?: unknown } | undefined;

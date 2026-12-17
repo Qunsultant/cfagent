@@ -1339,6 +1339,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: none — all consumers serve through the `@supra/lin` barrel / SupraLin doors.
 - Deletion condition: zero consumers (already met) plus an owner deletion decision; deletion is never part of this slice.
 
+
+
+## 2026-12-15 — #7780 SupraSec doors deprecation markers
+
+13 old security-door locations are frozen `@deprecated` markers naming their SupraSec-home successors (zero consumers, no code); archive/ path-mirrored move follows the deprecation lifecycle in batched slices (snapshot-push rename limitation, Policy Gate batched-rename guard).
+
 ## 2026-12-15 — #7706 archives the bridge OpenAPI spec generator (SupraVia #7677)
 
 - File deprecated and archived: `src/supra/suprasec/doors/openapiSpec.ts` (conformed home on latest main; originally `src/security/openapiSpec.ts`) → `archive/src/supra/suprasec/doors/openapiSpec.deprecated.ts` (path mirrored, lossless, superseded-by header; gitops §22 lifecycle).
