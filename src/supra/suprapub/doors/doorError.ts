@@ -24,7 +24,7 @@ export class SupraPubDoorError extends Error {
  * none — HMAC verification and replay protection still run
  * inside the operation handler.
  */
-export interface SupraPubDoorContext {
+export interface SupraPubDoorDeps {
   throttle?: (
     route: string,
     maxRequests: number,

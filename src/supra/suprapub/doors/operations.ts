@@ -40,7 +40,7 @@ import {
 } from "./socialDoors";
 import {
   SupraPubDoorError,
-  type SupraPubDoorContext,
+  type SupraPubDoorDeps,
 } from "./doorError";
 import {
   SupraPubSocialApprovalDecideInputSchema,
@@ -157,7 +157,7 @@ export interface SupraPubDoorOperation {
     env: unknown,
     input: unknown,
     caller?: SupraPubDoorCaller | null,
-    context?: SupraPubDoorContext,
+    context?: SupraPubDoorDeps,
   ) => unknown;
 }
 

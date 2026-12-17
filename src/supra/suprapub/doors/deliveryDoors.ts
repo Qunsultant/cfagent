@@ -47,5 +47,5 @@ export {
 } from "./sendDoors";
 export {
   SupraPubDoorError,
-  type SupraPubDoorContext,
+  type SupraPubDoorDeps,
 } from "./doorError";

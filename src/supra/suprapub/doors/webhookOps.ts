@@ -22,7 +22,7 @@
  * HMAC-authenticated, as before.
  */
 import { z } from "zod";
-import type { SupraPubDoorContext } from "./doorError";
+import type { SupraPubDoorDeps } from "./doorError";
 import type {
   ManagedWebhookEnvelopeResult,
   ManagedWebhookHandlerDeps,
@@ -74,7 +74,7 @@ export async function supraPubManagedWebhookIngress(
   env: unknown,
   input: ManagedInput,
   _caller?: unknown,
-  context?: SupraPubDoorContext,
+  context?: SupraPubDoorDeps,
 ): Promise<ManagedWebhookEnvelopeResult> {
   const { handleManagedWebhookEnvelope } = await import(
     "./managedWebhooks"
@@ -95,7 +95,7 @@ export async function supraPubScheduleWebhookFollowup(
   env: unknown,
   input: ScheduleInput,
   _caller?: unknown,
-  context?: SupraPubDoorContext,
+  context?: SupraPubDoorDeps,
 ): Promise<ScheduleWebhookEnvelopeResult> {
   const { handleScheduleWebhookEnvelope } = await import(
     "./scheduleWebhook"

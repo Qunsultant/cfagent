@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { createD1ReplayStore } from "../src/supra/suprapub/adapters/d1ReplayStore";
-import { recordScreeningActivityD1 } from "../src/supra/suprapub/adapters/d1ScreeningActivity";
+import { recordScreeningActivityD1 } from "../src/data/d1ScreeningActivity";
 
 function walk(dir: string): string[] {
   const out: string[] = [];
