@@ -261,4 +261,4 @@ export async function resolveScreenerNdGateForHost(deps: {
   return { ...toResolvedScreenerNdGate(resolved), source: resolved.source };
 }
 
-export function resolveScreenerNdGateForHostSync(input: { env: Env; readSettingRaw?: (key: string) => string | null }): ResolvedScreenerNdGateForHost { const resolved = resolveAgentConfig("screenerNdMode", { className: "ScheduledAgent" }, { env: input.env, readSettingRaw: input.readSettingRaw }); return { gate: gateFromResolved(resolved), resolved }; }
+export function resolveScreenerNdGateForHostSync(deps: { env?: unknown; readSettingRaw?: (key: string) => string | null; className?: string }): ResolvedScreenerNdGateForHost { const resolved = resolveAgentConfig("screenerNdMode", { className: deps.className ?? SCREENER_ND_CAPABILITY_IDENTITY }, { env: deps.env, readSettingRaw: deps.readSettingRaw }); return { ...toResolvedScreenerNdGate(resolved), source: resolved.source }; }
