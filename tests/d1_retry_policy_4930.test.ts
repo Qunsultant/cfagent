@@ -532,30 +532,30 @@ describe("DML catalogue retry census pin (#4930)", () => {
     // 68 → 72 entries, 58 → 62 executed.
     // #7505 adds 28 mas_async_jobs ledger statements (executed,
     // build form): 72 to 100 entries, 62 to 90 executed.
-    expect(DML_CATALOGUE_ENTRIES).toHaveLength(100);
+    expect(DML_CATALOGUE_ENTRIES).toHaveLength(102); // #7894 unified_schedule_settings read+upsert
     const executed = DML_CATALOGUE_ENTRIES.filter(
       (e) => e.form === "builder" || e.form === "build",
     );
     const fragments = DML_CATALOGUE_ENTRIES.filter(
       (e) => e.form === "fragment",
     );
-    expect(executed).toHaveLength(90);
+    expect(executed).toHaveLength(92);
     expect(fragments).toHaveLength(10);
   });
 
-  it("executed entries split read 40 / upsert 9 / insert 13 / update 18 / delete 10", () => {
+  it("executed entries split read 41 / upsert 10 / insert 13 / update 18 / delete 10", () => {
     const executed = DML_CATALOGUE_ENTRIES.filter(
       (e) => e.form === "builder" || e.form === "build",
     );
     const byOp = (op: string) =>
       executed.filter((e) => e.operation === op).length;
     // #7505: 14 mas_async_jobs reads, read 26 to 40.
-    expect(byOp("read")).toBe(40);
+    expect(byOp("read")).toBe(41); // #7894 unified_schedule_settings read
     // #6699: the quota charge is an upsert (INSERT OR IGNORE on the
     // run PK): upsert 4 → 5.
     // #7252: the four marketplace seed inserts are upserts (INSERT
     // OR IGNORE on the id PK): upsert 5 → 9.
-    expect(byOp("upsert")).toBe(9);
+    expect(byOp("upsert")).toBe(10); // #7894 unified_schedule_settings upsert
     // #7505: insert_queued + insert_terminal, insert 11 to 13.
     expect(byOp("insert")).toBe(13);
     // #7505: 8 guarded transitions, update 10 to 18.
@@ -564,7 +564,7 @@ describe("DML catalogue retry census pin (#4930)", () => {
     expect(byOp("delete")).toBe(10);
   });
 
-  it("59 executed entries are fully retryable; 31 are did-not-run-only", () => {
+  it("61 executed entries are fully retryable; 31 are did-not-run-only", () => {
     const executed = DML_CATALOGUE_ENTRIES.filter(
       (e) => e.form === "builder" || e.form === "build",
     );
@@ -577,7 +577,7 @@ describe("DML catalogue retry census pin (#4930)", () => {
     // #7505: 14 reads fully retryable by kind, 45 to 59; 2 inserts
     // + 8 unflagged updates + 4 unflagged deletes did-not-run-only,
     // 17 to 31.
-    expect(fully).toHaveLength(59);
+    expect(fully).toHaveLength(61); // #7894 unified_schedule_settings read+upsert fully retryable
     expect(didNotRunOnly).toHaveLength(31);
     // The did-not-run-only set is exactly the plain inserts plus the
     // non-idempotent updates (batch transition + counter increments).
