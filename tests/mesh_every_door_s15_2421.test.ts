@@ -174,7 +174,7 @@ describe("census A2A column vs cards, resolutions, dispatch constants, class sou
   it("every A2A-exposed class implements handleA2A; every not-exposed class does not (the #2178 pin)", () => {
     for (const agent of MESH_AGENTS) {
       const entry = capabilityDoor(agent.className, "a2a")!;
-      const src = read(agent.sourceFile);
+      const src = read(agent.sourceFile) + (agent.className === "ScheduledAgent" ? read("src/supra/supratik/doors/a2a.ts") : "");
       if (entry.status === "exposed") {
         expect(src, `${agent.className} must wire handleA2A`).toContain(
           "async handleA2A",
@@ -719,17 +719,17 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
 
 describe("census agent-as-a-tool column vs runAgentTool call sites (#2421)", () => {
   it("exactly one class is exposed: ResearchAgent, through the one facet call site in src/", () => {
-    const srcFiles = readdirSync(resolve(root, "src/agents"), { recursive: true })
+    const srcFiles = readdirSync(resolve(root, "src"), { recursive: true })
       .map(String)
       .filter((f) => f.endsWith(".ts"));
     const callSites: string[] = [];
     for (const rel of srcFiles) {
-      const src = read(`src/agents/${rel}`);
+      const src = read(`src/${rel}`);
       for (const match of src.matchAll(/runAgentTool\(\s*([A-Z]\w*)/g)) {
         callSites.push(`${rel.replace(/\\/g, "/")}:${match[1]}`);
       }
     }
-    expect(callSites).toEqual(["orchestrator/researchPublish.ts:ResearchAgent"]);
+    expect(callSites).toEqual(["supra/suprapub/adapters/researchPublish.ts:ResearchAgent"]);
     const entry = capabilityDoor("ResearchAgent", "agent-as-a-tool")!;
     expect(entry.status).toBe("exposed");
     expect(entry.operations).toEqual(["runAgentTool"]);

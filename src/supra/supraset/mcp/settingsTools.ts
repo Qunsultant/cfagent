@@ -11,7 +11,7 @@
  * are platform-admin only.
  */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { V2CallerState } from "../../../api/v2/authMiddleware";
+import type { V2CallerState } from "@supra/sec/doors/callerMiddleware";
 import type { Env } from "../../../types";
 import {
   ManagedSettingKeyParamsSchema,
@@ -40,14 +40,14 @@ function jsonToolResult(payload: unknown) {
 }
 
 
-// Dynamic import: authMiddleware's graph reaches the job pipeline
+// Dynamic import: callerMiddleware's graph reaches the job pipeline
 // config, which imports this capability through the @supra/set
 // barrel — a static import would cycle at load time.
 async function isV2PlatformAdmin(
   env: Env,
   internalUserId: string | undefined,
 ): Promise<boolean> {
-  const mod = await import("../../../api/v2/authMiddleware");
+  const mod = await import("@supra/sec/doors/callerMiddleware");
   return mod.isV2PlatformAdmin(env, internalUserId);
 }
 

@@ -55,7 +55,7 @@ import { buildAllFeedPipelineJobDefinitions } from "@supra/tap";
 import { buildAllEnrichPipelineJobDefinitions } from "./enrichPipelineJobs";
 import { buildAllAnalyzePipelineJobDefinitions } from "./analyzePipelineJobs";
 import { buildAllGeneratePipelineJobDefinitions } from "./generatePipelineJobs";
-import { buildAllDeliverPipelineJobDefinitions } from "./deliverPipelineJobs";
+import { buildAllDeliverPipelineJobDefinitions } from "@supra/pub/jobs";
 import { pipeId } from "./executionTreeIds";
 import {
   buildPipelineChainRegistry,

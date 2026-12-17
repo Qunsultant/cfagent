@@ -3,7 +3,7 @@
  * Point's live state, read-only.
  *
  * Reads live state only, from one real source:
- * - GET /api/security/pep (new, this slice) for the enforcement
+ * - GET /api/v2/sec/pep (new, this slice) for the enforcement
  *   state of the caller's session, the cited gate inventory, and the
  *   recent-decisions record (none exists yet — the endpoint reports
  *   that, and the panel renders an honest empty state, never invented

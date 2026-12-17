@@ -8,7 +8,7 @@
  */
 
 
-/** Server cap (src/agents/social/briefStore.ts SOCIAL_BRIEF_MAX_CHARS). */
+/** Server cap (src/supra/suprapub/ports/socialBriefStore.ts SOCIAL_BRIEF_MAX_CHARS). */
 export const SOCIAL_BRIEF_MAX_CHARS = 4000;
 
 /** The ScheduledAgent goal the panel triggers (never enables/disables). */

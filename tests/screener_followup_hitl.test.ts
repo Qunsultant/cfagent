@@ -15,12 +15,9 @@ import {
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
 import { MockD1Database } from "./mock-d1";
-import {
-  createReportConfirmation,
-  type ReportDispatchDeps,
-} from "../src/agents/orchestrator/reportDispatch";
+import { createReportConfirmation, type ReportDispatchDeps } from "@supra/pub/research";
+import { type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { getReportDispatchHitlD1 } from "@supra/set";
-import type { ScreenerRunOutcome } from "../src/services/screenerFollowups";
 
 /** Stateful fake (same harness as the S2–S5 suites). */
 class StatefulAsyncSql {

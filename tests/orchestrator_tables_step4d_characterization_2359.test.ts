@@ -89,12 +89,7 @@ import {
   writeAutopilotState,
   type AutopilotDeps,
 } from "../src/agents/orchestrator/autopilot";
-import {
-  createReportConfirmation,
-  decideReportConfirmation,
-  getReportConfirmation,
-  type ReportDispatchDeps,
-} from "../src/agents/orchestrator/reportDispatch";
+import { createReportConfirmation, decideReportConfirmation, getReportConfirmation, type ReportDispatchDeps } from "@supra/pub/research";
 import {
   getReportDispatchHitlD1,
   setReportDispatchHitlD1,

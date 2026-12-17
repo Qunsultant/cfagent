@@ -45,7 +45,7 @@ import { MockD1Database } from "./mock-d1";
 import { seedD1Session } from "./d1-session-seed";
 import { createSocialStoresFromEnv } from "../src/data/d1SocialAdapter";
 import { slackPrincipalLinkStoreFromEnv } from "../src/trading/channels/intake";
-import type { SocialDraft } from "../src/agents/social/draft";
+import type { SocialDraft } from "@supra/pub";
 
 const SESSION_ID = "0d9a3120-1c2b-4e3f-8a5b-312000000009";
 const DATE = "2026-10-26";

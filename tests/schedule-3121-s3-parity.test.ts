@@ -291,16 +291,17 @@ describe("S3-P01 tick semantics through the S1 re-exports (#3121)", () => {
   });
 
   it("ScheduledAgent evaluates through consolidatedScheduling, never a second isDue", () => {
-    const agent = source("src/agents/scheduled-agent.ts");
+    // #7606: goal execution lives in the SupraTik core service.
+    const agent = source("src/supra/supratik/core/goalExecution.ts");
     const scheduleImports = [
-      ...agent.matchAll(/import \{([^}]*)\} from "\.\.\/schedule"/gs),
+      ...agent.matchAll(/import \{([^}]*)\} from "\.\.\/\.\.\/\.\.\/schedule"/gs),
     ].map((m) => m[1]);
     expect(scheduleImports.join("\n")).not.toContain("isDue");
     expect(scheduleImports.join("\n")).not.toContain("isValidCron");
     expect(scheduleImports.join("\n")).not.toContain("zonedDateParts");
     const consolidatedImports = [
       ...agent.matchAll(
-        /import \{([^}]*)\} from "\.\.\/services\/consolidatedScheduling"/gs,
+        /import \{([^}]*)\} from "\.\.\/\.\.\/\.\.\/services\/consolidatedScheduling"/gs,
       ),
     ].map((m) => m[1]);
     expect(consolidatedImports.join("\n")).toContain("zonedDateParts");
@@ -789,8 +790,10 @@ describe("S3-P05 #3312 — the audit sink covers every entry path (#3121)", () =
     // The funnel lives in exactly one place per event family: the
     // CRUD lifecycle events in the D1 goal service, the firing
     // events in the DO methods (#6935 slice 5).
-    const agent = source("src/agents/scheduled-agent.ts");
-    expect(agent).toContain("private async auditGoalLifecycle");
+    const agent =
+      source("src/supra/supratik/core/goalExecution.ts") +
+      source("src/supra/supratik/core/watchdog.ts");
+    expect(agent).toContain("async auditGoalLifecycle(");
     for (const event of ["schedule.goal.triggered", "schedule.goal.missed_fire"]) {
       expect(agent).toContain(`"${event}"`);
     }
@@ -864,13 +867,15 @@ describe("S3-P08 the coverage map is seeded and its homeless rows are filed (#31
 
 describe("S3-P07 one of everything — no second audit system, no second read path (#3121)", () => {
   it("the DO sink posts through the one mas_events funnel, not a second audit system", () => {
-    const agent = source("src/agents/scheduled-agent.ts");
+    const agent =
+      source("src/supra/supratik/core/goalExecution.ts") +
+      source("src/supra/supratik/core/watchdog.ts");
     expect(agent.match(/postScheduleAuditEventDirect\(/g)?.length).toBe(1);
     expect(source("src/supra/supratik/core/audit.ts")).toContain(
       "auditEventPort",
     );
     const sink = agent.slice(
-      agent.indexOf("private async auditGoalLifecycle"),
+      agent.indexOf("async auditGoalLifecycle("),
       agent.indexOf("Add a new scheduled goal"),
     );
     expect(sink).not.toContain("recordAuditEventBestEffort");

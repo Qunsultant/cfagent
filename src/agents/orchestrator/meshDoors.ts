@@ -146,10 +146,7 @@ import {
   resolveGenerateJob,
   type GenerateJobSurfaceView,
 } from "../../services/generatePipelineJobs";
-import {
-  resolveDeliverJob,
-  type DeliverJobSurfaceView,
-} from "../../services/deliverPipelineJobs";
+import { resolveDeliverJob, type DeliverJobSurfaceView } from "@supra/pub/jobs";
 import {
   resolvePipelineChain,
   type PipelineChainSurfaceView,

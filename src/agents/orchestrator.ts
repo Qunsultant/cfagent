@@ -2,6 +2,7 @@ import { screenerEventsQueue } from "../config/screenerEventsQueue";
 import {
   ETradeWebhookService,
   createDeliverySuppressor,
+  fetchSlackPost,
 } from "@supra/pub";
 import type { TradingMode } from "../config/modeSwitch";
 import type { AgentContext, Schedule } from "agents";
@@ -133,7 +134,6 @@ import { createAlertingPort } from "../observability/otelAlerting";
 import { OBS_ALERTING_STUCK_RUN } from "../observability/otelMessages";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
 import { createSocialBriefStoreFromEnv } from "../data/d1SocialAdapter";
-import { fetchSlackPost } from "./social/delivery";
 import { postSlackText } from "./resourceGoals";
 import { renderChannelText } from "../outcomes/outcomeAspects";
 import { readResearchConfigD1, writeResearchConfigD1 } from "@supra/set";
@@ -149,14 +149,15 @@ import { ensureOrchestratorTables } from "./orchestrator/tableSchema";
 import { REPORT_CONFIRMATION_TTL_MS } from "./orchestrator/reportConfirmationTtl";
 import { routeRequest, type RouteRequestDeps } from "../supra/supravia/index";
 import { submitChatTurn, awaitChatTurnSubmission, type DurableTurnDeps, type SubmittedTurnHandle } from "./orchestrator/durableTurnSubmission";
-import type { ScreenerRunOutcome } from "../services/screenerFollowups";
+import { type ScreenerRunOutcome, type ScreeningChannel, createFollowupDeliveryPort, createDeliveryClaimsDoor, type DeliveryClaimInput, type DeliveryClaimResult, type DeliveryClaimsDoor } from "@supra/pub/delivery";
+import { readSettingRaw, writeSetting, createReportConfirmation, getReportConfirmation, decideReportConfirmation, storeResearchReportCanonicalAsync, confirmationDeliveryMeta, deliverStoredReportEmail, deliverStoredReportWebhook, persistScreenerReportCanonical, persistParentScreenReportCanonical, persistPipelineGenerateReportCanonical, persistOptionsServeReport, refreshCanonicalPdfFields, sendReportEmail, sendReportWebhook, type ReportDispatchDeps, runResearchAndPublish, createScheduledResearchExecute, sendResearchSummaryEmail, type ResearchPublishDeps } from "@supra/pub/research";
+import { deliverWorkflowGoalScreenOutcome as deliverGoalScreenOutcome, persistWorkflowGoalScreenReport, type WorkflowGoalScreenEnvelope } from "@supra/pub/screen";
+import { deliverResearchReport } from "@supra/pub/delivery";
 import { AUTOPILOT_STATE_KEY, marketDateKey, readAutopilotStateRaw, getAutopilotState, writeAutopilotState, incrementAutopilotOrdersToday, fetchBrokerBalanceSnapshot, openNotionalForSymbol, evaluateAndRecordAutopilotVerdict, type AutopilotDeps } from "./orchestrator/autopilot";
-import { readSettingRaw, writeSetting, createReportConfirmation, getReportConfirmation, decideReportConfirmation, storeResearchReportCanonicalAsync, confirmationDeliveryMeta, deliverStoredReportEmail, deliverStoredReportWebhook, persistScreenerReportCanonical, persistParentScreenReportCanonical, persistPipelineGenerateReportCanonical, persistOptionsServeReport, refreshCanonicalPdfFields, sendReportEmail, sendReportWebhook, type ReportDispatchDeps } from "./orchestrator/reportDispatch";
 import { auditReplyCompleteness } from "./orchestrator/replyCompleteness";
 import { extractMessageText, createTurnTools, deriveTurn, assembleGrounding, type ChatTurnHelpersDeps } from "./orchestrator/chatTurnHelpers";
 import { chatNlqTurnGate, computeStockCopilotMcpActivation, STOCK_COPILOT_SOURCE_TAB, type ChatNlqTurnGateResult } from "../services/platformTurnTools";
 import { logChatActivity, enqueueHttpRequest, type HttpEntryDeps } from "../supra/supravia/index";
-import { runResearchAndPublish, createScheduledResearchExecute, deliverResearchReport, sendResearchSummaryEmail, type ResearchPublishDeps } from "./orchestrator/researchPublish";
 import { executeResearchScheduleRun } from "./orchestrator/researchScheduleRun";
 import { dispatchResearchEngineRun } from "../workflows/researchScreenEngine";
 import {
@@ -173,20 +174,7 @@ import type { ResearchReport } from "../services/researchPipeline";
 import { ETradeEmailTradingService } from "../trading";
 import { BrowserService } from "../services/browserAgent";
 import { countUsageEvents, eraseUsageEvents, pruneUsageEvents, pruneUsageEventsMaintenance, reconcileUsageEvents, recordSupraLinAudit, runShardJobReconcile, type ReconcileShardJobsReport, type UsageEventsDoorsDeps } from "@supra/lin";
-import {
-  deliverWorkflowGoalScreenOutcome as deliverGoalScreenOutcome,
-  persistWorkflowGoalScreenReport,
-  type WorkflowGoalScreenEnvelope,
-} from "./orchestrator/goalScreenDispatch";
-import type { ScreeningChannel } from "../services/screeningDelivery";
-import { createFollowupDeliveryPort } from "../services/screenerFollowupDelivery";
 import { createSqlDeliverySuppressionStore } from "../data/deliveryClaimsStore";
-import {
-  createDeliveryClaimsDoor,
-  type DeliveryClaimInput,
-  type DeliveryClaimResult,
-  type DeliveryClaimsDoor,
-} from "../services/deliveryClaimsDoor";
 import { ScheduledTasksService, type AutonomousOptionsAnalysisOptions, type AutonomousStrategyDiscoveryOptions } from "../services/scheduledTasks";
 // Issue #278: durable scheduled-run reports for the NextGenTP agent.
 // Issue #308: the single generate→store seam + canonical report bodies.
@@ -1333,7 +1321,7 @@ export class OrchestratorAgent extends PortThink {
     return {
       env: this.env,
       readSettingRaw: (key) => this.readSettingRawD1(key),
-      agentCtx: this.ctx,
+      usageSql: this.ctx.storage.sql,
       ensureTables: () => this.ensureTables(),
       getOrm: () => this.getOrm(),
       getResearchAgent: (userLogin?: string) => this.getResearchAgent(userLogin),

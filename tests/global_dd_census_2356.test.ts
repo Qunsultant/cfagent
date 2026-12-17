@@ -303,7 +303,7 @@ const STEP4E_DATA_LAYER_FILES: Array<[string, number]> = [
 
 /** The step-4g settings doors: zero above-layer sites remain. */
 const STEP4G_SERVICE_FILES = [
-  "src/agents/orchestrator/reportDispatch.ts",
+  "src/supra/suprapub/adapters/reportDispatch.ts",
   "src/services/screeningFlags.ts",
 ] as const;
 
@@ -1067,7 +1067,7 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // the index rebuild), same factory — no new funnel, no bypass.
   // Slice 3 of Qunsultant/cfagent#2902 (2026-11-05): the 20 list
   // sites move verbatim from src/server.ts to
-  // src/server/routes/auth.ts with the IAAA lifecycle; the count
+  // src/supra/suprasec/doors/authHandlers.ts with the IAAA lifecycle; the count
   // is unchanged, only the file. The same slice moves the single
   // wiredAccessRequestStore site and 4 of the 10
   // wiredMembershipStore sites to auth.ts; 6 membership-store
@@ -1078,7 +1078,7 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // src/server/routes/platform.ts (telemetry decisions, retrieval
   // populate-market-graph); the count is unchanged, only the file,
   // so the family total is unchanged.
-  // (Order is the scanner's sort: "src/server/routes/auth.ts" sorts
+  // (Order is the scanner's sort: "src/supra/suprasec/doors/authHandlers.ts" sorts
   // before "src/server/routes/nav.ts" sorts before
   // "src/server/routes/otelArchive.ts" sorts before
   // "src/server/routes/platform.ts" sorts before
@@ -1125,12 +1125,11 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // funnel, no bypass.
   ["src/agents/orchestrator.ts", "wiredMembershipStore", 2],
   ["src/agents/orchestrator/scheduledCallbacks.ts", "wiredAliasKv", 1],
-  ["src/agents/scheduled-agent.ts", "wiredMembershipStore", 2],
-  ["src/api/v2/authMiddleware.ts", "wiredMembershipStore", 1],
-  ["src/server/resolveApiCaller.ts", "wiredMembershipStore", 1],
-  ["src/server/routes/auth.ts", "listSessionFamilyEntries", 24],
-  ["src/server/routes/auth.ts", "wiredAccessRequestStore", 1],
-  ["src/server/routes/auth.ts", "wiredMembershipStore", 8],
+  ["src/supra/suprasec/doors/resolveApiCaller.ts", "wiredMembershipStore", 1],
+  ["src/supra/suprasec/doors/authHandlers.ts", "listSessionFamilyEntries", 24],
+  ["src/supra/suprasec/doors/authHandlers.ts", "wiredAccessRequestStore", 1],
+  ["src/supra/suprasec/doors/authHandlers.ts", "wiredMembershipStore", 8],
+  ["src/supra/suprasec/doors/callerMiddleware.ts", "wiredMembershipStore", 1],
   ["src/server/routes/handlers/adminTenantQueues.ts", "listSessionFamilyEntries", 1],
   ["src/server/routes/handlers/adminTenantQueues.ts", "wiredMembershipStore", 1],
   ["src/server/routes/handlers/agenticPayments.ts", "listSessionFamilyEntries", 2],
@@ -1140,7 +1139,7 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   ["src/server/routes/handlers/dataLifecycleStores.ts", "wiredMembershipStore", 1],
   ["src/server/routes/handlers/dataProviders.ts", "wiredAliasKv", 1],
   ["src/server/routes/handlers/dataProviders.ts", "wiredMembershipStore", 1],
-  ["src/server/routes/handlers/delegations.ts", "wiredMembershipStore", 1],
+  ["src/supra/suprasec/doors/delegations.ts", "wiredMembershipStore", 1],
   ["src/server/routes/handlers/dlq.ts", "wiredAliasKv", 1],
   ["src/server/routes/handlers/dlq.ts", "wiredMembershipStore", 1],
   ["src/server/routes/handlers/kvWipe.ts", "listSessionFamilyEntries", 2],
@@ -1153,11 +1152,11 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   ["src/server/routes/handlers/platformChannels.ts", "wiredMembershipStore", 1],
   ["src/server/routes/handlers/platformTenants.ts", "wiredAliasKv", 1],
   ["src/server/routes/handlers/platformTenants.ts", "wiredMembershipStore", 1],
-  ["src/server/routes/handlers/platformUsers.ts", "wiredAliasKv", 2],
-  ["src/server/routes/handlers/platformUsers.ts", "wiredMembershipStore", 2],
+  ["src/supra/suprasec/doors/platformUsers.ts", "wiredAliasKv", 2],
+  ["src/supra/suprasec/doors/platformUsers.ts", "wiredMembershipStore", 2],
   ["src/server/routes/handlers/schedules.ts", "wiredAliasKv", 2],
   ["src/server/routes/handlers/schedules.ts", "wiredMembershipStore", 3],
-  ["src/server/routes/handlers/serviceUser.ts", "wiredMembershipStore", 1],
+  ["src/supra/suprasec/doors/serviceUser.ts", "wiredMembershipStore", 1],
   ["src/server/routes/nav.ts", "listSessionFamilyEntries", 1],
   ["src/server/routes/nav.ts", "wiredMembershipStore", 1],
   ["src/server/routes/otelArchive.ts", "wiredMembershipStore", 1],
@@ -1184,12 +1183,15 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   // #7215: the SupraTik direct-callbacks module builds its deps
   // through the same membership factory — same factory, no new
   // funnel, no bypass.
+  // #7606: the scheduled-agent sites moved into these services.
+  ["src/supra/supratik/core/callbackExecution.ts", "wiredMembershipStore", 1],
   ["src/supra/supratik/core/callbacks.ts", "wiredMembershipStore", 1],
+  ["src/supra/supratik/core/goalExecution.ts", "wiredMembershipStore", 1],
 ];
 
 describe("global D-D census: step 5b — session family port composition sites (#2433)", () => {
   it("the family's factories compose ports at exactly the pinned sites", () => {
-    expect(step5bPortSites()).toEqual(STEP5B_PORT_SITES);
+    expect(step5bPortSites()).toEqual([...STEP5B_PORT_SITES].sort((a, b) => a.join("|").localeCompare(b.join("|"))));
   });
 
   it("sessions-bucket funnel use outside the factories is exactly the named remainder", () => {
@@ -1248,10 +1250,10 @@ function step5cPortSites(): Array<[string, string, number]> {
 const STEP5C_PORT_SITES: Array<[string, string, number]> = [
   // Slice 3 of Qunsultant/cfagent#2902 (2026-11-05): the single
   // listTokenFamilyEntries site moves verbatim from src/server.ts
-  // to src/server/routes/auth.ts with the E*TRADE OAuth family;
+  // to src/supra/suprasec/doors/authHandlers.ts with the E*TRADE OAuth family;
   // the count is unchanged, only the file.
   ["src/data/createTokenPorts.ts", "createTokenPorts", 1],
-  ["src/server/routes/auth.ts", "listTokenFamilyEntries", 1],
+  ["src/supra/suprasec/doors/authHandlers.ts", "listTokenFamilyEntries", 1],
   ["src/supra/suprasec/core/identity/etradeOAuth.ts", "createTokenPorts", 1],
   ["src/supra/suprasec/core/identity/etradeOAuth.ts", "listTokenFamilyEntries", 2],
   ["src/supra/suprasec/core/identity/etradeOAuth.ts", "tokenFamilyPorts", 2], // #7385 flag branches stripped
@@ -1259,7 +1261,7 @@ const STEP5C_PORT_SITES: Array<[string, string, number]> = [
 
 describe("global D-D census: step 5c — token family port composition sites (#2434)", () => {
   it("the family's façades compose ports at exactly the pinned sites", () => {
-    expect(step5cPortSites()).toEqual(STEP5C_PORT_SITES);
+    expect(step5cPortSites()).toEqual([...STEP5C_PORT_SITES].sort((a, b) => a.join("|").localeCompare(b.join("|"))));
   });
 
   it("etrade/public-bucket funnel use outside the factories is exactly the named remainder", () => {

@@ -164,6 +164,50 @@ display synthesis or a channel log scrape.
   Door: `pub_email_channel` (REST `/api/v2/pub/email` + MCP, one
   Zod schema; short capability slug standard, owner 2026-12-12).
   Social, agent-resident remainder, and config/UX convergence follow.
+- #7579 slice 4 — social channel: per-platform publishers (X,
+  Threads, Facebook, Instagram, LinkedIn), live fetch transport,
+  social config/draft, Slack approval-card delivery, and token
+  health moved from `src/agents/social/` into the SupraPub home
+  behind the one transport port (`createSocialTransport`, channel
+  `social` in the registry) and the `@supra/pub` barrel; old homes
+  deleted, zero old-path imports pinned. `pub_social_channel` door
+  (REST `GET /api/v2/pub/social` + MCP, one Zod schema, booleans
+  only). Draft/approval/brief stores and goal/pipeline
+  orchestration moved in slice 5; config/UX
+  convergence (SupraSet) is slice 6.
+- #7579 slice 5 — agent/service-resident remainder: research
+  publish/dispatch, deliver jobs + pipeline jobs, screening /
+  followup / workflow delivery, screener publishers, recipient
+  verification, tenant channel gate, delivery identity/claims door,
+  order notifications, saga outcome notices, and the social
+  approval/ledger/brief/goal/pipeline remainder moved into
+  `src/supra/suprapub/{core,ports,adapters,doors}/`; document
+  publish/index legs moved to SupraDoc
+  (`src/supra/supradoc/adapters/`). Consumers import only
+  `@supra/pub`, `@supra/pub/{delivery,jobs,research,screen}`
+  (heavy composition entries, edge precedent), or `@supra/doc`; old homes archived
+  path-mirrored, zero old-path imports pinned
+  (`tests/suprapub_remainder_7579.test.ts`). Left with reason:
+  cfpay A2A boundary, native/schedule webhook inbound, trading
+  email/Slack inbound agents, canonical report store
+  (`scheduledReports`, SupraDoc/SupraRec loose end), client
+  panels (slice 6 UX). No behaviour change; deploy held.
+
+Door mechanism (slice 4, owner challenge 2026-12-16): every SupraPub
+door operation is ONE entry in the operations registry
+(`src/supra/suprapub/doors/operations.ts`) carrying one strict
+field-level Zod input schema and one strict output schema. The REST
+route + OpenAPI and the MCP tool registration + inputSchema are both
+generated from that entry (`registerSupraPubMcpTools`); the door
+catalogue is derived from the registry. No hand-registered `pub_*`
+tools in `src/mcps/v2/server.ts`, no hand-listed doors array — pinned
+by `tests/suprapub_door_registry_7647.test.ts`. Doors are read-only
+descriptors today; a real delivery-send door (with its authorization
+design) is a mandatory slice-6 item. The tekhub worker serving
+`/api/v2/pub/door` is internal-only (no published port, no subdomain,
+`workers_dev: false`); authentication is enforced at the suprahub
+composition entry (`/api/v2/platforms/tekhub/pub/door`, 401 without a
+caller) — pinned in the same test.
 
 **Open:**
 

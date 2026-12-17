@@ -71,22 +71,11 @@ import type { AgentScheduleItem } from "../src/types";
 import { buildScheduleSubmission } from "../src/client/scheduledOptionsManager/payloadBuilders";
 import { blankDiscoveryRequestDraft } from "../src/client/ScheduledOptionsManager";
 import type { ScheduleFormState } from "../src/client/scheduledOptionsManager/types";
-import {
-  planDeliveryFollowups,
-  plannedDeliveryChannels,
-  resolveScreenerFollowupConfig,
-  followupDeliveryEmailSubject,
-  type ScreenerRunOutcome,
-} from "../src/services/screenerFollowups";
-import { followupDeliveryText } from "../src/services/screenerFollowupDelivery";
+import { planDeliveryFollowups, plannedDeliveryChannels, resolveScreenerFollowupConfig, followupDeliveryEmailSubject, type ScreenerRunOutcome, followupDeliveryText, deliverDiscoveryDirect, SCREENING_DRAFT_FOOTER } from "@supra/pub/delivery";
 import {
   buildDiscoveryDeliveryOutcome,
   discoveryDeliveryOpportunities,
 } from "../src/services/scheduledTasks";
-import {
-  deliverDiscoveryDirect,
-  SCREENING_DRAFT_FOOTER,
-} from "../src/services/screeningDelivery";
 import { buildSchedulePayload } from "../src/trading/screeningSchemas";
 import type { DiscoverySymbolOutcome } from "../src/trading";
 

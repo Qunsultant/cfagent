@@ -95,7 +95,7 @@ export const OASF_RECORD_AUTHORS = ["OpenAIMP"];
 /**
  * Public origin the A2A cards and the MCP endpoint are served
  * from — the same default the routes use for APP_BASE_URL
- * (src/agents/orchestrator/reportDispatch.ts et al.).
+ * (src/supra/suprapub/adapters/reportDispatch.ts et al.).
  */
 export const OASF_PUBLIC_BASE_URL = "https://agent.openaimp.com";
 

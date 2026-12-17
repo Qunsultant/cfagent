@@ -23,10 +23,9 @@ import {
   deliverApprovalCard,
   deliverPendingApprovals,
   type SlackPostFn,
-} from "../src/agents/social/delivery";
-import { MemorySocialLedger } from "../src/agents/social/ledger";
-import { MemoryPendingApprovalStore } from "../src/agents/social/approvals";
-import type { SocialDraft } from "../src/agents/social/draft";
+  type SocialDraft,
+} from "@supra/pub";
+import { MemorySocialLedger, MemoryPendingApprovalStore } from "@supra/pub/delivery";
 
 function draft(overrides: Partial<SocialDraft> = {}): SocialDraft {
   return {

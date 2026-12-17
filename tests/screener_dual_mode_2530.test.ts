@@ -737,10 +737,7 @@ import {
 import { InMemoryMeshEvalStore } from "../src/data/inMemoryMeshEvalAdapter";
 import { InMemoryMeshTraceStore } from "../src/data/inMemoryMeshTraceAdapter";
 import { recordWorkflowTraceHop } from "../src/observability/meshTrace";
-import {
-  persistScreenerReportCanonical,
-  type ReportDispatchDeps,
-} from "../src/agents/orchestrator/reportDispatch";
+import { persistScreenerReportCanonical, type ReportDispatchDeps } from "@supra/pub/research";
 
 function goldenScreenFullResult(universe: string) {
   return {

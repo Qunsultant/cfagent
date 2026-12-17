@@ -34,7 +34,7 @@ import type {
   ScheduledCallbacksDeps,
   ScheduledCallbackOutcome,
 } from "../../../agents/orchestrator/scheduledCallbacks";
-import type { ScreenerRunOutcome } from "../../../services/screenerFollowups";
+import type { ScreenerRunOutcome } from "@supra/pub/delivery";
 
 /** The host surface the direct callback deps are built from. */
 export interface DirectScheduledCallbacksHost {

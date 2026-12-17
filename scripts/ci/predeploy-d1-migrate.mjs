@@ -429,7 +429,21 @@ export function planMigrationStatements({
       );
       return;
     }
-    statements.push(...splitSqlBreakpoints(readSql(fileName)));
+    // Schema-aware idempotency (#7530 RCA 2026-12-16): a column may
+    // already exist (runtime DDL / partial apply) while the migration
+    // is unrecorded — replaying ALTER ... ADD then fails duplicate-
+    // column on every restart and health never passes. Skip ADDs for
+    // existing columns; stamp the migration applied regardless.
+    for (const stmt of splitSqlBreakpoints(readSql(fileName))) {
+      const alter = /^ALTER\s+TABLE\s+[`"']?([A-Za-z_][A-Za-z0-9_]*)[`"']?\s+ADD\s+(?:COLUMN\s+)?[`"']?([A-Za-z_][A-Za-z0-9_]*)[`"']?/i.exec(stmt.trim());
+      if (alter) {
+        const cols = colsMap.get(alter[1]) ?? new Set();
+        if (cols.has(alter[2])) continue;
+        cols.add(alter[2]);
+        colsMap.set(alter[1], cols);
+      }
+      statements.push(ensureIfNotExists(stmt));
+    }
     statements.push(
       `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('${fileName.replace(/'/g, "''")}')`,
     );

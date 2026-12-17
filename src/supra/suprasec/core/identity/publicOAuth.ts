@@ -81,7 +81,7 @@ export const PUBLIC_CLIENT_REJECTED_MESSAGE = [
   "",
   "To use Public.com here, connect with a personal access token instead:",
   "create one on the API settings page of your Public account and paste it",
-  "via the Public connect API (POST /api/public/connect). That path is verified working.",
+  "via the Public connect API (POST /api/v2/sec/public/connect). That path is verified working.",
 ].join("\n");
 
 export class PublicClientRejectedError extends Error {

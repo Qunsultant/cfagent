@@ -14,7 +14,16 @@
  */
 import { z } from "zod";
 
-export const SupraPubEmailChannelSchema = z.object({
+/** The one door definition; registry, catalogue and descriptor derive from it. */
+export const SUPRAPUB_EMAIL_DOOR = {
+  name: "pub_email_channel",
+  path: "/api/v2/pub/email",
+  description:
+    "SupraPub email channel descriptor (configured transports, API + MCP surfaces).",
+} as const;
+
+export const SupraPubEmailChannelSchema = z
+  .object({
   ok: z.literal(true),
   capability: z.literal("SupraPub"),
   channel: z.literal("email"),
@@ -22,15 +31,18 @@ export const SupraPubEmailChannelSchema = z.object({
     cloudflareEmailBinding: z.boolean(),
     cfpayEmail: z.boolean(),
   }),
-  doors: z.array(
-    z.object({
-      name: z.string(),
-      surface: z.enum(["api", "mcp"]),
-      path: z.string(),
-      description: z.string(),
-    }),
-  ),
-});
+    doors: z.array(
+      z
+        .object({
+          name: z.string(),
+          surface: z.enum(["api", "mcp"]),
+          path: z.string(),
+          description: z.string(),
+        })
+        .strict(),
+    ),
+  })
+  .strict();
 
 export type SupraPubEmailChannel = z.infer<typeof SupraPubEmailChannelSchema>;
 
@@ -63,17 +75,12 @@ export function supraPubEmailChannel(
         configured(env?.CFPAY_A2A_TOKEN),
     },
     doors: [
+      { ...SUPRAPUB_EMAIL_DOOR, surface: "api" as const },
       {
-        name: "pub_email_channel",
-        surface: "api",
-        path: "/api/v2/pub/email",
-        description: "SupraPub email channel descriptor (configured transports, API + MCP surfaces).",
-      },
-      {
-        name: "pub_email_channel",
-        surface: "mcp",
+        name: SUPRAPUB_EMAIL_DOOR.name,
+        surface: "mcp" as const,
         path: "/mcp/v2",
-        description: "SupraPub email channel descriptor (configured transports, API + MCP surfaces).",
+        description: SUPRAPUB_EMAIL_DOOR.description,
       },
     ],
   };

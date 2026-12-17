@@ -234,4 +234,22 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
       }
     }
   });
+
+  it("every wrangler config compose references is whitelisted and copied into runtime (#7826 tekhub ENOENT)", () => {
+    // Regression 2026-12-16: tekhub service ran
+    // `wrangler dev -c wrangler.tekhub.jsonc` but the config was in
+    // neither .dockerignore whitelist nor Dockerfile runtime COPY,
+    // so tekhub-miniflare crash-looped ENOENT /app/wrangler.tekhub.jsonc.
+    const dockerfile = readFileSync(path.join(ROOT, "Dockerfile"), "utf8");
+    const dockerignore = readFileSync(path.join(ROOT, ".dockerignore"), "utf8");
+    const compose = readFileSync(path.join(ROOT, "docker-compose.yml"), "utf8");
+    const configs = [...new Set([...compose.matchAll(/wrangler[\w.-]*\.jsonc/g)].map((m) => m[0]))];
+    expect(configs).toContain("wrangler.tekhub.jsonc");
+    const runtimeStage = dockerfile.slice(dockerfile.lastIndexOf("\nFROM "));
+    for (const cfg of configs) {
+      expect(dockerignore, `${cfg} missing from .dockerignore whitelist`).toContain(`!${cfg}`);
+      expect(runtimeStage, `${cfg} missing from Dockerfile runtime COPY`).toContain(`/app/${cfg}`);
+      expect(existsSync(path.join(ROOT, cfg))).toBe(true);
+    }
+  });
 });

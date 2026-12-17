@@ -6,6 +6,15 @@ to migrate consumers off them. Deletion needs zero consumers plus an
 owner decision plus a gate amendment, and is never part of a program
 slice.
 
+## 2026-12-13 — #7606 moves the deprecated orchestrator delegations out of the agent file
+
+- File: `src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts` (bodies formerly in `src/agents/scheduled-agent.ts`)
+- Date: 2026-12-13
+- Reason: Issue #7606 (one-PR thin-agent extraction): the agent file owns nothing deterministic; deprecated bodies move to `.deprecated.ts` in the capability tree, never left in the agent file and never deleted (gitops §22).
+- Replacement: direct in-process execution through the SupraTik core/doors services; the delegations remain only for the executions that still ride the orchestrator RPC.
+- Consumers at deprecation: the recorded callback wrappers and tick riders that still call them by name through the installed delegates.
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
+
 ## One-engine out-of-scope tracker (#4789)
 
 Every one-engine slice that leaves something out of scope records the
@@ -1330,6 +1339,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: none — all consumers serve through the `@supra/lin` barrel / SupraLin doors.
 - Deletion condition: zero consumers (already met) plus an owner deletion decision; deletion is never part of this slice.
 
+
+
+## 2026-12-15 — #7780 SupraSec doors deprecation markers
+
+13 old security-door locations are frozen `@deprecated` markers naming their SupraSec-home successors (zero consumers, no code); archive/ path-mirrored move follows the deprecation lifecycle in batched slices (snapshot-push rename limitation, Policy Gate batched-rename guard).
+
 ## 2026-12-15 — #7706 archives the bridge OpenAPI spec generator (SupraVia #7677)
 
 - File deprecated and archived: `src/supra/suprasec/doors/openapiSpec.ts` (conformed home on latest main; originally `src/security/openapiSpec.ts`) → `archive/src/supra/suprasec/doors/openapiSpec.deprecated.ts` (path mirrored, lossless, superseded-by header; gitops §22 lifecycle).
@@ -1349,3 +1364,13 @@ unbound, rather than silently dropping bytes to legacy DO storage.
   SupraReg seed mechanism.
 - Consumers at deprecation: none.
 - Deletion condition: owner deletion decision + Policy Gate (i) amendment.
+
+
+## 2026-12-16 — SupraPub slice 5 remainder extraction (#7579)
+
+- Files deprecated by rename + archive move (path-mirrored, superseded-by header): the 31 delivery/publishing modules listed in `tests/suprapub_remainder_7579.test.ts` (agent/service/event/workflow homes under `src/agents/`, `src/services/`, `src/events/`, `src/workflows/`) → `archive/<old path>.deprecated.ts`.
+- Date: 2026-12-16
+- Reason: SupraPub consolidation slice 5 — deterministic delivery code leaves agent/service homes for the one delivery capability (SW-59/SW-60); document publish legs converge on SupraDoc.
+- Replacement: `src/supra/suprapub/{core,ports,adapters,doors}/` behind `@supra/pub` / `@supra/pub/delivery`; `src/supra/supradoc/adapters/` behind `@supra/doc`.
+- Consumers at deprecation: none — zero old-path imports pinned by `tests/suprapub_remainder_7579.test.ts` (both directions: new homes exist, old homes absent + archived).
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.

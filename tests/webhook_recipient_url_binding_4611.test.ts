@@ -24,25 +24,9 @@ import {
 } from "../src/data/tenantChannelPorts";
 import { InMemoryTenantDirectoryAdapter } from "../src/data/inMemoryTenantDirectoryAdapter";
 import { handlePlatformChannelRoutes } from "../src/server/routes/handlers/platformChannels";
-import { channelGateFromConfig } from "../src/services/tenantChannelGate";
-import {
-  resolveAndVerifyWebhookRecipientAtDelivery,
-  type ChannelRecipientAuditPayload,
-} from "../src/services/channelRecipientVerification";
+import { channelGateFromConfig, createFollowupDeliveryPort, deliverDiscoveryDirect, deliverScreeningContent, resolveScreenerFollowupConfig, type ScreenerRunOutcome } from "@supra/pub/delivery";
+import { resolveAndVerifyWebhookRecipientAtDelivery, type ChannelRecipientAuditPayload, publishScreenerCompleted, publishScreenerFailed } from "@supra/pub/delivery";
 import { ETradeWebhookService } from "@supra/pub";
-import { createFollowupDeliveryPort } from "../src/services/screenerFollowupDelivery";
-import {
-  deliverDiscoveryDirect,
-  deliverScreeningContent,
-} from "../src/services/screeningDelivery";
-import {
-  publishScreenerCompleted,
-  publishScreenerFailed,
-} from "../src/events/screenerPublishers";
-import {
-  resolveScreenerFollowupConfig,
-  type ScreenerRunOutcome,
-} from "../src/services/screenerFollowups";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditEventDb,

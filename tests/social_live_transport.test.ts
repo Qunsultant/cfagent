@@ -13,11 +13,11 @@
  * - no real network, no real token: stubbed fetch, placeholder token.
  */
 import { describe, it, expect, vi } from "vitest";
-import { createFetchSocialTransport } from "../src/agents/social/liveTransport";
 import {
+  createFetchSocialTransport,
   CHANNEL_PUBLISHERS,
   publishWithPublisher,
-} from "../src/agents/social/publisher";
+} from "@supra/pub";
 
 const PLACEHOLDER_TOKEN = "test-placeholder-token";
 

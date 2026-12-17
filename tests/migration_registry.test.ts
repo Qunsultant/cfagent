@@ -318,6 +318,24 @@ describe("pre-deploy D1 migrator Worker & config (#7331)", () => {
     ).toThrow(/only 1 of 5 legacy key tables are present/);
   });
 
+  it("skips ALTER ADD for existing columns and stamps the migration (parent_job_id RCA)", () => {
+    const config = loadPredeployConfig();
+    const migrationsDir = path.resolve(__dirname, "../", config.migrationsDir);
+    const plan = planMigrationStatements({
+      existingTables: ["d1_migrations", "mas_async_jobs"],
+      existingColumnsByTable: { mas_async_jobs: ["job_id", "parent_job_id"] },
+      preCutoverVersion: 0,
+      appliedD1Migrations: ["0000_initial_schema.sql"],
+      migrationsDir,
+      migrationFiles: ["0008_async_jobs_d1_ledger_7505.sql"],
+    });
+    expect(plan.statements.some((s: string) => /ADD.*parent_job_id/.test(s))).toBe(false);
+    expect(plan.statements.some((s: string) => /ADD.*job_kind/.test(s))).toBe(true);
+    expect(plan.statements).toContain(
+      "INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0008_async_jobs_d1_ledger_7505.sql')",
+    );
+  });
+
   it("validates deployed workers.dev URLs strictly before issuing HTTP calls", () => {
     const sampleOut = `
 Deployed ai-search-agent-d1-migrator triggers (0.50 sec)

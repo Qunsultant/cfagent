@@ -10,7 +10,7 @@ import { MockSqlStorage } from "./mock-sql";
 import { recordScreenerRunMainJob } from "../src/supra/supraflo/index";
 import { MockD1Database } from "./mock-d1";
 import { createJobRunRecordAdapter } from "../src/data/createJobRunRecordPorts";
-import type { ScreenerRunOutcome } from "../src/services/screenerFollowups";
+import type { ScreenerRunOutcome } from "@supra/pub/delivery";
 
 function makeCtx(sql: MockSqlStorage): any {
   // #6101: the hook folds onto D1; the ctx carries its d1 so the

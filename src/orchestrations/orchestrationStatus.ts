@@ -159,8 +159,8 @@ export const ORCHESTRATION_STATUS: OrchestrationStatus[] = [
     evidence: [
       "src/orchestrations/socialDigestFeed.ts",
       "tests/social_digest_feed_1771.test.ts",
-      "src/agents/social/pipeline.ts",
-      "src/agents/social/briefStore.ts",
+      "src/supra/suprapub/adapters/socialPipeline.ts",
+      "src/supra/suprapub/ports/socialBriefStore.ts",
     ],
     tradeApprovalBypass: false,
     note: "Enabled as the opt-in wiring mechanism (slice D): SOCIAL_FEED_SOURCE resolver (default brief-only), provenance-marked digest-brief builder, and human-brief-wins staging into the same brief store the pipeline feed stage already reads — so a staged digest brief flows through the unchanged #1224 pipeline, live publish still approval-gated. SCOPE LIMIT, stated not hidden: no automatic tick invocation is wired (no screener-outcome feed into the social tick exists on main); an operator or scheduled goal must call stageDigestBrief with a real screener outcome before the pipeline firing. That caller wiring is the recorded follow-up, not a claimed automation.",
@@ -186,7 +186,7 @@ export const ORCHESTRATION_STATUS: OrchestrationStatus[] = [
     status: "enabled-gated",
     blocker: null,
     evidence: [
-      "src/services/screenerFollowups.ts",
+      "src/supra/suprapub/core/screenerFollowups.ts",
       "src/agents/trading-trade-workflow.ts",
     ],
     tradeApprovalBypass: false,

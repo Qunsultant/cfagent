@@ -645,10 +645,10 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     expect(src("agents/orchestrator/autopilot.ts")).toContain(
       ".verdicts",
     );
-    expect(src("agents/orchestrator/reportDispatch.ts")).toContain(
+    expect(src("supra/suprapub/adapters/reportDispatch.ts")).toContain(
       "createOrchestratorTablePorts(",
     );
-    expect(src("agents/orchestrator/reportDispatch.ts")).toContain(
+    expect(src("supra/suprapub/adapters/reportDispatch.ts")).toContain(
       ".confirmations",
     );
     // #2337 (#1976 step 2) pin update: the extracted module now
@@ -673,10 +673,10 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     // (the publish leg owns the canonical-row write for its reports)
     // is unchanged; the store form moved behind the stage (same
     // pattern as the #2337 update above).
-    expect(src("agents/orchestrator/researchPublish.ts")).toContain(
+    expect(src("supra/suprapub/adapters/researchPublish.ts")).toContain(
       "registerSupraDocGenerateStep(",
     );
-    expect(src("agents/orchestrator/researchPublish.ts")).toContain(
+    expect(src("supra/suprapub/adapters/researchPublish.ts")).toContain(
       "GENERATE_APPLY_STEP",
     );
     expect(src("supra/supradoc/adapters/writer.ts")).toContain(

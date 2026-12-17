@@ -215,8 +215,8 @@ export async function runScheduledScreeningSteps(
           if (isScreeningChannelsEnabled(readSetting)) {
             try {
               const { deliverScreeningContent, createScreeningDeliverySenders } =
-                await import("./screeningDelivery");
-              const { resolveTenantChannelGate } = await import("./tenantChannelGate");
+                await import("@supra/pub/delivery");
+              const { resolveTenantChannelGate } = await import("@supra/pub/delivery");
               const channels: Array<"slack" | "email" | "webhook"> = ["slack", "webhook"];
               const emailTo =
                 researchConfig?.autoEmail && researchConfig?.emailTo

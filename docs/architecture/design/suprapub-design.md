@@ -128,8 +128,8 @@ consumer only).
 | 1 | Slack | merged PR #7595 |
 | 2 | Foundation + webhook | merged PR #7623: core/ports/doors created, Slack behind the transport port, webhook transports + doors moved, V2 API/MCP door catalogue consuming the merged door pattern |
 | 3 | Email | this slice (#7642): email sender/port, lifecycle email, digest pass/content, provisioning welcome, options-run email, user email destination moved into adapters/ports behind the transport port; `pub_email_channel` door (REST `/api/v2/pub/email` + MCP); old `src/services/` homes deleted, zero old-path imports pinned |
-| 4 | Social | not started |
-| 5 | Agent-resident remainder | not started |
+| 4 | Social | this slice (#7647): publishers/live transport/config/draft/approval-card delivery/token-health moved from `src/agents/social/`, `createSocialTransport` behind the transport port, channel registry gains `social`, `pub_social_channel` door (REST `GET /api/v2/pub/social` + MCP); stores/orchestration remain slice 5 |
+| 5 | Agent-resident remainder | this slice (#7579): research publish/dispatch, deliver jobs/pipeline, screening/followup/workflow delivery, screener publishers, recipient verification, tenant gate, identity/claims, order/saga notices, social approval/ledger/brief/goal/pipeline moved to core/ports/adapters/doors behind `@supra/pub` + `@supra/pub/delivery`; document publish to SupraDoc; old homes archived, zero old-path imports pinned |
 | 6 | Config/UX convergence | not started |
 
 Order is owner-directed: Slack first (verified working before and after
@@ -142,6 +142,22 @@ Door naming (owner ruling 2026-12-12): short capability slugs are the
 uniform naming standard — REST `/api/v2/<slug>/*` (pub, flo, via),
 MCP `<slug>_<operation>` (e.g. `pub_door_catalogue`,
 `pub_email_channel`). Existing doors/tools are not renamed.
+
+Door mechanism (slice 4, owner challenge 2026-12-16): every SupraPub
+door operation is ONE entry in the operations registry
+(`src/supra/suprapub/doors/operations.ts`) carrying one strict
+field-level Zod input schema and one strict output schema. The REST
+route + OpenAPI and the MCP tool registration + inputSchema are both
+generated from that entry (`registerSupraPubMcpTools`); the door
+catalogue is derived from the registry. No hand-registered `pub_*`
+tools in `src/mcps/v2/server.ts`, no hand-listed doors array — pinned
+by `tests/suprapub_door_registry_7647.test.ts`. Doors are read-only
+descriptors today; a real delivery-send door (with its authorization
+design) is a mandatory slice-6 item. The tekhub worker serving
+`/api/v2/pub/door` is internal-only (no published port, no subdomain,
+`workers_dev: false`); authentication is enforced at the suprahub
+composition entry (`/api/v2/platforms/tekhub/pub/door`, 401 without a
+caller) — pinned in the same test.
 
 Verified not delivery, left in place: `nativeWebhook` (payments
 inbound recognition), `scheduleWebhookFollowup` (scheduling domain

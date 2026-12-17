@@ -23,7 +23,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { executeEtradeScreen } from "../src/server/routes/handlers/etradeBrokerScreen";
-import { persistScreenerReportCanonical, type ReportDispatchDeps } from "../src/agents/orchestrator/reportDispatch";
+import { persistScreenerReportCanonical, type ReportDispatchDeps } from "@supra/pub/research";
 import { listScheduledReports } from "../src/services/scheduledReports";
 import { runSummaryFromReport } from "../src/services/runSummaries";
 import { MockSqlStorage } from "./mock-sql";

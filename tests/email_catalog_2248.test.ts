@@ -6,8 +6,7 @@
  * not the success-subject function (which is the success path only).
  */
 import { describe, expect, it } from "vitest";
-import { formatLifecycleNotification } from "../src/services/screenerFollowups";
-import { createFollowupDeliveryPort } from "../src/services/screenerFollowupDelivery";
+import { formatLifecycleNotification, createFollowupDeliveryPort } from "@supra/pub/delivery";
 import type { ScreenerTrace } from "../src/services/screenerTrace";
 
 const fullTrace: ScreenerTrace = {

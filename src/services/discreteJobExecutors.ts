@@ -25,7 +25,7 @@
  * domain-service door — the chain leg executor needs a DO/SQL runtime
  * (src/agentic/chainExecutor.ts, never constructed in production), the
  * social pipeline's stores are SessionQuota DO-backed
- * (src/agents/social/pipeline.ts), and the autopilot evaluate path is
+ * (src/supra/suprapub/adapters/socialPipeline.ts), and the autopilot evaluate path is
  * an OrchestratorAgent method over DO SQLite state + verdicts
  * (src/agents/orchestrator/autopilot.ts). Those three are open
  * decisions on #7218, not exceptions recorded here.
@@ -41,7 +41,7 @@ import {
   runResourceComparison,
   runResourceRollup,
 } from "../agents/resourceGoals";
-import type { SlackDeliveryEnv } from "../agents/social/delivery";
+import type { SlackDeliveryEnv } from "@supra/pub";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { resolvePlatformId } from "@supra/sec/audit/attributionEnvelope";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";

@@ -58,7 +58,7 @@ function parseConfig(value: unknown): IdpProfileConfigView {
 /** Read the effective IDP profile config (platform-admin only). */
 export async function fetchIdpProfileConfig(): Promise<IdpProfileConfigView> {
   const { data, error, response } = await platformApiClient.GET(
-    "/api/iaaa/identity-profile/config",
+    "/api/v2/sec/iaaa/identity-profile/config",
   );
   if (!response.ok) {
     const body = error as { error?: unknown } | undefined;
@@ -76,7 +76,7 @@ export async function saveIdpProfileConfig(
   config: IdpProfileConfigView,
 ): Promise<IdpProfileConfigView> {
   const { data, error, response } = await platformApiClient.POST(
-    "/api/iaaa/identity-profile/config",
+    "/api/v2/sec/iaaa/identity-profile/config",
     // Spread: the generated body type carries an index signature an
     // interface is not assignable to; the spread is a fresh object
     // literal with the same fields.
@@ -104,7 +104,7 @@ export async function lookupIdentityByAttribute(
   value: string,
   tenantId?: string | null,
 ): Promise<IdpProfileLookupResult> {
-  const { data, error, response } = await platformApiClient.GET("/api/iaaa/identity/lookup", {
+  const { data, error, response } = await platformApiClient.GET("/api/v2/sec/iaaa/identity/lookup", {
     params: {
       query: tenantId
         ? { attribute, value, tenantId }

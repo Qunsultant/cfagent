@@ -20,17 +20,7 @@
  * funnel exists for them (named remainder, #3169 PR body).
  */
 import { describe, it, expect, vi } from "vitest";
-import {
-  channelDisabledError,
-  channelGateFromConfig,
-  mapScreeningChannelToTenantChannel,
-} from "../src/services/tenantChannelGate";
-import {
-  deliverDiscoveryDirect,
-  deliverScreeningContent,
-} from "../src/services/screeningDelivery";
-import { resolveScreenerFollowupConfig } from "../src/services/screenerFollowups";
-import type { ScreenerRunOutcome } from "../src/services/screenerFollowups";
+import { channelDisabledError, channelGateFromConfig, mapScreeningChannelToTenantChannel, deliverDiscoveryDirect, deliverScreeningContent, resolveScreenerFollowupConfig, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { DEFAULT_TENANT_CHANNELS } from "../src/data/tenantChannelPorts";
 
 const GATE = channelGateFromConfig("tenant-a", {

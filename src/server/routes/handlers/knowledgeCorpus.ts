@@ -89,7 +89,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 });
 import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobAlert";
 import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
-import type { SlackDeliveryEnv } from "../../../agents/social/delivery";
+import type { SlackDeliveryEnv } from "@supra/pub";
 import type { Env } from "../../../types";
 import type { JobOutcomeTrigger } from "../../../services/jobOutcomes";
 import { createJobRunRecordAdapter } from "../../../data/createJobRunRecordPorts";
@@ -101,7 +101,7 @@ import {
   corpusIndexingStateForPublishOutcome,
   runCorpusAiSearchIndexBackfill,
 } from "../../../services/corpusAiSearchIndex";
-import { publishDocument } from "../../../services/documentPublish";
+import { publishDocument } from "@supra/doc/publish";
 import {
   settingReadFromSql,
   settingWriteFromSql,

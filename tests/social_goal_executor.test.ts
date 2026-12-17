@@ -1,8 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { executeSocialGoal } from "../src/agents/social/goalExecutor";
-import { MemorySocialLedger } from "../src/agents/social/ledger";
-import { MemoryPendingApprovalStore, approveDraft } from "../src/agents/social/approvals";
-import { createMemoryDryRunSink } from "../src/agents/social/publisher";
+import { executeSocialGoal, MemorySocialLedger, MemoryPendingApprovalStore, approveDraft } from "@supra/pub/delivery";
+import { createMemoryDryRunSink } from "@supra/pub";
 
 // 2026-10-26 is a Monday; 13:00Z = 09:00 EDT.
 const MON_0900 = Date.parse("2026-10-26T13:00:00Z");

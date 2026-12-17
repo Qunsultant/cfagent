@@ -10,6 +10,8 @@ import type { SupraPubChannel } from "../core/channels";
 export interface DeliverySendResult {
   ok: boolean;
   error?: string;
+  /** Platform post id when the channel mints one (social, #7579 slice 4). */
+  platformPostId?: string;
 }
 
 /**

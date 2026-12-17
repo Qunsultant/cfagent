@@ -14,15 +14,13 @@
  */
 
 import type { Env } from "../../types";
-import { publicClientMetadataDocument } from "@supra/sec/identity/publicOAuth";
 import { getAllFeatureFlags } from "../../config/featureFlags";
-import { requireAuth, authenticateRequest } from "../auth";
+import { requireAuth, authenticateRequest } from "@supra/sec/doors/auth";
 import { unauthorizedJson } from "./apiRefusals";
 import { renewSession, setSessionCookie } from "../../session";
 import { invalidateSessionCache } from "@supra/sec/sessions/sessionCache";
-import { resolveApiCaller } from "../resolveApiCaller";
+import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import { handleHuntApiRoutes } from "../../api/huntHonoApp";
-import { handleContractApiRoutes } from "../../api/honoAdapter";
 import { handleV2HttpRequest } from "../../api/v2/app";
 import { handleTradingBrokerWorkerRoutes } from "./tradingBrokerApi";
 import { handleSearchCopilotWorkerRoutes } from "./searchCopilotWorkerApi";
@@ -54,7 +52,7 @@ import { createBreakerStateStoreAdapter, ensureBreakerStateSchema } from "../../
 import { configureDefaultBreakerDurability } from "../../breakers/createBreakerPorts";
 import { createBreakerTripSubscriber } from "../../breakers/breakerTripAlert";
 import { postSlackText, resourceSlackPost } from "../../agents/resourceGoals";
-import type { SlackDeliveryEnv } from "../../agents/social/delivery";
+import type { SlackDeliveryEnv } from "@supra/pub";
 
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
@@ -72,23 +70,9 @@ export async function handleCoreEarlyRoutes(request: Request, env: Env, url: URL
     const v2Response = await handleV2HttpRequest(request, env, path);
     if (v2Response) return v2Response;
 
-    // Issue #1247: Public.com Client ID Metadata Document — the
-    // OAuth client_id for the Public resource provider IS this URL
-    // (no RFC 7591 registration exists; see src/supra/suprasec/core/identity/publicOAuth.ts).
-    // Served ahead of the A2A well-known branch, which would otherwise
-    // claim every /.well-known/* path. Public by design: the
-    // authorization server fetches it unauthenticated.
-    if (path === "/.well-known/oauth-client-id-metadata-document") {
-      const origin = new URL(request.url).origin;
-      return new Response(JSON.stringify(publicClientMetadataDocument(origin)), {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json",
-          "Cache-Control": "public, max-age=300",
-          "Access-Control-Allow-Origin": "*",
-        },
-      });
-    }
+    // #7780: /.well-known/oauth-client-id-metadata-document is
+    // served once by the SupraSec auth-public door (unified dispatch
+    // above, ahead of the A2A well-known branch).
 
     // PR #2 — A2A routing (issue #160): agent discovery + JSON-RPC dispatch
     if (path.startsWith("/a2a/") || path.startsWith("/.well-known/")) {
@@ -172,14 +156,8 @@ export async function handleCoreLateRoutes(
       );
     }
 
-    // Issue #1024 P2 — the one Hono adapter claims its mounted
-    // routes before the generic /api/* fallthrough to the DO:
-    // contract routes run in the Worker behind the adapter. The
-    // mount returns null for any path no contract route defines,
-    // so the dispatch falls through exactly as today.
-    const contractResponse = await handleContractApiRoutes(request, env, path);
-    if (contractResponse) return contractResponse;
-
+    // #7780: the duplicate /api/me contract route is removed;
+    // GET /api/v2/me is the one caller-status route.
     // Issue #6731 — the Opportunity Hunt Hono app (Worker) claims the
     // hunt paths before the generic /api/* fallthrough to the DO: the
     // hunt's API lives outside the DO now (DO is agent-only). The
@@ -538,7 +516,7 @@ export async function handleCoreLateRoutes(
         // Issue #1759: the client renders the user DID from the
         // session's provider (getDisplayUserDid), so the injected
         // user carries the provider id — from the same registry
-        // source as /api/me, never from user input. Legacy
+        // source as /api/v2/me, never from user input. Legacy
         // sessions (no internalUserId) carry no providerId and the
         // client falls back to the legacy GitHub derivation.
         const bootProvider = session.internalUserId

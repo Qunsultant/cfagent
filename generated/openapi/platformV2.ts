@@ -11258,7 +11258,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/overview": {
+    "/api/v2/sec/iaaa/overview": {
         parameters: {
             query?: never;
             header?: never;
@@ -11330,7 +11330,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/governance/seed-halt": {
+    "/api/v2/sec/governance/seed-halt": {
         parameters: {
             query?: never;
             header?: never;
@@ -11408,7 +11408,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/access-request": {
+    "/api/v2/sec/iaaa/access-request": {
         parameters: {
             query?: never;
             header?: never;
@@ -11510,7 +11510,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/access-requests": {
+    "/api/v2/sec/iaaa/access-requests": {
         parameters: {
             query?: never;
             header?: never;
@@ -11601,7 +11601,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/access-request/decision": {
+    "/api/v2/sec/iaaa/access-request/decision": {
         parameters: {
             query?: never;
             header?: never;
@@ -11705,7 +11705,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/memberships": {
+    "/api/v2/sec/iaaa/memberships": {
         parameters: {
             query?: never;
             header?: never;
@@ -11805,7 +11805,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/membership/grant": {
+    "/api/v2/sec/iaaa/membership/grant": {
         parameters: {
             query?: never;
             header?: never;
@@ -11941,7 +11941,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/membership/revoke": {
+    "/api/v2/sec/iaaa/membership/revoke": {
         parameters: {
             query?: never;
             header?: never;
@@ -12051,7 +12051,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/membership/edit": {
+    "/api/v2/sec/iaaa/membership/edit": {
         parameters: {
             query?: never;
             header?: never;
@@ -12182,7 +12182,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/permission/deny": {
+    "/api/v2/sec/iaaa/permission/deny": {
         parameters: {
             query?: never;
             header?: never;
@@ -12282,7 +12282,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/permission/clear": {
+    "/api/v2/sec/iaaa/permission/clear": {
         parameters: {
             query?: never;
             header?: never;
@@ -12372,7 +12372,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/role-grants": {
+    "/api/v2/sec/iaaa/role-grants": {
         parameters: {
             query?: never;
             header?: never;
@@ -12492,7 +12492,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/role-grants/grant": {
+    "/api/v2/sec/iaaa/role-grants/grant": {
         parameters: {
             query?: never;
             header?: never;
@@ -12605,7 +12605,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/role-grants/revoke": {
+    "/api/v2/sec/iaaa/role-grants/revoke": {
         parameters: {
             query?: never;
             header?: never;
@@ -12702,7 +12702,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/logged-in-users": {
+    "/api/v2/sec/iaaa/logged-in-users": {
         parameters: {
             query?: never;
             header?: never;
@@ -12820,7 +12820,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/logged-in-users/revoke": {
+    "/api/v2/sec/iaaa/logged-in-users/revoke": {
         parameters: {
             query?: never;
             header?: never;
@@ -12906,7 +12906,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/quota-usage": {
+    "/api/v2/sec/iaaa/quota-usage": {
         parameters: {
             query?: never;
             header?: never;
@@ -13078,7 +13078,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/quota-usage/override": {
+    "/api/v2/sec/iaaa/quota-usage/override": {
         parameters: {
             query?: never;
             header?: never;
@@ -13180,7 +13180,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/policy-proposals": {
+    "/api/v2/sec/iaaa/policy-proposals": {
         parameters: {
             query?: never;
             header?: never;
@@ -13285,7 +13285,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/policy-proposals/active": {
+    "/api/v2/sec/iaaa/policy-proposals/active": {
         parameters: {
             query?: never;
             header?: never;
@@ -13371,7 +13371,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/policy-proposals/preview": {
+    "/api/v2/sec/iaaa/policy-proposals/preview": {
         parameters: {
             query?: never;
             header?: never;
@@ -13477,7 +13477,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/policy-proposals/propose": {
+    "/api/v2/sec/iaaa/policy-proposals/propose": {
         parameters: {
             query?: never;
             header?: never;
@@ -13596,7 +13596,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/policy-proposals/approve": {
+    "/api/v2/sec/iaaa/policy-proposals/approve": {
         parameters: {
             query?: never;
             header?: never;
@@ -13707,7 +13707,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/policy-proposals/reject": {
+    "/api/v2/sec/iaaa/policy-proposals/reject": {
         parameters: {
             query?: never;
             header?: never;
@@ -13818,7 +13818,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/policy-proposals/promote": {
+    "/api/v2/sec/iaaa/policy-proposals/promote": {
         parameters: {
             query?: never;
             header?: never;
@@ -13938,7 +13938,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/bootstrap-proposals": {
+    "/api/v2/sec/iaaa/bootstrap-proposals": {
         parameters: {
             query?: never;
             header?: never;
@@ -14045,7 +14045,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/bootstrap-proposals/current": {
+    "/api/v2/sec/iaaa/bootstrap-proposals/current": {
         parameters: {
             query?: never;
             header?: never;
@@ -14138,7 +14138,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/bootstrap-proposals/propose": {
+    "/api/v2/sec/iaaa/bootstrap-proposals/propose": {
         parameters: {
             query?: never;
             header?: never;
@@ -14254,7 +14254,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/bootstrap-proposals/approve": {
+    "/api/v2/sec/iaaa/bootstrap-proposals/approve": {
         parameters: {
             query?: never;
             header?: never;
@@ -14368,7 +14368,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/bootstrap-proposals/reject": {
+    "/api/v2/sec/iaaa/bootstrap-proposals/reject": {
         parameters: {
             query?: never;
             header?: never;
@@ -14482,7 +14482,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/bootstrap-proposals/confirm-applied": {
+    "/api/v2/sec/iaaa/bootstrap-proposals/confirm-applied": {
         parameters: {
             query?: never;
             header?: never;
@@ -14596,7 +14596,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/stale-identities": {
+    "/api/v2/sec/iaaa/stale-identities": {
         parameters: {
             query?: never;
             header?: never;
@@ -14712,7 +14712,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/stale-identities/cleanup": {
+    "/api/v2/sec/iaaa/stale-identities/cleanup": {
         parameters: {
             query?: never;
             header?: never;
@@ -14828,7 +14828,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/membership-index/repair": {
+    "/api/v2/sec/iaaa/membership-index/repair": {
         parameters: {
             query?: never;
             header?: never;
@@ -14917,7 +14917,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/identity/lookup": {
+    "/api/v2/sec/iaaa/identity/lookup": {
         parameters: {
             query?: never;
             header?: never;
@@ -15006,7 +15006,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/identity/profile": {
+    "/api/v2/sec/iaaa/identity/profile": {
         parameters: {
             query?: never;
             header?: never;
@@ -15103,7 +15103,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/identity-profile/config": {
+    "/api/v2/sec/iaaa/identity-profile/config": {
         parameters: {
             query?: never;
             header?: never;
@@ -15265,7 +15265,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/deactivate": {
+    "/api/v2/sec/iaaa/deactivate": {
         parameters: {
             query?: never;
             header?: never;
@@ -15386,7 +15386,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/offboard": {
+    "/api/v2/sec/iaaa/offboard": {
         parameters: {
             query?: never;
             header?: never;
@@ -15487,7 +15487,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/security/pdp": {
+    "/api/v2/sec/pdp": {
         parameters: {
             query?: never;
             header?: never;
@@ -15584,7 +15584,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/security/pep": {
+    "/api/v2/sec/pep": {
         parameters: {
             query?: never;
             header?: never;
@@ -15682,7 +15682,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/security/pip": {
+    "/api/v2/sec/pip": {
         parameters: {
             query?: never;
             header?: never;
@@ -15817,7 +15817,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/delegations": {
+    "/api/v2/sec/iaaa/delegations": {
         parameters: {
             query?: never;
             header?: never;
@@ -15914,7 +15914,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/delegations/create": {
+    "/api/v2/sec/iaaa/delegations/create": {
         parameters: {
             query?: never;
             header?: never;
@@ -16029,7 +16029,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/iaaa/delegations/revoke": {
+    "/api/v2/sec/iaaa/delegations/revoke": {
         parameters: {
             query?: never;
             header?: never;
@@ -16115,139 +16115,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/service-user": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List or read service users
-         * @description List or read service users
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List or read service users response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        /**
-         * Create or update service user
-         * @description Create or update service user
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Create or update service user response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/service-user/status": {
+    "/api/v2/sec/admin/service-user/status": {
         parameters: {
             query?: never;
             header?: never;
@@ -16345,7 +16213,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/service-user/provision": {
+    "/api/v2/sec/admin/service-user/provision": {
         parameters: {
             query?: never;
             header?: never;
@@ -16436,7 +16304,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/service-user/tokens": {
+    "/api/v2/sec/admin/service-user/tokens": {
         parameters: {
             query?: never;
             header?: never;
@@ -16622,7 +16490,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/service-user/tokens/rotate": {
+    "/api/v2/sec/admin/service-user/tokens/rotate": {
         parameters: {
             query?: never;
             header?: never;
@@ -16725,7 +16593,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/service-user/tokens/revoke": {
+    "/api/v2/sec/admin/service-user/tokens/revoke": {
         parameters: {
             query?: never;
             header?: never;
@@ -16809,7 +16677,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/service-user/etrade/start": {
+    "/api/v2/sec/admin/service-user/etrade/start": {
         parameters: {
             query?: never;
             header?: never;
@@ -16888,7 +16756,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/service-user/etrade/verifier": {
+    "/api/v2/sec/admin/service-user/etrade/verifier": {
         parameters: {
             query?: never;
             header?: never;
@@ -16974,7 +16842,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/service-user/etrade/revoke": {
+    "/api/v2/sec/admin/service-user/etrade/revoke": {
         parameters: {
             query?: never;
             header?: never;
@@ -17049,6 +16917,320 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/admin/service-user/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke service-user tier memberships
+         * @description Revoke service-user tier memberships
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description platform | tenant */
+                        tier?: string;
+                        tenantId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Revoke service-user tier memberships response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok?: boolean;
+                            revoked?: string[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List user API keys
+         * @description List user API keys
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List user API keys response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            keys: ({
+                                id: string;
+                                label: string;
+                                prefix: string;
+                                createdAt: string;
+                                lastUsedAt: string | null;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Mint a new per-user API key
+         * @description Mint a new per-user API key
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        label?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Mint a new per-user API key response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            key: string;
+                            secret: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sec/api-keys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke a per-user API key
+         * @description Revoke a per-user API key
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Revoke a per-user API key response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Validation or request error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -17494,7 +17676,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/public/connect": {
+    "/api/v2/sec/public/connect": {
         parameters: {
             query?: never;
             header?: never;
@@ -17581,81 +17763,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/public/callback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Complete public OAuth PKCE callback
-         * @description Complete public OAuth PKCE callback
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Complete public OAuth PKCE callback response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/public/status": {
+    "/api/v2/sec/public/status": {
         parameters: {
             query?: never;
             header?: never;
@@ -17741,7 +17849,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/public/disconnect": {
+    "/api/v2/sec/public/disconnect": {
         parameters: {
             query?: never;
             header?: never;
@@ -18128,7 +18236,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/etrade/oauth/start": {
+    "/api/v2/sec/etrade/oauth/start": {
         parameters: {
             query?: never;
             header?: never;
@@ -18209,7 +18317,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/etrade/oauth/status": {
+    "/api/v2/sec/etrade/oauth/status": {
         parameters: {
             query?: never;
             header?: never;
@@ -18407,7 +18515,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/etrade/oauth/verifier": {
+    "/api/v2/sec/etrade/oauth/verifier": {
         parameters: {
             query?: never;
             header?: never;
@@ -18496,7 +18604,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/etrade/oauth/renew": {
+    "/api/v2/sec/etrade/oauth/renew": {
         parameters: {
             query?: never;
             header?: never;
@@ -18574,7 +18682,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/etrade/oauth/revoke": {
+    "/api/v2/sec/etrade/oauth/revoke": {
         parameters: {
             query?: never;
             header?: never;
@@ -44652,78 +44760,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Current session identity
-         * @description Current session identity
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Current session identity response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["MeResponse"];
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/features": {
         parameters: {
             query?: never;
@@ -48146,236 +48182,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/api-keys": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List user API keys
-         * @description List user API keys
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List user API keys response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            keys: ({
-                                id: string;
-                                label: string;
-                                prefix: string;
-                                createdAt: string;
-                                lastUsedAt: string | null;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        /**
-         * Mint a new per-user API key
-         * @description Mint a new per-user API key
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        label?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Mint a new per-user API key response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            key: string;
-                            secret: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/api-keys/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Revoke a per-user API key
-         * @description Revoke a per-user API key
-         */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Revoke a per-user API key response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            status?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/telemetry/decisions/{id}/apply": {
         parameters: {
             query?: never;
@@ -48935,7 +48741,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** SupraPub delivery door catalogue (channels, API + MCP surfaces) */
+        /** SupraPub delivery door catalogue (channels, API + MCP surfaces). */
         get: {
             parameters: {
                 query?: never;
@@ -48945,7 +48751,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description SupraPub delivery door catalogue */
+                /** @description SupraPub delivery door catalogue (channels, API + MCP surfaces). */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -48956,7 +48762,7 @@ export interface paths {
                             ok: true;
                             /** @enum {string} */
                             capability: "SupraPub";
-                            channels: ("slack" | "email" | "webhook")[];
+                            channels: ("slack" | "email" | "webhook" | "social")[];
                             doors: {
                                 name: string;
                                 /** @enum {string} */
@@ -48993,7 +48799,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** SupraPub email channel descriptor (configured transports, API + MCP surfaces) */
+        /** SupraPub email channel descriptor (configured transports, API + MCP surfaces). */
         get: {
             parameters: {
                 query?: never;
@@ -49003,7 +48809,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description SupraPub email channel descriptor */
+                /** @description SupraPub email channel descriptor (configured transports, API + MCP surfaces). */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -49020,6 +48826,75 @@ export interface paths {
                                 cloudflareEmailBinding: boolean;
                                 cfpayEmail: boolean;
                             };
+                            doors: {
+                                name: string;
+                                /** @enum {string} */
+                                surface: "api" | "mcp";
+                                path: string;
+                                description: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/pub/social": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** SupraPub social channel descriptor (posting flags, platform disposition and token presence, API + MCP surfaces). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description SupraPub social channel descriptor (posting flags, platform disposition and token presence, API + MCP surfaces). */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            /** @enum {string} */
+                            capability: "SupraPub";
+                            /** @enum {string} */
+                            channel: "social";
+                            postingEnabled: boolean;
+                            livePublishing: boolean;
+                            platforms: {
+                                /** @enum {string} */
+                                platform: "threads" | "x" | "facebook" | "instagram" | "linkedin";
+                                /** @enum {string} */
+                                disposition: "autonomous" | "approval";
+                                tokenConfigured: boolean;
+                                accountConfigured?: boolean;
+                            }[];
                             doors: {
                                 name: string;
                                 /** @enum {string} */
@@ -50485,43 +50360,7 @@ export interface paths {
             cookie?: never;
         };
         /** SupraSec door catalogue (security settings estate, API + MCP surfaces) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SupraSec door catalogue */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {string} */
-                            capability: "suprasec";
-                            /** @enum {string} */
-                            alias: "@supra/sec";
-                            surfaces: ("api" | "mcp")[];
-                            apiEndpoints: string[];
-                            mcpTools: string[];
-                        };
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["suprasec:op:door-catalogue"];
         put?: never;
         post?: never;
         delete?: never;
@@ -50538,118 +50377,10 @@ export interface paths {
             cookie?: never;
         };
         /** Read the effective IdP profile config (defaults, then D1 overrides) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Effective IdP profile config */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            storeAll: boolean;
-                            excludedAttributes: string[];
-                            retentionDays: number;
-                        };
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description D1 settings store is not bound */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["suprasec:op:idp-profile-config-read"];
         put?: never;
         /** Write the IdP profile config (platform-admin only; invalid values are refused) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        storeAll: boolean;
-                        excludedAttributes: string[];
-                        retentionDays: number;
-                    };
-                };
-            };
-            responses: {
-                /** @description Effective IdP profile config after the write */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            storeAll: boolean;
-                            excludedAttributes: string[];
-                            retentionDays: number;
-                        };
-                    };
-                };
-                /** @description The config was refused (invalid value) — nothing was written */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Platform-admin membership required */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description D1 settings store is not bound */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["suprasec:op:idp-profile-config-write"];
         delete?: never;
         options?: never;
         head?: never;
@@ -50664,141 +50395,10 @@ export interface paths {
             cookie?: never;
         };
         /** Read the governed-halt mirror state for the tenant (fail-closed: an unreadable mirror reads halted) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Mirror halt state */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            /** @enum {string} */
-                            state: "halted" | "clear";
-                            halted: boolean;
-                            row: {
-                                eventId: string;
-                                tenantId: string;
-                                /** @enum {string} */
-                                scope: "global" | "chain";
-                                scopeId: string | null;
-                                /** @enum {string} */
-                                state: "halted" | "clear";
-                                setBy: string;
-                                setAtMs: number;
-                                reason: string;
-                                version: number;
-                                provenance: string;
-                            } | null;
-                        };
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description D1 settings store is not bound */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["suprasec:op:governed-halt-read"];
         put?: never;
         /** Set the governed halt — D1 mirror only, single leg (platform-admin only) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        state: "halted" | "clear";
-                        setBy: string;
-                        reason: string;
-                        /**
-                         * @default global
-                         * @enum {string}
-                         */
-                        scope?: "global" | "chain";
-                        scopeId?: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description The recorded halt row */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            eventId: string;
-                            tenantId: string;
-                            /** @enum {string} */
-                            scope: "global" | "chain";
-                            scopeId: string | null;
-                            /** @enum {string} */
-                            state: "halted" | "clear";
-                            setBy: string;
-                            setAtMs: number;
-                            reason: string;
-                            version: number;
-                            provenance: string;
-                        };
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Platform-admin membership required */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description D1 settings store is not bound */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["suprasec:op:governed-halt-write"];
         delete?: never;
         options?: never;
         head?: never;
@@ -51131,7 +50731,7 @@ export interface paths {
                             ok: true;
                             /** @enum {string} */
                             capability: "SupraPub";
-                            channels: ("slack" | "email" | "webhook")[];
+                            channels: ("slack" | "email" | "webhook" | "social")[];
                             doors: {
                                 name: string;
                                 /** @enum {string} */
@@ -52152,23 +51752,6 @@ export interface components {
             resourceId?: string;
             errorCode?: string;
         };
-        MeResponse: {
-            authenticated: boolean;
-            /** @description Present only when authenticated. */
-            login?: string;
-            /** @description Present only when authenticated. */
-            name?: string;
-            /** @description Present only when authenticated. */
-            avatar?: string;
-            /** @description Present only for wired (post-Phase-1) sessions; absent for legacy sessions. */
-            internalUserId?: string;
-            /** @description Present only for wired sessions with a known login provider (#1274). */
-            provider?: {
-                id: string;
-                name: string;
-                issuer: string;
-            };
-        };
         HealthResponse: {
             /** @example healthy */
             status: string;
@@ -52252,6 +51835,10 @@ export interface components {
         V2MeResponse: {
             authenticated: boolean;
             userLogin: string | null;
+            login?: string | null;
+            name?: string | null;
+            avatar?: string | null;
+            internalUserId?: string;
             principalKind: string | null;
             provider: {
                 id: string;
@@ -52363,4 +51950,365 @@ export interface components {
     pathItems: never;
 }
 export type $defs = Record<string, never>;
-export type operations = Record<string, never>;
+export interface operations {
+    "suprasec:op:door-catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SupraSec door catalogue (security settings estate, API + MCP surfaces) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        capability: "suprasec";
+                        /** @enum {string} */
+                        alias: "@supra/sec";
+                        surfaces: ("api" | "mcp")[];
+                        apiEndpoints: string[];
+                        mcpTools: string[];
+                        operations: {
+                            operationId: string;
+                            name: string;
+                            /** @enum {string} */
+                            method: "get" | "post";
+                            apiPath: string;
+                            mcpToolName: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The write was refused — nothing was written */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Platform-admin membership required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description D1 settings store is not bound */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    "suprasec:op:idp-profile-config-read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read the effective IdP profile config (defaults, then D1 overrides) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        storeAll: boolean;
+                        excludedAttributes: string[];
+                        retentionDays: number;
+                    };
+                };
+            };
+            /** @description The write was refused — nothing was written */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Platform-admin membership required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description D1 settings store is not bound */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    "suprasec:op:idp-profile-config-write": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    storeAll: boolean;
+                    excludedAttributes: string[];
+                    retentionDays: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Write the IdP profile config (platform-admin only; invalid values are refused) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        storeAll: boolean;
+                        excludedAttributes: string[];
+                        retentionDays: number;
+                    };
+                };
+            };
+            /** @description The write was refused — nothing was written */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Platform-admin membership required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description D1 settings store is not bound */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    "suprasec:op:governed-halt-read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read the governed-halt mirror state for the tenant (fail-closed: an unreadable mirror reads halted) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                        /** @enum {string} */
+                        state: "halted" | "clear";
+                        halted: boolean;
+                        row: {
+                            eventId: string;
+                            tenantId: string;
+                            /** @enum {string} */
+                            scope: "global" | "chain";
+                            scopeId: string | null;
+                            /** @enum {string} */
+                            state: "halted" | "clear";
+                            setBy: string;
+                            setAtMs: number;
+                            reason: string;
+                            version: number;
+                            provenance: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description The write was refused — nothing was written */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Platform-admin membership required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description D1 settings store is not bound */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    "suprasec:op:governed-halt-write": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    state: "halted" | "clear";
+                    setBy: string;
+                    reason: string;
+                    /**
+                     * @default global
+                     * @enum {string}
+                     */
+                    scope?: "global" | "chain";
+                    scopeId?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Set the governed halt — D1 mirror only, single leg (platform-admin only) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        eventId: string;
+                        tenantId: string;
+                        /** @enum {string} */
+                        scope: "global" | "chain";
+                        scopeId: string | null;
+                        /** @enum {string} */
+                        state: "halted" | "clear";
+                        setBy: string;
+                        setAtMs: number;
+                        reason: string;
+                        version: number;
+                        provenance: string;
+                    };
+                };
+            };
+            /** @description The write was refused — nothing was written */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Platform-admin membership required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description D1 settings store is not bound */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+}

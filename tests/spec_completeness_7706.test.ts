@@ -41,7 +41,9 @@ function operationSet(doc: Record<string, unknown>): Set<string> {
 
 /** Legacy-only operations from the 2026-12-13 census, dispositioned. */
 const REGISTERED = [
-  "DELETE /api/api-keys/{id}",
+  // #7780: legacy api-keys renamed to canonical sec surface
+  // (registered in doors/iaaaRoutes.ts); disposition holds there.
+  "DELETE /api/v2/sec/api-keys/{id}",
   "DELETE /api/user/email-destination",
   "GET /api/ads/banner-config",
   "GET /api/etrade/accounts",

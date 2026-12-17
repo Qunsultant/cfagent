@@ -42,7 +42,10 @@ import { consumeCfBatch, dispatchSubscriberBatch } from "../../messaging/cfQueue
 import { createMessagingPorts } from "../../messaging/createMessagingPorts";
 import { createJobPipelineEventsHandler } from "../../messaging/jobPipelineEventsConsumer";
 import { auditEventPort } from "../../data/createAuditEventPorts";
-import { WebhookNoHandlerError } from "@supra/pub";
+import {
+  WebhookNoHandlerError,
+  type SlackDeliveryEnv,
+} from "@supra/pub";
 import { getPipelineDispatcher } from "../../agents/pipelineDispatcher";
 import { fireDuePipelineSchedules } from "../../services/pipelineTick";
 import type { JobStageEventRecord } from "../../data/jobStageEventPorts";
@@ -52,7 +55,6 @@ import { resolveDlqDepthAlertThreshold } from "../../config/dlqDepthAlert";
 import { resolveHeartbeatWatchdogConfig } from "../../config/heartbeatWatchdog";
 import { persistDeadLetterLanding } from "../../messaging/deadLetterPersist";
 import { postSlackText, resourceSlackPost } from "../../agents/resourceGoals";
-import type { SlackDeliveryEnv } from "../../agents/social/delivery";
 import { isMessageEnvelope, type MessageEnvelope, type SubscriberHandlers } from "../../messaging/messagingPorts";
 import { actorGateway } from "../../services/cloudflareActorGateway";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
@@ -360,7 +362,7 @@ export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Pro
     // entry); in-agent denials are funnel-audited. LOUD CONSEQUENCE:
     // after this deploys, scheduled goals pause until a platform admin
     // provisions the platform tier via POST
-    // /api/admin/service-user/provision (nothing is provisioned today).
+    // /api/v2/sec/admin/service-user/provision (nothing is provisioned today).
     // That is the fail-closed intent, not a surprise outage.
     // The gate is evaluated EAGERLY for every scheduled() invocation,
     // including renewal — the renewal entry point ignores it by

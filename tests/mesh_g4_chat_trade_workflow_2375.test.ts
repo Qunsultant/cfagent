@@ -95,7 +95,7 @@ import {
 } from "../src/mcps/openaimp/meshDoorCommands";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { ETradeRestClient } from "../src/trading/etrade/client";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import type { Env } from "../src/types";
 

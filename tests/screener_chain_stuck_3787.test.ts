@@ -382,7 +382,7 @@ describe("completed JobPipelineWorkflow run (#3787a)", () => {
       "../src/data/inMemoryMeshTraceAdapter"
     );
     const { persistScreenerReportCanonical } = await import(
-      "../src/agents/orchestrator/reportDispatch"
+      "@supra/pub/research"
     );
     const { recordWorkflowTraceHop } = await import(
       "../src/observability/meshTrace"
@@ -532,8 +532,7 @@ import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
 import { ensureAnalyzePipelineJobs } from "../src/services/analyzePipelineJobs";
 import { buildGenerateJobRegistry } from "../src/services/generateJobs";
 import { ensureGeneratePipelineJobs } from "../src/services/generatePipelineJobs";
-import { buildDeliverJobRegistry } from "../src/services/deliverJobs";
-import { ensureDeliverPipelineJobs } from "../src/services/deliverPipelineJobs";
+import { buildDeliverJobRegistry, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import {
   buildPipelineChainRegistry,
   chainStageNodePath,

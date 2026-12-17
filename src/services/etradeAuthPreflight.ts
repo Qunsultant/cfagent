@@ -31,7 +31,7 @@ import { resolveEnvironmentConfig } from "../config/environment";
 import { getStoredTokens, isTokenExpiredEt, renewETradeAccessToken, type ETradeTokenIdentity } from "@supra/sec/identity/etradeOAuth";
 import { codedMessage } from "../outcomes/outcomeAspects";
 import { deliverGatedSlack } from "@supra/pub";
-import type { ScreenerRunOutcome } from "./screenerFollowups";
+import type { ScreenerRunOutcome } from "@supra/pub/delivery";
 import {
   formatTraceBlock,
   type ScreenerTrace,

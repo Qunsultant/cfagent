@@ -8,8 +8,8 @@ import {
   resolvePublishTarget,
   type SocialTransport,
   type SocialTransportResponse,
-} from "../src/agents/social/publisher";
-import type { SocialDraft } from "../src/agents/social/draft";
+  type SocialDraft,
+} from "@supra/pub";
 
 function draft(channel: string, text = "Hello world"): SocialDraft {
   return {

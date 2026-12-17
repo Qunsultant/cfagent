@@ -20,7 +20,7 @@
  *    the "unconfigured" candidate from the Dec 7 run is named
  *    before the fetch, never hidden behind FEED_FETCH_FAILED.
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { InMemoryFeedDatasetStore } from "@supra/tap";
@@ -42,7 +42,11 @@ import {
 } from "@supra/tap";
 import type { DataProvider } from "../src/trading/dataProviders/contract";
 
-const T0 = Date.parse("2026-12-07T12:00:00.000Z");
+// Dynamic dates (no fixed dates): freshness compares against the
+// wall clock, so T0 is today noon UTC and the snapshot yesterday.
+const _today = new Date();
+const T0 = Date.UTC(_today.getUTCFullYear(), _today.getUTCMonth(), _today.getUTCDate(), 12);
+const SNAPSHOT_DATE = new Date(T0 - 24 * 3600_000).toISOString().slice(0, 10);
 const iso = (ms: number) => new Date(ms).toISOString();
 const SYMBOLS = ["AAPL", "MSFT", "NVDA", "AMZN"];
 // The Dec 7 throw, verbatim in shape: a named Alpaca failure from
@@ -53,7 +57,7 @@ async function nasdaq100UniverseStore() {
   const store = new InMemoryIndexListStore();
   await store.store({
     index: "nasdaq100",
-    snapshotDate: "2026-12-06",
+    snapshotDate: SNAPSHOT_DATE,
     symbols: SYMBOLS.map((symbol) => ({ symbol })),
     source: "wikipedia",
     sourceLabel: "Wikipedia (Nasdaq-100 table)",
@@ -89,6 +93,8 @@ function unconfiguredProvider(calls: { fetch: number }): DataProvider {
 }
 
 describe("feed failure names its cause (#7316)", () => {
+  beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }); vi.setSystemTime(T0); });
+  afterEach(() => { vi.useRealTimers(); });
   it("runFeedJob: a provider throw records FEED_FETCH_FAILED with the cause on the result and the stored run", async () => {
     const datasetStore = new InMemoryFeedDatasetStore();
     const result = await runFeedJob(
@@ -158,7 +164,7 @@ describe("feed failure names its cause (#7316)", () => {
         service: {
           getMembers: async (index) => ({
             index,
-            snapshotDate: "2026-12-06",
+            snapshotDate: SNAPSHOT_DATE,
             symbols: SYMBOLS.map((symbol) => ({ symbol })),
             source: "wikipedia",
             sourceLabel: "Wikipedia (Nasdaq-100 table)",

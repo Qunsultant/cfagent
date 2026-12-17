@@ -10,25 +10,18 @@ import {
   buildGoalScreenCommand,
   startGoalScreenWorkflow,
 } from "../src/services/goalScreenWorkflowSubmission";
-import {
-  deliverWorkflowGoalScreenOutcome,
-  persistWorkflowGoalScreenReport,
-} from "../src/agents/orchestrator/goalScreenDispatch";
+import { deliverWorkflowGoalScreenOutcome, persistWorkflowGoalScreenReport } from "@supra/pub/screen";
+import { createScreeningDeliverySenders, deliverScreeningContent, formatGoalScreenDelivery } from "@supra/pub/delivery";
 import { buildScenario } from "../src/services/goalScenarioEngine";
 import type { GoalDrivenScreenResult } from "../src/services/goalDrivenScreen";
 import { STOCK_SCREENING_PROVIDER_ID } from "../src/trading/screeningProvider";
 import { recordScreeningActivity } from "../src/services/screeningActivity";
-import {
-  createScreeningDeliverySenders,
-  deliverScreeningContent,
-  formatGoalScreenDelivery,
-} from "../src/services/screeningDelivery";
 
 vi.mock("../src/services/screeningActivity", () => ({
   recordScreeningActivity: vi.fn(),
 }));
 
-vi.mock("../src/services/screeningDelivery", () => ({
+vi.mock("../src/supra/suprapub/adapters/screeningDelivery", () => ({
   formatGoalScreenDelivery: vi.fn(() => ({ subject: "Goal screen", text: "hits" })),
   deliverScreeningContent: vi.fn(async () => []),
   createScreeningDeliverySenders: vi.fn(() => ({ sender: "fake" })),

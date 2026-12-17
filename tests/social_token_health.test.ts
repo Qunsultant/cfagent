@@ -50,8 +50,8 @@ import type { Env } from "../src/types";
 import {
   checkAllTokenHealth,
   checkChannelTokenHealth,
-} from "../src/agents/social/tokenHealth";
-import type { TokenHealthTransport } from "../src/agents/social/tokenHealth";
+  type TokenHealthTransport,
+} from "@supra/pub";
 
 const TEST_TOKEN = "test-token-abc123";
 const TEST_URN = "urn:li:person:test123";

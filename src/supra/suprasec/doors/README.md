@@ -14,10 +14,18 @@ skeleton; code moves land family by family, never as a drive-by.
 The capability's entry doors: request-context resolution and the route-facing security surfaces other capabilities call. Route shells that remain in src/server/ delegate here; deterministic ownership moves, the shell thins.
 
 ## Occupants
-- (none yet; created by the slice named below)
+- Route registration: `iaaaRoutes.ts`, `authPublicRoutes.ts`,
+  `identityRoutes.ts`, `oauthRoutes.ts` (security JSON under
+  `/api/v2/sec/...`; browser/callback paths canonical).
+- Handlers: `authHandlers.ts`, `serviceUser.ts`, `delegations.ts`,
+  `platformUsers.ts`.
+- Caller resolution: `callerMiddleware.ts`, `resolveApiCaller.ts`,
+  `auth.ts` (session auth).
+- Request-context/platform doors landed in PR 1 (see registry.ts
+  for the full occupant list).
 
 ## #7666 slice
-8
+8 (doors/adapters completed by #7780, PR 2)
 
 ## Must NOT live here
 Core semantics (core/*), screens (SupraExp), composition roots (server).

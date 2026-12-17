@@ -66,12 +66,7 @@ import {
   buildGenerateJobSurfaceView,
   ensureGeneratePipelineJobs,
 } from "../src/services/generatePipelineJobs";
-import { buildDeliverJobRegistry } from "../src/services/deliverJobs";
-import {
-  DELIVER_PIPELINE_CATALOG,
-  buildDeliverJobSurfaceView,
-  ensureDeliverPipelineJobs,
-} from "../src/services/deliverPipelineJobs";
+import { buildDeliverJobRegistry, DELIVER_PIPELINE_CATALOG, buildDeliverJobSurfaceView, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import {
   buildPipelineChainRegistry,
   chainStageNodePath,

@@ -1558,7 +1558,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supraflo/core/asyncJobs.ts", "etrade", 12],
   ["src/supra/suprareg/core/capabilityRoutes.ts", "alpaca", 2],
   ["src/agents/orchestrator/autopilot.ts", "etrade", 7],
-  ["src/agents/orchestrator/goalScreenDispatch.ts", "yahoo", 1],
+  ["src/supra/suprapub/doors/goalScreenDispatch.ts", "yahoo", 1],
   ["src/agents/orchestrator/meshDoors.ts", "alpaca", 12],
   ["src/agents/orchestrator/meshDoors.ts", "etrade", 30],
   ["src/agents/orchestrator/meshDoors.ts", "nasdaq", 1],
@@ -1577,9 +1577,9 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/orchestrator/meshOptionsStrategyDoor.ts", "alpaca", 2],
   ["src/agents/orchestrator/meshOptionsStrategyDoor.ts", "etrade", 28],
   ["src/agents/orchestrator/nlqPorts.ts", "etrade", 1],
-  ["src/agents/orchestrator/reportDispatch.ts", "etrade", 7],
-  ["src/agents/orchestrator/reportDispatch.ts", "yahoo", 1],
-  ["src/agents/orchestrator/researchPublish.ts", "etrade", 2],
+  ["src/supra/suprapub/adapters/reportDispatch.ts", "etrade", 7],
+  ["src/supra/suprapub/adapters/reportDispatch.ts", "yahoo", 1],
+  ["src/supra/suprapub/adapters/researchPublish.ts", "etrade", 2],
   ["src/agents/orchestrator/scheduleCallbacks.ts", "etrade", 1],
   ["src/agents/orchestrator/scheduleMaintenance.ts", "etrade", 3],
   ["src/agents/orchestrator/scheduledCallbacks.ts", "etrade", 16],
@@ -1684,7 +1684,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/server/routes/handlers/routeIdentity.ts", "etrade", 1],
   ["src/server/routes/handlers/schedules.ts", "etrade", 21],
   ["src/server/routes/handlers/screenerResearch.ts", "yahoo", 1],
-  ["src/server/routes/handlers/serviceUser.ts", "etrade", 44],
+  ["src/supra/suprasec/doors/serviceUser.ts", "etrade", 44],
   ["src/server/routes/handlers/tradingIntegrations.ts", "etrade", 24],
   ["src/server/routes/handlers/watchlists.ts", "alpaca", 1],
   ["src/server/routes/handlers/watchlists.ts", "etrade", 29],
@@ -1695,7 +1695,14 @@ const BASELINE: Array<[string, string, number]> = [
   // autoRenewETradeTokens function (import alias + direct call) and
   // names it in the two deprecation comments. Code identifiers, not
   // brand copy; the callback itself is the E*TRADE token renewal.
-  ["src/agents/scheduled-agent.ts", "etrade", 9],
+  // #7606: the 9 etrade identifiers moved verbatim into the
+  // SupraTik folders (1+5+1+1+2=10 with the surface signature);
+  // code identifiers, not brand copy.
+  ["src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts", "etrade", 1],
+  ["src/supra/supratik/core/callbackExecution.ts", "etrade", 5],
+  ["src/supra/supratik/core/contexts.ts", "etrade", 1],
+  ["src/supra/supratik/doors/request.ts", "etrade", 1],
+  ["src/supra/supratik/ports/host.ts", "etrade", 2],
   ["src/agents/scheduledTasksPipeline.ts", "alpaca", 1],
   // #4452 INTEGRATION, fallen back in #3960: the host-side
   // options-step wiring no longer binds the chain source to the
@@ -1708,7 +1715,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/slackA2aDispatch.ts", "etrade", 11],
   ["src/agents/slackAgent.ts", "etrade", 13],
   ["src/agents/social/README.md", "etrade", 1],
-  ["src/agents/social/briefStore.ts", "etrade", 1],
+  ["src/supra/suprapub/ports/socialBriefStore.ts", "etrade", 1],
   ["src/agents/social/durableStores.ts", "etrade", 1],
   ["src/agents/trading-trade-workflow.ts", "etrade", 6],
   ["src/aspects/errorCodes.ts", "alpaca", 1],
@@ -1959,7 +1966,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/errors/errorCatalog.deprecated.json", "etrade", 10],
   ["src/errors/errorCatalog.deprecated.json", "yahoo", 1],
   ["src/events/screenerEvents.ts", "etrade", 1],
-  ["src/events/screenerPublishers.ts", "etrade", 12],
+  ["src/supra/suprapub/adapters/screenerPublishers.ts", "etrade", 12],
   ["src/features/featureFlagPorts.ts", "alpaca", 2],
   ["src/features/featureFlagPorts.ts", "yahoo", 2],
   ["src/judge-routing.ts", "alpaca", 2],
@@ -2005,8 +2012,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/mcps/openaimp/marketDataCommands.ts", "alpaca", 75],
   ["src/mcps/openaimp/marketDataCommands.ts", "etrade", 5],
   ["src/mcps/openaimp/marketDataCommands.ts", "yahoo", 4],
-  ["src/mcps/openaimp/mcpPermissionPorts.ts", "alpaca", 6],
-  ["src/mcps/openaimp/mcpPermissionPorts.ts", "etrade", 11],
+  ["src/supra/suprasec/core/authz/mcpPermissionPorts.ts", "alpaca", 6],
+  ["src/supra/suprasec/core/authz/mcpPermissionPorts.ts", "etrade", 11],
   ["src/mcps/openaimp/meshDoorCommands.ts", "alpaca", 6],
   ["src/mcps/openaimp/meshDoorCommands.ts", "etrade", 17],
   ["src/mcps/public/publicMcp.ts", "public.com", 6],
@@ -2051,8 +2058,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprasec/core/throttle/webhookReplay.ts", "etrade", 5],
   ["src/supra/suprasec/core/throttle/webhookSecurity.ts", "etrade", 1],
   ["src/server.ts", "etrade", 3],
-  ["src/server/routes/auth.ts", "etrade", 36],
-  ["src/server/routes/auth.ts", "public.com", 3],
+  ["src/supra/suprasec/doors/authHandlers.ts", "etrade", 36],
+  ["src/supra/suprasec/doors/authHandlers.ts", "public.com", 3],
   ["src/server/routes/core.ts", "etrade", 3],
   ["src/server/routes/core.ts", "public.com", 1],
   ["src/server/routes/messaging.ts", "etrade", 7],
@@ -2080,9 +2087,9 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/consolidatedCronEntries.ts", "etrade", 3],
   ["src/services/correlationService.ts", "yahoo", 1],
   ["src/services/cryptoUtils.ts", "etrade", 1],
-  ["src/services/deliverJobs.ts", "etrade", 3],
-  ["src/services/deliverPipelineJobs.ts", "alpaca", 2],
-  ["src/services/deliverPipelineJobs.ts", "yahoo", 2],
+  ["src/supra/suprapub/adapters/deliverJobs.ts", "etrade", 3],
+  ["src/supra/suprapub/adapters/deliverPipelineJobs.ts", "alpaca", 2],
+  ["src/supra/suprapub/adapters/deliverPipelineJobs.ts", "yahoo", 2],
   ["src/services/discoveryService.ts", "alpaca", 2],
   ["src/services/discoveryService.ts", "etrade", 4],
   ["src/services/discoveryService.ts", "yahoo", 1],
@@ -2183,8 +2190,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/scheduleSystems.ts", "etrade", 1],
   ["src/services/scheduledTasks.ts", "etrade", 87],
   ["src/services/scheduledTasks.ts", "yahoo", 15],
-  ["src/services/screenerFollowupDelivery.ts", "etrade", 6],
-  ["src/services/screenerFollowups.ts", "etrade", 1],
+  ["src/supra/suprapub/adapters/screenerFollowupDelivery.ts", "etrade", 6],
+  ["src/supra/suprapub/core/screenerFollowups.ts", "etrade", 1],
   // #5823 INTEGRATION: the screener step registry binds the feed-stage
   // quote/history deps over the #3941 capture-wired provider — naming the
   // provider is the registry's job (the per-provider binds + the refusal
@@ -2193,7 +2200,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/screenerPipelineJobs.ts", "etrade", 4],
   ["src/services/screenerPipelineJobs.ts", "nasdaq", 2],
   ["src/services/screenerPipelineJobs.ts", "yahoo", 12],
-  ["src/services/screeningDelivery.ts", "etrade", 6],
+  ["src/supra/suprapub/adapters/screeningDelivery.ts", "etrade", 6],
   ["src/services/screeningRuntime.ts", "etrade", 3],
   ["src/services/screeningRuntime.ts", "yahoo", 13],
   ["src/services/shardExecutors.ts", "etrade", 39],
@@ -3517,11 +3524,11 @@ const BASELINE: Array<[string, string, number]> = [
   // #6892 INTEGRATION: the shared research-delivery service reuses the
   // existing E*TRADE email-service fallback when A2A email is unavailable.
   // This names a delivery adapter, not provider framing or new brand copy.
-  ["src/services/researchDelivery.ts", "etrade", 4],
+  ["src/supra/suprapub/adapters/researchDelivery.ts", "etrade", 4],
   // #7376 INTEGRATION: mounts existing E*TRADE OAuth/status/diagnostics routes
-  // (`/auth/etrade/*`, `/api/etrade/oauth/*`, `/api/etrade/diagnostics`) into OpenAPIHono.
+  // (`/auth/etrade/*`, `/api/v2/sec/etrade/oauth/*`, `/api/etrade/diagnostics`) into OpenAPIHono.
   // #7388 slice 1: the strict per-field ETrade* schemas wire into this module (8->19).
-  ["src/api/v2/routes/authPublicRoutes.ts", "etrade", 19],
+  ["src/supra/suprasec/doors/authPublicRoutes.ts", "etrade", 19],
   // #7388 slice 1 INTEGRATION: the shared domain-schemas module names the
   // provider its E*TRADE OAuth/status/diagnostics schemas document.
   // #7388 slice 7 INTEGRATION: the service-user E*TRADE schemas
@@ -3535,7 +3542,7 @@ const BASELINE: Array<[string, string, number]> = [
   // service-user E*TRADE routes (paths, summaries, response schemas)
   // the handlers serve; the provider segment is the route's own
   // name, not brand copy.
-  ["src/api/v2/routes/iaaaRoutes.ts", "etrade", 15],
+  ["src/supra/suprasec/doors/iaaaRoutes.ts", "etrade", 15],
   // #7388 slice 2 INTEGRATION: the quote-source schemas name the
   // providers the handler itself returns/accepts (auto/alpaca/yahoo);
   // the response enum and the body describe carry the values, and

@@ -31,7 +31,10 @@ import {
   canonicalResearchWebhookBody,
   type ScheduledReportHit,
 } from "../../../services/scheduledReports";
-import type { SettingsChangeNotifier } from "@supra/pub";
+import {
+  type SettingsChangeNotifier,
+  type SlackDeliveryEnv,
+} from "@supra/pub";
 import { createOrchestratorTablePorts } from "../../../data/createOrchestratorTablePorts";
 import { REPORT_CONFIRMATION_TTL_MS } from "../../../agents/orchestrator/reportConfirmationTtl";
 import {
@@ -60,7 +63,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 });
 import { resolveScheduledJobAlertThreshold } from "../../../config/scheduledJobAlert";
 import { postSlackText, resourceSlackPost } from "../../../agents/resourceGoals";
-import type { SlackDeliveryEnv } from "../../../agents/social/delivery";
 import type { Env } from "../../../types";
 import { resolveActorAttribution } from "@supra/sec/identity/backgroundAttribution";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
@@ -158,7 +160,7 @@ export interface ReportsRouteDeps {
    *  approval (the resubmitted job carries the approval marker). */
   submitFollowupDelivery?: (
     delivery: {
-      outcome: import("../../../services/screenerFollowups").ScreenerRunOutcome;
+      outcome: import("@supra/pub/delivery").ScreenerRunOutcome;
       userLogin: string;
       channel: import("../../../types").AsyncJobChannel;
       artifacts: Array<{ key: string; fileName: string }>;

@@ -25,11 +25,7 @@ import {
   deliverScreenerToSlack,
 } from "@supra/pub";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import {
-  channelDisabledError,
-  channelGateFromConfig,
-  resolveTenantChannelGate,
-} from "../src/services/tenantChannelGate";
+import { channelDisabledError, channelGateFromConfig, resolveTenantChannelGate } from "@supra/pub/delivery";
 import { DEFAULT_TENANT_CHANNELS } from "../src/data/tenantChannelPorts";
 
 const mockMaster = vi.mocked(deliverScreenerToSlack);
@@ -43,7 +39,7 @@ vi.mock("../src/supra/suprapub/adapters/screenerSlackDelivery", async (importOri
   };
 });
 
-vi.mock("../src/services/tenantChannelGate", async (importOriginal) => {
+vi.mock("../src/supra/suprapub/core/tenantChannelGate", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   return {
     ...actual,

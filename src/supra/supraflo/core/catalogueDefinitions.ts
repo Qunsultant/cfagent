@@ -64,7 +64,7 @@ import { resolveJobDefinition } from "../../../supra/supraflo/config/jobPipeline
 import { buildAllEnrichPipelineJobDefinitions } from "../../../services/enrichPipelineJobs";
 import { buildAllAnalyzePipelineJobDefinitions } from "../../../services/analyzePipelineJobs";
 import { buildAllGeneratePipelineJobDefinitions } from "../../../services/generatePipelineJobs";
-import { buildAllDeliverPipelineJobDefinitions } from "../../../services/deliverPipelineJobs";
+import { buildAllDeliverPipelineJobDefinitions } from "@supra/pub/jobs";
 import { buildAllChainPipelineJobDefinitions } from "../../../services/chainPipelineJobs";
 import { getBuiltinScheduledGoals } from "../../../config/builtinScheduledGoals";
 import type { JobDefinition } from "../../../data/jobPipelinePorts";

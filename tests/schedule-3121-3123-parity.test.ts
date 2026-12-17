@@ -452,7 +452,9 @@ describe("3123-P04 goals KV migrated", () => {
   });
 
   it("ScheduledAgent never writes the goals KV key (D1-only)", () => {
-    const body = source("src/agents/scheduled-agent.ts");
+    const body =
+      source("src/agents/scheduled-agent.ts") +
+      source("src/supra/supratik/core/stores.ts");
     // Issue #6503 step 6(f) — the retired behavior was exactly
     // three `put("goals"` writes (getGoals seed + #6293
     // reconciliation re-write + saveGoals persistence), each inside
@@ -564,7 +566,7 @@ describe("3123-P07 one management path", () => {
     expect(source("src/server/routes/handlers/schedules.ts")).toContain("unifiedScheduleManagement");
     expect(source("src/server/routes/handlers/schedules.ts")).not.toContain("pausedStore()");
     expect(source("src/server/routes/handlers/schedules.ts")).not.toContain("pausedRecordToListItem");
-    expect(source("src/agents/scheduled-agent.ts")).toContain("unifiedScheduleManagement");
+    expect(source("src/supra/supratik/core/onStart.ts")).toContain("unifiedScheduleManagement");
   });
 
   it("the panels make no direct schedule fetches", () => {

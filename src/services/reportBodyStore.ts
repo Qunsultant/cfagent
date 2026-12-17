@@ -28,7 +28,7 @@
 import type { BlobStore } from "./blobStorePorts";
 import { blobText } from "./blobStorePorts";
 import { createBlobStore } from "./blobStoreR2Adapter";
-import { reportBodyR2Key } from "./documentPublish";
+import { reportBodyR2Key } from "@supra/doc/publish";
 import {
   resolveReportBodyStorePolicy,
   type ReportBodyStorePolicy,

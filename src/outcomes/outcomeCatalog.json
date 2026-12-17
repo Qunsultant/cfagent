@@ -872,6 +872,15 @@
       "retryable": false,
       "technicalDetail": "MCP tool permission scope not held by caller principal"
     },
+    "FAILURE_MCP_TOOL_SCOPE_INVALID": {
+      "code": "FAILURE_MCP_TOOL_SCOPE_INVALID",
+      "outcome": "failure",
+      "businessMessage": "The MCP tool scope declaration is invalid: an unknown scope, or a static scope re-declaration, was refused.",
+      "technicalDetail": "declareToolScope refused the declaration (#1744): the scope is not a known MCP scope, or the tool already has an immutable static scope declaration that runtime code must never weaken. The original declaration detail rides in the BusinessError context.",
+      "category": "auth",
+      "retryable": false,
+      "httpStatus": 500
+    },
     "FAILURE_MCP_SCANNER_RECEIPT_REQUIRED": {
       "code": "FAILURE_MCP_SCANNER_RECEIPT_REQUIRED",
       "outcome": "failure",
@@ -1461,7 +1470,7 @@
       "code": "FAILURE_SETTINGS_KEY_FORBIDDEN",
       "outcome": "failure",
       "businessMessage": "That setting cannot be changed through the generic settings door.",
-      "technicalDetail": "adaptation.killSwitch is writable only through setGovernedHaltD1 (SupraSec) — never through the generic settings port (#7577).",
+      "technicalDetail": "adaptation.killSwitch is writable only through setGovernedHaltD1 (SupraSec) \u2014 never through the generic settings port (#7577).",
       "category": "security",
       "retryable": false,
       "httpStatus": 403
@@ -2842,6 +2851,177 @@
       "category": "feed",
       "retryable": true,
       "httpStatus": 504
+    },
+    "FAILURE_PENDING_APPROVAL_NOT_FOUND": {
+      "code": "FAILURE_PENDING_APPROVAL_NOT_FOUND",
+      "outcome": "failure",
+      "businessMessage": "That pending approval was not found.",
+      "technicalDetail": "Pending approval id did not resolve to a stored entry (#7606 refactor on touch).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 404
+    },
+    "FAILURE_PENDING_APPROVAL_ALREADY_DECIDED": {
+      "code": "FAILURE_PENDING_APPROVAL_ALREADY_DECIDED",
+      "outcome": "failure",
+      "businessMessage": "That pending approval has already been decided.",
+      "technicalDetail": "Pending approval status is not pending (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 409
+    },
+    "FAILURE_PENDING_APPROVAL_INVALID": {
+      "code": "FAILURE_PENDING_APPROVAL_INVALID",
+      "outcome": "failure",
+      "businessMessage": "That pending approval is not valid for this action.",
+      "technicalDetail": "Pending approval definition failed validation; detail in error context (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 422
+    },
+    "FAILURE_AGENTIC_LOOP_UNAVAILABLE": {
+      "code": "FAILURE_AGENTIC_LOOP_UNAVAILABLE",
+      "outcome": "failure",
+      "businessMessage": "Agentic-loop scheduling is unavailable for this schedule right now.",
+      "technicalDetail": "Agentic-loop schedule missing/paused, ownership changed, or owner-managed bounds unavailable (#7606).",
+      "category": "platform",
+      "retryable": true,
+      "httpStatus": 409
+    },
+    "FAILURE_APPROVAL_ARM_FAILED": {
+      "code": "FAILURE_APPROVAL_ARM_FAILED",
+      "outcome": "failure",
+      "businessMessage": "The approval could not be armed.",
+      "technicalDetail": "executeAgentScheduleAction returned not-ok; reason in error context (#7606).",
+      "category": "platform",
+      "retryable": true,
+      "httpStatus": 502
+    },
+    "FAILURE_ASYNC_JOB_PORT_UNWIRED": {
+      "code": "FAILURE_ASYNC_JOB_PORT_UNWIRED",
+      "outcome": "failure",
+      "businessMessage": "That async-job port is not wired on this host.",
+      "technicalDetail": "Async-job deps port intentionally unwired on ScheduledAgent; detail in error context (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 501
+    },
+    "FAILURE_SCHEDULE_CALLBACK_PAYLOAD_INVALID": {
+      "code": "FAILURE_SCHEDULE_CALLBACK_PAYLOAD_INVALID",
+      "outcome": "failure",
+      "businessMessage": "That schedule callback payload is invalid.",
+      "technicalDetail": "Schedule callback payload missing required fields; detail in error context (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 422
+    },
+    "FAILURE_FEED_JOB_DISPATCH_REFUSED": {
+      "code": "FAILURE_FEED_JOB_DISPATCH_REFUSED",
+      "outcome": "failure",
+      "businessMessage": "That job is not a feed job; no run was started.",
+      "technicalDetail": "feed_job_dispatch_start_refused at the pipeline host door (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 422
+    },
+    "FAILURE_FEED_JOB_DISPATCH_DEADLINE": {
+      "code": "FAILURE_FEED_JOB_DISPATCH_DEADLINE",
+      "outcome": "failure",
+      "businessMessage": "The feed job dispatch did not settle in time.",
+      "technicalDetail": "Feed job dispatch start exceeded the door bound; feed code in error context (#7606).",
+      "category": "platform",
+      "retryable": true,
+      "httpStatus": 504
+    },
+    "FAILURE_SYNTHESIZED_SCHEDULE_EXISTS": {
+      "code": "FAILURE_SYNTHESIZED_SCHEDULE_EXISTS",
+      "outcome": "failure",
+      "businessMessage": "That synthesized schedule already exists.",
+      "technicalDetail": "Synthesized schedule id already present (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 409
+    },
+    "FAILURE_SYNTHESIZED_SCHEDULE_NOT_FOUND": {
+      "code": "FAILURE_SYNTHESIZED_SCHEDULE_NOT_FOUND",
+      "outcome": "failure",
+      "businessMessage": "Unknown synthesized schedule.",
+      "technicalDetail": "Synthesized schedule id did not resolve (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 404
+    },
+    "FAILURE_GOAL_ID_CONFLICT": {
+      "code": "FAILURE_GOAL_ID_CONFLICT",
+      "outcome": "failure",
+      "businessMessage": "That goal id already exists for a non-chain goal.",
+      "technicalDetail": "Goal id conflict on synthesized materialization (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 409
+    },
+    "FAILURE_SYNTHESIZED_SCHEDULE_NOT_FIREABLE": {
+      "code": "FAILURE_SYNTHESIZED_SCHEDULE_NOT_FIREABLE",
+      "outcome": "failure",
+      "businessMessage": "That synthesized schedule cannot be fired directly; materialize it first.",
+      "technicalDetail": "Recurring synthesized records must materialize first and fire via onCron (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 422
+    },
+    "FAILURE_LEDGER_STORE_UNAVAILABLE": {
+      "code": "FAILURE_LEDGER_STORE_UNAVAILABLE",
+      "outcome": "failure",
+      "businessMessage": "The run ledger store is unavailable right now.",
+      "technicalDetail": "No ledger store: agent DB binding absent; run ledger lives in D1 (#6926, #7606).",
+      "category": "platform",
+      "retryable": true,
+      "httpStatus": 503
+    },
+    "FAILURE_SYNTHESIZED_RECORDS_UNAVAILABLE": {
+      "code": "FAILURE_SYNTHESIZED_RECORDS_UNAVAILABLE",
+      "outcome": "failure",
+      "businessMessage": "Synthesized records are unavailable right now.",
+      "technicalDetail": "synthesized_records_unavailable: agent DB binding absent; records live in D1 (#7617, #7606).",
+      "category": "platform",
+      "retryable": true,
+      "httpStatus": 503
+    },
+    "FAILURE_AGENTIC_LOOP_IDENTITY_REQUIRED": {
+      "code": "FAILURE_AGENTIC_LOOP_IDENTITY_REQUIRED",
+      "outcome": "failure",
+      "businessMessage": "Agentic-loop request identity is required for metered execution.",
+      "technicalDetail": "Metered agentic-loop turn had no request identity (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 422
+    },
+    "FAILURE_AGENTIC_LOOP_OWNER_REQUIRED": {
+      "code": "FAILURE_AGENTIC_LOOP_OWNER_REQUIRED",
+      "outcome": "failure",
+      "businessMessage": "Agentic-loop schedules require a recorded owner login.",
+      "technicalDetail": "Agentic-loop goal provenance had no owner login (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 422
+    },
+    "FAILURE_HEARTBEAT_INTERVAL_INVALID": {
+      "code": "FAILURE_HEARTBEAT_INTERVAL_INVALID",
+      "outcome": "failure",
+      "businessMessage": "The heartbeat interval must be a positive number of seconds.",
+      "technicalDetail": "ensureHeartbeatAlarm interval validation (#7606).",
+      "category": "platform",
+      "retryable": false,
+      "httpStatus": 422
+    },
+    "FAILURE_DISCRETE_JOB_DISPATCH_FAILED": {
+      "code": "FAILURE_DISCRETE_JOB_DISPATCH_FAILED",
+      "outcome": "failure",
+      "businessMessage": "The dispatched job did not complete successfully.",
+      "technicalDetail": "Discrete-job dispatch outcome was not success; error/descriptor in error context (#7606).",
+      "category": "platform",
+      "retryable": true,
+      "httpStatus": 502
     }
   },
   "channelTemplates": {

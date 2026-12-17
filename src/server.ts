@@ -56,9 +56,8 @@ registerTransactionRunner(aspectTransactionRunner);
 // bundle) an `env` control is bare.
 setJobPipelineControlOtelResolver(resolveJobPipelineControlObservers);
 
-import { requireAuth } from "./server/auth";
+import { requireAuth } from "@supra/sec/doors/auth";
 import { handleCoreEarlyRoutes, handleCoreLateRoutes, ensureBreakerDurability } from "./server/routes/core";
-import { handleAuthMeRoutes, handleAuthIaaaRoutes } from "./server/routes/auth";
 import { handleNavRoutes } from "./server/routes/nav";
 import { handlePrivacyRoutes, handlePrivacyChainsRoutes, handlePrivacyReportsRoutes } from "./server/routes/privacy";
 import { handleLedgerGraphqlRoutes } from "./server/routes/ledgerGraphql";
@@ -207,10 +206,9 @@ async function dispatchAfterCsrf(request: Request, env: Env, ctx?: ExecutionCont
     // /api/social/posts, /api/social/token-health.
     const messagingSocialResponse = await handleMessagingSocialRoutes(request, env, url, path);
     if (messagingSocialResponse) return messagingSocialResponse;
-    // Slice 3 (#2902): /api/me, /api/user/email-destination,
-    // /api/iaaa/overview, /api/governance/seed-halt moved to src/server/routes/auth.ts.
-    const authMeResponse = await handleAuthMeRoutes(request, env, url, path);
-    if (authMeResponse) return authMeResponse;
+    // #7780: SupraSec doors dispatch once, in the unified domain
+    // apps (core-early handleV2HttpRequest); no second auth-handler
+    // call in this chain.
     // #6151 S1: the nav-availability endpoint — GET
     // /api/platform/nav-availability, the first consumer of the one
     // shared platform-context resolution.
@@ -260,11 +258,6 @@ async function dispatchAfterCsrf(request: Request, env: Env, ctx?: ExecutionCont
     // POST /api/retrieval/populate-market-graph.
     const platformRetrievalResponse = await handlePlatformRetrievalRoutes(request, env, url, path);
     if (platformRetrievalResponse) return platformRetrievalResponse;
-    // Slice 3 (#2902): IAAA lifecycle moved to src/server/routes/auth.ts —
-    // /api/iaaa/access-request*, membership/permission/role-grant/
-    // logged-in-users/quota/policy/bootstrap lifecycle, /api/api-keys.
-    const authIaaaResponse = await handleAuthIaaaRoutes(request, env, url, path);
-    if (authIaaaResponse) return authIaaaResponse;
     // Slice 7 (#2902): MCP moved to src/server/routes/platform.ts —
     // /mcp, /api/mcp, /mcp/scanner, /mcp/scanner/*.
     const platformMcpResponse = await handlePlatformMcpRoutes(request, env, url, path, ctx);

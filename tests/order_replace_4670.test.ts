@@ -25,7 +25,7 @@ vi.mock("../src/services/tenantProviders", async (importOriginal) => {
 
 import { AlpacaTradingPlatform } from "../src/trading/alpaca/platform";
 import { TradingPlatformRegistry } from "../src/trading";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { handleBrokerOrderRoutes, type BrokerOrderRouteDeps } from "../src/server/routes/handlers/brokerOrders";
 import { MockSqlStorage } from "./mock-sql";

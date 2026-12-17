@@ -29,7 +29,7 @@ import {
   ManagePipelineChainCommand,
 } from "../src/mcps/openaimp/chainJobCommands";
 import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
-import { MCP_TOOL_SCOPES } from "../src/mcps/openaimp/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
@@ -61,10 +61,7 @@ import { buildGenerateJobRegistry } from "../src/services/generateJobs";
 import {
   ensureGeneratePipelineJobs,
 } from "../src/services/generatePipelineJobs";
-import { buildDeliverJobRegistry } from "../src/services/deliverJobs";
-import {
-  ensureDeliverPipelineJobs,
-} from "../src/services/deliverPipelineJobs";
+import { buildDeliverJobRegistry, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import {
   buildPipelineChainRegistry,
   chainStageNodePath,

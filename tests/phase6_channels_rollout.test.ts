@@ -74,13 +74,7 @@ import {
   buildScreeningActivityFeed,
 } from "../src/services/screeningActivity";
 import { runScheduledScreeningSteps } from "../src/services/scheduledScreeningSteps";
-import {
-  formatDiscoveryDelivery,
-  formatGoalScreenDelivery,
-  formatBundleDelivery,
-  deliverScreeningContent,
-  type ScreeningDeliverySenders,
-} from "../src/services/screeningDelivery";
+import { formatDiscoveryDelivery, formatGoalScreenDelivery, formatBundleDelivery, deliverScreeningContent, type ScreeningDeliverySenders } from "@supra/pub/delivery";
 import {
   createFitDiscoveryRunner,
   applyWeightsV2Ranking,

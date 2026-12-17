@@ -202,4 +202,53 @@ describe("migration runner retry convergence (#7249)", () => {
     );
     await expect(applyMigrations(wrappingDb, [migration])).resolves.toBeDefined();
   });
+
+  it("batch path converges on backtick ADD duplicate column (0008 parent_job_id shape)", async () => {
+    // Owner Docker 2026-12-16: local D1 already carried
+    // mas_async_jobs.parent_job_id with migration 0008 unrecorded;
+    // the atomic batch failed duplicate-column, health gate 503,
+    // container restart loop. 0008 uses ALTER TABLE `t` ADD `c`
+    // (no COLUMN keyword, backticks) — the already-achieved regex
+    // must recognise it and the batch path must fall back to it.
+    const inner = new SqliteMigrationDb();
+    inner.sqlite.exec(
+      "CREATE TABLE mas_async_jobs (job_id TEXT PRIMARY KEY, parent_job_id TEXT)",
+    );
+    const batchDb = Object.assign(Object.create(Object.getPrototypeOf(inner)), inner, {
+      $client: {
+        prepare(sqlText: string) {
+          return {
+            bind: (...params: unknown[]) => ({
+              run: async () => inner.sqlite.prepare(sqlText).run(...(params as any[])),
+            }),
+          };
+        },
+        async batch(statements: Array<{ run(): Promise<unknown> }>) {
+          const out = [];
+          for (const s of statements) out.push(await s.run());
+          return out;
+        },
+      },
+    }) as MigrationDb;
+    // Bind all/run to inner (Object.assign copies own props only).
+    batchDb.all = inner.all.bind(inner);
+    batchDb.run = inner.run.bind(inner);
+    const migration: DataMigration = {
+      version: 999005,
+      name: "999005_async_jobs_ledger_shape",
+      sql: [
+        "ALTER TABLE `mas_async_jobs` ADD `parent_job_id` text",
+        "ALTER TABLE `mas_async_jobs` ADD `job_kind` text",
+      ].join(";\n"),
+    };
+    await expect(applyMigrations(batchDb, [migration])).resolves.toBeDefined();
+    const columns = inner.sqlite
+      .prepare("PRAGMA table_info(mas_async_jobs)")
+      .all() as { name: string }[];
+    expect(columns.map((c) => c.name)).toEqual(
+      expect.arrayContaining(["parent_job_id", "job_kind"]),
+    );
+    // Retry is a no-op (marker recorded).
+    await expect(applyMigrations(batchDb, [migration])).resolves.toEqual([]);
+  });
 });

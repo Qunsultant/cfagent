@@ -21,7 +21,7 @@ import {
   readSupraSetSettings,
   writeSupraSetSettings,
 } from "@supra/set";
-import type { V2HonoEnv } from "../authMiddleware";
+import type { V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import { V2ErrorSchema } from "../schemas";
 
 const FamilyParamsSchema = z.object({

@@ -106,20 +106,16 @@ import {
   type IndexEnv,
 } from "./reportSemanticIndex";
 import { type CanonicalReportForAiSearchIndex } from "./reportAiSearchIndex";
-import {
-  publishDocument,
-  reportBodyR2Key,
-  vectorizeTargetAttempted,
-} from "./documentPublish";
+import { publishDocument, reportBodyR2Key, vectorizeTargetAttempted } from "@supra/doc/publish";
 
 /**
  * Issue #3527 S2: reportBodyR2Key's definition moved to the
- * publish stage (src/services/documentPublish.ts — the key
+ * publish stage (src/supra/supradoc/adapters/documentPublish.ts — the key
  * is the published body's address, and the stage's r2-body
  * target derives it); re-exported here so this module's
  * existing importers keep their import path.
  */
-export { reportBodyR2Key } from "./documentPublish";
+export { reportBodyR2Key } from "@supra/doc/publish";
 // Issue #6659 — the ONE access point for report bodies (bounded reads,
 // terminal absence, negative cache, per-caller metrics).
 import { createReportBodyStore } from "./reportBodyStore";
@@ -622,7 +618,7 @@ function makeFanoutOutcome(
  * #2347 recorded-outcome contract ends with the DO row). A failed leg
  * is logged with its code, never silent and never thrown into the
  * store's path. Issue #3527 S1: the legs run inside the publish
- * stage (src/services/documentPublish.ts) — the stage composes the
+ * stage (src/supra/supradoc/adapters/documentPublish.ts) — the stage composes the
  * existing executors and carries the distinctions this wrapper used
  * to compute inline (the Vectorize leg's attempted vs not-attempted,
  * which its boolean result conflates, and the AI Search leg's outcome
@@ -1224,7 +1220,7 @@ async function storeReportAtGenerationD1(
     let bodyStatus: FanoutBodyStatus = "inline";
     if (withR2Body) {
       // Issue #3527 S2: the body put is the publish stage's r2-body
-      // target now (src/services/documentPublish.ts). The seam requests
+      // target now (src/supra/supradoc/adapters/documentPublish.ts). The seam requests
       // that target alone and AWAITS its settle pre-insert — the row's
       // shape depends on the outcome (the #2347 contract: the put
       // precedes the insert and a row never claims a body it does not
@@ -1419,11 +1415,11 @@ export async function storeReportAtGeneration(
  * to the same storeReportAtGenerationD1(env, input, false|true) —
  * the boolean is only "put the body to R2 first" — so the spelling
  * is the duplicate, not the store. Frozen: no new callers. Live
- * callers at deprecation: src/agents/orchestrator/reportDispatch.ts
+ * callers at deprecation: src/supra/suprapub/adapters/reportDispatch.ts
  * (4 sites — outside the consolidation slice's files, migration
  * is a coordinator follow-up); src/api/huntHonoApp.ts,
  * src/services/parentScreenReportStore.ts and
- * src/services/workflowScreenDelivery.ts are migrated.
+ * src/supra/suprapub/adapters/workflowScreenDelivery.ts are migrated.
  */
 export async function storeReportAtGenerationWithR2(
   env: ReportWriterEnv,

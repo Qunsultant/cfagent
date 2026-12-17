@@ -156,7 +156,17 @@ describe("SupraTik barrel pin (#7215, decision 12)", () => {
   });
 
   it("the three delegation functions are deprecated in place, never deleted", () => {
-    const host = read("src/agents/scheduled-agent.ts");
+    // #7606: the deprecated bodies moved out of the agent file
+    // into the SupraTik deprecated adapter, in place, never deleted.
+    const host = read(
+      "src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts",
+    );
+    const agent = read("src/agents/scheduled-agent.ts");
+    for (const name of DEPRECATED_DELEGATIONS) {
+      expect(agent, `${name} must not live in the agent file`).not.toContain(
+        `async ${name}(`,
+      );
+    }
     for (const name of DEPRECATED_DELEGATIONS) {
       expect(host, `${name} must still exist`).toContain(name);
       // The definition site (not the first call site): the

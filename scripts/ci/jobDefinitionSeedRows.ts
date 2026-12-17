@@ -62,7 +62,7 @@ import { resolveJobDefinition } from "../../src/supra/supraflo/config/jobPipelin
 import { buildAllEnrichPipelineJobDefinitions } from "../../src/services/enrichPipelineJobs";
 import { buildAllAnalyzePipelineJobDefinitions } from "../../src/services/analyzePipelineJobs";
 import { buildAllGeneratePipelineJobDefinitions } from "../../src/services/generatePipelineJobs";
-import { buildAllDeliverPipelineJobDefinitions } from "../../src/services/deliverPipelineJobs";
+import { buildAllDeliverPipelineJobDefinitions } from "@supra/pub/jobs";
 import { buildAllChainPipelineJobDefinitions } from "../../src/services/chainPipelineJobs";
 import { buildSeedingJobDefinition } from "../../src/supra/supraflo/core/seeding/seedingJob";
 import { resolveSeedingCadenceMinutes } from "../../src/supra/supraset/core/seedingConfig";
