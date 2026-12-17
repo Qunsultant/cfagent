@@ -8,7 +8,7 @@ delivery identity and claims door, order-execution notifications,
 saga outcome notices, and the social approval/ledger/brief/goal/
 pipeline remainder now live in
 `src/supra/suprapub/{core,ports,adapters,doors}/` behind
-`@supra/pub` and the `@supra/pub/{delivery,jobs,research,screen}` composition entries;
+`@supra/pub` and the `@supra/pub/{delivery,jobs,research,screen,report,brief}` composition entries;
 document publish/index legs moved to SupraDoc
 (`src/supra/supradoc/adapters/`, `@supra/doc`). Old homes are
 archived path-mirrored under `archive/` with zero old-path imports
