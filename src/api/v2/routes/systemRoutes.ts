@@ -14,9 +14,9 @@ export function registerV2SystemRoutes(app: OpenAPIHono<V2HonoEnv>): void {
       method: "get",
       path: "/api/v2/health",
       tags: ["System"],
-      summary: "v2 platform readiness & portability check",
+      summary: "v2 platform liveness & portability check",
       description:
-        "Returns health and active runtime/binding status. Works with zero Cloudflare bindings on both Cloudflare Workers and Node/Docker.",
+        "Synchronous ungated liveness (#7857): returns health and active runtime/binding status immediately, never waits on the startup gate. Readiness (migration -> seeding) is /api/v2/health/ready. Works with zero Cloudflare bindings on both Cloudflare Workers and Node/Docker.",
       responses: {
         200: {
           description: "Service healthy",

@@ -1,0 +1,74 @@
+/**
+ * #7857 — startup gate configuration, resolved the one way
+ * (STARTUP_GATE_* env > environment.config.json
+ * `defaults.startupGate` file defaults; the same block is read by
+ * scripts/docker-entrypoint.mjs). Pre-DB knob: SupraSet/D1
+ * settings cannot manage a gate that runs before seeding, so
+ * config file + env is the mechanism (named loose end in #7857).
+ * Lives in src/config/ per the AOP env-read rule (#2363).
+ */
+import environmentConfig from "./environment.config.json";
+
+export interface StartupGateConfig {
+  livenessPath: string;
+  readinessPath: string;
+  timeoutMs: number;
+  pollFetchTimeoutMs: number;
+  pollInitialDelayMs: number;
+  pollMaxDelayMs: number;
+  pollBackoffMultiplier: number;
+  cronFetchTimeoutMs: number;
+}
+
+const FILE_DEFAULTS = (
+  environmentConfig as { defaults: { startupGate: StartupGateConfig } }
+).defaults.startupGate;
+
+function positiveInt(raw: unknown, fallback: number): number {
+  const num = typeof raw === "string" ? Number(raw) : NaN;
+  return Number.isFinite(num) && num > 0 ? Math.floor(num) : fallback;
+}
+
+/** Resolve gate config: STARTUP_GATE_* env > file defaults. */
+export function resolveStartupGateConfig(
+  env: Record<string, unknown> = {},
+): StartupGateConfig {
+  return {
+    livenessPath: FILE_DEFAULTS.livenessPath,
+    readinessPath: FILE_DEFAULTS.readinessPath,
+    timeoutMs: positiveInt(env.STARTUP_GATE_TIMEOUT_MS, FILE_DEFAULTS.timeoutMs),
+    pollFetchTimeoutMs: positiveInt(
+      env.STARTUP_GATE_POLL_FETCH_TIMEOUT_MS,
+      FILE_DEFAULTS.pollFetchTimeoutMs,
+    ),
+    pollInitialDelayMs: positiveInt(
+      env.STARTUP_GATE_POLL_INITIAL_DELAY_MS,
+      FILE_DEFAULTS.pollInitialDelayMs,
+    ),
+    pollMaxDelayMs: positiveInt(
+      env.STARTUP_GATE_POLL_MAX_DELAY_MS,
+      FILE_DEFAULTS.pollMaxDelayMs,
+    ),
+    pollBackoffMultiplier: positiveInt(
+      env.STARTUP_GATE_POLL_BACKOFF_MULTIPLIER,
+      FILE_DEFAULTS.pollBackoffMultiplier,
+    ),
+    cronFetchTimeoutMs: positiveInt(
+      env.STARTUP_GATE_CRON_FETCH_TIMEOUT_MS,
+      FILE_DEFAULTS.cronFetchTimeoutMs,
+    ),
+  };
+}
+
+/** Entrypoint readiness-poll delay for a 1-based attempt (backoff, capped). */
+export function startupGatePollDelayMs(
+  attempt: number,
+  cfg: Pick<
+    StartupGateConfig,
+    "pollInitialDelayMs" | "pollMaxDelayMs" | "pollBackoffMultiplier"
+  >,
+): number {
+  const grown =
+    cfg.pollInitialDelayMs * cfg.pollBackoffMultiplier ** Math.max(0, attempt - 1);
+  return Math.min(grown, cfg.pollMaxDelayMs);
+}

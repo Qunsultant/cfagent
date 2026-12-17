@@ -112,7 +112,8 @@ async function handleFetch(request: Request, env: Env, ctx?: ExecutionContext): 
     ensureBreakerDurability(env);
     const url = new URL(request.url);
     const path = url.pathname;
-    // #7654 startup gate (migration -> seeding -> serve; named 503).
+    // #7654/#7857 startup gate: readiness/catalogue gated (named
+    // 503/timeout); liveness /api/v2/health is never gated.
     const gateResponse = await startupGateResponse(path, env as unknown as Record<string, unknown>);
     if (gateResponse) return gateResponse;
 
@@ -398,7 +399,16 @@ export default {
   // Slice 8 (#2902): scheduled consumer moved to src/server/routes/queue.ts —
   // */30 tick, 03:00 token renewal, 04:00 retention.
   async scheduled(event: any, env: Env, ctx?: any): Promise<void> {
-    await handleScheduledEvent(event, env, ctx);
+    // #7857: a scheduled-dispatch throw must be a named log, not an
+    // unhandled 500 on __scheduled that wedges the instance.
+    try {
+      await handleScheduledEvent(event, env, ctx);
+    } catch (err) {
+      structuredLog.error("scheduled.dispatch-failed", {
+        cron: String(event?.cron),
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
   },
   // Slice 8 (#2902): queue consumer moved to src/server/routes/queue.ts —
   // screener-events-delivery, screener-events, options_analysis fallthrough.
