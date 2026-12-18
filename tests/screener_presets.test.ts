@@ -71,6 +71,7 @@ vi.mock("agents/x402", () => {
 
 import { OrchestratorAgent } from "../src/agents/orchestrator";
 import { MockSqlStorage } from "./mock-sql";
+import { MockD1Database } from "./mock-d1";
 import type { Env } from "../src/types";
 
 const makeEnv = (overrides: Record<string, unknown> = {}): Env =>
@@ -80,6 +81,8 @@ const makeEnv = (overrides: Record<string, unknown> = {}): Env =>
     ORCHESTRATOR_AGENT: {} as any,
     AGENT_SESSIONS: {} as any,
     APP_ENV: "TEST",
+    // #7893: presets are D1-only; bind the mock D1.
+    AGENT_DB: new MockD1Database(),
     ...overrides,
   }) as Env;
 

@@ -35,25 +35,23 @@ import { workflowRunUrl } from "../src/services/providerUxLinks";
 import type { WorkflowJobCommand, WorkflowPort } from "../src/workflows/workflowPorts";
 import { MockSqlStorage } from "./mock-sql";
 import { asyncJobTestDb } from "./async-job-test-db";
+import { MockD1Database } from "./mock-d1";
 
 const LOGIN = "alice";
 const PAID_EMAIL = "alice@example.com";
 const PAID_TENANT = "test-tenant";
 
 function seedPreset(
-  sql: MockSqlStorage,
+  d1: MockD1Database,
   row: { id: string; userLogin: string; assetClass: string; criteriaJson: string },
 ): void {
-  sql.exec(
-    "CREATE TABLE IF NOT EXISTS mas_screener_presets (id TEXT, user_login TEXT, asset_class TEXT, criteria_json TEXT)",
-  );
-  sql.exec(
-    "INSERT INTO mas_screener_presets (id, user_login, asset_class, criteria_json) VALUES (?, ?, ?, ?)",
-    row.id,
-    row.userLogin,
-    row.assetClass,
-    row.criteriaJson,
-  );
+  // #7893: presets resolve from D1 mas_screener_presets only.
+  const now = new Date().toISOString();
+  d1.sqlite
+    .prepare(
+      "INSERT INTO mas_screener_presets (id, user_login, name, asset_class, criteria_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    )
+    .run(row.id, row.userLogin, row.id, row.assetClass, row.criteriaJson, now, now);
 }
 
 interface DoorHarness {
@@ -159,13 +157,14 @@ describe("issue #5921 — async early return (free path)", () => {
 describe("issue #5921 — read-back parity: the async run's record is the sync run's record", () => {
   it("starts the identical command (provider, mode, presetRef, triggers, job id scheme) and leaves a running bridge row", async () => {
     const sql = new MockSqlStorage();
-    seedPreset(sql, {
+    const d1 = new MockD1Database();
+    seedPreset(d1, {
       id: "p1",
       userLogin: LOGIN,
       assetClass: "stocks",
       criteriaJson: JSON.stringify({ minRsi: 30 }),
     });
-    const h = makeDoorHarness({}, sql);
+    const h = makeDoorHarness({ AGENT_DB: asyncJobTestDb(sql as never, d1) }, sql);
     // #6983: the session id rode on the bag; it is now an explicit trailing arg.
     const asyncJobSessionId = "owner-login-1";
     const result = await runStockScreenViaDoor(undefined, undefined, h.ctx, LOGIN, {
