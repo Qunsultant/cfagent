@@ -525,7 +525,6 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/suprasec/doors/serviceUser.ts", "resolveTokenStore", "standalone", 1, "CANONICAL"],
   ["src/supra/supratik/config/host.ts", "resolveReaderHalt", "standalone", 1, "CANONICAL"],
   ["src/supra/suprares/doors/screenerDoors.ts", "resolveLogin", "standalone", 1, "CANONICAL"], // #5828 bound-login resolution for doors
-  ["src/supra/suprapub/adapters/settingsWebhookNotify.ts", "resolveSettingsWebhookTimeoutMs", "standalone", 1, "CANONICAL"],
   ["src/supra/suprapub/ports/socialBriefStore.ts", "resolveBriefDate", "standalone", 1, "CANONICAL"],
   ["src/supra/suprapub/core/socialConfig.ts", "resolveChannelDisposition", "standalone", 1, "CANONICAL"],
   ["src/supra/suprapub/adapters/socialDelivery.ts", "resolveSocialSlackChannel", "standalone", 1, "CANONICAL"],
@@ -1618,8 +1617,8 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  656 → 657. #7385 net +2 (3 extracted, 2 deleted, 1 renamed):
     //  657 → 659. #7743 adds ONE row (`resolveNamedProvider`): 659 → 660.
     //  #7577 adds SEVEN rows: 660 → 667. Implied copies: 667 − 318 = 349 … 667 − 283 = 384.
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(355); // #7857 +1, #7890 +3, #7894 +1
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(390); // #7857 +1, #7890 +3, #7894 +1
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(354); // #7857 +1, #7890 +3, #7894 +1, #7884 -1 (resolveSettingsWebhookTimeoutMs deleted, zero-DO)
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(389); // #7857 +1, #7890 +3, #7894 +1, #7884 -1
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1680,12 +1679,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(673); // #7894 +1 resolveScreenerNdGateForHostSync // #7890 +3 (669 → 672): resolveTenantChannelGateForTenant, resolveDeliveryRetryPolicy, resolvePubRetryPolicy — CANONICAL, one question each (gate-by-tenant, shared retry-policy read, pub.retry stored-value resolution). // #7543 +1, #7523 +4 (651 → 656), #7627 +1 (656 → 657), #7385 net +2 (657 → 659), #7743 +1 (659 → 660), #7577 +7 (660 → 667), #7631 +1 resolvePlatformWorker (667 → 668), #7857 +1 resolveStartupGateConfig (668 → 669).
+    expect(baselineTotal).toBe(672); // #7894 +1, #7884 -1 zero-DO deletion. // #7890 +3 (669 → 672): resolveTenantChannelGateForTenant, resolveDeliveryRetryPolicy, resolvePubRetryPolicy — CANONICAL, one question each (gate-by-tenant, shared retry-policy read, pub.retry stored-value resolution). // #7543 +1, #7523 +4 (651 → 656), #7627 +1 (656 → 657), #7385 net +2 (657 → 659), #7743 +1 (659 → 660), #7577 +7 (660 → 667), #7631 +1 resolvePlatformWorker (667 → 668), #7857 +1 resolveStartupGateConfig (668 → 669).
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(638); // #7894 +1 standalone // #7890 +3 standalone // #7857 +1 standalone // prior rows + #7543 1 + #7523 4 + #7627 1 + #7385 net 2 + #7577 7 standalone rows
+    expect(byKind.get("standalone")).toBe(637); // #7894 +1, #7884 -1 standalone // #7890 +3 standalone // #7857 +1 standalone // prior rows + #7543 1 + #7523 4 + #7627 1 + #7385 net 2 + #7577 7 standalone rows
     expect(byKind.get("class-method")).toBe(21); // #7743 +1 class-method row.
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);

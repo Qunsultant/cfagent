@@ -15,7 +15,7 @@
  * - Output is status only: no test token value, prefix, or platform
  *   error text ever appears in a result — the transport surface
  *   carries status numbers only, so a body can never leak through.
- * - GET /api/social/token-health is session-gated (401
+ * - GET /api/v2/pub/social/token-health is session-gated (401
  *   unauthenticated), like the brief/approval routes, and its
  *   response likewise never contains a token value.
  */
@@ -266,26 +266,26 @@ function req(method: string, path: string, cookie?: string) {
   });
 }
 
-describe("GET /api/social/token-health route", () => {
+describe("GET /api/v2/pub/social/token-health route", () => {
   it("returns 401 unauthenticated", async () => {
-    const res = await worker.fetch(req("GET", "/api/social/token-health"), await makeEnv(), {} as never);
+    const res = await worker.fetch(req("GET", "/api/v2/pub/social/token-health"), await makeEnv(), {} as never);
     expect(res.status).toBe(401);
   });
 
-  it("returns 405 for non-GET methods when authenticated", async () => {
+  it("returns 404 for non-GET methods when authenticated (v2 route-not-found, #7884)", async () => {
     const env = await makeEnv();
     const res = await worker.fetch(
-      req("POST", "/api/social/token-health", SESSION_ID),
+      req("POST", "/api/v2/pub/social/token-health", SESSION_ID),
       env,
       {} as never,
     );
-    expect(res.status).toBe(405);
+    expect(res.status).toBe(404);
   });
 
   it("reports all channels unconfigured when no tokens are set, and leaks no token value", async () => {
     const env = await makeEnv({ X_ACCESS_TOKEN: TEST_TOKEN });
     const res = await worker.fetch(
-      req("GET", "/api/social/token-health", SESSION_ID),
+      req("GET", "/api/v2/pub/social/token-health", SESSION_ID),
       env,
       {} as never,
     );

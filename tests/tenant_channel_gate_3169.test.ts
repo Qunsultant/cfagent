@@ -23,10 +23,15 @@ import { describe, it, expect, vi } from "vitest";
 import { channelDisabledError, channelGateFromConfig, mapScreeningChannelToTenantChannel, deliverDiscoveryDirect, deliverScreeningContent, resolveScreenerFollowupConfig, type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { DEFAULT_TENANT_CHANNELS } from "../src/data/tenantChannelPorts";
 
-const GATE = channelGateFromConfig("tenant-a", {
-  ...DEFAULT_TENANT_CHANNELS,
-  slack: false,
-});
+// Slack disabled + unmapped; webhook enabled + bound to the
+// outcome URL below — bindings stated explicitly (#7885).
+const GATE = channelGateFromConfig(
+  "tenant-a",
+  { ...DEFAULT_TENANT_CHANNELS, slack: false },
+  null,
+  "https://example.com/hook",
+  {},
+);
 
 describe("tenant channel gate: pure rules (#3169)", () => {
   it("permits enabled channels and refuses disabled ones", () => {
@@ -36,6 +41,24 @@ describe("tenant channel gate: pure rules (#3169)", () => {
     expect(GATE.isEnabled("copilot")).toBe(true);
     expect(GATE.isEnabled("docs")).toBe(true);
     expect(GATE.tenantId).toBe("tenant-a");
+  });
+
+  it("states its bindings explicitly — required fields, no not-consulted state (#7885)", () => {
+    expect(GATE.slackChannel).toBeNull();
+    expect(GATE.webhookUrl).toBe("https://example.com/hook");
+    expect(GATE.scheduleWebhookUrls).toEqual({});
+    const mapped = channelGateFromConfig(
+      "tenant-a",
+      DEFAULT_TENANT_CHANNELS,
+      "C-TENANT-A",
+      "https://hooks.example.com/a",
+      { "sched-1": "https://hooks.example.com/sched-1" },
+    );
+    expect(mapped.slackChannel).toBe("C-TENANT-A");
+    expect(mapped.webhookUrl).toBe("https://hooks.example.com/a");
+    expect(mapped.scheduleWebhookUrls).toEqual({
+      "sched-1": "https://hooks.example.com/sched-1",
+    });
   });
 
   it("names the channel and tenant in the refusal", () => {
