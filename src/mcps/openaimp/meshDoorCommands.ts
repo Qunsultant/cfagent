@@ -164,9 +164,6 @@ import { childContextOfTraceparent } from "../../observability/meshTrace";
 import { createSettingsPort } from "../../data/createSettingsPorts";
 import { resolveTenantBrokerSelection } from "../../services/tenantProviders";
 import {
-  meshScreenDoorContextFromMcp,
-  runStockScreenViaDoor,
-  type MeshScreenDoorInput,
   type MeshScreenRunResult,
 } from "../../agents/orchestrator/meshScreenDoor";
 import {
@@ -206,10 +203,8 @@ import {
 import type { StockCopilotEvaluationResult } from "../../services/stockCopilotEvaluation";
 import { COPILOT_SESSIONS } from "../../services/stockCopilotSessions";
 import { UNIVERSES, type UniverseId } from "../../trading";
-import { ScreenerScreenRunInputSchema } from "../../supra/suprares/doors/screenerSchemas";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../../supra/suprares/doors/screenerNames";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -1031,45 +1026,7 @@ export class SlackDispatchTransactionSnapCommand implements IMcpToolCommand<Slac
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* mcp_screener_screen_run (#2488)                                            */
-/* ------------------------------------------------------------------ */
-
 const SCREEN_UNIVERSE_IDS = Object.keys(UNIVERSES) as UniverseId[];
-
-export class ScreenerScreenRunCommand implements IMcpToolCommand<MeshScreenDoorInput> {
-  readonly name = SCREENER_SCREEN_RUN_MCP_TOOL;
-  readonly description =
-    "Run a stock screen over a named universe (NASDAQ100, SP500, SP100, RUSSELL2000, TECH, ETF, LEV_ETF, or ALL universes) through the mesh screen door: a durable JobPipelineWorkflow run whose standout picks are read back from the canonical report store. This is the universe-screen path — for raw listings rows by price/cap/gainers filters use etrade_market_scan instead. When monetization is on, the door runs the paid path (budget check, then a PaymentWorkflow run — one charge per run-request). A paid screen needs a receipt email: if none is known, ask the user for it in the chat turn instead of calling without one — pass the address the user replies with as receiptEmail. Requires the chat turn's acting identity; the result is the completed run's stored result. Issue #5921 — with delivery:\"async\" the result is a dispatch receipt with the run id and status link instead of the awaited run.";
-  // #7835: the one screener schema home defines this tool's input;
-  // the catalogue derives inputSchema from it (supravia-SW-2).
-  readonly zodSchema = ScreenerScreenRunInputSchema;
-
-  async execute(
-    input: MeshScreenDoorInput,
-    context: McpToolContext,
-  ): Promise<MeshScreenRunResult> {
-    const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "ScreenerAgent");
-    const result = await runStockScreenViaDoor(undefined, undefined, 
-      meshScreenDoorContextFromMcp(context),
-      actingLogin,
-      input, context.sessionId, context.asyncJobId,
-    );
-    context.audit(SCREENER_SCREEN_RUN_MCP_TOOL, "mcp", {
-      actingLogin: actingLogin ?? null,
-      universe: result.universe,
-      success: result.success,
-      matchedCount: result.matchedCount,
-      totalScanned: result.totalScanned,
-      // Issue #4435: the audit trail names where a paid run's
-      // receipt email came from (in-turn vs seam) — the address
-      // itself stays in the PaymentWorkflow submission.
-      ...(result.receiptEmailSource ? { receiptEmailSource: result.receiptEmailSource } : {}),
-    });
-    return result;
-  }
-}
 
 /* ------------------------------------------------------------------ */
 /* run_options_strategy_screen (#2581)                                 */

@@ -568,7 +568,7 @@ export async function handleMarketDataCompareScreenRoutes(
             results: r.allStocks,
             discoveryMessage: r.discoveryMessage,
             scannedAt: r.timestamp,
-            reportUrl: r.pdfKey ? `/api/screener/report.pdf?key=${encodeURIComponent(r.pdfKey)}` : undefined,
+            reportUrl: r.pdfKey ? `/api/v2/screener/reports.pdf?key=${encodeURIComponent(r.pdfKey)}` : undefined,
             success: r.success,
             error: r.error,
           })),
@@ -653,10 +653,10 @@ export async function handleMarketDataCompareScreenRoutes(
         pdfKey: result.pdfKey,
         pdfStatus: result.pdfStatus,
         pdfError: result.pdfError,
-        reportUrl: result.pdfKey ? `/api/screener/report.pdf?key=${encodeURIComponent(result.pdfKey)}` : undefined,
+        reportUrl: result.pdfKey ? `/api/v2/screener/reports.pdf?key=${encodeURIComponent(result.pdfKey)}` : undefined,
         xlsxKey: result.xlsxKey,
         xlsxStatus: result.xlsxStatus,
-        xlsxUrl: result.xlsxKey ? `/api/screener/report.xlsx?key=${encodeURIComponent(result.xlsxKey)}` : undefined,
+        xlsxUrl: result.xlsxKey ? `/api/v2/screener/reports.xlsx?key=${encodeURIComponent(result.xlsxKey)}` : undefined,
       });
     } catch (err) {
       // Issue #4431 (S5/N3): the catch cannot see the resolved provider (resolution itself may

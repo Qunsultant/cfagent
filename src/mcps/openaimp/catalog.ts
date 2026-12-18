@@ -30,6 +30,10 @@ import {
   type MCPToolDefinition,
 } from "./index";
 import { resolveToolScope, type McpScope } from "@supra/sec/authz/mcpPermissionPorts";
+import {
+  registeredOperations,
+  type RegisteredOperationCatalogueEntry,
+} from "../../supra/suprareg/catalogue/operations";
 
 export interface ServedMcpTool {
   name: string;
@@ -47,6 +51,8 @@ export interface ServedMcpCatalog {
     protocolVersion: string;
   };
   tools: ServedMcpTool[];
+  /** Generated operation catalogues registered in SupraReg (#7949). */
+  operations: RegisteredOperationCatalogueEntry[];
   resources: MCPResourceDefinition[];
   prompts: MCPPromptDefinition[];
 }
@@ -69,6 +75,7 @@ export function buildMcpCatalog(): ServedMcpCatalog {
       inputSchema: tool.inputSchema,
       scope: resolveToolScope(tool.name),
     })),
+    operations: registeredOperations(),
     resources: [...MCP_RESOURCES],
     prompts: [...MCP_PROMPTS],
   };

@@ -9,7 +9,6 @@
 import type { TradingMode } from "../../config/modeSwitch";
 import type { Env } from "../../types";
 import { handleWatchlistsRoutes } from "./handlers/watchlists";
-import { handleScreenerPresetRoutes } from "./handlers/screenerPresets";
 import { handleScreenerResearchRoutes } from "./handlers/screenerResearch";
 import {
   handleMarketDataCompareScreenRoutes,
@@ -31,7 +30,6 @@ import {
 
 const BROKER_SCREENER_WORKER_PREFIXES = [
   "/api/watchlists",
-  "/api/screener",
   "/api/research",
   "/api/options",
   "/api/market-data",
@@ -69,7 +67,7 @@ const SCREENER_DOOR_OPERATIONS: ReadonlySet<string> = new Set(
 
 function isScreenerDoorOperation(method: string, path: string): boolean {
   if (SCREENER_DOOR_OPERATIONS.has(`${method} ${path}`)) return true;
-  return method === "DELETE" && /^\/api\/screener\/presets\/[^/]+$/.test(path);
+  return method === "DELETE" && /^\/api\/v2\/screener\/presets\/[^/]+$/.test(path);
 }
 
 function isBrokerScreenerWorkerPath(path: string): boolean {
@@ -79,7 +77,7 @@ function isBrokerScreenerWorkerPath(path: string): boolean {
 }
 
 /**
- * Handles `/api/watchlists*`, `/api/screener*`, `/api/research*`,
+ * Handles `/api/watchlists*`, `/api/research*`,
  * `/api/options*`, `/api/market-data*`, `/api/integrations*`,
  * `/api/broker/orders*`, `/api/broker/screen`, and `/api/etrade*` in
  * the Worker + D1.
@@ -87,8 +85,7 @@ function isBrokerScreenerWorkerPath(path: string): boolean {
  * #7249 — `/api/research` and `/api/options` were client-called and
  * unmounted since #6858 retired the `/api/*` DO forwarder (both
  * OODA run buttons 404'd at core.ts:366). They dispatch to the
- * existing handler modules with Worker-only deps, exactly like
- * `/api/screener` (#7131). `/api/options/flows/*` needs no carve-out
+ * existing handler modules with Worker-only deps. `/api/options/flows/*` needs no carve-out
  * here: server.ts runs handleTradingApproveRoutes BEFORE core.ts
  * reaches this router, so flows routing is byte-identical.
  */
@@ -120,28 +117,8 @@ export async function handleBrokerScreenerWorkerRoutes(
     if (res) return res;
   }
 
-  if (subPath === "/screener/presets" || subPath.startsWith("/screener/presets/")) {
-    const res = await handleScreenerPresetRoutes(undefined, undefined, {
-        db: (env as unknown as { AGENT_DB?: D1Database }).AGENT_DB,
-      }, normalizedRequest, normalizedUrl, subPath, sessionId);
-    if (res) return res;
-  }
-
-  if (subPath === "/screener" || subPath.startsWith("/screener/")) {
-    // Issue #7131 — the screener read surface is D1/R2 (latest /
-    // report.pdf / report.xlsx / report.csv), so the Worker passes
-    // only `{ env }`: the DO-bound deps are optional on the handler
-    // (mount-provided) and every route that needs one guards for its
-    // absence with a coded 503. No `as never` stub.
-    const res = await handleScreenerResearchRoutes(undefined, undefined, {
-        env,
-      }, normalizedRequest, normalizedUrl, subPath, sessionId);
-    if (res) return res;
-  }
-
   if (subPath === "/research" || subPath.startsWith("/research/")) {
-    // Issue #7249 — same Worker-only deps as the /screener branch
-    // above (same handler module): POST /research/run 503s named
+    // Issue #7249 — Worker-only deps (handler module): POST /research/run 503s named
     // ("no research pipeline is bound") until #6892 binds the
     // engine path; latest/history answer honest empty; settings /
     // evaluate 503 named. No DO fallback, no fabricated run.

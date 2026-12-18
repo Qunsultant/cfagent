@@ -164,8 +164,8 @@ export function matchFeatureForRoute(pathname: string): FeatureFlag | null {
 
   // Screener pipeline (E*TRADE & market-data screeners, presets, and runs)
   if (
-    p.startsWith("/api/screener") ||
-    p.startsWith("/screener") ||
+    p.startsWith("/api/v2/screener") ||
+    p.startsWith("/v2/screener") ||
     p.startsWith("/api/etrade/screen") ||
     p.startsWith("/api/market-data/compare") ||
     // #1906: deprecated aliases still route to the same handlers, so they
