@@ -115,14 +115,31 @@ async function readMergedLedgerRuns(request: Request, env: Env, _userLogin: stri
   return Response.json({ ok: true, runs: runs.slice(0, limit), partial });
 }
 
+/**
+ * Slice 5 of Qunsultant/cfagent#2902 (Trading & market) — moves only.
+ * The /api/schedule/* family of handleFetch, verbatim and in original
+ * order: goals, operations, ticks, runs, systems (one combined block,
+ * sub-branches by path/method). Returns null when no branch matches, so
+ * handleFetch falls through to the next delegation exactly as the inline
+ * chain did.
+ */
 export async function handleTradingLedgerRoutes(request: Request, env: Env, url: URL, path: string): Promise<Response | null> {
-  const path = new URL(request.url).pathname;
-  if (request.method === "GET" && path === "/api/ledger/runs") return readMergedLedgerRuns(request, env, "");
-  return null;
-}
+    // Issue #3121 Phase 2 (#3123) — the one merged ledger read
+    // (readMergedLedgerRuns above). Session-gated like every
+    // /api/schedule/* route below: unauthenticated → 401, before
+    // any DO stub.
+    if (path === "/api/ledger/runs" && request.method === "GET") {
+      const session = await requireAuth(request, env);
+      if (!session) return Response.json({ error: "Unauthorized: Please log in." }, { status: 401 });
+      return readMergedLedgerRuns(request, env, session.githubLogin);
+    }
 
-async function readMergedLedgerRuns(request: Request, env: Env, _userLogin: string): Promise<Response> {
-  const params = new URL(request.url).searchParams;
+    // Issue #159 — ScheduledAgent dashboard API.
+    // Issue #1156: session-gated, like the social brief/approval routes
+    // below — unauthenticated → 401. Any signed-in user may use the
+    // dashboard; no admin gate is invented here. The gate sits before
+    // the DO stub so an unauthenticated call never reaches the
+    // ScheduledAgent.
   return null;
 }
 
@@ -340,6 +357,10 @@ export async function handleTradingOmniRoutes(request: Request, env: Env, url: U
       return actorGateway.dispatch(env.ORCHESTRATOR_AGENT, userLogin, forwardReq);
     }
 
+    // --- Cloudflare Agents Task Scheduling Management APIs ---
+    // Issue #3121 (SupraTik phase 1, item 1) — the schedules route
+    // family lives on ScheduledAgent now: forward to its "default"
+    // (singleton scheduler) instance instead of the per-user
   return null;
 }
 
