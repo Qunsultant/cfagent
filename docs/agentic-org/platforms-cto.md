@@ -9,23 +9,22 @@ overall plan holds no lane's work.
 ## 1. What SupraHub platform this lane owns
 
 **The Technology platform.** The owned SupraHub capabilities are **SupraFlo**
-(workflow execution — the only executor), **SupraQue** (queues and events),
-**SupraVia** (ingress — the API and MCP doors), **SupraPub** (delivery and
-publishing), and **SupraDoc** (report generation): `config/brand.json` names the
-owner **CTO** and the platform **"Technology platform"** for each. This lane also
-holds substrate stewardship of **SupraSet** (one configuration), **SupraReg** (one
-registry), and **SupraWho** (one execution-context carrier). SupraTik (scheduling)
-is COO-owned ("Operations platform", per `brand.json` and the operating plan);
-this lane consumes it and does not own it. No other SupraHub platform is owned
-by this lane.
+(workflow execution — the only executor), **SupraQue** (queues and events), and
+**SupraVia** (ingress — the API and MCP doors) (`docs/supra/suprahub.md` §1
+names TekHub/CTO as their owner). This lane also holds substrate stewardship of
+**SupraSet** (one configuration) and **SupraReg** (one registry), and runtime
+stewardship of the OpsHub-owned **SupraTik** (scheduling), **SupraDoc** (report
+generation), and **SupraPub** (delivery and publishing) (owner ruling
+2026-12-17). **SupraWho** is SecHub-owned (owner-ratified 2026-12-15); this
+lane consumes it. No other SupraHub platform is owned by this lane.
 
 ## 2. Capabilities, runtime, dependencies
 
 **Capabilities:** SupraFlo (owned — the J-stack, `JobPipelineEngine`, the only
 executor), SupraQue (owned), SupraVia (owned — the Hono door with the schema as
-its contract), SupraPub (owned — the one delivery seam), SupraDoc (owned).
-SupraSet, SupraReg, SupraWho (substrate stewardship). SupraTik (consumed —
-COO-owned), SupraRec (consumed — the one ledger, WisHub/CDO), SupraSec
+its contract). SupraSet, SupraReg (substrate stewardship). SupraTik, SupraDoc,
+SupraPub (OpsHub-owned; runtime stewardship here). SupraWho (consumed —
+SecHub-owned), SupraRec (consumed — the one ledger, WisHub/CDO), SupraSec
 (consumed — SecHub/CISO), SupraExp (consumed — the UX platform, surfaces
 render through it).
 **Runtime:** Cloudflare Workers — one Worker per capability, independently
@@ -39,8 +38,7 @@ SupraRec/SupraReg/SupraSet.
 SupraPub — the single substrate for runs, bindings, config, identity, security,
 delivery.
 **Not used, with why:** SupraBox (sandboxing — evaluation and research scope,
-InvHub/RSIHub), SupraSim (simulation — InvHub), SupraKno/SupraAud/SupraSyn
-(RSI — separate scope), SupraCap/SupraExe (live capital and execution — OpsHub/
+InvHub/RSIHub), SupraSim (simulation — InvHub), SupraKno/SupraSyn (RSI — separate scope), SupraAud/SupraIVV (GRCHub assurance — separate scope), SupraCap/SupraExe (live capital and execution — OpsHub/
 InvHub, not in delivery scope), SupraTap (data ingestion — WisHub/CDO; this
 lane consumes its feeds), SupraPay/SupraSub/SupraRev/SupraSoc/SupraMkt
 (commercial — CBO/CFO lanes).

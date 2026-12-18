@@ -6,17 +6,22 @@ overall plan holds no lane's work.
 
 ## 1. What SupraHub platform this lane owns
 
-**The Operations platform.** The owned SupraHub capability is **SupraTik**
-(scheduling — timed and recurring triggers for workflows): `config/brand.json`
-names the owner **COO** and the platform **"Operations platform"**. SupraFlo
-(workflow execution) is CTO-owned ("Technology platform"); this lane consumes it
-and does not own it. No other SupraHub platform is owned by this lane.
+**The Operations platform.** The owned SupraHub capabilities are **SupraTik**
+(scheduling — timed and recurring triggers for workflows), **SupraExe**
+(broker order execution), **SupraSrv** (the one serve/pull path), **SupraDoc**
+(report generation), and **SupraPub** (delivery and publishing)
+(`docs/supra/suprahub.md` §1 names OpsHub/COO as their owner; SupraDoc/SupraPub
+owner ruling 2026-12-17). TekHub stewards the SupraTik/SupraDoc/SupraPub
+runtimes. SupraFlo (workflow execution) is CTO-owned ("Technology platform");
+this lane consumes it and does not own it. No other SupraHub platform is owned
+by this lane.
 
 ## 2. Capabilities, runtime, dependencies
 
-**Capabilities:** SupraTik (owned), SupraFlo (consumed — the only executor),
-SupraRec (one ledger), SupraReg (one registry), SupraSet (one configuration),
-SupraPub (delivery), SupraWho (identity), SupraSec (security).
+**Capabilities:** SupraTik, SupraExe, SupraSrv, SupraDoc, SupraPub (owned),
+SupraFlo (consumed — the only executor), SupraRec (one ledger), SupraReg (one
+registry), SupraSet (one configuration), SupraWho (identity), SupraSec
+(security).
 **Runtime:** SupraFlo R2 (workflow residency) + SupraTik. No DOs for deterministic work.
 **Non-SupraHub products:** screener / index-refresh (SupraRes), billing servicing
 (SupraSub), payments (SupraPay). All ride SupraFlo/SupraTik and read
@@ -25,9 +30,10 @@ SupraRec/SupraReg/SupraSet.
 SupraPub — the single substrate for runs, bindings, config, identity, security,
 delivery.
 **Not used, with why:** SupraBox (sandboxing — deterministic delivery needs no
-sandbox), SupraSim (simulation — not in delivery scope), SupraKno/SupraAud/SupraSyn
-(RSI — separate scope), SupraCap/SupraExe (live capital/execution — not in delivery
-scope).
+sandbox), SupraSim (simulation — not in delivery scope), SupraKno/SupraSyn
+(RSI — separate scope), SupraAud/SupraIVV (GRCHub assurance — consumed, not
+owned), SupraCap (live capital allocation — InvHub; this lane executes its
+decisions through SupraExe).
 
 ## 3. Areas building / optimizing / retiring
 
