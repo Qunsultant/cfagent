@@ -3824,7 +3824,11 @@ const BASELINE: Array<[string, string, number]> = [
   // #7925 INTEGRATION: the path-grammar grandfather census names
   // existing route paths verbatim (provider segment included) so
   // the ratchet can shrink by name; no new brand usage.
-  ["src/supra/supravia/doors/pathGrammar.ts", "etrade", 8],
+  // #7949 disposition: census expanded to ALL mounts, so the
+  // grandfather list names 10 more pre-existing etrade-mount
+  // paths verbatim (8 -> 18); still no new brand usage, and the
+  // list only shrinks as mounts conform.
+  ["src/supra/supravia/doors/pathGrammar.ts", "etrade", 18],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
