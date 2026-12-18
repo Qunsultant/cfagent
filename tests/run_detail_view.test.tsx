@@ -60,7 +60,7 @@ const baseRun: RunDetailRun = {
   success: true,
   totalScanned: 100,
   matchedCount: 7,
-  reportUrl: "/api/screener/report.pdf?key=abc",
+  reportUrl: "/api/v2/screener/reports.pdf?key=abc",
   pdfStatus: "generated",
 };
 
@@ -126,7 +126,7 @@ describe("Issue #1326 — RunDetailView", () => {
     await render(<RunDetailView run={run} confirmations={[]} confirmationsLoading={false} />);
     const text = container.textContent || "";
     expect(text).toContain("FAILURE_REPORT_XLSX_GENERATION");
-    expect(container.querySelector('a[href*="report.pdf"]')).toBeNull();
+    expect(container.querySelector('a[href*="reports.pdf"]')).toBeNull();
   });
 
   it("a failed XLSX shows its coded error via Notice (#2247)", async () => {
@@ -144,7 +144,7 @@ describe("Issue #1326 — RunDetailView", () => {
 
   it("a generated PDF renders its download link", async () => {
     await render(<RunDetailView run={baseRun} confirmations={[]} confirmationsLoading={false} />);
-    const link = container.querySelector('a[href*="report.pdf"]');
+    const link = container.querySelector('a[href*="reports.pdf"]');
     expect(link).not.toBeNull();
     expect(link!.textContent || "").toContain("PDF");
   });
@@ -173,7 +173,7 @@ describe("Issue #2911 (G4) — RunDetailView artifact statuses", () => {
   it("a generated CSV renders its download link", async () => {
     const run: RunDetailRun = { ...baseRun, csvKey: "screener:csv:deadbeef", csvStatus: "generated" };
     await render(<RunDetailView run={run} confirmations={[]} confirmationsLoading={false} />);
-    const link = container.querySelector('a[href*="report.csv"]');
+    const link = container.querySelector('a[href*="reports.csv"]');
     expect(link).not.toBeNull();
     expect(link!.textContent || "").toContain("CSV");
   });

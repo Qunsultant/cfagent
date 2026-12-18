@@ -54,7 +54,7 @@ const D1_TENANT = "tenant-7131";
  * (the SupraRec ledger the read surface serves from now), ready
  * for the handler's `env`. The body is a ScreenerRunResult: the
  * timestamp + universe are what screenerRunResultFromReportBody
- * requires; the pdfKey is what /screener/report.pdf serves from R2.
+ * requires; the pdfKey is what /screener/reports.pdf serves from R2.
  */
 function screenerRow(overrides: Partial<CanonicalReportRow> = {}): CanonicalReportRow {
   return {
@@ -177,8 +177,7 @@ describe("screener + research route inventory (extraction #378)", () => {
   it("the route conditions appear in the module in the original relative order", () => {
     const moduleSrc = src("server/routes/handlers/screenerResearch.ts");
     const markers = [
-      'path.endsWith("/screener/runs/latest") && request.method === "GET"',
-      'path.endsWith("/screener/report.pdf") && request.method === "GET"',
+      'path.endsWith("/screener/reports.pdf") && request.method === "GET"',
       'path.endsWith("/options/report.pdf") && request.method === "GET"',
       'path.endsWith("/research/run") && request.method === "POST"',
       'path.endsWith("/research/latest") && request.method === "GET"',
@@ -202,8 +201,7 @@ describe("screener + research route inventory (extraction #378)", () => {
     expect(dispatchSrc).toContain("handleScreenerResearchRoutes(execution, universal, ");
     // No leftover inline conditions for these paths.
     for (const cond of [
-      'path.endsWith("/screener/runs/latest")',
-      'path.endsWith("/screener/report.pdf")',
+      'path.endsWith("/screener/reports.pdf")',
       'path.endsWith("/options/report.pdf")',
       'path.endsWith("/research/run")',
       'path.endsWith("/research/scheduled-tick")',
@@ -248,37 +246,14 @@ describe("screener + research behavior (extraction #378)", () => {
     expect(res2).toBeNull(); // wrong method -> not owned
   });
 
-  it("GET /screener/latest returns history from the D1 ledger (#7131)", async () => {
-    // Issue #7131 — the read surface serves the SupraRec D1
-    // canonical rows (source "screener") now, never the
-    // ScreenerAgent DO history (frozen and unread). The owner
-    // login is the session id ("s1": no x-user-login header).
-    const mock = await seededD1([screenerRow()]);
-    const ctx = baseCtx({
-      env: {
-        AGENT_DB: mock,
-        IAAA_TENANT_ID: D1_TENANT,
-        SCREENER_CONFIG: JSON.stringify({ acquisition: { historyLimit: 7 } }),
-      },
-    });
-    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("GET", "/screener/runs/latest"), urlOf("/screener/runs/latest"), "/screener/runs/latest", "s1");
-    expect(res).not.toBeNull();
-    const body = await (res as Response).json();
-    expect(body.count).toBe(1);
-    expect(body.historyLimit).toBe(7);
-    expect(body.runs).toHaveLength(1);
-    expect(body.latest.timestamp).toBe("2026-12-03T00:00:00.000Z");
-    expect(body.latest.universe).toBe("nasdaq100");
-  });
-
-  it("GET /screener/report.pdf returns 404 when no report exists, 200 PDF bytes when it does (#7131)", async () => {
+  it("GET /screener/reports.pdf returns 404 when no report exists, 200 PDF bytes when it does (#7131)", async () => {
     // Issue #7131 — the missing case is an empty D1 ledger (no
     // run, so no pdfKey) -> 404; the found case is a D1 row
     // carrying a pdfKey + the bytes in R2 under that key
     // (r2KeyForStorageKey("screener:r1") = "stocks/r1").
     const emptyMock = await seededD1([]);
     const missing = baseCtx({ env: { AGENT_DB: emptyMock, IAAA_TENANT_ID: D1_TENANT } });
-    const res404 = await handleScreenerResearchRoutes(undefined, undefined, missing, req("GET", "/screener/report.pdf"), urlOf("/screener/report.pdf"), "/screener/report.pdf", "s1");
+    const res404 = await handleScreenerResearchRoutes(undefined, undefined, missing, req("GET", "/screener/reports.pdf"), urlOf("/screener/reports.pdf"), "/screener/reports.pdf", "s1");
     expect((res404 as Response).status).toBe(404);
     const pdfBytes = new Uint8Array([37, 80, 68, 70]);
     const mock = await seededD1([screenerRow()]);
@@ -288,7 +263,7 @@ describe("screener + research behavior (extraction #378)", () => {
     const found = baseCtx({
       env: { AGENT_DB: mock, IAAA_TENANT_ID: D1_TENANT, REPORTS_BUCKET: bucket },
     });
-    const res200 = await handleScreenerResearchRoutes(undefined, undefined, found, req("GET", "/screener/report.pdf"), urlOf("/screener/report.pdf"), "/screener/report.pdf", "s1");
+    const res200 = await handleScreenerResearchRoutes(undefined, undefined, found, req("GET", "/screener/reports.pdf"), urlOf("/screener/reports.pdf"), "/screener/reports.pdf", "s1");
     expect((res200 as Response).status).toBe(200);
     expect((res200 as Response).headers.get("content-type")).toBe("application/pdf");
     expect((res200 as Response).headers.get("content-disposition")).toContain("screener.pdf");

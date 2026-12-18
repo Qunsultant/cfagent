@@ -28,31 +28,33 @@ import { buildMcpCatalog } from "../src/mcps/openaimp/catalog";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 
 const EXPECTED = [
-  "POST /api/screener/screens",
-  "GET /api/screener/screens",
-  "GET /api/screener/presets",
-  "POST /api/screener/presets",
-  "DELETE /api/screener/presets/{id}",
-  "POST /api/screener/report:regenerate",
-  "GET /api/screener/report.pdf",
-  "GET /api/screener/report.xlsx",
-  "GET /api/screener/report.csv",
-  "GET /api/screener/runs/latest",
-  "GET /api/screener/runs",
-  "GET /api/screener/tasks",
+  "POST /api/v2/screener/screens",
+  "GET /api/v2/screener/screens",
+  "GET /api/v2/screener/presets",
+  "POST /api/v2/screener/presets",
+  "DELETE /api/v2/screener/presets/{id}",
+  "POST /api/v2/screener/reports:regenerate",
+  "GET /api/v2/screener/reports.pdf",
+  "GET /api/v2/screener/reports.xlsx",
+  "GET /api/v2/screener/reports.csv",
+  "GET /api/v2/screener/runs",
+  "GET /api/v2/screener/runs",
+  "GET /api/v2/screener/tasks",
 ];
 
 describe("screener reference implementation (#7835)", () => {
   it("defines exactly the 12 operations once, in SupraRes doors", () => {
     expect(SCREENER_OPERATIONS.map((o) => `${o.method.toUpperCase()} ${o.path}`)).toEqual(EXPECTED);
     expect(new Set(SCREENER_OPERATIONS.map((o) => o.id)).size).toBe(12);
+    expect(SCREENER_OPERATIONS.every((o) => o.mcpTool === `mcp_${o.name}`)).toBe(true);
+    expect(SCREENER_OPERATIONS.every((o) => o.access.persona && o.access.audience.length > 0 && o.access.scope)).toBe(true);
   });
 
   it("generated catalogue is the definitions, nothing hand-added", () => {
     expect(screenerCatalogue().map((e) => `${e.method} ${e.path}`)).toEqual(EXPECTED);
     for (const file of ["src/client/iaaaEndpointCatalog.ts", "src/client/restEndpointOverlay.ts"]) {
       const src = readFileSync(file, "utf8");
-      for (const p of ["/api/screener/screens", "/api/screener/presets", "/api/screener/runs/latest"]) {
+      for (const p of ["/api/v2/screener/screens", "/api/v2/screener/presets", "/api/v2/screener/runs"]) {
         expect(src, `${file} hand-lists ${p}`).not.toContain(`"${p}"`);
       }
     }
@@ -63,6 +65,7 @@ describe("screener reference implementation (#7835)", () => {
     for (const op of SCREENER_OPERATIONS) {
       expect(doc.paths[op.path]?.[op.method], `${op.method} ${op.path}`).toBeDefined();
     }
+    expect(doc.paths["/api/screener/screens"]).toBeUndefined();
   });
 
   it("MCP mcp_screener_screen_run inputSchema is generated from the one schema", () => {
@@ -154,6 +157,7 @@ describe("screener operation naming convention (#7843)", () => {
       paths: Record<string, Record<string, { operationId?: string }>>;
     };
     for (const op of SCREENER_OPERATIONS) {
+      if (op.resource.view) continue; // view op shares the collection route
       expect(doc.paths[op.path]?.[op.method]?.operationId, op.name).toBe(op.id);
     }
   });
