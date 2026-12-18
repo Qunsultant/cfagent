@@ -151,3 +151,18 @@ runtime image carries only the bundled entry and its generated
 config; copying the platform tree into a hub image is a pin failure
 (`tests/hub_image_packaging.test.ts`), and each hub's bundle budget
 is externalized in `config/hub-image.json`.
+
+## Direct generated doors (#7838, 2026-12-17)
+
+Caller -> generated door -> service, per suprahub-SW-22. The screener
+registry (`src/supra/suprares/doors/screenerRoutes.ts`) generates
+`/api/v2/screener/<operation>`, `api_screener_<operation>`,
+`mcp_screener_<operation>`, OpenAPI, catalogue registration, and the
+generated EquityHub sections from one field-level Zod schema per
+operation. Execution is SupraFlo workflow consumed directly; DO-free
+everywhere else; no legacy path, platform command, fallback, alias, or
+intermediary. RJSF: `@rjsf/fluentui-rc` declares northstar/React <=17
+peers it does not use at runtime under React 19; `.npmrc`
+`legacy-peer-deps=true` is the recorded install-policy exception for that
+peer-only mismatch, to be removed when the theme updates its peers or the
+seam swaps renderer (supraexp-SW-5 seam keeps the swap one file).
