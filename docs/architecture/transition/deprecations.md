@@ -13,6 +13,13 @@ slice.
 - Reason: Issue #7606 (one-PR thin-agent extraction): the agent file owns nothing deterministic; deprecated bodies move to `.deprecated.ts` in the capability tree, never left in the agent file and never deleted (gitops §22).
 - Replacement: direct in-process execution through the SupraTik core/doors services; the delegations remain only for the executions that still ride the orchestrator RPC.
 - Consumers at deprecation: the recorded callback wrappers and tick riders that still call them by name through the installed delegates.
+## 2026-12-16 — #7146 retires the duplicate D1 screener latest reader
+
+- File: `src/server/routes/handlers/screenerResearch.ts` (the legacy `/screener/latest` handler and its `latestScreenerRunsFromD1` parent/child helpers) → `archive/src/server/routes/handlers/screenerLatestD1Read.deprecated.ts`
+- Date: 2026-12-16
+- Reason: Issue #7146 — two read paths served screener latest/history: the V2 door handler answered a `{ ok, result }` envelope StockHub never consumed (shadowing the legacy handler), and the door rejected parent collation bodies. One read path now: the SupraRes door (`src/supra/suprares/doors/screenerDoors.ts` getLatest/getHistory, parent + child absorption) served with the StockHub contract by `src/api/v2/routes/marketDataRoutes.ts`. The duplicate reader is archived frozen per gitops §22 — no new consumers.
+- Replacement: SupraRes screener doors over D1 canonical run records; report downloads resolve the latest artifact key through the same door (`latestArtifactKeyViaDoor`).
+- Consumers at deprecation: zero — the legacy branch is removed and every caller reads through the door.
 - Deletion condition: zero consumers plus an owner decision plus a gate amendment; deletion is never part of a program slice.
 
 ## One-engine out-of-scope tracker (#4789)

@@ -177,7 +177,8 @@ describe("screener + research route inventory (extraction #378)", () => {
   it("the route conditions appear in the module in the original relative order", () => {
     const moduleSrc = src("server/routes/handlers/screenerResearch.ts");
     const markers = [
-      'path.endsWith("/screener/latest") && request.method === "GET"',
+      // #7146: /screener/latest is served by the SupraRes door
+      // handler (marketDataRoutes), not this legacy handler.
       'path.endsWith("/screener/report.pdf") && request.method === "GET"',
       'path.endsWith("/options/report.pdf") && request.method === "GET"',
       'path.endsWith("/research/run") && request.method === "POST"',
@@ -248,27 +249,18 @@ describe("screener + research behavior (extraction #378)", () => {
     expect(res2).toBeNull(); // wrong method -> not owned
   });
 
-  it("GET /screener/latest returns history from the D1 ledger (#7131)", async () => {
-    // Issue #7131 — the read surface serves the SupraRec D1
-    // canonical rows (source "screener") now, never the
-    // ScreenerAgent DO history (frozen and unread). The owner
-    // login is the session id ("s1": no x-user-login header).
+  it("GET /screener/latest is not owned here — the SupraRes door serves it (#7146)", async () => {
+    // Issue #7146 — one read path: GET /api/screener/latest is
+    // served by the door handler in marketDataRoutes with the
+    // StockHub contract (pinned in tests/stockscr_fix_7146.test.ts
+    // dispatch parent+child). The duplicate legacy handler is
+    // retired; this handler must not shadow it again.
     const mock = await seededD1([screenerRow()]);
     const ctx = baseCtx({
-      env: {
-        AGENT_DB: mock,
-        IAAA_TENANT_ID: D1_TENANT,
-        SCREENER_CONFIG: JSON.stringify({ acquisition: { historyLimit: 7 } }),
-      },
+      env: { AGENT_DB: mock, IAAA_TENANT_ID: D1_TENANT },
     });
     const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("GET", "/screener/latest"), urlOf("/screener/latest"), "/screener/latest", "s1");
-    expect(res).not.toBeNull();
-    const body = await (res as Response).json();
-    expect(body.count).toBe(1);
-    expect(body.historyLimit).toBe(7);
-    expect(body.runs).toHaveLength(1);
-    expect(body.latest.timestamp).toBe("2026-12-03T00:00:00.000Z");
-    expect(body.latest.universe).toBe("nasdaq100");
+    expect(res).toBeNull();
   });
 
   it("GET /screener/report.pdf returns 404 when no report exists, 200 PDF bytes when it does (#7131)", async () => {

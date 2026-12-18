@@ -334,15 +334,15 @@ export const ScreenerTaskSchema = z.object({
   ),
 });
 
-export const ScreenerLatestResponseSchema = z.object({
-  ok: z.literal(true),
-  result: ScreenerRunResultSchema.nullable(),
+const ScreenerRunsResponseSchema = z.object({
+  count: z.number(),
+  runs: z.array(z.record(z.string(), z.unknown())),
+  latest: z.record(z.string(), z.unknown()).nullable(),
+  historyLimit: z.number(),
+  timestamp: z.string(),
 });
-
-export const ScreenerHistoryResponseSchema = z.object({
-  ok: z.literal(true),
-  result: z.array(ScreenerRunResultSchema),
-});
+export const ScreenerLatestResponseSchema = ScreenerRunsResponseSchema;
+export const ScreenerHistoryResponseSchema = ScreenerRunsResponseSchema;
 
 export const ScreenerTasksResponseSchema = z.object({
   ok: z.literal(true),

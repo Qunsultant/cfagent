@@ -31,6 +31,8 @@ import { handleMarketDataCompareScreenRoutes } from "../../../server/routes/hand
 import { handleScreenerPresetRoutes } from "../../../server/routes/handlers/screenerPresets";
 import { handleScreenerResearchRoutes } from "../../../server/routes/handlers/screenerResearch";
 import { createScreenerDoors } from "./screenerDoors";
+import { getScreenerConfig } from "../../../trading";
+import type { ScreenerRunResult } from "../ports/screenerPorts";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
 import {
   MarketScreenQuerySchema,
@@ -256,6 +258,47 @@ async function projectResponse(id: ScreenerOperationId, res: Response): Promise<
   });
 }
 
+function screenRunView(run: ScreenerRunResult) {
+  return {
+    timestamp: run.timestamp,
+    ...(run.pdfKey ? { pdfKey: run.pdfKey, reportUrl: `/api/screener/report.pdf?key=${encodeURIComponent(run.pdfKey)}` } : {}),
+    ...(run.pdfStatus ? { pdfStatus: run.pdfStatus } : {}),
+    ...(run.pdfError ? { pdfError: run.pdfError } : {}),
+    ...(run.xlsxKey ? { xlsxKey: run.xlsxKey } : {}),
+    ...(run.xlsxStatus ? { xlsxStatus: run.xlsxStatus } : {}),
+    ...(run.xlsxError ? { xlsxError: run.xlsxError } : {}),
+    ...(run.csvKey ? { csvKey: run.csvKey } : {}),
+    ...(run.csvStatus ? { csvStatus: run.csvStatus } : {}),
+    ...(run.csvError ? { csvError: run.csvError } : {}),
+    ...(run.trigger === "manual" || run.trigger === "scheduled" ? { trigger: run.trigger } : {}),
+    ...(run.universe ? { universe: run.universe } : {}),
+    sector: typeof run.sector === "string" && run.sector ? run.sector : "ALL",
+    success: run.success === true,
+    totalScanned: typeof run.totalScanned === "number" ? run.totalScanned : 0,
+    matchedCount: typeof run.matchedCount === "number" ? run.matchedCount : 0,
+    ...(run.partial ? { partial: run.partial } : {}),
+    opportunities: (Array.isArray(run.opportunities) ? run.opportunities : []).map((o) => ({
+      symbol: typeof o.symbol === "string" ? o.symbol : "",
+      companyName: typeof o.companyName === "string" ? o.companyName : "",
+      signal: typeof o.signal === "string" ? o.signal : "",
+      momentumScore: typeof o.momentumScore === "number" ? o.momentumScore : 0,
+      lastPrice: typeof o.lastPrice === "number" ? o.lastPrice : 0,
+      changePercent: typeof o.changePercent === "number" ? o.changePercent : 0,
+    })),
+    ...(Array.isArray(run.allStocks) && run.allStocks.length > 0 ? { allStocks: run.allStocks.map((stock) => ({
+      symbol: typeof stock.symbol === "string" ? stock.symbol : "",
+      companyName: typeof stock.companyName === "string" ? stock.companyName : "",
+      signal: typeof stock.signal === "string" ? stock.signal : "",
+      momentumScore: typeof stock.momentumScore === "number" ? stock.momentumScore : 0,
+      lastPrice: typeof stock.lastPrice === "number" ? stock.lastPrice : 0,
+      changePercent: typeof stock.changePercent === "number" ? stock.changePercent : 0,
+      rsi14: typeof stock.rsi14 === "number" ? stock.rsi14 : null,
+      source: typeof stock.source === "string" ? stock.source : "",
+    })) } : {}),
+    ...(run.error ? { error: run.error } : {}),
+  };
+}
+
 /**
  * The screener door: authenticate once, audit, dispatch to the
  * operation's exact handler, project the answer. Identity is
@@ -340,13 +383,15 @@ export async function dispatchScreenerOperation(
         const doors = createScreenerDoors(env as never, { userLogin });
         const limitParam = url.searchParams.get("limit");
         const limit = limitParam ? Number(limitParam) : undefined;
-        const result =
-          id === "latest"
-            ? await doors.getLatest(userLogin)
-            : id === "history"
-              ? await doors.getHistory(userLogin, limit)
-              : await doors.listScreenerTasks(userLogin, limit);
-        res = Response.json({ ok: true, result });
+        if (id === "tasks") {
+          res = Response.json({ ok: true, result: await doors.listScreenerTasks(userLogin, limit) });
+        } else {
+          const historyLimit = getScreenerConfig(env as never).acquisition.historyLimit;
+          const wanted = id === "history" && limit !== undefined && Number.isFinite(limit)
+            ? Math.max(1, Math.min(Math.floor(limit), historyLimit)) : historyLimit;
+          const runs = (await doors.getHistory(userLogin, wanted)).map(screenRunView);
+          res = Response.json({ count: runs.length, runs, latest: runs[0] ?? null, historyLimit, timestamp: new Date().toISOString() });
+        }
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         const code = (err as { code?: unknown })?.code;
