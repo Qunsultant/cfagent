@@ -64,6 +64,17 @@ export {
   validatePubRetrySetting,
   type PubRetryPolicy,
 } from "./core/pubRetrySettings";
+// Persona surface compositions (SupraExp values, SupraSet family).
+export {
+  DEFAULT_PERSONA_COMPOSITIONS,
+  KNOWN_PERSONA_SURFACE_IDS,
+  PERSONA_IDS,
+  PERSONA_SETTING_DEFAULTS,
+  PERSONA_SETTING_KEYS,
+  readPersonaSettings,
+  validatePersonaSetting,
+  type PersonaId,
+} from "./core/personaSettings";
 // The settings-family contract + door schemas (supravia-SW-2).
 export {
   SUPRASET_SETTING_FAMILIES,

@@ -23,6 +23,7 @@ import type { ExecutionContext } from "@supra/sec/doors";
 import {
   createPlatformContext, validatePlatformContext, type PlatformContext,
 } from "./platformContext";
+import type { PersonaId } from "./personaSettings";
 
 export interface ComposePlatformInput {
   /** Catalogue research-service id for defaults (stockscr, …). */
@@ -32,6 +33,8 @@ export interface ComposePlatformInput {
   /** SupraSet resolved env/modes. */
   universal?: UniversalEnvContext;
   userLogin?: string;
+  /** #7838: classified persona; rides identity + the cache key. */
+  persona?: PersonaId;
   tenantId?: string;
   accountId?: string;
   environmentName?: string;
@@ -101,6 +104,7 @@ function composeStable(
       principalId: exec?.principalId ?? input.userLogin ?? serviceId,
       principalType: exec?.principalType ?? (input.userLogin ? "user" : "service"),
       ...(input.userLogin ? { userLogin: input.userLogin } : {}),
+      ...(input.persona ? { persona: input.persona } : {}),
       ...(exec?.delegationId ? { delegationId: exec.delegationId } : {}),
       serviceId,
       ...(exec?.policyVersion ? { policyVersion: exec.policyVersion } : {}),
@@ -167,6 +171,7 @@ export function composePlatformContext(
     input.serviceId ?? input.execution?.serviceId ?? "stockscr",
     input.execution?.tenantId ?? input.tenantId ?? null,
     input.execution?.principalId ?? input.userLogin ?? null,
+    input.persona ?? null,
     input.execution?.workspaceId ?? null,
     input.execution?.policyVersion ?? null,
     input.execution?.sessionId ?? null,

@@ -32,6 +32,11 @@ import {
   PUB_RETRY_SETTING_KEYS,
   validatePubRetrySetting,
 } from "./pubRetrySettings";
+import {
+  PERSONA_SETTING_DEFAULTS,
+  PERSONA_SETTING_KEYS,
+  validatePersonaSetting,
+} from "./personaSettings";
 
 export interface SupraSetSettingFamily {
   /** Canonical family id, e.g. `pipeline`. */
@@ -81,6 +86,13 @@ export const SUPRASET_SETTING_FAMILIES: ReadonlyArray<SupraSetSettingFamily> = [
     keys: QUOTA_POLICY_SETTING_KEYS,
     defaults: QUOTA_POLICY_DEFAULTS,
     validate: validateUserRequestQuotaSetting,
+  },
+  {
+    id: "persona",
+    owner: "SupraExp",
+    keys: PERSONA_SETTING_KEYS,
+    defaults: PERSONA_SETTING_DEFAULTS,
+    validate: validatePersonaSetting,
   },
 ];
 

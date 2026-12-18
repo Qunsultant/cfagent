@@ -26,3 +26,4 @@ export * from "./publicOAuth";
 export * from "./returnTarget";
 export * from "./serviceIdentity";
 export * from "./serviceTokens";
+export { classifyNavPersona } from "./classifyNavPersona";

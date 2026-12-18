@@ -14,6 +14,8 @@ import {
   nlqStockScreenPort,
 } from "../../../agents/orchestrator/nlqPorts";
 import type { AsyncJobSubmission } from "../../../types";
+import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
+import { createD1SchedulingPort } from "../adapters/d1Alarms";
 import {
   ensureAsyncJobTables,
   recoverQueuedAsyncJobs as recoverQueuedAsyncJobsModule,
@@ -47,8 +49,13 @@ export const scheduledAgentAsyncJobsService = {
         return this.host.sql;
       },
       sessionKey: () => this.sessionKey(),
+      // #7838 — async one-shots arm as D1 records, fired by the
+      // Worker firer; no SDK alarm.
       schedule: (when, callback, payload, options) =>
-        this.host.schedule(when, callback as never, payload, options),
+        createD1SchedulingPort(
+          createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb })
+            .unifiedSchedules,
+        ).schedule(when, callback, payload, options) as never,
       audit: (type, agent, payload) => this.audit(type, agent, payload),
       getOrm: () => this.getOrm(),
       routeRequest: () => {
