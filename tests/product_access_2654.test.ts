@@ -8,12 +8,9 @@
  * dimension agrees, otherwise "divergent" with named dimensions.
  * Divergences are pinned, never smoothed over (see PHASE3-INVENTORY.md).
  *
- * The workflow-start test drives runStockScreenViaDoor directly with
- * binding-seam fakes only (the #2488 pattern: InMemoryWorkflowAdapter,
- * MockSqlStorage, shard/trace stores), monetization OFF: it is the
- * product-level proof that the stock product's chat command starts the
- * real JobPipelineWorkflow run. The #2488 suite remains the
- * turn-level proof (discovered turn tool → queue → executor → door).
+ * #7838: the chat stock screen is the generated
+ * mcp_screener_screen_run door; the mesh-door workflow-start drive
+ * retired with the door.
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -27,30 +24,9 @@ import {
   resolveProductAccess,
   resolveStockScreeningPrimary,
 } from "../src/data/productAccess";
-import {
-  runStockScreenViaDoor,
-  type MeshScreenDoorDeps,
-  type MeshScreenDoorSeams,
-} from "../src/agents/orchestrator/meshScreenDoor";
 import { getAgentByClass } from "../src/agents/registry";
 import { TRADING_PAID_SERVICES } from "../src/services/agenticPayments";
 import { PROPOSED_SEED_PRICES } from "../src/data/priceCataloguePorts";
-import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
-import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
-import { InMemoryMeshTraceStore } from "../src/data/inMemoryMeshTraceAdapter";
-import { persistScreenerReportCanonical, type ReportDispatchDeps } from "@supra/pub/research";
-import { recordWorkflowTraceHop } from "../src/observability/meshTrace";
-import type {
-  ScreenerWorkflowDeps,
-  ShardScreenResult,
-} from "../src/workflows/screenerCollation";
-import type {
-  WorkflowJobCommand,
-  WorkflowPort,
-} from "../src/workflows/workflowPorts";
-import type { Env } from "../src/types";
-import { MockSqlStorage } from "./mock-sql";
-import { MockD1Database } from "./mock-d1";
 
 const LOGIN = "alice";
 
@@ -106,7 +82,7 @@ describe("product access resolution (listed products)", () => {
     expect(access.canonicalName).toBe(
       TRADING_PAID_SERVICES.STOCK_SIGNALS.name,
     );
-    expect(access.chat?.command).toBe("run_stock_screen");
+    expect(access.chat?.command).toBe("mcp_screener_screen_run");
     expect(access.chat?.workflow).toBe("JobPipelineWorkflow");
     expect(access.chat?.workflowBinding).toBe("JOB_PIPELINE_WORKFLOW");
     expect(access.chat?.durable).toBe(true);
@@ -241,7 +217,7 @@ describe("dual-card resolution (F4)", () => {
 
 describe("drift pins", () => {
   it("chat command map and gate values are pinned", () => {
-    expect(PRODUCT_CHAT_ROUTES.stock?.command).toBe("run_stock_screen");
+    expect(PRODUCT_CHAT_ROUTES.stock?.command).toBe("mcp_screener_screen_run");
     expect(PRODUCT_CHAT_ROUTES.options?.command).toBe(
       "paid_options_screener",
     );
@@ -283,132 +259,9 @@ describe("drift pins", () => {
 /* Product-level chat-path workflow-start proof                        */
 /* ------------------------------------------------------------------ */
 
-function screenFullResult(universe: string) {
-  return {
-    timestamp: new Date().toISOString(),
-    trigger: "manual",
-    provider: "etrade",
-    universe,
-    sector: "Technology",
-    success: true,
-    totalScanned: 100,
-    matchedCount: 2,
-    opportunities: [
-      { symbol: "NVDA", companyName: "NVIDIA", lastPrice: 190, changePercent: 2.1 },
-      { symbol: "AMD", companyName: "AMD", lastPrice: 160, changePercent: 1.2 },
-    ],
-    allStocks: [
-      { symbol: "NVDA", companyName: "NVIDIA", sector: "Technology", lastPrice: 190, changePercent: 2.1, source: "etrade" },
-      { symbol: "AMD", companyName: "AMD", sector: "Technology", lastPrice: 160, changePercent: 1.2, source: "etrade" },
-    ],
-    discoveryMessage: `Discovered listings for ${universe}`,
-    filterSummary: "minPrice >= 10",
-    rejections: [{ symbol: "XYZ", reason: "below min price" }],
-    pdfKey: `screener/${universe}/report.pdf`,
-    userLogin: LOGIN,
-  };
-}
-
-interface DoorHarness {
-  startedCommands: WorkflowJobCommand[];
-  seams: MeshScreenDoorSeams;
-  ctx: MeshScreenDoorDeps;
-}
-
-function makeDoorHarness(): DoorHarness {
-  const sql = new MockSqlStorage();
-  const shardStore = new InMemoryShardJobAdapter();
-  const traceStore = new InMemoryMeshTraceStore();
-  const startedCommands: WorkflowJobCommand[] = [];
-  // #6101: the screen run's canonical row lands in D1 — the
-  // write env and the door env share one binding.
-  const d1 = new MockD1Database();
-  const reportCtx = {
-    env: { AGENT_DB: d1 },
-    ensureTables: () => sql,
-  } as unknown as ReportDispatchDeps;
-  const deps: ScreenerWorkflowDeps = {
-    screenRunner: {
-      runScreen: async (req) => {
-        const full = screenFullResult(req.universe ?? "TECH");
-        const summary: ShardScreenResult = {
-          success: full.success,
-          timestamp: full.timestamp,
-          universe: full.universe,
-          totalScanned: full.totalScanned,
-          expectedCount: full.totalScanned,
-          matchedCount: full.matchedCount,
-          pdfKey: full.pdfKey,
-          trigger: "manual",
-          full,
-        };
-        return summary;
-      },
-    },
-    shardStore,
-    storeReport: async (payload) => {
-      await persistScreenerReportCanonical(
-        undefined, undefined, reportCtx,
-        payload as Parameters<typeof persistScreenerReportCanonical>[3],
-      );
-    },
-    deliverOutcome: async () => {},
-    nowMs: () => Date.now(),
-    traceHop: (command, event) =>
-      recordWorkflowTraceHop(traceStore, command, event),
-  };
-  const adapter = new InMemoryWorkflowAdapter(deps);
-  const recordingPort: WorkflowPort = {
-    start: async (command) => {
-      startedCommands.push(command);
-      return adapter.start(command);
-    },
-    status: (workflowId) => adapter.status(workflowId),
-  };
-  const seams: MeshScreenDoorSeams = {
-    workflowPort: recordingPort,
-    readWorkflowJobHistory: (tenantId, chainId) =>
-      shardStore.listJobsForChain(tenantId, chainId),
-    workflowPollIntervalMs: 1,
-    workflowAwaitDeadlineMs: 60_000,
-    sleep: async () => {},
-    nowMs: () => Date.now(),
-    traceStore,
-    monetizationOn: async () => false,
-  };
-  const ctx = {
-    env: { AGENT_DB: d1 },
-    ensureTables: () => sql,
-    ...seams,
-  } as unknown as MeshScreenDoorDeps;
-  return { startedCommands, seams, ctx };
-}
-
-describe("chat-path workflow start (product level, #2468 §3 acceptance)", () => {
-  it("the stock product's chat command starts a real JobPipelineWorkflow run", async () => {
-    const access = resolveProductAccess(stockEntry(seededCatalog()), [
-      stockPriceRow(0.02, "proposed"),
-    ]);
-    expect(access.chat?.command).toBe("run_stock_screen");
-    const { startedCommands, ctx } = makeDoorHarness();
-    const result = await runStockScreenViaDoor(undefined, undefined, ctx, LOGIN, {
-      universe: "NASDAQ100",
-    });
-    const parents = startedCommands.filter(
-      (c) => c.type === "run-screen" && c.role === "parent",
-    );
-    expect(parents.length).toBeGreaterThanOrEqual(1);
-    expect(parents[0].userLogin).toBe(LOGIN);
-    expect(result.success).toBe(true);
-    expect(result.universe).toBe("NASDAQ100");
-    expect(result.matchedCount).toBe(2);
-  });
-
-  it("a missing acting login refuses before any workflow start", async () => {
-    const { startedCommands, ctx } = makeDoorHarness();
-    await expect(
-      runStockScreenViaDoor(undefined, undefined, ctx, undefined, { universe: "NASDAQ100" }),
-    ).rejects.toThrow();
-    expect(startedCommands).toHaveLength(0);
+describe("chat-path generated door (#7838)", () => {
+  it("stock chat route is the generated door, no mesh door service", () => {
+    expect(PRODUCT_CHAT_ROUTES.stock?.command).toBe("mcp_screener_screen_run");
+    expect(PRODUCT_CHAT_ROUTES.stock?.doorService).toContain("screenerRoutes.ts");
   });
 });

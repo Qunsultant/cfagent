@@ -41,8 +41,8 @@ describe("neutrality S2 — WorkflowsHub generic workflow copy", () => {
 });
 
 describe("neutrality S2 — hub descriptions and nav", () => {
-  it("StockHub feature description is neutral", () => {
-    const src = read("src/client/StockHub.tsx");
+  it("EquityHub feature description is neutral", () => {
+    const src = read("src/client/EquityHub.tsx");
     expect(src).toContain("Zero-credential dual market-data feed, fundamental peer comparison.");
     expect(src).not.toContain("Zero-credential Yahoo Finance and Alpaca dual feed");
   });
@@ -92,7 +92,7 @@ describe("neutrality S2 — chat and widget example copy", () => {
     expect(src).toContain("Market-data multiples + NBBO quotes available.");
   });
   it("Chat fallback research label is neutral", () => {
-    // Issue #4626 / #5185 (S-U8): the research mount lives inside StockHub
+    // Issue #4626 / #5185 (S-U8): the research mount lives inside EquityHub
     // and MarketDataResearchHub drops its nested PageShell; neither
     // MarketDataResearchHub nor Chat carries the Yahoo-branded label.
     expect(read("src/client/MarketDataResearchHub.tsx")).not.toContain(

@@ -9,7 +9,7 @@
 import React, { act } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createRoot, type Root } from "react-dom/client";
-import { StockHub } from "../src/client/StockHub";
+import { EquityHub } from "../src/client/EquityHub";
 import {
   resetTenantProvidersStateForTest,
   setTenantProvidersStateForTest,
@@ -42,7 +42,7 @@ function installFetch(opts: {
       screenBodies.push(body);
       return opts.screen(body);
     }
-    if (url.includes("/api/screener/latest")) return Response.json({ runs: [] });
+    if (url.includes("/api/v2/screener/history")) return Response.json({ ok: true, result: [] });
     return Response.json({});
   }) as typeof fetch;
   return { screenBodies };
@@ -64,7 +64,7 @@ function setInputValue(input: HTMLInputElement, value: string) {
 
 async function renderNewScreen() {
   await act(async () => {
-    root.render(<StockHub activeEnv="PROD" userLogin="tester" initialTab="new-screen" />);
+    root.render(<EquityHub activeEnv="PROD" userLogin="tester" initialTab="new-screen" />);
   });
   await flush();
   await flush();
