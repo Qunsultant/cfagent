@@ -14,7 +14,7 @@
  * more (#6503 step 14).
  *
  * The needed set is defined in one place (`resetNeededSet`): the
- * seedable list comes from GET /api/schedule/builtin-goals (the
+ * seedable list comes from GET /api/v2/tik/api_tik_goal_builtin_list (the
  * server's config read, never a client copy), the Track 1 labels from
  * `track1RecreatePlan()`, the comeback classes from #5893's
  * `returningRows` — and every planted job must resolve in the one
@@ -96,7 +96,7 @@ const VALID_OVERVIEW = {
   recentAuditEvents: [],
 };
 
-/** Seedable built-in goals, as GET /api/schedule/builtin-goals serves them. */
+/** Seedable built-in goals, as GET /api/v2/tik/api_tik_goal_builtin_list serves them. */
 const SEEDABLE_GOALS = [
   {
     id: "goal-1",
@@ -192,7 +192,7 @@ function installFetch(schedules: any[]) {
       if (url.includes("api_tik_schedule_list") && method === "GET") {
         return Response.json({ count: live.length, schedules: live });
       }
-      if (url === "/api/schedule/builtin-goals" && method === "GET") {
+      if (url === "/api/v2/tik/api_tik_goal_builtin_list" && method === "GET") {
         return Response.json({
           ok: true,
           goals: SEEDABLE_GOALS,
@@ -231,19 +231,19 @@ function installFetch(schedules: any[]) {
           intervalSeconds: body?.provenance?.intervalSeconds,
           payload: body?.provenance?.payload ?? {},
         });
-        return Response.json({ success: true, schedule: { id } });
+        return Response.json({ data: { success: true, schedule: { id } });
       }
-      if (url.includes("api_tik_schedule_delete")) { const id = new URL(url, "http://x").searchParams.get("id"); live = live.filter((s) => s.id !== id); return Response.json({ data: { scheduleId: id, cancelled: true } }); } 
-    if (url === "/api/schedules/cancel-all" && method === "POST") {
+      if (url.includes("api_tik_schedule_delete")) { const id = new URL(url, "http://x").searchParams.get("id"); live = live.filter((s) => s.id !== id); return Response.json({ data: { data: { scheduleId: id, cancelled: true } }); } 
+    if (url === "/api/v2/tik/api_tik_schedule_cancel_all" && method === "POST") {
         const alarms = live.filter((s) => !s.paused);
         if (body?.confirm !== true) {
-          return Response.json({
+          return Response.json({ data: {
             cancelled: 0,
             confirmRequired: true,
             wouldCancel: alarms.map((s) => ({ id: s.id, callback: s.callback })),
             wouldCancelCount: alarms.length,
             pausedPreserved: live.filter((s) => s.paused).length,
-          });
+          } });
         }
         // Cancel the alarms; every cancelled row leaves the list.
         // Declared tasks re-arm on the next Think reconcile, so
@@ -251,17 +251,17 @@ function installFetch(schedules: any[]) {
         // and stay gone until the reconcile re-seeds them.
         const cancelled = alarms;
         live = live.filter((s) => s.paused);
-        return Response.json({
+        return Response.json({ data: {
           cancelled: cancelled.length,
           cancelledIds: cancelled.map((s) => s.id),
           failed: [],
           pausedPreserved: live.filter((s) => s.paused).length,
-        });
+        } });
       }
       if (url === "/api/maintenance/clear-table" && method === "POST") {
         const paused = live.filter((s) => s.paused);
         if (body?.confirm !== true) {
-          return Response.json({
+          return Response.json({ data: {
             table: "unified_schedules",
             scope: "instance",
             confirmed: false,
@@ -413,9 +413,9 @@ describe("5894 the gate: platform admins see the reset, others see it said", () 
     await renderPanel([screenItem, systemItem]);
     await waitForText("platform-admin");
     expect(buttonNamed("Reset to defaults")).toBeNull();
-    expect(recorded.filter((r) => r.url === "/api/schedules/cancel-all")).toHaveLength(0);
+    expect(recorded.filter((r) => r.url === "/api/v2/tik/api_tik_schedule_cancel_all")).toHaveLength(0);
     expect(recorded.filter((r) => r.url === "/api/maintenance/clear-table")).toHaveLength(0);
-    expect(recorded.filter((r) => r.url === "/api/schedule/builtin-goals")).toHaveLength(0);
+    expect(recorded.filter((r) => r.url === "/api/v2/tik/api_tik_goal_builtin_list")).toHaveLength(0);
     expect(recorded.filter((r) => r.url === "/api/v2/tik/api_tik_schedule_create")).toHaveLength(0);
   });
 
@@ -456,7 +456,7 @@ describe("5894 preview → confirm → verify", () => {
     expect(recorded.filter((r) => r.body?.confirm === true)).toHaveLength(0);
     expect(recorded.filter((r) => r.url === "/api/v2/tik/api_tik_schedule_create")).toHaveLength(0);
     expect(recorded.filter((r) => r.url === "/api/v2/tik/api_tik_goal_list")).toHaveLength(0);
-    expect(recorded.filter((r) => r.url === "/api/schedule/builtin-goals")).toHaveLength(1);
+    expect(recorded.filter((r) => r.url === "/api/v2/tik/api_tik_goal_builtin_list")).toHaveLength(1);
   });
 
   it("confirm wipes, re-seeds, re-creates Track 1, and verifies by re-fetch", async () => {
@@ -468,7 +468,7 @@ describe("5894 preview → confirm → verify", () => {
     await waitFor(() => dialog.textContent?.includes("will be cancelled") ?? false, "preview copy");
     await click(buttonIn(dialog, "Reset to defaults"));
     await waitFor(
-      () => recorded.some((r) => r.url === "/api/schedules/cancel-all" && r.body?.confirm === true),
+      () => recorded.some((r) => r.url === "/api/v2/tik/api_tik_schedule_cancel_all" && r.body?.confirm === true),
       "cancel-all confirm",
     );
     await waitFor(

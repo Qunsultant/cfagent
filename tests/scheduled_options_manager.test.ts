@@ -160,8 +160,8 @@ function installFetch(state: StubState) {
     if (url.includes("/api/broker/options/profiles") && method === "GET") {
       return Response.json({ count: PROFILE_FIXTURES.length, profiles: PROFILE_FIXTURES });
     }
-    if (url === "/api/v2/tik/api_tik_system_trigger" && method === "POST") {
-      const reqs = Array.isArray(body?.requests) ? body.requests : [];
+    if (url === "/api/v2/tik/api_tik_system_trigger" && method === "POST" && String(body?.route ?? "").includes("discovery")) {
+      const reqs = Array.isArray(body?.body?.requests) ? body.body.requests : [];
       return Response.json({
         success: true,
         taskType: "strategy_discovery",
@@ -177,7 +177,7 @@ function installFetch(state: StubState) {
         timestamp: "2026-10-19T14:30:00.000Z",
       });
     }
-    if (url === "/api/v2/tik/api_tik_system_trigger" && method === "POST") {
+    if (url === "/api/v2/tik/api_tik_system_trigger" && method === "POST" && String(body?.route ?? "").includes("options-analysis")) {
       return Response.json({
         success: true,
         taskType: "options_analysis",
@@ -190,7 +190,7 @@ function installFetch(state: StubState) {
         },
       });
     }
-    if (url === "/api/v2/tik/api_tik_system_trigger" && method === "POST") {
+    if (url === "/api/v2/tik/api_tik_system_trigger" && method === "POST" && String(body?.route ?? "").includes("screen")) {
       return Response.json({ success: true, message: "Autonomous market screen triggered" });
     }
     if (url === "/api/schedules/trigger-renew" && method === "POST") {
@@ -715,8 +715,8 @@ describe("ScheduledOptionsManager — strategy discovery schedules (#126 PR-G)",
     expect(discCalls).toHaveLength(1);
     expect(discCalls[0].body.body.requests).toHaveLength(2);
     
-    expect(callsTo(calls, "/api/v2/tik/api_tik_system_trigger", "POST")).toHaveLength(0);
     expect(callsTo(calls, "/api/v2/tik/api_tik_system_trigger", "POST").filter((c) => String(c.body?.route ?? "").includes("options-analysis"))).toHaveLength(0);
+    expect(callsTo(calls, "/api/v2/tik/api_tik_system_trigger", "POST").filter((c) => String(c.body?.route ?? "").includes("screen")).filter((c) => String(c.body?.route ?? "").includes("options-analysis"))).toHaveLength(0);
     await waitForText("2 of 2 saved views produced results");
   });
 

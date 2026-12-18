@@ -3,7 +3,7 @@
  *
  * The Queue tab reads and mutates ONLY through existing routes:
  * - GET /api/schedules — the per-instance schedule/queue dump.
- * - POST /api/schedules/cancel-all — fail-closed preview without
+ * - POST /api/v2/tik/api_tik_schedule_cancel_all — fail-closed preview without
  *   { confirm: true }, confirmed cancel, audit schedules.cancelled.all.
  * - POST /api/maintenance/clear-table — allowlisted tables only,
  *   audit maintenance.table.cleared.
@@ -208,8 +208,8 @@ export async function fetchQueueDump(): Promise<QueueDump> {
 }
 
 export async function previewCancelAll(): Promise<CancelAllPreview> {
-  const data = await postTyped(
-    platformApiClient.POST("/api/schedules/cancel-all", { body: {} }),
+  const raw = await postTyped(
+    platformApiClient.POST("/api/v2/tik/api_tik_schedule_cancel_all", { body: {} }),
   );
   if (!isRecord(data) || !Array.isArray(data.wouldCancel)) {
     throw new Error("Malformed cancel-all preview: wouldCancel must be an array");
@@ -226,8 +226,8 @@ export async function previewCancelAll(): Promise<CancelAllPreview> {
 }
 
 export async function confirmCancelAll(): Promise<CancelAllResult> {
-  const data = await postTyped(
-    platformApiClient.POST("/api/schedules/cancel-all", { body: { confirm: true } }),
+  const raw = await postTyped(
+    platformApiClient.POST("/api/v2/tik/api_tik_schedule_cancel_all", { body: { confirm: true } }),
   );
   if (!isRecord(data)) {
     throw new Error("Malformed cancel-all result: expected an object");
@@ -409,7 +409,7 @@ export async function recreateTrack1(): Promise<RecreateResultItem[]> {
   const results: RecreateResultItem[] = [];
   for (const item of plan) {
     try {
-      const data = await postTyped(
+      const raw = await postTyped(
         platformApiClient.POST("/api/v2/tik/api_tik_schedule_create" as never, { body: { operation: item.requestBody.callback, cron: item.requestBody.cron, provenance: { ...item.requestBody, label: item.label } } } as never),
       );
       const payload = isRecord(data) && isRecord(data.data) ? data.data : data; if (!isRecord(payload) || (payload.success !== true && typeof payload.id !== "string")) {

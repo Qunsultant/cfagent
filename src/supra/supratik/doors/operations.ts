@@ -133,6 +133,7 @@ export const SUPRATIK_DOOR_OPERATIONS: TikDoorOperation[] = [
   define("approval_reject", "SupraTik approval reject", "write", "post", tikIdInputSchema),
   define("schedule_tick_list", "List schedule ticks", "read", "get", tikEmptyInputSchema),
   define("schedule_bulk_action", "Bulk pause, resume or trigger schedules in scope", "write", "post", tikBulkInputSchema),
+  define("schedule_cancel_all", "Cancel all schedules", "write", "post", z.object({ confirm: z.boolean().optional() }).strict()),
   define("schedule_cancel", "Cancel a schedule", "write", "post", tikIdInputSchema),
   define("schedule_operation_list", "List schedule operations catalogue", "read", "get", tikEmptyInputSchema),
   define("goal_builtin_list", "List builtin goals", "read", "get", tikEmptyInputSchema),

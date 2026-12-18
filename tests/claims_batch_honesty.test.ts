@@ -342,7 +342,7 @@ function installManagerFetch(schedules: any[]) {
     if (url.startsWith("/api/audit")) {
       return Response.json({ events: [] });
     }
-    if (url === "/api/schedules/trigger-options-analysis" && method === "POST") {
+    if (url === "/api/v2/tik/api_tik_system_trigger" && method === "POST") {
       return Response.json({
         success: true,
         taskType: "options_analysis",
