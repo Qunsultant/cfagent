@@ -6,7 +6,7 @@
  *   label (the #3371 decision's label) instead of hardcoding one brand in
  *   its user-facing strings; the E*TRADE OAuth wiring underneath is
  *   integration and stays.
- * - StockHub's initial screening-provider selection resolves from the
+ * - EquityHub's initial screening-provider selection resolves from the
  *   tenant's configured data provider (registry id -> hub variant id)
  *   instead of assuming "etrade"; a tenant provider with no hub variant
  *   resolves to NO selection (issue #4430 — the old first-variant
@@ -55,7 +55,7 @@ describe("neutrality S3 — first-run connect step names the selected broker", (
   });
 });
 
-describe("neutrality S3 — StockHub default follows the tenant's configured provider", () => {
+describe("neutrality S3 — EquityHub default follows the tenant's configured provider", () => {
   const variants = getScreeningProviders("stocks");
   it("the hub offers the expected stock variants", () => {
     expect(variants.map((v) => v.id)).toEqual(["etrade", "yahoo-finance", "selected-broker"]);
@@ -107,15 +107,15 @@ describe("neutrality S3 — StockHub default follows the tenant's configured pro
   it("no variants resolves to the empty selection the correction effect already handles", () => {
     expect(resolveInitialScreeningProviderId("etrade", [])).toBe("");
   });
-  it("StockHub wires the resolver to the tenant state instead of a hardcoded brand", () => {
-    const src = read("src/client/StockHub.tsx");
+  it("EquityHub wires the resolver to the tenant state instead of a hardcoded brand", () => {
+    const src = read("src/client/EquityHub.tsx");
     expect(src).toContain(
       "resolveInitialScreeningProviderId(tenantProvidersState.dataProviderId, providers)",
     );
     expect(src).not.toContain('useState("etrade")');
   });
-  it("StockHub never repairs an invalid selection to the first variant (#4430)", () => {
-    const src = read("src/client/StockHub.tsx");
+  it("EquityHub never repairs an invalid selection to the first variant (#4430)", () => {
+    const src = read("src/client/EquityHub.tsx");
     expect(src).not.toContain("providers[0]");
     expect(src).toContain("noScreeningProviderMessage(tenantProvidersState.dataProviderId)");
     expect(src).toContain("Switch to Yahoo Finance");

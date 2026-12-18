@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 /**
  * Issue 6273 — Opportunity Hunt UX surface: the on-demand run seam
- * (POST /opportunity-hunt/run), the Stock Hub sub-tab, and the panel.
+ * (POST /opportunity-hunt/run), the Equity Hub sub-tab, and the panel.
  *
  * Route tests run the REAL hunt evaluator over mocked persisted bars,
  * so the setups asserted here are the evaluator's own answers, not
@@ -115,7 +115,7 @@ import {
   deepLinkForNavNode,
   deepLinkHrefForNavNode,
 } from "../src/client/deepLinks";
-import { STOCK_HUB_TABS } from "../src/client/StockHub";
+import { EQUITYHUB_TABS } from "../src/client/EquityHub";
 import { OpportunityHuntPanel } from "../src/client/OpportunityHuntPanel";
 import {
   listAllRuns,
@@ -340,8 +340,8 @@ describe("POST /opportunity-hunt/run (issue 6273)", () => {
 });
 
 describe("Opportunity Hunt nav (issue 6273)", () => {
-  it("adds the sub-tab to the Stock Hub tab set", () => {
-    expect(STOCK_HUB_TABS).toContain("opportunity-hunt");
+  it("adds the sub-tab to the Equity Hub tab set", () => {
+    expect(EQUITYHUB_TABS).toContain("opportunity-hunt");
   });
 
   it("adds the sub-menu entry with a resolvable icon and deep link", () => {

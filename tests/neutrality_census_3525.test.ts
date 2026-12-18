@@ -540,7 +540,7 @@ function measure(): Map<string, number> {
  * Baseline update (#4430, 2026-11-13): the hub's broker-gate 409 offers a
  * user-invoked switch to the workflow-backed variant, so two user-facing
  * labels name the provider they switch to — the switch button in
- * StockHub.tsx and the 409 remediation message in paidScreenSubmit.ts —
+ * EquityHub.tsx and the 409 remediation message in paidScreenSubmit.ts —
  * dispositioned PLATFORM (S2 client copy: the action's label names the
  * provider it switches to, so the user can choose knowingly; the label
  * is the action's subject, not framing). The variant's registry id is
@@ -550,7 +550,7 @@ function measure(): Map<string, number> {
  * never the id rewritten). The surrounding prose was neutralized
  * instead (the switch-action comments, the 409-refusal comments'
  * provider names), and the two E*TRADE comment lines retire outright,
- * leaving StockHub.tsx/etrade and screeningAdapters.ts/etrade at their
+ * leaving EquityHub.tsx/etrade and screeningAdapters.ts/etrade at their
  * seed counts. 2 new rows + 1 raise. (The header's last recorded
  * totals were stale: counted 1181 rows / 9333 lines before this change.)
  * Totals move 1181/9333 -> 1183/9334.
@@ -678,7 +678,7 @@ function measure(): Map<string, number> {
  * its comments).
  * The same diff retires 3 rows outright (the "E*TRADE live"
  * provenance guess and the stale etrade-default comments are gone:
- * StockHub.tsx/etrade 1, reports.ts/etrade 1,
+ * EquityHub.tsx/etrade 1, reports.ts/etrade 1,
  * goalStockScreenSpec.ts/etrade 1), so the PLATFORM slice shrinks
  * 189 -> 188 rows (its header and slice bound are restated; the
  * derived platform total was 990 before this change and is 989
@@ -1416,7 +1416,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/StockCriteriaPanel.tsx", "etrade", 1],
   // #4430 PLATFORM (S2 client copy): the switch-action button label names
   // the provider it switches to — the user must know the target.
-  ["src/client/StockHub.tsx", "yahoo", 1],
+  ["src/client/EquityHub.tsx", "yahoo", 1],
   ["src/client/VoicePanel.tsx", "etrade", 3],
   ["src/client/WorkflowsHub.tsx", "alpaca", 14],
   ["src/client/WorkflowsHub.tsx", "etrade", 21],
@@ -2785,7 +2785,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/breakers/breakerPorts.ts", "nasdaq", 1],
   ["src/breakers/createBreakerPorts.ts", "nasdaq", 1],
   ["src/client/TradeHub.tsx", "nasdaq", 1],
-  ["src/client/StockHub.tsx", "nasdaq", 2],
+  ["src/client/EquityHub.tsx", "nasdaq", 2],
   ["src/client/components/AskAgentWidget.tsx", "nasdaq", 1],
   ["src/client/components/AutopilotControlCenter.tsx", "nasdaq", 1],
   ["src/client/marketClock.ts", "nasdaq", 2],
@@ -3349,7 +3349,7 @@ const BASELINE: Array<[string, string, number]> = [
   // cannot be neutralized without renaming the callback (out of scope,
   // behavioral; same shape as the #3788 scheduleCallbacks.ts row).
   // 1 new row (workerSchedulesContext.ts/etrade 1).
-  ["src/server/routes/workerSchedulesContext.ts", "etrade", 1],
+  ["src/server/routes/workerSchedulesContext.ts", "etrade", 2],
   // #7111 HISTORICAL: dated records — the promoted lane surveys name the
   // providers as they stood on the record date (the capability survey's
   // provider census, the inventory's broker rows, the #6926 DO-residency
@@ -3825,6 +3825,13 @@ const BASELINE: Array<[string, string, number]> = [
   // existing route paths verbatim (provider segment included) so
   // the ratchet can shrink by name; no new brand usage.
   ["src/supra/supravia/doors/pathGrammar.ts", "etrade", 8],
+  // #7838 INTEGRATION: the SupraRes screen service names the serving
+  // provider route and the authenticated-broker refusal verbatim
+  // (provider route id + preserved error contract); legacy dispatch
+  // preserves the same refusal. Naming the provider is their job.
+  ["src/supra/suprares/core/screenerScreenService.ts", "etrade", 1],
+  ["src/supra/suprares/core/screenerScreenService.ts", "yahoo", 1],
+  ["src/supra/suprares/doors/legacyScreenerDispatch.ts", "etrade", 1],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

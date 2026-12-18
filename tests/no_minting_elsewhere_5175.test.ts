@@ -247,7 +247,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     ).toBe(0);
   });
 
-  it("P05 screener: family is exactly 30", () => {
+  it("P05 screener: family is exactly 29", () => {
     // Deferred deterministic family, slice 3 (14) — `screener:${timestamp}`
     // run / generation ids, no fresh entropy:
     // - src/agents/nlq/execution.ts:160
@@ -271,7 +271,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // Storage / client keys (9):
     // - src/agents/screener-agent.ts:857, 864, 867, 873 — `screener:${key}`
     // - src/agents/screenerAgentName.ts:19 — `screener:${userLogin}` (DO name)
-    // - src/client/StockHub.tsx:459, 1207 — client replay / confirm fetch
+    // - src/client/EquityHub.tsx:459, 1207 — client replay / confirm fetch
     // - src/services/shardExecutors.ts:1122 — report key
     //   `screener:${chain.chainId}:${format}`
     // - src/services/generateJobs.ts — format-asset key (#6087)
@@ -284,9 +284,8 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // OrchestratorAgent dedup guard, and added one delivery-key
     // template `screener:${timestamp}:${universe}` in
     // src/supra/suprapub/adapters/screenerPublishers.ts — the family stays 30.)
-    // KNOWN UNMIGRATED chat job ids (2) — the mesh / NLQ chat screen
-    // job id, minted with a fresh uuid8 suffix:
-    // - src/agents/orchestrator/meshScreenDoor.ts:549
+    // KNOWN UNMIGRATED chat job ids (1) — the NLQ chat screen
+    // job id, minted with a fresh uuid8 suffix (#7838: mesh door retired):
     // - src/agents/orchestrator/nlqPorts.ts:351
     // One prose mention (1) — a backtick inside a `"..."` OpenAPI
     // description string, not a template and not a mint:
@@ -296,7 +295,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     expect(
       countAll(/`screener:/g),
       "screener: templates: a new one is a new screener-id mint outside the leaf",
-    ).toBe(27); // #5828: doors latest keys + deprecated copy
+    ).toBe(26); // #7838: mesh-door mint retired with the door
   });
 
   it("P06 goal-screen: family is exactly 14", () => {
