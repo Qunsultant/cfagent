@@ -102,7 +102,14 @@
     {
       "idx": 14,
       "version": "6",
-      "when": 1797552818296,
+      "when": 1797556687062,
+      "tag": "20261217144600_schedule_settings_d1_7894",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1797556692824,
       "tag": "20261218001338_research_tasks_7895",
       "breakpoints": true
     }

@@ -45,6 +45,9 @@ export const agentSynthesizedSchedules = sqliteTable(
  * (active / paused / deleted) — the D1 `deleted` state is the
  * tombstone for the consolidation's delete path.
  */
+/** Schedule settings (#7894 decision b): D1 unified_schedule_settings, no-copy — starts empty. */
+export const unifiedScheduleSettings = sqliteTable("unified_schedule_settings", { key: text("key").primaryKey(), value: text("value").notNull(), updatedAt: text("updated_at").notNull(), });
+
 export const unifiedSchedules = sqliteTable("unified_schedules", {
   id: text("id").primaryKey(),
   kind: text("kind").notNull(),
