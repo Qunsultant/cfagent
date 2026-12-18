@@ -440,8 +440,10 @@ export async function addResourceGoals(): Promise<PresetGoalResult[]> {
 
 export function setGoalEnabled(id: string, enabled: boolean) {
   return tikTyped<{ ok: boolean }>(
-    platformApiClient.POST(("/api/v2/tik/" + (enabled ? "api_tik_goal_resume" : "api_tik_goal_pause")) as never, { body: { id }, headers: { "Content-Type": "application/json" } } as never,
-    }),
+    platformApiClient.POST(
+      (enabled ? "/api/v2/tik/api_tik_goal_resume" : "/api/v2/tik/api_tik_goal_pause") as never,
+      { body: { id }, headers: { "Content-Type": "application/json" } } as never,
+    ),
   );
 }
 
