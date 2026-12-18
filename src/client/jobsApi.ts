@@ -923,9 +923,6 @@ export async function triggerSystemJob(
   headers?: Record<string, string>,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<any> {
-  return api(route, {
-    method: "POST",
-    headers: { ...headers, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  const res = await tikTyped(platformApiClient.POST("/api/v2/tik/api_tik_system_trigger" as never, { headers: { ...headers, "Content-Type": "application/json" }, body: { route, body } } as never));
+  return res && typeof res === "object" && "success" in res ? res : { success: true, data: res };
 }

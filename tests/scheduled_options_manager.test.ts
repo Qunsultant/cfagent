@@ -102,7 +102,7 @@ function installFetch(state: StubState) {
     if (url.includes("api_tik_schedule_list") && method === "GET") {
       return Response.json({ count: visibleSchedules().length, schedules: visibleSchedules() });
     }
-    if (url === "/api/schedules/cancel" && method === "POST") {
+    if (url === "/api/v2/tik/api_tik_schedule_cancel" && method === "POST") {
       state.cancelledIds.add(body?.id);
       return Response.json({ scheduleId: body?.id, cancelled: true });
     }
@@ -160,7 +160,7 @@ function installFetch(state: StubState) {
     if (url.includes("/api/broker/options/profiles") && method === "GET") {
       return Response.json({ count: PROFILE_FIXTURES.length, profiles: PROFILE_FIXTURES });
     }
-    if (url === "/api/schedules/trigger-discovery" && method === "POST") {
+    if (url === "/api/v2/tik/api_tik_system_trigger" && method === "POST") {
       const reqs = Array.isArray(body?.requests) ? body.requests : [];
       return Response.json({
         success: true,
@@ -177,7 +177,7 @@ function installFetch(state: StubState) {
         timestamp: "2026-10-19T14:30:00.000Z",
       });
     }
-    if (url === "/api/schedules/trigger-options-analysis" && method === "POST") {
+    if (url === "/api/v2/tik/api_tik_system_trigger" && method === "POST") {
       return Response.json({
         success: true,
         taskType: "options_analysis",
@@ -190,7 +190,7 @@ function installFetch(state: StubState) {
         },
       });
     }
-    if (url === "/api/schedules/trigger-screen" && method === "POST") {
+    if (url === "/api/v2/tik/api_tik_system_trigger" && method === "POST") {
       return Response.json({ success: true, message: "Autonomous market screen triggered" });
     }
     if (url === "/api/schedules/trigger-renew" && method === "POST") {
@@ -449,10 +449,10 @@ describe("ScheduledOptionsManager — per-card triggers", () => {
 
     await click(buttonByText(cardByTitle("Stock Market Screen"), "Trigger Now"));
 
-    const screenCalls = callsTo(calls, "/api/schedules/trigger-screen", "POST");
+    const screenCalls = callsTo(calls, "/api/v2/tik/api_tik_system_trigger", "POST").filter((c) => String(c.body?.route ?? "").includes("screen"));
     expect(screenCalls).toHaveLength(1);
-    expect(screenCalls[0].body).toMatchObject({ sector: "Technology", universe: "LEV_ETF", maxItems: 29 });
-    expect(callsTo(calls, "/api/schedules/trigger-options-analysis", "POST")).toHaveLength(0);
+    expect(screenCalls[0].body.body).toMatchObject({ sector: "Technology", universe: "LEV_ETF", maxItems: 29 });
+    expect(callsTo(calls, "/api/v2/tik/api_tik_system_trigger", "POST").filter((c) => String(c.body?.route ?? "").includes("options-analysis"))).toHaveLength(0);
   });
 
   it("Trigger Now on a user analysis card still runs options analysis with that card's payload", async () => {
@@ -462,9 +462,9 @@ describe("ScheduledOptionsManager — per-card triggers", () => {
 
     await click(buttonByText(cardByTitle("Options Market Screen"), "Trigger Now"));
 
-    const analysisCalls = callsTo(calls, "/api/schedules/trigger-options-analysis", "POST");
+    const analysisCalls = callsTo(calls, "/api/v2/tik/api_tik_system_trigger", "POST").filter((c) => String(c.body?.route ?? "").includes("options-analysis"));
     expect(analysisCalls).toHaveLength(1);
-    expect(analysisCalls[0].body.symbols).toEqual(["NVDA", "AAPL"]);
+    expect(analysisCalls[0].body.body.symbols).toEqual(["NVDA", "AAPL"]);
     await waitForText("Found 2 actionable setups");
   });
 
@@ -711,12 +711,12 @@ describe("ScheduledOptionsManager — strategy discovery schedules (#126 PR-G)",
 
     await click(buttonByText(cardByTitle("Strategy Discovery"), "Trigger Now"));
 
-    const discCalls = callsTo(calls, "/api/schedules/trigger-discovery", "POST");
+    const discCalls = callsTo(calls, "/api/v2/tik/api_tik_system_trigger", "POST").filter((c) => String(c.body?.route ?? "").includes("discovery"));
     expect(discCalls).toHaveLength(1);
-    expect(discCalls[0].body.requests).toHaveLength(2);
+    expect(discCalls[0].body.body.requests).toHaveLength(2);
     
-    expect(callsTo(calls, "/api/schedules/trigger-options-analysis", "POST")).toHaveLength(0);
-    expect(callsTo(calls, "/api/schedules/trigger-screen", "POST")).toHaveLength(0);
+    expect(callsTo(calls, "/api/v2/tik/api_tik_system_trigger", "POST")).toHaveLength(0);
+    expect(callsTo(calls, "/api/v2/tik/api_tik_system_trigger", "POST").filter((c) => String(c.body?.route ?? "").includes("options-analysis"))).toHaveLength(0);
     await waitForText("2 of 2 saved views produced results");
   });
 
@@ -733,7 +733,7 @@ describe("ScheduledOptionsManager — strategy discovery schedules (#126 PR-G)",
     expect(modal.textContent).toContain("user-discovery-1");
     await click(buttonByText(modal, "Cancel schedule"));
 
-    const cancelCalls = callsTo(calls, "/api/schedules/cancel", "POST");
+    const cancelCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_cancel", "POST");
     expect(cancelCalls).toHaveLength(1);
     expect(cancelCalls[0].body.id).toBe("user-discovery-1");
     await waitForText("Schedule user-discovery-1 cancelled");
@@ -858,7 +858,7 @@ describe("ScheduledOptionsManager — strategy discovery schedules (#126 PR-G)",
 
     await submitForm(modal.querySelector("form")!);
 
-    const cancelCalls = callsTo(calls, "/api/schedules/cancel", "POST");
+    const cancelCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_cancel", "POST");
     expect(cancelCalls.map((c) => c.body.id)).toContain("user-discovery-1");
     const createCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST");
     expect(createCalls).toHaveLength(1);
@@ -1225,7 +1225,7 @@ describe("ScheduledOptionsManager — profile-derived discovery (#533)", () => {
 
     await submitForm(modal.querySelector("form")!);
 
-    const cancelCalls = callsTo(calls, "/api/schedules/cancel", "POST");
+    const cancelCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_cancel", "POST");
     expect(cancelCalls.map((c) => c.body.id)).toContain("user-discovery-derived");
     const createCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST");
     expect(createCalls).toHaveLength(1);
@@ -1489,7 +1489,7 @@ describe("ScheduledOptionsManager — no-view discovery (#534)", () => {
 
     await submitForm(modal.querySelector("form")!);
 
-    const cancelCalls = callsTo(calls, "/api/schedules/cancel", "POST");
+    const cancelCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_cancel", "POST");
     expect(cancelCalls.map((c) => c.body.id)).toContain("user-discovery-noview");
     const createCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST");
     expect(createCalls).toHaveLength(1);
