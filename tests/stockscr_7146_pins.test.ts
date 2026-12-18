@@ -165,8 +165,8 @@ describe("stockscr #7146 pins", () => {
     expect(read("src/data/migrations/0000_initial_schema.sql")).toContain(
       "mas_report_confirmations",
     );
-    expect(read("src/data/drizzleSchema.ts")).toContain("mas_report_confirmations");
-    expect(read("src/data/drizzleSchema.ts")).toContain("agentReportConfirmations");
+    expect(read("src/data/schema/wishub/suprarec.ts")).toContain("mas_report_confirmations");
+    expect(read("src/data/schema/wishub/suprarec.ts")).toContain("agentReportConfirmations");
     expect(existsSync(join(ROOT, "src/data/d1ReportConfirmationAdapter.ts"))).toBe(true);
     expect(existsSync(join(ROOT, "src/data/createReportConfirmationPorts.ts"))).toBe(true);
     expect(read("src/data/d1ReportConfirmationAdapter.ts")).toContain(

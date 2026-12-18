@@ -359,7 +359,7 @@ describe("3123-P03 pause is record state", () => {
     // home for unified_schedules, see 3123-P10). No other live
     // file may name the table.
     expect(liveSrcContaining("paused_schedules")).toEqual([
-      "src/data/drizzleSchema.ts",
+      "src/data/schema/opshub/supratik.ts",
       "src/privacy/privacyDsar.ts",
     ]);
   });
@@ -666,7 +666,7 @@ describe("3123-P10 before/after counts", () => {
     // the D1 move: migration 0092's DDL lives in the D1 catalogue
     // (src/data/schemaComponent/d1Catalogue.ts, table + index
     // entries), and the Drizzle mapping names the table
-    // (src/data/drizzleSchema.ts, sqliteTable("unified_schedules")).
+    // (src/data/schema/opshub/supratik.ts, sqliteTable("unified_schedules")).
     // 8 → 10.
     const literalHomes = liveSrcFiles()
       .filter((f) =>
@@ -677,7 +677,7 @@ describe("3123-P10 before/after counts", () => {
       "src/client/AdminQueueWipePanel.tsx",
       "src/client/SchedulesPanel.tsx",
       "src/client/adminQueueApi.ts",
-      "src/data/drizzleSchema.ts",
+      "src/data/schema/opshub/supratik.ts",
       "src/data/unifiedSchedulePorts.ts",
       "src/privacy/privacyDsar.ts",
       "src/server/routes/handlers/maintenance.ts",
@@ -692,7 +692,7 @@ describe("3123-P10 before/after counts", () => {
     // exists in deployed instances; the catalogue is the statement's
     // home since #4282 P2b.
     expect(liveSrcContaining("paused_schedules")).toEqual([
-      "src/data/drizzleSchema.ts",
+      "src/data/schema/opshub/supratik.ts",
       "src/privacy/privacyDsar.ts",
     ]);
     expect(liveSrcContaining("/schedules/runs/record")).toEqual([
