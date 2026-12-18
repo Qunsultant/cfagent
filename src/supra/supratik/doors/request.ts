@@ -52,7 +52,6 @@ export const scheduledAgentRequestService = {
     // decided: it stays on the orchestrator — host-bound legacy
     // cleanup) and no copilot re-reconcile (item 4) — the
     // orchestrator keeps both for its own requests until then.
-    await this.ensureScheduleTables();
     const userLogin = request.headers.get("x-user-login") || "";
     const rawEnvironment = (request.headers.get("x-environment") || "").toLowerCase();
     const storage = this.host.storage;

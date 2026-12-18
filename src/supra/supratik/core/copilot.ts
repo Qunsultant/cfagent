@@ -47,7 +47,7 @@ export interface DirectCopilotCycleHost {
   };
   getScreenerExecutionContext: () => Promise<ScreenerExecutionContext | undefined>;
   getOrm: () => DatabaseORM | undefined;
-  readSettingRaw: (key: string) => string | null;
+  readSettingRaw: (key: string) => Promise<string | null>;
   audit: (
     type: string,
     agent: "orchestrator",

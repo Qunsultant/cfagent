@@ -55,8 +55,8 @@ export interface ResearchScheduleRunDeps {
   /** Same stub rule as the orchestrator: null for a missing/blank/"default" login. */
   getResearchAgent: (login: string) => ResearchAgent | null;
   getOrm: () => DatabaseORM;
-  readSettingRaw: (key: string) => string | null;
-  writeSetting: (key: string, value: string) => void | Promise<void>;
+  readSettingRaw: (key: string) => Promise<string | null>;
+  writeSetting: (key: string, value: string) => Promise<void> | Promise<void>;
   /**
    * The host's bound publish entry (module `runResearchAndPublish`
    * + host deps). The record shape (not `unknown`): the engine's
