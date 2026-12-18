@@ -30,26 +30,37 @@ describe("resource-path grammar (#7925)", () => {
       expect(checkPathGrammar(op.path, op.resource), `${op.method} ${op.path}`).toEqual([]);
     }
     expect(SCREENER_OPERATIONS.map((o) => `${o.method.toUpperCase()} ${o.path}`)).toEqual([
-      "POST /api/screener/screens",
-      "GET /api/screener/screens",
-      "GET /api/screener/presets",
-      "POST /api/screener/presets",
-      "DELETE /api/screener/presets/{id}",
-      "POST /api/screener/report:regenerate",
-      "GET /api/screener/report.pdf",
-      "GET /api/screener/report.xlsx",
-      "GET /api/screener/report.csv",
-      "GET /api/screener/runs/latest",
-      "GET /api/screener/runs",
-      "GET /api/screener/tasks",
+      "POST /api/v2/screener/screens",
+      "GET /api/v2/screener/screens",
+      "GET /api/v2/screener/presets",
+      "POST /api/v2/screener/presets",
+      "DELETE /api/v2/screener/presets/{id}",
+      "POST /api/v2/screener/reports:regenerate",
+      "GET /api/v2/screener/reports.pdf",
+      "GET /api/v2/screener/reports.xlsx",
+      "GET /api/v2/screener/reports.csv",
+      "GET /api/v2/screener/runs",
+      "GET /api/v2/screener/runs",
+      "GET /api/v2/screener/tasks",
     ]);
+    // Zero-violation pin (#7949): no screener operation is
+    // grandfathered; CI fails otherwise.
+    for (const op of SCREENER_OPERATIONS) {
+      expect(
+        GRANDFATHERED_PATH_VIOLATIONS,
+        `${op.method} ${op.path} must not be grandfathered`,
+      ).not.toContain(`${op.method.toUpperCase()} ${op.path}`);
+      expect(op.path.startsWith("/api/v2/screener/")).toBe(true);
+    }
   });
 
   it("checker rejects verb tails, singular collections, deep paths, unallowlisted custom methods", () => {
     expect(checkPathGrammar("/api/v2/sec/admin/service-user/tokens/rotate")).not.toEqual([]);
-    expect(checkPathGrammar("/api/screener/screen")).not.toEqual([]);
+    expect(checkPathGrammar("/api/screener/screens")).not.toEqual([]);
+    expect(checkPathGrammar("/api/v2/screener/report.pdf")).not.toEqual([]);
+    expect(checkPathGrammar("/api/v2/screener/runs/latest")).not.toEqual([]);
     expect(checkPathGrammar("/api/v2/sec/a/b/c/d")).not.toEqual([]);
-    expect(checkPathGrammar("/api/screener/report:explode")).not.toEqual([]);
+    expect(checkPathGrammar("/api/v2/screener/report:explode")).not.toEqual([]);
     expect(CUSTOM_METHOD_ALLOWLIST).toContain("regenerate");
   });
 

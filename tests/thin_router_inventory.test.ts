@@ -80,8 +80,8 @@
  * handleScreenerResearchRoutes, after /screening/controls, before
  * /screening/goal-screen) — bringing the pinned array to 203 entries.
  * Issue #1278 (#1173 R5) added one more — POST
- * /screener/report:regenerate (in handleScreenerResearchRoutes, after
- * /screener/report.pdf, before /screener/report.xlsx) — bringing the
+ * /screener/reports:regenerate (in handleScreenerResearchRoutes, after
+ * /screener/reports.pdf, before /screener/reports.xlsx) — bringing the
  * pinned array to 204 entries.
  * Issue #1361 (consolidation C5) added two more — GET
  * /trading/options/comparison/outcomes and POST
@@ -721,7 +721,6 @@ const EXPECTED_INVENTORY = [
   "handleReportsRoutes :: endsWith(\"/reports/semantic-search\")",
   "handleScreenerPresetRoutes :: endsWith(\"/screener/presets\")",
   "handleScreenerPresetRoutes :: endsWith(\"/screener/presets\")",
-  "handleScreenerPresetRoutes :: startsWith(\"/screener/presets/\")",
   "handleMcpChatNlqRoutes :: endsWith(\"/mcp\")",
   "handleMcpChatNlqRoutes :: === \"/chat\"",
   "handleMcpChatNlqRoutes :: === \"/api/chat\"",
@@ -1115,11 +1114,10 @@ const EXPECTED_INVENTORY = [
   "handleMarketDataCompareScreenRoutes :: endsWith(\"/screener/screens\")",
   "handleMarketDataCompareScreenRoutes :: endsWith(\"/foss/screen\")",
   "handleMarketDataCompareScreenRoutes :: endsWith(\"/yfinance/screen\")",
-  "handleScreenerResearchRoutes :: endsWith(\"/screener/runs/latest\")",
-  "handleScreenerResearchRoutes :: endsWith(\"/screener/report.pdf\")",
-  "handleScreenerResearchRoutes :: endsWith(\"/screener/report:regenerate\")",
-  "handleScreenerResearchRoutes :: endsWith(\"/screener/report.xlsx\")",
-  "handleScreenerResearchRoutes :: endsWith(\"/screener/report.csv\")",
+  "handleScreenerResearchRoutes :: endsWith(\"/screener/reports.pdf\")",
+  "handleScreenerResearchRoutes :: endsWith(\"/screener/reports:regenerate\")",
+  "handleScreenerResearchRoutes :: endsWith(\"/screener/reports.xlsx\")",
+  "handleScreenerResearchRoutes :: endsWith(\"/screener/reports.csv\")",
   "handleScreenerResearchRoutes :: endsWith(\"/screening/goal-screen/report.pdf\")",
   "handleScreenerResearchRoutes :: endsWith(\"/screening/goal-screen/report.xlsx\")",
   "handleScreenerResearchRoutes :: endsWith(\"/screening/goal-screen/report.csv\")",

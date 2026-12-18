@@ -66,10 +66,10 @@ function installFetch() {
     if (url.includes("/offer/compare")) {
       return Response.json({});
     }
-    if (url.includes("/api/screener/runs/latest")) {
-      return Response.json({ runs: [] });
+    if (url.includes("/api/v2/screener/runs")) {
+      return Response.json({ ok: true, result: [] });
     }
-    if (url === "/api/screener/presets" && method === "GET") {
+    if (url === "/api/v2/screener/presets" && method === "GET") {
       return jsonResponse(200, {
         presets: [
           {
