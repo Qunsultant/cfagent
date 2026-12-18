@@ -151,3 +151,8 @@ runtime image carries only the bundled entry and its generated
 config; copying the platform tree into a hub image is a pin failure
 (`tests/hub_image_packaging.test.ts`), and each hub's bundle budget
 is externalized in `config/hub-image.json`.
+
+
+## Login OOM bounding (#7916)
+
+Liveness answers before any pre-route work; startup switch reads one setting key; definitions count/list are COUNT(*)/keyset-paginated; stage logs carry counts + heapUsedBytes.

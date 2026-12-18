@@ -12,7 +12,7 @@
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
-import { and, asc, eq, notInArray } from "drizzle-orm";
+import { and, asc, count, eq, gt, notInArray } from "drizzle-orm";
 import {
   jobPipelineArtifacts,
   jobPipelineDefinitionVersions,
@@ -225,13 +225,30 @@ export class D1JobPipelineStores implements JobPipelineStores {
         .limit(1);
       return rows.length ? (JSON.parse(rows[0].definitionJson) as JobDefinition) : null;
     },
+    countDefinitions: async (): Promise<number> => {
+      await this.ensure();
+      const rows = await this.db.select({ n: count() }).from(jobPipelineDefinitions);
+      return rows[0]?.n ?? 0;
+    },
     listDefinitions: async (): Promise<JobDefinition[]> => {
       await this.ensure();
-      const rows = await this.db
-        .select()
-        .from(jobPipelineDefinitions)
-        .orderBy(asc(jobPipelineDefinitions.jobId));
-      return rows.map((r) => JSON.parse(r.definitionJson) as JobDefinition);
+      // #7916 bounded pages: raw rows never all resident; keyset
+      // pagination on jobId, one column selected.
+      const out: JobDefinition[] = [];
+      let after = "";
+      for (;;) {
+        const rows = await this.db
+          .select({ jobId: jobPipelineDefinitions.jobId, definitionJson: jobPipelineDefinitions.definitionJson })
+          .from(jobPipelineDefinitions)
+          .where(gt(jobPipelineDefinitions.jobId, after))
+          .orderBy(asc(jobPipelineDefinitions.jobId))
+          .limit(100);
+        if (rows.length === 0) break;
+        for (const r of rows) out.push(JSON.parse(r.definitionJson) as JobDefinition);
+        after = rows[rows.length - 1].jobId;
+        if (rows.length < 100) break;
+      }
+      return out;
     },
   };
 
