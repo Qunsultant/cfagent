@@ -41,6 +41,7 @@ export type { UnifiedScheduleRecord };
 function tikData<T>(value: unknown): T { const v = value as { data?: T }; return (v && typeof v === "object" && "data" in v ? v.data : value) as T; }
 
 async function tikTyped<T>(call: Promise<unknown>): Promise<T> { return tikData<T>(await apiTyped<unknown>(call as never)); }
+function normalizeSchedule<T extends Record<string, unknown>>(row: T): T { const prov = (row.provenance ?? {}) as Record<string, unknown>; return { ...prov, ...row, name: (row.name as string) ?? (prov.name as string) ?? (row.operation as string) ?? row.id, description: (row.description as string) ?? (prov.description as string), scheduleType: (row.scheduleType as string) ?? (prov.scheduleType as string) ?? (row.cron ? "cron" : undefined), callback: (row.callback as string) ?? (prov.callback as string) ?? (row.operation as string), payload: row.payload ?? prov.payload, enabled: typeof row.enabled === "boolean" ? row.enabled : row.state ? row.state === "active" : true, source: (row.source as string) ?? (prov.source as string) ?? (prov.kind as string), kind: (row.kind as string) ?? (prov.kind as string), deleteDisabledReason: (row.deleteDisabledReason as string) ?? (prov.deleteDisabledReason as string), deletable: typeof row.deletable === "boolean" ? row.deletable : typeof prov.deletable === "boolean" ? prov.deletable : !((prov.kind as string) === "internal" || (prov.source as string) === "system" || (prov.kind as string) === "goal"), intervalSeconds: row.intervalSeconds ?? prov.intervalSeconds }; }
 export interface ScheduleListItem {
   id: string;
   callback: string;
@@ -272,11 +273,7 @@ export const SERVICE_UNREACHABLE_MESSAGE = "The service could not be reached. Tr
  * module for every schedule surface).
  * ================================================================= */
 
-export function listGoals() {
-  return tikTyped<{ ok: boolean; goals: ScheduledGoal[] }>(
-    platformApiClient.GET("/api/v2/tik/api_tik_goal_list"),
-  );
-}
+export async function listGoals() { const data = await tikTyped<unknown>(platformApiClient.GET("/api/v2/tik/api_tik_goal_list")); const goals = Array.isArray(data) ? data : ((data as {goals?: unknown[]})?.goals ?? []); return { ok: true, goals: goals as ScheduledGoal[] }; }
 
 export function getTickHistory(limit = 20) {
   return apiTyped<{ ok: boolean; ticks: ScheduleTick[] }>(
@@ -298,7 +295,7 @@ export function addGoal(goal: {
   return tikTyped<{ ok: boolean; goal: ScheduledGoal }>(
     platformApiClient.POST("/api/v2/tik/api_tik_goal_create", {
       headers: { "Content-Type": "application/json" },
-      body: { title: goal.name, objective: goal.operation, cron: goal.cron, timezone: goal.timeZone } as never,
+      body: { id: goal.id, title: goal.name, objective: goal.operation, cron: goal.cron, timezone: goal.timeZone, budgetCents: goal.budgetCents } as never,
     }),
   );
 }
@@ -576,7 +573,7 @@ export async function listSchedules(
   // validate the shape (SW-58: the wrapper validates).
   const raw = tikData<unknown>(data); const list = (raw as { schedules?: unknown } | null)?.schedules ?? raw;
   if (!Array.isArray(list)) throw new Error("malformed schedules response");
-  return list as ScheduleListItem[];
+  return (list as Record<string, unknown>[]).map((row) => normalizeSchedule(row)) as ScheduleListItem[];
 }
 
 /** Pending approvals for schedules owned by this OrchestratorAgent instance. */
@@ -797,7 +794,7 @@ export async function deleteSchedule(
       headers,
     }),
   ));
-  if (!res.cancelled) {
+  if (res && typeof res === "object" && "cancelled" in res && !res.cancelled) {
     throw new Error(`Schedule '${id}' was not deleted.`);
   }
   return res;

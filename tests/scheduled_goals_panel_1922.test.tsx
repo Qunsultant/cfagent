@@ -35,7 +35,7 @@ function installFetch() {
   failIds = new Set();
   (globalThis as any).fetch = vi.fn(async (path: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
-    if (path === "/api/schedule/goals" && method === "GET") {
+    if (path === "/api/v2/tik/api_tik_goal_list" && method === "GET") {
       return jsonResponse({ ok: true, goals: [] });
     }
     if (path.startsWith("/api/schedule/ticks")) {
@@ -44,7 +44,7 @@ function installFetch() {
     if (path === "/api/schedule/operations" && method === "GET") {
       return jsonResponse({ ok: true, operations: OPERATIONS });
     }
-    if (path === "/api/schedule/goals" && method === "POST") {
+    if (path === "/api/v2/tik/api_tik_goal_create" && method === "POST") {
       const body = JSON.parse(String(init?.body ?? "{}"));
       posted.push({ path, body });
       if (failIds.has(body.id)) {
@@ -150,7 +150,7 @@ describe("ScheduledGoalsPanel add-goal gaps (#1922)", () => {
       "resource-daily-rollup",
       "resource-dashboard-comparison",
     ]);
-    expect(posted.every((p) => p.body.timeZone === "UTC")).toBe(true);
+    expect(posted.every((p) => p.body.timezone === "UTC")).toBe(true);
     expect(posted.every((p) => p.body.budgetCents === 1)).toBe(true);
     expect(container.textContent).toMatch(/resource-daily-rollup.*Added/);
     expect(container.textContent).toMatch(/resource-cap-alert.*already exists/i);
@@ -159,7 +159,7 @@ describe("ScheduledGoalsPanel add-goal gaps (#1922)", () => {
 
   it("surfaces a 401 from the goals list instead of failing silently", async () => {
     (globalThis as any).fetch = vi.fn(async (path: string) => {
-      if (path === "/api/schedule/goals") {
+      if (path === "/api/v2/tik/api_tik_goal_list") {
         return jsonResponse({ ok: false, error: "Unauthorized: Please log in." }, 401);
       }
       if (path.startsWith("/api/schedule/ticks")) return jsonResponse({ ok: true, ticks: [] });
