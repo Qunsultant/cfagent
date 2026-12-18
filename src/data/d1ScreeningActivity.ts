@@ -3,8 +3,12 @@
  * mas_screening_activity lives in D1 (drizzleSchema); the DO
  * SQLite recorder/skip is deleted. Recording never throws
  * (activity must not break the work it describes); an unbound
- * AGENT_DB is a named skip in the return value.
+ * AGENT_DB is a named skip in the return value. Drizzle insert
+ * only — zero raw DML in the d1* family (pin #4384).
  */
+import { createDrizzleD1Db } from "./d1QueryLogger";
+import { masScreeningActivity } from "./drizzleSchema";
+
 export interface ScreeningActivityRecordInput {
   userLogin: string;
   kind: string;
@@ -22,21 +26,18 @@ export async function recordScreeningActivityD1(
   if (!d1) return null;
   try {
     const id = `sa_${crypto.randomUUID()}`;
-    await d1
-      .prepare(
-        "INSERT INTO mas_screening_activity (id, user_login, kind, summary, detail_json, ref_id, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-      )
-      .bind(
-        id,
-        input.userLogin,
-        input.kind,
-        input.summary,
+    const db = createDrizzleD1Db(d1, { schema: { masScreeningActivity } });
+    await db.insert(masScreeningActivity).values({
+      id,
+      userLogin: input.userLogin,
+      kind: input.kind,
+      summary: input.summary,
+      detailJson:
         input.detail === undefined ? null : JSON.stringify(input.detail),
-        input.refId ?? null,
-        input.actor ?? null,
-        new Date().toISOString(),
-      )
-      .run();
+      refId: input.refId ?? null,
+      actor: input.actor ?? null,
+      createdAt: new Date().toISOString(),
+    });
     return id;
   } catch {
     return null;
