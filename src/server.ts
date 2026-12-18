@@ -267,7 +267,7 @@ async function dispatchAfterCsrf(request: Request, env: Env, ctx?: ExecutionCont
     const platformRetrievalResponse = await handlePlatformRetrievalRoutes(request, env, url, path);
     if (platformRetrievalResponse) return platformRetrievalResponse;
     // Slice 7 (#2902): MCP moved to src/server/routes/platform.ts —
-    // /mcp, /api/mcp, /mcp/scanner, /mcp/scanner/*.
+    // /mcp/scanner, /mcp/scanner/* only (#7865 legacy MCP removed).
     const platformMcpResponse = await handlePlatformMcpRoutes(request, env, url, path, ctx);
     if (platformMcpResponse) return platformMcpResponse;
     // Slice 7 (#2902): payments family moved to src/server/routes/platform.ts —

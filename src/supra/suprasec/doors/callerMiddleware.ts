@@ -5,6 +5,7 @@
  */
 import type { MiddlewareHandler } from "hono";
 import type { Env } from "../../../types";
+import { verifyApiKey } from "@supra/sec/identity/apiKeys";
 import { resolveApiCaller } from "./resolveApiCaller";
 import { verifyV2Jwt } from "@supra/sec/crypto/tokenService";
 import { buildAdminOverview } from "./iaaaAdminOverview";
@@ -52,6 +53,15 @@ export const attachV2CallerMiddleware: MiddlewareHandler<V2HonoEnv> = async (c, 
   const authHeader = c.req.header("authorization") || "";
   if (authHeader.toLowerCase().startsWith("bearer ")) {
     const token = authHeader.slice(7).trim();
+    // #7865: cfk_ API keys resolve on unified /mcp/v2 (legacy /mcp removed).
+    if (token.startsWith("cfk_")) {
+      const verified = await verifyApiKey(c.env, token).catch(() => null);
+      if (verified) {
+        c.set("caller", { userLogin: verified.login, principalKind: "api-key", session: null });
+        await next();
+        return;
+      }
+    }
     const secret = getV2SigningSecret(c.env);
     if (token && secret) {
       try {
