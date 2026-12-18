@@ -12,6 +12,7 @@
  * fabricated.
  */
 import { createAuditReportAdapter } from "../../../data/createAuditReportPorts";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { screenerRunResultFromReportBody } from "../../../services/runSummaries";
 import { resolveCanonicalReportBody } from "../../../services/scheduledReports";
@@ -80,7 +81,7 @@ export interface D1ScreenRun {
  * stored body. A missing/unreadable body resolves to "" so the
  * caller skips the row, never a fabricated run.
  */
-async function resolveScreenerRowBody(
+async function screenerRowBody(
   env: Record<string, any>,
   row: import("../../../data/auditReportPorts").CanonicalReportRow,
 ): Promise<string> {
@@ -205,7 +206,7 @@ async function childOpportunitiesForParent(
     try {
       const child = await adapter.latestReport(tenantId, reportId);
       if (!child) continue;
-      const body = await resolveScreenerRowBody(env, child);
+      const body = await screenerRowBody(env, child);
       const result = screenerRunResultFromReportBody(body);
       if (!result || !Array.isArray(result.opportunities)) continue;
       for (const o of result.opportunities) {
@@ -309,7 +310,7 @@ export async function latestScreenerRunsFromD1(
 ): Promise<D1ScreenRun[]> {
   const adapter = createAuditReportAdapter(env as unknown as { AGENT_DB?: unknown });
   if (!adapter) {
-    throw new Error("Screener run ledger unavailable: AGENT_DB is not bound");
+    throw new BusinessError("Screener run ledger unavailable: AGENT_DB is not bound");
   }
   const tenantId = resolveIaaaTenant(env as { IAAA_TENANT_ID?: string } | null | undefined);
   const historyLimit = getScreenerConfig(env).acquisition.historyLimit;
@@ -320,7 +321,7 @@ export async function latestScreenerRunsFromD1(
   // Issue #7146 — fetch wider than the 20-run window: parent rows
   // and their child shard rows share the source, so 20 rows may hold
   // fewer than 20 runs. Bodies resolve from R2 where they are
-  // pointers (see resolveScreenerRowBody); a row whose body cannot
+  // pointers (see screenerRowBody); a row whose body cannot
   // be resolved or parsed is skipped, never a fabricated run.
   const rows = await adapter.listReports(tenantId, {
     userLogin,
@@ -328,7 +329,7 @@ export async function latestScreenerRunsFromD1(
     source: "screener",
   });
   const resolved = await Promise.all(
-    rows.map(async (row) => ({ row, body: await resolveScreenerRowBody(env, row) })),
+    rows.map(async (row) => ({ row, body: await screenerRowBody(env, row) })),
   );
   return collateScreenerRuns(
     resolved,

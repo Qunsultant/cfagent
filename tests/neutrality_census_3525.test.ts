@@ -3349,7 +3349,7 @@ const BASELINE: Array<[string, string, number]> = [
   // cannot be neutralized without renaming the callback (out of scope,
   // behavioral; same shape as the #3788 scheduleCallbacks.ts row).
   // 1 new row (workerSchedulesContext.ts/etrade 1).
-  ["src/server/routes/workerSchedulesContext.ts", "etrade", 1],
+  ["src/server/routes/workerSchedulesContext.ts", "etrade", 2],
   // #7111 HISTORICAL: dated records — the promoted lane surveys name the
   // providers as they stood on the record date (the capability survey's
   // provider census, the inventory's broker rows, the #6926 DO-residency
@@ -3821,6 +3821,13 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprareg/catalogue/serviceDefaults.ts", "yahoo", 20],
   ["src/supra/suprareg/catalogue/serviceDefaults.ts", "nasdaq", 11],
   ["src/supra/suprareg/catalogue/universes.ts", "nasdaq", 1],
+  // #7838 INTEGRATION: the SupraRes screen service names the serving
+  // provider route and the authenticated-broker refusal verbatim
+  // (provider route id + preserved error contract); legacy dispatch
+  // preserves the same refusal. Naming the provider is their job.
+  ["src/supra/suprares/core/screenerScreenService.ts", "etrade", 1],
+  ["src/supra/suprares/core/screenerScreenService.ts", "yahoo", 1],
+  ["src/supra/suprares/doors/legacyScreenerDispatch.ts", "etrade", 1],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

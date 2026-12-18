@@ -17,6 +17,8 @@
  * callback home refuses by name the same way.
  */
 import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
+import { orchestratorAgentBinding } from "../../../config/envBindings";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { actorGateway } from "../../../services/cloudflareActorGateway";
 import type { OrchestratorScheduleExecutionStub } from "../../../agents/orchestrator/scheduledCallbacks";
 import { DECLARED_TASK_CALLBACK } from "../../../services/unifiedScheduleManagement";
@@ -38,13 +40,13 @@ export async function dispatchScheduleCallbackFromWorker(
         : undefined;
     if (taskId === "stock-copilot-paper-cycle") {
       const stub = actorGateway.stub<CopilotCycleStub>(
-        env.ORCHESTRATOR_AGENT,
+        orchestratorAgentBinding(env),
         SHARED_ORCHESTRATOR_INSTANCE,
       );
       await stub.executeCopilotCycle({});
       return;
     }
-    throw new Error(
+    throw new BusinessError(
       `Declared task '${String(taskId)}' has no Worker dispatch home yet (#7838): its handler recorded occurrences on the retired scheduling host.`,
     );
   }
@@ -55,10 +57,10 @@ export async function dispatchScheduleCallbackFromWorker(
         : ""
       : callback;
   if (!effectiveCallback) {
-    throw new Error("Goal schedule has no operation to dispatch (#7838).");
+    throw new BusinessError("Goal schedule has no operation to dispatch (#7838).");
   }
   const stub = actorGateway.stub<OrchestratorScheduleExecutionStub>(
-    env.ORCHESTRATOR_AGENT,
+    orchestratorAgentBinding(env),
     SHARED_ORCHESTRATOR_INSTANCE,
   );
   await stub.executeScheduleCallback(effectiveCallback, payload);

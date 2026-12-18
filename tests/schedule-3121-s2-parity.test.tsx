@@ -601,7 +601,7 @@ describe("S2-P10 queue view — denied without the probe, mounted with it (#3121
   it("a passing probe mounts the wipe panel", async () => {
     fetchStub((url) => {
       if (url.includes("/api/v2/sec/iaaa/overview")) return { status: 200, body: OVERVIEW };
-      if (url === "/api/schedules") return { status: 200, body: { schedules: [] } };
+      if (url.includes("api_tik_schedule_list")) return { status: 200, body: { schedules: [] } };
       return null;
     });
     await render(<ScheduleQueueView />);
@@ -616,7 +616,7 @@ describe("S2-P10 queue view — denied without the probe, mounted with it (#3121
 describe("S2-P11 home — eight tabs, list default, ledger view loads (#3121)", () => {
   it("renders the eight view tabs and the list view by default", async () => {
     fetchStub((url) => {
-      if (url === "/api/schedules") return { status: 200, body: { schedules: [] } };
+      if (url.includes("api_tik_schedule_list")) return { status: 200, body: { schedules: [] } };
       return null;
     });
     await render(
@@ -642,7 +642,7 @@ describe("S2-P11 home — eight tabs, list default, ledger view loads (#3121)", 
 describe("S2-P12 schedule deep link — focus opens the detail, a missing id reports (#3121)", () => {
   it("opens the detail dialog for the focused schedule once loaded", async () => {
     fetchStub((url) => {
-      if (url === "/api/schedules") {
+      if (url.includes("api_tik_schedule_list")) {
         return {
           status: 200,
           body: {
@@ -652,7 +652,7 @@ describe("S2-P12 schedule deep link — focus opens the detail, a missing id rep
           },
         };
       }
-      if (url === "/api/schedules/sched-1") {
+      if (url.includes("api_tik_schedule_get") && url.includes("sched-1")) {
         return { status: 200, body: { id: "sched-1", callback: "autonomousMarketScreen" } };
       }
       return null;
@@ -670,7 +670,7 @@ describe("S2-P12 schedule deep link — focus opens the detail, a missing id rep
 
   it("reports a focused id that is not in the list", async () => {
     fetchStub((url) => {
-      if (url === "/api/schedules") return { status: 200, body: { schedules: [] } };
+      if (url.includes("api_tik_schedule_list")) return { status: 200, body: { schedules: [] } };
       return null;
     });
     await render(
