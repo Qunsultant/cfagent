@@ -22,7 +22,7 @@
  *     the status route reads) and then runs the cycle core; a throw
  *     in the core propagates (the entry point is deliberately
  *     non-recording — the caller already recorded).
- *  6. ScheduledAgent.onStart re-reconciles the declared tasks
+ *  6. ScheduledAgent.service triggers re-reconcile the declared tasks
  *     (#3899 RC1: a cold start landing after the stored context
  *     exists re-evaluates the declaration).
  *
@@ -398,13 +398,13 @@ describe("SupraTik phase 1 item 4 — Think declarations on ScheduledAgent (#312
     expect(probe!.occurrenceKey).toBe("item4-occ-2");
   });
 
-  it("onStart re-reconciles the declared tasks (#3899 RC1)", async () => {
+  it("service triggers re-reconcile the declared tasks (#3899 RC1)", async () => {
     const { agent } = makeScheduledHarness({
       context: { userLogin: "venus", environment: "PROD" },
     });
     const reconcile = vi.fn(async () => {});
     (agent as any).internal_reconcileScheduledTasks = reconcile;
-    await agent.onStart();
+    await agent.runServiceTriggers();
     expect(reconcile).toHaveBeenCalledTimes(1);
   });
 });
