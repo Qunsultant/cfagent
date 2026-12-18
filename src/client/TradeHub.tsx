@@ -74,7 +74,7 @@ import { LedgerPanel } from "./LedgerPanel";
 import { OmnichannelPanel } from "./OmnichannelPanel";
 import { VoicePanel } from "./VoicePanel";
 import { OptionsHub, type OptionsHubTab } from "./OptionsHub";
-import { StockHub } from "./StockHub";
+import { EquityHub } from "./EquityHub";
 import { BrokerDynamicMenu, type BrokerDynamicMenuProps } from "./BrokerDynamicMenu";
 import {
   fetchBrokerEnvironment,
@@ -282,11 +282,11 @@ export function TradeHub({
     />
   );
 
-  // Issue 4627: no initialTab — StockHub reads its tab from the
+  // Issue 4627: no initialTab — EquityHub reads its tab from the
   // URL through the shared hook; the hook's defaultTab ("stocks")
   // covers the bare URL.
-  const renderStockHub = () => (
-    <StockHub
+  const renderEquityHub = () => (
+    <EquityHub
       activeEnv={activeEnv}
       userLogin={user?.login}
       user={user}
@@ -1870,7 +1870,7 @@ export function TradeHub({
     const tabLabels: Record<typeof effectiveSubTab, string> = {
       autopilot: "Autopilot Control Center",
       scanner: "Strategy/Symbol Scanner",
-      "stock-hub": "Stock Hub",
+      "stock-hub": "Equity Hub",
       reports: "Reports",
       "goal-screen": "Goal Screen",
       ooda: "OODA Research",
@@ -2304,7 +2304,7 @@ export function TradeHub({
       {effectiveSubTab === "iv-history" && renderOptionsHub("iv-history")}
 
       {effectiveSubTab === "assets-hub" && renderScreenersHub()}
-      {effectiveSubTab === "stock-hub" && renderStockHub()}
+      {effectiveSubTab === "stock-hub" && renderEquityHub()}
 
       {/* Issue #2970: reports, schedules, goal-screen, review, and
           track-record render their panels directly — the same props

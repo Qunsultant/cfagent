@@ -36,6 +36,7 @@ import {
   registerSupraSecMcpTools,
 } from "@supra/sec";
 import { registerSupraLinMcpTools } from "@supra/lin";
+import { registerScreenerMcpTools, SCREENER_MCP_TOOL_METADATA } from "../../supra/suprares/doors/screenerRoutes";
 
 export interface V2McpToolMeta {
   name: string;
@@ -60,7 +61,7 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
   // SupraPub pub_* metadata derived from the operations registry.
   ...SUPRAPUB_MCP_TOOL_METADATA,
   // SupraSec mcp_sec_* metadata derived from its operations registry (#7780).
-  ...SUPRASEC_MCP_TOOL_METADATA, ...SUPRATIK_MCP_TOOL_METADATA,
+  ...SUPRASEC_MCP_TOOL_METADATA, ...SUPRATIK_MCP_TOOL_METADATA, ...SCREENER_MCP_TOOL_METADATA,
   {
     name: "flo_async_jobs_catalogue",
     scope: "mcp:read",
@@ -390,6 +391,8 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
   registerSupraSetMcpTools(server, env, caller);
   registerSupraSecMcpTools(server, env, caller);
   registerSupraLinMcpTools(server, env, caller);
+  // mcp_screener_* generated from the one screener registry (#7838).
+  registerScreenerMcpTools(server, env, caller);
 
   return server;
 }

@@ -81,21 +81,10 @@
  * discipline, adopted as the mesh-door policy in meshDoors.ts).
  * Slack ingress is not served here — S13/G10 owns it.
  *
- * Batch E (#2488, the NLQ-independent mesh) adds one command
- * over the mesh screen door (src/agents/orchestrator/
- * meshScreenDoor.ts), declaring mcp:write:
- *   - `run_stock_screen` (mcp:write) — run a universe stock
- *     screen as a JobPipelineWorkflow run through the door:
- *     the door's own NLQ-free execution service (workflow start
- *     → awaited mas_reports read-back; the paid branch when
- *     monetization is on). This is the chat screen path the
- *     prompt steers to; it replaces no NLQ surface — the NLQ
- *     stock-screen port keeps serving the async nlq.execute
- *     capability, A2A, and the chat error fallback, and
- *     `execute_nlq` itself is flagged off in the turn by
- *     CHAT_NLQ_MODE (#2488), not removed. Unlike the NLQ port,
- *     the door has NO direct-ScreenerAgent fallback: an
- *     unavailable workflow port is a coded refusal.
+ * Batch E (#2488) screen command is RETIRED (#7838): the stock
+ * screen is the generated mcp_screener_screen_run door
+ * (src/supra/suprares/doors/screenerRoutes.ts) executing the
+ * SupraRes service directly — no mesh door, no command here.
  *
  * Batch F (#2581) adds one command over the mesh
  * options-strategy door (src/agents/orchestrator/
@@ -163,12 +152,6 @@ import { recordTraceHopBestEffort } from "../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../observability/meshTrace";
 import { createSettingsPort } from "../../data/createSettingsPorts";
 import { resolveTenantBrokerSelection } from "../../services/tenantProviders";
-import {
-  meshScreenDoorContextFromMcp,
-  runStockScreenViaDoor,
-  type MeshScreenDoorInput,
-  type MeshScreenRunResult,
-} from "../../agents/orchestrator/meshScreenDoor";
 import {
   meshOptionsStrategyDoorContextFromMcp,
   runOptionsStrategyScreenViaDoor,
@@ -1030,49 +1013,14 @@ export class SlackDispatchTransactionSnapCommand implements IMcpToolCommand<Slac
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* run_stock_screen (#2488)                                            */
-/* ------------------------------------------------------------------ */
-
-const SCREEN_UNIVERSE_IDS = Object.keys(UNIVERSES) as UniverseId[];
-
-export class RunStockScreenCommand implements IMcpToolCommand<MeshScreenDoorInput> {
-  readonly name = "run_stock_screen";
-  readonly description =
-    "Run a stock screen over a named universe (NASDAQ100, SP500, SP100, RUSSELL2000, TECH, ETF, LEV_ETF, or ALL universes) through the mesh screen door: a durable JobPipelineWorkflow run whose standout picks are read back from the canonical report store. This is the universe-screen path — for raw listings rows by price/cap/gainers filters use etrade_market_scan instead. When monetization is on, the door runs the paid path (budget check, then a PaymentWorkflow run — one charge per run-request). A paid screen needs a receipt email: if none is known, ask the user for it in the chat turn instead of calling without one — pass the address the user replies with as receiptEmail. Requires the chat turn's acting identity; the result is the completed run's stored result. Issue #5921 — with delivery:\"async\" the result is a dispatch receipt with the run id and status link instead of the awaited run.";
-  // #7835: the one screener schema home defines this tool's input;
-  // the catalogue derives inputSchema from it (supravia-SW-2).
-  readonly zodSchema = RunStockScreenInputSchema;
-
-  async execute(
-    input: MeshScreenDoorInput,
-    context: McpToolContext,
-  ): Promise<MeshScreenRunResult> {
-    const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "ScreenerAgent");
-    const result = await runStockScreenViaDoor(undefined, undefined, 
-      meshScreenDoorContextFromMcp(context),
-      actingLogin,
-      input, context.sessionId, context.asyncJobId,
-    );
-    context.audit("run_stock_screen", "mcp", {
-      actingLogin: actingLogin ?? null,
-      universe: result.universe,
-      success: result.success,
-      matchedCount: result.matchedCount,
-      totalScanned: result.totalScanned,
-      // Issue #4435: the audit trail names where a paid run's
-      // receipt email came from (in-turn vs seam) — the address
-      // itself stays in the PaymentWorkflow submission.
-      ...(result.receiptEmailSource ? { receiptEmailSource: result.receiptEmailSource } : {}),
-    });
-    return result;
-  }
-}
+/* #7838: mcp_screener_screen_run command retired — mcp_screener_screen_run is
+   generated from the SupraRes registry (screenerRoutes.ts). */
 
 /* ------------------------------------------------------------------ */
 /* run_options_strategy_screen (#2581)                                 */
 /* ------------------------------------------------------------------ */
+
+const SCREEN_UNIVERSE_IDS = ["NASDAQ100","SP500","SP100","RUSSELL2000","TECH","ETF","LEV_ETF","ALL"] as const;
 
 export class RunOptionsStrategyScreenCommand implements IMcpToolCommand<MeshOptionsStrategyDoorInput> {
   readonly name = "run_options_strategy_screen";

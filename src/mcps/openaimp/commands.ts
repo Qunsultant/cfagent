@@ -174,7 +174,6 @@ import {
   BrowserScrapeTablesCommand,
   SlackSendPreTradeApprovalCommand,
   SlackDispatchTransactionSnapCommand,
-  RunStockScreenCommand,
   RunOptionsStrategyScreenCommand,
   OptionsCopilotStageControlCommand,
   StockCopilotStatusCommand,
@@ -1590,15 +1589,8 @@ export const McpToolFactory = PlatformCommandRegistry;
     self.registerTool(new SlackSendPreTradeApprovalCommand());
     self.registerTool(new SlackDispatchTransactionSnapCommand());
 
-    // Agent Mesh #2488 (the NLQ-independent mesh): the chat
-    // turn's universe stock screen as a mesh door command over
-    // the door layer's own screen execution service
-    // (src/agents/orchestrator/meshScreenDoor.ts) — the path
-    // the prompt steers universe screens to, with execute_nlq
-    // flagged off in the turn (CHAT_NLQ_MODE). Same identity
-    // discipline as batches A–D; the door has no
-    // direct-ScreenerAgent fallback.
-    self.registerTool(new RunStockScreenCommand());
+    // #7838: stock screen is mcp_screener_screen_run, generated from the
+    // SupraRes registry — no platform command for this operation.
 
     // Agent Mesh #2581: the chat turn's options strategy
     // screen as a mesh door command over the door layer's

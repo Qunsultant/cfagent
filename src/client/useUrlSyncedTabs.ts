@@ -114,7 +114,7 @@ function readRawTabFromHref(
  * `tab` alias collides with the route param: on a canonical URL
  * `/?tab=<route-id>` the alias reads the route id, which is never a
  * valid view — reporting it would show the unknown state on the
- * route's own landing URL (OptionsHub / ScreenersHub / StockHub all
+ * route's own landing URL (OptionsHub / ScreenersHub / EquityHub all
  * carry the `tab` alias, preserved by the #2892 retention register).
  */
 function readCanonicalRawFromHref(href: string, param: string): string | null {

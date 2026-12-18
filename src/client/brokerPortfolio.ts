@@ -5,7 +5,7 @@
  * but the two brokers answer different payloads for the same question.
  *
  *   E*TRADE  GET /api/etrade/positions  →  { account, positions }
- *   neutral  GET /api/broker/positions  →  { broker, environment, result: { account, positions } }
+ *   neutral  GET /api/v2/broker/positions  →  { broker, environment, result: { account, positions } }
  *
  * The hub read only the first shape, so an Alpaca tenant's portfolio resolved
  * `account = undefined` and `positions = []` and rendered "$0.00" for a funded
