@@ -328,7 +328,7 @@ jobs:
               exit 0
             fi
           fi
-          npx vitest run --shard=${{ matrix.shard }}/4 --reporter=verbose \
+          npx vitest run --shard=${{ matrix.shard }}/4 --maxWorkers=2 --reporter=verbose \
             --reporter=json --outputFile.json=vitest-results.json \
             --coverage --coverage.provider=v8 \
             --coverage.reporter=json --coverage.reporter=json-summary --coverage.reporter=text-summary \
@@ -423,7 +423,7 @@ jobs:
               exit 0
             fi
           fi
-          npx vitest run --shard=${{ matrix.shard }}/4 --reporter=verbose \
+          npx vitest run --shard=${{ matrix.shard }}/4 --maxWorkers=2 --reporter=verbose \
             --reporter=json --outputFile.json=vitest-results.json \
             --coverage --coverage.provider=v8 \
             --coverage.reporter=json --coverage.reporter=json-summary --coverage.reporter=text-summary \
