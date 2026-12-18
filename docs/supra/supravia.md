@@ -122,15 +122,18 @@ OpenAPI and catalogue — see the way file for the rule and evidence,
 not restated here.
 
 Paths follow the resource-path grammar (supravia-SW-10, #7925):
-plural noun collections under the capability slug, methods carry
-the verb, identity in the path, allowlisted colon custom methods,
-declared singletons — generated from the registry entry's typed
-resource declaration, never hand-spelled. Full standard:
+`/api/v2/<slug>` mount, plural noun collections, methods carry
+the verb, identity in the path, allowlisted colon custom methods
+on the plural collection, format extensions for binary
+representations, views as queries — generated from the registry
+entry's typed resource declaration, never hand-spelled. The
+screener reference conforms with zero violations and zero
+grandfathered entries. Full standard:
 [`docs/architecture/design/supravia-design.md`](../architecture/design/supravia-design.md)
 "Resource-path grammar"; enforcement is the census pin
 `tests/supravia_path_grammar_7925.test.ts` (existing slug-mounted
 violations grandfathered by name, ratchet only shrinks; screener
-reference conforms).
+reference zero-violation pin).
 
 Programme state (#7677): slice 1 (#7706) retires the bridge generator
 and registers the live legacy-only operations; slices 2–5 (#7707 path
