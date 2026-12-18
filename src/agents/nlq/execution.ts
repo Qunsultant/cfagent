@@ -207,7 +207,7 @@ async function persistNlqStockScreenReport(
         allStocks: run.allStocks,
         pdfKey: run.pdfKey,
         reportUrl: run.pdfKey
-          ? `/api/screener/report.pdf?key=${encodeURIComponent(run.pdfKey)}`
+          ? `/api/v2/screener/report_pdf?key=${encodeURIComponent(run.pdfKey)}`
           : undefined,
         error: run.error,
       },

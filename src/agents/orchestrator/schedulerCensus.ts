@@ -562,14 +562,6 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "A deadline on an in-flight gate wait: it ends the wait, it never arms or re-drives work on a cadence.",
   },
   {
-    file: "src/agents/orchestrator/meshScreenDoor.ts",
-    kind: "timer",
-    count: 2,
-    disposition: "declared-consumer",
-    what: "Injectable sleep defaults: awaitable delays the door uses when no sleep is injected.",
-    supratikPath: "Sleep defaults: they pause the current operation, they never schedule a future one.",
-  },
-  {
     file: "src/agents/orchestrator/nlqPorts.ts",
     kind: "timer",
     count: 2,

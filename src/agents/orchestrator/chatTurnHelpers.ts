@@ -68,7 +68,7 @@ export interface ChatTurnHelpersDeps {
   /**
    * #3922: optional per-login settings reader (the hosting
    * instance's mas_settings read), forwarded into the turn's
-   * tool context — the mesh screen door's ND gate resolves its
+   * tool context — the generated screener door's ND gate resolves its
    * stored layer through it. Unset → the gate stays env-only.
    */
   readSettingRaw?: (key: string) => string | null;
