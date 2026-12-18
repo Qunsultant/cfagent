@@ -1,3 +1,4 @@
+/** @deprecated Superseded by D1 mas_delivery_claims suppressor createD1DeliverySuppressor (#7884 zero-DO). Archived path-mirrored per gitops §22; zero callers. */
 /**
  * Issue #4438 — the durable delivery-suppression claims door
  * (audit item E-3 from #3943's §15): the seam + door + both

@@ -117,6 +117,7 @@ import { runCanonicalIndexBackfillPage } from "../src/services/reportSemanticInd
 import { DoSqliteCanonicalReportStore } from "../src/data/doSqliteCanonicalReportStoreAdapter";
 import { DoSqliteUsageEventStore } from "../src/data/doSqliteUsageEventAdapter";
 import { MockD1Database } from "./mock-d1";
+import { createReportConfirmationAdapter } from "../src/data/createReportConfirmationPorts";
 
 /** SqlStorage-shaped executor over node:sqlite (real semantics).
  *  Write results carry rowsWritten, mirroring the DO cursor. */
@@ -367,8 +368,12 @@ describe("characterization 4d [module]: autopilot state + verdicts", () => {
 // ---------------------------------------------------------------------
 
 function dispatchCtx(agent: any): ReportDispatchDeps {
+  const mock = new MockD1Database();
+  const env = { AGENT_DB: mock as unknown as never };
   return {
-    env: {} as never,
+    env: env as never,
+    reportConfirmationStore: createReportConfirmationAdapter(env),
+    __mock: mock,
     ensureTables: () => agent.ensureTables(),
     getOrm: () => {
       throw new Error("getOrm not used by these pins");
@@ -385,24 +390,25 @@ describe("characterization 4d [module]: report confirmations + settings pair", (
     // #7146: createReportConfirmation is async (D1-first creation).
     const id = await createReportConfirmation(undefined, undefined, ctx, 24 * 60 * 60 * 1000, "email", JSON.stringify({ recipient: "a@b.c" }), "rep_1");
     expect(id).toMatch(/^rc_/);
-    const row = getReportConfirmation(undefined, undefined, ctx, id);
+    const row = await getReportConfirmation(undefined, undefined, ctx, id);
     expect(row.status).toBe("pending");
     expect(row.kind).toBe("email");
     expect(row.report_id).toBe("rep_1");
-    decideReportConfirmation(undefined, undefined, ctx, id, "approved", "alice");
-    const decided = getReportConfirmation(undefined, undefined, ctx, id);
+    await decideReportConfirmation(undefined, undefined, ctx, id, "approved", "alice");
+    const decided = await getReportConfirmation(undefined, undefined, ctx, id);
     expect(decided.status).toBe("approved");
     expect(decided.decided_by).toBe("alice");
     expect(decided.decided_at).toBeTruthy();
-    expect(getReportConfirmation(undefined, undefined, ctx, "rc_missing")).toBeNull();
+    expect(await getReportConfirmation(undefined, undefined, ctx, "rc_missing")).toBeNull();
   });
 
   it("create sweeps pending confirmations older than the TTL, keeps fresh ones", async () => {
     const { agent, sql } = makeAgent();
     const ctx = dispatchCtx(agent);
-    agent.ensureTables();
-    sql.exec(
+    await (ctx as any).reportConfirmationStore.listPending();
+    (ctx as any).__mock.sqlite.prepare(
       "INSERT INTO mas_report_confirmations (id, kind, payload_json, status, created_at, report_id) VALUES (?, ?, ?, ?, ?, ?)",
+    ).run(
       "rc_old",
       "email",
       "{}",
@@ -411,8 +417,8 @@ describe("characterization 4d [module]: report confirmations + settings pair", (
       null
     );
     const fresh = await createReportConfirmation(undefined, undefined, ctx, 24 * 60 * 60 * 1000, "webhook", "{}", null);
-    expect(getReportConfirmation(undefined, undefined, ctx, "rc_old")).toBeNull();
-    expect(getReportConfirmation(undefined, undefined, ctx, fresh)).not.toBeNull();
+    expect(await getReportConfirmation(undefined, undefined, ctx, "rc_old")).toBeNull();
+    expect(await getReportConfirmation(undefined, undefined, ctx, fresh)).not.toBeNull();
   });
 
   it("HITL defaults ON over SupraSet D1 (only explicit 0 opts out, #7577)", async () => {
@@ -437,8 +443,9 @@ describe("characterization 4d [module]: report confirmations + settings pair", (
     // pendings); the stale row is inserted afterwards so the ROUTE's
     // expiry path — not the create sweep — is what this pin drives.
     const live = await createReportConfirmation(undefined, undefined, ctx, 24 * 60 * 60 * 1000, "email", JSON.stringify({ recipient: "a@b.c", fileName: "r.xlsx" }), null);
-    sql.exec(
+    (ctx as any).__mock.sqlite.prepare(
       "INSERT INTO mas_report_confirmations (id, kind, payload_json, status, created_at, report_id) VALUES (?, ?, ?, ?, ?, ?)",
+    ).run(
       "rc_stale",
       "email",
       JSON.stringify({ recipient: "a@b.c", fileName: "r.xlsx" }),
@@ -450,14 +457,13 @@ describe("characterization 4d [module]: report confirmations + settings pair", (
     const res = await handleReportsRoutes(undefined, undefined, {
         ensureTables: () => agent.ensureTables(),
         reportConfirmationTtlMs: () => 24 * 60 * 60 * 1000,
-        decideReportConfirmation: (id: string, status: "approved" | "rejected" | "expired", by: string | null) =>
-          decideReportConfirmation(undefined, undefined, ctx, id, status, by),
+        reportConfirmationStore: (ctx as any).reportConfirmationStore,
         audit: (type: string) => audits.push(type),
       } as never, new Request("http://x/trading/reports/pending", { method: "GET" }), new URL("http://x/trading/reports/pending"), "/trading/reports/pending", SESSION);
     expect(res?.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.pending.map((p: any) => p.confirmationId)).toEqual([live]);
-    expect(getReportConfirmation(undefined, undefined, ctx, "rc_stale")?.status).toBe("expired");
+    expect((await getReportConfirmation(undefined, undefined, ctx, "rc_stale"))?.status).toBe("expired");
     expect(audits).toContain("research_report.confirmation_expired");
   });
 
@@ -488,8 +494,7 @@ describe("characterization 4d [module]: report confirmations + settings pair", (
         ensureTables: () => agent.ensureTables(),
         env,
         reportConfirmationTtlMs: () => 24 * 60 * 60 * 1000,
-        decideReportConfirmation: (id: string, status: "approved" | "rejected" | "expired", by: string | null) =>
-          decideReportConfirmation(undefined, undefined, ctx, id, status, by),
+        reportConfirmationStore: (ctx as any).reportConfirmationStore,
         audit: () => {},
       } as never, new Request("http://x/trading/reports/confirmations?runId=screener:2026-10-29T10:00:00.000Z", { method: "GET" }), new URL("http://x/trading/reports/confirmations?runId=screener:2026-10-29T10:00:00.000Z"), "/trading/reports/confirmations", SESSION);
     const body = (await res!.json()) as any;
@@ -498,8 +503,7 @@ describe("characterization 4d [module]: report confirmations + settings pair", (
         ensureTables: () => agent.ensureTables(),
         env,
         reportConfirmationTtlMs: () => 24 * 60 * 60 * 1000,
-        decideReportConfirmation: (id: string, status: "approved" | "rejected" | "expired", by: string | null) =>
-          decideReportConfirmation(undefined, undefined, ctx, id, status, by),
+        reportConfirmationStore: (ctx as any).reportConfirmationStore,
         audit: () => {},
       } as never, new Request("http://x/trading/reports/confirmations?runId=nope", { method: "GET" }), new URL("http://x/trading/reports/confirmations?runId=nope"), "/trading/reports/confirmations", SESSION);
     expect(((await empty!.json()) as any).confirmations).toEqual([]);

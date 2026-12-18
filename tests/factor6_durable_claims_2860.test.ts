@@ -53,10 +53,10 @@ function walkSrc(pattern: RegExp): string[] {
 }
 
 describe("Factor 6 durable claims / checkpoints (#2860)", () => {
-  it("the production async-jobs builder wires SQL-backed delivery suppression", () => {
+  it("the production async-jobs builder wires D1 delivery suppression (#7884 zero-DO)", () => {
     const src = readFileSync("src/agents/orchestrator.ts", "utf8");
     expect(src).toContain(
-      "deliverySuppressor: createDeliverySuppressor(createSqlDeliverySuppressionStore",
+      "deliverySuppressor: createD1DeliverySuppressor(this.env)",
     );
   });
 

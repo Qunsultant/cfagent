@@ -60,7 +60,7 @@ const addDays = (date: string, days: number) => {
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 };
 
-function req(method: string, body?: unknown, cookie?: string, path = "/api/social/brief") {
+function req(method: string, body?: unknown, cookie?: string, path = "/api/v2/pub/social/brief") {
   return new Request(`https://agent.test${path}`, {
     method,
     headers: {
@@ -102,7 +102,7 @@ describe("social brief routes (#1077 Phase 5b slice 2)", () => {
     const explicit = addDays(todayNY(), 1);
     await worker.fetch(req("POST", { text: "Dated brief.", date: explicit }, SESSION_ID), env);
     await worker.fetch(req("POST", { text: "Replaced.", date: explicit }, SESSION_ID), env);
-    const dated = await worker.fetch(req("GET", undefined, SESSION_ID, `/api/social/brief?date=${explicit}`), env);
+    const dated = await worker.fetch(req("GET", undefined, SESSION_ID, `/api/v2/pub/social/brief?date=${explicit}`), env);
     expect(await dated.json()).toEqual({ ok: true, date: explicit, brief: "Replaced." });
     const today = await worker.fetch(req("GET", undefined, SESSION_ID), env);
     expect((await today.json() as Record<string, unknown>).brief).toBeNull();
@@ -140,8 +140,8 @@ describe("social brief routes (#1077 Phase 5b slice 2)", () => {
     expect(atCap.status).toBe(200);
   });
 
-  it("other methods → 405", async () => {
+  it("other methods → 404 (v2 route-not-found, #7884)", async () => {
     const res = await worker.fetch(req("PUT", { text: "x" }, SESSION_ID), await makeEnv());
-    expect(res.status).toBe(405);
+    expect(res.status).toBe(404);
   });
 });

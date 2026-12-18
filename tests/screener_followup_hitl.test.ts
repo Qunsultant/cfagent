@@ -15,7 +15,8 @@ import {
   type AsyncJobsDeps,
 } from "../src/supra/supraflo/index";
 import { MockD1Database } from "./mock-d1";
-import { createReportConfirmation, type ReportDispatchDeps } from "@supra/pub/research";
+import { createReportConfirmation, getReportConfirmation, type ReportDispatchDeps } from "@supra/pub/research";
+import { createReportConfirmationAdapter } from "../src/data/createReportConfirmationPorts";
 import { type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { getReportDispatchHitlD1 } from "@supra/set";
 
@@ -220,8 +221,10 @@ describe("reportDispatch screener confirmations", () => {
         return Object.assign([], { rowsWritten: 0 });
       },
     };
+    const mock = new MockD1Database();
     return {
-      env: {},
+      env: { AGENT_DB: mock },
+      reportConfirmationStore: createReportConfirmationAdapter({ AGENT_DB: mock }),
       ensureTables: () => sql,
       getOrm: () => {
         throw new Error("no orm");
@@ -243,12 +246,13 @@ describe("reportDispatch screener confirmations", () => {
 
   it("createReportConfirmation accepts the screener kind and stores the payload as pending", async () => {
     const inserted: unknown[][] = [];
-    const id = await createReportConfirmation(undefined, undefined, dispatchCtx([], inserted), 24 * 60 * 60 * 1000, "screener", "{\"delivery\":{}}", null);
+    const ctx = dispatchCtx([], inserted);
+    const id = await createReportConfirmation(undefined, undefined, ctx, 24 * 60 * 60 * 1000, "screener", "{\"delivery\":{}}", null);
     expect(id).toMatch(/^rc_/);
-    expect(inserted).toHaveLength(1);
-    expect(inserted[0][1]).toBe("screener");
-    expect(inserted[0][2]).toBe("{\"delivery\":{}}");
-    expect(inserted[0][3]).toBe("pending");
+    const row = await getReportConfirmation(undefined, undefined, ctx, id);
+    expect(row.kind).toBe("screener");
+    expect(row.payload_json).toBe("{\"delivery\":{}}");
+    expect(row.status).toBe("pending");
   });
 });
 

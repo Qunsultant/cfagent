@@ -35,7 +35,6 @@ import {
   type SettingsChangeNotifier,
   type SlackDeliveryEnv,
 } from "@supra/pub";
-import { createOrchestratorTablePorts } from "../../../data/createOrchestratorTablePorts";
 import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from "@supra/set";
 import {
   runCanonicalIndexBackfillPage,
@@ -143,12 +142,6 @@ export interface ReportsRouteDeps {
   getScreenerExecutionContext?(): Promise<ScreenerExecutionContext | undefined>;
   getReportDispatchHitl?(): Promise<boolean>;
   setReportDispatchHitl?(enabled: boolean): Promise<void>;
-  getReportConfirmation?(id: string): any | null;
-  decideReportConfirmation?(
-    id: string,
-    status: "approved" | "rejected" | "expired",
-    decidedBy: string | null
-  ): void;
   createReportConfirmation?(
     kind: "email" | "webhook" | "screener",
     payloadJson: string,
@@ -423,36 +416,11 @@ function runConfirmationToItem(row: {
           pending: live.map((row) => pendingConfirmationToItem(row, ttlMs)),
         });
       }
-      // Issue #7131 — the confirmations store (mas_report_confirmations)
-      // lives in the DO SQLite; the Worker dispatcher passes no
-      // ensureTables. Answering 503 with a named reason (the client
-      // renders error + Retry) instead of a TypeError 500 and instead
-      // of a false empty list (held items may exist in the DO store).
-      if (!deps.ensureTables || !deps.reportConfirmationTtlMs || !deps.decideReportConfirmation) {
-        return Response.json(
-          { error: "Held items unavailable: the confirmations store is not reachable from this path (DO-only, no D1 home yet)." },
-          { status: 503 },
-        );
-      }
-      // Narrowed for the filter closure below (narrowing does not
-      // persist into closures).
-      const decideReportConfirmation = deps.decideReportConfirmation;
-      // Issue #2359 (#1976 step 4d): the read serves through
-      // the report-confirmation port (same projection, same
-      // newest-first order) instead of raw SQL.
-      const rows = createOrchestratorTablePorts((deps.ensureTables?.() as any) as never)
-        .confirmations.listPending() as any[];
-      const nowMs = Date.now();
-      const live = rows.filter((row) => {
-        const ageMs = nowMs - new Date(String(row.created_at)).getTime();
-        if (Number.isFinite(ageMs) && ageMs <= ttlMs) return true;
-        decideReportConfirmation(String(row.id), "expired", null);
-        deps.audit("research_report.confirmation_expired", "trading", { confirmationId: String(row.id) });
-        return false;
-      });
-      return Response.json({
-        pending: live.map((row) => pendingConfirmationToItem(row, ttlMs)),
-      });
+      // #7884: D1 is the only store; unbound fails closed named.
+      return Response.json(
+        { error: "Held items unavailable: REPORT_CONFIRMATION_D1_UNBOUND (AGENT_DB not bound; no DO fallback)." },
+        { status: 503 },
+      );
     } catch (err) {
       return Response.json({ error: "Failed to list pending confirmations." }, { status: 500 });
     }
@@ -498,20 +466,10 @@ function runConfirmationToItem(row: {
           confirmations: rows.map((row) => runConfirmationToItem(row)),
         });
       }
-      // Issue #7131 — the confirmations half of this join is the DO
-      // store (mas_report_confirmations has no D1 home); without
-      // ensureTables the route answers 503 instead of a TypeError.
-      if (!deps.ensureTables) {
-        return Response.json(
-          { error: "Confirmations unavailable: the confirmations store is not reachable from this path (DO-only, no D1 home yet)." },
-          { status: 503 },
-        );
-      }
-      const rows = createOrchestratorTablePorts(sql as never)
-        .confirmations.listByReportId(reportId) as any[];
-      return Response.json({
-        confirmations: rows.map((row) => runConfirmationToItem(row)),
-      });
+      return Response.json(
+        { error: "Confirmations unavailable: REPORT_CONFIRMATION_D1_UNBOUND (AGENT_DB not bound; no DO fallback)." },
+        { status: 503 },
+      );
     } catch (err) {
       return Response.json({ error: "Failed to list run confirmations." }, { status: 500 });
     }
@@ -738,9 +696,7 @@ function runConfirmationToItem(row: {
     // confirm read/decide must use the same store or the row is
     // "not found" (the DO table is frozen and unread).
     const confirmationStore = deps.reportConfirmationStore ?? null;
-    const hasConfirmationPorts =
-      (!!deps.getReportConfirmation && !!deps.decideReportConfirmation) ||
-      !!confirmationStore;
+    const hasConfirmationPorts = !!confirmationStore;
     if (
       !hasConfirmationPorts ||
       !deps.confirmationDeliveryMeta ||
@@ -755,14 +711,9 @@ function runConfirmationToItem(row: {
         { status: 503 },
       );
     }
-    const getConfirmationRow = confirmationStore
-      ? (id: string) => confirmationStore.getById(id)
-      : (id: string) => Promise.resolve(deps.getReportConfirmation!(id));
-    const decideConfirmation = confirmationStore
-      ? (id: string, status: "approved" | "rejected" | "expired", by: string | null) =>
-          confirmationStore.decide(id, status, new Date().toISOString(), by)
-      : (id: string, status: "approved" | "rejected" | "expired", by: string | null) =>
-          Promise.resolve(deps.decideReportConfirmation!(id, status, by));
+    const getConfirmationRow = (id: string) => confirmationStore!.getById(id);
+    const decideConfirmation = (id: string, status: "approved" | "rejected" | "expired", by: string | null) =>
+      confirmationStore!.decide(id, status, new Date().toISOString(), by);
     const row = await getConfirmationRow(confirmationId);
     if (!row) {
       return Response.json({ error: "Report confirmation not found." }, { status: 404 });

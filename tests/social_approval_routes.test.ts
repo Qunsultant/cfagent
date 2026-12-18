@@ -2,12 +2,12 @@
  * #1077 Phase 5b slice 3: social approval routes + Slack interaction routing.
  *
  * Pinned here (worker.fetch harness, same pattern as the brief routes):
- * - POST /api/social/approval and GET /api/social/approvals are
+ * - POST /api/v2/pub/social/approval and GET /api/v2/pub/social/approvals are
  *   session-gated (401 unauthenticated), like the brief routes;
  * - route approve publishes promptly (dry-run) and reports the outcome;
  *   route reject publishes nothing;
  * - missing draft → 404, already-posted/rejected → 409, bad input → 400;
- * - GET /api/social/approvals lists pending with draft text for review;
+ * - GET /api/v2/pub/social/approvals lists pending with draft text for review;
  * - POST /slack/interactions with a valid signature routes social
  *   actions to the social handler (replacement blocks, draft posted)
  *   WITHOUT touching the trading forward path;
@@ -124,16 +124,16 @@ describe("social approval routes (#1077 Phase 5b slice 3)", () => {
   it("unauthenticated approval POST and approvals GET → 401", async () => {
     const env = await makeEnv();
     expect(
-      (await worker.fetch(req("POST", "/api/social/approval", { date: DATE, channel: "facebook", action: "approve" }), env)).status,
+      (await worker.fetch(req("POST", "/api/v2/pub/social/approval", { date: DATE, channel: "facebook", action: "approve" }), env)).status,
     ).toBe(401);
-    expect((await worker.fetch(req("GET", "/api/social/approvals"), env)).status).toBe(401);
+    expect((await worker.fetch(req("GET", "/api/v2/pub/social/approvals"), env)).status).toBe(401);
   });
 
   it("route approve publishes (dry-run) and reports the outcome", async () => {
     const env = await makeEnv();
     await seedDraft(env, DRAFT);
     const res = await worker.fetch(
-      req("POST", "/api/social/approval", { date: DATE, channel: "facebook", action: "approve" }, SESSION_ID),
+      req("POST", "/api/v2/pub/social/approval", { date: DATE, channel: "facebook", action: "approve" }, SESSION_ID),
       env,
     );
     expect(res.status).toBe(200);
@@ -141,7 +141,7 @@ describe("social approval routes (#1077 Phase 5b slice 3)", () => {
     expect(body.ok).toBe(true);
     expect(body.approved).toBe(true);
     expect(body.publish?.outcome).toBe("posted");
-    const list = await worker.fetch(req("GET", `/api/social/approvals?date=${DATE}`, undefined, SESSION_ID), env);
+    const list = await worker.fetch(req("GET", `/api/v2/pub/social/approvals?date=${DATE}`, undefined, SESSION_ID), env);
     expect(((await list.json()) as any).approvals).toHaveLength(0);
   });
 
@@ -149,25 +149,25 @@ describe("social approval routes (#1077 Phase 5b slice 3)", () => {
     const env = await makeEnv();
     await seedDraft(env, DRAFT);
     const res = await worker.fetch(
-      req("POST", "/api/social/approval", { date: DATE, channel: "facebook", action: "reject" }, SESSION_ID),
+      req("POST", "/api/v2/pub/social/approval", { date: DATE, channel: "facebook", action: "reject" }, SESSION_ID),
       env,
     );
     expect(res.status).toBe(200);
     expect(((await res.json()) as any).rejected).toBe(true);
-    const list = await worker.fetch(req("GET", `/api/social/approvals?date=${DATE}`, undefined, SESSION_ID), env);
+    const list = await worker.fetch(req("GET", `/api/v2/pub/social/approvals?date=${DATE}`, undefined, SESSION_ID), env);
     expect(((await list.json()) as any).approvals).toHaveLength(0);
   });
 
   it("missing draft → 404, already-posted → 409, bad input → 400", async () => {
     const env = await makeEnv();
     const missing = await worker.fetch(
-      req("POST", "/api/social/approval", { date: DATE, channel: "facebook", action: "approve" }, SESSION_ID),
+      req("POST", "/api/v2/pub/social/approval", { date: DATE, channel: "facebook", action: "approve" }, SESSION_ID),
       env,
     );
     expect(missing.status).toBe(404);
     await seedDraft(env, { ...DRAFT, status: "posted" }, false);
     const posted = await worker.fetch(
-      req("POST", "/api/social/approval", { date: DATE, channel: "facebook", action: "approve" }, SESSION_ID),
+      req("POST", "/api/v2/pub/social/approval", { date: DATE, channel: "facebook", action: "approve" }, SESSION_ID),
       env,
     );
     expect(posted.status).toBe(409);
@@ -177,7 +177,7 @@ describe("social approval routes (#1077 Phase 5b slice 3)", () => {
       { date: DATE, channel: "myspace", action: "approve" },
       { date: "27-10-2026", channel: "facebook", action: "approve" },
     ]) {
-      const res = await worker.fetch(req("POST", "/api/social/approval", bad, SESSION_ID), env);
+      const res = await worker.fetch(req("POST", "/api/v2/pub/social/approval", bad, SESSION_ID), env);
       expect(res.status).toBe(400);
     }
   });
@@ -185,7 +185,7 @@ describe("social approval routes (#1077 Phase 5b slice 3)", () => {
   it("GET approvals lists pending with draft text", async () => {
     const env = await makeEnv();
     await seedDraft(env, DRAFT);
-    const res = await worker.fetch(req("GET", `/api/social/approvals?date=${DATE}`, undefined, SESSION_ID), env);
+    const res = await worker.fetch(req("GET", `/api/v2/pub/social/approvals?date=${DATE}`, undefined, SESSION_ID), env);
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
     expect(body.date).toBe(DATE);
@@ -197,10 +197,10 @@ describe("social approval routes (#1077 Phase 5b slice 3)", () => {
     });
   });
 
-  it("other methods on the approval routes → 405", async () => {
+  it("other methods on the approval routes → 404 (v2 route-not-found, #7884)", async () => {
     const env = await makeEnv();
-    expect((await worker.fetch(req("PUT", "/api/social/approval", {}, SESSION_ID), env)).status).toBe(405);
-    expect((await worker.fetch(req("POST", "/api/social/approvals", {}, SESSION_ID), env)).status).toBe(405);
+    expect((await worker.fetch(req("PUT", "/api/v2/pub/social/approval", {}, SESSION_ID), env)).status).toBe(404);
+    expect((await worker.fetch(req("POST", "/api/v2/pub/social/approvals", {}, SESSION_ID), env)).status).toBe(404);
   });
 });
 
@@ -230,7 +230,7 @@ describe("Slack interaction routing for social approvals", () => {
     const body = (await res.json()) as any;
     expect(body.replace_original).toBe(true);
     expect(body.text).toContain("APPROVED");
-    const list = await worker.fetch(req("GET", `/api/social/approvals?date=${DATE}`, undefined, SESSION_ID), env);
+    const list = await worker.fetch(req("GET", `/api/v2/pub/social/approvals?date=${DATE}`, undefined, SESSION_ID), env);
     expect(((await list.json()) as any).approvals).toHaveLength(0);
   });
 
@@ -264,22 +264,22 @@ describe("Slack interaction routing for social approvals", () => {
     expect(res.status).toBe(503);
   });
 
-  describe("GET /api/social/posts (#1391)", () => {
+  describe("GET /api/v2/pub/social/posts (#1391)", () => {
     it("requires authentication → 401", async () => {
       const env = await makeEnv();
-      const res = await worker.fetch(req("GET", `/api/social/posts?date=${DATE}`), env);
+      const res = await worker.fetch(req("GET", `/api/v2/pub/social/posts?date=${DATE}`), env);
       expect(res.status).toBe(401);
     });
 
-    it("refuses non-GET methods → 405", async () => {
+    it("refuses non-GET methods → 404 (v2 route-not-found, #7884)", async () => {
       const env = await makeEnv();
-      const res = await worker.fetch(req("POST", "/api/social/posts", {}, SESSION_ID), env);
-      expect(res.status).toBe(405);
+      const res = await worker.fetch(req("POST", "/api/v2/pub/social/posts", {}, SESSION_ID), env);
+      expect(res.status).toBe(404);
     });
 
     it("validates date format → 400 for bad dates", async () => {
       const env = await makeEnv();
-      const res = await worker.fetch(req("GET", "/api/social/posts?date=not-a-date", undefined, SESSION_ID), env);
+      const res = await worker.fetch(req("GET", "/api/v2/pub/social/posts?date=not-a-date", undefined, SESSION_ID), env);
       expect(res.status).toBe(400);
     });
 
@@ -315,7 +315,7 @@ describe("Slack interaction routing for social approvals", () => {
         false,
       );
 
-      const res = await worker.fetch(req("GET", `/api/social/posts?date=${DATE}`, undefined, SESSION_ID), env);
+      const res = await worker.fetch(req("GET", `/api/v2/pub/social/posts?date=${DATE}`, undefined, SESSION_ID), env);
       expect(res.status).toBe(200);
       const body = (await res.json()) as any;
       expect(body.ok).toBe(true);

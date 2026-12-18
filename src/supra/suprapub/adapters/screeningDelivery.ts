@@ -49,7 +49,7 @@ import type {
   DiscoveryModeResult,
 } from "../../../services/researchDiscovery";
 import type { GoalDrivenScreenResult } from "../../../services/goalDrivenScreen";
-import { recordScreeningActivity } from "../../../services/screeningActivity";
+import { recordScreeningActivityD1 } from "../../../data/d1ScreeningActivity";
 import {
   channelDisabledError,
   mapScreeningChannelToTenantChannel,
@@ -235,7 +235,6 @@ export async function deliverScreeningContent(input: {
   slackChannel?: string;
   webhookUrl?: string;
   senders: ScreeningDeliverySenders;
-  sql?: { exec: (q: string, ...a: unknown[]) => Iterable<unknown> };
   userLogin?: string;
   actor?: string;
   /** Tenant channel gate (#3169); absent = ungated (prior behavior). */
@@ -383,12 +382,12 @@ export async function deliverScreeningContent(input: {
     }
   }
 
-  if (input.sql && input.userLogin) {
+  if (input.env && input.userLogin) {
     const summary =
       `Delivery "${input.subject}": ` +
       results.map((r) => `${r.channel} ${r.ok ? "ok" : `failed (${r.error ?? "unknown"})`}`).join("; ") +
       ".";
-    recordScreeningActivity(input.sql, {
+    await recordScreeningActivityD1(input.env, {
       userLogin: input.userLogin,
       kind: "delivery",
       summary,

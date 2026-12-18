@@ -39,7 +39,7 @@ import { registerSupraLinMcpTools } from "@supra/lin";
 
 export interface V2McpToolMeta {
   name: string;
-  scope: "mcp:read" | "mcp:write";
+  scope: "mcp:read" | "mcp:write" | "mcp:trade";
   executionMode: "sync" | "supraflo";
   description: string;
 }

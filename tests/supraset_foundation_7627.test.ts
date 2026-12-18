@@ -14,6 +14,8 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
   PIPELINE_POLICY_SETTING_KEYS,
+  PUB_DELIVER_JOB_SETTING_KEYS,
+  PUB_RETRY_SETTING_KEYS,
   QUOTA_POLICY_SETTING_KEYS,
   SUPRASET_SETTING_FAMILIES,
   SupraSetDoorRefusal,
@@ -87,6 +89,7 @@ describe("SupraSet foundation (#7627)", () => {
     expect(SUPRASET_SETTING_FAMILIES.map((f) => f.id)).toEqual(["pipeline", "pub", "startupGate", "quota"]);
     expect(resolveSettingFamily("pipeline").keys).toBe(PIPELINE_POLICY_SETTING_KEYS);
     expect(resolveSettingFamily("quota").keys).toBe(QUOTA_POLICY_SETTING_KEYS);
+    expect(resolveSettingFamily("pub").keys).toEqual([...PUB_RETRY_SETTING_KEYS, ...PUB_DELIVER_JOB_SETTING_KEYS]);
     expect(() => resolveSettingFamily("nope")).toThrow(
       "unknown SupraSet settings family: nope",
     );

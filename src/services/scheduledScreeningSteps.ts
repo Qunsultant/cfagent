@@ -237,7 +237,7 @@ export async function runScheduledScreeningSteps(
                 data: { persisted: out.discoveryPersisted ?? 0, dateKey },
                 emailTo,
                 senders: createScreeningDeliverySenders(env, orm, userLogin),
-                sql: orm as never,
+                env,
                 userLogin,
                 actor: "scheduled-tick",
                 ...(channelGate ? { channelGate } : {}),
