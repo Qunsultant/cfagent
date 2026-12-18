@@ -2286,7 +2286,10 @@ export async function acquireUniverse(
       DynamicMarketScreener.getTestListingsFixture() ??
       (await resolveAllListings(opts));
     if (!DynamicMarketScreener.getTestListingsFixture() && (!listings || listings.length === 0)) {
-      throw new Error("The live listings directory returned no symbols; no static universe was substituted.");
+      const { BusinessError } = await import("../outcomes/outcomeAspects");
+      throw new BusinessError("FAILURE_QUOTE_SERVICE_UNAVAILABLE", {
+        reason: "The listings directory returned no symbols.",
+      });
     }
   } catch (error) {
     if (
@@ -2315,7 +2318,7 @@ export async function acquireUniverse(
         candidateCount: 0,
         listingCount: 0,
         sourceCounts,
-        message: `Dynamic all-exchange listing request failed: ${message}; no static universe was substituted.`,
+        message: `Dynamic all-exchange listing request failed: ${message}.`,
         error: message,
       },
       error: message,
@@ -2390,7 +2393,8 @@ export async function acquireUniverse(
     };
   });
 
-  const message = `Loaded ${listings.length.toLocaleString()} current listings from Nasdaq, NYSE, and AMEX; ${selectedListings.length.toLocaleString()} are in the selected exchange scope. Applied the remaining supported filters. Source quote timestamps are unavailable.`;
+  const { listingProvenanceLabel } = await import("../services/nasdaqListings");
+  const message = `Loaded ${listings.length.toLocaleString()} listings; ${selectedListings.length.toLocaleString()} are in the selected exchange scope. Applied the remaining supported filters. Source quote timestamps are unavailable. ${listingProvenanceLabel(listings)}.`;
 
   return {
     quotes,

@@ -118,20 +118,21 @@ export async function screenSymbolsWithSource(
 /**
  * Resolve a named universe to symbols through the LIVE listings feed.
  *
- * Inside the trading layer so routes keep the #290 boundary. Throws when the
- * feed fails: the caller must answer coded, never substitute a curated table
- * (#1554). Issue #4433: the capped listings ride too, so an engine-routed
+ * Inside the trading layer so routes keep the #290 boundary. Issue #7838:
+ * a failed live feed serves a labeled last-good/catalogue universe
+ * (provenanceLabel names it) instead of hard-failing the screen.
+ * Issue #4433: the capped listings ride too, so an engine-routed
  * caller screens the feed's own rows instead of re-deriving membership.
  */
 export async function resolveUniverseSymbols(
   id: string,
   cap: number,
-): Promise<{ symbols: string[]; universeSize: number; truncated: boolean; listings: NasdaqStockListing[] }> {
-  const { fetchAllUsStockListings } = await import("../services/nasdaqListings");
+): Promise<{ symbols: string[]; universeSize: number; truncated: boolean; listings: NasdaqStockListing[]; provenanceLabel: string }> {
+  const { fetchAllUsStockListings, listingProvenanceLabel } = await import("../services/nasdaqListings");
   const { resolveUniverse } = await import("./universes");
   const listings = await fetchAllUsStockListings();
   const resolved = resolveUniverse(id as never, listings);
   const capped = resolved.slice(0, cap);
   const symbols = capped.map((listing) => String(listing.symbol).toUpperCase());
-  return { symbols, universeSize: resolved.length, truncated: resolved.length > symbols.length, listings: capped };
+  return { symbols, universeSize: resolved.length, truncated: resolved.length > symbols.length, listings: capped, provenanceLabel: listingProvenanceLabel(listings) };
 }
