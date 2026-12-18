@@ -78,6 +78,18 @@ async function handleScannerMcpDispatch(c: Context<DomainHonoEnv>): Promise<Resp
 }
 
 export function registerMcpMountRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
+  for (const method of ["get", "post"] as const) {
+    app.openAPIRegistry.registerPath({
+      method,
+      path: "/mcp/scanner",
+      tags: ["MCP, agents & chat"],
+      summary: "Public x402 Paid Options Scanner MCP endpoint (`@hono/mcp`)",
+      responses: {
+        200: { description: "MCP Streamable HTTP / JSON-RPC response" },
+        401: { description: "Unauthorized", content: { "application/json": { schema: McpErrorSchema } } },
+      },
+    });
+  }
   app.all("/mcp/scanner", handleScannerMcpDispatch);
   app.all("/mcp/scanner/*", handleScannerMcpDispatch);
 }

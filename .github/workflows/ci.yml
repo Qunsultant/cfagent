@@ -119,25 +119,25 @@ jobs:
           echo "test_mode=$TEST_MODE" >> "$GITHUB_OUTPUT"
           echo "Affected-test mode: $TEST_MODE"
 
-          # Helper: verify a candidate ci.yml run actually executed Fast gates + all 8 shards
+          # Helper: verify a candidate ci.yml run actually executed Fast gates + all 4 shards
           # (rejects transitive dedup runs or docs-only runs whose jobs were skipped).
           verify_anchor_jobs() {
             local run_id="$1"
             local jobs_json
-            jobs_json=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?per_page=50" 2>/dev/null || true)
+            jobs_json=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?per_page=30" 2>/dev/null || true)
             if [ -z "$jobs_json" ]; then
               return 1
             fi
             echo "$jobs_json" | jq -e '
               ([.jobs[] | select(.name == "Fast gates (typecheck + build)" and .conclusion == "success")] | length == 1) and
-              ([.jobs[] | select((.name | test("^Tests (PR|MQ) \\(")) and .conclusion == "success")] | length == 8) and
+              ([.jobs[] | select((.name | test("^Tests (PR|MQ) \\(")) and .conclusion == "success")] | length == 4) and
               ([.jobs[] | select(.name == "Playwright rendered-page tracking" and (.conclusion == "success" or .conclusion == "skipped"))] | length >= 1)
             ' >/dev/null 2>&1
           }
 
           # ── 2. Non-transitive 24h tree-dedup anchor on merge_group (#2497, #2499, #7096) ──
           # #7096: a merge_group build reuses the PR shards' results for the
-          # same tree instead of re-running all eight shards. The tree hash is
+          # same tree instead of re-running all four shards. The tree hash is
           # the content proof, so a successful anchor run on the identical
           # tree is a valid reuse within the 24h window. The merge_group
           # tree is the queue's result tree for the configured merge method
@@ -191,7 +191,7 @@ jobs:
               {
                 echo "### ⚡ Tree-Hash CI Deduplication (#2497, #2499)"
                 echo "- **Git tree SHA (\`HEAD^{tree}\`):** \`$TREE_SHA\`"
-                echo "- **Verified by full anchor run:** [#$MATCH_RUN]($RUN_URL) (\`Fast gates\` + 8/8 \`Tests\` shards executed & passed within 24h)"
+                echo "- **Verified by full anchor run:** [#$MATCH_RUN]($RUN_URL) (\`Fast gates\` + 4/4 \`Tests\` shards executed & passed within 24h)"
               } >> "$GITHUB_STEP_SUMMARY"
             fi
           fi
@@ -273,7 +273,7 @@ jobs:
 
   # ── Job 3: test suite sharded across 4 parallel runners (Tests PR) ──
   test-shard-pr:
-    name: Tests PR (shard ${{ matrix.shard }}/8)
+    name: Tests PR (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     # #3924: the cheap gate (typecheck, build, pin suites) runs first, so a
@@ -283,7 +283,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4]
     permissions:
       contents: read
     env:
@@ -311,15 +311,14 @@ jobs:
             vite-transform-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
 
-      - name: 🧪 Execute Vitest Shard ${{ matrix.shard }}/8 with coverage
+      - name: 🧪 Execute Vitest Shard ${{ matrix.shard }}/4 with coverage
         env:
           TEST_MODE: ${{ needs.load-environment.outputs.test_mode }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-          NODE_OPTIONS: --max-old-space-size=6144
         run: |
           if [ "$TEST_MODE" = "affected" ] && [ -n "$BASE_SHA" ]; then
             git fetch --no-tags --depth=50 origin "$BASE_SHA" 2>/dev/null || git fetch origin main --depth=50
-            SELECTION=$(node scripts/ci/select-affected-tests.mjs --base "$BASE_SHA" --shard ${{ matrix.shard }}/8)
+            SELECTION=$(node scripts/ci/select-affected-tests.mjs --base "$BASE_SHA" --shard ${{ matrix.shard }}/4)
             echo "$SELECTION" | jq -r '"mode=\(.mode) reason=\(.reason) shard-tests=\(.tests|length)"'
             if [ "$(echo "$SELECTION" | jq -r .mode)" = "affected" ]; then
               mapfile -t AFFECTED < <(echo "$SELECTION" | jq -r '.tests[]')
@@ -329,7 +328,7 @@ jobs:
               exit 0
             fi
           fi
-          npx vitest run --shard=${{ matrix.shard }}/8 --maxWorkers=1 --reporter=verbose \
+          npx vitest run --shard=${{ matrix.shard }}/4 --reporter=verbose \
             --reporter=json --outputFile.json=vitest-results.json \
             --coverage --coverage.provider=v8 \
             --coverage.reporter=json --coverage.reporter=json-summary --coverage.reporter=text-summary \
@@ -339,7 +338,7 @@ jobs:
         if: always()
         env:
           VITEST_REPORT_PATH: vitest-results.json
-          VITEST_REPORT_TITLE: Tests PR shard ${{ matrix.shard }}/8
+          VITEST_REPORT_TITLE: Tests PR shard ${{ matrix.shard }}/4
         run: node scripts/ci/summarize-vitest.mjs
 
       - name: Upload Vitest result report
@@ -364,7 +363,7 @@ jobs:
   test-shard-mq:
     # #7096: the job name is the plain "Tests MQ" (no matrix expression).
     # A matrix job's `name:` renders the literal unexpanded
-    # `Tests MQ (shard ${{ matrix.shard }}/8)` when the job is skipped, so a
+    # `Tests MQ (shard ${{ matrix.shard }}/4)` when the job is skipped, so a
     # skipped run was indistinguishable by shard. GitHub appends the matrix
     # values to the plain name for running instances ("Tests MQ (1)" …),
     # which keeps shard failures diagnosable. The anchor-job regex in
@@ -377,7 +376,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4]
     permissions:
       contents: read
     env:
@@ -407,15 +406,14 @@ jobs:
           restore-keys: |
             vite-transform-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
-      - name: 🧪 Execute Vitest Shard ${{ matrix.shard }}/8
+      - name: 🧪 Execute Vitest Shard ${{ matrix.shard }}/4
         env:
           TEST_MODE: ${{ needs.load-environment.outputs.test_mode }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-          NODE_OPTIONS: --max-old-space-size=6144
         run: |
           if [ "$TEST_MODE" = "affected" ] && [ -n "$BASE_SHA" ]; then
             git fetch --no-tags --depth=50 origin "$BASE_SHA" 2>/dev/null || git fetch origin main --depth=50
-            SELECTION=$(node scripts/ci/select-affected-tests.mjs --base "$BASE_SHA" --shard ${{ matrix.shard }}/8)
+            SELECTION=$(node scripts/ci/select-affected-tests.mjs --base "$BASE_SHA" --shard ${{ matrix.shard }}/4)
             echo "$SELECTION" | jq -r '"mode=\(.mode) reason=\(.reason) shard-tests=\(.tests|length)"'
             if [ "$(echo "$SELECTION" | jq -r .mode)" = "affected" ]; then
               mapfile -t AFFECTED < <(echo "$SELECTION" | jq -r '.tests[]')
@@ -425,7 +423,7 @@ jobs:
               exit 0
             fi
           fi
-          npx vitest run --shard=${{ matrix.shard }}/8 --maxWorkers=1 --reporter=verbose \
+          npx vitest run --shard=${{ matrix.shard }}/4 --reporter=verbose \
             --reporter=json --outputFile.json=vitest-results.json \
             --coverage --coverage.provider=v8 \
             --coverage.reporter=json --coverage.reporter=json-summary --coverage.reporter=text-summary \
@@ -435,7 +433,7 @@ jobs:
         if: always()
         env:
           VITEST_REPORT_PATH: vitest-results.json
-          VITEST_REPORT_TITLE: Tests MQ shard ${{ matrix.shard }}/8
+          VITEST_REPORT_TITLE: Tests MQ shard ${{ matrix.shard }}/4
         run: node scripts/ci/summarize-vitest.mjs
 
       - name: Upload Vitest result report
@@ -637,7 +635,7 @@ jobs:
             else
               RUN_URL="https://github.com/$GITHUB_REPOSITORY/actions/runs/$RUN_ID"
               echo "Git tree already verified within 24h by full CI run #$RUN_ID ($RUN_URL). All gates passed."
-              echo "✅ **Verified by full anchor run**: [#$RUN_ID]($RUN_URL) (`Fast gates` + 8/8 `Tests` shards executed & passed within 24h)." >> "$GITHUB_STEP_SUMMARY"
+              echo "✅ **Verified by full anchor run**: [#$RUN_ID]($RUN_URL) (`Fast gates` + 4/4 `Tests` shards executed & passed within 24h)." >> "$GITHUB_STEP_SUMMARY"
             fi
             exit 0
           fi
