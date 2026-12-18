@@ -39,7 +39,7 @@ describe("Settings Consolidation & Unified Preferences", () => {
     const userTabs = { ...DEFAULT_VISIBLE_NAV_TABS };
     expect(userTabs["stock-hub"]).toBe(true);
 
-    // Toggle stock-hub off (#2896: the screeners menu entry became Stock Hub)
+    // Toggle stock-hub off (#2896: the screeners menu entry became Equity Hub)
     userTabs["stock-hub"] = false;
     expect(userTabs["stock-hub"]).toBe(false);
     expect(userTabs.autopilot).toBe(true);

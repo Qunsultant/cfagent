@@ -87,10 +87,38 @@ const mockedResolveValidatedExecutionAccountContext = vi.mocked(resolveValidated
  * paused, so listByState("paused") returns only the seeded row.
  */
 async function seedPausedRecordInD1(record: UnifiedScheduleRecord): Promise<void> {
-  const mockD1 = new MockD1Database();
-  const store = createD1UnifiedSchedulePorts({ d1: mockD1 as never }).unifiedSchedules;
+  const store = createD1UnifiedSchedulePorts({ d1: agent.env.AGENT_DB as never }).unifiedSchedules;
   await store.save(record);
-  agent.env = { AGENT_DB: mockD1 };
+}
+
+/** Armed baseline records in the D1 store (the arm IS a stored record, #7838). */
+async function armedRecords(): Promise<UnifiedScheduleRecord[]> {
+  const store = createD1UnifiedSchedulePorts({ d1: agent.env.AGENT_DB as never }).unifiedSchedules;
+  const records = await store.list();
+  return records.filter(
+    (r) => r.state === "active" && r.callback === "autonomousOptionsAnalysis" && r.definition?.d1Alarm === true,
+  );
+}
+
+async function seedExistingScan(userLogin: string): Promise<void> {
+  const store = createD1UnifiedSchedulePorts({ d1: agent.env.AGENT_DB as never }).unifiedSchedules;
+  await store.save({
+    id: "existing-scan",
+    kind: "screen",
+    state: "active",
+    callback: "autonomousOptionsAnalysis",
+    definition: {
+      type: "cron",
+      callback: "autonomousOptionsAnalysis",
+      cron: "35 * * * *",
+      payload: { userLogin, brokerId: "alpaca", mode: "paper", accountType: "options", accountId: "acct-venus-1", environment: "PROD", universe: "NASDAQ100", trigger: "scheduled" },
+      d1Alarm: true,
+    },
+    alarmId: "existing-scan",
+    pausedAt: null,
+    createdAt: "2026-10-20T16:00:00.000Z",
+    updatedAt: "2026-10-20T16:00:00.000Z",
+  } as UnifiedScheduleRecord);
 }
 
 let scheduleCalls: any[];
@@ -106,7 +134,7 @@ beforeEach(() => {
   sql = new MockSqlStorage();
   agent = Object.create(ScheduledAgent.prototype);
   agent.ctx = { storage: { sql }, id: { toString: () => "strategy-scan-test" } };
-  agent.env = {};
+  agent.env = { AGENT_DB: new MockD1Database() };
   agent.listSchedules = async () => existing;
   agent.schedule = async (when: any, callback: string, payload: any, options: any) => {
     scheduleCalls.push([when, callback, payload, options]);
@@ -150,10 +178,11 @@ describe("ensureStrategyScanSchedule (#275)", () => {
 
   it("arms the hourly full-catalog scan for an authenticated user", async () => {
     await agent.ensureStrategyScanSchedule({ userLogin: "venus", environment: "PROD" });
-    expect(scheduleCalls).toHaveLength(1);
-    const [when, callback, payload] = scheduleCalls[0];
-    expect(when).toBe("35 * * * *");
-    expect(callback).toBe("autonomousOptionsAnalysis");
+    const armed = await armedRecords();
+    expect(armed).toHaveLength(1);
+    const payload = armed[0].definition.payload as any;
+    expect(armed[0].definition.cron).toBe("35 * * * *");
+    expect(armed[0].callback).toBe("autonomousOptionsAnalysis");
     // No allowedStrategies restriction: the full strategy catalog.
     // Consolidation C3 (#1277): the payload is now the shared
     // builder's record (buildSchedulePayload) — it adds the
@@ -187,19 +216,17 @@ describe("ensureStrategyScanSchedule (#275)", () => {
   });
 
   it("does not double-arm when the user already has a scan schedule", async () => {
-    existing = [
-      { id: "x", callback: "autonomousOptionsAnalysis", payload: { userLogin: "venus" } },
-    ];
+    await seedExistingScan("venus");
     await agent.ensureStrategyScanSchedule({ userLogin: "venus", environment: "PROD" });
-    expect(scheduleCalls).toHaveLength(0);
+    expect(await armedRecords()).toHaveLength(1);
   });
 
   it("arms for a different user even when someone else's scan exists", async () => {
-    existing = [
-      { id: "x", callback: "autonomousOptionsAnalysis", payload: { userLogin: "someone-else" } },
-    ];
+    await seedExistingScan("someone-else");
     await agent.ensureStrategyScanSchedule({ userLogin: "venus", environment: "PROD" });
-    expect(scheduleCalls).toHaveLength(1);
+    const armed = await armedRecords();
+    expect(armed).toHaveLength(2);
+    expect(armed.some((r) => (r.definition.payload as any)?.userLogin === "venus")).toBe(true);
   });
 
   it("respects a paused scan (#273): a paused record blocks re-arming", async () => {
@@ -220,7 +247,7 @@ describe("ensureStrategyScanSchedule (#275)", () => {
       updatedAt: "2026-10-20T16:00:00.000Z",
     });
     await agent.ensureStrategyScanSchedule({ userLogin: "venus", environment: "PROD" });
-    expect(scheduleCalls).toHaveLength(0);
+    expect(await armedRecords()).toHaveLength(0);
   });
 
   it("an unrelated paused job does not block arming", async () => {
@@ -241,7 +268,7 @@ describe("ensureStrategyScanSchedule (#275)", () => {
       updatedAt: "2026-10-20T16:00:00.000Z",
     });
     await agent.ensureStrategyScanSchedule({ userLogin: "venus", environment: "PROD" });
-    expect(scheduleCalls).toHaveLength(1);
+    expect(await armedRecords()).toHaveLength(1);
   });
 
   it("does not arm when the bound account cannot be resolved (#5100)", async () => {
@@ -255,6 +282,6 @@ describe("ensureStrategyScanSchedule (#275)", () => {
       status: 404,
     });
     await agent.ensureStrategyScanSchedule({ userLogin: "venus", environment: "PROD" });
-    expect(scheduleCalls).toHaveLength(0);
+    expect(await armedRecords()).toHaveLength(0);
   });
 });

@@ -30,26 +30,26 @@ describe("resource-path grammar (#7925)", () => {
       expect(checkPathGrammar(op.path, op.resource), `${op.method} ${op.path}`).toEqual([]);
     }
     expect(SCREENER_OPERATIONS.map((o) => `${o.method.toUpperCase()} ${o.path}`)).toEqual([
-      "POST /api/screener/screens",
-      "GET /api/screener/screens",
-      "GET /api/screener/presets",
-      "POST /api/screener/presets",
-      "DELETE /api/screener/presets/{id}",
-      "POST /api/screener/report:regenerate",
-      "GET /api/screener/report.pdf",
-      "GET /api/screener/report.xlsx",
-      "GET /api/screener/report.csv",
-      "GET /api/screener/runs/latest",
-      "GET /api/screener/runs",
-      "GET /api/screener/tasks",
+      "POST /api/v2/screener/screens",
+      "GET /api/v2/screener/screens",
+      "GET /api/v2/screener/presets",
+      "POST /api/v2/screener/presets",
+      "DELETE /api/v2/screener/presets/{id}",
+      "POST /api/v2/screener/report:regenerate",
+      "GET /api/v2/screener/report.pdf",
+      "GET /api/v2/screener/report.xlsx",
+      "GET /api/v2/screener/report.csv",
+      "GET /api/v2/screener/runs/latest",
+      "GET /api/v2/screener/runs",
+      "GET /api/v2/screener/tasks",
     ]);
   });
 
   it("checker rejects verb tails, singular collections, deep paths, unallowlisted custom methods", () => {
     expect(checkPathGrammar("/api/v2/sec/admin/service-user/tokens/rotate")).not.toEqual([]);
-    expect(checkPathGrammar("/api/screener/screen")).not.toEqual([]);
+    expect(checkPathGrammar("/api/v2/screener/screen")).not.toEqual([]);
     expect(checkPathGrammar("/api/v2/sec/a/b/c/d")).not.toEqual([]);
-    expect(checkPathGrammar("/api/screener/report:explode")).not.toEqual([]);
+    expect(checkPathGrammar("/api/v2/screener/report:explode")).not.toEqual([]);
     expect(CUSTOM_METHOD_ALLOWLIST).toContain("regenerate");
   });
 
@@ -61,7 +61,10 @@ describe("resource-path grammar (#7925)", () => {
     for (const [path, methods] of Object.entries(doc.paths)) {
       if (!GRAMMAR_CENSUS_MOUNTS.some((m) => path.startsWith(m))) continue;
       for (const [method, op] of Object.entries(methods)) {
-        if (checkPathGrammar(path).length > 0) {
+        const declared = SCREENER_OPERATIONS.find(
+          (o) => o.method === method && o.path === path,
+        );
+        if (checkPathGrammar(path, declared?.resource).length > 0) {
           violations.push(`${method.toUpperCase()} ${path}`);
         }
       }

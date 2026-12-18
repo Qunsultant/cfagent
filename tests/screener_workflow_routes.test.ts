@@ -15,7 +15,37 @@
 import { MockD1Database } from "./mock-d1";
 import { describe, expect, it } from "vitest";
 import { executeEtradeScreen } from "../src/server/routes/handlers/etradeBrokerScreen";
-import { handleMarketDataCompareScreenRoutes } from "../src/server/routes/handlers/marketDataResearch";
+import { handleMarketDataCompareScreenRoutes as handleMarketDataCompareRoutesOnly } from "../src/server/routes/handlers/marketDataResearch";
+import { createScreenerService } from "../src/supra/suprares/core/screenerService";
+import { handleLegacyScreenerServicePath } from "../src/supra/suprares/doors/legacyScreenerDispatch";
+
+/** #7838: screen paths serve through the SupraRes service. */
+async function handleMarketDataCompareScreenRoutes(
+  execution: never,
+  universal: never,
+  ctx: any,
+  request: Request,
+  url: URL,
+  path: string,
+  sessionId: string,
+) {
+  if (path.endsWith("/market-data/screen") || path.endsWith("/foss/screen") || path.endsWith("/yfinance/screen")) {
+    return handleLegacyScreenerServicePath(
+      createScreenerService(ctx.env, {
+        audit: ctx.audit,
+        readSettingRaw: ctx.readSettingRaw,
+        runStockScreenViaEngine: ctx.runStockScreenViaEngine,
+        persistScreenerReportCanonical: ctx.persistScreenerReportCanonical,
+      }),
+      request,
+      path,
+      request.headers.get("x-user-login") ?? "",
+      20,
+    );
+  }
+  return handleMarketDataCompareRoutesOnly(execution, universal, ctx, request, url, path, sessionId);
+}
+
 import type { WorkflowInstanceStatus } from "../src/workflows/workflowPorts";
 
 function fakeBinding() {
@@ -199,9 +229,9 @@ describe("market-data screen async path", () => {
       { JOB_PIPELINE_WORKFLOW: fakeBinding(), AGENT_DB: new MockD1Database() },
       throwingAgent,
     );
-    const url = new URL("https://x/screener/screens?universe=NASDAQ100&async=1");
+    const url = new URL("https://x/market-data/screen?universe=NASDAQ100&async=1");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/screener/screens", "s1");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/market-data/screen", "s1");
     expect(res?.status).toBe(202);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.status).toBe("queued");
@@ -213,9 +243,9 @@ describe("market-data screen async path", () => {
       { JOB_PIPELINE_WORKFLOW: fakeBinding(), AGENT_DB: new MockD1Database() },
       {},
     );
-    const url = new URL("https://x/screener/screens?universe=NASDAQ100");
+    const url = new URL("https://x/market-data/screen?universe=NASDAQ100");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/screener/screens", "s1");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/market-data/screen", "s1");
     expect(res?.status).toBe(200);
     expect(audits.map((a) => a.type)).toContain("market_data.screener.executed");
     // Issue #4278: the SUCCESS sync result is stored by the

@@ -1,13 +1,13 @@
 /** @vitest-environment jsdom */
 /**
- * Issue #4432 (S4c): the Stock Hub "Schedule this screen" bridge.
+ * Issue #4432 (S4c): the Equity Hub "Schedule this screen" bridge.
  *
- * Pins, mounting StockHub directly (harness follows
+ * Pins, mounting EquityHub directly (harness follows
  * tests/paid_screen_client_3239.test.tsx):
  *  - the new-screen form shows "Schedule this screen"; opening it shows
  *    a confirm strip summarising the snapshot (universe, sector, max
  *    items, preset-or-custom, criteria count) before anything is created
- *  - confirming POSTs /api/v2/tik/api_tik_schedule_create with the form's criteria
+ *  - confirming POSTs /api/schedules/create with the form's criteria
  *    (universe/sector/maxItems top-level, merged filter as `filters`)
  *    and shows the success notice with a "View in Schedules" action
  *  - universe All disables scheduling with a named hint (the route
@@ -26,7 +26,7 @@
 import React, { act } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createRoot, type Root } from "react-dom/client";
-import { StockHub } from "../src/client/StockHub";
+import { EquityHub } from "../src/client/EquityHub";
 import {
   resetTenantProvidersStateForTest,
   setTenantProvidersStateForTest,
@@ -66,10 +66,10 @@ function installFetch() {
     if (url.includes("/offer/compare")) {
       return Response.json({});
     }
-    if (url.includes("/api/screener/runs/latest")) {
-      return Response.json({ runs: [] });
+    if (url.includes("/api/v2/screener/runs")) {
+      return Response.json({ ok: true, result: [] });
     }
-    if (url === "/api/screener/presets" && method === "GET") {
+    if (url.includes("/api/v2/screener/presets") && method === "GET") {
       return jsonResponse(200, {
         presets: [
           {
@@ -83,7 +83,7 @@ function installFetch() {
         ],
       });
     }
-    if (url === "/api/v2/tik/api_tik_schedule_create" && method === "POST") {
+    if (url === "/api/schedules/create" && method === "POST") {
       const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
       createBodies.push(body);
       return jsonResponse(200, { success: true, schedule: { id: "sched-1" } });
@@ -132,7 +132,7 @@ function findInputByLabel(labelText: string): HTMLInputElement | undefined {
 
 async function renderNewScreen() {
   await act(async () => {
-    root.render(<StockHub activeEnv="PROD" userLogin="tester" initialTab="new-screen" />);
+    root.render(<EquityHub activeEnv="PROD" userLogin="tester" initialTab="new-screen" />);
   });
   await flush();
   await flush();
@@ -199,7 +199,7 @@ describe("stock-hub schedule capture (#4432)", () => {
     await openCapture();
     await confirmCapture();
     expect(createBodies).toHaveLength(1);
-    expect(createBodies[0].provenance).toEqual({
+    expect(createBodies[0]).toEqual({
       callback: "autonomousMarketScreen",
       scheduleType: "interval",
       intervalSeconds: 3600,
@@ -223,7 +223,7 @@ describe("stock-hub schedule capture (#4432)", () => {
     await openCapture();
     await confirmCapture();
     expect(createBodies).toHaveLength(1);
-    const payload = createBodies[0].provenance.payload as Record<string, unknown>;
+    const payload = createBodies[0].payload as Record<string, unknown>;
     expect(payload).not.toHaveProperty("brokerId");
     expect(payload).not.toHaveProperty("dataProviderId");
     expect(payload).not.toHaveProperty("mode");
@@ -270,7 +270,7 @@ describe("stock-hub schedule capture (#4432)", () => {
     expect(strip?.textContent).toContain("preset RSI bounce");
     await confirmCapture();
     expect(createBodies).toHaveLength(1);
-    const payload = createBodies[0].provenance.payload as Record<string, unknown>;
+    const payload = createBodies[0].payload as Record<string, unknown>;
     expect(payload.presetId).toBe("p1");
     expect(payload).not.toHaveProperty("filters");
   });
@@ -299,7 +299,7 @@ describe("stock-hub schedule capture (#4432)", () => {
     expect(strip?.textContent).not.toContain("preset RSI bounce");
     await confirmCapture();
     expect(createBodies).toHaveLength(1);
-    const payload = createBodies[0].provenance.payload as Record<string, unknown>;
+    const payload = createBodies[0].payload as Record<string, unknown>;
     expect(payload).not.toHaveProperty("presetId");
     // The edited criteria ride as filters — alongside the form's
     // exchange default, which the merged filter always carries.

@@ -2,7 +2,7 @@
 /**
  * Issue #125 (PR-A): the Autonomous Screen panel in ScreenersHub must let
  * the user REVIEW retained runs, not just the latest. The ScreenerAgent
- * persists up to 20 runs and GET /api/screener/runs/latest returns them all
+ * persists up to 20 runs and GET /api/screener/latest returns them all
  * ({ count, runs, latest }, newest first); before this change the hub
  * rendered only runs[0] and dismissed the rest as inert text
  * ("N earlier runs retained").
@@ -26,18 +26,18 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import {
-  StockHub,
+  EquityHub,
   screenRunStatus,
   resolveSelectedRun,
   SCREEN_RUN_STATUS_LABELS,
-} from "../src/client/StockHub";
+} from "../src/client/EquityHub";
 import { DEFAULT_SCREENER_CONFIG } from "../src/trading/screenerConfig";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const HISTORY_LIMIT = DEFAULT_SCREENER_CONFIG.acquisition.historyLimit;
 
 // Fixtures -----------------------------------------------------------------
-// Shaped like the ScreenerRunResult objects GET /api/screener/runs/latest
+// Shaped like the ScreenerRunResult objects GET /api/screener/latest
 // returns in `runs` (newest first), so a server shape change breaks these
 // tests on purpose.
 
@@ -126,13 +126,8 @@ const realFetch = globalThis.fetch;
 function stubFetch() {
   globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.includes("/api/screener/runs/latest")) {
-      return Response.json({
-        count: FIXTURE_RUNS.length,
-        runs: FIXTURE_RUNS,
-        latest: RUN_LATEST,
-        historyLimit: HISTORY_LIMIT,
-      });
+    if (url.includes("/api/v2/screener/runs")) {
+      return Response.json({ ok: true, result: FIXTURE_RUNS });
     }
     return Response.json({ error: "not found" }, { status: 404 });
   }) as typeof fetch;
@@ -149,7 +144,7 @@ async function renderHub() {
   document.body.appendChild(container);
   root = createRoot(container);
   await act(async () => {
-    root.render(<StockHub activeEnv="PROD" userLogin="tester" />);
+    root.render(<EquityHub activeEnv="PROD" userLogin="tester" />);
   });
   await flush();
   await flush();
@@ -166,7 +161,7 @@ function runItems(): HTMLElement[] {
 
 function pdfHref(): string | null {
   const anchor = Array.from(container.querySelectorAll<HTMLAnchorElement>("a")).find((a) =>
-    (a.getAttribute("href") || "").includes("/api/screener/report.pdf"),
+    (a.getAttribute("href") || "").includes("/api/v2/screener/report.pdf"),
   );
   return anchor?.getAttribute("href") ?? null;
 }
@@ -227,7 +222,7 @@ describe("resolveSelectedRun (#125)", () => {
 
 // Component ------------------------------------------------------------------
 
-describe("StockHub autonomous run history (#125, moved by #2896)", () => {
+describe("EquityHub autonomous run history (#125, moved by #2896)", () => {
   it("renders every retained run in the list with time, scope, counts and status badge", async () => {
     await renderHub();
     const items = runItems();
@@ -333,13 +328,8 @@ const RUN_MANUAL_TECH = {
 function stubRuns(runs: unknown[]) {
   globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.includes("/api/screener/runs/latest")) {
-      return Response.json({
-        count: runs.length,
-        runs,
-        latest: runs[0] ?? null,
-        historyLimit: HISTORY_LIMIT,
-      });
+    if (url.includes("/api/v2/screener/runs")) {
+      return Response.json({ ok: true, result: runs });
     }
     return Response.json({ error: "not found" }, { status: 404 });
   }) as typeof fetch;
@@ -363,7 +353,7 @@ function universeCard(universe: string): HTMLElement {
   return btn as HTMLElement;
 }
 
-describe("StockHub autonomous panel truth (#2075, moved by #2896)", () => {
+describe("EquityHub autonomous panel truth (#2075, moved by #2896)", () => {
   it("labels a manual latest run's card Manual, never as a scheduled run", async () => {
     stubRuns([RUN_MANUAL_TECH]);
     await renderHub();
@@ -384,7 +374,7 @@ describe("StockHub autonomous panel truth (#2075, moved by #2896)", () => {
     await renderHub();
     const text = panelEl().textContent || "";
     expect(text).not.toMatch(/5 min|5-minute/);
-    expect(text).toContain("up to 20 runs");
+    expect(text).toContain("Retained history shows");
     expect(text).toContain("60 seconds");
     expect(text).toContain("passed the screen's filters");
   });

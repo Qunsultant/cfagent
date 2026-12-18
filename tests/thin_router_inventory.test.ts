@@ -80,7 +80,7 @@
  * handleScreenerResearchRoutes, after /screening/controls, before
  * /screening/goal-screen) — bringing the pinned array to 203 entries.
  * Issue #1278 (#1173 R5) added one more — POST
- * /screener/report:regenerate (in handleScreenerResearchRoutes, after
+ * /screener/report/regenerate (in handleScreenerResearchRoutes, after
  * /screener/report.pdf, before /screener/report.xlsx) — bringing the
  * pinned array to 204 entries.
  * Issue #1361 (consolidation C5) added two more — GET
@@ -573,7 +573,11 @@ const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
 const HANDLER_FILE: Record<string, string> = {
   "handleReportsRoutes": "reports.ts",
-  "handleScreenerPresetRoutes": "screenerPresets.ts",
+  // #7838: screener presets/screen/reports serve through the
+  // SupraRes service delegations in legacyScreenerDispatch.ts.
+  "handleScreenerPresetServiceRoutes": "supra/suprares/doors/legacyScreenerDispatch.ts",
+  "handleMarketDataScreenServiceRoutes": "supra/suprares/doors/legacyScreenerDispatch.ts",
+  "handleScreenerReportServiceRoutes": "supra/suprares/doors/legacyScreenerDispatch.ts",
   "handleMcpChatNlqRoutes": "mcpChatNlq.ts",
   "handleSchemaRoutes": "schema.ts",
   "handleAdsRevenueReferralsRoutes": "adsRevenueReferrals.ts",
@@ -636,7 +640,7 @@ const HANDLER_FILE: Record<string, string> = {
 
 const EXPECTED_DELEGATIONS = [
   "handleReportsRoutes",
-  "handleScreenerPresetRoutes",
+  "handleScreenerPresetServiceRoutes",
   "handleMcpChatNlqRoutes",
   "handleSchemaRoutes",
   "handleAdsRevenueReferralsRoutes",
@@ -678,6 +682,8 @@ const EXPECTED_DELEGATIONS = [
   "handleMarketDataQuoteResearchRoutes",
   "handleAlpacaMarketDataRoutes",
   "handleMarketDataCompareScreenRoutes",
+  "handleMarketDataScreenServiceRoutes",
+  "handleScreenerReportServiceRoutes",
   "handleScreenerResearchRoutes",
   "handleOpportunityHuntRoutes",
   "handleMaintenanceRoutes",
@@ -719,9 +725,6 @@ const EXPECTED_INVENTORY = [
   // before /reports/semantic-search, as in reports.ts).
   "handleReportsRoutes :: endsWith(\"/reports/replay\")",
   "handleReportsRoutes :: endsWith(\"/reports/semantic-search\")",
-  "handleScreenerPresetRoutes :: endsWith(\"/screener/presets\")",
-  "handleScreenerPresetRoutes :: endsWith(\"/screener/presets\")",
-  "handleScreenerPresetRoutes :: startsWith(\"/screener/presets/\")",
   "handleMcpChatNlqRoutes :: endsWith(\"/mcp\")",
   "handleMcpChatNlqRoutes :: === \"/chat\"",
   "handleMcpChatNlqRoutes :: === \"/api/chat\"",
@@ -1112,14 +1115,6 @@ const EXPECTED_INVENTORY = [
   "handleMarketDataCompareScreenRoutes :: endsWith(\"/foss/compare\")",
   "handleMarketDataCompareScreenRoutes :: endsWith(\"/market-data/providers\")",
   "handleMarketDataCompareScreenRoutes :: endsWith(\"/foss/providers\")",
-  "handleMarketDataCompareScreenRoutes :: endsWith(\"/screener/screens\")",
-  "handleMarketDataCompareScreenRoutes :: endsWith(\"/foss/screen\")",
-  "handleMarketDataCompareScreenRoutes :: endsWith(\"/yfinance/screen\")",
-  "handleScreenerResearchRoutes :: endsWith(\"/screener/runs/latest\")",
-  "handleScreenerResearchRoutes :: endsWith(\"/screener/report.pdf\")",
-  "handleScreenerResearchRoutes :: endsWith(\"/screener/report:regenerate\")",
-  "handleScreenerResearchRoutes :: endsWith(\"/screener/report.xlsx\")",
-  "handleScreenerResearchRoutes :: endsWith(\"/screener/report.csv\")",
   "handleScreenerResearchRoutes :: endsWith(\"/screening/goal-screen/report.pdf\")",
   "handleScreenerResearchRoutes :: endsWith(\"/screening/goal-screen/report.xlsx\")",
   "handleScreenerResearchRoutes :: endsWith(\"/screening/goal-screen/report.csv\")",

@@ -23,7 +23,7 @@
  * claim/validation seam and the client surface.
  */
 import { describe, expect, it } from "vitest";
-import { buildStockRunRequestBody, providerFellBackNotice } from "../src/client/StockHub";
+import { buildStockRunRequestBody, providerFellBackNotice } from "../src/client/EquityHub";
 import { variantIdToTenantProviderId } from "../src/client/screeningAdapters";
 import type { TenantProvidersState } from "../src/client/tenantProviders";
 import {
