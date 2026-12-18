@@ -1,7 +1,7 @@
 # SecHub — the security and trust platform
 
-**Status:** Hub document, 2026-12-13. Program: Composable Platform
-Program #7665; SupraSec #7666, SupraAud #7667, SupraWho #7682 (owner-ratified CISO/SecHub ownership 2026-12-15), SupraIVV #7770 (owner-directed 2026-12-15).
+**Status:** Hub document, 2026-12-13; reallocation revision 2026-12-17. Program: Composable Platform
+Program #7665; SupraSec #7666, SupraWho #7682 (owner-ratified CISO/SecHub ownership 2026-12-15). SupraAud #7667 and SupraIVV #7770 transferred to GRCHub by owner ruling 2026-12-17 (see [`grchub.md`](grchub.md)).
 **Capability map:** [`supralab.md`](supralab.md). **Platform definition:**
 [`suprahub.md`](suprahub.md) §1 (ownership), §3 (hub detail).
 
@@ -10,8 +10,10 @@ full-stack and platform-wide by default, defined and implemented once and
 only once, and reused without duplication; exceptions require named grounds.
 
 SecHub is the independently deployable security platform of SupraHub: one
-hub, four capabilities. It decides trust for the whole platform and keeps
-the audit record that proves those decisions. Every other hub consumes
+hub, two capabilities — the substrate security core. It decides trust
+for the whole platform and carries the validated execution context.
+Audit verdicts and independent verification live in GRCHub (SupraAud,
+SupraIVV) and are consumed through doors. Every other hub consumes
 SecHub through doors; no hub reaches into its internals, and no security
 logic lives outside it.
 
@@ -26,10 +28,8 @@ the capabilities.
 
 | Capability | Document | Owns |
 |---|---|---|
-| SupraSec | [`suprasec.md`](suprasec.md) | Identity, sessions, membership, authorization (RBAC+FGA PDP), throttle, crypto, broker-credential custody. Deterministic only: no agent classes, no Durable Objects, no chat/turn logic. |
-| SupraAud | [`supraaud.md`](supraaud.md) | Audit store, hash-chain integrity, vault, audit reporting. Separated from SupraSec because retention, integrity, and read patterns differ from live security operations. |
-| SupraWho | [`../suprawho.md`](../suprawho.md) | Validated execution-context carrier (who / by whom / for whom / scope). Identity-context only, consumed via port; who→allowed via SupraSec, audit via SupraAud. Owner-ratified transfer from TekHub 2026-12-15. |
-| SupraIVV | [`../supraivv.md`](../supraivv.md) | Independent verification & validation: selective capability suites, pins/censuses, preflight, nightly verdicts. Deterministic only; mechanism #7748/PR #7761, way suprahub-SW-21. |
+| SupraSec | [`../suprasec.md`](../suprasec.md) | Identity, sessions, membership, authorization (RBAC+FGA PDP), throttle, crypto, broker-credential custody. Deterministic only: no agent classes, no Durable Objects, no chat/turn logic. |
+| SupraWho | [`../suprawho.md`](../suprawho.md) | Validated execution-context carrier (who / by whom / for whom / scope). Identity-context only, consumed via port; who→allowed via SupraSec, audit via GRCHub-owned SupraAud. Owner-ratified transfer from TekHub 2026-12-15. |
 
 Capability detail lives in those documents and is not repeated here.
 
@@ -45,8 +45,9 @@ and audit on both transports:
   the provider is replaceable without touching consumers.
 - **Authorization doors** — PDP decisions with obligations, membership and
   role administration, bounded agent delegation.
-- **Audit doors** — audit write (hash-chained) and audit read/reporting
-  through SupraAud; write and read move together (#5264).
+- **Evidence doors** — every security decision stamps actor/context
+  evidence into SupraRec; verdicts over that evidence are GRCHub's
+  (SupraAud), consumed through its doors. SecHub writes no verdicts.
 - **Administration doors** — operator surfaces for membership, sessions,
   logged-in users, and policy, admin-gated and audited.
 - **Door paths (#7780)** — security JSON doors live under
@@ -120,20 +121,21 @@ verify session/membership state lands only in `sechubdb`.
   the human security-accountable executive.
 - **SupraSec home:** built with CBO under #7577; boundary agreed in
   #agentic-org before shared-surface slices.
-- **Daily governance:** SecHub capability programs (#7666, #7667, #7682, #7770) report
+- **Daily governance:** SecHub capability programs (#7666, #7682) report
   movement or named blockers daily under the Composable Platform Program
   rotation (#7665).
 
 ## 5. Boundaries
 
-- Within SecHub: SupraSec decides trust (allowed), SupraWho carries the validated context (who), SupraAud records the verdict — one security boundary, no duplicate logic.
+- Within SecHub: SupraSec decides trust (allowed), SupraWho carries the validated context (who) — one security boundary, no duplicate logic. Verdicts and independent proof are GRCHub's (SupraAud, SupraIVV), consumed through doors.
 - SecHub enforces policy at the door; SupraPre refuses on safety
   invariants. A trust decision is not a risk refusal.
 - Sign-in gates every surface; SupraExp renders identity state, never
   decides it.
-- SupraIVV proves change correctness before merge; SupraAud keeps audit
-  verdict records. IVV verdicts record through SupraRec/SupraAud ports
-  and never write security state.
+- GRCHub proves change correctness before merge (SupraIVV) and keeps
+  audit verdict records (SupraAud). SecHub consumes both through doors;
+  neither writes security state, and SecHub writes neither verdicts nor
+  verification evidence.
 ## Consolidation note
 
 This document is the rename/consolidation of
@@ -142,13 +144,13 @@ definition above merged with the CISO lane substance below, one home, no
 duplication. Other lanes consolidate their `platforms-*.md` into hub
 documents (`docs/supra/hubs/<hub>.md`) the same way, indexed from
 [`suprahub.md`](suprahub.md). Stale items corrected on consolidation:
-SessionStore DO deleted (PR #7705 merged 2026-12-13); SupraAud is a SecHub
-capability; deployment is Docker Compose/Miniflare.
+SessionStore DO deleted (PR #7705 merged 2026-12-13); SupraAud transferred
+to GRCHub (owner ruling 2026-12-17); deployment is Docker Compose/Miniflare.
 
 ## 6. Areas building / optimizing / retiring
 
 - **Building:** #6803 security-out-of-DO program — Sessions (#6837, DO path
-  removal #6989), Memberships (#7036), Audit (#7080), Credentials (#7126),
+  removal #6989), Memberships (#7036), Audit (#7080; audit capability now GRCHub-owned — security evidence seams remain SecHub's), Credentials (#7126),
   Proposals (#7143) done; Quotas (#7173, PR #7178 in flight) next to close.
   Enables: one security platform, D1 as the only system of record, SupraHub
   consuming Security Hub over its API, zero data migration (re-create through UX).
