@@ -208,11 +208,12 @@ export async function runTradeApprovalFlow(
 
 export class TradingTradeWorkflow extends PortThinkWorkflow<
   // Issue #1738: TradingAgent is an Agents SDK actor now, not a
-  // Think class, so it cannot satisfy ThinkWorkflow's agent-type
-  // constraint. ADR 0004 W13 already prescribes `any` here (the
-  // screener workflow does the same). Since #2375 the workflow
-  // settles through the agent's approval door over the DO binding
-  // (not an agent-class method call), so the `any` stands.
+  // Think class. ADR 0004 W13 prescribes `any` here; since the
+  // SupraFlo host decoupling the port base is plain
+  // WorkflowEntrypoint and the argument is an inert signature
+  // carrier. Since #2375 the workflow settles through the agent's
+  // approval door over the DO binding (not an agent-class method
+  // call), so the `any` stands.
   any,
   TradeApprovalParams,
   DefaultProgress,

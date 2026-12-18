@@ -1450,7 +1450,6 @@ export async function startPipelineJobWorkflow(
         ...(opts.replayRunId ? { replayRunId: opts.replayRunId } : {}),
         ...(provenance ? { provenance } : {}),
       },
-      workflowName: "JOB_PIPELINE_WORKFLOW",
     },
   );
   return { instanceId: started.workflowId };
