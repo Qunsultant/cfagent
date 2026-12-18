@@ -145,7 +145,7 @@ hand-spelled.
 ```
 
 Capability mounts that predate the v2 prefix keep their slug mount
-(`/api/<slug>/...`, e.g. the screener reference at `/api/screener/...`)
+(`/api/<slug>/...`, e.g. the screener reference at `/api/v2/screener/...`)
 until their naming-programme slice (#7843); the resource grammar
 after the slug is identical either way.
 
@@ -198,12 +198,12 @@ Reference implementation — the stock screener's 12 operations:
 
 | Operation | Generated path |
 |---|---|
-| `api_screener_screen_run` / `_screen_read` | `POST|GET /api/screener/screens` |
-| `api_screener_presets_list` / `_create` / `_delete` | `GET|POST /api/screener/presets`, `DELETE /api/screener/presets/{id}` |
-| `api_screener_report_regenerate_run` | `POST /api/screener/report:regenerate` |
-| `api_screener_report_pdf/xlsx/csv_download` | `GET /api/screener/report.pdf` (`.xlsx`, `.csv`) |
-| `api_screener_latest_read` / `_history_list` | `GET /api/screener/runs/latest`, `GET /api/screener/runs` |
-| `api_screener_tasks_list` | `GET /api/screener/tasks` |
+| `api_screener_screen_run` / `_screen_read` | `POST|GET /api/v2/screener/screens` |
+| `api_screener_presets_list` / `_create` / `_delete` | `GET|POST /api/v2/screener/presets`, `DELETE /api/v2/screener/presets/{id}` |
+| `api_screener_report_regenerate_run` | `POST /api/v2/screener/report:regenerate` |
+| `api_screener_report_pdf_download/xlsx/csv_download` | `GET /api/v2/screener/report.pdf` (`.xlsx`, `.csv`) |
+| `api_screener_latest_read` / `_history_list` | `GET /api/v2/screener/runs/latest`, `GET /api/v2/screener/runs` |
+| `api_screener_tasks_list` | `GET /api/v2/screener/tasks` |
 
 ### Enforcement
 
