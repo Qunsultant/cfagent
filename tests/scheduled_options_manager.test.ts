@@ -583,7 +583,7 @@ describe("ScheduledOptionsManager — detail view", () => {
 
     const screenCard = cardByTitle("Stock Market Screen");
     // No by-id fetch happens until the user asks for details.
-    expect(callsTo(calls, "/api/v2/tik/api_tik_schedule_get?id=sys-market-screen", "GET")).toHaveLength(0);
+    expect(calls.filter((c) => c.url.includes("api_tik_schedule_get") && c.url.includes("sys-market-screen") && c.method === "GET")).toHaveLength(0);
 
     await click(buttonByText(screenCard, "Details"));
     const dialog = detailDialog();
@@ -600,7 +600,7 @@ describe("ScheduledOptionsManager — detail view", () => {
     // Closing the dialog keeps the single fetch: no re-read, no guess.
     await click(buttonByText(dialog, "Close"));
     expect(document.querySelector(".sched-detail-modal")).toBeNull();
-    expect(callsTo(calls, "/api/v2/tik/api_tik_schedule_get?id=sys-market-screen", "GET")).toHaveLength(1);
+    expect(calls.filter((c) => c.url.includes("api_tik_schedule_get") && c.url.includes("sys-market-screen") && c.method === "GET")).toHaveLength(1);
   });
 });
 
@@ -1253,7 +1253,7 @@ describe("ScheduledOptionsManager — profile-derived discovery (#533)", () => {
     await click(buttonByText(card, "Details"));
     await waitForDialogText("Targets derived at run time");
 
-    expect(callsTo(calls, "/api/schedules/user-discovery-derived", "GET")).toHaveLength(1);
+    expect(calls.filter((c) => c.url.includes("api_tik_schedule_get") && c.url.includes("user-discovery-derived") && c.method === "GET")).toHaveLength(1);
     const dialog = detailDialog();
     expect(dialog.textContent).toContain("Profile");
     expect(dialog.textContent).toContain("Income (v3)");
@@ -1528,7 +1528,7 @@ describe("ScheduledOptionsManager — no-view discovery (#534)", () => {
     await click(buttonByText(card, "Details"));
     await waitForDialogText("No view is stored on this schedule");
 
-    expect(callsTo(calls, "/api/schedules/user-discovery-noview", "GET")).toHaveLength(1);
+    expect(calls.filter((c) => c.url.includes("api_tik_schedule_get") && c.url.includes("user-discovery-noview") && c.method === "GET")).toHaveLength(1);
     const dialog = detailDialog();
     expect(dialog.textContent).toContain("Input model");
     expect(dialog.textContent).toContain("Constraint sets");

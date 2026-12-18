@@ -182,7 +182,7 @@ function installFetch(state: StubState, calls: FetchCall[]) {
       return Response.json({ ok: true, goals: state.goals ?? [GOAL] });
     }
     if (url.includes("api_tik_goal_list")) return Response.json({ data: { goals: state.goals ?? [GOAL] } });
-    if (url.includes("api_tik_goal_run_now")) return Response.json({ data: { ok: true, tick: { ran: true } } });
+    if (url.includes("api_tik_goal_run_now")) return Response.json({ data: { ok: true, tick: { timestamp: "2026-12-18T00:00:00.000Z", goalsEvaluated: 1, jobsCreated: 1, jobsSkipped: 0, errors: [] } } });
     if (url.includes("api_tik_schedule_list")) return Response.json({ data: { schedules: [] } });
     return Response.json({ error: "Unexpected route." }, { status: 404 });
   });
@@ -370,7 +370,7 @@ describe("SocialPostingPanel", () => {
     clickButton(buttonByText("Goals"));
     clickButton(buttonByText("Run now"));
     await flush();
-    const trigger = calls.find((c) => c.method === "POST" && c.url === "/api/v2/tik/api_tik_goal_run_now?goal=daily-social-post/trigger");
+    const trigger = calls.find((c) => c.method === "POST" && c.url === "/api/v2/tik/api_tik_goal_run_now");
     expect(trigger).toBeDefined();
     expect(container.textContent).toContain("created 1");
     expect(container.textContent).toContain("DISABLED");
