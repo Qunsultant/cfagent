@@ -572,7 +572,7 @@ export async function listSchedules(
   // validate the shape (SW-58: the wrapper validates).
   const raw = tikData<unknown>(data); const list = (raw as { schedules?: unknown } | null)?.schedules ?? raw;
   if (!Array.isArray(list)) throw new Error("malformed schedules response");
-  return (list as Record<string, unknown>[]).map((row) => normalizeSchedule(row)) as unknown as ScheduleListItem[];
+  return (list as unknown[]).filter((row): row is Record<string, unknown> => typeof row === "object" && row !== null && typeof (row as Record<string, unknown>).id === "string").map((row) => normalizeSchedule(row)) as unknown as ScheduleListItem[];
 }
 
 /** Pending approvals for schedules owned by this OrchestratorAgent instance. */

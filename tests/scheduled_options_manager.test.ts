@@ -499,7 +499,7 @@ describe("ScheduledOptionsManager — create form", () => {
     expect(createCalls).toHaveLength(1);
     expect(createCalls[0].body.operation).toBe("autonomousMarketScreen");
     expect(createCalls[0].body.provenance.payload).toMatchObject({ universe: "LEV_ETF", maxItems: 29, trigger: "scheduled", sector: "Technology" });
-    expect(createCalls[0].body.scheduleType).toBe("interval");
+    expect(createCalls[0].body.provenance.scheduleType).toBe("interval");
     expect(createCalls[0].body.provenance.payload.userLogin).toBeUndefined(); // trusted identity is stamped server-side
   });
 
@@ -523,8 +523,8 @@ describe("ScheduledOptionsManager — create form", () => {
     const createCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST");
     expect(createCalls).toHaveLength(1);
     expect(createCalls[0].body.operation).toBe("autonomousOptionsAnalysis");
-    expect(createCalls[0].body.scheduleType).toBe("delayed");
-    expect(createCalls[0].body.delayInSeconds).toBe(7200);
+    expect(createCalls[0].body.provenance.scheduleType).toBe("delayed");
+    expect(createCalls[0].body.provenance.delayInSeconds).toBe(7200);
     expect(createCalls[0].body).not.toHaveProperty("cron");
     expect(createCalls[0].body).not.toHaveProperty("intervalSeconds");
   });
@@ -548,7 +548,7 @@ describe("ScheduledOptionsManager — create form", () => {
 
     const createCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST");
     expect(createCalls).toHaveLength(1);
-    expect(createCalls[0].body.scheduleType).toBe("scheduled");
+    expect(createCalls[0].body.provenance.scheduleType).toBe("scheduled");
     expect(createCalls[0].body.date).toBe(new Date("2026-10-20T09:30").toISOString());
     expect(createCalls[0].body).not.toHaveProperty("cron");
     expect(createCalls[0].body).not.toHaveProperty("intervalSeconds");
@@ -583,13 +583,13 @@ describe("ScheduledOptionsManager — detail view", () => {
 
     const screenCard = cardByTitle("Stock Market Screen");
     // No by-id fetch happens until the user asks for details.
-    expect(callsTo(calls, "/api/schedules/sys-market-screen", "GET")).toHaveLength(0);
+    expect(callsTo(calls, "/api/v2/tik/api_tik_schedule_get?id=sys-market-screen", "GET")).toHaveLength(0);
 
     await click(buttonByText(screenCard, "Details"));
     const dialog = detailDialog();
     await waitForDialogText("Raw payload");
 
-    const detailCalls = callsTo(calls, "/api/schedules/sys-market-screen", "GET");
+    const detailCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_get?id=sys-market-screen", "GET");
     expect(detailCalls).toHaveLength(1);
     expect(dialog.textContent).toContain(new Date(NEXT_RUN_S * 1000).toLocaleString());
     expect(dialog.textContent).toContain("0 14 * * 1-5");
@@ -600,7 +600,7 @@ describe("ScheduledOptionsManager — detail view", () => {
     // Closing the dialog keeps the single fetch: no re-read, no guess.
     await click(buttonByText(dialog, "Close"));
     expect(document.querySelector(".sched-detail-modal")).toBeNull();
-    expect(callsTo(calls, "/api/schedules/sys-market-screen", "GET")).toHaveLength(1);
+    expect(callsTo(calls, "/api/v2/tik/api_tik_schedule_get?id=sys-market-screen", "GET")).toHaveLength(1);
   });
 });
 
@@ -626,7 +626,7 @@ describe("ScheduledOptionsManager — transport (issue #71 contract)", () => {
     await waitForText("Stock Market Screen");
     expect(container.textContent).toContain("Options Market Screen");
     expect(container.textContent).toContain("2 Active");
-    expect(callsTo(calls, "/api/schedules", "GET")).toHaveLength(1);
+    expect(callsTo(calls, "/api/v2/tik/api_tik_schedule_list", "GET")).toHaveLength(1);
   });
 });
 
@@ -772,7 +772,7 @@ describe("ScheduledOptionsManager — strategy discovery schedules (#126 PR-G)",
     expect(createCalls).toHaveLength(1);
     const body = createCalls[0].body;
     expect(body.operation).toBe("autonomousStrategyDiscovery");
-    expect(body.scheduleType).toBe("interval");
+    expect(body.provenance.scheduleType).toBe("interval");
     expect(body.intervalSeconds).toBe(3600);
     expect(body.provenance.payload.environment).toBe("TEST");
     expect(body.provenance.payload.trigger).toBe("scheduled");
