@@ -87,7 +87,7 @@ export const UNIT_DRIVERS: readonly UnitDriver[] = [
     capabilityId: "feed-screener-pipeline",
     kind: "handler",
     entryPoint:
-      "src/agents/orchestrator/meshScreenDoor.ts#runStockScreenViaDoor",
+      "src/supra/suprares/doors/screenerRoutes.ts#executeScreenerOperation",
   },
   {
     capabilityId: "feed-provider-yahoo",
