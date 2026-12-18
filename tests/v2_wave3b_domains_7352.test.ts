@@ -26,7 +26,7 @@ describe("Unified OpenAPIHono Wave 3B Domains #1-#11 & MCP mounts (#7347 / #7352
     expect(doc.openapi).toBe("3.1.0");
     // Spot-check all 11 domains + v2 + MCP
     expect(doc.paths["/api/v2/health"]?.get).toBeDefined();
-    expect(doc.paths["/api/mcp/catalog"]?.get).toBeDefined();
+    expect(doc.paths["/api/v2/mcp/catalog"]?.get).toBeDefined();
     expect(doc.paths["/api/market-data/screen"]?.post).toBeDefined();
     expect(doc.paths["/api/reports"]?.get).toBeDefined();
     expect(doc.paths["/api/schedules"]?.get).toBeDefined();
@@ -46,20 +46,20 @@ describe("Unified OpenAPIHono Wave 3B Domains #1-#11 & MCP mounts (#7347 / #7352
     expect(JSON.stringify(doc)).not.toContain("not yet specified");
   });
 
-  it("routes /mcp, /api/mcp, /api/mcp/catalog, and /mcp/scanner through OpenAPIHono with identical auth and CORS parity", async () => {
+  it("routes /mcp/v2, /api/v2/mcp/catalog, and /mcp/scanner through OpenAPIHono with identical auth and CORS parity", async () => {
     const env = createTestEnv();
 
-    const catalogRes = await worker.fetch(new Request("https://example.test/api/mcp/catalog"), env);
+    const catalogRes = await worker.fetch(new Request("https://example.test/api/v2/mcp/catalog"), env);
     expect(catalogRes.status).toBe(401);
 
     const mcpOpt = await worker.fetch(
-      new Request("https://example.test/mcp", { method: "OPTIONS" }),
+      new Request("https://example.test/mcp/v2", { method: "OPTIONS", headers: { Origin: "http://localhost:8787", "Access-Control-Request-Method": "POST" } }),
       env,
     );
-    expect(mcpOpt.status).toBe(200);
-    expect(mcpOpt.headers.get("access-control-allow-origin")).toBe("*");
+    expect(mcpOpt.status).toBe(204);
+    expect(mcpOpt.headers.get("access-control-allow-origin")).toBe("http://localhost:8787");
 
-    const mcpGet = await worker.fetch(new Request("https://example.test/mcp"), env);
+    const mcpGet = await worker.fetch(new Request("https://example.test/mcp/v2"), env);
     expect(mcpGet.status).toBe(401);
 
     const scannerGet = await worker.fetch(new Request("https://example.test/mcp/scanner"), env);

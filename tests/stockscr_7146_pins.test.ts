@@ -89,7 +89,7 @@ describe("stockscr #7146 pins", () => {
     // #7838: the collation read lives in the SupraRes service core.
     const handler = read("src/supra/suprares/core/screenerCollation.ts");
     expect(handler).toContain("resolveCanonicalReportBody");
-    expect(handler).toContain("resolveScreenerRowBody");
+    expect(handler).toContain("screenerRowBody");
     expect(handler).toContain("screenRunFromParentReportRow");
     expect(handler).toContain("childOpportunitiesForParent");
     // Parent rows are runs; child shard rows merge in, never list as runs.

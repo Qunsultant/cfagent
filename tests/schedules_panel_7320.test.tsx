@@ -57,7 +57,7 @@ function installFetch(schedules: any[] | Error) {
     "fetch",
     async (input: any, init: any = {}) => {
       const url = String(input);
-      if (url === "/api/schedules" && String(init.method || "GET").toUpperCase() === "GET") {
+      if (url.includes("api_tik_schedule_list") && String(init.method || "GET").toUpperCase() === "GET") {
         if (schedules instanceof Error) {
           return { ok: false, status: 500, json: async () => ({ error: "boom" }) };
         }
