@@ -1,6 +1,8 @@
 /**
- * SupraRes core — structural boundary completed by issue #7631.
- * Existing SupraRes code converges here; nothing moves in this slice.
- * Outside code imports SupraRes only through the @supra/res barrel.
+ * SupraRes core — the screener service home (#7838).
+ * Outside code imports SupraRes only through the @supra/res barrel;
+ * server consumers of the screener service import this core entry
+ * or the service module directly (server-only, like screenerDoors).
  */
-export const SUPRARES_CORE = [] as const;
+export * from "./screenerService";
+export * from "./screenerCollation";

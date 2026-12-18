@@ -1,0 +1,65 @@
+/**
+ * SupraTik core — Worker-side schedule callback dispatch (#7838).
+ *
+ * The firer and the Worker schedules context dispatch through the
+ * orchestrator's existing non-recording execution entry
+ * (executeScheduleCallback on the shared instance) — the same
+ * entry ScheduledAgent's recorded wrappers RPC'd to. No
+ * ScheduledAgent leg remains in the dispatch path.
+ *
+ * Declared tasks: the stock-copilot cycle dispatches to
+ * executeCopilotCycle (its execution home). The strategy-scan
+ * observe task only recorded occurrences on the scheduling host;
+ * with no host it has no execution home yet, so dispatch refuses
+ * by name (the firer isolates it) instead of fabricating a run.
+ * Goal records dispatch by operation through executeScheduleCallback
+ * when the operation names a callback; an operation with no
+ * callback home refuses by name the same way.
+ */
+import { SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
+import { actorGateway } from "../../../services/cloudflareActorGateway";
+import type { OrchestratorScheduleExecutionStub } from "../../../agents/orchestrator/scheduledCallbacks";
+import { DECLARED_TASK_CALLBACK } from "../../../services/unifiedScheduleManagement";
+import type { Env } from "../../../types";
+
+interface CopilotCycleStub {
+  executeCopilotCycle(args: Record<string, unknown>): Promise<unknown>;
+}
+
+export async function dispatchScheduleCallbackFromWorker(
+  env: Env,
+  callback: string,
+  payload: unknown,
+): Promise<void> {
+  if (callback === DECLARED_TASK_CALLBACK) {
+    const taskId =
+      payload && typeof payload === "object"
+        ? (payload as Record<string, unknown>).taskId
+        : undefined;
+    if (taskId === "stock-copilot-paper-cycle") {
+      const stub = actorGateway.stub<CopilotCycleStub>(
+        env.ORCHESTRATOR_AGENT,
+        SHARED_ORCHESTRATOR_INSTANCE,
+      );
+      await stub.executeCopilotCycle({});
+      return;
+    }
+    throw new Error(
+      `Declared task '${String(taskId)}' has no Worker dispatch home yet (#7838): its handler recorded occurrences on the retired scheduling host.`,
+    );
+  }
+  const effectiveCallback =
+    callback === "__goal"
+      ? typeof (payload as Record<string, unknown> | null)?.operation === "string"
+        ? ((payload as Record<string, unknown>).operation as string)
+        : ""
+      : callback;
+  if (!effectiveCallback) {
+    throw new Error("Goal schedule has no operation to dispatch (#7838).");
+  }
+  const stub = actorGateway.stub<OrchestratorScheduleExecutionStub>(
+    env.ORCHESTRATOR_AGENT,
+    SHARED_ORCHESTRATOR_INSTANCE,
+  );
+  await stub.executeScheduleCallback(effectiveCallback, payload);
+}

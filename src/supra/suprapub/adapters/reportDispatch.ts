@@ -592,7 +592,7 @@ export async function persistScreenerReportCanonical(
         // Issue #2773: Pareto evaluation rides the body when present.
         ...(result.pareto !== undefined ? { pareto: result.pareto } : {}),
         reportUrl: result.pdfKey
-          ? `${deps.env.APP_BASE_URL || "https://agent.openaimp.com"}/api/screener/report.pdf?key=${encodeURIComponent(result.pdfKey)}`
+          ? `${deps.env.APP_BASE_URL || "https://agent.openaimp.com"}/api/v2/screener/report_pdf?key=${encodeURIComponent(result.pdfKey)}`
           : undefined,
         error: result.error,
       },
