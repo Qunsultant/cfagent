@@ -219,7 +219,7 @@ describe("bulk schedule toolbar (#5878)", () => {
     await waitForText("Paused 1 of 2 schedules · 1 refused.");
     const pauseCalls = recorded.filter((r) => r.url === "/api/v2/tik/api_tik_schedule_bulk_action" && r.body?.verb === "pause" && r.method === "POST");
     expect(pauseCalls).toHaveLength(1);
-    expect(pauseCalls[0].body).toEqual({ scope: "all" });
+    expect(pauseCalls[0].body).toEqual({ verb: "pause", scope: "all" });
     // The summary names the refused row and its reason.
     expect(document.body.textContent).toContain("1 refused");
     expect(document.body.textContent).toContain("token-renewal");
@@ -243,7 +243,7 @@ describe("bulk schedule toolbar (#5878)", () => {
     await waitForText("Paused 1 of 2 schedules · 1 refused.");
     const pauseCalls = recorded.filter((r) => r.url === "/api/v2/tik/api_tik_schedule_bulk_action" && r.body?.verb === "pause" && r.method === "POST");
     expect(pauseCalls).toHaveLength(1);
-    expect(pauseCalls[0].body).toEqual({ scope: "options" });
+    expect(pauseCalls[0].body).toEqual({ verb: "pause", scope: "options" });
   });
 
   it("runs all now over the whole list through the trigger route", async () => {
