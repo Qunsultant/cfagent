@@ -82,7 +82,7 @@ export function ScheduleChannelFlagsPanel({ initialView = null }: ScheduleChanne
       setBusyFlag(flag);
       setError(null);
       try {
-        const { data, error, response } = await platformApiClient.POST("/api/v2/tik/api_tik_schedule_flags_update" as never, {
+        const { data, error, response } = await platformApiClient.POST("/api/v2/tik/api_tik_schedule_flags_update", {
           headers: { "Content-Type": "application/json" },
           body: { flag, enabled },
         });

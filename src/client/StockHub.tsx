@@ -729,7 +729,7 @@ export function StockHub({
     }
     setCaptureSubmitting(true);
     try {
-      const { data, error, response } = await platformApiClient.POST("/api/v2/tik/api_tik_schedule_create" as never, {
+      const { data, error, response } = await platformApiClient.POST("/api/v2/tik/api_tik_schedule_create", {
         headers: {
           "Content-Type": "application/json",
           "x-environment": activeEnv,
@@ -737,7 +737,7 @@ export function StockHub({
         },
         body: { operation: built.requestBody.callback ?? built.requestBody.operation, cron: built.requestBody.cron, provenance: built.requestBody } as never,
       });
-      if (response.ok && (data?.success || (data as { data?: { id?: string } })?.data?.id)) {
+      if (response.ok && ((data as unknown as { success?: boolean })?.success || (data as unknown as { data?: { id?: string } })?.data?.id)) {
         setScheduleCaptureOpen(false);
         setCapturedScreen(null);
         setCaptureSuccess(

@@ -227,7 +227,7 @@ export function WorkflowDefinitionFlow() {
       if (!defined.ok) {
         throw new Error(definedBody.error || `Defining the job failed (${defined.status}).`);
       }
-      const { error, response } = await platformApiClient.POST("/api/v2/tik/api_tik_schedule_create" as never, {
+      const { error, response } = await platformApiClient.POST("/api/v2/tik/api_tik_schedule_create", {
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
