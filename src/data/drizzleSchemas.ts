@@ -22,7 +22,7 @@
  * path is next touched.
  */
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
-import type { z } from "zod";
+import { z } from "zod";
 import {
   jobPipelineDefinitionVersions,
   jobPipelineDefinitions,
@@ -30,6 +30,8 @@ import {
   jobRunRecords,
   jobStageEvents,
   platforms,
+  researchTasks,
+  researchTaskHistory,
   tenants,
 } from "./drizzleSchema";
 
@@ -74,3 +76,83 @@ export type JobPipelineInstanceInsert = z.infer<
 >;
 export type JobRunRecordInsert = z.infer<typeof jobRunRecordInsertSchema>;
 export type JobStageEventInsert = z.infer<typeof jobStageEventInsertSchema>;
+
+// --- Research task ledger (#7895) ---
+// One schema drives every surface (supravia-SW-2/3): the D1
+// adapter validates writes with the insert projection and parses
+// reads with the select projection; the ledger core validates
+// domain records with researchTaskRecordSchema, itself derived
+// from the select projection (JSON columns projected to their
+// parsed shapes). Door/API/MCP shapes for the ledger derive from
+// these projections, never from hand-written copies.
+
+export const researchTaskStatusSchema = z.enum([
+  "queued",
+  "claimed",
+  "running",
+  "completed",
+  "failed",
+  "escalated",
+  "cancelled",
+]);
+
+export const researchTaskInsertSchema = createInsertSchema(researchTasks, {
+  status: researchTaskStatusSchema,
+  trigger: z.enum(["manual", "scheduled"]),
+  path: z.enum(["agent", "workflow"]).nullable().optional(),
+});
+export const researchTaskSelectSchema = createSelectSchema(researchTasks, {
+  status: researchTaskStatusSchema,
+  trigger: z.enum(["manual", "scheduled"]),
+  path: z.enum(["agent", "workflow"]).nullable(),
+});
+
+export type ResearchTaskInsert = z.infer<typeof researchTaskInsertSchema>;
+export type ResearchTaskSelect = z.infer<typeof researchTaskSelectSchema>;
+
+/**
+ * One ledger transition = one research_task_history row (#7895).
+ * The wire/domain transition shape is the history select
+ * projection minus its storage keys (id, taskId), with the note
+ * column's null normalized away.
+ */
+export const researchTaskHistoryInsertSchema = createInsertSchema(
+  researchTaskHistory,
+  { status: researchTaskStatusSchema },
+);
+export const researchTaskHistorySelectSchema = createSelectSchema(
+  researchTaskHistory,
+  { status: researchTaskStatusSchema },
+);
+
+export const researchTaskTransitionSchema = researchTaskHistorySelectSchema
+  .omit({ id: true, taskId: true })
+  .extend({ note: z.string().optional() });
+
+export const researchTaskEvaluationSchema = z.strictObject({
+  verdict: z.enum(["pass", "fail"]),
+  evaluatedAt: z.string(),
+  checks: z.array(
+    z.strictObject({
+      name: z.string(),
+      ok: z.boolean(),
+      detail: z.string(),
+    }),
+  ),
+});
+
+/**
+ * The ledger's domain record shape, derived from the select
+ * projection: the evaluation JSON column becomes its parsed shape
+ * and history is the related research_task_history rows (assembled
+ * relationally — `with: { history }`); every other field is the
+ * projection's own.
+ */
+export const researchTaskRecordSchema = researchTaskSelectSchema
+  .omit({ evaluationJson: true })
+  .extend({
+    evaluation: researchTaskEvaluationSchema.optional(),
+    history: z.array(researchTaskTransitionSchema),
+  });
+
+export type ResearchTaskRecord = z.infer<typeof researchTaskRecordSchema>;

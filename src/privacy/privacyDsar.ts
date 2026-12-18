@@ -598,7 +598,7 @@ const RETENTION_RULES: Record<string, RetentionRule> = {
     action: "bound",
     reason: "issue #635: terminal task records past the retention tiers are deleted by the task ledger (90d base tier, 365d failed/escalated tier, by updatedAt; active records never pruned)",
     enforcement: "at_source",
-    enforcementNote: "pruned by the task ledger (ResearchAgent.pruneExpiredResearchTasks / ScreenerAgent.pruneExpiredScreenerTasks, driven by OrchestratorAgent maintenance)",
+    enforcementNote: "pruned by the task ledger (research task recovery sweep over D1 research_tasks / ScreenerAgent.pruneExpiredScreenerTasks, driven by OrchestratorAgent maintenance)",
   },
   research_settings: {
     table: "research_settings",
