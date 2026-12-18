@@ -25,7 +25,11 @@ import {
   resolveAgentCapabilityManifest,
   type AgentCapabilityManifest,
 } from "../actors/capabilityManifest";
-import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../supra/suprares/doors/screenerNames";
+import {
+  SCREENER_OPERATION_NAMES,
+  SCREENER_SCREEN_RUN_MCP_TOOL,
+  screenerMcpToolName,
+} from "../supra/suprares/doors/screenerNames";
 
 export type MeshAgentKind = "agent" | "durable-object" | "mcp-agent";
 
@@ -894,7 +898,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "start_trade_approval",
       "decide_trade_approval",
       "get_trade_approval_status",
-      SCREENER_SCREEN_RUN_MCP_TOOL,
+      ...SCREENER_OPERATION_NAMES.map((name) => screenerMcpToolName(name)),
       "run_options_strategy_screen",
       "options_copilot_stage_control",
       "stock_copilot_status",
@@ -937,6 +941,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     ],
     commandSources: [
       { file: "src/mcps/openaimp/meshDoorCommands.ts", kind: "readonly-name" },
+      { file: "src/mcps/openaimp/screenerMcpDoors.ts", kind: "readonly-name" },
       { file: "src/supra/supratap/feed/commands/feedJobCommands.ts", kind: "readonly-name" },
       { file: "src/mcps/openaimp/enrichJobCommands.ts", kind: "readonly-name" },
       { file: "src/mcps/openaimp/analyzeJobCommands.ts", kind: "readonly-name" },
@@ -1551,7 +1556,11 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     className: "ScreenerAgent",
     door: "chat-turn",
     status: "exposed",
-    operations: [SCREENER_SCREEN_RUN_MCP_TOOL, "run_options_strategy_screen", "nlq.execute"],
+    operations: [
+      ...SCREENER_OPERATION_NAMES.map((name) => screenerMcpToolName(name)),
+      "run_options_strategy_screen",
+      "nlq.execute",
+    ],
     gate: "The acting login is carried by the tool context's actingLogin carrier (server-stamped at queue time) and fails closed before any workflow start — through the mesh screen door since #2488 (mcp_screener_screen_run), through the mesh options-strategy door since #2581 (run_options_strategy_screen, fail-closed before any engine call), and through the NLQ stock-screen port for the NLQ surfaces (#2369).",
     notes:
       "Reached as JobPipelineWorkflow execute steps (runScreen / runGoalScreen) since S8. The chat turn's own screen path is the mesh screen door since #2488 (mcp_screener_screen_run → src/agents/orchestrator/meshScreenDoor.ts): an NLQ-free door-layer service with NO direct-ScreenerAgent fallback (an unavailable workflow port is a coded refusal). The NLQ stock-screen port still serves the surfaces that bind it — the async nlq.execute capability (deterministic submitters + A2A dispatch), handleA2A, and the chat error fallback — with its direct ScreenerAgent call as ITS recorded fallback; channel NLQ deps bind no stockScreenPort, so channel screens do NOT run this workflow (they take the NLQ listings branch). Since #2581 the turn also reaches options strategy screening through the mesh options-strategy door (run_options_strategy_screen → src/agents/orchestrator/meshOptionsStrategyDoor.ts): structured constraints assembled into the engine's filters and evaluated by runOptionsStrategyAction — the same seam the NLQ options_opportunities action dispatches to — with pipelineStorage, engineSql (#4066), and env (#4469) threaded so runs persist a durable engine record addressable by options_copilot_stage_control; before #2581 that capability reached the turn only through nlq.execute, which is flagged off the turn by default, and the copilot deflected strategy screens to the UI.",

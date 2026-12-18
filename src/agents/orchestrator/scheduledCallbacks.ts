@@ -41,6 +41,7 @@ import type { EffectiveModeSource } from "../../services/scheduledEffectiveMode"
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import type { UniversalEnvContext } from "../../config/environment";
+import { resolveAppBaseUrl } from "../../config/appBaseUrl";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -637,7 +638,7 @@ export async function autonomousMarketScreen(
           pdfKey: run.pdfKey,
           runSource: "stock",
           reportUrl: run.pdfKey
-            ? `${deps.env.APP_BASE_URL || "https://agent.openaimp.com"}/api/screener/report.pdf?key=${encodeURIComponent(String(run.pdfKey))}`
+            ? `${resolveAppBaseUrl(deps.env) || "https://agent.openaimp.com"}/api/v2/screener/reports.pdf?key=${encodeURIComponent(String(run.pdfKey))}`
             : undefined,
         },
         createdAt: res.timestamp,
