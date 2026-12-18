@@ -142,6 +142,7 @@
       "@supra/sec/doors/platformUsers": ["./src/supra/suprasec/doors/platformUsers.ts"],
       "@supra/sec/doors/resolveApiCaller": ["./src/supra/suprasec/doors/resolveApiCaller.ts"],
       "@supra/sec/doors/securitySettingsRoutes": ["./src/supra/suprasec/doors/securitySettingsRoutes.ts"],
+      "@supra/sec/doors/sechubClient": ["./src/supra/suprasec/doors/sechubClient.ts"],
       "@supra/sec/doors/serviceUser": ["./src/supra/suprasec/doors/serviceUser.ts"],
       "@supra/sec/doors/staticAssets": ["./src/supra/suprasec/doors/staticAssets.ts"],
       "@supra/sec/doors/workerErrorBoundary": ["./src/supra/suprasec/doors/workerErrorBoundary.ts"],

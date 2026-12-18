@@ -674,6 +674,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/supraflo/config/screenerExecutionMode.ts", "resolveScreenerDefaultExecutionMode", "standalone", 1, "CANONICAL"],
   ["src/config/screenerModes.ts", "resolveScreenerNdGate", "standalone", 1, "CANONICAL"],
   ["src/config/screenerModes.ts", "resolveScreenerNdGateForHost", "standalone", 1, "CANONICAL"],
+  ["src/config/screenerModes.ts", "resolveScreenerNdGateForHostSync", "standalone", 1, "CANONICAL"],
   ["src/config/screenerModes.ts", "resolveScreenerNdGateResolved", "standalone", 1, "CANONICAL"],
   ["src/supra/suprasec/config/sessionLimits.ts", "resolveIdleTimeoutMs", "standalone", 1, "CANONICAL"], // #7666 slice 1: moved from src/config/ into the SupraSec home
   ["src/config/genesisConfig.ts", "resolveGenesisConfig", "standalone", 1, "CANONICAL"], // #7385: replaces resolveSessionQuotaConfig (deleted)
@@ -1511,14 +1512,14 @@ describe("universal resolver census (#6528 Phase 1)", () => {
   }
   const baselineTotal = BASELINE.reduce((sum, [, , , c]) => sum + c, 0);
 
-  it("the measurement actually ran", () => {
+  it("the measurement actually ran", async () => {
     let total = 0;
     for (const n of measured.values()) total += n;
     expect(total).toBeGreaterThan(400);
     expect(measured.size).toBeGreaterThan(400);
   });
 
-  it("no resolve* definition exists outside the baseline", () => {
+  it("no resolve* definition exists outside the baseline", async () => {
     const offenders: string[] = [];
     for (const [key, count] of measured) {
       const [file, name, kind] = key.split("\0") as [string, string, Kind];
@@ -1537,7 +1538,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     ).toEqual([]);
   });
 
-  it("no new same-question duplicate without a disposition", () => {
+  it("no new same-question duplicate without a disposition", async () => {
     const offenders: string[] = [];
     for (const [key] of measured) {
       if (baseline.has(key)) continue;
@@ -1554,7 +1555,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("the resolver definition count only shrinks", () => {
+  it("the resolver definition count only shrinks", async () => {
     let total = 0;
     for (const n of measured.values()) total += n;
     expect(
@@ -1564,7 +1565,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     ).toBeLessThanOrEqual(baselineTotal);
   });
 
-  it("the distinct-question count is a range, never an exact number", () => {
+  it("the distinct-question count is a range, never an exact number", async () => {
     expect(QUESTION_RANGE_LOW).toBeLessThan(QUESTION_CENTRAL_ESTIMATE);
     expect(QUESTION_CENTRAL_ESTIMATE).toBeLessThan(QUESTION_RANGE_HIGH);
     // Implied copies at the seeded total: 643 − 318 = 325 … 643 − 283 = 360
@@ -1616,13 +1617,13 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  656 → 657. #7385 net +2 (3 extracted, 2 deleted, 1 renamed):
     //  657 → 659. #7743 adds ONE row (`resolveNamedProvider`): 659 → 660.
     //  #7577 adds SEVEN rows: 660 → 667. Implied copies: 667 − 318 = 349 … 667 − 283 = 384.
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(353); // #7857 +1, #7890 +3, #7884 -1 (resolveSettingsWebhookTimeoutMs deleted, zero-DO)
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(388); // #7857 +1, #7890 +3, #7884 -1
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(354); // #7857 +1, #7890 +3, #7894 +1, #7884 -1 (resolveSettingsWebhookTimeoutMs deleted, zero-DO)
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(389); // #7857 +1, #7890 +3, #7894 +1, #7884 -1
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
   // cross-store P-A scan pin.
-  it("no test-only or scripts-only resolver is counted as production", { timeout: TEST_TIMEOUTS.universalResolverCensusMs }, () => {
+  it("no test-only or scripts-only resolver is counted as production", { timeout: TEST_TIMEOUTS.universalResolverCensusMs }, async () => {
     const testMeasured = measure("tests");
     const testBaseline = new Map(
       TEST_ONLY_BASELINE.map(([f, n, k, c]) => [keyOf(f, n, k), c]),
@@ -1660,7 +1661,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     expect(scriptFound).toEqual(SCRIPTS_BASELINE);
   });
 
-  it("the DI-fallback boundary is recorded (8 const-nonfn names stay uncounted)", () => {
+  it("the DI-fallback boundary is recorded (8 const-nonfn names stay uncounted)", async () => {
     for (const [file, name] of EXCLUDED_CONST_NONFN) {
       expect(
         baseline.has(keyOf(file, name, "standalone")),
@@ -1670,7 +1671,7 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     expect(EXCLUDED_CONST_NONFN.length).toBe(8);
   });
 
-  it("the baseline is well-formed (unique file/name/kind rows, positive counts)", () => {
+  it("the baseline is well-formed (unique file/name/kind rows, positive counts)", async () => {
     const keys = BASELINE.map(([f, n, k]) => keyOf(f, n, k));
     expect(new Set(keys).size).toBe(keys.length);
     for (const [, , kind, count, disposition] of BASELINE) {
@@ -1678,12 +1679,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(671); // #7884 -1 zero-DO deletion. // #7890 +3 (669 → 672): resolveTenantChannelGateForTenant, resolveDeliveryRetryPolicy, resolvePubRetryPolicy — CANONICAL, one question each (gate-by-tenant, shared retry-policy read, pub.retry stored-value resolution). // #7543 +1, #7523 +4 (651 → 656), #7627 +1 (656 → 657), #7385 net +2 (657 → 659), #7743 +1 (659 → 660), #7577 +7 (660 → 667), #7631 +1 resolvePlatformWorker (667 → 668), #7857 +1 resolveStartupGateConfig (668 → 669).
+    expect(baselineTotal).toBe(672); // #7894 +1, #7884 -1 zero-DO deletion. // #7890 +3 (669 → 672): resolveTenantChannelGateForTenant, resolveDeliveryRetryPolicy, resolvePubRetryPolicy — CANONICAL, one question each (gate-by-tenant, shared retry-policy read, pub.retry stored-value resolution). // #7543 +1, #7523 +4 (651 → 656), #7627 +1 (656 → 657), #7385 net +2 (657 → 659), #7743 +1 (659 → 660), #7577 +7 (660 → 667), #7631 +1 resolvePlatformWorker (667 → 668), #7857 +1 resolveStartupGateConfig (668 → 669).
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(636); // #7884 -1 standalone // #7890 +3 standalone // #7857 +1 standalone // prior rows + #7543 1 + #7523 4 + #7627 1 + #7385 net 2 + #7577 7 standalone rows
+    expect(byKind.get("standalone")).toBe(637); // #7894 +1, #7884 -1 standalone // #7890 +3 standalone // #7857 +1 standalone // prior rows + #7543 1 + #7523 4 + #7627 1 + #7385 net 2 + #7577 7 standalone rows
     expect(byKind.get("class-method")).toBe(21); // #7743 +1 class-method row.
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);
