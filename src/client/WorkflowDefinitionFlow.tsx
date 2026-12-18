@@ -227,17 +227,12 @@ export function WorkflowDefinitionFlow() {
       if (!defined.ok) {
         throw new Error(definedBody.error || `Defining the job failed (${defined.status}).`);
       }
-      const { error, response } = await platformApiClient.POST("/api/schedules/create", {
+      const { error, response } = await platformApiClient.POST("/api/v2/tik/api_tik_schedule_create" as never, {
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
         },
-        body: {
-          scheduleType: "interval",
-          intervalSeconds,
-          callback: JOB_DEFINITION_SCHEDULE_CALLBACK,
-          payload: { jobId },
-        },
+        body: { operation: JOB_DEFINITION_SCHEDULE_CALLBACK, cron: "", provenance: { scheduleType: "interval", intervalSeconds, callback: JOB_DEFINITION_SCHEDULE_CALLBACK, payload: { jobId } } } as never,
       });
       if (!response.ok) {
         throw new Error(
