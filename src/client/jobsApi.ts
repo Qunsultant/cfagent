@@ -276,8 +276,8 @@ export const SERVICE_UNREACHABLE_MESSAGE = "The service could not be reached. Tr
 export async function listGoals() { const data = await tikTyped<unknown>(platformApiClient.GET("/api/v2/tik/api_tik_goal_list")); const goals = Array.isArray(data) ? data : ((data as {goals?: unknown[]})?.goals ?? []); return { ok: true, goals: goals as ScheduledGoal[] }; }
 
 export function getTickHistory(limit = 20) {
-  return apiTyped<{ ok: boolean; ticks: ScheduleTick[] }>(
-    platformApiClient.GET("/api/schedule/ticks", {
+  return tikTyped<{ ok: boolean; ticks: ScheduleTick[] }>(
+    platformApiClient.GET("/api/v2/tik/api_tik_schedule_tick_list", {
       params: { query: { limit: String(limit) } },
     }),
   );
@@ -301,8 +301,8 @@ export function addGoal(goal: {
 }
 
 export function listOperations() {
-  return apiTyped<{ ok: boolean; operations: CatalogOperation[] }>(
-    platformApiClient.GET("/api/schedule/operations"),
+  return tikTyped<{ ok: boolean; operations: CatalogOperation[] }>(
+    platformApiClient.GET("/api/v2/tik/api_tik_schedule_operation_list"),
   );
 }
 
@@ -317,11 +317,11 @@ export function listOperations() {
  * skipped.
  */
 export function listBuiltinGoals() {
-  return apiTyped<{
+  return tikTyped<{
     ok: boolean;
     goals: ScheduledGoal[];
     removedBuiltinGoalIds: string[];
-  }>(platformApiClient.GET("/api/schedule/builtin-goals"));
+  }>(platformApiClient.GET("/api/v2/tik/api_tik_goal_builtin_list"));
 }
 
 /**
@@ -551,8 +551,8 @@ export async function listAllRuns(
 
 /** The schedule-systems inventory + Worker cron triggers (read-only). */
 export async function listSystems(): Promise<SystemsResponse> {
-  return apiTyped<SystemsResponse>(
-    platformApiClient.GET("/api/schedule/systems"),
+  return tikTyped<SystemsResponse>(
+    platformApiClient.GET("/api/v2/tik/api_tik_system_list"),
   );
 }
 
@@ -644,7 +644,7 @@ export async function getSchedule(
   id: string,
   headers?: Record<string, string>,
 ): Promise<ScheduleDetail> {
-  const data = tikData<ScheduleDetail>(await apiTyped<unknown>(
+  const data = tikData<ScheduleDetail>(await tikTyped<unknown>(
     platformApiClient.GET("/api/v2/tik/api_tik_schedule_get", { params: { query: { id } } as never,
       headers,
     }),
@@ -665,8 +665,8 @@ export async function getSchedule(
 
 /** The gated creatable-callback allow-list for the create form. */
 export async function listScheduleCallbacks(): Promise<string[]> {
-  const data = await apiTyped<{ callbacks?: string[] }>(
-    platformApiClient.GET("/api/schedules/callbacks"),
+  const data = await tikTyped<{ callbacks?: string[] }>(
+    platformApiClient.GET("/api/v2/tik/api_tik_callback_list"),
   );
   return data.callbacks ?? [];
 }
@@ -762,19 +762,19 @@ export async function bulkScheduleAction(
   // distinct in the spec. `scope` is the shared list-filter
   // vocabulary (src/config/scheduleListModes.ts), which is exactly
   // the spec's bulk-scope enum.
-  const body = { scope };
+  const body = { verb, scope };
   if (verb === "pause") {
-    return apiTyped<BulkScheduleResult>(
-      platformApiClient.POST("/api/schedules/pause", { headers, body }),
+    return tikTyped<BulkScheduleResult>(
+      platformApiClient.POST("/api/v2/tik/api_tik_schedule_bulk_action", { headers, body }),
     );
   }
   if (verb === "resume") {
-    return apiTyped<BulkScheduleResult>(
-      platformApiClient.POST("/api/schedules/resume", { headers, body }),
+    return tikTyped<BulkScheduleResult>(
+      platformApiClient.POST("/api/v2/tik/api_tik_schedule_bulk_action", { headers, body }),
     );
   }
-  return apiTyped<BulkScheduleResult>(
-    platformApiClient.POST("/api/schedules/trigger", { headers, body }),
+  return tikTyped<BulkScheduleResult>(
+    platformApiClient.POST("/api/v2/tik/api_tik_schedule_bulk_action", { headers, body }),
   );
 }
 
@@ -788,7 +788,7 @@ export async function deleteSchedule(
   id: string,
   headers?: Record<string, string>,
 ): Promise<{ scheduleId: string; cancelled: boolean }> {
-  const res = tikData<{ scheduleId: string; cancelled: boolean }>(await apiTyped<unknown>(
+  const res = tikData<{ scheduleId: string; cancelled: boolean }>(await tikTyped<unknown>(
     platformApiClient.DELETE("/api/v2/tik/api_tik_schedule_delete", { params: { query: { id } } as never,
       headers,
     }),
@@ -816,13 +816,13 @@ export async function controlJobStage(
   );
 }
 
-/** Cancel through the POST /api/schedules/cancel endpoint. */
+/** Cancel through the POST /api/v2/tik/api_tik_schedule_cancel endpoint. */
 export async function cancelSchedule(
   id: string,
   headers?: Record<string, string>,
 ): Promise<{ scheduleId: string; cancelled: boolean }> {
-  return apiTyped<{ scheduleId: string; cancelled: boolean }>(
-    platformApiClient.POST("/api/schedules/cancel", {
+  return tikTyped<{ scheduleId: string; cancelled: boolean }>(
+    platformApiClient.POST("/api/v2/tik/api_tik_schedule_cancel", {
       headers: { ...headers, "Content-Type": "application/json" },
       body: { id },
     }),
@@ -851,7 +851,7 @@ export async function createSchedule(
 }
 
 /**
- * Create a stage-schedule (POST /api/schedules/workflow-stages, #3310). No
+ * Create a stage-schedule (POST /api/v2/tik/api_tik_workflow_stage_create, #3310). No
  * create form exists on the Schedules home (#2329) — creation is API + agent
  * channels. Scope is ENGINE job stages: a legacy shard chain's stages are not
  * engine nodes, so they are refused by the host's registry check rather than
@@ -862,8 +862,8 @@ export async function createStageSchedule(
   body: { jobId: string; nodePath: string; scheduleType: "cron" | "interval"; cron?: string; intervalSeconds?: number; reason?: string },
   headers?: Record<string, string>,
 ): Promise<{ success?: boolean; schedule?: ScheduleListItem; error?: string }> {
-  return apiTyped<{ success?: boolean; schedule?: ScheduleListItem; error?: string }>(
-    platformApiClient.POST("/api/schedules/workflow-stages", {
+  return tikTyped<{ success?: boolean; schedule?: ScheduleListItem; error?: string }>(
+    platformApiClient.POST("/api/v2/tik/api_tik_workflow_stage_create", {
       headers: { ...headers, "Content-Type": "application/json" },
       body,
     }),
@@ -913,7 +913,7 @@ export async function updateSchedule(
 
 /**
  * Run one system job on demand through its trigger route (e.g.
- * /api/schedules/trigger-options-analysis). Returns the trigger
+ * /api/v2/tik/api_tik_schedule_bulk_action-options-analysis). Returns the trigger
  * route's own body — the caller classifies success from
  * `data.success` / `data.error`, as before.
  */
