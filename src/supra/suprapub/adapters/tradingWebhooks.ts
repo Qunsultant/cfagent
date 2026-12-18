@@ -29,7 +29,8 @@ import { ETradeService } from "../../../services/etrade";
 import { verifyHmacSha256Signature, assertSafeOutboundWebhookUrl } from "@supra/sec/throttle/webhookSecurity";
 import { checkSlackWebhookRateLimit, isSlackWebhookUrl } from "./slackWebhookRateLimit";
 import { resolveAndVerifyWebhookRecipientAtDelivery, type ChannelRecipientAuditFn, type ChannelRecipientBinding, type ChannelVerificationLayer } from "./channelRecipientVerification";
-import { deriveTradingViewNonce, deriveETradeNonce, OrmReplayStore, sharedMemoryReplayStore, type ReplayStore } from "@supra/sec/throttle/webhookReplay";
+import { deriveTradingViewNonce, deriveETradeNonce, type ReplayStore } from "@supra/sec/throttle/webhookReplay";
+import { createD1ReplayStore } from "./d1ReplayStore";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 
@@ -71,19 +72,12 @@ export class ETradeWebhookService {
   }
 
   /**
-   * Replay-protection store for inbound webhooks (issue #143 P0).
-   * Prefers the durable ORM-backed store; without an ORM only the
-   * isolate-scoped memory fallback is available (signature + timestamp
-   * windows remain the primary control in that case).
+   * Replay-protection store (#7884): D1 claim store only,
+   * fail-closed when AGENT_DB is unbound. The DO-ORM store and
+   * the memory fallback are deleted.
    */
   private replayStore(): ReplayStore {
-    if (this.orm) return new OrmReplayStore(this.orm);
-    structuredLog.warn("tradingWebhooks.replay_store_memory_fallback", {
-      message:
-        "[ETradeWebhookService] No ORM configured: inbound webhook replay protection " +
-        "uses an isolate-scoped memory fallback (not durable across isolates).",
-    });
-    return sharedMemoryReplayStore();
+    return createD1ReplayStore(this.env);
   }
 
   /**

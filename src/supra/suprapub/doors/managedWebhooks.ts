@@ -1,6 +1,11 @@
 /**
- * Issue #7156 — the Worker-edge route for managed webhooks:
- * POST /api/webhooks/:endpointId.
+ * Issue #7156 — managed webhook ingress core, behind the
+ * registry operation `pub_managed_webhook_ingress` (#7884).
+ * The external callback URL POST /api/webhooks/:endpointId
+ * must stay (HMAC-signed external contract), so the thin
+ * ingress adapter in ./webhookDoors.ts delegates to the
+ * registry operation handler, which calls this envelope core
+ * — no separate schema or dispatch logic at the edge.
  *
  * The route is a thin SupraVia door over the ingress core
  * (src/supra/supravia/webhookIngress.ts): it resolves the registered
@@ -16,7 +21,8 @@ import {
 } from "../core/config";
 import { auditEventPort } from "../../../data/createAuditEventPorts";
 import { createJobPipelineMessaging } from "../../../messaging/createJobPipelineMessaging";
-import { sharedMemoryReplayStore, type ReplayStore } from "@supra/sec/throttle/webhookReplay";
+import type { ReplayStore } from "@supra/sec/throttle/webhookReplay";
+import { createD1ReplayStore } from "../adapters/d1ReplayStore";
 import {
   handleManagedWebhookIngress,
   type WebhookReceiptRecorder,
@@ -65,71 +71,69 @@ async function recorderFromEnv(env: Env): Promise<WebhookReceiptRecorder | null>
   };
 }
 
-export async function handleManagedWebhookRequest(
-  request: Request,
+/** Envelope result: HTTP status + JSON body fields. */
+export interface ManagedWebhookEnvelopeResult {
+  status: number;
+  receiptId?: string;
+  eventType?: string;
+  outcome?: string;
+  error?: string;
+  code?: string;
+}
+
+/**
+ * The one managed-webhook ingress core. The registry operation
+ * handler (./webhookOps.ts) and the thin external ingress
+ * adapter both reach exactly this code; throttle is supplied
+ * by the edge surface when it has one.
+ */
+export async function handleManagedWebhookEnvelope(
   env: Env,
-  endpointId: string,
-  throttle: (route: string, maxRequests: number, windowMs: number) => Response | null,
+  input: { endpointId: string; headers: Headers; rawBody: string },
+  throttle?:
+    | ((route: string, maxRequests: number, windowMs: number) => Response | null)
+    | undefined,
   deps: ManagedWebhookHandlerDeps = {},
-): Promise<Response> {
+): Promise<ManagedWebhookEnvelopeResult> {
   const resolveEndpoint = deps.resolveEndpoint ?? resolveWebhookEndpoint;
-  const endpoint = resolveEndpoint(endpointId);
-  if (endpoint) {
+  const endpoint = resolveEndpoint(input.endpointId);
+  if (endpoint && throttle) {
     const limited = throttle(
       `managed_webhook:${endpoint.id}`,
       endpoint.throttle.maxRequests,
       endpoint.throttle.windowMs,
     );
-    if (limited) return limited;
+    if (limited) {
+      return { status: limited.status, error: await limited.text(), code: "throttled" };
+    }
   }
   const messaging = createJobPipelineMessaging(env);
   const result = await handleManagedWebhookIngress(
-    { endpointId, headers: request.headers, rawBody: await request.text() },
+    { endpointId: input.endpointId, headers: input.headers, rawBody: input.rawBody },
     {
       resolveEndpoint,
       resolveSecret: deps.resolveSecret
         ? (candidate) => deps.resolveSecret!(candidate, env)
         : (candidate) =>
             resolveWebhookEndpointSecret(candidate, env as unknown as Record<string, unknown>),
-      replayStore: deps.replayStore ?? sharedMemoryReplayStore(),
+      replayStore: deps.replayStore ?? createD1ReplayStore(env),
       producer: deps.producer ?? messaging.ports?.producer ?? null,
       recorder: deps.recorder ?? recorderFromEnv(env),
       nowMs: deps.nowMs,
     },
   );
   if (result.ok) {
-    return Response.json(
-      { receiptId: result.receiptId, eventType: result.eventType, outcome: result.outcome },
-      { status: result.status },
-    );
+    return {
+      status: result.status,
+      receiptId: result.receiptId,
+      eventType: result.eventType,
+      outcome: result.outcome,
+    };
   }
-  return Response.json(
-    {
-      error: result.error,
-      code: result.code,
-      ...(result.receiptId ? { receiptId: result.receiptId } : {}),
-    },
-    { status: result.status },
-  );
-}
-
-/**
- * Worker dispatch branch for managed webhooks. Returns null when the
- * path does not match, so handleFetch falls through exactly as the
- * other route families do. The route condition is written literally
- * so the route-inventory pin reconstructs it.
- */
-export async function handleManagedWebhookRoutes(
-  request: Request,
-  env: Env,
-  _url: URL,
-  path: string,
-  throttle: (route: string, maxRequests: number, windowMs: number) => Response | null,
-): Promise<Response | null> {
-    if (path.startsWith("/api/webhooks/") && request.method === "POST") {
-      const endpointId = path.slice(MANAGED_WEBHOOK_ROUTE_PREFIX.length);
-      if (!endpointId || endpointId.includes("/")) return null;
-      return handleManagedWebhookRequest(request, env, endpointId, throttle);
-    }
-  return null;
+  return {
+    status: result.status,
+    error: result.error,
+    code: result.code,
+    ...(result.receiptId ? { receiptId: result.receiptId } : {}),
+  };
 }

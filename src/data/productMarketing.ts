@@ -23,7 +23,7 @@
  * - Lifecycle triggers/sends are #2659's; the teaser email
  *   builder below produces CONTENT only.
  */
-import { formatDraftText } from "@supra/pub";
+import { formatDraftText } from "@supra/pub/draft";
 import type { ProductAccess } from "./productAccess";
 import type {
   ProductAvailability,

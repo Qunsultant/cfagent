@@ -47,6 +47,7 @@ import {
   type DeliverChannel,
   type DeliverChannelSenders,
   type DeliverJobDefinition,
+  type DeliverJobSettings,
   type DeliverJobRegistry,
   type DeliverStatusView,
 } from "./deliverJobs";
@@ -200,8 +201,9 @@ export function buildDeliverPipelineJobDefinition(
 /** Every raw deliver-job definition, in catalog order. */
 export function buildAllDeliverPipelineJobDefinitions(
   env: Record<string, string | undefined>,
+  settings: DeliverJobSettings = {},
 ): unknown[] {
-  const registry = buildDeliverJobRegistry(env);
+  const registry = buildDeliverJobRegistry(env, settings);
   return DELIVER_PIPELINE_CATALOG.map((entry) => {
     const def = registry.get(entry.jobId);
     if (!def) {
@@ -223,6 +225,7 @@ export async function ensureDeliverPipelineJobs(
   control: JobPipelineControl,
   stores: JobPipelineStores,
   env: Record<string, string | undefined>,
+  settings: DeliverJobSettings = {},
 ): Promise<string[]> {
   const ensured: string[] = [];
   // #7245 — one list read, not one read per job (see the feed
@@ -231,7 +234,7 @@ export async function ensureDeliverPipelineJobs(
   const storedById = new Map(
     (await stores.definitions.listDefinitions()).map((d) => [d.jobId, d]),
   );
-  for (const raw of buildAllDeliverPipelineJobDefinitions(env)) {
+  for (const raw of buildAllDeliverPipelineJobDefinitions(env, settings)) {
     const jobId = (raw as { jobId: string }).jobId;
     const existing = storedById.get(jobId) ?? null;
     // #3530: the stored schedule is operator configuration — a

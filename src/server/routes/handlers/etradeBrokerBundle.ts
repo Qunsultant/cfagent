@@ -139,7 +139,7 @@ export async function completeBundleRoute(
       data: { bundleId: bundle.id, decision: bundle.decision, qualification: bundle.qualification, confidence: bundle.confidence, text: formatted.text },
       emailTo: body.deliver.emailTo,
       senders: createScreeningDeliverySenders(ctx.env, (ctx.getOrm?.() as any), userLogin),
-      sql: (ctx.getOrm?.() as any),
+      env: ctx.env,
       userLogin,
       actor: "bundle-route",
       ...(channelGate ? { channelGate } : {}),

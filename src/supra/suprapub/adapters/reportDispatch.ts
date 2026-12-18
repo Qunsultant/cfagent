@@ -7,7 +7,6 @@
  * ReportDispatchContext.
  */
 
-import { createOrchestratorTablePorts, type OrchestratorTablePorts } from "../../../data/createOrchestratorTablePorts";
 import { createReportConfirmationInD1 } from "../../../data/createReportConfirmationPorts";
 import { createSettingsPort } from "../../../data/createSettingsPorts";
 import type { SettingsPort } from "../../../data/settingsReadPorts";
@@ -32,6 +31,7 @@ import {
   type ScheduledReportInput,
 } from "../../../services/scheduledReports";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { recordOptionsServeReport } from "../../../services/optionsServeRecord";
 import { storeParentScreenReportCanonical } from "../../../services/parentScreenReportStore";
@@ -66,14 +66,9 @@ export interface ReportDispatchDeps {
   getOrm: () => DatabaseORM;
   storage?: { sql: SqlStorage };
   /**
-   * Issue #7146 (Gap 4b) — the D1 report-confirmation store
-   * (migration 0110). When composed, createReportConfirmation
-   * writes the hold here (new holds land in D1 from cutover
-   * forward); when absent, the DO port is the fallback (old
-   * callers/tests that compose no D1 store). The DO table is
-   * frozen and unread — the fallback is a composition seam, not
-   * a runtime DO dependency in production, where the context
-   * always composes the D1 store.
+   * #7884 one job — the D1 report-confirmation store is the
+   * ONLY store. The DO fallback is deleted: an uncomposed
+   * store fails closed by name, never a DO write/read.
    */
   reportConfirmationStore?: import("../../../data/d1ReportConfirmationAdapter").D1ReportConfirmationAdapter | null;
   /**
@@ -144,19 +139,6 @@ export function writeSetting(
  * fileName / title — never report bytes); the canonical report copy
  * lives once in mas_reports and is referenced by reportId.
  */
-/** The family's ports over the context's sql handle (#2359).
- *  Only the confirmations port is used here; the settings pair
- *  above composes the settings port (#2390, gate G-7 ruled). */
-function ports(
-  // #6983: the composed pair leads every handler signature (see settingsPort).
-  execution: ExecutionContext | undefined,
-  universal: UniversalEnvContext | undefined,
-  deps: ReportDispatchDeps,
-): OrchestratorTablePorts {
-  void execution;
-  void universal;
-  return createOrchestratorTablePorts(deps.ensureTables() as never);
-}
 
 export async function createReportConfirmation(
   // #6983: the composed pair leads every handler signature (see settingsPort).
@@ -172,78 +154,58 @@ export async function createReportConfirmation(
 ): Promise<string> {
   void execution;
   void universal;
-  // Issue #7146 (Gap 4b) — D1-first: a composed D1 store takes
-  // the hold (same sweep + insert as the DO path below). The DO
-  // fallback runs only for callers that compose no D1 store.
-  if (deps.reportConfirmationStore) {
-    return createReportConfirmationInD1(
-      deps.reportConfirmationStore,
-      reportConfirmationTtlMs,
-      kind,
-      payloadJson,
-      reportId,
-      createdBy,
-    );
+  if (!deps.reportConfirmationStore) {
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", {
+      reason: "REPORT_CONFIRMATION_D1_UNBOUND: hold refused (fail-closed, no DO fallback)",
+    });
   }
-  const now = new Date().toISOString();
-  const id = `rc_${crypto.randomUUID().slice(0, 8)}`;
-  const confirmations = ports(execution, universal, deps).confirmations;
-  // Lazy sweep: drop confirmations that expired unconfirmed.
-  confirmations.sweepExpiredPending(
-    new Date(Date.now() - reportConfirmationTtlMs).toISOString()
-  );
-  confirmations.insertConfirmation({
-    id,
+  return createReportConfirmationInD1(
+    deps.reportConfirmationStore,
+    reportConfirmationTtlMs,
     kind,
     payloadJson,
-    status: "pending",
-    createdAt: now,
-    reportId: reportId ?? null,
-    createdBy: createdBy ?? null,
-  });
-  return id;
+    reportId,
+    createdBy,
+  );
 }
 
-export function getReportConfirmation(
-  // #6983: the composed pair leads every handler signature (see settingsPort).
+export async function getReportConfirmation(
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: ReportDispatchDeps,
   id: string,
-): any | null {
+): Promise<any | null> {
   void execution;
   void universal;
+  if (!deps.reportConfirmationStore) return null;
   try {
-    return ports(execution, universal, deps).confirmations.getById(id);
+    return await deps.reportConfirmationStore.getById(id);
   } catch {
     return null;
   }
 }
 
-export function decideReportConfirmation(
-  // #6983: the composed pair leads every handler signature (see settingsPort).
+export async function decideReportConfirmation(
   execution: ExecutionContext | undefined,
   universal: UniversalEnvContext | undefined,
   deps: ReportDispatchDeps,
   id: string,
   status: "approved" | "rejected" | "expired",
   decidedBy: string | null,
-): void {
+): Promise<void> {
   void execution;
   void universal;
-  try {
-    ports(execution, universal, deps).confirmations.decide(
-      id,
-      status,
-      new Date().toISOString(),
-      decidedBy
-    );
-  } catch (err) {
-    structuredLog.warn("reportDispatch.report_confirmation_decide_failed", {
-      message: "[OrchestratorAgent] Failed to decide report confirmation:",
-      error: err instanceof Error ? err.message : String(err),
+  if (!deps.reportConfirmationStore) {
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", {
+      reason: "REPORT_CONFIRMATION_D1_UNBOUND: decision refused (fail-closed, no DO fallback)",
     });
   }
+  await deps.reportConfirmationStore.decide(
+    id,
+    status,
+    new Date().toISOString(),
+    decidedBy,
+  );
 }
 
 /**
