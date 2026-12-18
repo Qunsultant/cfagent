@@ -723,9 +723,9 @@ describe("site: market-data research screen (#4278)", () => {
     const { persisted, audits, ctx } = marketCtx(
       seamFake({ results: [result], collation: collationFor("job-1", [{ shardId: "TECH", pdfKey: "pdf-1" }]), jobId: "job-1", workflowId: "wf-1" }),
     );
-    const url = new URL("https://x/market-data/screen?universe=NASDAQ100");
+    const url = new URL("https://x/screener/screens?universe=NASDAQ100");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/market-data/screen", "s1");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/screener/screens", "s1");
     expect(res?.status).toBe(200);
     const body = (await res!.json()) as Record<string, unknown>;
     // Issue #4431 (S5/N3): the route stamps the tenant-resolved
@@ -743,18 +743,18 @@ describe("site: market-data research screen (#4278)", () => {
     const { persisted, ctx } = marketCtx(
       seamFake({ results: [failed], collation: collationFor("job-1", [{ shardId: "TECH", status: "failed", error: "Yahoo Finance unavailable" }]), jobId: "job-1", workflowId: "wf-1" }),
     );
-    const url = new URL("https://x/market-data/screen?universe=NASDAQ100");
+    const url = new URL("https://x/screener/screens?universe=NASDAQ100");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/market-data/screen", "s1");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/screener/screens", "s1");
     expect(res?.status).toBe(502);
     expect(persisted).toHaveLength(1);
   });
 
   it("a seam already-running refusal answers 429 with the run id", async () => {
     const { ctx } = marketCtx(seamFake(new ScreenAlreadyRunningError("alice", "NASDAQ100", 999_000, 1_000_000)));
-    const url = new URL("https://x/market-data/screen?universe=NASDAQ100");
+    const url = new URL("https://x/screener/screens?universe=NASDAQ100");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/market-data/screen", "s1");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/screener/screens", "s1");
     expect(res?.status).toBe(429);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.runId).toBe("screen:alice:NASDAQ100:999000");

@@ -27,7 +27,7 @@ describe("Unified OpenAPIHono Wave 3B Domains #1-#11 & MCP mounts (#7347 / #7352
     // Spot-check all 11 domains + v2 + MCP
     expect(doc.paths["/api/v2/health"]?.get).toBeDefined();
     expect(doc.paths["/api/v2/mcp/catalog"]?.get).toBeDefined();
-    expect(doc.paths["/api/market-data/screen"]?.post).toBeDefined();
+    expect(doc.paths["/api/screener/screens"]?.post).toBeDefined();
     expect(doc.paths["/api/reports"]?.get).toBeDefined();
     expect(doc.paths["/api/schedules"]?.get).toBeDefined();
     expect(doc.paths["/api/jobs"]?.get).toBeDefined();
@@ -70,7 +70,7 @@ describe("Unified OpenAPIHono Wave 3B Domains #1-#11 & MCP mounts (#7347 / #7352
     const env = createTestEnv();
 
     const checks: Array<[string, string, number]> = [
-      ["POST", "/api/market-data/screen", 401],
+      ["POST", "/api/screener/screens", 401],
       ["GET", "/api/reports", 401],
       ["POST", "/api/retrieval/populate-market-graph", 503],
       ["GET", "/api/schedule/goals", 401],
