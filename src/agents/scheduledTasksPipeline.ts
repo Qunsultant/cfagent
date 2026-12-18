@@ -64,11 +64,9 @@ import { createFeedDatasetAdapter } from "@supra/tap";
 import { createEnrichedDatasetAdapter } from "../data/createEnrichedDatasetPorts";
 import { createAnalyzedDatasetPorts } from "../data/createAnalyzedDatasetPorts";
 import { createGeneratedDatasetPorts } from "../data/createGeneratedDatasetPorts";
-import { createDeliverySuppressor } from "@supra/pub";
 import { resolveChainSourceForRequest } from "../workflows/brokerChainSourceResidency";
 import { stageQueueSendFromEnv } from "../workflows/stageQueueTransport";
 import { envStrings } from "../workflows/envStrings";
-import { createSqlDeliverySuppressionStore } from "../data/deliveryClaimsStore";
 import { createD1IndexListDb, D1IndexListStore } from "../data/d1IndexListAdapter";
 import { createJobPipelineMessaging } from "../messaging/createJobPipelineMessaging";
 import { createDeadLetterStoreAdapter } from "../data/createDeadLetterStorePorts";
@@ -118,10 +116,10 @@ import {
   resolvePipelineJobResidency,
   type PipelineJobResidency,
 } from "../services/pipelineJobResidency";
-import { createDoorDeliverySuppressor, type DeliveryClaimsDoor, type ScreenerRunOutcome } from "@supra/pub/delivery";
+import { type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { recordPipelineGenerateReportFromEnv } from "@supra/pub/research";
 import { createD1DeliverySuppressor } from "@supra/pub/screen";
-import { buildDeliverJobRegistry, createDeliverChannelSenders, buildDeliverJobSurfaceView, ensureDeliverPipelineJobs, DELIVER_PIPELINE_CATALOG, type DeliverJobSurfaceView, type DeliverStepDeps } from "@supra/pub/jobs";
+import { buildDeliverJobRegistry, createDeliverChannelSenders, buildDeliverJobSurfaceView, ensureDeliverPipelineJobs, readDeliverJobSettings, DELIVER_PIPELINE_CATALOG, type DeliverJobSurfaceView, type DeliverStepDeps } from "@supra/pub/jobs";
 import { feedRunSettledObserverForEnv } from "@supra/tap";
 import type { JobPipelineWorkflowOperation } from "../workflows/jobPipelineWorkflowFlow";
 import {
@@ -247,7 +245,6 @@ export interface PipelineWorkflowStartOpts {
 }
 
 export interface PipelineDoDoors {
-  deliveryClaimsDoor?: () => DeliveryClaimsDoor;
   screenerAgentFor?: ScreenerStepDeps["agentFor"];
   storeReport?: ScreenerStepDeps["storeReport"];
   deliverOutcome?: ScreenerStepDeps["deliverOutcome"];
@@ -693,15 +690,8 @@ export function deliverStepDepsForScheduledAgent(
     // claims through that same door (the orchestrator's table,
     // via the lazy door); the DO-host context keeps its local
     // SQLite claims store. Non-default-host-path only.
-    suppressor: deps.agentCtx
-      ? createDeliverySuppressor(
-          createSqlDeliverySuppressionStore(() => pipelineSql(execution, universal, deps)),
-        )
-      : deps.env.AGENT_DB
-        ? createD1DeliverySuppressor(deps.env)
-        : deps.doors?.deliveryClaimsDoor
-          ? createDoorDeliverySuppressor(deps.doors.deliveryClaimsDoor)
-          : createD1DeliverySuppressor(deps.env),
+    // #7884: D1 mas_delivery_claims only, every residency.
+    suppressor: createD1DeliverySuppressor(deps.env),
     shardsFor: (jobId) => shardsForPipelineJob(execution, universal, deps, jobId),
     // Issue #6928 (S8): DO-hosted ScheduledAgent injects `deps.doors.deliverOutcome`;
     // Worker/dispatcher paths deliver via D1/R2 without importing DO stubs.
@@ -1045,7 +1035,9 @@ export async function ensureScheduledAgentDeliverJobs(
   void execution;
   void universal;
   const stores = pipelineStores(execution, universal, deps);
-  return ensureDeliverPipelineJobs(control, stores, envStrings(deps.env));
+  // #7885 — SupraSet `pub` family (global scope) over env/default.
+  const settings = await readDeliverJobSettings(deps.env);
+  return ensureDeliverPipelineJobs(control, stores, envStrings(deps.env), settings);
 }
 
 /** Ensure the composed pipeline chain definitions exist on this host's control plane (#3540). */
@@ -3181,7 +3173,11 @@ export async function getDeliverJobSurfaceStatus(
   return buildDeliverJobSurfaceView({
     entry,
     deliveryStore: createDeliveryDatasetPorts(deps.env),
-    registry: buildDeliverJobRegistry(envStringsMap),
+    // #7885 — same SupraSet `pub` resolution as the ensure path.
+    registry: buildDeliverJobRegistry(
+      envStringsMap,
+      await readDeliverJobSettings(deps.env),
+    ),
     pipeline: await control.getJob(jobId),
     nowMs: Date.now(),
   });
