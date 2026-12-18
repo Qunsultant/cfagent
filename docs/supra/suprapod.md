@@ -62,8 +62,8 @@ queue is drift, in the base and in every extension.
 
 ## 3. Extensions — buyable add-ons
 
-The remaining fourteen ownable capabilities are extensions (base 17
-of 31 total; SupraRSI is an extension, owner ruling 2026-12-13),
+The remaining fifteen ownable capabilities are extensions (base 17
+of 32 total; SupraRSI is an extension, owner ruling 2026-12-13),
 grouped by owning hub (suprahub.md §1). Each extension stands on the base and is
 consumed through ports over portable contracts (HTTP, MCP, events,
 resolved in SupraReg).
@@ -93,6 +93,10 @@ resolved in SupraReg).
 **Operations (OpsHub)**
 - SupraExe — broker order execution through the approvals door. Stands
   on SupraFlo, SupraSec, SupraRec.
+- SupraSrv — the one serve (pull) path for stored artifacts. Stands on
+  SupraDoc, SupraSec, SupraWho, SupraRec.
+- SupraSrv — the one serve (pull) path for stored artifacts. Stands on
+  SupraDoc, SupraSec, SupraWho, SupraRec.
 
 **AI and improvement (RSIHub)**
 - SupraRSI — the agentic capability: lifecycle, tools, skills,
@@ -101,16 +105,17 @@ resolved in SupraReg).
 - SupraSyn — tool and code synthesis. Stands on SupraReg, SupraSec,
   SupraBox when the sandbox extension is present.
 
-**Legal and obligation (GRCHub)**
+**Legal, risk, compliance, governance (GRCHub)**
 - SupraPre — risk limits, circuit breakers, kill switches. Stands on
   SupraSec, SupraSet, SupraRec.
-
-**Security and trust (SecHub)**
 - SupraAud — performance and alpha-decay audit; the verdict over ledger
   evidence. Stands on SupraRec, SupraLin when present.
 - SupraIVV — independent verification & validation; selective capability
-  suites, pins, preflight, nightly verdicts (program #7770, SecHub).
+  suites, pins, preflight, nightly verdicts (program #7770).
   Stands on SupraRec, SupraAud, SupraReg, SupraSet.
+
+**Security and trust (SecHub)** — no extensions: both SecHub
+capabilities (SupraSec, SupraWho) are base substrate.
 
 ## 4. Contract
 
@@ -126,11 +131,13 @@ delivery through SupraPub.
 
 ## 5. Stewardship
 
-TekHub stewards the runtime (SupraFlo, SupraTik, SupraQue, SupraVia,
-SupraPub, SupraDoc, and substrate stewardship of SupraSet, SupraReg,
-SupraWho).
-SecHub stewards trust (SupraSec). WisHub stewards the ledger
-(SupraRec). SupraPod itself is stewarded as the composition definition
+TekHub owns the shared runtime core (SupraFlo, SupraQue, SupraVia),
+stewards the runtimes of the OpsHub-owned SupraTik, SupraDoc, and
+SupraPub, and holds substrate stewardship of SupraSet and SupraReg.
+OpsHub owns run-and-deliver operations (SupraExe, SupraTik, SupraSrv,
+SupraDoc, SupraPub). GRCHub owns the assurance triad (SupraPre,
+SupraAud, SupraIVV). SecHub stewards trust (SupraSec, SupraWho).
+WisHub stewards the ledger (SupraRec). SupraPod itself is stewarded as the composition definition
 in this document and suprahub.md; it has no implementation of its own
 beyond its member capabilities.
 
@@ -144,15 +151,19 @@ term of this definition.
 ## 7. Composition — platforms and capabilities
 
 Owner-directed composition (2026-12-12; COO request #7631). SupraPod
-base = 5 platforms (workers) + composition. This section documents
+base = 6 platforms (workers) + composition. This section documents
 the composition; it builds no workers. TekHub entry/composition
 scope is a Venus scope call (CTO flag, 2026-12-12) — the composition
 below is the owner-directed target, sequenced by that call.
 
-- **TekHub (tekhub)** — SupraFlo, SupraTik, SupraQue, SupraVia,
-  SupraPub + stewardship of SupraReg, SupraSet. The shared
-  runtime; first worker to split out.
-- **SecHub (sechub)** — SupraSec, SupraAud, SupraWho (owner-ratified 2026-12-15), SupraIVV (extension, #7770).
+- **TekHub (tekhub)** — SupraFlo, SupraQue, SupraVia + substrate
+  stewardship of SupraReg, SupraSet; runtime stewardship of SupraTik,
+  SupraDoc, SupraPub (OpsHub-owned). The shared runtime; first worker
+  to split out.
+- **OpsHub (opshub)** — SupraDoc, SupraPub (base; owner ruling
+  2026-12-17), with SupraTik's runtime stewarded by TekHub. Run-and-
+  deliver operations; joins the base composition with the reallocation.
+- **SecHub (sechub)** — SupraSec, SupraWho (owner-ratified 2026-12-15).
 - **WisHub (wishub)** — SupraRec.
 - **FinHub (finhub)** — SupraPay.
 - **ExpHub (exphub)** — SupraSku.
@@ -168,7 +179,7 @@ their platform placement, consistent with hub ownership:
 |---|---|---|
 | SupraExp | ExpHub (exphub) | Experience shell; ExpHub owns experience surfaces. |
 | SupraTap | TekHub (tekhub) | Shared runtime data ingress, with SupraFlo/SupraTik/SupraQue. |
-| SupraDoc | TekHub (tekhub), shared | Shared report-generation path; TekHub stewardship (§5), consumed by all through ports, delivered by SupraPub. |
+| SupraDoc | OpsHub (opshub), shared | Shared report-generation path; OpsHub-owned (owner ruling 2026-12-17), TekHub stewards the runtime (§5), consumed by all through ports, delivered by SupraPub. |
 | SupraSub | FinHub (finhub), shared | Shared commercial core (subscriptions/entitlements) beside SupraPay; checked the same way for every capability. |
 | SupraRes | InvHub (invhub) | Research/screening core; InvHub owns SupraRes. InvHub is an extension platform whose first capability is already base — it joins the composition when SupraRes splits out, ahead of its extension capabilities. |
 
@@ -210,8 +221,9 @@ another is a composition change, never a code move.
    written (SupraRec), identity requirements (SupraSec/SupraWho). The
    capability declares itself; no other document describes it.
 2. **Hub composition** — one list per hub naming the capability slugs it
-   composes (e.g. TekHub = SupraFlo, SupraTik, SupraQue, SupraVia,
-   SupraPub; stewards SupraReg, SupraSet, SupraWho). Adding or removing
+   composes (e.g. TekHub = SupraFlo, SupraQue, SupraVia; stewards
+   SupraReg, SupraSet; runtime-stewards SupraTik, SupraDoc, SupraPub).
+   Adding or removing
    a capability is a one-line change to this list.
 3. **Generated worker** — the hub's entry, route registration, OpenAPI,
    MCP surface, and lint boundaries are generated from manifests +
