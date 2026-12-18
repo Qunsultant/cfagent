@@ -711,9 +711,9 @@ describe("ScheduledOptionsManager — strategy discovery schedules (#126 PR-G)",
 
     await click(buttonByText(cardByTitle("Strategy Discovery"), "Trigger Now"));
 
-    const discCalls = calls.filter((c) => c.url.includes("api_tik_schedule_run_now") && c.method === "POST");
+    const discCalls = callsTo(calls, "/api/schedules/trigger-discovery", "POST");
     expect(discCalls).toHaveLength(1);
-    expect(discCalls[0].body.id).toBeTruthy();
+    expect(discCalls[0].body.requests).toHaveLength(2);
     
     expect(callsTo(calls, "/api/schedules/trigger-options-analysis", "POST")).toHaveLength(0);
     expect(callsTo(calls, "/api/schedules/trigger-screen", "POST")).toHaveLength(0);
