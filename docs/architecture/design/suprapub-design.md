@@ -1,6 +1,6 @@
 # SupraPub delivery design
 
-Program: #7579. Capability: SupraPub (TekHub-owned, `docs/supra/suprahub.md`).
+Program: #7579. Capability: SupraPub (allocation in `docs/supra/suprahub.md` §1).
 This document is the living design record for the delivery consolidation.
 Every slice PR updates the status table below in the same PR that moves code;
 a slice that changes the design updates this document first, in that PR.
