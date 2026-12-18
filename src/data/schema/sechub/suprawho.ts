@@ -190,3 +190,18 @@ export const accountBindingRegistries = sqliteTable(
     updatedBy: text("updated_by"),
   },
 );
+
+/**
+ * Profile idempotency keys (#3261, standards §7.2 Idempotent
+ * Receiver). One row per save attempt, keyed globally by the
+ * client-supplied key: a replayed key is a duplicate, for any
+ * login. This schema MAPS the table; DDL authority lives in
+ * migration 0050 (src/data/migrationRunner.ts). Keys carry
+ * createdAtMs but have no expiry/cleanup in this slice — a
+ * cleanup window is a follow-up on #3261.
+ */
+export const agentProfileIdempotencyKeys = sqliteTable("agent_profile_idempotency_keys", {
+  idempotencyKey: text("idempotency_key").primaryKey(),
+  userLogin: text("user_login").notNull(),
+  createdAtMs: integer("created_at_ms").notNull(),
+});
