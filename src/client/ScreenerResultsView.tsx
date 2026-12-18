@@ -406,15 +406,15 @@ export function ScreenerResultsView({ result }: { result: ScreenerResultData }) 
   // Issue #126 (PR-D): only THIS run's PDF — its own reportUrl, else
   // its per-run pdfKey (#297). When neither exists (this run's PDF
   // generation failed, or a failed run), there is NO PDF link: the
-  // previous keyless fallback ("/api/screener/report.pdf" with no
+  // previous keyless fallback ("/api/v2/screener/reports.pdf" with no
   // key) serves the LATEST run's PDF, so the viewed run silently
   // downloaded a different run's report.
   const reportUrl = result.reportUrl || (result.pdfKey
-    ? `/api/screener/report.pdf?key=${encodeURIComponent(result.pdfKey)}`
+    ? `/api/v2/screener/reports.pdf?key=${encodeURIComponent(result.pdfKey)}`
     : undefined);
   const xlsxUrl = result.xlsxUrl || (result.xlsxKey
-    ? `/api/screener/report.xlsx?key=${encodeURIComponent(result.xlsxKey)}`
-    : (result.pdfKey ? `/api/screener/report.xlsx?key=${encodeURIComponent(result.pdfKey)}` : undefined));
+    ? `/api/v2/screener/reports.xlsx?key=${encodeURIComponent(result.xlsxKey)}`
+    : (result.pdfKey ? `/api/v2/screener/reports.xlsx?key=${encodeURIComponent(result.pdfKey)}` : undefined));
   const opps = useSortable(result.opportunities, "screenScore");
   const all = useSortable(result.allStocks ?? [], "screenScore");
 
