@@ -2,7 +2,7 @@
  * Issue #4435 (N7) — paid chat screen receipt email, supplied in
  * the chat turn.
  *
- * - Tool schema (meshDoorCommands.ts): run_stock_screen accepts
+ * - Tool schema (meshDoorCommands.ts): mcp_screener_screen_run accepts
  *   an optional receiptEmail; the description tells the agent to
  *   ask the user for it in the chat turn when monetization is on
  *   and no receipt email is known, instead of calling without it.
@@ -39,7 +39,7 @@ import {
   nlqStockScreenPort,
   type NlqPortsDeps,
 } from "../src/agents/orchestrator/nlqPorts";
-import { RunStockScreenCommand } from "../src/mcps/openaimp/meshDoorCommands";
+import { ScreenerScreenRunCommand } from "../src/mcps/openaimp/meshDoorCommands";
 import { isValidEmailFormat } from "@supra/sec/throttle/webhookReplay";
 import { workflowTenantId } from "../src/workflows/screenerWorkflowRoutes";
 import type { Env } from "../src/types";
@@ -207,8 +207,8 @@ function makeNlqHarness(opts: { seamEmail?: string | null } = {}): NlqHarness {
   return { ctx, paymentCreates };
 }
 
-describe("issue #4435 — run_stock_screen schema (receiptEmail)", () => {
-  const command = new RunStockScreenCommand();
+describe("issue #4435 — mcp_screener_screen_run schema (receiptEmail)", () => {
+  const command = new ScreenerScreenRunCommand();
 
   it("accepts receiptEmail alongside universe and filters", () => {
     const parsed = command.zodSchema.parse({

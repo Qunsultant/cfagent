@@ -8,7 +8,7 @@
  * the market-data compare/screen delegation and before the task schedules block):
  *   GET         /screener/latest                    (issue #212/#261)
  *   GET         /screener/report.pdf                (issue #269)
- *   POST        /screener/report/regenerate         (issue #1278, #1173 R5)
+ *   POST        /screener/report:regenerate         (issue #1278, #1173 R5)
  *   GET         /screener/report.xlsx               (issue #953)
  *   GET         /screener/report.csv                (issue #1346)
  *   GET         /options/report.pdf                 (issue #361)
@@ -739,7 +739,7 @@ export async function handleScreenerResearchRoutes(
       request,
     );
   }
-    // Issue #212/#261: latest screener runs (GET /api/screener/latest).
+    // Issue #212/#261: latest screener runs (GET /api/screener/runs/latest).
     // Issue #7131 — served from the D1 canonical report rows (source
     // "screener", the SupraRec D1 ledger), never the ScreenerDoors DO
     // history. The DO history (screener:history) stays frozen and
@@ -748,7 +748,7 @@ export async function handleScreenerResearchRoutes(
     // a silent empty history (the client renders error + Retry).
     // Note: server.ts strips the /api prefix before forwarding, so the DO
     // sees /screener/latest.
-    if (path.endsWith("/screener/latest") && request.method === "GET") {
+    if (path.endsWith("/screener/runs/latest") && request.method === "GET") {
       try {
         const ownerLogin = request.headers.get("x-user-login") || sessionId;
         if (!ownerLogin) return unauthenticatedResponse();
@@ -809,7 +809,7 @@ export async function handleScreenerResearchRoutes(
     // answers 501 with a named reason instead of throwing a
     // TypeError. Regeneration through the workflow's generate stage
     // is a follow-on (see the issue's Loose-ends register).
-    if (path.endsWith("/screener/report/regenerate") && request.method === "POST") {
+    if (path.endsWith("/screener/report:regenerate") && request.method === "POST") {
       try {
         const ownerLogin = request.headers.get("x-user-login") || sessionId;
         if (!ownerLogin) return unauthenticatedResponse();

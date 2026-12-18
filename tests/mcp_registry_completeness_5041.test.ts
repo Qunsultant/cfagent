@@ -32,7 +32,7 @@ const QUEUED_MCP_TOOLS = new Set<string>([
   "get_revenue_summary",
   "list_scheduled_reports",
   "get_scheduled_report",
-  "run_stock_screen",
+  "mcp_screener_screen_run",
   "run_options_strategy_screen",
   "paid_options_screener",
   "paid_market_research",

@@ -3821,6 +3821,10 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprareg/catalogue/serviceDefaults.ts", "yahoo", 20],
   ["src/supra/suprareg/catalogue/serviceDefaults.ts", "nasdaq", 11],
   ["src/supra/suprareg/catalogue/universes.ts", "nasdaq", 1],
+  // #7925 INTEGRATION: the path-grammar grandfather census names
+  // existing route paths verbatim (provider segment included) so
+  // the ratchet can shrink by name; no new brand usage.
+  ["src/supra/supravia/doors/pathGrammar.ts", "etrade", 8],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

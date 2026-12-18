@@ -1,7 +1,7 @@
 /**
  * Issue #1325: Regenerate action for failed-PDF runs in Reports (and
  * ScreenersHub, which embeds ReportsPanel). Calls the shipped R5
- * endpoint POST /screener/report/regenerate — no re-screen — which
+ * endpoint POST /screener/report:regenerate — no re-screen — which
  * heals LATEST + its HISTORY entry, then fires onRegenerated so the
  * parent refreshes the run in place: the healed PDF link appears and
  * pdfError clears.
@@ -36,7 +36,7 @@ export function RegeneratePdfButton({ onRegenerated }: RegeneratePdfButtonProps)
     setLoading(true);
     setError(null);
     try {
-      const { data, error, response } = await platformApiClient.POST("/api/screener/report/regenerate", {
+      const { data, error, response } = await platformApiClient.POST("/api/screener/report:regenerate", {
         headers: { Accept: "application/json" },
       });
       if (response.status === 404) {
