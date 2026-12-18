@@ -147,7 +147,6 @@ export async function startResearchJobWorkflow(
   const started = await startManagedWorkflowInstance(workflow, {
     id: workflowIdForJob(input.engineJobId),
     params: { jobId: input.engineJobId, trigger: input.trigger },
-    workflowName: "JOB_PIPELINE_WORKFLOW",
   });
   await stampDispatch(started.workflowId);
   return { instanceId: started.workflowId, attached: false };

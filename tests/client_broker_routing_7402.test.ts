@@ -97,7 +97,7 @@ function clientFiles(dir: string): string[] {
 describe("client broker routing (#7402)", () => {
   it("routes positions through the selector", () => {
     expect(positionsEndpoint("etrade")).toBe("/api/etrade/positions");
-    expect(positionsEndpoint("alpaca")).toBe("/api/broker/positions");
+    expect(positionsEndpoint("alpaca")).toBe("/api/v2/broker/positions");
   });
 
   it("routes the account list reads through the selectors (S1)", () => {

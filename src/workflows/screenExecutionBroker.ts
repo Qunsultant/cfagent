@@ -271,6 +271,8 @@ export function buildStockScreenWorkflowCommand(
     ...(spec.screenMode
       ? { screenMode: spec.screenMode, screenIntent: spec.screenIntent }
       : {}),
+    // Issue #7838: the spec's validated execution mode rides the command.
+    ...(spec.executionMode ? { executionMode: spec.executionMode } : {}),
   });
 }
 

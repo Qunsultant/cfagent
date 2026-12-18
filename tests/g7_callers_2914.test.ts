@@ -3,9 +3,9 @@
  *
  * Pins (grep/source level — a new direct caller in a new
  * file fails, it does not slip past a behavior test):
- *  - NLQ + mesh parent commands come from the broker's one
- *    command builder: nlqPorts.ts and meshScreenDoor.ts
- *    contain no `type: "run-screen"` literal any more.
+ *  - NLQ parent commands come from the broker's one
+ *    command builder: nlqPorts.ts contains no
+ *    `type: "run-screen"` literal any more (#7838: mesh door retired).
  *  - Issue #4278: the NLQ direct fallback is GONE — the port
  *    routes only through the workflow (runChatScreenViaWorkflow)
  *    and refuses coded when the port is unavailable or the
@@ -224,8 +224,8 @@ describe("NLQ port has no direct fallback (#4278, supersedes #2914)", () => {
 });
 
 describe("caller pins (#2914)", () => {
-  it("NLQ + mesh build no parent command by hand", () => {
-    for (const file of ["agents/orchestrator/nlqPorts.ts", "agents/orchestrator/meshScreenDoor.ts"]) {
+  it("NLQ builds no parent command by hand", () => {
+    for (const file of ["agents/orchestrator/nlqPorts.ts"]) {
       expect(read(file)).not.toContain('type: "run-screen"');
     }
   });

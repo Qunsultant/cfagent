@@ -174,6 +174,8 @@ export interface StockScreenRunSpec extends StockScreenRunProvenance {
   stageChain?: StageChainConfig;
   screenMode?: "non-deterministic";
   screenIntent?: string;
+  /** Issue #7838: the caller's validated execution mode (#4363), carried onto the workflow command by the broker. */
+  executionMode?: import("../data/jobPipelinePorts").JobExecutionMode;
   /** Issue #2882: goal provenance, present only on source "goal" specs. Kept as a reference, never flattened into the filter. */
   goal?: {
     goalKind: string;

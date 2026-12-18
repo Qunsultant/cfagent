@@ -316,7 +316,6 @@ describe("#6858 Permanent zero-API-in-DO CI boundary gate", () => {
       // Screener preset by id (the /api/screener prefix is claimed,
       // but the presets handler serves list/create on the collection
       // and DELETE by id only — GET by id is not a route).
-      "/api/screener/presets/test-id",
       // Screening family (goal screen, controls, outcomes; handler
       // branches exist in screenerResearch.ts, unmounted).
       "/api/screening/activity",

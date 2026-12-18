@@ -77,7 +77,7 @@ describe("discrete-job dispatch (#6798)", () => {
     const params = binding.create.mock.calls[0][0].params as Record<string, unknown>;
     expect(params.job).toBe("opportunity-hunt");
     expect(params.userLogin).toBe("owner");
-    expect(params.__workflowName).toBe("DISCRETE_JOB_WORKFLOW");
+    expect(params.__workflowName).toBeUndefined(); // plain WorkflowEntrypoint host: no stamp
   });
 
   it("startDiscreteJob refuses an unknown job and an unbound binding by name", async () => {
