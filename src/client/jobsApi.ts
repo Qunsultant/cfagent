@@ -588,7 +588,7 @@ export async function listPendingScheduleApprovals(
       headers: { "x-user-login": userLogin },
     }),
   );
-  return data.approvals ?? [];
+  return Array.isArray(data) ? data : (data.approvals ?? []);
 }
 
 /** Pending goal approvals owned by the current ScheduledAgent instance. */
@@ -596,7 +596,7 @@ export async function listPendingGoalScheduleApprovals(): Promise<PendingSchedul
   const data = await tikTyped<{ approvals?: PendingScheduleApproval[] }>(
     platformApiClient.GET("/api/v2/tik/api_tik_approval_list"),
   );
-  return data.approvals ?? [];
+  return Array.isArray(data) ? data : (data.approvals ?? []);
 }
 
 export async function decideScheduleApproval(
