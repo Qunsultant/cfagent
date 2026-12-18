@@ -285,7 +285,7 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   if (reportsResponse) return reportsResponse;
 
   // Issue #1495 (#940-A): screener preset routes (screenerPresets.ts), invoked at this exact position in the sequential matching sequence.
-  const presetsResponse = await handleScreenerPresetRoutes(execution, universal, { ensureTables: () => deps.ensureTables() }, request, url, path, sessionId);
+  const presetsResponse = await handleScreenerPresetRoutes(execution, universal, { db: (deps.env as unknown as { AGENT_DB?: D1Database }).AGENT_DB }, request, url, path, sessionId); // #7893 D1 only
   if (presetsResponse) return presetsResponse;
 
   // Issue #359-02: MCP + chat + NLQ routes are handled by

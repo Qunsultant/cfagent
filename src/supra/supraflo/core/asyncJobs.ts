@@ -78,10 +78,10 @@ import { postSlackText } from "../../../agents/resourceGoals";
 import {
   fetchSlackPost,
   type SlackDeliveryEnv,
-  createDeliverySuppressor,
+  createLazySupraPubSuppressor,
   deliveryDestinationFor,
   scopedDeliveryClaimRunId,
-  type DeliverySuppressor,
+  type AsyncDeliverySuppressor,
 } from "@supra/pub";
 import { createAsyncJobPorts, type AsyncJobPorts } from "../../../data/createAsyncJobPorts";
 import { createInMemoryJobPipelineStores } from "../../../data/inMemoryJobPipelineAdapter";
@@ -102,7 +102,7 @@ import {
 } from "../../../services/asyncCapabilitySteps";
 import { inferTenantFromDeliveryId, resolveAndVerifySlackRecipientAtDelivery, resolveAndVerifyWebhookRecipientAtDelivery, resolveEnvChannelRecipientBinding, verifyEmailRecipientAtDelivery, recordKeylessOptionsServeWith, runFollowupDeliver, runFollowupNotify, runFollowupReport, type FollowupChainPorts } from "@supra/pub/delivery";
 import { followupChannelLabel, formatLifecycleNotification, formatUndeliverableNotification, isEmailAllowed, planDeliveryFollowups, planInitialFollowups, planLifecycleNotifications, plannedDeliveryChannels, resolveHttpJobChain, resolveScreenerFollowupConfig, screenerKindForPath, screenerKindLabel, screenerOutcomeFromHttpJob, type FollowupLifecycleEvent, type FollowupReportResult, type ScreenerRunOutcome } from "@supra/pub/delivery";
-import { buildOptionsDiscoveryPorts, createOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import { createD1UnifiedSchedulePortsFromEnv } from "../../../data/createUnifiedSchedulePorts";
 import { createDiscoveryService } from "../../../services/discoveryService";
 import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
@@ -195,7 +195,7 @@ export interface AsyncJobsDeps {
    * builder supplies the SQL-backed suppressor, so
    * production claims survive an instance eviction.
    */
-  deliverySuppressor?: DeliverySuppressor;
+  deliverySuppressor?: AsyncDeliverySuppressor;
   /** Issue #2567: the stuck-running alert delivery hook. The
    *  orchestrator builder wires the Slack operator surface
    *  (postSlackText); a context without one still claims + audits
@@ -1063,7 +1063,7 @@ async function countRecoveryRearms(
 }
 
 /** Issue #3907: fail-fast recovery for orphaned `running` rows —
- *  called from OrchestratorAgent.onStart next to
+ *  called from the stored-schedule sweep (#7893) next to
  *  recoverQueuedAsyncJobs. A row whose executor died with the DO
  *  (eviction / restart / deployment) has a stale heartbeat and no
  *  path to a terminal state until the sweep's 2h backstop; recovery
@@ -1862,6 +1862,28 @@ export async function sweepStaleAsyncJobs(
   void execution;
   void universal;
   deps.ensureTables();
+  // Issue #7893 — queued + stale-running recovery ride this
+  // stored-schedule sweep (#6503), the SupraFlo service trigger.
+  // They used to run as Orchestrator/ScheduledAgent onStart wake
+  // legs (duplicated per host); nothing recovers on wake now.
+  // Each leg best-effort: a recovery failure never blocks the
+  // sweep, and the next scheduled tick retries.
+  try {
+    await recoverQueuedAsyncJobs(execution, universal, deps);
+  } catch (error) {
+    structuredLog.warn("asyncJobs.sweep_queued_recovery_failed", {
+      message: "[OrchestratorAgent] Queued async-job recovery failed in sweep:",
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+  try {
+    await recoverStaleRunningAsyncJobs(execution, universal, deps);
+  } catch (error) {
+    structuredLog.warn("asyncJobs.sweep_stale_running_recovery_failed", {
+      message: "[OrchestratorAgent] Stale running async-job recovery failed in sweep:",
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
   // Issue #6503 step 13 — the batch cap and the reap backstop are
   // the managed `asyncJob.staleSweepBatchLimit` /
   // `asyncJob.staleRunningReapMs` (defaults 100 rows / 2h).
@@ -2663,7 +2685,7 @@ function followupChainPortsFor(
   void execution;
   void universal;
   const suppressor =
-    deps.deliverySuppressor ?? (deps.deliverySuppressor = createDeliverySuppressor());
+    deps.deliverySuppressor ?? (deps.deliverySuppressor = createLazySupraPubSuppressor(deps.env)); // #7893 D1 only, no in-memory/DO default
   return {
     env: deps.env,
     sessionKey: () => deps.sessionKey(),
@@ -2672,7 +2694,7 @@ function followupChainPortsFor(
     suppressor: {
       tryClaim: async (runId, destination) => suppressor.tryClaim(runId, destination),
       release: async (runId, destination) => {
-        suppressor.release(runId, destination);
+        await suppressor.release(runId, destination);
       },
     },
     // Resolve each port lazily: a report leg must not require the
@@ -2684,7 +2706,7 @@ function followupChainPortsFor(
     get deliveryPort() {
       return deps.followupDeliveryPort();
     },
-    findCanonicalReport: async (id: string) => deps.getOrm().reports.findById(id),
+    findCanonicalReport: async (id: string) => { const { getCanonicalReport } = await import("../../../services/scheduledReports"); return getCanonicalReport(deps.env as never, id); }, // #7893 D1 only
     recordOptionsServeReport: async (outcome) => {
       const { recordOptionsServeReport } = await import("../../../services/optionsServeRecord");
       return recordOptionsServeReport(

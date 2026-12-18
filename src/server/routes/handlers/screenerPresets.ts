@@ -24,9 +24,7 @@
  * Response on match, null when no preset path matches.
  */
 
-import type { SqlStorage } from "../../../orm";
-import { createOrchestratorTablePorts } from "../../../data/createOrchestratorTablePorts";
-import type { ScreenerPresetPort, ScreenerPresetRow } from "../../../data/orchestratorTablePorts";
+import type { ScreenerPresetRow } from "../../../data/orchestratorTablePorts";
 import {
   parseOptionScreenerFilter,
   parseStockScreenerFilter,
@@ -40,7 +38,7 @@ import {
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 export interface ScreenerPresetsRouteDeps {
-  ensureTables?: () => SqlStorage;
+  // #7893: D1 only — no ensureTables/DO dep. Unbound db fails closed 503.
   db?: D1Database;
 }
 
@@ -112,20 +110,14 @@ export async function handleScreenerPresetRoutes(
   // the validation + response shaping stays in this module.
   // Composed lazily per branch, as the legacy handlers only
   // touched storage on a matched path.
-  const presets = (): ScreenerPresetPort =>
-    createOrchestratorTablePorts(deps.ensureTables!() as never).presets;
 
   if (path.endsWith("/screener/presets") && request.method === "GET") {
     try {
-      if (deps.ensureTables) {
-        const rows = presets().listByUser(userLogin);
-        return Response.json({ presets: rows.map(rowToPreset) });
-      }
       if (deps.db) {
         const rows = await listD1ScreenerPresets(deps.db, userLogin);
         return Response.json({ presets: rows.map(rowToPreset) });
       }
-      return Response.json({ presets: [] });
+      return Response.json({ error: "Presets unavailable: D1 AGENT_DB is not bound (no DO fallback, #7893)." }, { status: 503 });
     } catch {
       return Response.json({ error: "Failed to list presets." }, { status: 500 });
     }
@@ -145,17 +137,8 @@ export async function handleScreenerPresetRoutes(
     try {
       const now = new Date().toISOString();
       const id = crypto.randomUUID();
-      if (deps.ensureTables) {
-        presets().insertPreset({
-          id,
-          user_login: userLogin,
-          name: validated.name,
-          asset_class: validated.assetClass,
-          criteria_json: JSON.stringify(validated.criteria),
-          created_at: now,
-          updated_at: now,
-        });
-      } else if (deps.db) {
+      if (!deps.db) return Response.json({ error: "Presets unavailable: D1 AGENT_DB is not bound (no DO fallback, #7893)." }, { status: 503 });
+      {
         await insertD1ScreenerPreset(deps.db, {
           id,
           user_login: userLogin,
@@ -187,13 +170,6 @@ export async function handleScreenerPresetRoutes(
   if (path.startsWith("/screener/presets/") && request.method === "DELETE") {
     const id = path.slice("/screener/presets/".length);
     try {
-      if (deps.ensureTables) {
-        if (!presets().existsForUser(id, userLogin)) {
-          return Response.json({ error: "Preset not found." }, { status: 404 });
-        }
-        presets().deleteForUser(id, userLogin);
-        return Response.json({ deleted: true });
-      }
       if (deps.db) {
         const deleted = await deleteD1ScreenerPreset(deps.db, id, userLogin);
         if (!deleted) {
@@ -201,7 +177,7 @@ export async function handleScreenerPresetRoutes(
         }
         return Response.json({ deleted: true });
       }
-      return Response.json({ error: "Preset not found." }, { status: 404 });
+      return Response.json({ error: "Presets unavailable: D1 AGENT_DB is not bound (no DO fallback, #7893)." }, { status: 503 });
     } catch {
       return Response.json({ error: "Failed to delete preset." }, { status: 500 });
     }

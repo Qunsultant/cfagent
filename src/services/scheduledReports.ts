@@ -1990,21 +1990,29 @@ export async function recordUsageEvent(
       detailJson: input.detail === undefined ? null : JSON.stringify(input.detail),
       tenantId: input.tenantId ?? null,
     };
-    if (env) {
-      const posted = await postUsageEventBestEffort(
-        env,
-        { ...row, sourceInstance: sourceInstance ?? null },
-        Date.now(),
-      );
-      if (!posted.posted) {
-        structuredLog.error("recordUsageEvent.d1_primary_failed", {
-          message: `[scheduledReports] D1-primary write failed for run ${input.runId} (${posted.skipped ?? "unknown"}); DO cache write follows, sweep cannot backstop it.`,
-          runId: input.runId,
-        });
-      }
+    // #7893 dual-write elimination: D1 is the ONLY home. No DO
+    // insert leg, no DO cache. Without env/AGENT_DB the write
+    // fails closed (named log, null) — never a DO fallback.
+    void sql;
+    if (!env) {
+      structuredLog.error("recordUsageEvent.d1_unbound", {
+        message: `[scheduledReports] usage event for run ${input.runId} refused: no env supplied, D1 is the only home and there is no DO fallback (#7893).`,
+        runId: input.runId,
+      });
+      return null;
     }
-    ensureUsageEventsTable(sql);
-    storePorts(sql).usage.insertEvent(row);
+    const posted = await postUsageEventBestEffort(
+      env,
+      { ...row, sourceInstance: sourceInstance ?? null },
+      Date.now(),
+    );
+    if (!posted.posted) {
+      structuredLog.error("recordUsageEvent.d1_primary_failed", {
+        message: `[scheduledReports] D1 write failed for run ${input.runId} (${posted.skipped ?? "unknown"}); no DO fallback exists (#7893).`,
+        runId: input.runId,
+      });
+      return null;
+    }
     return id;
   } catch (err) {
     // Issue #876: never silent at a persistence seam — metering failures

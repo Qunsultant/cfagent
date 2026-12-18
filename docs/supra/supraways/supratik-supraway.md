@@ -167,3 +167,11 @@ Shared readDoorInput: body JSON for post/put/patch, query parameters (primitive/
 ## #7865 slice: SupraTik MCP scope declaration (2026-12-17)
 
 registerSupraTikMcpTools declares each operation scope via SupraSec declareToolScope (mcp:read/mcp:write from registry), so scope enforcement resolves mcp_tik_* instead of no declared scope. Caller propagation, field-complete outputs, generated UI, legacy removal remain sequential.
+
+### Reconcile on config change, never on wake (#7893)
+
+Declared-task reconcile and prune fire when the declaration's
+inputs change (resume/pause/context change), never from agent
+lifecycle. Legacy alarm retirement is a gated, default-OFF
+operator action until the #7506 inventory proves zero; removal
+#7897. Enforcement: `tests/agent_onstart_empty_7893.test.ts`.

@@ -6,8 +6,12 @@
  * capability, and this is a service (Worker + D1, API/MCP over it) —
  * never SupraFlo (SupraFlo executes jobs; it does not own alarms or
  * schedules) and never an agent/DO (no deterministic code in agents).
- * The Orchestrator's onStart calls retireAsyncJobAlarmsOnStart here;
- * the agent holds no retirement logic itself.
+ * Issue #7893: the Orchestrator's gated legacy-legs path calls
+ * retireAsyncJobAlarmsOnStart here (managed setting
+ * `orchestrator.legacyOnStartLegsEnabled`, default OFF; removal
+ * #7897 after the #7506 inventory proof) — never onStart, and the
+ * agent holds no retirement logic itself. The function name keeps
+ * its historical OnStart suffix until #7897 deletes it.
  *
  * Field-level zod: the recovery result and the retirement outcome are
  * zod schemas (one schema feeds API + MCP); the TS types are inferred.

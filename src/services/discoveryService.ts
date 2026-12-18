@@ -99,7 +99,6 @@ import {
 } from "../trading";
 import {
   buildOptionsDiscoveryPorts,
-  createOptionsDiscoveryPorts,
   type OptionsDiscoveryPorts,
 } from "../data/createOptionsDiscoveryPorts";
 import type { IvHistoryStore } from "../data/ivHistoryPorts";

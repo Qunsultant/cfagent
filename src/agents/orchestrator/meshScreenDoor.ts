@@ -461,7 +461,7 @@ export async function runStockScreenViaDoor(
   // The read-back is this door's result path; a context that
   // cannot supply the instance store fails here, before any
   // start, not after a run nobody can read.
-  const sql = deps.ensureTables();
+  deps.ensureTables(); // #7893: preset resolution is D1 (below); ensure kept for the read-back store
 
   // Issue #2530 — mode selection at the seam, before any
   // start. An ND request is admissible only with the gate
@@ -541,7 +541,7 @@ export async function runStockScreenViaDoor(
         "run_stock_screen refused: presetId was supplied blank — a preset run names a stored preset id. No workflow was started.",
       );
     }
-    const resolved = resolvePresetFilter(sql, login, presetId);
+    const resolved = await resolvePresetFilter(deps.env as never, login, presetId); // #7893 D1
     if (!resolved.ok) {
       throw new MeshDoorError(
         resolved.error === "Preset not found." ? "preset_not_found" : "door_unavailable",
