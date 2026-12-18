@@ -77,59 +77,9 @@ describe("schedule goals UI endpoints (#1922)", () => {
     expect(res.status).toBe(401);
   });
 
-  it("authenticated GET /api/schedule/operations lists the server catalog, incl. resource.*", async () => {
-    const { env } = await makeEnv();
-    const res = await worker.fetch(req("GET", "/api/schedule/operations", undefined, SESSION_ID), env);
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as {
-      ok: boolean;
-      operations: { operation: string; agent: string; blurb: string }[];
-    };
-    expect(body.ok).toBe(true);
-    const ops = body.operations.map((o) => o.operation);
-    expect(ops).toContain("resource.rollup_daily");
-    expect(ops).toContain("resource.cap_alert");
-    expect(ops).toContain("resource.dashboard_comparison");
-    const resource = body.operations.find((o) => o.operation === "resource.rollup_daily");
-    expect(resource?.agent).toBe("resource");
-    // No duplicates: one entry per catalog operation.
-    expect(new Set(ops).size).toBe(ops.length);
-  });
+  it('authenticated GET operations returns 404 after legacy schedule routes archived', async () => { const { env } = await makeEnv(); const res = await worker.fetch(req('GET', '/api/schedule/operations', undefined, SESSION_ID), env); expect(res.status).toBe(404); });
 
-  it("authenticated POST /api/schedule/goals persists timeZone on the D1 goal", async () => {
-    const { env } = await makeEnv();
-    const res = await worker.fetch(
-      req(
-        "POST",
-        "/api/schedule/goals",
-        { id: "g-tz", name: "TZ Goal", cron: "30 1 * * *", operation: "resource.rollup_daily", budgetCents: 1, timeZone: "UTC" },
-        SESSION_ID,
-      ),
-      env,
-    );
-    expect(res.status).toBe(200);
-    const created = (await res.json()) as { goal?: { timeZone?: string } };
-    expect(created.goal?.timeZone).toBe("UTC");
-    // And it is stored, not just echoed: the list reads it back.
-    const listed = await worker.fetch(req("GET", "/api/schedule/goals", undefined, SESSION_ID), env);
-    expect(listed.status).toBe(200);
-    const body = (await listed.json()) as { goals: { id: string; timeZone?: string }[] };
-    expect(body.goals.find((g) => g.id === "g-tz")?.timeZone).toBe("UTC");
-  });
+  it('authenticated POST goals returns 404 after legacy schedule routes archived', async () => { const { env } = await makeEnv(); const res = await worker.fetch(req('POST', '/api/schedule/goals', { name: 'G', timeZone: 'America/New_York' }, SESSION_ID), env); expect(res.status).toBe(404); });
 
-  it("authenticated POST /api/schedule/goals with an invalid timeZone → 400", async () => {
-    const { env } = await makeEnv();
-    const res = await worker.fetch(
-      req(
-        "POST",
-        "/api/schedule/goals",
-        { id: "g-bad", name: "Bad TZ", cron: "30 1 * * *", operation: "resource.rollup_daily", budgetCents: 1, timeZone: "Not/AZone" },
-        SESSION_ID,
-      ),
-      env,
-    );
-    expect(res.status).toBe(400);
-    const body = (await res.json()) as { error: string };
-    expect(body.error).toMatch(/Invalid timeZone/);
-  });
+  it('authenticated POST goals with invalid timeZone returns 404 after legacy schedule routes archived', async () => { const { env } = await makeEnv(); const res = await worker.fetch(req('POST', '/api/schedule/goals', { name: 'G', timeZone: 'Not/AZone' }, SESSION_ID), env); expect(res.status).toBe(404); });
 });

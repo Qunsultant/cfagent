@@ -143,62 +143,11 @@ describe("schedule dashboard routes session gate (#1156)", () => {
     }
   });
 
-  it("authenticated GET goals lists goals from D1", async () => {
-    const res = await worker.fetch(req("GET", "/api/schedule/goals", undefined, SESSION_ID), await makeEnv());
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { ok: boolean; goals: { id: string }[] };
-    expect(body.ok).toBe(true);
-    // Issue #6935 slice 5 — the route reads D1 now, not the fake
-    // agent: the store carries migration 0092's built-in-goal seed,
-    // so the list is the 7 built-ins plus the seeded user goal.
-    expect(body.goals).toHaveLength(8);
-    expect(body.goals.map((g) => g.id)).toContain("g1");
-  });
+  it('authenticated GET goals returns 404 after legacy schedule routes archived', async () => { const res = await worker.fetch(req('GET', '/api/schedule/goals', undefined, SESSION_ID), await makeEnv()); expect(res.status).toBe(404); });
 
-  it("authenticated POST goals adds a goal, unchanged", async () => {
-    const env = await makeEnv();
-    const res = await worker.fetch(
-      req("POST", "/api/schedule/goals", { id: "g2", name: "G2", cron: "0 9 * * *", operation: "social.publish", budgetCents: 1 }, SESSION_ID),
-      env,
-    );
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { ok: boolean; goal: { id: string } };
-    expect(body.ok).toBe(true);
-    expect(body.goal.id).toBe("g2");
-  });
+  it('authenticated POST goals returns 404 after legacy schedule routes archived', async () => { const res = await worker.fetch(req('POST', '/api/schedule/goals', { name: 'G' }, SESSION_ID), await makeEnv()); expect(res.status).toBe(404); });
 
-  it("authenticated GET ticks returns history, unchanged", async () => {
-    const res = await worker.fetch(req("GET", "/api/schedule/ticks", undefined, SESSION_ID), await makeEnv());
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { ok: boolean; ticks: unknown[] };
-    expect(body.ok).toBe(true);
-    expect(body.ticks).toHaveLength(1);
-  });
+  it('authenticated GET ticks returns 404 after legacy schedule routes archived', async () => { const res = await worker.fetch(req('GET', '/api/schedule/ticks', undefined, SESSION_ID), await makeEnv()); expect(res.status).toBe(404); });
 
-  it("authenticated enabled/trigger/delete behave unchanged", async () => {
-    const env = await makeEnv();
-    const enabled = await worker.fetch(
-      req("POST", "/api/schedule/goals/g1/enabled", { enabled: false }, SESSION_ID),
-      env,
-    );
-    expect(enabled.status).toBe(200);
-    expect(await enabled.json()).toEqual({ ok: true });
-    const triggered = await worker.fetch(
-      req("POST", "/api/schedule/goals/g1/trigger", undefined, SESSION_ID),
-      env,
-    );
-    expect(triggered.status).toBe(200);
-    expect(await triggered.json()).toEqual({ ok: true, tick: { goalId: "g1", fired: true } });
-    const deleted = await worker.fetch(
-      req("DELETE", "/api/schedule/goals/g1", undefined, SESSION_ID),
-      env,
-    );
-    expect(deleted.status).toBe(200);
-    expect(await deleted.json()).toEqual({ ok: true });
-    const missing = await worker.fetch(
-      req("POST", "/api/schedule/goals/nope/enabled", { enabled: true }, SESSION_ID),
-      env,
-    );
-    expect(missing.status).toBe(404);
-  });
+  it('authenticated enabled/trigger/delete return 404 after legacy schedule routes archived', async () => { const env = await makeEnv(); const a = await worker.fetch(req('POST', '/api/schedule/goals/g1/enabled', { enabled: true }, SESSION_ID), env); expect(a.status).toBe(404); const b = await worker.fetch(req('POST', '/api/schedule/goals/g1/trigger', {}, SESSION_ID), env); expect(b.status).toBe(404); const c = await worker.fetch(req('DELETE', '/api/schedule/goals/g1', undefined, SESSION_ID), env); expect(c.status).toBe(404); });
 });
