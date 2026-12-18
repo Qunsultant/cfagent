@@ -2,7 +2,7 @@
 /**
  * Issue 4627 (S2 of 4625): stock-hub / screeners / assets-hub fresh-load
  * routing bug — the Trading Hub hardcoded initialTab="stocks" /
- * initialTab="forex" when it mounted StockHub / ScreenersHub, and the
+ * initialTab="forex" when it mounted EquityHub / ScreenersHub, and the
  * shared useUrlSyncedTabs hook adopts a valid initialTab at mount BEFORE
  * ever reading the URL. A fresh load / reload / bookmark / pasted link of
  * `?tab=stock-hub&view=research` therefore landed on stocks (live), and
@@ -11,7 +11,7 @@
  * These pins mount the COMPOSED page — TradeHub with the URL
  * preset, the way a fresh load arrives — and assert the tab the URL
  * names is the tab that is active. Per-hub unit tests (which mount
- * StockHub / ScreenersHub directly, with no initialTab) cannot catch
+ * EquityHub / ScreenersHub directly, with no initialTab) cannot catch
  * this: the bug lives in the host handoff, not in either hub.
  *
  * Post-S1 (#4626) the retired `?tab=screeners` address redirects onto
@@ -89,7 +89,7 @@ describe("fresh-load routing through the Trading Hub (#4627)", () => {
     expect(activeTab?.textContent).toContain("Market Research");
   });
 
-  it("composed Stock Hub tabs keep a single template shell and write a unique view URL", async () => {
+  it("composed Equity Hub tabs keep a single template shell and write a unique view URL", async () => {
     await mountHub("stock-hub", "?tab=stock-hub&view=research");
     const newScreenTab = Array.from(container?.querySelectorAll('[role="tab"]') ?? [])
       .find((tab) => tab.textContent?.includes("Run a New Screen")) as HTMLButtonElement;
@@ -149,11 +149,11 @@ describe("fresh-load routing through the Trading Hub (#4627)", () => {
 });
 
 describe("host passes no hardcoded initialTab to either hub (#4627)", () => {
-  it("the Trading Hub mounts StockHub / ScreenersHub without initialTab, so the URL selects the tab", () => {
+  it("the Trading Hub mounts EquityHub / ScreenersHub without initialTab, so the URL selects the tab", () => {
     const hub = read("src/client/TradeHub.tsx");
-    expect(hub).not.toContain('renderStockHub("stocks")');
+    expect(hub).not.toContain('renderEquityHub("stocks")');
     expect(hub).not.toContain('renderScreenersHub("forex")');
-    expect(hub).toContain("renderStockHub()");
+    expect(hub).toContain("renderEquityHub()");
     expect(hub).toContain("renderScreenersHub()");
   });
 });

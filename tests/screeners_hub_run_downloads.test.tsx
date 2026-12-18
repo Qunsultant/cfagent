@@ -23,7 +23,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { StockHub } from "../src/client/StockHub";
+import { EquityHub } from "../src/client/EquityHub";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -121,8 +121,8 @@ let pendingBlob: Blob | null = null;
 function stubFetch() {
   globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.includes("/api/screener/latest")) {
-      return Response.json({ count: FIXTURE_RUNS.length, runs: FIXTURE_RUNS, latest: RUN_LATEST });
+    if (url.includes("/api/v2/screener/history")) {
+      return Response.json({ ok: true, result: FIXTURE_RUNS });
     }
     return Response.json({ error: "not found" }, { status: 404 });
   }) as typeof fetch;
@@ -164,7 +164,7 @@ async function renderHub() {
   document.body.appendChild(container);
   root = createRoot(container);
   await act(async () => {
-    root.render(<StockHub activeEnv="PROD" userLogin="tester" />);
+    root.render(<EquityHub activeEnv="PROD" userLogin="tester" />);
   });
   await flush();
   await flush();
@@ -226,7 +226,7 @@ afterEach(async () => {
 
 // Component ----------------------------------------------------------------
 
-describe("StockHub run result-set downloads (#125 PR-B / #126, moved by #2896)", () => {
+describe("EquityHub run result-set downloads (#125 PR-B / #126, moved by #2896)", () => {
   it("a successful run shows CSV standouts, CSV all-screened and JSON controls", async () => {
     await renderHub();
     const { csv, csvAll, json } = exportButtons();

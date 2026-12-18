@@ -181,7 +181,7 @@
  * 4 aliased + 19 wrapper): the direct `ScheduleRunLedgerPanel`
  * `/api/workflow-runs?limit=100` and `adminQueueApi`
  * `/api/schedules` list; the aliased `jobsApi` `listSchedules` +
- * `getSchedule`, `StockHub` `/api/schedules/create`, and
+ * `getSchedule`, `EquityHub` `/api/schedules/create`, and
  * `StrategyDiscoveryPanel` `/api/schedules/create`; and 19 of the
  * 21 `api<T>` wrapper sites in `jobsApi` (listGoals,
  * getTickHistory, addGoal, listOperations, listBuiltinGoals,
@@ -250,7 +250,7 @@
  * `/research`, `/quote`, `/fundamentals`, `/bars`, `/snapshot`,
  * `/compare`, `/api/market-data/alpaca/*`, `/api/screener/latest`)
  * and their callers (`MarketDataResearchHub`, `StrategyDiscoveryPanel`,
- * `TradeHub`, `StockHub`); `BrokerDynamicMenu` `apiFetch(url)` (the
+ * `TradeHub`, `EquityHub`); `BrokerDynamicMenu` `apiFetch(url)` (the
  * URL comes from `connectStatusEndpoint`, dynamic, not a literal
  * spec path); `ScheduleRunLedgerPanel` `/api/workflow-runs`,
  * `/api/options/latest`, `/api/autopilot/jobs` (other areas' routes).
@@ -935,8 +935,8 @@ describe("typed-client migration #7390 — slice 6 schedules + runs", () => {
     expect(queue).toContain("platformApiClient");
   });
 
-  it("slice 6: StockHub + StrategyDiscoveryPanel create calls go through the typed client", () => {
-    const stockHub = read("StockHub.tsx");
+  it("slice 6: EquityHub + StrategyDiscoveryPanel create calls go through the typed client", () => {
+    const stockHub = read("EquityHub.tsx");
     expect(stockHub).not.toContain('fetch("/api/schedules/create"');
     expect(stockHub).toContain("platformApiClient");
     const discovery = read(join("options", "StrategyDiscoveryPanel.tsx"));

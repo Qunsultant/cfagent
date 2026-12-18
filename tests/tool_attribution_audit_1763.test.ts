@@ -21,7 +21,10 @@ describe("Tool-attribution audit coverage (#1763)", () => {
     // in eleven files and colliding with every other lane.
     const factory = McpToolFactory.getAllTools().map((tool) => tool.name).sort();
     const declared = Object.keys(MCP_TOOL_SCOPES).sort();
-    expect(factory).toEqual(declared);
+    // #7838: mcp_screener_screen_run is a generated door tool, not a
+    // factory command; its static scope declaration remains and the
+    // generated catalog (mcps/openaimp/index.ts) serves it.
+    expect([...factory, "mcp_screener_screen_run"].sort()).toEqual(declared);
   });
 
 
@@ -41,7 +44,7 @@ describe("Tool-attribution audit coverage (#1763)", () => {
     // #2351: +5 canonical mesh-door tools (batch C) = 68 canonical.
     // #2375: +3 canonical mesh-door tools (batch D) = 71 canonical.
     // #2428: +1 canonical AgentDB-read tool (agentdb.trace.get) = 72 canonical.
-    // #2488: +1 canonical mesh-door tool (run_stock_screen) = 73 canonical.
+    // #2488: +1 canonical mesh-door tool (mcp_screener_screen_run) = 73 canonical.
     // #2581: +1 canonical mesh-door tool (run_options_strategy_screen) = 74 canonical.
     // #2731: +1 canonical tool (web_search) = 75 canonical.
     // #2760: +1 canonical tool (web_fetch) = 76 canonical.

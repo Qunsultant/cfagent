@@ -23,8 +23,9 @@ import path from "node:path";
 // Issue #1738: TradingAgent is an Agents SDK actor now, so its
 // module graph pulls `cloudflare:` imports the node loader cannot
 // resolve — mock the SDK with a plain base class (the
-// api_chat_route.test.ts idiom). The ThinkWorkflow stub stays: the
-// workflow class is still ThinkWorkflow by ADR 0004 W13.
+// api_chat_route.test.ts idiom). The workflow class extends plain
+// WorkflowEntrypoint via the port base (SupraFlo host decoupling;
+// ADR 0004 W13 superseded), stubbed in tests/stubs/cloudflareWorkers.ts.
 vi.mock("agents", () => {
   return {
     Agent: class MockAgent {
@@ -45,7 +46,7 @@ vi.mock("agents", () => {
     },
   };
 });
-import { ThinkWorkflow } from "@cloudflare/think/workflows";
+import { WorkflowEntrypoint } from "cloudflare:workers";
 import {
   runTradeApprovalFlow,
   TradingTradeWorkflow,
@@ -168,8 +169,8 @@ describe("trade approval flow (#291 T3b)", () => {
 });
 
 describe("trade workflow wiring (#291 T3b)", () => {
-  it("the workflow class extends ThinkWorkflow and is exported from the entrypoint", () => {
-    expect(TradingTradeWorkflow.prototype).toBeInstanceOf(ThinkWorkflow);
+  it("the workflow class extends plain WorkflowEntrypoint and is exported from the entrypoint", () => {
+    expect(TradingTradeWorkflow.prototype).toBeInstanceOf(WorkflowEntrypoint);
     // Slice 9 of #2902 moves the exports to src/server/exports.ts;
     // server.ts re-exports them. The live export surface is both files;
     // the export moved one directory deeper, so the relative path is

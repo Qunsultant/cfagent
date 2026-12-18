@@ -8,7 +8,7 @@ import { join } from "node:path";
  *
  * The invariants, all static (file-content) so they hold without a
  * live D1 or a running workflow:
- *   1. D1 read-back contract: the Stock Hub read resolves R2-pointer
+ *   1. D1 read-back contract: the Equity Hub read resolves R2-pointer
  *      rows before parsing, and parses the PARENT collation shape
  *      (timestamp from the row, opportunities merged from the
  *      child shard rows) — the two compounding causes of Gap 1.
@@ -86,7 +86,8 @@ function expectNoDoCalls(file: string, src: string) {
 
 describe("stockscr #7146 pins", () => {
   it("Gap 1 — the D1 read resolves R2-pointer rows and parses the parent collation shape", () => {
-    const handler = read("src/server/routes/handlers/screenerResearch.ts");
+    // #7838: the collation read lives in the SupraRes service core.
+    const handler = read("src/supra/suprares/core/screenerCollation.ts");
     expect(handler).toContain("resolveCanonicalReportBody");
     expect(handler).toContain("resolveScreenerRowBody");
     expect(handler).toContain("screenRunFromParentReportRow");
@@ -115,21 +116,14 @@ describe("stockscr #7146 pins", () => {
     expect(read("src/data/d1RunLedgerAdapter.ts")).toContain("async getAsyncJob(");
   });
 
-  it("Gap 3 — the mesh door probes free-run coverage through the one shared probe", () => {
-    const door = read("src/agents/orchestrator/meshScreenDoor.ts");
-    expect(door).toContain("probeDoorFreeCoverage");
-    expect(door).toContain("probePaidScreenCoverage");
-    expect(door).toContain("probe?.covered");
-    expect(door).toContain("probe?.refusedAtLimit");
-    expect(door).toContain("approved_free_quota_exhausted");
-    // Covered routes to the free path; the paid path is only the uncovered fall-through.
-    const branch = blockBetween(
-      door,
-      "if (await screenMonetizationOn(",
-      "return runFreeScreen(execution, universal, deps, { filters, userLogin: login, universeId, ...modeFields, ...execFields, ...presetFields, ...dispatchFields }, asyncJobSessionId, asyncJobId);\n}",
-    );
-    expect(branch).toContain("probeDoorFreeCoverage");
-    // The shared probe lives in one module; the UI seam imports it (no local copy).
+  it("Gap 3 — the generated door's paid seam probes free-run coverage through the one shared probe (#7838)", () => {
+    // The generated mcp_screener_screen_run door executes the
+    // SupraRes service, whose paid seam probes coverage before any
+    // checkout is minted — the one shared probe, no local copy.
+    // #7838: the door calls the service directly; the service's
+    // screen run reaches the paid seam.
+    const door = read("src/supra/suprares/core/screenerScreenService.ts");
+    expect(door).toContain("submitPaidStockScreenOrNull");
     expect(existsSync(join(ROOT, "src/services/paidScreenCoverageProbe.ts"))).toBe(true);
     expect(read("src/services/paidScreenCoverageProbe.ts")).toContain(
       "export async function probePaidScreenCoverage(",
@@ -138,11 +132,8 @@ describe("stockscr #7146 pins", () => {
     expect(seam).toContain(
       'import { probePaidScreenCoverage } from "../../../services/paidScreenCoverageProbe";',
     );
+    expect(seam).toContain("probePaidScreenCoverage(");
     expect(stripComments(seam)).not.toContain("async function probePaidScreenCoverage(");
-    // The quota-exhausted code exists on the door error type.
-    expect(read("src/agents/orchestrator/meshDoors.ts")).toContain(
-      '"approved_free_quota_exhausted"',
-    );
   });
 
   it("Gap 4a — GET /api/runs is served from the merged D1 runs, and /api/trading/reports/* is routed", () => {
@@ -194,8 +185,8 @@ describe("stockscr #7146 pins", () => {
       read("src/workflows/runStockScreenViaEngine.ts"),
     );
     expectNoDoCalls(
-      "src/agents/orchestrator/meshScreenDoor.ts",
-      read("src/agents/orchestrator/meshScreenDoor.ts"),
+      "src/supra/suprares/doors/screenerRoutes.ts",
+      read("src/supra/suprares/doors/screenerRoutes.ts"),
     );
     expectNoDoCalls(
       "src/data/d1ReportConfirmationAdapter.ts",
@@ -213,10 +204,10 @@ describe("stockscr #7146 pins", () => {
     // No ScreenerAgent DO reads in the /screener/latest read path
     // (other routes in this file still take the optional DO
     // accessor as a mount-provided dep — out of scope here).
-    const handlerSrc = read("src/server/routes/handlers/screenerResearch.ts");
+    const handlerSrc = read("src/supra/suprares/core/screenerCollation.ts");
     const latestFn = blockBetween(
       handlerSrc,
-      "async function latestScreenerRunsFromD1(",
+      "export async function latestScreenerRunsFromD1(",
       "\n}\n",
     );
     expect(stripComments(latestFn)).not.toContain("getScreenerDoors");

@@ -74,6 +74,7 @@ import { PortThink } from "../src/actors/thinkAdapter";
 // through the real Agent).
 (PortThink.prototype as unknown as Record<string, unknown>).onStart = async () => {};
 import { MockD1Database } from "./mock-d1";
+import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 import {
   createD1JobRunRecordDb,
   D1JobRunRecordStore,
@@ -184,16 +185,12 @@ afterEach(() => {
 });
 
 describe("SupraTik phase 1 item 4 — Think declarations on ScheduledAgent (#3121)", () => {
-  it("getScheduledTasks declares observe + copilot when the context is stored and the flag is on", async () => {
+  it("getScheduledTasks declares nothing: declared tasks fire from seeded D1 records (#7838)", async () => {
     const { agent } = makeScheduledHarness({
       context: { userLogin: "venus", environment: "PROD" },
     });
     const tasks = await agent.getScheduledTasks();
-    expect(tasks[STRATEGY_SCAN_OBSERVE_TASK_ID]).toBeDefined();
-    expect(tasks[STRATEGY_SCAN_OBSERVE_TASK_ID].schedule).toBe("every 1 hour");
-    expect(typeof tasks[STRATEGY_SCAN_OBSERVE_TASK_ID].handler).toBe("function");
-    expect(tasks[STOCK_COPILOT_TASK_ID]).toBeDefined();
-    expect(typeof tasks[STOCK_COPILOT_TASK_ID].handler).toBe("function");
+    expect(tasks).toEqual({});
   });
 
   it("getScheduledTasks declares neither without a stored screener context", async () => {
@@ -209,76 +206,26 @@ describe("SupraTik phase 1 item 4 — Think declarations on ScheduledAgent (#312
       copilotFlag: "0",
     });
     const tasks = await agent.getScheduledTasks();
-    expect(tasks[STRATEGY_SCAN_OBSERVE_TASK_ID]).toBeDefined();
-    expect(tasks[STOCK_COPILOT_TASK_ID]).toBeUndefined();
+    expect(tasks).toEqual({});
     expect(audits.map(([type]) => type)).toContain("stock_copilot.not_declared");
     expect(
       audits.find(([type]) => type === "stock_copilot.not_declared")?.[2],
     ).toMatchObject({ code: "flag_off" });
   });
 
-  it("the observe handler records the occurrence on this host and never dispatches", async () => {
-    const { agent, store, audits } = makeScheduledHarness({
-      context: { userLogin: "venus", environment: "PROD" },
-      copilotFlag: "0",
-    });
-    const tasks = await agent.getScheduledTasks();
-    const task = tasks[STRATEGY_SCAN_OBSERVE_TASK_ID];
-    if (!("handler" in task) || typeof task.handler !== "function") {
-      throw new Error("expected handler-form observe task");
-    }
-    await task.handler(observeTaskCtx());
-    expect((agent as any).schedule).not.toHaveBeenCalled();
-    expect((agent as any).scheduleEvery).not.toHaveBeenCalled();
-    const ledger = store.get(
-      STRATEGY_SCAN_OBSERVE_LEDGER_KEY,
-    ) as StrategyScanObserveOccurrence[];
-    expect(ledger).toHaveLength(1);
-    expect(ledger[0]).toMatchObject({
-      taskId: STRATEGY_SCAN_OBSERVE_TASK_ID,
-      occurrenceKey: "occ-0001",
-      idempotencyKey: "idem-0001",
-      phaseMinuteUtc: 35,
-    });
-    expect(audits.map(([type]) => type)).toContain("schedule.observe_occurrence");
-    expect(
-      audits.find(([type]) => type === "schedule.observe_occurrence")?.[2],
-    ).toMatchObject({ userLogin: "venus", occurrenceKey: "occ-0001" });
-  });
-
-  it("the copilot handler runs the cycle directly on this host and records the ledger row here", async () => {
+  it("declared tasks seed D1 records and declare nothing to Think (#7838)", async () => {
     const { agent, d1 } = makeScheduledHarness({
-      context: { userLogin: "owner", environment: "TEST" },
+      context: { userLogin: "venus", environment: "PROD" },
     });
-    const execute = vi.fn(async () => ({
-      outcome: "success" as const,
-      descriptor: "cycle complete: no trade",
-    }));
-    // Issue #7215 — the handler's execute port is the direct
-    // executor now, not the orchestrator RPC. (The probe write is
-    // the direct executor's own contract — see the next test.)
-    (agent as any).executeCopilotCycleDirect = execute;
     const tasks = await agent.getScheduledTasks();
-    const task = tasks[STOCK_COPILOT_TASK_ID];
-    if (!("handler" in task) || typeof task.handler !== "function") {
-      throw new Error("expected handler-form copilot task");
-    }
-    const scheduledFor = Date.now();
-    await task.handler(copilotTaskCtx(scheduledFor));
-    // The cycle ran in process with the resolved login + task
-    // identity — nothing crossed to an orchestrator stub.
-    expect(execute).toHaveBeenCalledTimes(1);
-    expect(execute).toHaveBeenCalledWith({
-      userLogin: "owner",
-      taskId: STOCK_COPILOT_TASK_ID,
-      scheduledFor,
-      occurrenceKey: "item4-occ-1",
-      idempotencyKey: "item4-idem-1",
-    });
-    // The wrapper recorded the run in the D1 ledger from this host.
-    const row = await latestLedgerRow(d1, STOCK_COPILOT_TASK_ID);
-    expect(row).not.toBeNull();
-    expect(row!.outcome).toBe("success");
+    expect(tasks).toEqual({});
+    const store = createD1UnifiedSchedulePorts({ d1: d1 as never }).unifiedSchedules;
+    const observe = await store.get(STRATEGY_SCAN_OBSERVE_TASK_ID);
+    expect(observe?.state).toBe("active");
+    expect(observe?.callback).toBe("_runDeclaredScheduledTask");
+    const copilot = await store.get(STOCK_COPILOT_TASK_ID);
+    expect(copilot?.state).toBe("active");
+    expect(copilot?.callback).toBe("_runDeclaredScheduledTask");
   });
 
   it("executeCopilotCycleDirect writes the probe on this host first, then runs the core", async () => {

@@ -99,7 +99,7 @@ function installFetch() {
       body = undefined;
     }
     fetchCalls.push({ url: String(url), method, body });
-    if (url === "/api/screener/presets" && method === "GET") {
+    if (url.includes("/api/v2/screener/presets_list") && method === "GET") {
       return jsonResponse(200, {
         presets: listPayload.map((p) => ({
           id: p.id,
@@ -111,7 +111,7 @@ function installFetch() {
         })),
       });
     }
-    if (url === "/api/screener/presets" && method === "POST") {
+    if (url.includes("/api/v2/screener/presets_create") && method === "POST") {
       return jsonResponse(201, { preset: { id: "p3", ...(body as object) } });
     }
     if (url.startsWith("/api/screener/presets/") && method === "DELETE") {
@@ -344,8 +344,8 @@ describe("Issue #1497 — ScreenerPresetManager", () => {
     expect(fetchCalls.some((c) => c.method === "DELETE" && c.url.endsWith("/p1"))).toBe(true);
   });
 
-  it("StockHub wires the manager into the stock run form (source pin, #2896)", () => {
-    const src = readFileSync("src/client/StockHub.tsx", "utf8");
+  it("EquityHub wires the manager into the stock run form (source pin, #2896)", () => {
+    const src = readFileSync("src/client/EquityHub.tsx", "utf8");
     expect(src).toContain("ScreenerPresetManager");
     // Issue #2909 (G2): preset application sets the criteria exactly
     // as setStockCriteria did and additionally clears any applied
@@ -412,8 +412,8 @@ describe("Issue #2886 (S2) — empty saves refused, full filter round-trips", ()
     expect(fetchCalls.some((c) => c.method === "POST")).toBe(false);
   });
 
-  it("StockHub wires the Presets tab to the live criteria, not {} (source pin)", () => {
-    const src = readFileSync("src/client/StockHub.tsx", "utf8");
+  it("EquityHub wires the Presets tab to the live criteria, not {} (source pin)", () => {
+    const src = readFileSync("src/client/EquityHub.tsx", "utf8");
     expect(src).not.toContain("currentFilter={{}}");
     expect(src).toContain("currentFilter={stockCriteriaToFilter(stockCriteria)}");
   });

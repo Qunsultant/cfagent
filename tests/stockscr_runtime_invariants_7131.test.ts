@@ -66,13 +66,14 @@ describe("stockscr runtime invariants (#7131)", () => {
   });
 
   it("run records live in SupraRec D1 only: /api/screener/latest reads D1, never the DO history", () => {
-    const handler = read("src/server/routes/handlers/screenerResearch.ts");
+    // #7838: latest/history serve through the SupraRes service;
+    // the one collation read is D1-only.
+    const handler = read("src/supra/suprares/core/screenerCollation.ts");
     const latest = blockBetween(
       handler,
-      '"/screener/latest"',
-      '"/screener/report.pdf"',
+      "export async function latestScreenerRunsFromD1(",
+      "\n}\n",
     );
-    expect(latest).toContain("latestScreenerRunsFromD1");
     expect(latest).not.toContain("getScreenerDoors");
     expect(latest).not.toContain("getHistory");
     // The D1 reader is the canonical-report adapter, source "screener".
