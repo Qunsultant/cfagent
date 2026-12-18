@@ -8,6 +8,8 @@
  */
 
 import type { AgentContext, ScheduleOptions } from "agents";
+import { paymentWorkflowBinding } from "../../config/envBindings";
+import { BusinessError } from "../../outcomes/outcomeAspects";
 import { defaultUniverseId } from "../../config/defaultUniverse";
 import type { AgentScheduleItem, Env, StockScreenerFilter } from "../../types";
 import type { NLQSchedulingPort, NLQSocialBriefPort, NLQStockScreenPort, NLQStockScreenRunResult } from "../nlq";
@@ -773,7 +775,7 @@ async function runChatPaidScreen(
     paymentBinding:
       deps.paymentWorkflowBinding !== undefined
         ? (deps.paymentWorkflowBinding ?? undefined)
-        : (deps.env.PAYMENT_WORKFLOW as unknown as PaymentWorkflowBinding | undefined),
+        : (paymentWorkflowBinding(deps.env) as PaymentWorkflowBinding | undefined),
     awaitOutcome: {
       kind: "await",
       run: async (started) => {
@@ -799,9 +801,9 @@ async function runChatPaidScreen(
       },
     },
   });
-  if (outcome.kind === "refused") throw new Error(outcome.message);
+  if (outcome.kind === "refused") throw new BusinessError(outcome.message);
   if (outcome.kind !== "awaited") {
-    throw new Error(`Chat paid screen ended in unexpected outcome "${outcome.kind}".`);
+    throw new BusinessError(`Chat paid screen ended in unexpected outcome "${outcome.kind}".`);
   }
   return outcome.result;
 }

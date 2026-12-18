@@ -8,6 +8,7 @@
  */
 
 import { screenerEventsQueue } from "../../config/screenerEventsQueue";
+import { appBaseUrl } from "../../config/envBindings";
 import type { TradingMode } from "../../config/modeSwitch";
 import type { AgentContext } from "agents";
 import type { DatabaseORM } from "../../orm";
@@ -637,7 +638,7 @@ export async function autonomousMarketScreen(
           pdfKey: run.pdfKey,
           runSource: "stock",
           reportUrl: run.pdfKey
-            ? `${deps.env.APP_BASE_URL || "https://agent.openaimp.com"}/api/v2/screener/report_pdf?key=${encodeURIComponent(String(run.pdfKey))}`
+            ? `${appBaseUrl(deps.env)}/api/v2/screener/report_pdf?key=${encodeURIComponent(String(run.pdfKey))}`
             : undefined,
         },
         createdAt: res.timestamp,

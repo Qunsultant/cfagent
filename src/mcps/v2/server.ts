@@ -550,9 +550,7 @@ export async function buildUnifiedV2McpCatalog() {
 
   return {
     endpoints: [
-      { path: "/mcp/v2", transport: "Streamable HTTP (@hono/mcp)", auth: "session | api-key | service-token | v2-jwt", mode: "unified-v2+legacy" },
-      { path: "/mcp", transport: "Streamable HTTP (@hono/mcp)", auth: "session | api-key", mode: "platform-mcp" },
-      { path: "/api/mcp", transport: "Streamable HTTP (@hono/mcp)", auth: "session | api-key", mode: "platform-mcp-alias" },
+      { path: "/mcp/v2", transport: "Streamable HTTP (@hono/mcp)", auth: "session | api-key | service-token | v2-jwt", mode: "unified-v2" },
       { path: "/mcp/scanner", transport: "Streamable HTTP (@hono/mcp)", auth: "public + x402", mode: "paid-scanner" },
     ],
     v2Tools: V2_MCP_TOOL_METADATA,

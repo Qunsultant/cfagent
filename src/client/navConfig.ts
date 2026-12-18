@@ -1,4 +1,5 @@
 import { ROUTES, hasNavEntry, getNavGroup, type RouteCategory, type RouteBadgeType, type NavEntryMeta, type SurfaceAudience } from "./routes";
+import { BusinessError } from "../outcomes/outcomeAspects";
 import { PLATFORM_ADMIN_NAV_ITEMS } from "./platformAdminConfig";
 import { navConfigData } from "@supra/exp";
 
@@ -214,7 +215,7 @@ export function buildDefaultLeftNavConfig(): LeftNavConfig {
     }
     const section = sections.find((sec) => sec.id === placement.section);
     if (!section) {
-      throw new Error(
+      throw new BusinessError(
         `syntheticNavItems: item "${synthetic.id}" names unknown section "${placement.section}"`,
       );
     }

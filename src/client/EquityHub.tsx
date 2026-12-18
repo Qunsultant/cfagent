@@ -8,6 +8,7 @@ import { deepLinkHrefForNavNode } from "./deepLinks";
 import { Skeleton, Button, Select, TextInput, Badge, Card, CardHeader, Notice, Checkbox, FieldShell, Flex, Grid, PageSection, Stack, Tabs, TabPanel } from "./components/ui";
 import { apiFetch as fetch } from "./apiFetch";
 import { platformApiClient } from "./v2/apiClient";
+import { BusinessError } from "../outcomes/outcomeAspects";
 import {
   getScreeningProviders,
   noScreeningProviderMessage,
@@ -897,9 +898,9 @@ export function EquityHub({
         // run request id when the body carries one) instead of the
         // bare fixed string; every other error keeps the string.
         if (response.status === 402) setOffer402({ runRequestId: data.runRequestId });
-        throw new Error(mapScreenErrorFromBody(response.status, data));
+        throw new BusinessError(mapScreenErrorFromBody(response.status, data));
       }
-      if (data.validationError) throw new Error(data.validationError);
+      if (data.validationError) throw new BusinessError(data.validationError);
 
       // Issue #261: manual results feed the unified ScreenerResultsView.
       // Issue #270: sharded ALL results render per-universe sections.

@@ -46,6 +46,7 @@
  */
 
 import type { TradingMode } from "../../../config/modeSwitch";
+import { paymentWorkflowBinding } from "../../../config/envBindings";
 import type { Env } from "../../../types";
 import type { StockScreenRunSpec } from "../../../workflows/stockScreenRunSpec";
 
@@ -166,8 +167,11 @@ export async function submitPaidStockScreenOrNull(
     let selectedProvider: Awaited<
       ReturnType<typeof resolveTenantDataProviderSelection>
     > = null;
-    let paidCommand: ReturnType<typeof buildStockScreenWorkflowCommand> | null =
-      null;
+    // Holder object: assignment happens inside the submit closure, so
+    // a plain let narrows to null at the read site (tsc never).
+    const paidCommandHolder: {
+      current: ReturnType<typeof buildStockScreenWorkflowCommand> | null;
+    } = { current: null };
     let storedBroker: Awaited<
       ReturnType<typeof resolveTenantBrokerSelection>
     > = null;
@@ -273,7 +277,7 @@ export async function submitPaidStockScreenOrNull(
           portfolioContext = await isPortfolioContextEnabled(args.readSettingRaw);
         }
         storedBroker = await resolveTenantBrokerSelection(args.env);
-        paidCommand = buildStockScreenWorkflowCommand(args.spec, {
+        paidCommandHolder.current = buildStockScreenWorkflowCommand(args.spec, {
           userLogin: args.userLogin,
           tenantId,
           provider: args.spec.provider ?? impliedProvider,
@@ -281,9 +285,9 @@ export async function submitPaidStockScreenOrNull(
           ...(args.environment !== undefined ? { environment: args.environment } : {}),
           ...(portfolioContext !== undefined ? { portfolioContext } : {}),
         });
-        return paidCommand;
+        return paidCommandHolder.current;
       },
-      paymentBinding: args.env.PAYMENT_WORKFLOW as unknown as
+      paymentBinding: paymentWorkflowBinding(args.env) as
         | import("../../../services/paymentWorkflowSubmission").PaymentWorkflowBinding
         | undefined,
       awaitOutcome: { kind: "none" },
@@ -333,7 +337,7 @@ export async function submitPaidStockScreenOrNull(
         { status: outcome.status ?? 503 },
       );
     }
-    const startedCommand: ReturnType<typeof buildStockScreenWorkflowCommand> | null = paidCommand;
+    const startedCommand = paidCommandHolder.current;
     if (outcome.kind !== "started" || !startedCommand) {
       return Response.json(
         { error: "Payment workflow could not start; no screener started." },
