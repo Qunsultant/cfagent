@@ -298,7 +298,7 @@ const RUN_SOURCE_BY_KIND: Record<string, string> = {
 };
 
 function xlsxUrlForSource(source: string, key: string): string | null {
-  if (source === "screener") return `/api/v2/screener/report_xlsx?key=${encodeURIComponent(key)}`;
+  if (source === "screener") return `/api/v2/screener/report.xlsx?key=${encodeURIComponent(key)}`;
   // Issue #2162: strategy runs store their workbook in the options family.
   if (source === "options_scanner" || source === "options_screen" || source === "options_strategy")
     return `/api/options/report.xlsx?key=${encodeURIComponent(key)}`;
@@ -317,7 +317,7 @@ function xlsxUrlForSource(source: string, key: string): string | null {
 
 /** Issue #1346: mirrors xlsxUrlForSource for the stored CSV artifact. */
 function csvUrlForSource(source: string, key: string): string | null {
-  if (source === "screener") return `/api/v2/screener/report_csv?key=${encodeURIComponent(key)}`;
+  if (source === "screener") return `/api/v2/screener/report.csv?key=${encodeURIComponent(key)}`;
   // Issue #2162: strategy runs store their CSV in the options family.
   if (source === "options_scanner" || source === "options_screen" || source === "options_strategy")
     return `/api/options/report.csv?key=${encodeURIComponent(key)}`;
@@ -634,15 +634,15 @@ export function runSummaryFromScreenerRun(run: ScreenerRunResult): RunSummary {
     resultCount: numOrNull(run.matchedCount),
     pdfKey: run.pdfKey ?? null,
     reportUrl: run.pdfKey
-      ? `/api/v2/screener/report_pdf?key=${encodeURIComponent(run.pdfKey)}`
+      ? `/api/v2/screener/report.pdf?key=${encodeURIComponent(run.pdfKey)}`
       : null,
     xlsxKey: run.xlsxKey ?? null,
     xlsxUrl: run.xlsxKey
-      ? `/api/v2/screener/report_xlsx?key=${encodeURIComponent(run.xlsxKey)}`
+      ? `/api/v2/screener/report.xlsx?key=${encodeURIComponent(run.xlsxKey)}`
       : null,
     csvKey: run.csvKey ?? null,
     csvUrl: run.csvKey
-      ? `/api/v2/screener/report_csv?key=${encodeURIComponent(run.csvKey)}`
+      ? `/api/v2/screener/report.csv?key=${encodeURIComponent(run.csvKey)}`
       : null,
     pdfStatus: run.pdfStatus ?? null,
     pdfError: run.pdfError ?? null,
