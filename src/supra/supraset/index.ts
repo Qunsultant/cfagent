@@ -64,6 +64,15 @@ export {
   validatePubRetrySetting,
   type PubRetryPolicy,
 } from "./core/pubRetrySettings";
+// SupraPub deliver-job values (SupraPub values, SupraSet resolution, #7885).
+export {
+  PUB_DELIVER_JOB_CHANNELS,
+  PUB_DELIVER_JOB_DEFAULTS,
+  PUB_DELIVER_JOB_SETTING_DEFAULTS,
+  PUB_DELIVER_JOB_SETTING_KEYS,
+  readPubDeliverJobSettings,
+  validatePubDeliverJobSetting,
+} from "./core/pubDeliverJobSettings";
 // The settings-family contract + door schemas (supravia-SW-2).
 export {
   SUPRASET_SETTING_FAMILIES,

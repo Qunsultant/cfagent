@@ -323,8 +323,10 @@ describe("schedule webhook follow-up builders (#3311)", () => {
 // ===========================================================================
 
 describe("handleScheduleWebhookRequest — edge gate (#3311)", () => {
+  // #7884: replay claims live in D1 — one shared store per suite.
+  const replayD1 = new MockD1Database();
   const env = (extra: Record<string, unknown> = {}) =>
-    ({ INBOUND_SCHEDULE_WEBHOOK_SECRET: SECRET, ...extra }) as unknown as Env;
+    ({ AGENT_DB: replayD1, INBOUND_SCHEDULE_WEBHOOK_SECRET: SECRET, ...extra }) as unknown as Env;
 
   it("answers 503 when the secret is not configured, and never dispatches", async () => {
     const dispatch = vi.fn(async () => new Response("{}", { status: 200 }));

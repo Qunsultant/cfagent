@@ -622,10 +622,9 @@ describe("manual route wiring (#4064)", () => {
         fileName: "options.csv",
       }),
     };
+    const d1 = new MockD1Database();
     const ctx = {
-      // #6101: the engine settlement records the run to D1;
-      // without AGENT_DB the recorder fails closed.
-      env: { AGENT_DB: new MockD1Database() },
+      env: { AGENT_DB: d1 },
       getOrm: () => orm,
       agentCtx: { storage: { ...storage, sql } },
       ensureTables: () => sql,
@@ -648,9 +647,9 @@ describe("manual route wiring (#4064)", () => {
     // The direct A2A Slack send went out once (mocked) and the
     // route-injected durable suppressor claimed the pair.
     expect(mockSlack).toHaveBeenCalledTimes(1);
-    const claims = Array.from(
-      sql.exec("SELECT run_id, destination FROM mas_delivery_claims"),
-    ) as { run_id: string; destination: string }[];
+    const claims = d1.sqlite
+      .prepare("SELECT run_id, destination FROM mas_delivery_claims")
+      .all() as { run_id: string; destination: string }[];
     expect(claims).toHaveLength(1);
     expect(claims[0].run_id).toMatch(/^options_scanner:manual:.*/);
     expect(claims[0].destination).toBe("slack");

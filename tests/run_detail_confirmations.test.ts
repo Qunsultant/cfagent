@@ -39,8 +39,6 @@ const baseCtx = (overrides: Partial<ReportsRouteDeps> = {}): ReportsRouteDeps =>
     getScreenerExecutionContext: async () => undefined,
     getReportDispatchHitl: async () => false,
     setReportDispatchHitl: vi.fn(),
-    getReportConfirmation: vi.fn(() => null),
-    decideReportConfirmation: vi.fn(),
     createReportConfirmation: vi.fn(() => "conf-1"),
     confirmationDeliveryMeta: vi.fn(() => ({})),
     deliverStoredReportEmail: vi.fn(async () => "sent" as const),
@@ -80,32 +78,35 @@ describe("Issue #1326 — GET /trading/reports/confirmations", () => {
       } as never,
       { AGENT_DB: d1 },
     );
+    const { createReportConfirmationAdapter } = await import(
+      "../src/data/createReportConfirmationPorts"
+    );
+    const store = createReportConfirmationAdapter({ AGENT_DB: d1 })!;
+    // reportId is the canonical row id; listByReportId joins on it.
+    const { getScheduledReportByRunId } = await import(
+      "../src/services/scheduledReports"
+    );
+    const canonical = await getScheduledReportByRunId(
+      { AGENT_DB: d1 },
+      "screener:2026-10-25T10:00:00.000Z",
+    );
+    await store.insertConfirmation({
+      id: "conf-1", kind: "screener", status: "pending",
+      createdAt: "2026-10-25T10:00:00.000Z", reportId: canonical!.id,
+      createdBy: null,
+      payloadJson: JSON.stringify({ title: "Screener follow-up" }),
+    });
+    await store.insertConfirmation({
+      id: "conf-2", kind: "email", status: "approved",
+      createdAt: "2026-10-25T09:00:00.000Z", reportId: canonical!.id,
+      createdBy: null,
+      payloadJson: JSON.stringify({ recipient: "dhmprstw@gmail.com", fileName: "report.pdf" }),
+    });
+    await store.decide("conf-2", "approved", "2026-10-25T09:30:00.000Z", "ceos");
     const ctx = baseCtx({
       env: { AGENT_DB: d1 },
-      ensureTables: () =>
-        makeSql({
-          mas_report_confirmations: [
-            {
-              id: "conf-1",
-              kind: "screener",
-              status: "pending",
-              created_at: "2026-10-25T10:00:00.000Z",
-              decided_at: null,
-              decided_by: null,
-              payload_json: JSON.stringify({ title: "Screener follow-up" }),
-            },
-            {
-              id: "conf-2",
-              kind: "email",
-              status: "approved",
-              created_at: "2026-10-25T09:00:00.000Z",
-              decided_at: "2026-10-25T09:30:00.000Z",
-              decided_by: "ceos",
-              payload_json: JSON.stringify({ recipient: "dhmprstw@gmail.com", fileName: "report.pdf" }),
-            },
-          ],
-        }),
-    });
+      reportConfirmationStore: store,
+    } as never);
     const res = await call(ctx, "/trading/reports/confirmations", "?runId=screener%3A2026-10-25T10%3A00%3A00.000Z");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);

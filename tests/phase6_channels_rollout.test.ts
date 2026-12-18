@@ -104,6 +104,8 @@ import type {
 import type { ResearchDataProvider, ChainSnapshot } from "../src/services/researchPipeline";
 import type { GoalDrivenScreenResult } from "../src/services/goalDrivenScreen";
 
+import { MockD1Database } from "./mock-d1";
+
 const NOW = Date.parse("2026-10-23T12:00:00Z");
 
 function makeSql(): MockSqlStorage {
@@ -389,6 +391,7 @@ describe("deliverScreeningContent dispatch (Phase 6)", () => {
       email: async () => ({ ok: false, error: "SMTP rejected" }),
       webhook: async () => ({ ok: true }),
     };
+    const d1 = new MockD1Database();
     const results = await deliverScreeningContent({
       channels: ["slack", "email", "webhook"],
       subject: "s",
@@ -396,16 +399,18 @@ describe("deliverScreeningContent dispatch (Phase 6)", () => {
       event: "screening.test",
       emailTo: "owner@example.com",
       senders,
-      sql,
+      env: { AGENT_DB: d1 },
       userLogin: "alice",
-    });
+    } as never);
     expect(results).toEqual([
       { channel: "slack", ok: true },
       { channel: "email", ok: false, error: "SMTP rejected" },
       { channel: "webhook", ok: true },
     ]);
-    const activity = listScreeningActivity(sql, "alice");
-    expect(activity.some((a) => a.kind === "delivery")).toBe(true);
+    const rows = d1.sqlite
+      .prepare("SELECT kind FROM mas_screening_activity WHERE user_login = ?")
+      .all("alice") as Array<{ kind: string }>;
+    expect(rows.some((a) => a.kind === "delivery")).toBe(true);
   });
 
   it("voice is honestly not a push channel, and an unconfigured channel fails explicitly", async () => {
