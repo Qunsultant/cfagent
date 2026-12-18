@@ -378,68 +378,37 @@ function stubScheduler(agent: ScheduledAgent, schedules: Array<{ id: string; cal
   return { calls, getRows: () => rows };
 }
 
-describe("ScheduledAgent.ensureHeartbeatAlarm (#4234)", () => {
-  it("arms the onCron alarm when none exists", async () => {
+describe("ScheduledAgent.ensureHeartbeatAlarm (#4234, retired #7838)", () => {
+  it("arms nothing when no alarm exists (Worker firer is the clock)", async () => {
     const agent = new ScheduledAgent(makeAgentCtx() as never, {} as never);
-    const { calls, getRows } = stubScheduler(agent, []);
+    const { calls } = stubScheduler(agent, []);
     const result = await agent.ensureHeartbeatAlarm(1800);
-    expect(result).toEqual({ armed: true, alreadyArmed: false });
-    // #6861 slice 1: the heartbeat arm carries its system source at
-    // arming — the Schedules row reads System / onCron / heartbeat
-    // alarm instead of Unknown.
-    expect(calls.scheduleEvery).toEqual([
-      {
-        intervalSeconds: 1800,
-        callback: "onCron",
-        payload: {
-          provenance: {
-            origin: "system",
-            createdBy: "system",
-            reason: "heartbeat alarm",
-            createdAt: expect.any(String),
-          },
-        },
-      },
-    ]);
-    expect(calls.cancel).toHaveLength(0);
-    expect(getRows().some((r) => r.callback === "onCron")).toBe(true);
-  });
-
-  it("skips arming when the onCron alarm already exists", async () => {
-    const agent = new ScheduledAgent(makeAgentCtx() as never, {} as never);
-    const { calls } = stubScheduler(agent, [{ id: "s1", callback: "onCron" }]);
-    const result = await agent.ensureHeartbeatAlarm(1800);
-    expect(result).toEqual({ armed: false, alreadyArmed: true });
+    expect(result).toEqual({ armed: false, alreadyArmed: false });
     expect(calls.scheduleEvery).toHaveLength(0);
     expect(calls.cancel).toHaveLength(0);
   });
 
-  it("force re-arm cancels the wedged alarm and re-creates it", async () => {
+  it("cancels an existing onCron heartbeat alarm (double-fire retirement)", async () => {
+    const agent = new ScheduledAgent(makeAgentCtx() as never, {} as never);
+    const { calls } = stubScheduler(agent, [{ id: "s1", callback: "onCron" }]);
+    const result = await agent.ensureHeartbeatAlarm(1800);
+    expect(result).toEqual({ armed: false, alreadyArmed: false });
+    expect(calls.scheduleEvery).toHaveLength(0);
+    expect(calls.cancel).toEqual(["s1"]);
+  });
+
+  it("force cancels the heartbeat alarm and re-creates nothing", async () => {
     const agent = new ScheduledAgent(makeAgentCtx() as never, {} as never);
     const { calls, getRows } = stubScheduler(agent, [
       { id: "s1", callback: "onCron" },
       { id: "s2", callback: "watchdogMissedSchedules" },
     ]);
     const result = await agent.ensureHeartbeatAlarm(1800, { force: true });
-    expect(result).toEqual({ armed: true, alreadyArmed: false });
+    expect(result).toEqual({ armed: false, alreadyArmed: false });
     expect(calls.cancel).toEqual(["s1"]);
-    // #6861 slice 1: the re-arm carries its system source too.
-    expect(calls.scheduleEvery).toEqual([
-      {
-        intervalSeconds: 1800,
-        callback: "onCron",
-        payload: {
-          provenance: {
-            origin: "system",
-            createdBy: "system",
-            reason: "heartbeat alarm",
-            createdAt: expect.any(String),
-          },
-        },
-      },
-    ]);
+    expect(calls.scheduleEvery).toHaveLength(0);
     expect(getRows().some((r) => r.callback === "watchdogMissedSchedules")).toBe(true);
-    expect(getRows().filter((r) => r.callback === "onCron")).toHaveLength(1);
+    expect(getRows().filter((r) => r.callback === "onCron")).toHaveLength(0);
   });
 
   it("refuses a non-positive interval instead of arming a broken alarm", async () => {

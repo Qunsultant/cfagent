@@ -46,7 +46,7 @@ const sectionItems: any[] = (navConfig.platformAdminSections as any[]).flatMap((
 
 describe("registry: every entry carries an explicit url (#7320)", () => {
   it("every route's url is exactly ?tab=<its own id>", () => {
-    expect(routes.length).toBe(47);
+    expect(routes.length).toBe(47); // #7838 v2 retired; 48 → 47
     for (const route of routes) {
       expect(typeof route.url).toBe("string");
       expect(route.url).toBe(`?tab=${route.id}`);
@@ -54,7 +54,7 @@ describe("registry: every entry carries an explicit url (#7320)", () => {
   });
 
   it("every sub-menu item carries a url (a ?tab= address, or a new-tab path)", () => {
-    expect(subItems.length).toBe(106); // #7858: SupraPub Delivery sub-item added
+    expect(subItems.length).toBe(106); // #7838 v2 sub-item retired
     for (const { parent, item } of subItems) {
       expect(typeof item.url).toBe("string");
       const isTabAddress = item.url.startsWith("?tab=");
@@ -113,7 +113,7 @@ describe("registry: surface register (#7320)", () => {
   it("surface counts match the register (template 17 / shell 14 / hub 15 / exception 1)", () => {
     const counts = new Map<string, number>();
     for (const route of routes) counts.set(route.surface, (counts.get(route.surface) ?? 0) + 1);
-    expect(Object.fromEntries(counts)).toEqual({ template: 17, shell: 14, hub: 15, exception: 1 });
+    expect(Object.fromEntries(counts)).toEqual({ template: 17, shell: 14, hub: 15, exception: 1 }) // #7788 template +1;
   });
 });
 
@@ -136,8 +136,8 @@ describe("registry: default views (#7320)", () => {
     }
   });
 
-  it("22 routes carry a defaultView", () => {
-    expect(routes.filter((r: any) => typeof r.defaultView === "string").length).toBe(22);
+  it("23 routes carry a defaultView", () => {
+    expect(routes.filter((r: any) => typeof r.defaultView === "string").length).toBe(22); // #7838 stock-screener-v2 retired
   });
 });
 

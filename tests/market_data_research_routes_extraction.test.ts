@@ -166,6 +166,23 @@ import {
   type MarketDataResearchRouteDeps,
 } from "../src/server/routes/handlers/marketDataResearch";
 import * as marketDataMod from "../src/services/marketDataResearch";
+import { createScreenerService } from "../src/supra/suprares/core/screenerService";
+import { handleLegacyScreenerServicePath } from "../src/supra/suprares/doors/legacyScreenerDispatch";
+
+/** #7838: the screen serves through the SupraRes service. */
+const legacyScreen = (ctx: MarketDataResearchRouteDeps, request: Request, path: string) =>
+  handleLegacyScreenerServicePath(
+    createScreenerService(ctx.env, {
+      audit: ctx.audit,
+      readSettingRaw: ctx.readSettingRaw,
+      runStockScreenViaEngine: ctx.runStockScreenViaEngine,
+      persistScreenerReportCanonical: ctx.persistScreenerReportCanonical,
+    }),
+    request,
+    path,
+    "alice",
+    20,
+  );
 
 const marketDataMocks = (marketDataMod as any).__mockMarketData as {
   fns: Record<string, ReturnType<typeof vi.fn>>;
@@ -216,7 +233,7 @@ const QUOTE_MARKERS = [
 const SCREEN_MARKERS = [
   '(path.endsWith(\"/market-data/compare\") || path.endsWith(\"/foss/compare\")) && (request.method === \"POST\" || request.method === \"GET\")',
   '(path.endsWith(\"/market-data/providers\") || path.endsWith(\"/foss/providers\")) && request.method === \"GET\"',
-  '(path.endsWith(\"/market-data/screen\") || path.endsWith(\"/foss/screen\") || path.endsWith(\"/yfinance/screen\")) && (request.method === \"POST\" || request.method === \"GET\")',
+  // #7838: the screen branch moved to the SupraRes service.
 ];
 
 function assertOrdered(srcText: string, markers: string[]) {
@@ -334,7 +351,7 @@ describe("market-data research handler behavior (extraction #377)", () => {
   it("POST /market-data/screen runs the screener and audits, returning stocks as results", async () => {
     const ctx = baseCtx();
     const filters = { sector: "Technology", maxRsi: 65 };
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/market-data/screen", filters), urlOf("/api/market-data/screen"), "/api/market-data/screen", "s");
+    const res = await legacyScreen(ctx, req("POST", "/api/market-data/screen", filters), "/api/market-data/screen");
     expect(res).not.toBeNull();
     const body = (await res!.json()) as any;
     expect(body.stocks).toEqual([{ symbol: "NVDA" }]);
@@ -357,7 +374,7 @@ describe("market-data research handler behavior (extraction #377)", () => {
   });
 
   it("GET /market-data/screen maps query params to filters", async () => {
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, baseCtx(), req("GET", "/api/market-data/screen?sector=Tech&maxRsi=70&gainersOnly=true"), urlOf("/api/market-data/screen?sector=Tech&maxRsi=70&gainersOnly=true"), "/api/market-data/screen", "s");
+    const res = await legacyScreen(baseCtx(), req("GET", "/api/market-data/screen?sector=Tech&maxRsi=70&gainersOnly=true"), "/api/market-data/screen");
     expect(res).not.toBeNull();
     expect(screenerMocks.fns.runScreen).toHaveBeenCalledWith(
       expect.objectContaining({

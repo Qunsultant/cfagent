@@ -62,7 +62,7 @@ describe("reports panel address (#4576)", () => {
     // Source pin: the button used to navigate to `?tab=screeners&view=reports`,
     // which renders the Forex screener. The reports panel renders on the
     // `reports` route, so the handler names that route and nothing else.
-    const src = readFileSync(resolve(__dirname, "../src/client/StockHub.tsx"), "utf8");
+    const src = readFileSync(resolve(__dirname, "../src/client/EquityHub.tsx"), "utf8");
     expect(src).toContain('onViewQueue={() => navigateToTab("reports")}');
     expect(src).not.toContain('navigateToTab("screeners", "reports")');
   });

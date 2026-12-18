@@ -237,7 +237,7 @@ const STEP4A_DATA_LAYER_FILES: Array<[string, number]> = [
 const STEP4D_SERVICE_FILES = [
   "src/services/scheduledReports.ts",
   "src/agents/orchestrator/autopilot.ts",
-  "src/server/routes/handlers/screenerPresets.ts",
+  "src/supra/suprares/core/screenerPresetService.ts",
   "src/server/routes/handlers/reports.ts",
   "src/server/routes/handlers/autopilot.ts",
   "src/agents/orchestrator/chatTurnHelpers.ts",

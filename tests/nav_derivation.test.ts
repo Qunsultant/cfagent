@@ -21,7 +21,7 @@
  * rule.)
  * (#2954 added the Assets Hub nav entry, navOrder 30, last in display
  * order; pin updated in the same PR per the pin rule.)
- * (#2896 replaced the screeners nav entry with the Stock Hub entry at
+ * (#2896 replaced the screeners nav entry with the Equity Hub entry at
  * the same navOrder 6 slot; pin updated in the same PR per the pin rule.)
  * (#2974 moved Workflows + Records NLQ into Platform, removed the
  * Research & Dual Feed nav entry, and reordered queues/nlq into the
@@ -101,7 +101,7 @@ describe("nav derivation", () => {
     const byId = new Map(NAVIGATION_ITEMS.map((i) => [i.id, i]));
     expect(byId.get("autopilot")!.label).toBe("Autopilot Control");
     expect(byId.get("order")!.label).toBe("Fast Order Ticket");
-    expect(byId.get("stock-hub")!.label).toBe("Stock Hub");
+    expect(byId.get("stock-hub")!.label).toBe("Equity Hub");
     expect(byId.get("assets-hub")!.label).toBe("Assets Hub");
     expect(byId.get("marketing-hub")!.label).toBe("Marketing Hub");
     expect(byId.get("docs")!.label).toBe("Docs & Reports");

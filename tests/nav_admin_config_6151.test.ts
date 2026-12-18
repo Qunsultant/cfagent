@@ -378,10 +378,11 @@ describe("admin-config routes (#6151 S4)", () => {
     expect(
       (first.body.personaDefaults as { persona: string; presetKey: string; overridden: boolean }[]),
     ).toEqual([
-      { persona: "platform-admin", presetKey: "alltabs", overridden: false },
-      { persona: "tenant-admin", presetKey: "alltabs", overridden: false },
-      { persona: "paid", presetKey: "alltabs", overridden: false },
-      { persona: "non-paid", presetKey: "alltabs", overridden: false },
+      // #7838 shipped persona defaults: admin/tenant/consumer/consumer.
+      { persona: "platform-admin", presetKey: "admin", overridden: false },
+      { persona: "tenant-admin", presetKey: "tenant", overridden: false },
+      { persona: "paid", presetKey: "consumer", overridden: false },
+      { persona: "non-paid", presetKey: "consumer", overridden: false },
     ]);
 
     const allowance = await callJson(
@@ -677,7 +678,8 @@ describe("availability narrowing (#6151 S4)", () => {
   it("a persona-default edit takes effect on the next availability call", async () => {
     const { world, sessionId } = await memberWorld();
     const before = await availability(world, sessionId);
-    expect(before.personaDefault).toBe("alltabs");
+    // #7838: shipped non-paid default is consumer.
+    expect(before.personaDefault).toBe("consumer");
     await world.adminConfig.setPersonaDefault("non-paid", "research", "admin-1");
     const after = await availability(world, sessionId);
     expect(after.personaDefault).toBe("research");
@@ -687,6 +689,7 @@ describe("availability narrowing (#6151 S4)", () => {
     // Deleting the override restores the shipped default.
     await world.adminConfig.deletePersonaDefault("non-paid");
     const restored = await availability(world, sessionId);
-    expect(restored.personaDefault).toBe("alltabs");
+    // #7838: restored shipped default is consumer.
+    expect(restored.personaDefault).toBe("consumer");
   });
 });
