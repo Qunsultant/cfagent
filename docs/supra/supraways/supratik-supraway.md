@@ -191,3 +191,7 @@ New api_tik doors schedule_flags_get and schedule_flags_update; ScheduleChannelF
 ## #7865 schedule controls D1 doors (2026-12-18)
 
 New api_tik doors schedule_controls_get and schedule_controls_update backed by D1 unified_schedule_settings via async controls variants; ScheduleControlsPanel consumes api_tik direct, no DO storage for controls. Remaining legacy schedules: handler/routes/copilot bridge archive after zero-caller proof, then bridge/command #7794, DO residue.
+
+## #7865 legacy schedules routes archive (2026-12-18)
+
+Legacy /api/schedules and /api/schedule route registrations removed: schedulesRunsRoutes archived path-mirrored as .deprecated.ts, trading schedule dispatch and copilot bridge /schedules branch removed. SupraTik api_tik_* doors are the only schedule surface. Handler helpers remain for orchestrator/workflow callers until extraction; then handler archive.

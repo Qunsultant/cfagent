@@ -1,4 +1,9 @@
 /**
+ * @deprecated Legacy schedules/runs v2 routes superseded by SupraTik api_tik_* doors
+ * (src/supra/supratik/doors/operations.ts). Archived path-mirrored per #7865;
+ * zero live callers after jobsApi/panel caller migration. Never delete.
+ */
+/**
  * Unified OpenAPIHono Schedules, Jobs & Runs routes
  * (Domain #2 of docs/architecture/application/api-domains.md; #7347 / #7352 Wave 3B).
  *

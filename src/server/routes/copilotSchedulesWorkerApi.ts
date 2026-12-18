@@ -9,7 +9,6 @@
 import type { Env } from "../../types";
 import { createD1AgentScheduleLoopSettingsAdapter } from "../../data/d1AgentScheduleLoopSettingsAdapter";
 import { handleReportsRoutes } from "./handlers/reports";
-import { handleSchedulesRoutes } from "./handlers/schedules";
 import { handleKnowledgeCorpusRoutes } from "./handlers/knowledgeCorpus";
 import { handleStockCopilotRoutes } from "./handlers/stockCopilot";
 import { handleCopilotChannelsRoutes } from "./handlers/copilotChannels";
@@ -101,17 +100,6 @@ export async function handleCopilotSchedulesWorkerRoutes(
     if (res) return res;
   }
 
-  if (subPath === "/schedules" || subPath.startsWith("/schedules/")) {
-    // Issue #7007 — the schedules context is D1-backed (reads from
-    // the unified store) and fully typed: the previous
-    // `{ env, audit } as never` stub had no SDK schedule methods,
-    // so the list path threw "listSchedules is not a function"
-    // live. Live-alarm arming/cancellation still belongs to the
-    // agent host (SupraTik on DO) and fails closed with a named
-    // error from the factory — never a route back to the DO.
-    const res = await handleSchedulesRoutes(undefined, undefined, createWorkerSchedulesRouteContext({ env, userLogin, audit: auditFn, settingsSnapshot: await loadScheduleSettingsSnapshot(env) }), normalizedRequest, normalizedUrl, subPath, sessionId);
-    if (res) return res;
-  }
 
   if (subPath === "/knowledge" || subPath.startsWith("/knowledge/")) {
     const res = await handleKnowledgeCorpusRoutes(undefined, undefined, {
