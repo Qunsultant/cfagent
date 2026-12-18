@@ -195,7 +195,7 @@ export type MeshDoorErrorCode =
   // an identifier clients may match, not a label.)
   | "pipeline_chain_not_found"
   | "pipeline_chain_stage_required"
-  // Issue #2488: the mesh screen door's (meshScreenDoor.ts)
+  // Issue #2488: the generated screener door's (#7838; ex-mesh-screen-door)
   // fail-closed refusal codes — budget_denied (the S5 budget
   // door refused the paid path), price_unavailable (no stored
   // catalogue price), checkout_email_required (no receipt

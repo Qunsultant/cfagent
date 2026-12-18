@@ -264,13 +264,23 @@ async function adoptStrategyScanBaselineRecord(
     const item = alarm as any;
     const alarmId = typeof item.id === "string" && item.id ? item.id : null;
     if (!alarmId) return;
-    if (await store.get(alarmId)) return;
+    const existingRecord = await store.get(alarmId);
+    if (existingRecord && existingRecord.definition?.d1Alarm !== true) return;
+    const baselineRecord = strategyScanBaselineToRecord(
+      { id: alarmId, callback: "autonomousOptionsAnalysis", payload: item.payload },
+      { userLogin: context.userLogin, cron: strategyScanCron },
+      new Date().toISOString(),
+    );
+    // #7838 D1 arm: the alarm record and the baseline record are one
+    // row — merge owner/provenance onto it, keeping the alarm flag.
     await store.save(
-      strategyScanBaselineToRecord(
-        { id: alarmId, callback: "autonomousOptionsAnalysis", payload: item.payload },
-        { userLogin: context.userLogin, cron: strategyScanCron },
-        new Date().toISOString(),
-      ),
+      existingRecord
+        ? {
+            ...baselineRecord,
+            definition: { ...baselineRecord.definition, d1Alarm: true },
+            createdAt: existingRecord.createdAt,
+          }
+        : baselineRecord,
     );
   } catch (error) {
     structuredLog.warn("scheduleMaintenance.strategy_scan_baseline_record_adopt_failed", {
@@ -328,13 +338,21 @@ async function saveStrategyScanBaselineRecord(
       });
       return;
     }
-    if (await store.get(alarmId)) return;
+    const existingRecord = await store.get(alarmId);
+    if (existingRecord && existingRecord.definition?.d1Alarm !== true) return;
+    const baselineRecord = strategyScanBaselineToRecord(
+      { id: alarmId, callback: "autonomousOptionsAnalysis", payload },
+      { userLogin: context.userLogin, cron: strategyScanCron },
+      new Date().toISOString(),
+    );
     await store.save(
-      strategyScanBaselineToRecord(
-        { id: alarmId, callback: "autonomousOptionsAnalysis", payload },
-        { userLogin: context.userLogin, cron: strategyScanCron },
-        new Date().toISOString(),
-      ),
+      existingRecord
+        ? {
+            ...baselineRecord,
+            definition: { ...baselineRecord.definition, d1Alarm: true },
+            createdAt: existingRecord.createdAt,
+          }
+        : baselineRecord,
     );
   } catch (error) {
     structuredLog.warn("scheduleMaintenance.strategy_scan_baseline_record_save_failed", {

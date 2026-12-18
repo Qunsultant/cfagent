@@ -8,6 +8,7 @@
  */
 
 import { screenerEventsQueue } from "../../config/screenerEventsQueue";
+import { appBaseUrl } from "../../config/envBindings";
 import type { TradingMode } from "../../config/modeSwitch";
 import type { AgentContext } from "agents";
 import type { DatabaseORM } from "../../orm";
@@ -550,7 +551,7 @@ export async function autonomousMarketScreen(
       return (outcome = { outcome: "skipped", detail: "service skipped" });
     }
     // Issue #7146 (Gap 5) — the `screener:last_runs` DO write is
-    // gone: no reader remains (the Stock Hub reads D1 since
+    // gone: no reader remains (the Equity Hub reads D1 since
     // #7131), so the write was a DO dependency with no consumers.
     // The `run` object below still feeds the canonical summary.
     try {
@@ -637,7 +638,7 @@ export async function autonomousMarketScreen(
           pdfKey: run.pdfKey,
           runSource: "stock",
           reportUrl: run.pdfKey
-            ? `${deps.env.APP_BASE_URL || "https://agent.openaimp.com"}/api/screener/report.pdf?key=${encodeURIComponent(String(run.pdfKey))}`
+            ? `${appBaseUrl(deps.env)}/api/v2/screener/report.pdf?key=${encodeURIComponent(String(run.pdfKey))}`
             : undefined,
         },
         createdAt: res.timestamp,
