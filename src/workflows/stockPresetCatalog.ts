@@ -5,7 +5,7 @@
  * The eight starter names were PROPOSED, not finalized — this
  * module labels every starter "proposed" and never presents
  * one as a finalized system preset. Choosing a starter COPIES
- * it to the user's My Presets (POST /api/screener/presets);
+ * it to the user's My Presets (POST /api/v2/screener/presets);
  * starters themselves are never edited and never written as
  * system rows. Copying a starter snapshots its proposed
  * criteria at copy time into the user's own preset — later
