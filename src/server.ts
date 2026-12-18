@@ -58,6 +58,7 @@ setJobPipelineControlOtelResolver(resolveJobPipelineControlObservers);
 
 import { requireAuth } from "@supra/sec/doors/auth";
 import { proxySechubPathIfStandalone } from "@supra/sec/doors/sechubClient";
+import { handleTradingOmniRoutes, handleTradingQuotesRoutes, handleTradingApproveRoutes } from "./server/routes/trading";
 import { handleCoreEarlyRoutes, handleCoreLateRoutes, ensureBreakerDurability } from "./server/routes/core";
 import { handleNavRoutes } from "./server/routes/nav";
 import { handlePrivacyRoutes, handlePrivacyChainsRoutes, handlePrivacyReportsRoutes } from "./server/routes/privacy";
