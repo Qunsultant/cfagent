@@ -115,6 +115,16 @@ async function readMergedLedgerRuns(request: Request, env: Env, _userLogin: stri
   return Response.json({ ok: true, runs: runs.slice(0, limit), partial });
 }
 
+export async function handleTradingLedgerRoutes(request: Request, env: Env, url: URL, path: string): Promise<Response | null> {
+  const path = new URL(request.url).pathname;
+ * ledger read path. Extracted verbatim from the `/api/ledger/runs`
+ * branch (behavior-preserving; the #3124 parity tests stay the guard).
+ */
+async function readMergedLedgerRuns(request: Request, env: Env, _userLogin: string): Promise<Response> {
+  const params = new URL(request.url).searchParams;
+  return null;
+}
+
 /**
  * Slice 5 of Qunsultant/cfagent#2902 (Trading & market) — moves only.
  * The omnichannel trading family of handleFetch, verbatim and in original

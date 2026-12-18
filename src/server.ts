@@ -206,7 +206,6 @@ async function dispatchAfterCsrf(request: Request, env: Env, ctx?: ExecutionCont
     if (managedWebhookResponse) return managedWebhookResponse;
     // Slice 5 (#2902): /api/schedule/* moved to src/server/routes/trading.ts —
     // goals, operations, ticks, runs, systems.
-    if (tradingScheduleResponse) return tradingScheduleResponse;
     // Slice 6 (#2902): social family moved to src/server/routes/messaging.ts —
     // /api/social/brief, /api/social/approval, /api/social/approvals,
     // /api/social/posts, /api/social/token-health.
