@@ -35,7 +35,7 @@ export const ScreenerErrorResponseSchema = z.object({
 });
 
 /* ------------------------------------------------------------------ */
-/* Screen run (POST+GET /api/v2/screener/screen_run)                       */
+/* Screen run (POST+GET /api/v2/screener/screens)                       */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -87,7 +87,7 @@ export const StockScreenRequestSchema = z
   )
   .meta({ id: "StockScreenRequest" });
 
-/** GET /api/v2/screener/screen_run query — every param is read as a string. */
+/** GET /api/v2/screener/screens query — every param is read as a string. */
 export const MarketScreenQuerySchema = z.strictObject({
   sector: z.string().optional(),
   search: z.string().optional(),
@@ -173,10 +173,10 @@ export const StockScreenResponseSchema = z
     pdfKey: z.string().optional(),
     pdfStatus: z.string().optional(),
     pdfError: z.string().optional(),
-    reportUrl: z.string().describe("/api/v2/screener/report_pdf?key=… when a PDF exists.").optional(),
+    reportUrl: z.string().describe("/api/v2/screener/report.pdf?key=… when a PDF exists.").optional(),
     xlsxKey: z.string().optional(),
     xlsxStatus: z.string().optional(),
-    xlsxUrl: z.string().describe("/api/v2/screener/report_xlsx?key=… when an XLSX exists.").optional(),
+    xlsxUrl: z.string().describe("/api/v2/screener/report.xlsx?key=… when an XLSX exists.").optional(),
     sharded: z.boolean().meta({ examples: [true] }).optional(),
     universes: z.array(StockScreenUniverseResultSchema).optional(),
     jobId: z.string().optional(),
@@ -188,7 +188,7 @@ export const StockScreenResponseSchema = z
   .meta({ id: "StockScreenResponse" });
 
 /* ------------------------------------------------------------------ */
-/* Presets (GET+POST /api/v2/screener/presets_list, DELETE …/{id})             */
+/* Presets (GET+POST /api/v2/screener/presets, DELETE …/{id})             */
 /* ------------------------------------------------------------------ */
 
 const stockPresetCriteriaSchema = z
@@ -285,11 +285,11 @@ export const RegenerateReportResponseSchema = z
     pdfKey: z.string().optional(),
     pdfError: z.string().optional(),
     timestamp: z.string().datetime().describe("The regenerated run's timestamp.").optional(),
-    reportUrl: z.string().describe("/api/v2/screener/report_pdf?key=… when a PDF exists.").optional(),
+    reportUrl: z.string().describe("/api/v2/screener/report.pdf?key=… when a PDF exists.").optional(),
   })
   .meta({ id: "RegenerateReportResponse" });
 
-/** GET /api/v2/screener/report_pdf|report_xlsx|report_csv query — the download key. */
+/** GET /api/v2/screener/report.pdf|report_xlsx|report_csv query — the download key. */
 export const ScreenerReportDownloadQuerySchema = z.strictObject({
   key: z.string().optional(),
 });

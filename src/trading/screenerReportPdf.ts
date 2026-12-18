@@ -4,7 +4,7 @@
  * Generates a screening report PDF with pdf-lib (pure JS, Workers-compatible —
  * no headless browser). Used by:
  *   - the scheduled tick → Slack file upload + email attachment
- *   - the manual run → downloadable via GET /api/v2/screener/report_pdf
+ *   - the manual run → downloadable via GET /api/v2/screener/report.pdf
  *
  * Issue #2088: the whole document is Letter landscape (792 x 612,
  * 720pt content width) — no mixed orientations. Every section is

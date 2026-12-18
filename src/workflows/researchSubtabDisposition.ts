@@ -47,7 +47,7 @@ export interface ResearchSubtab {
 export const RESEARCH_SUBTABS: readonly ResearchSubtab[] = [
   {
     id: "screener",
-    dataPath: "GET /api/v2/screener/screen_run",
+    dataPath: "GET /api/v2/screener/screens",
     disposition: "canonical-screen",
     canonical: ["stockScreenRunSpec", "screenExecutionBroker", "stockScreenPlanner", "screenRunFinalize"],
     note: "Normalized in Slice 1: market-data source, deliver false, provider yahoo, persist-only.",

@@ -1,3 +1,7 @@
+import { readScheduleSetting, writeScheduleSetting } from "../../../data/d1ScheduleSettings";
+import { scheduleControlsViewFromSettings, applyScheduleControlsPatchAsync } from "../../../services/scheduleControls";
+import { createFeatureFlagPort } from "../../../features/createFeatureFlagPort";
+import { resolveScheduleChannelFlagsView, applyScheduleChannelToggle } from "../../../features/scheduleChannelFlags";
 import { OPERATION_CATALOG } from "../../../orchestrate";
 import { getBuiltinScheduledGoals } from "../../../config/builtinScheduledGoals";
 import { SCHEDULE_SYSTEMS, WORKER_CRON_TRIGGERS_INVENTORY } from "../../../services/scheduleSystems";
@@ -57,7 +61,11 @@ export const supraTikDoorExecutor: TikDoorExecutor = async (operation, env, inpu
     case "approval_approve": case "approval_reject": { const record = await store.get(id); if (!record) return { id, found: false }; const next = { ...record, state: operation === "approval_approve" ? "active" as const : "disabled" as const, updatedAt: now() }; await store.save(next); return next; }
     case "retire_async_job_alarms": { const cleared = await store.clearPaused(); return { cleared }; }
           case "schedule_tick_list": return { ok: true, ticks: await store.listByKind("internal") };
-      case "schedule_operation_list": return { ok: true, operations: OPERATION_CATALOG };
+      case "schedule_flags_get": { const port = createFeatureFlagPort(env); const view = await resolveScheduleChannelFlagsView(port); return { ok: true, ...view, canToggle: true }; }
+      case "schedule_flags_update": { const port = createFeatureFlagPort(env); const result = await applyScheduleChannelToggle(port, str(input.flag), input.enabled === true); if (!result.ok) return { ok: false, error: result.message, code: result.code }; const view = await resolveScheduleChannelFlagsView(port); return { ok: true, ...view, canToggle: true, flag: str(input.flag), enabled: input.enabled === true }; }
+      case "schedule_controls_get": { const db = (env as { AGENT_DB?: unknown }).AGENT_DB; const items = await store.listByKind("internal"); return scheduleControlsViewFromSettings((key) => readScheduleSetting(db as never, key), env, items as never); }
+    case "schedule_controls_update": { const db = (env as { AGENT_DB?: unknown }).AGENT_DB; const read = (key: string) => readScheduleSetting(db as never, key); const result = await applyScheduleControlsPatchAsync(read, (key, value) => writeScheduleSetting(db as never, key, value), input as never, new Date().toISOString()); if (!result.ok) return { ok: false, error: result.message }; const items = await store.listByKind("internal"); return scheduleControlsViewFromSettings(read, env, items as never); }
+    case "schedule_operation_list": return { ok: true, operations: OPERATION_CATALOG };
       case "goal_builtin_list": return { ok: true, goals: getBuiltinScheduledGoals(), removedBuiltinGoalIds: [] };
       case "system_list": return { ok: true, systems: SCHEDULE_SYSTEMS, workerCronTriggers: WORKER_CRON_TRIGGERS_INVENTORY };
       case "callback_list": return { ok: true, callbacks: CREATABLE_SCHEDULE_CALLBACKS };

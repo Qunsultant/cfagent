@@ -321,7 +321,7 @@ async function deliverPdfToSlack(
   const channel = (deps.env as any).SCREENER_SLACK_CHANNEL || (deps.env as any).SLACK_CHANNEL;
   const reportUrl = event.pdfKey
     ? screenerReportUrl(configuredAppBaseUrl(deps.env), event.pdfKey)
-    : absoluteReportUrl(configuredAppBaseUrl(deps.env), "/api/v2/screener/report_pdf");
+    : absoluteReportUrl(configuredAppBaseUrl(deps.env), "/api/v2/screener/report.pdf");
 
   if (!botToken) {
     // No bot token: link the downloadable report in the channel message.
@@ -583,7 +583,7 @@ async function publishCompleted(
   const pdf = await fetchScreenerPdf(deps, event.pdfKey, event.pdfStatus, event.pdfError);
   const reportUrl = event.pdfKey
     ? screenerReportUrl(configuredAppBaseUrl(deps.env), event.pdfKey)
-    : absoluteReportUrl(configuredAppBaseUrl(deps.env), "/api/v2/screener/report_pdf");
+    : absoluteReportUrl(configuredAppBaseUrl(deps.env), "/api/v2/screener/report.pdf");
   const plainTextWithDigest = digest ? `💡 ${digest}\n\n${plainText}` : plainText;
   const slackBody = pdf || cfpay
     ? plainTextWithDigest

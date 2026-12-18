@@ -179,7 +179,7 @@ export function createScreenerService(env: Env, deps: ScreenerServiceDeps) {
           pdfError: out.pdfError,
           timestamp: out.timestamp,
           reportUrl: out.pdfKey
-            ? `/api/v2/screener/report_pdf?key=${encodeURIComponent(out.pdfKey)}`
+            ? `/api/v2/screener/report.pdf?key=${encodeURIComponent(out.pdfKey)}`
             : undefined,
         },
       };
