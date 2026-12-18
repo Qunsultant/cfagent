@@ -1,11 +1,28 @@
 import { withBreaker } from "../breakers/breakerDecorator";
-import { BreakerOpenError } from "../breakers/breakerPorts";
 import { defaultBreakerRegistry } from "../breakers/createBreakerPorts";
 import type { CircuitBreaker } from "../breakers/breakerPorts";
 
 export type NasdaqExchange = "nasdaq" | "nyse" | "amex";
 
+/**
+ * Issue #7838 (owner report 2026-12-18): where a listings row came
+ * from. This field is what #1554 lacked — without it a substituted
+ * row was indistinguishable from a live row, so substitution was
+ * forbidden and a feed timeout hard-failed the whole screen. With
+ * provenance stamped on every row, a labeled last-good or catalogue
+ * universe may serve when the live feed fails: never silent, never
+ * a hard failure while a labeled universe exists.
+ */
+export interface ListingProvenance {
+  source: "live" | "last-good-cache" | "curated-catalogue";
+  /** ISO timestamp the membership was captured (live fetch or catalogue). */
+  asOf: string;
+  /** Why the live feed did not serve, when source is not live. */
+  reason?: string;
+}
+
 export interface NasdaqStockListing {
+  provenance?: ListingProvenance;
   symbol: string;
   companyName: string;
   exchange: NasdaqExchange;
@@ -64,6 +81,7 @@ function parseRow(row: NasdaqScreenerRow, exchange: NasdaqExchange): NasdaqStock
 
 import { getExternalApisConfig } from "../config/etapiConfig";
 import { getCachedQuote, setCachedQuote } from "./quoteCache";
+import { getCuratedStockUniverse } from "../config/curatedStockUniverse";
 
 export async function fetchAllUsStockListings(
   fetcher: typeof fetch = fetch,
@@ -71,7 +89,7 @@ export async function fetchAllUsStockListings(
   // shares the per-isolate default). No fallback: listings have no
   // stale cache beyond the 5-minute quoteCache checked above, and
   // #1554 forbids substituting the curated universe.
-  opts?: { breaker?: CircuitBreaker }
+  opts?: { breaker?: CircuitBreaker; maxRetries?: number; retryDelayMs?: number }
 ): Promise<NasdaqStockListing[]> {
   // #411: the full-universe sweep is cached for 5 minutes in memory.
   const cachedListings = getCachedQuote<NasdaqStockListing[]>("nasdaq:listings:all");
@@ -80,7 +98,9 @@ export async function fetchAllUsStockListings(
   const extConfig = getExternalApisConfig();
   const exchanges: NasdaqExchange[] = (extConfig?.nasdaqListings?.exchanges as NasdaqExchange[]) || ["nasdaq", "nyse", "amex"];
   const pageSize = extConfig?.nasdaqListings?.pageSize || 5000;
-  const timeoutMs = extConfig?.nasdaqListings?.timeoutMs || 2500;
+  const timeoutMs = extConfig?.nasdaqListings?.timeoutMs || 20000;
+  const maxRetries = opts?.maxRetries ?? extConfig?.nasdaqListings?.maxRetries ?? 2;
+  const retryDelayMs = opts?.retryDelayMs ?? 300;
   const baseUrl = extConfig?.nasdaqListings?.url || "https://api.nasdaq.com/api/screener/stocks";
 
   let pages: NasdaqStockListing[][] = [];
@@ -99,22 +119,32 @@ export async function fetchAllUsStockListings(
         url.searchParams.set("offset", String(offset));
         url.searchParams.set("exchange", exchange);
 
-        let response: Response;
-        try {
-          response = await fetcher(url.toString(), {
-            signal: typeof AbortSignal !== "undefined" && "timeout" in AbortSignal ? AbortSignal.timeout(timeoutMs) : undefined,
-            headers: {
-              Accept: "application/json, text/plain, */*",
-              Origin: "https://www.nasdaq.com",
-              "User-Agent": "Mozilla/5.0",
-            },
-          });
-        } catch (fetchErr) {
-          throw new Error(`Nasdaq ${exchange.toUpperCase()} listings timed out or failed: ${fetchErr instanceof Error ? fetchErr.message : String(fetchErr)}`);
+        // Bounded retry with backoff (#7838): one timed-out page must
+        // not kill the whole universe. Retry network/timeout, 429, 5xx.
+        let response: Response | null = null;
+        let lastErr: Error | null = null;
+        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+          if (attempt > 0) await new Promise((r) => setTimeout(r, retryDelayMs * 2 ** (attempt - 1)));
+          try {
+            response = await fetcher(url.toString(), {
+              signal: typeof AbortSignal !== "undefined" && "timeout" in AbortSignal ? AbortSignal.timeout(timeoutMs) : undefined,
+              headers: {
+                Accept: "application/json, text/plain, */*",
+                Origin: "https://www.nasdaq.com",
+                "User-Agent": "Mozilla/5.0",
+              },
+            });
+          } catch (fetchErr) {
+            lastErr = new Error(`Nasdaq ${exchange.toUpperCase()} listings timed out or failed: ${fetchErr instanceof Error ? fetchErr.message : String(fetchErr)}`);
+            response = null;
+            continue;
+          }
+          if (response.ok) break;
+          lastErr = new Error(`Nasdaq ${exchange.toUpperCase()} listings failed [HTTP ${response.status}]`);
+          if (response.status !== 429 && response.status < 500) break;
+          response = null;
         }
-        if (!response.ok) {
-          throw new Error(`Nasdaq ${exchange.toUpperCase()} listings failed [HTTP ${response.status}]`);
-        }
+        if (!response) throw lastErr ?? new Error(`${exchange.toUpperCase()} listings failed`);
 
         const payload = await response.json() as {
           data?: {
@@ -132,17 +162,12 @@ export async function fetchAllUsStockListings(
       return listings;
     })))).value;
   } catch (err) {
-    // Issue #1745: a tripped breaker surfaces as its business error,
-    // unwrapped — the #1554 wrap below is for provider errors only.
-    if (err instanceof BreakerOpenError) throw err;
-    // #1554 (parent #913): fail explicit. The curated universe must
-    // never be substituted for a failed live feed, and a failed feed
-    // must never be cached: NasdaqStockListing carries no provenance
-    // field, so substituted rows would be indistinguishable from live
-    // rows downstream. Callers surface this throw as unavailable.
-    throw new Error(
-      `Live Nasdaq listings feed failed: ${err instanceof Error ? err.message : String(err)}; no static universe was substituted.`
-    );
+    // #7838 owner direction supersedes #1554's hard failure: rows now
+    // carry provenance, so serve the labeled last-good universe, else
+    // the labeled curated catalogue. Never silent, never hard-fail
+    // while a labeled universe exists. Breaker-open takes same path.
+    const reason = err instanceof Error ? err.message : String(err);
+    return labeledFallbackListings(reason);
   }
 
   const unique = new Map<string, NasdaqStockListing>();
@@ -153,10 +178,59 @@ export async function fetchAllUsStockListings(
   }
   const listings = Array.from(unique.values());
   if (listings.length === 0) {
-    // #1554 (parent #913): an empty live result is a failure, not a
-    // cue to substitute the curated table (see the catch above).
-    throw new Error("Live Nasdaq listings feed returned no listings; no static universe was substituted.");
+    return labeledFallbackListings("Live listings feed returned no listings");
   }
+  const asOf = new Date().toISOString();
+  for (const listing of listings) listing.provenance = { source: "live", asOf };
+  lastGoodListings = { listings, asOf };
   setCachedQuote("nasdaq:listings:all", listings);
   return listings;
+}
+
+/**
+ * Last successful live sweep this isolate saw (#7838). Served, labeled
+ * with its original as-of, when the live feed fails after retries.
+ * In-isolate by design: the curated catalogue below is the cold-start
+ * floor, so persistence is an optimization, never a correctness need.
+ */
+let lastGoodListings: { listings: NasdaqStockListing[]; asOf: string } | null = null;
+
+/** Test seam: clear the last-good sweep. */
+export function __resetLastGoodListings(): void {
+  lastGoodListings = null;
+}
+
+/** Human label for a listings provenance, for summaries/reports. */
+export function listingProvenanceLabel(listings: NasdaqStockListing[]): string {
+  const p = listings[0]?.provenance;
+  if (!p) return "universe source: live Nasdaq listings";
+  if (p.source === "live") return `universe source: live Nasdaq listings as of ${p.asOf}`;
+  if (p.source === "last-good-cache")
+    return `universe source: last-good listings cached as of ${p.asOf} (live feed failed: ${p.reason ?? "unknown"})`;
+  return `universe source: curated index-membership catalogue as of ${p.asOf} (live feed failed: ${p.reason ?? "unknown"})`;
+}
+
+function labeledFallbackListings(reason: string): NasdaqStockListing[] {
+  if (lastGoodListings && lastGoodListings.listings.length > 0) {
+    return lastGoodListings.listings.map((l) => ({
+      ...l,
+      provenance: { source: "last-good-cache" as const, asOf: lastGoodListings!.asOf, reason },
+    }));
+  }
+  // Cold start, live feed down: declared curated catalogue, labeled.
+  // Catalogue-declared default price rides only as display membership
+  // data under the curated-catalogue provenance label; screening
+  // quotes always come from the selected broker.
+  const asOf = new Date().toISOString();
+  return getCuratedStockUniverse().map((item) => ({
+    symbol: item.symbol.toUpperCase(),
+    companyName: item.companyName,
+    exchange: item.exchange,
+    lastPrice: item.defaultPrice,
+    change: 0,
+    changePercent: 0,
+    marketCap: item.marketCap,
+    sector: item.sector,
+    provenance: { source: "curated-catalogue" as const, asOf, reason },
+  }));
 }

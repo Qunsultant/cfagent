@@ -180,7 +180,6 @@ export async function startDiscreteJob(
       ...(params.itemsByUser ? { itemsByUser: params.itemsByUser } : {}),
       ...(params.nowMs !== undefined ? { nowMs: params.nowMs } : {}),
     },
-    workflowName: "DISCRETE_JOB_WORKFLOW",
   });
   return { instanceId: started.workflowId };
 }

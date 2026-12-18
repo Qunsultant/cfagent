@@ -1,158 +1,186 @@
 /**
- * Issue #7007 — the D1-backed SchedulesRouteDeps for the Worker
- * schedules handler (`handleCopilotSchedulesWorkerRoutes`).
+ * Issue #7007 / #7838 — the D1-backed SchedulesRouteDeps for the
+ * Worker schedules handler (`handleCopilotSchedulesWorkerRoutes`).
  *
- * The defect: the handler called handleSchedulesRoutes with
- * `{ env, audit } as never`, so the list path called
- * ctx.listSchedules() on a stub that has no Agents SDK schedule
- * methods, and the Schedules list failed live with
- * "e.listSchedules is not a function". The `as never` cast hid the
- * missing methods from TypeScript; this factory builds the full
- * context, typed, so the cast is gone.
- *
- * What it supplies (reads, from the D1 unified schedule store —
- * #6503: every schedule is a real stored schedule, the store is
- * the source of truth):
- * - listSchedules / getScheduleById: stored records mapped through
- *   the existing unifiedRecordToAgentSdkScheduleItem (the same
- *   mapping the DO hosts' routes already use for stored rows).
- * - getScreenerExecutionContext: the request's signed-in login
- *   (the Worker-established identity, same as the copilot routes).
- * - creatableScheduleCallbacks / accountScopedScheduleCallbacks:
- *   the one allow-lists from scheduleCallbacks.ts (reused, not
- *   re-declared — the GET list response spreads the first).
- *
- * What it deliberately does NOT supply (named gaps, fail-closed):
- * live-alarm arming and cancellation (schedule, scheduleEvery,
- * cancelSchedule), callback execution (runScheduleCallback and the
- * screen/token-renewal callbacks), and the DO agent storage
- * (agentCtx). Those still live with SupraTik on the
- * Durable Object; a Worker route that reaches one fails with a
- * named error instead of a cryptic TypeError, and never silently
- * writes a store-only change that leaves the live alarm armed.
- * Do not "fix" a gap by routing back to the DO — that trips the
- * #6858 zero-API-in-DO boundary gate.
+ * DO-free arm/fire (owner go #7838): arming and cancellation are
+ * real D1 record writes through the SupraTik D1 ScheduleAlarms
+ * port, dispatch executes through the orchestrator's existing
+ * executeScheduleCallback entry, and the schedule-controls
+ * settings resolve from a D1 snapshot (unified_schedule_settings)
+ * preloaded by the caller. No throwing Proxy, no agentCtx, no
+ * ScheduledAgent leg: create/resume/pause/delete/trigger all run
+ * in the Worker against D1.
  */
-import type { AgentContext, Schedule, ScheduleCriteria } from "agents";
+import type { Schedule, ScheduleCriteria } from "agents";
+import { agentDbBinding } from "../../config/envBindings";
+import { BusinessError } from "../../outcomes/outcomeAspects";
 import type { Env } from "../../types";
 import type { SchedulesRouteDeps } from "./handlers/schedules";
-import { BusinessError } from "../../outcomes/outcomeAspects";
 import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
-import { unifiedRecordToAgentSdkScheduleItem } from "../../services/agentScheduleCapability";
+import {
+  readAllScheduleSettings,
+  writeScheduleSetting,
+} from "../../data/d1ScheduleSettings";
+import { resolveEffectiveScheduleFloor } from "../../services/scheduleControls";
 import {
   ACCOUNT_SCOPED_SCHEDULE_CALLBACKS,
   CREATABLE_SCHEDULE_CALLBACKS,
 } from "../../agents/orchestrator/scheduleCallbacks";
+import { createD1ScheduleAlarms } from "../../supra/supratik/adapters/d1Alarms";
+import { dispatchScheduleCallbackFromWorker } from "../../supra/supratik/core/dispatchScheduleCallback";
 
 /**
- * A live-alarm operation the Worker handler cannot perform: fail
- * closed with the catalog-coded error that says which host still
- * owns it (#7491 — the code, not a raw sentence, so the panels
- * render the coded message and the #7007 reference no longer
- * leaks into the UI as free text).
+ * The settings snapshot executor: the sync sql-exec shape the
+ * schedule-controls resolvers consume, backed by the preloaded D1
+ * snapshot map. Reads answer from the snapshot; writes update the
+ * snapshot and write through to D1 unified_schedule_settings.
+ * Any other query refuses by name — the fail-safe readers treat a
+ * throw as "no managed value", never a fabricated one.
  */
-function workerHostUnavailable(method: string): never {
-  throw new BusinessError("FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE", {
-    operation: method,
-  });
-}
-
-/**
- * The one remaining cast in this factory, and why it is not
- * `as never`: SchedulesRouteDeps requires agentCtx (29 use
- * sites in the routes, all outside the list/detail reads), and the
- * Worker host has no agent object. The value is typed as
- * AgentContext, and any route that touches it throws the
- * catalog-coded error below instead of reading DO storage that is
- * not there (#7491 — the code, not a raw sentence, so the panels
- * render the coded message and the #7007 reference no longer
- * leaks into the UI as free text).
- * Making agentCtx optional would weaken the DO hosts' contract
- * across all 29 sites; that is SupraTik's move, not this slice.
- */
-function createUnavailableAgentCtx(): AgentContext {
-  const unavailable = (prop: string | symbol): never => {
-    throw new BusinessError("FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE", {
-      operation: `agentCtx.${String(prop)}`,
-    });
+export function createScheduleSettingsSnapshotSql(input: {
+  snapshot: Map<string, string>;
+  writeThrough?: (key: string, value: string) => void;
+}): { exec: (query: string, ...args: unknown[]) => Iterable<unknown> } {
+  const { snapshot } = input;
+  return {
+    exec: (query, ...args) => {
+      const q = query.trim().toUpperCase();
+      if (q.startsWith("CREATE TABLE")) return [];
+      if (q.startsWith("SELECT") && q.includes("MAS_SETTINGS")) {
+        const key = String(args[0] ?? "");
+        const value = snapshot.get(key);
+        return value === undefined ? [] : [{ key, value }];
+      }
+      if (q.startsWith("DELETE") && q.includes("MAS_SETTINGS")) {
+        snapshot.delete(String(args[0] ?? ""));
+        return [];
+      }
+      if (q.startsWith("INSERT") && q.includes("MAS_SETTINGS")) {
+        const [key, value] = args as [unknown, unknown];
+        if (typeof key === "string" && typeof value === "string") {
+          snapshot.set(key, value);
+          input.writeThrough?.(key, value);
+        }
+        return [];
+      }
+      throw new BusinessError(
+        "Schedule settings snapshot executor: unsupported query (only mas_settings reads/writes resolve from the D1 snapshot).",
+      );
+    },
   };
-  return new Proxy({} as AgentContext, {
-    get: (_target, prop) => unavailable(prop),
-    set: (_target, prop) => unavailable(prop),
-    has: (_target, prop) => unavailable(prop),
-  });
+}
+
+/** Preload the D1 schedule-settings snapshot (empty on failure). */
+export async function loadScheduleSettingsSnapshot(
+  env: Env,
+): Promise<Map<string, string>> {
+  const db = agentDbBinding(env);
+  if (!db) return new Map();
+  try {
+    return await readAllScheduleSettings(db);
+  } catch {
+    return new Map();
+  }
 }
 
 /**
- * The stored schedules as SDK-shaped alarm items: the same mapping
- * the routes already use for stored rows, so the alarms port joins
- * them with the records exactly as it joins live alarms. A stored
- * record has no live alarm, so it carries no next-run time — the
- * SDK Schedule union requires `time` on every variant, hence the
- * narrow cast; the alarms port only reads the alarm-like fields
- * (id, callback, type, cron/intervalSeconds, payload).
- */
-async function listWorkerSchedules(
-  env: Env,
-  criteria?: ScheduleCriteria,
-): Promise<Schedule<unknown>[]> {
-  const store = createD1UnifiedSchedulePorts({ d1: env.AGENT_DB }).unifiedSchedules;
-  const items = (await store.list()).map((record) =>
-    unifiedRecordToAgentSdkScheduleItem(record),
-  );
-  const filtered = items.filter((item) => {
-    if (criteria?.id !== undefined && item.id !== criteria.id) return false;
-    if (criteria?.type !== undefined && item.type !== criteria.type) return false;
-    // A time range can only place items that carry a next-run time;
-    // a stored record without one is kept — there is no live alarm
-    // to prove it falls outside the range.
-    if (criteria?.timeRange !== undefined && item.time !== undefined) {
-      const t = item.time * 1000;
-      if (criteria.timeRange.start !== undefined && t < criteria.timeRange.start.getTime())
-        return false;
-      if (criteria.timeRange.end !== undefined && t > criteria.timeRange.end.getTime())
-        return false;
-    }
-    return true;
-  });
-  return filtered as unknown as Schedule<unknown>[];
-}
-
-async function getWorkerSchedule(
-  env: Env,
-  id: string,
-): Promise<Schedule<unknown> | undefined> {
-  const store = createD1UnifiedSchedulePorts({ d1: env.AGENT_DB }).unifiedSchedules;
-  const record = await store.get(id);
-  if (!record) return undefined;
-  return unifiedRecordToAgentSdkScheduleItem(record) as unknown as Schedule<unknown>;
-}
-
-/**
- * Build the schedules context for the Worker handler: typed, with
- * reads from the D1 unified store and fail-closed stubs for the
- * live-alarm operations that still belong to the agent host.
+ * Build the schedules context for the Worker handler: real D1
+ * arm/cancel/list/get, real dispatch, D1 settings snapshot.
  */
 export function createWorkerSchedulesRouteContext(input: {
   env: Env;
   userLogin: string;
   audit: SchedulesRouteDeps["audit"];
+  /** Preloaded unified_schedule_settings snapshot (caller loads). */
+  settingsSnapshot?: Map<string, string>;
 }): SchedulesRouteDeps {
   const { env, userLogin, audit } = input;
+  const snapshot = input.settingsSnapshot ?? new Map<string, string>();
+  const settingsSql = createScheduleSettingsSnapshotSql({
+    snapshot,
+    writeThrough: (key, value) => {
+      const db = agentDbBinding(env);
+      if (db) {
+        void writeScheduleSetting(db, key, value).catch(() => undefined);
+      }
+    },
+  });
+  const store = () =>
+    createD1UnifiedSchedulePorts({ d1: agentDbBinding(env) }).unifiedSchedules;
+  const alarms = createD1ScheduleAlarms(
+    // The port reads/writes through the store per call; a lazy
+    // proxy-free delegating store keeps construction fail-soft
+    // when AGENT_DB is unbound (the handler's own store factory
+    // fails closed with the named error).
+    {
+      save: (record) => store().save(record),
+      get: (id) => store().get(id),
+      list: () => store().list(),
+      listByKind: (kind) => store().listByKind(kind),
+      listByState: (state) => store().listByState(state),
+      remove: (id) => store().remove(id),
+      clear: () => store().clear(),
+      clearPaused: () => store().clearPaused(),
+      claim: (record, expected) =>
+        store().claim?.(record, expected) ?? Promise.resolve(false),
+    },
+    {
+      resolveFloor: () =>
+        resolveEffectiveScheduleFloor(settingsSql as never, env).seconds,
+    },
+  );
+  const dispatch = (callback: string, payload: unknown) =>
+    dispatchScheduleCallbackFromWorker(env, callback, payload);
   return {
     env,
-    agentCtx: createUnavailableAgentCtx(),
+    settingsSql,
+    alarms,
     audit,
-    listSchedules: (criteria) => listWorkerSchedules(env, criteria),
-    cancelSchedule: async () => workerHostUnavailable("cancellation"),
-    getScheduleById: (id) => getWorkerSchedule(env, id),
-    schedule: async () => workerHostUnavailable("arming"),
-    scheduleEvery: async () => workerHostUnavailable("arming"),
+    listSchedules: async (criteria?: ScheduleCriteria) => {
+      const items = await alarms.list();
+      const filtered = items.filter((item) => {
+        if (criteria?.id !== undefined && item.id !== criteria.id) return false;
+        if (criteria?.type !== undefined && item.type !== criteria.type)
+          return false;
+        return true;
+      });
+      return filtered as unknown as Schedule<unknown>[];
+    },
+    cancelSchedule: (id) => alarms.cancel(id),
+    getScheduleById: async (id) =>
+      (await alarms.get(id)) as unknown as Schedule<unknown> | undefined,
+    schedule: async (when, callback, payload, options) => {
+      const timing =
+        typeof when === "string"
+          ? { type: "cron" as const, cron: when }
+          : {
+              type: "scheduled" as const,
+              time: Math.floor(
+                (when instanceof Date ? when.getTime() : Number(when)) / 1000,
+              ),
+            };
+      return (await alarms.arm(
+        timing,
+        callback,
+        payload,
+        options,
+      )) as unknown as Schedule<unknown>;
+    },
+    scheduleEvery: async (intervalSeconds, callback, payload) =>
+      (await alarms.arm(
+        { type: "interval", intervalSeconds },
+        callback,
+        payload,
+      )) as unknown as Schedule<unknown>,
     getScreenerExecutionContext: async () => ({ userLogin }),
-    autonomousMarketScreen: async () => workerHostUnavailable("autonomousMarketScreen"),
-    autoRenewETradeTokens: async () => workerHostUnavailable("autoRenewETradeTokens"),
+    autonomousMarketScreen: async (payload) => {
+      await dispatch("autonomousMarketScreen", payload);
+    },
+    autoRenewETradeTokens: async (payload) => {
+      await dispatch("autoRenewETradeTokens", payload);
+    },
     creatableScheduleCallbacks: CREATABLE_SCHEDULE_CALLBACKS,
     accountScopedScheduleCallbacks: ACCOUNT_SCOPED_SCHEDULE_CALLBACKS,
-    runScheduleCallback: async () => workerHostUnavailable("runScheduleCallback"),
+    runScheduleCallback: dispatch,
   };
 }
