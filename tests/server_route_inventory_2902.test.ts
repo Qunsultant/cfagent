@@ -765,7 +765,12 @@ describe("server route inventory pin (#2902)", () => {
     // is added. Pin is measured 405 + 15 headroom.
     const src = readFileSync("src/server.ts", "utf8");
     const lines = src.split("\n").length - (src.endsWith("\n") ? 1 : 0);
-    expect(lines).toBeLessThanOrEqual(420);
+    // #7781 records a thirteenth deliberate growth: +6 lines for the
+    // SecHub standalone proxy delegation (1 import line + a 2-line
+    // comment + the 2-line dispatch branch + 1 blank line)
+    // (420 -> 426). The proxy logic lives in
+    // src/supra/suprasec/doors/sechubClient.ts, not here.
+    expect(lines).toBeLessThanOrEqual(426);
   });
 });
 

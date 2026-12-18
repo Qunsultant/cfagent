@@ -131,32 +131,32 @@ function setSetting(sql: MockSqlStorage, key: string, value: string) {
 /* ------------------------------------------------------------------ */
 
 describe("screening flags (Phase 6)", () => {
-  it("defaults: stage internal, channels off, weights-ranking off, NLQ fit on, not paused", () => {
+  it("defaults: stage internal, channels off, weights-ranking off, NLQ fit on, not paused", async () => {
     const read = settingReadFromSql(makeSql());
-    expect(getScreeningRolloutStage(read)).toBe("internal");
-    expect(isScreeningChannelsEnabled(read)).toBe(false);
-    expect(isWeightsV2RankingEnabled(read)).toBe(false);
-    expect(isNlqFitDiscoveryEnabled(read)).toBe(true);
-    expect(isScreeningScheduledPaused(read)).toBe(false);
-    expect(isPortfolioContextEnabled(read)).toBe(false);
+    expect(await getScreeningRolloutStage(read)).toBe("internal");
+    expect(await isScreeningChannelsEnabled(read)).toBe(false);
+    expect(await isWeightsV2RankingEnabled(read)).toBe(false);
+    expect(await isNlqFitDiscoveryEnabled(read)).toBe(true);
+    expect(await isScreeningScheduledPaused(read)).toBe(false);
+    expect(await isPortfolioContextEnabled(read)).toBe(false);
   });
 
-  it("portfolio context (issue #17): opt-in, off when absent or unreadable", () => {
+  it("portfolio context (issue #17): opt-in, off when absent or unreadable", async () => {
     const sql = makeSql();
     const write = (k: string, v: string) => setSetting(sql, k, v);
     write("screening.portfolioContext", "true");
-    expect(isPortfolioContextEnabled(settingReadFromSql(sql))).toBe(true);
+    expect(await isPortfolioContextEnabled(settingReadFromSql(sql))).toBe(true);
     write("screening.portfolioContext", "false");
-    expect(isPortfolioContextEnabled(settingReadFromSql(sql))).toBe(false);
-    expect(isPortfolioContextEnabled(() => null)).toBe(false);
+    expect(await isPortfolioContextEnabled(settingReadFromSql(sql))).toBe(false);
+    expect(await isPortfolioContextEnabled(() => null)).toBe(false);
     expect(
-      isPortfolioContextEnabled(() => {
+      await isPortfolioContextEnabled(() => {
         throw new Error("boom");
       })
     ).toBe(false);
   });
 
-  it("round-trips explicit values; an unknown stage value reads as internal", () => {
+  it("round-trips explicit values; an unknown stage value reads as internal", async () => {
     const sql = makeSql();
     const write = (k: string, v: string) => setSetting(sql, k, v);
     setScreeningSetting(write, SCREENING_FLAG_KEYS.rolloutStage, "paper");
@@ -165,27 +165,27 @@ describe("screening flags (Phase 6)", () => {
     setScreeningSetting(write, SCREENING_FLAG_KEYS.scheduledPaused, "on");
     setScreeningSetting(write, SCREENING_FLAG_KEYS.nlqFitDiscovery, "off");
     const read = settingReadFromSql(sql);
-    expect(getScreeningRolloutStage(read)).toBe("paper");
-    expect(isScreeningChannelsEnabled(read)).toBe(true);
-    expect(isWeightsV2RankingEnabled(read)).toBe(true);
-    expect(isScreeningScheduledPaused(read)).toBe(true);
-    expect(isNlqFitDiscoveryEnabled(read)).toBe(false);
+    expect(await getScreeningRolloutStage(read)).toBe("paper");
+    expect(await isScreeningChannelsEnabled(read)).toBe(true);
+    expect(await isWeightsV2RankingEnabled(read)).toBe(true);
+    expect(await isScreeningScheduledPaused(read)).toBe(true);
+    expect(await isNlqFitDiscoveryEnabled(read)).toBe(false);
     // A stage value written outside the validated writer (e.g. by hand
     // in settings) still reads as the safest stage, never as itself.
     setSetting(sql, SCREENING_FLAG_KEYS.rolloutStage, "everywhere");
-    expect(getScreeningRolloutStage(read)).toBe("internal");
+    expect(await getScreeningRolloutStage(read)).toBe("internal");
     // And the validated writer refuses it outright.
     expect(() => setScreeningSetting(write, SCREENING_FLAG_KEYS.rolloutStage, "everywhere")).toThrow(/Invalid rollout stage/);
   });
 
-  it("fail-safe reads: a broken settings store turns enables OFF and pause ON", () => {
+  it("fail-safe reads: a broken settings store turns enables OFF and pause ON", async () => {
     const broken = () => {
       throw new Error("settings store unavailable");
     };
-    expect(isScreeningChannelsEnabled(broken)).toBe(false);
-    expect(isWeightsV2RankingEnabled(broken)).toBe(false);
-    expect(isScreeningScheduledPaused(broken)).toBe(true);
-    expect(getScreeningRolloutStage(broken)).toBe("internal");
+    expect(await isScreeningChannelsEnabled(broken)).toBe(false);
+    expect(await isWeightsV2RankingEnabled(broken)).toBe(false);
+    expect(await isScreeningScheduledPaused(broken)).toBe(true);
+    expect(await getScreeningRolloutStage(broken)).toBe("internal");
   });
 });
 
@@ -194,7 +194,7 @@ describe("screening flags (Phase 6)", () => {
 /* ------------------------------------------------------------------ */
 
 describe("buildTrackRecord regime/contracts join (Phase 6 wiring)", () => {
-  it("carries the producing run's recorded regime and the legs' contract count", () => {
+  it("carries the producing run's recorded regime and the legs' contract count", async () => {
     const reports = [
       {
         runId: "run-1",
@@ -245,7 +245,7 @@ describe("buildTrackRecord regime/contracts join (Phase 6 wiring)", () => {
     expect(bbb?.contractsPerUnit).toBeNull();
   });
 
-  it("an unrecorded/invalid regime on the run reads as unknown, never guessed", () => {
+  it("an unrecorded/invalid regime on the run reads as unknown, never guessed", async () => {
     const track = buildTrackRecord(
       [{ runId: "r", createdAt: "2026-10-20T00:00:00Z", ideas: [{ symbol: "AAA", structure: "iron_condor", outlook: "range_bound", thesis: "", invalidation: "", entrySpot: 1, economics: { maxLoss: 1 } }] }],
       []
@@ -322,7 +322,7 @@ const STRATEGY_RESULT: StrategyDiscoveryResult = {
 };
 
 describe("screening delivery formatters (Phase 6)", () => {
-  it("Name→Strategies text carries status, provenance, limitations and the draft-only footer", () => {
+  it("Name→Strategies text carries status, provenance, limitations and the draft-only footer", async () => {
     const { subject, text } = formatDiscoveryDelivery({ direction: "name_to_strategies", result: NAME_RESULT });
     expect(subject).toContain("NVDA");
     expect(text).toContain("Iron Condor + Call Butterfly");
@@ -334,7 +334,7 @@ describe("screening delivery formatters (Phase 6)", () => {
     expect(text).not.toMatch(/guaranteed profit/i);
   });
 
-  it("Strategy→Names text names missing fit components instead of hiding them", () => {
+  it("Strategy→Names text names missing fit components instead of hiding them", async () => {
     const { text } = formatDiscoveryDelivery({ direction: "strategy_to_names", result: STRATEGY_RESULT });
     expect(text).toContain("AAA");
     expect(text).toContain("82.5");
@@ -343,7 +343,7 @@ describe("screening delivery formatters (Phase 6)", () => {
     expect(text).toMatch(/no trades were placed/i);
   });
 
-  it("a partial screen is delivered as PARTIAL with its reasons, never as complete", () => {
+  it("a partial screen is delivered as PARTIAL with its reasons, never as complete", async () => {
     const screen = {
       goalKind: "income",
       outlook: "range_bound",
@@ -360,7 +360,7 @@ describe("screening delivery formatters (Phase 6)", () => {
     expect(text).toContain("AAA");
   });
 
-  it("bundle delivery reuses the Phase 4 report format and its disclaimer", () => {
+  it("bundle delivery reuses the Phase 4 report format and its disclaimer", async () => {
     const bundle = {
       id: "bundle-1",
       decision: "no_trade",
@@ -445,7 +445,7 @@ describe("deliverScreeningContent dispatch (Phase 6)", () => {
 /* ------------------------------------------------------------------ */
 
 describe("screening activity log (Phase 6)", () => {
-  it("records and lists per tenant; tenants never see each other's rows", () => {
+  it("records and lists per tenant; tenants never see each other's rows", async () => {
     const sql = makeSql();
     ensureScreeningActivityTable(sql);
     recordScreeningActivity(sql, { userLogin: "alice", kind: "discovery_run", summary: "Discovery proposed 2 goals.", actor: "scheduled-tick" });
@@ -457,7 +457,7 @@ describe("screening activity log (Phase 6)", () => {
     expect(listScreeningActivity(sql, "carol")).toHaveLength(0);
   });
 
-  it("the unified feed merges activity, re-selection proposals, and promotions, newest first", () => {
+  it("the unified feed merges activity, re-selection proposals, and promotions, newest first", async () => {
     const sql = makeSql();
     ensureScreeningActivityTable(sql);
     ensureWeightsV2Tables(sql);
@@ -491,38 +491,38 @@ describe("screening activity log (Phase 6)", () => {
 /* ------------------------------------------------------------------ */
 
 describe("NLQ fit-discovery phrases (Phase 6, deferred from Phase 2)", () => {
-  it("\"what strategies fit NVDA?\" routes to Name→Strategies", () => {
+  it("\"what strategies fit NVDA?\" routes to Name→Strategies", async () => {
     const intent = parseOptionsStrategyIntent("What strategies fit NVDA?");
     expect(intent?.action).toBe("options_fit_discovery");
     expect(intent?.filters.fitDiscovery).toMatchObject({ direction: "name_to_strategies", symbol: "NVDA" });
   });
 
-  it("\"what fits AAPL into earnings?\" routes to Name→Strategies for AAPL", () => {
+  it("\"what fits AAPL into earnings?\" routes to Name→Strategies for AAPL", async () => {
     const intent = parseOptionsStrategyIntent("what fits AAPL into earnings?");
     expect(intent?.action).toBe("options_fit_discovery");
     expect(intent?.filters.fitDiscovery).toMatchObject({ direction: "name_to_strategies", symbol: "AAPL" });
   });
 
-  it("\"find me income names for an iron condor\" routes to Strategy→Names with the income goal", () => {
+  it("\"find me income names for an iron condor\" routes to Strategy→Names with the income goal", async () => {
     const intent = parseOptionsStrategyIntent("Find me income names for an iron condor");
     expect(intent?.action).toBe("options_fit_discovery");
     expect(intent?.filters.fitDiscovery).toMatchObject({ direction: "strategy_to_names", structure: "iron_condor", goalKind: "income" });
   });
 
-  it("\"which names fit a long straddle?\" routes to Strategy→Names", () => {
+  it("\"which names fit a long straddle?\" routes to Strategy→Names", async () => {
     const intent = parseOptionsStrategyIntent("Which names fit a long straddle?");
     expect(intent?.action).toBe("options_fit_discovery");
     expect(intent?.filters.fitDiscovery).toMatchObject({ direction: "strategy_to_names", structure: "long_straddle" });
   });
 
-  it("control phrases keep their existing routes (no hijack)", () => {
+  it("control phrases keep their existing routes (no hijack)", async () => {
     expect(parseOptionsStrategyIntent("discover setups")?.action).toBe("options_fit_discovery");
     expect(parseOptionsStrategyIntent("What strategies fit my watchlist?")?.action).not.toBe("options_fit_discovery");
     const best = parseOptionsStrategyIntent("best trade for NVDA");
     expect(best?.action).not.toBe("options_fit_discovery");
   });
 
-  it("a SCOPED fit question stays with the #23 scanner (strategy_fit), not discovery", () => {
+  it("a SCOPED fit question stays with the #23 scanner (strategy_fit), not discovery", async () => {
     // The partition: "in my Semis watchlist" scopes the question to
     // the caller's own names — the scanner's strategy_fit mode owns
     // it (pinned by tests/options_scanner.test.ts N1/N2). Only the
@@ -616,7 +616,7 @@ function stubProvider(symbols: string[]): ResearchDataProvider {
 }
 
 describe("fit-discovery runner + v2 weights consumer (Phase 6)", () => {
-  it("maps outlooks to the Phase 5 regime classes", () => {
+  it("maps outlooks to the Phase 5 regime classes", async () => {
     expect(OUTLOOK_TO_WEIGHTS_REGIME).toEqual({
       bullish: "bull",
       bearish: "bear",
@@ -666,7 +666,7 @@ describe("fit-discovery runner + v2 weights consumer (Phase 6)", () => {
     expect(notes.join(" ")).toMatch(/weights v2/i);
   });
 
-  it("weights never lift a negative worst-cell candidate above a positive one (Name→Strategies)", () => {
+  it("weights never lift a negative worst-cell candidate above a positive one (Name→Strategies)", async () => {
     const mk = (label: string, structure: string, worst: number, mean: number) => ({
       symbol: "NVDA",
       structure,
@@ -719,13 +719,13 @@ describe("fit-discovery runner + v2 weights consumer (Phase 6)", () => {
 describe("bundle route candidate normalization (Phase 6)", () => {
   const candidate = { symbol: "NVDA", legs: [{ symbol: "NVDA", optionType: "CALL", side: "BUY", quantity: 1, strike: 100, expirationDate: "2026-12-01" }] } as any;
 
-  it("legacy single-candidate bodies still normalize to one candidate", () => {
+  it("legacy single-candidate bodies still normalize to one candidate", async () => {
     const out = normalizeBundleCandidates({ candidate });
     expect(out.ok).toBe(true);
     if (out.ok) expect(out.candidates).toHaveLength(1);
   });
 
-  it("candidates[] bodies normalize every entry, preserving per-candidate fields", () => {
+  it("candidates[] bodies normalize every entry, preserving per-candidate fields", async () => {
     const out = normalizeBundleCandidates({
       candidates: [
         { candidate, requestedContracts: 2 },
@@ -740,7 +740,7 @@ describe("bundle route candidate normalization (Phase 6)", () => {
     }
   });
 
-  it("empty or leg-less bodies are rejected with an explicit error", () => {
+  it("empty or leg-less bodies are rejected with an explicit error", async () => {
     expect(normalizeBundleCandidates({}).ok).toBe(false);
     expect(normalizeBundleCandidates({ candidates: [] }).ok).toBe(false);
     expect(normalizeBundleCandidates({ candidate: { symbol: "NVDA", legs: [] } as any }).ok).toBe(false);
