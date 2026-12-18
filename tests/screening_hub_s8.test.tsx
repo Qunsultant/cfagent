@@ -4,7 +4,7 @@
  *
  *  1. SCHEDULE-CAPTURE GOLDEN: the StrategyDiscoveryPanel "schedule
  *     this view" capture (issue #126) now builds its POST
- *     /api/schedules/create body through the S7 payload builders
+ *     /api/v2/tik/api_tik_schedule_create body through the S7 payload builders
  *     (buildDiscoveryCaptureSubmission) instead of hand-assembling it.
  *     For identical captured state the built body equals the legacy
  *     hand-assembled body (transcribed verbatim from the control
@@ -180,13 +180,13 @@ describe("S8 one construction path (source pins)", () => {
     // Issue #4432 (S4c) adds the third poster: the Stock Hub capture.
     // Issue #7390 slice 6: the two panels no longer post through the
     // direct fetch — they post the same builder body through the typed
-    // client (`platformApiClient.POST("/api/schedules/create"`, same
+    // client (`platformApiClient.POST("/api/v2/tik/api_tik_schedule_create"`, same
     // URL, same headers). The pin's intent is unchanged: exactly
     // three posters, all through the S7 builders.
     const posters: Array<[string, string, string]> = [
       ["src/client/ScheduledOptionsManager.tsx", "buildScheduleSubmission", "createSchedule("],
-      ["src/client/options/StrategyDiscoveryPanel.tsx", "buildDiscoveryCaptureSubmission", 'platformApiClient.POST("/api/schedules/create"'],
-      ["src/client/StockHub.tsx", "buildMarketScreenCaptureSubmission", 'platformApiClient.POST("/api/schedules/create"'],
+      ["src/client/options/StrategyDiscoveryPanel.tsx", "buildDiscoveryCaptureSubmission", 'platformApiClient.POST("/api/v2/tik/api_tik_schedule_create"'],
+      ["src/client/StockHub.tsx", "buildMarketScreenCaptureSubmission", 'platformApiClient.POST("/api/v2/tik/api_tik_schedule_create"'],
     ];
     for (const [rel, builder, transport] of posters) {
       const src = read(rel);

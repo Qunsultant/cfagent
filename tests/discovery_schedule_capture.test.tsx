@@ -93,7 +93,7 @@ function installFetch(state: PanelStubState = {}) {
     if (url.startsWith("/api/trading/options/strategies") && method === "POST") {
       return Response.json({ status: "ok", ranked: [], dataSource: "live" });
     }
-    if (url === "/api/schedules/create" && method === "POST") {
+    if (url === "/api/v2/tik/api_tik_schedule_create" && method === "POST") {
       if (state.createError) {
         return Response.json({ success: false, error: state.createError }, { status: 400 });
       }
@@ -212,12 +212,12 @@ describe("StrategyDiscoveryPanel — schedule capture (#126 PR-G)", () => {
 
     await click(buttonByText(container, "Create schedule"));
 
-    const createCalls = callsTo(calls, "/api/schedules/create", "POST");
+    const createCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST");
     expect(createCalls).toHaveLength(1);
     const body = createCalls[0].body;
-    expect(body.callback).toBe("autonomousStrategyDiscovery");
-    expect(body.scheduleType).toBe("interval");
-    expect(body.intervalSeconds).toBe(3600);
+    expect(body.operation).toBe("autonomousStrategyDiscovery");
+    expect(body.provenance.scheduleType).toBe("interval");
+    expect(body.provenance.intervalSeconds).toBe(3600);
     expect(body.payload.environment).toBe("PROD");
     expect(body.payload.requests).toHaveLength(1);
     expect(body.payload.requests[0]).toEqual(interactive);
@@ -238,9 +238,9 @@ describe("StrategyDiscoveryPanel — schedule capture (#126 PR-G)", () => {
 
     await click(buttonByText(container, "Create schedule"));
 
-    const createCalls = callsTo(calls, "/api/schedules/create", "POST");
+    const createCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST");
     expect(createCalls).toHaveLength(1);
-    expect(createCalls[0].body.scheduleType).toBe("cron");
+    expect(createCalls[0].body.provenance.scheduleType).toBe("cron");
     expect(createCalls[0].body.cron).toBe(etToUtcCron({ hour: 9, minute: 30, daysOfWeek: "1-5" }));
     expect(createCalls[0].body).not.toHaveProperty("intervalSeconds");
   });
@@ -256,6 +256,6 @@ describe("StrategyDiscoveryPanel — schedule capture (#126 PR-G)", () => {
 
     await waitForText("Saved discovery request 1 (NVDA) is invalid");
     expect(container.textContent).toContain("Schedule THIS view:");
-    expect(callsTo(calls, "/api/schedules/create", "POST")).toHaveLength(1);
+    expect(callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST")).toHaveLength(1);
   });
 });
