@@ -278,7 +278,7 @@ export async function listGoals() { const data = await tikTyped<unknown>(platfor
 export function getTickHistory(limit = 20) {
   return tikTyped<{ ok: boolean; ticks: ScheduleTick[] }>(
     platformApiClient.GET("/api/v2/tik/api_tik_schedule_tick_list", {
-      params: { query: { limit: String(limit) } },
+      params: { query: { limit: String(limit) } } as never,
     }),
   );
 }
@@ -762,7 +762,7 @@ export async function bulkScheduleAction(
   // distinct in the spec. `scope` is the shared list-filter
   // vocabulary (src/config/scheduleListModes.ts), which is exactly
   // the spec's bulk-scope enum.
-  const body = { verb, scope };
+  const body = { verb, scope: scope as unknown as Record<string, unknown> };
   if (verb === "pause") {
     return tikTyped<BulkScheduleResult>(
       platformApiClient.POST("/api/v2/tik/api_tik_schedule_bulk_action", { headers, body }),
