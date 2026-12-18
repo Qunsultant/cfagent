@@ -281,7 +281,7 @@ describe("#3741 chat/NLQ composition — carriers, stored, env (migration 1)", (
 describe("#3741 screener ND composition (migration 2)", () => {
   it("the stored layer serves hosts that supply a reader; env-only hosts are unchanged", async () => {
     const store = makeStore({ "screener_nd_mode:ScreenerAgent": "off" });
-    const resolved = resolveScreenerNdGateResolved({
+    const resolved = await resolveScreenerNdGateResolved({
       env: PRODUCTION_ENV,
       readSettingRaw: store.readSettingRaw,
     });
@@ -296,7 +296,7 @@ describe("#3741 screener ND composition (migration 2)", () => {
     expect(gate.enabled).toBe(false);
     expect(gate.invalid).toBe(true);
     expect(gate.raw).toBe("bogus");
-    const resolved = resolveScreenerNdGateResolved({ env: { SCREENER_ND_MODE: "bogus" } });
+    const resolved = await resolveScreenerNdGateResolved({ env: { SCREENER_ND_MODE: "bogus" } });
     expect(resolved.value).toBe("off");
     expect(resolved.invalid).toBe(true);
     expect(resolved.source).toBe("env");

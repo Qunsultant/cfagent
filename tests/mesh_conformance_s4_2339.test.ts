@@ -548,7 +548,7 @@ const agentSource = (className: string): string => {
     return [
       read(entry.sourceFile),
       read("src/supra/supratik/config/host.ts"),
-      read("src/supra/supratik/core/onStart.ts"),
+      read("src/supra/supratik/core/serviceTriggers.ts"),
       read("src/supra/supratik/core/goalExecution.ts"),
       read("src/supra/supratik/core/synthesized.ts"),
       read("src/supra/supratik/adapters/doHost.ts"),
@@ -883,11 +883,10 @@ describe("fleet fact pins (#2339)", () => {
     expect(read("src/services/marketStream.ts")).toContain("handleMarketQuotesWebSocket");
   });
 
-  it("onStart is defined by exactly OrchestratorAgent, ResearchAgent, ScheduledAgent, ScreenerAgent and TickerAgent", () => {
+  it("onStart is defined by exactly OrchestratorAgent, ResearchAgent, ScreenerAgent and TickerAgent", () => {
     expect(sourcesWith("onStart(").sort()).toEqual([
       "OrchestratorAgent",
       "ResearchAgent",
-      "ScheduledAgent",
       "ScreenerAgent",
       "TickerAgent",
     ]);

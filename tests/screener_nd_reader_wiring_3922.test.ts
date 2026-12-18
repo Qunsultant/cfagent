@@ -57,8 +57,8 @@ function readerFrom(values: Record<string, string>): (key: string) => string | n
 /* ------------------------------------------------------------------ */
 
 describe("resolveScreenerNdGateForHost (#3922)", () => {
-  it("a stored value flips the gate with source \"stored\" — env on, stored off refuses", () => {
-    const resolved = resolveScreenerNdGateForHost({
+  it("a stored value flips the gate with source \"stored\" — env on, stored off refuses", async () => {
+    const resolved = await resolveScreenerNdGateForHost({
       env: { SCREENER_ND_MODE: "on" },
       readSettingRaw: readerFrom({ [screenerNdModeSettingKey(SCREENER_ND_AGENT_CLASS)]: "off" }),
     });
@@ -66,8 +66,8 @@ describe("resolveScreenerNdGateForHost (#3922)", () => {
     expect(resolved.source).toBe("stored");
   });
 
-  it("a stored value flips the gate the other way — env unset, stored on admits", () => {
-    const resolved = resolveScreenerNdGateForHost({
+  it("a stored value flips the gate the other way — env unset, stored on admits", async () => {
+    const resolved = await resolveScreenerNdGateForHost({
       env: {},
       readSettingRaw: readerFrom({ screener_nd_mode: "on" }),
     });
@@ -75,8 +75,8 @@ describe("resolveScreenerNdGateForHost (#3922)", () => {
     expect(resolved.source).toBe("stored");
   });
 
-  it("the class-scoped stored key wins over the bare tenant key", () => {
-    const resolved = resolveScreenerNdGateForHost({
+  it("the class-scoped stored key wins over the bare tenant key", async () => {
+    const resolved = await resolveScreenerNdGateForHost({
       env: {},
       readSettingRaw: readerFrom({
         screener_nd_mode: "on",
@@ -87,7 +87,7 @@ describe("resolveScreenerNdGateForHost (#3922)", () => {
     expect(resolved.source).toBe("stored");
   });
 
-  it("no stored value → byte-identical to the env-only resolution, across the env matrix", () => {
+  it("no stored value → byte-identical to the env-only resolution, across the env matrix", async () => {
     const envs: Array<Record<string, unknown>> = [
       {},
       { SCREENER_ND_MODE: "on" },
@@ -97,14 +97,14 @@ describe("resolveScreenerNdGateForHost (#3922)", () => {
       { SCREENER_ND_MODE: "" },
     ];
     for (const env of envs) {
-      const viaHost = resolveScreenerNdGateForHost({ env, readSettingRaw: () => null });
+      const viaHost = await resolveScreenerNdGateForHost({ env, readSettingRaw: () => null });
       const envOnly = resolveScreenerNdGate(env[SCREENER_ND_MODE_SWITCH]);
       expect({ enabled: viaHost.enabled, invalid: viaHost.invalid, raw: viaHost.raw }).toEqual({
         enabled: envOnly.enabled,
         invalid: envOnly.invalid,
         raw: envOnly.raw,
       });
-      const withoutReader = resolveScreenerNdGateForHost({ env });
+      const withoutReader = await resolveScreenerNdGateForHost({ env });
       expect({ enabled: withoutReader.enabled, invalid: withoutReader.invalid, raw: withoutReader.raw }).toEqual({
         enabled: envOnly.enabled,
         invalid: envOnly.invalid,
@@ -113,8 +113,8 @@ describe("resolveScreenerNdGateForHost (#3922)", () => {
     }
   });
 
-  it("a malformed stored value never enables and never blocks the env layer", () => {
-    const resolved = resolveScreenerNdGateForHost({
+  it("a malformed stored value never enables and never blocks the env layer", async () => {
+    const resolved = await resolveScreenerNdGateForHost({
       env: { SCREENER_ND_MODE: "on" },
       readSettingRaw: readerFrom({ screener_nd_mode: "banana" }),
     });
@@ -275,8 +275,8 @@ describe("mesh screen door ND gate with a settings reader (#3922)", () => {
 /* ------------------------------------------------------------------ */
 
 describe("REST admission with a settings reader (#3922)", () => {
-  it("stored off refuses an ND selection while the env flag is on", () => {
-    const sel = screenModeSelectionFromFields(
+  it("stored off refuses an ND selection while the env flag is on", async () => {
+    const sel = await screenModeSelectionFromFields(
       { SCREENER_ND_MODE: "on" },
       { screenMode: "non-deterministic", screenIntent: ND_INTENT },
       { readSettingRaw: readerFrom({ screener_nd_mode: "off" }) },
@@ -285,8 +285,8 @@ describe("REST admission with a settings reader (#3922)", () => {
     if (!sel.ok) expect(sel.error).toMatch(/SCREENER_ND_MODE/);
   });
 
-  it("stored on admits an ND selection while the env flag is unset", () => {
-    const sel = screenModeSelectionFromFields(
+  it("stored on admits an ND selection while the env flag is unset", async () => {
+    const sel = await screenModeSelectionFromFields(
       {},
       { screenMode: "non-deterministic", screenIntent: ND_INTENT },
       { readSettingRaw: readerFrom({ screener_nd_mode: "on" }) },
@@ -294,12 +294,12 @@ describe("REST admission with a settings reader (#3922)", () => {
     expect(sel).toEqual({ ok: true, screenMode: "non-deterministic", screenIntent: ND_INTENT });
   });
 
-  it("admitScreenModeSelection forwards the reader and still strips the body fields", () => {
+  it("admitScreenModeSelection forwards the reader and still strips the body fields", async () => {
     const body: { screenMode?: unknown; screenIntent?: unknown } = {
       screenMode: "non-deterministic",
       screenIntent: ND_INTENT,
     };
-    const sel = admitScreenModeSelection(
+    const sel = await admitScreenModeSelection(
       { SCREENER_ND_MODE: "on" },
       "POST",
       body,

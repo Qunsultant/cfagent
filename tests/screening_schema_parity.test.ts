@@ -281,7 +281,7 @@ const VALID_NO_VIEW_SET = { symbol: "NVDA", maxPlannedLoss: 500, minRewardRisk: 
 /* ------------------------------------------------------------------ */
 
 describe("#959 shared screening schemas — compatibility fixtures", () => {
-  it("ScreenersHub stock body validates; universe/minScore split out of the filter", () => {
+  it("ScreenersHub stock body validates; universe/minScore split out of the filter", async () => {
     const parsed = parseStockScreenRequest(SCREENERS_HUB_BODY);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
@@ -299,28 +299,28 @@ describe("#959 shared screening schemas — compatibility fixtures", () => {
     expect(parsed.value.filters).not.toHaveProperty("minScore");
   });
 
-  it("stock screen defaults the universe to NASDAQ100 when omitted", () => {
+  it("stock screen defaults the universe to NASDAQ100 when omitted", async () => {
     const parsed = parseStockScreenRequest({ sector: "Energy" });
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     expect(parsed.value.universe).toBe("NASDAQ100");
   });
 
-  it("rejects a mis-typed stock filter field, naming it", () => {
+  it("rejects a mis-typed stock filter field, naming it", async () => {
     const parsed = parseStockScreenRequest({ minPrice: "10" });
     expect(parsed.ok).toBe(false);
     if (parsed.ok) return;
     expect(parsed.error).toContain("minPrice");
   });
 
-  it("rejects an unknown stock filter key, naming it", () => {
+  it("rejects an unknown stock filter key, naming it", async () => {
     const parsed = parseStockScreenerFilter({ sector: "Technology", bogusKey: 1 });
     expect(parsed.ok).toBe(false);
     if (parsed.ok) return;
     expect(parsed.error).toContain("bogusKey");
   });
 
-  it("rejects the manager's legacy filter names (maxPe/trend), naming them; the fixed shape validates", () => {
+  it("rejects the manager's legacy filter names (maxPe/trend), naming them; the fixed shape validates", async () => {
     const legacy = parseStockScreenerFilter(MANAGER_FILTERS_LEGACY);
     expect(legacy.ok).toBe(false);
     if (!legacy.ok) {
@@ -331,14 +331,14 @@ describe("#959 shared screening schemas — compatibility fixtures", () => {
     expect(fixed.ok).toBe(true);
   });
 
-  it("rejects a non-canonical momentum value the legacy trend select produced", () => {
+  it("rejects a non-canonical momentum value the legacy trend select produced", async () => {
     const parsed = parseStockScreenerFilter({ momentum: "bullish" });
     expect(parsed.ok).toBe(false);
     if (parsed.ok) return;
     expect(parsed.error).toContain("momentum");
   });
 
-  it("RawContractsScreener options body validates with the canonical sort key", () => {
+  it("RawContractsScreener options body validates with the canonical sort key", async () => {
     const parsed = parseOptionsScreenRequest(RAW_CONTRACTS_BODY);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
@@ -347,7 +347,7 @@ describe("#959 shared screening schemas — compatibility fixtures", () => {
     expect(parsed.value.filter).not.toHaveProperty("pushToSlack");
   });
 
-  it("rejects legacy sortBy values that have no engine comparator, naming sortBy", () => {
+  it("rejects legacy sortBy values that have no engine comparator, naming sortBy", async () => {
     for (const sortBy of ["openInterest", "impliedVolatility", "strike"]) {
       const parsed = parseOptionsScreenRequest({ underlyingSymbols: ["NVDA"], sortBy });
       expect(parsed.ok).toBe(false);
@@ -355,7 +355,7 @@ describe("#959 shared screening schemas — compatibility fixtures", () => {
     }
   });
 
-  it("the MCP scanner tool's forwarded body validates to the identical filter", () => {
+  it("the MCP scanner tool's forwarded body validates to the identical filter", async () => {
     const parsed = parseOptionsScreenRequest(MCP_FORWARDED_BODY);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
@@ -363,14 +363,14 @@ describe("#959 shared screening schemas — compatibility fixtures", () => {
     expect(parsed.value.filter).toEqual({ underlyingSymbols, maxUnderlyings, contractType, minDelta, maxDelta, minOpenInterest, maxDte, minDte, minVolume, maxSpreadPct, maxQuoteAgeSeconds, limit });
   });
 
-  it("rejects an unknown options filter key, naming it", () => {
+  it("rejects an unknown options filter key, naming it", async () => {
     const parsed = parseOptionScreenerFilter({ underlyingSymbols: ["NVDA"], deltaMin: 0.2 });
     expect(parsed.ok).toBe(false);
     if (parsed.ok) return;
     expect(parsed.error).toContain("deltaMin");
   });
 
-  it("serverDiscovery strategy body validates through the discovery schema", () => {
+  it("serverDiscovery strategy body validates through the discovery schema", async () => {
     const parsed = parseOptionsDiscoveryRequest(SERVER_DISCOVERY_BODY);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
@@ -378,28 +378,28 @@ describe("#959 shared screening schemas — compatibility fixtures", () => {
     expect(parsed.value.request.allowedStrategies).toEqual(["all"]);
   });
 
-  it("strategy schema rejects an unresolvable strategy name, naming allowedStrategies", () => {
+  it("strategy schema rejects an unresolvable strategy name, naming allowedStrategies", async () => {
     const parsed = parseStrategyRequest({ ...VALID_STRATEGY_REQUEST, allowedStrategies: ["not_a_strategy"] });
     expect(parsed.ok).toBe(false);
     if (parsed.ok) return;
     expect(parsed.error).toContain("allowedStrategies");
   });
 
-  it("strategy schema rejects maxDte below minDte, naming maxDte", () => {
+  it("strategy schema rejects maxDte below minDte, naming maxDte", async () => {
     const parsed = parseStrategyRequest({ ...VALID_STRATEGY_REQUEST, minDte: 50, maxDte: 10 });
     expect(parsed.ok).toBe(false);
     if (parsed.ok) return;
     expect(parsed.error).toContain("maxDte");
   });
 
-  it("no-view schema accepts a constraint-only set and rejects view fields, naming them", () => {
+  it("no-view schema accepts a constraint-only set and rejects view fields, naming them", async () => {
     expect(parseNoViewStrategyRequest(VALID_NO_VIEW_SET).ok).toBe(true);
     const withView = parseNoViewStrategyRequest({ ...VALID_NO_VIEW_SET, thesis: "bullish" });
     expect(withView.ok).toBe(false);
     if (!withView.ok) expect(withView.error).toContain("thesis");
   });
 
-  it("ScannerPanel unified body validates; pushToSlack splits into the envelope", () => {
+  it("ScannerPanel unified body validates; pushToSlack splits into the envelope", async () => {
     const parsed = parseUnifiedOptionsRequest(SCANNER_PANEL_BODY);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
@@ -408,7 +408,7 @@ describe("#959 shared screening schemas — compatibility fixtures", () => {
     expect(parsed.value.pushToSlack).toBe(true);
   });
 
-  it("unified schema validates per-symbol expected-move overrides and stated targets", () => {
+  it("unified schema validates per-symbol expected-move overrides and stated targets", async () => {
     const parsed = parseUnifiedOptionsRequest({
       action: "opportunities",
       symbols: ["NVDA"],
@@ -418,14 +418,14 @@ describe("#959 shared screening schemas — compatibility fixtures", () => {
     expect(parsed.ok).toBe(true);
   });
 
-  it("unified schema rejects an unknown action, naming action", () => {
+  it("unified schema rejects an unknown action, naming action", async () => {
     const parsed = parseUnifiedOptionsRequest({ action: "bogus", symbols: ["NVDA"] });
     expect(parsed.ok).toBe(false);
     if (parsed.ok) return;
     expect(parsed.error).toContain("action");
   });
 
-  it("scan request template (NLQ OpportunityScanner seam) validates and rejects a missing thesis", () => {
+  it("scan request template (NLQ OpportunityScanner seam) validates and rejects a missing thesis", async () => {
     const template = {
       thesis: "bullish",
       targetDate: "2027-01-15",
@@ -442,7 +442,7 @@ describe("#959 shared screening schemas — compatibility fixtures", () => {
     if (!missing.ok) expect(missing.error).toContain("thesis");
   });
 
-  it("validateStrategyRequest keeps its pinned generic message via the shared schema", () => {
+  it("validateStrategyRequest keeps its pinned generic message via the shared schema", async () => {
     expect(validateStrategyRequest(VALID_STRATEGY_REQUEST as any)).toBeNull();
     expect(validateStrategyRequest({ ...VALID_STRATEGY_REQUEST, thesis: "sideways" } as any)).toBe(
       "Invalid strategy request. Supply a thesis, target, date, risk cap, reward/risk minimum, and allowed strategies."
@@ -457,7 +457,7 @@ describe("#959 shared screening schemas — compatibility fixtures", () => {
 describe("#959 schedule payload builder", () => {
   const identity = { userLogin: "parity_user", environment: "paper", trigger: "scheduled" as const };
 
-  it("market screen: criteria + identity assemble the route's payload shape", () => {
+  it("market screen: criteria + identity assemble the route's payload shape", async () => {
     const built = buildSchedulePayload(
       "autonomousMarketScreen",
       { universe: "NASDAQ100", sector: "Technology", maxItems: 5 },
@@ -475,7 +475,7 @@ describe("#959 schedule payload builder", () => {
     });
   });
 
-  it("options analysis: explicit symbols keep maxItems default = symbol count, no universe stamped", () => {
+  it("options analysis: explicit symbols keep maxItems default = symbol count, no universe stamped", async () => {
     const built = buildSchedulePayload(
       "autonomousOptionsAnalysis",
       { symbols: ["NVDA"], thesis: "bullish" },
@@ -493,7 +493,7 @@ describe("#959 schedule payload builder", () => {
     });
   });
 
-  it("options analysis: no symbols defaults universe NASDAQ100 and its defaultMaxSymbols", () => {
+  it("options analysis: no symbols defaults universe NASDAQ100 and its defaultMaxSymbols", async () => {
     const built = buildSchedulePayload("autonomousOptionsAnalysis", {}, identity);
     expect(built.ok).toBe(true);
     if (!built.ok) return;
@@ -506,7 +506,7 @@ describe("#959 schedule payload builder", () => {
     });
   });
 
-  it("discovery saved-request: requests carried verbatim, maxItems defaults to 0 (route-faithful)", () => {
+  it("discovery saved-request: requests carried verbatim, maxItems defaults to 0 (route-faithful)", async () => {
     const built = buildSchedulePayload(
       "autonomousStrategyDiscovery",
       { requests: [VALID_STRATEGY_REQUEST] },
@@ -523,7 +523,7 @@ describe("#959 schedule payload builder", () => {
     });
   });
 
-  it("discovery no-view and profile-derived models build through the same builder", () => {
+  it("discovery no-view and profile-derived models build through the same builder", async () => {
     const noView = buildSchedulePayload(
       "autonomousStrategyDiscovery",
       { inputModel: "no-view", constraintSets: [VALID_NO_VIEW_SET] },
@@ -540,7 +540,7 @@ describe("#959 schedule payload builder", () => {
     expect(derived.value.maxItems).toBe(2);
   });
 
-  it("reproduces the create route's exact error strings", () => {
+  it("reproduces the create route's exact error strings", async () => {
     const cases: Array<[string, unknown, string]> = [
       ["autonomousMarketScreen", { universe: "BOGUS" }, "Unknown screening universe 'BOGUS'."],
       ["autonomousMarketScreen", { universe: "ALL" }, "Choose one specific universe for a scheduled screen."],
@@ -580,7 +580,7 @@ describe("#959 schedule payload builder", () => {
     }
   });
 
-  it("rejects unknown criteria keys, naming them (identity fields are stamped, never criteria)", () => {
+  it("rejects unknown criteria keys, naming them (identity fields are stamped, never criteria)", async () => {
     const built = buildSchedulePayload("autonomousOptionsAnalysis", { symbols: ["NVDA"], userLogin: "spoofed" }, identity);
     expect(built.ok).toBe(false);
     if (!built.ok) expect(built.error).toContain("userLogin");
@@ -1133,13 +1133,13 @@ describe("#959 REST interactive screen routes share the schemas", () => {
 describe("#959 single definition site", () => {
   const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8");
 
-  it("the NLQ executor no longer carries the hardcoded legacy schedule payload", () => {
+  it("the NLQ executor no longer carries the hardcoded legacy schedule payload", async () => {
     const src = read("../src/agents/nlq/execution.ts");
     expect(src).not.toMatch(/sector:\s*"Technology",\s*maxItems:\s*5/);
     expect(src).toContain("buildSchedulePayload");
   });
 
-  it("every entry point module CALLS the shared schema module (call-level pins — comments do not satisfy them)", () => {
+  it("every entry point module CALLS the shared schema module (call-level pins — comments do not satisfy them)", async () => {
     const entryPointCalls: Array<[string, RegExp]> = [
       ["../src/server/routes/handlers/schedules.ts", /buildSchedulePayload\(/],
       // Issue #2809: the two REST stock-screen routes call the
@@ -1165,13 +1165,13 @@ describe("#959 single definition site", () => {
     }
   });
 
-  it("screenerPipeline no longer claims to be the single entry point for ALL stock screening (D12)", () => {
+  it("screenerPipeline no longer claims to be the single entry point for ALL stock screening (D12)", async () => {
     const src = read("../src/trading/screenerPipeline.ts");
     expect(src).not.toContain("single entry point for ALL stock screening");
     expect(src).toContain("screeningSchemas");
   });
 
-  it("ScheduledAgent documents its explicit non-screening scope (D10)", () => {
+  it("ScheduledAgent documents its explicit non-screening scope (D10)", async () => {
     const src = read("../src/supra/supratik/config/host.ts");
     expect(src).toMatch(/NOT a screening scheduler/);
   });
