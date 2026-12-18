@@ -42,8 +42,8 @@ describe("API endpoint catalog", () => {
     // addition updates this count deliberately, with its inventory.
     // Issue #7156 adds the managed webhook route — 183 → 184.
     // Issue #7706 retires the legacy /openapi.json + /api/docs
-    // surfaces (openapi-spec, api-docs entries) — 184 → 182.
-    expect(API_ENDPOINT_CATALOG.length).toBe(182);
+    // surfaces (openapi-spec, api-docs entries) — 184 → 181.
+    expect(API_ENDPOINT_CATALOG.length).toBe(181);
     const seen = new Map<string, string>();
     for (const e of API_ENDPOINT_CATALOG) {
       expect(e.method).toBeTruthy();

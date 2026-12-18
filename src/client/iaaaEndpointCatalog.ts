@@ -1555,8 +1555,8 @@ export const API_ENDPOINT_CATALOG: ApiEndpointEntry[] = [
     aliases: [],
     kind: "http",
     auth: "session-or-apikey",
-    authNote: "Session cookie or cfk_ API key (handlePlatformMcpRoutes). GET returns server info; POST is MCP JSON-RPC 2.0.",
-    source: "src/server/routes/platform.ts handlePlatformMcpRoutes; src/mcps/openaimp/workerHandler.ts",
+    authNote: "Session cookie, bearer JWT, or cfk_ API key via caller middleware; dispatch src/mcps/openaimp/workerHandler.ts. POST is MCP JSON-RPC 2.0.",
+    source: "src/api/v2/app.ts /mcp/v2 mount; src/mcps/v2/server.ts; src/mcps/openaimp/workerHandler.ts",
   },
   {
     id: "categories-get",
@@ -2144,7 +2144,7 @@ export function buildMcpCorrelationRows(toolNames: string[]): CorrelationRow[] {
     // per tool, generated from the served names — not duplicated data).
     ...toolNames.map((name): CorrelationRow => ({
       kind: "endpoint-mcp",
-      left: "mcp",
+      left: "api-mcp",
       right: name,
       relation: "transport",
       source: MCP_TRANSPORT_SOURCE,
@@ -2155,7 +2155,7 @@ export function buildMcpCorrelationRows(toolNames: string[]): CorrelationRow[] {
     ...toolNames.filter((name) => name !== "get_audit_events").map(
       (name): CorrelationRow => ({
         kind: "endpoint-mcp",
-        left: "mcp",
+        left: "api-mcp",
         right: name,
         relation: "unmapped",
         source: MCP_TRANSPORT_SOURCE,
