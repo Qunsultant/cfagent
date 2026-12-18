@@ -100,7 +100,7 @@ function dispatchCtx(storage: SqliteTestStorage): ReportDispatchDeps {
 }
 
 describe("reportDispatch settings doors (as found)", () => {
-  it("writeSetting then readSettingRaw round-trips; overwrite keeps one row", () => {
+  it("writeSetting then readSettingRaw round-trips; overwrite keeps one row", async () => {
     const storage = new SqliteTestStorage();
     const ctx = dispatchCtx(storage);
     writeSetting(undefined, undefined, ctx, "pipeline.key", "v1");
@@ -115,7 +115,7 @@ describe("reportDispatch settings doors (as found)", () => {
     expect(readSettingRaw(undefined, undefined, ctx, "absent.key")).toBeNull();
   });
 
-  it("readSettingRaw is fail-soft: a failing store reads as null", () => {
+  it("readSettingRaw is fail-soft: a failing store reads as null", async () => {
     const ctx = {
       ensureTables: () => {
         throw new Error("storage gone");
@@ -141,7 +141,7 @@ describe("reportDispatch settings doors (as found)", () => {
 });
 
 describe("screeningFlags factories (as found)", () => {
-  it("read on a FRESH instance (no table anywhere) returns null, not a throw", () => {
+  it("read on a FRESH instance (no table anywhere) returns null, not a throw", async () => {
     const storage = new SqliteTestStorage();
     expect(storage.tableNames()).not.toContain("mas_settings");
     const read = settingReadFromSql(storage as never);
@@ -150,19 +150,19 @@ describe("screeningFlags factories (as found)", () => {
     expect(storage.tableNames()).toContain("mas_settings");
   });
 
-  it("write/read round-trip; controls snapshot reflects the writes", () => {
+  it("write/read round-trip; controls snapshot reflects the writes", async () => {
     const storage = new SqliteTestStorage();
     const read = settingReadFromSql(storage as never);
     const write = settingWriteFromSql(storage as never);
     setScreeningSetting(write, SCREENING_FLAG_KEYS.rolloutStage, "paper");
     write(SCREENING_FLAG_KEYS.channelsEnabled, "on");
-    const controls = readScreeningControls(read);
+    const controls = await readScreeningControls(read);
     expect(controls.rolloutStage).toBe("paper");
     expect(controls.channelsEnabled).toBe(true);
     expect(controls.scheduledPaused).toBe(false);
   });
 
-  it("setScreeningSetting rejects an unknown rollout stage before writing", () => {
+  it("setScreeningSetting rejects an unknown rollout stage before writing", async () => {
     const storage = new SqliteTestStorage();
     const write = settingWriteFromSql(storage as never);
     expect(() =>
@@ -173,7 +173,7 @@ describe("screeningFlags factories (as found)", () => {
     ).toBeNull();
   });
 
-  it("corpus-sync marker: the route's factory write is readable back", () => {
+  it("corpus-sync marker: the route's factory write is readable back", async () => {
     const storage = new SqliteTestStorage();
     settingWriteFromSql(storage as never)(
       CORPUS_SYNC_LAST_RUN_KEY,
@@ -421,7 +421,7 @@ describe("governedHalt dual-write protocol (as found)", () => {
 });
 
 describe("enrichment killswitch (as found)", () => {
-  it("setKillswitch writes the key; getKillswitchState reads it back", () => {
+  it("setKillswitch writes the key; getKillswitchState reads it back", async () => {
     const storage = new SqliteTestStorage();
     storage.exec(SETTINGS_DDL);
     const store = new SqlEnrichmentStore(storage as never);
@@ -437,7 +437,7 @@ describe("enrichment killswitch (as found)", () => {
     expect(store.getKillswitchState()).toBe("clear");
   });
 
-  it("killswitch read is fail-closed: a broken store reads halted", () => {
+  it("killswitch read is fail-closed: a broken store reads halted", async () => {
     const broken = {
       exec() {
         throw new Error("storage gone");

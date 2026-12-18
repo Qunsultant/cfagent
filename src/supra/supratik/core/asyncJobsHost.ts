@@ -86,14 +86,14 @@ export const scheduledAgentAsyncJobsService = {
     return submitAsyncJobModule(undefined, undefined, this.asyncJobsContext(), job);
   },
 
-  /** Issue #3121 (SupraTik phase 1, item 5) — re-arm this host's queued async jobs (onStart recovery, same leg as the orchestrator's). */
+  /** Issue #3121 (SupraTik phase 1, item 5) — re-arm this host's queued async jobs (service-trigger recovery, same leg as the orchestrator's). */
   async recoverQueuedAsyncJobs(this: ScheduledAgentRuntime): Promise<void> {
     // #7506: the recovery result feeds Orchestrator alarm retirement;
     // this host IS the alarm host, so nothing retires here.
     await recoverQueuedAsyncJobsModule(undefined, undefined, this.asyncJobsContext());
   },
 
-  /** Issue #3121 (SupraTik phase 1, item 5) — fail fast this host's orphaned `running` rows (onStart recovery, same leg as the orchestrator's). */
+  /** Issue #3121 (SupraTik phase 1, item 5) — fail fast this host's orphaned `running` rows (service-trigger recovery, same leg as the orchestrator's). */
   async recoverStaleRunningAsyncJobs(this: ScheduledAgentRuntime): Promise<{ examined: number; failed: number }> {
     return recoverStaleRunningAsyncJobsModule(undefined, undefined, this.asyncJobsContext());
   },

@@ -124,12 +124,12 @@ export const PIPELINE_POLICY_SETTING_KEYS: ReadonlyArray<string> = [
  * reads are ever asked for, and only non-null values are carried —
  * an absent key stays env-only, never an empty string.
  */
-export function readPipelineSettings(
-  read: (key: string) => string | null,
-): Record<string, string | undefined> {
+export async function readPipelineSettings(
+  read: (key: string) => string | null | Promise<string | null>,
+): Promise<Record<string, string | undefined>> {
   const out: Record<string, string | undefined> = {};
   for (const key of PIPELINE_POLICY_SETTING_KEYS) {
-    const value = read(key);
+    const value = await read(key);
     if (value !== null && value !== undefined) out[key] = value;
   }
   return out;

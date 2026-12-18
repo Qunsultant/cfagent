@@ -919,7 +919,7 @@ export const scheduledAgentGoalExecutionService = {
    * when absent; on force, cancel the existing `onCron` schedules
    * only (other callbacks are left alone) and re-create. The SDK's
    * `scheduleEvery` is itself idempotent, so calling this from
-   * `onStart` is safe. Refuses a non-positive interval instead of
+   * `service-trigger` is safe. Refuses a non-positive interval instead of
    * arming a broken alarm.
    * Issue #6861 slice 1 — the arm carries its source: the payload
    * is stamped with the system provenance for the heartbeat alarm

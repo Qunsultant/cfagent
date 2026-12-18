@@ -76,6 +76,7 @@ import {
   masIndexLists,
   masIndexMembers,
   quoteSourceSetting,
+  unifiedScheduleSettings,
   resourceAlertState,
   resourceComparisonReports,
   resourceDailyRollups,
@@ -1431,10 +1432,12 @@ const MAS_ASYNC_JOB_ENTRIES: DmlCatalogueEntry[] = [
 ];
 
 /** Every D1 builder-DML entry, in registration order. */
+const UNIFIED_SCHEDULE_SETTINGS_ENTRIES: DmlCatalogueEntry[] = [ { code: "dml.d1.unified_schedule_settings.read", table: "unified_schedule_settings", operation: "read", form: "builder", run: async (db, params) => db.select({ value: unifiedScheduleSettings.value }).from(unifiedScheduleSettings).where(eq(unifiedScheduleSettings.key, reqString(params, "key"))).limit(1) }, { code: "dml.d1.unified_schedule_settings.upsert", table: "unified_schedule_settings", operation: "upsert", form: "builder", run: async (db, params) => { const values = { key: reqString(params, "key"), value: reqString(params, "value"), updatedAt: reqString(params, "updatedAt") }; await db.insert(unifiedScheduleSettings).values(values).onConflictDoUpdate({ target: unifiedScheduleSettings.key, set: { value: values.value, updatedAt: values.updatedAt } }); } }, ];
 export const DML_CATALOGUE_ENTRIES: DmlCatalogueEntry[] = [
   ...FEED_DATASET_ENTRIES,
   ...INDEX_LIST_ENTRIES,
   ...QUOTE_SOURCE_ENTRIES,
+  ...UNIFIED_SCHEDULE_SETTINGS_ENTRIES,
   ...RESOURCE_USAGE_ENTRIES,
   ...RESOURCE_ROLLUP_ENTRIES,
   ...BATCH_ENTRIES,

@@ -650,8 +650,8 @@ export class OrchestratorAgent extends PortThink {
               env: this.env,
               getResearchAgent: (login: string) => this.getResearchAgent(login),
               getOrm: () => this.getOrm(),
-              readSettingRaw: (key) => this.readSettingRaw(key),
-              writeSetting: (key, value) => this.writeSetting(key, value),
+              readSettingRaw: async (key) => this.readSettingRaw(key),
+              writeSetting: async (key, value) => this.writeSetting(key, value),
               runResearchAndPublish: (trigger, login, selection) =>
                 this.runResearchAndPublish(
                   trigger,
@@ -965,7 +965,7 @@ export class OrchestratorAgent extends PortThink {
           orm: this.getOrm(),
           // #7577 named exception: screening-flags pair stays DO (own slice).
           readSetting: (key) => this.readSettingRaw(key),
-          writeSetting: (key, value) => this.writeSetting(key, value),
+          writeSetting: async (key, value) => this.writeSetting(key, value),
           env: this.env as unknown as Record<string, string | undefined>,
         });
       } catch {
@@ -1192,7 +1192,7 @@ export class OrchestratorAgent extends PortThink {
       // Issue #3922: the instance's settings reader, forwarded
       // into mcp.tool executions (the ND gate's stored layer).
       // #7577 named exception: ND gate stays DO (own slice).
-      readSettingRaw: (key) => this.readSettingRaw(key),
+      readSettingRaw: async (key) => this.readSettingRaw(key),
       ensureTables: () => this.ensureTables(),
       sessionKey: () => this.sessionKey(),
       schedule: (when, callback, payload, options) => this.scheduledAgentSchedule().schedule(when, callback, payload, options),

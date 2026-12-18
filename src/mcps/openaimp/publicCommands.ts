@@ -468,7 +468,7 @@ export class PublicCancelOrderCommand implements IMcpToolCommand {
       success: receipt.success,
     });
     if (receipt.success) {
-      await markDraftRowCancelledIfPresent(createTradePorts(context.env, context.orm), orderId);
+      await markDraftRowCancelledIfPresent(await createTradePorts(context.env, context.orm), orderId);
     }
     return receipt;
   }

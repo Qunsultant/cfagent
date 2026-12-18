@@ -1,5 +1,5 @@
 /**
- * SupraTik core — Declared tasks + onStart recoveries/reconciles, in load-bearing order (#7622).
+ * SupraTik core — Declared tasks + service-trigger recoveries/reconciles, in load-bearing order (#7622).
  *
  * Extracted verbatim from src/agents/scheduled-agent.ts in the
  * #7606 one-PR thin-agent extraction: the agent file is a thin
@@ -29,7 +29,7 @@ import {
   structuredLog,
 } from "../config/host";
 
-export const scheduledAgentOnStartService = {
+export const scheduledAgentServiceTriggerService = {
   /**
    * Think scheduled-task declarations: the observe + copilot
    * declarations moved here in SupraTik phase 1 item 4. The observe
@@ -57,29 +57,13 @@ export const scheduledAgentOnStartService = {
    * survive its host's death, so any instance still marked
    * `running` at start is settled as failed with a named orphan
    * error, and the job is dispatchable again (a re-armed feed
-   * run from the Orchestrator's onStart recovery depends on
-   * this: the dispatch forces this host to start, and onStart
+   * run from the Orchestrator's service-trigger recovery depends on
+   * this: the dispatch forces this host to start, and service-trigger
    * precedes any dispatch). Best-effort by the same rule as the
-   * Orchestrator's onStart recoveries: a settle failure is
+   * Orchestrator's service-trigger recoveries: a settle failure is
    * logged and never fails startup.
    */
-  async onStart(this: ScheduledAgentRuntime, props?: Record<string, unknown>): Promise<void> {
-    await this.host.superOnStart(props);
-    // Issue #3121 (SupraTik phase 1, item 1) — the schedules routes
-    // and the callback-run wrapper read the managed settings
-    // (kill-switch, firing rate) from mas_settings on THIS host's
-    // storage now; ensure the table here (and per request in
-    // onRequest) so a fresh instance never reads a missing table.
-    // Best-effort like the legs below: a failed ensure is logged,
-    // never fails startup — the per-request ensure retries loudly.
-    try {
-      await this.ensureScheduleTables();
-    } catch (error) {
-      structuredLog.error("scheduledAgent.on_start_schedule_tables_failed", {
-        message: "[ScheduledAgent][onStart] Could not ensure the schedule settings table (the per-request ensure will retry):",
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
+  async runServiceTriggers(this: ScheduledAgentRuntime, trigger: string = "service-schedule"): Promise<void> { void trigger;
     try {
       const { settled } = await boundedPipelineHostStartupLeg(
         this.feedEnvStrings(),
@@ -87,13 +71,13 @@ export const scheduledAgentOnStartService = {
       );
       if (settled.length > 0) {
         structuredLog.info("scheduledAgent.on_start_orphaned_pipeline_runs_settled", {
-          message: `[ScheduledAgent][onStart] Settled ${settled.length} orphaned pipeline run(s) from a host restart:`,
+          message: `[ScheduledAgent][service-trigger] Settled ${settled.length} orphaned pipeline run(s) from a host restart:`,
           settled,
         });
       }
     } catch (error) {
       structuredLog.error("scheduledAgent.on_start_orphaned_pipeline_runs_settle_failed", {
-        message: "[ScheduledAgent][onStart] Could not settle orphaned pipeline runs:",
+        message: "[ScheduledAgent][service-trigger] Could not settle orphaned pipeline runs:",
         error: error instanceof Error ? error.message : String(error),
       });
     }
@@ -110,11 +94,11 @@ export const scheduledAgentOnStartService = {
         () => armHeartbeatAlarm(this, this.host.workerEnv()),
       );
       structuredLog.info("scheduledAgent.on_start_heartbeat_alarm", {
-        message: `[ScheduledAgent][onStart] Heartbeat alarm ${result.armed ? "armed" : "already armed"}.`,
+        message: `[ScheduledAgent][service-trigger] Heartbeat alarm ${result.armed ? "armed" : "already armed"}.`,
       });
     } catch (error) {
       structuredLog.error("scheduledAgent.on_start_heartbeat_alarm_failed", {
-        message: "[ScheduledAgent][onStart] Could not arm the heartbeat alarm — the hourly watchdog will re-arm it:",
+        message: "[ScheduledAgent][service-trigger] Could not arm the heartbeat alarm — the hourly watchdog will re-arm it:",
         error: error instanceof Error ? error.message : String(error),
       });
     }
@@ -128,7 +112,7 @@ export const scheduledAgentOnStartService = {
       await this.watchdogMissedSchedules();
     } catch (error) {
       structuredLog.warn("scheduledAgent.on_start_schedule_watchdog_failed", {
-        message: "[ScheduledAgent][onStart] Schedule watchdog setup failed:",
+        message: "[ScheduledAgent][service-trigger] Schedule watchdog setup failed:",
         error: error instanceof Error ? error.message : String(error),
       });
     }
@@ -142,7 +126,7 @@ export const scheduledAgentOnStartService = {
       // re-armed at its stored timing. Best-effort: a reconcile
       // failure never blocks startup; the next start retries. The
       // old per-user orchestrator alarms for these six are retired
-      // by the orchestrator's own onStart
+      // by the orchestrator's own service-trigger
       // (retireSystemScheduleAlarms) — this host only ever sees its
       // own alarms.
       const context = await this.getScreenerExecutionContext().catch(() => undefined);
@@ -169,7 +153,7 @@ export const scheduledAgentOnStartService = {
         { userLogin: context?.userLogin ?? null, intervalSeconds: floorSeconds },
       );
       structuredLog.info("scheduledAgent.on_start_system_schedules_reconciled", {
-        message: "[ScheduledAgent][onStart] System schedules reconciled.",
+        message: "[ScheduledAgent][service-trigger] System schedules reconciled.",
         seeded: reconciled.seeded,
         armed: reconciled.armed,
         adopted: reconciled.adopted,
@@ -179,7 +163,7 @@ export const scheduledAgentOnStartService = {
       });
     } catch (error) {
       structuredLog.warn("scheduledAgent.on_start_system_schedules_reconcile_failed", {
-        message: "[ScheduledAgent][onStart] System schedule reconciliation failed:",
+        message: "[ScheduledAgent][service-trigger] System schedule reconciliation failed:",
         error: error instanceof Error ? error.message : String(error),
       });
     }
@@ -195,7 +179,7 @@ export const scheduledAgentOnStartService = {
       ensureFrameworkQueueIndexes(this.host.sql);
     } catch (error) {
       structuredLog.warn("scheduledAgent.on_start_framework_queue_index_failed", {
-        message: "[ScheduledAgent][onStart] Framework queue index setup failed:",
+        message: "[ScheduledAgent][service-trigger] Framework queue index setup failed:",
         error: error instanceof Error ? error.message : String(error),
       });
     }
@@ -212,7 +196,7 @@ export const scheduledAgentOnStartService = {
       await this.host.reconcileScheduledTasks();
     } catch (error) {
       structuredLog.warn("scheduledAgent.on_start_declared_tasks_reconcile_failed", {
-        message: "[ScheduledAgent][onStart] Could not reconcile the declared scheduled tasks:",
+        message: "[ScheduledAgent][service-trigger] Could not reconcile the declared scheduled tasks:",
         error: error instanceof Error ? error.message : String(error),
       });
     }
@@ -225,7 +209,7 @@ export const scheduledAgentOnStartService = {
       await this.recoverQueuedAsyncJobs();
     } catch (error) {
       structuredLog.error("scheduledAgent.on_start_queued_async_jobs_reschedule_failed", {
-        message: "[ScheduledAgent][onStart] Could not reschedule queued async jobs:",
+        message: "[ScheduledAgent][service-trigger] Could not reschedule queued async jobs:",
         error: error instanceof Error ? error.message : String(error),
       });
     }
@@ -237,7 +221,7 @@ export const scheduledAgentOnStartService = {
       await this.recoverStaleRunningAsyncJobs();
     } catch (error) {
       structuredLog.error("scheduledAgent.on_start_stale_running_async_jobs_recovery_failed", {
-        message: "[ScheduledAgent][onStart] Could not recover stale running async jobs:",
+        message: "[ScheduledAgent][service-trigger] Could not recover stale running async jobs:",
         error: error instanceof Error ? error.message : String(error),
       });
     }
@@ -250,7 +234,7 @@ export const scheduledAgentOnStartService = {
       await this.sweepStaleAsyncJobs();
     } catch (error) {
       structuredLog.warn("scheduledAgent.on_start_stale_async_job_sweep_failed", {
-        message: "[ScheduledAgent][onStart] Stale async-job sweep setup failed:",
+        message: "[ScheduledAgent][service-trigger] Stale async-job sweep setup failed:",
         error: error instanceof Error ? error.message : String(error),
       });
     }
@@ -266,7 +250,7 @@ export const scheduledAgentOnStartService = {
       // on the orchestrator); ensureIvHistoryCollectionRecord does
       // NOT move either (record-only adoption of an alarm that only
       // exists on the orchestrator — nothing arms collectIvHistory
-      // anywhere). Both stay on the orchestrator's onStart.
+      // anywhere). Both stay on the orchestrator's service-trigger.
       const context = await this.getScreenerExecutionContext().catch(() => undefined);
       if (context?.userLogin) {
         await this.ensureStrategyScanSchedule(context);
@@ -275,7 +259,7 @@ export const scheduledAgentOnStartService = {
       }
     } catch (error) {
       structuredLog.warn("scheduledAgent.on_start_schedule_maintenance_failed", {
-        message: "[ScheduledAgent][onStart] Schedule maintenance failed:",
+        message: "[ScheduledAgent][service-trigger] Schedule maintenance failed:",
         error: error instanceof Error ? error.message : String(error),
       });
     }
@@ -296,7 +280,7 @@ export const scheduledAgentOnStartService = {
       }
     } catch (error) {
       structuredLog.warn("scheduledAgent.on_start_stale_task_sweep_failed", {
-        message: "[ScheduledAgent][onStart] Stale-task sweep setup failed:",
+        message: "[ScheduledAgent][service-trigger] Stale-task sweep setup failed:",
         error: error instanceof Error ? error.message : String(error),
       });
     }

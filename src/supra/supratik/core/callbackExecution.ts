@@ -627,7 +627,7 @@ export const scheduledAgentCallbackExecutionService = {
   // Issue #3784: extracted to ../supra/supraflo/core/asyncJobs.ts
   // (sweepStaleAsyncJobs) — the scheduled callback that applies the
   // read path's reap + stuck alert to stale `running` rows without
-  // a read. Armed from onStart beside the #618 ledger sweep.
+  // a read. Armed from service-trigger beside the #618 ledger sweep.
   // Issue #3121 #4242: the method records its own run
   // (recordScheduleCallbackRun, the #3394 wrapper, mirroring the
   // ledger sweep) — before this slice, SDK firings of the sweep left
@@ -639,7 +639,7 @@ export const scheduledAgentCallbackExecutionService = {
   // — this host's rows (feed jobs minted here) locally, and the
   // shared orchestrator's rows (followup jobs minted there) via the
   // execute RPC. Per-user sessions keep start-time recovery only
-  // (their onStart legs stay — see the item-5 design note).
+  // (their service-trigger legs stay — see the item-5 design note).
   async sweepStaleAsyncJobs(this: ScheduledAgentRuntime, payload?: unknown): Promise<{ examined: number; alerted: number; reaped: number }> {
     let result: { examined: number; alerted: number; reaped: number } = { examined: 0, alerted: 0, reaped: 0 };
     await recordScheduleCallbackRun(

@@ -329,7 +329,7 @@ describe("trade drafts D1 home (#7221)", () => {
     );
   });
 
-  it("the Drizzle schema maps migration 0111's DDL column for column", () => {
+  it("the Drizzle schema maps migration 0111's DDL column for column", async () => {
     // Same shape as the slice-1 DDL↔Drizzle agreement pin.
     const rawColumns = getTableConfig(masTrades as any).columns as any;
     const schemaColumns = Array.isArray(rawColumns)
@@ -359,7 +359,7 @@ describe("trade drafts D1 home (#7221)", () => {
 
   it("the composition root resolves D1 by default, the DO wrapper on the lever, undefined with neither handle", async () => {
     const mock = new MockD1Database();
-    const d1 = createTradePorts({ AGENT_DB: mock as any }, undefined);
+    const d1 = await createTradePorts({ AGENT_DB: mock as any }, undefined);
     expect(d1).toBeInstanceOf(D1TradeAdapter);
     expect(d1!.tableName).toBe("mas_trades");
 
@@ -367,7 +367,7 @@ describe("trade drafts D1 home (#7221)", () => {
       "mas_trades",
       "id",
     );
-    const wrapped = createTradePorts(
+    const wrapped = await createTradePorts(
       { AGENT_DB: mock as any, TRADES_D1_ENABLED: "false" },
       { trades: ormTrades },
     );
@@ -377,40 +377,40 @@ describe("trade drafts D1 home (#7221)", () => {
     await wrapped!.create(trade({ id: "tr-do", symbol: "AMZN" }));
     expect((await wrapped!.findById("tr-do"))!.symbol).toBe("AMZN");
 
-    expect(createTradePorts({}, undefined)).toBeUndefined();
+    expect(await createTradePorts({}, undefined)).toBeUndefined();
     expect(
-      createTradePorts({ TRADES_D1_ENABLED: "false" }, undefined),
+      await createTradePorts({ TRADES_D1_ENABLED: "false" }, undefined),
     ).toBeUndefined();
   });
 
   it("the in-memory mode is OFF by default and only an explicit enable selects the twin (#7224)", async () => {
     const mock = new MockD1Database();
     // Default: no silent fallback — unbound D1 + no DO handle → undefined.
-    expect(createTradePorts({}, undefined)).toBeUndefined();
+    expect(await createTradePorts({}, undefined)).toBeUndefined();
     expect(
-      createTradePorts({ AGENT_DB: mock as any }, undefined),
+      await createTradePorts({ AGENT_DB: mock as any }, undefined),
     ).toBeInstanceOf(D1TradeAdapter);
     // Non-"true" values do not enable the mode.
     for (const v of ["1", "yes", "on", "false", ""]) {
       expect(
-        createTradePorts({ TRADES_IN_MEMORY_ENABLED: v }, undefined),
+        await createTradePorts({ TRADES_IN_MEMORY_ENABLED: v }, undefined),
       ).toBeUndefined();
     }
     // Explicit env enable selects the twin, even with D1 bound (the mode wins).
-    const viaEnv = createTradePorts(
+    const viaEnv = await createTradePorts(
       { AGENT_DB: mock as any, TRADES_IN_MEMORY_ENABLED: "true" },
       undefined,
     );
     expect(viaEnv).toBeInstanceOf(InMemoryTradeAdapter);
     // Managed setting beats env: managed "false" + env "true" → D1, not in-memory.
-    const managedOff = createTradePorts(
+    const managedOff = await createTradePorts(
       { AGENT_DB: mock as any, TRADES_IN_MEMORY_ENABLED: "true" },
       undefined,
       { readSetting: () => "false" },
     );
     expect(managedOff).toBeInstanceOf(D1TradeAdapter);
     // Managed "true" selects the twin with no env carrier at all.
-    const viaManaged = createTradePorts({}, undefined, {
+    const viaManaged = await createTradePorts({}, undefined, {
       readSetting: (key) =>
         key === TRADES_IN_MEMORY_SETTING_KEY ? "true" : null,
     });
@@ -422,7 +422,7 @@ describe("trade drafts D1 home (#7221)", () => {
     expect(createInMemoryTradePorts()).toBeInstanceOf(InMemoryTradeAdapter);
   });
 
-  it("sessionScopeWhere builds the tenancy scope: one identity, two identities, dedup, no identity", () => {
+  it("sessionScopeWhere builds the tenancy scope: one identity, two identities, dedup, no identity", async () => {
     // (a) One identity → plain equality; the login alone works as
     // the identity, and extra where keys are preserved.
     expect(sessionScopeWhere("sess-A")).toEqual({ sessionId: "sess-A" });

@@ -4,7 +4,7 @@
  * The agent owns nothing deterministic: no data, no logic, no
  * config, no doors. Every deterministic surface — callback
  * wrappers, approvals/agentic loop, pipeline delegates,
- * synthesized schedules, alarm plane, onStart, A2A/NLQ, async
+ * synthesized schedules, alarm plane, A2A/NLQ, async
  * sweeps, request hosting, settings, ScreenerAgent door,
  * budget wiring, goal execution — lives in the SupraTik
  * capability folders (src/supra/supratik/{config,core,ports,
@@ -41,7 +41,7 @@ export {
 export interface ScheduledAgent
   extends Omit<
     ScheduledAgentServiceSurface,
-    "getScheduledTasks" | "onRequest" | "onStart" | "beforeTurn" | "onStepEnd"
+    "getScheduledTasks" | "onRequest" | "beforeTurn" | "onStepEnd"
   > {}
 
 export class ScheduledAgent extends PortThink {}

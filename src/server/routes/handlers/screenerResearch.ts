@@ -1834,7 +1834,7 @@ export async function handleScreenerResearchRoutes(
     // recorded in the activity log with the session as actor.
     if (path.endsWith("/screening/controls") && request.method === "GET") {
       const { readScreeningControls } = await import("../../../services/screeningFlags");
-      return Response.json(readScreeningControls((key) => deps.readSettingRaw?.(key) ?? null));
+      return Response.json(await readScreeningControls((key) => deps.readSettingRaw?.(key) ?? null));
     }
     if (path.endsWith("/screening/controls") && request.method === "POST") {
       const userLogin = request.headers.get("x-user-login") || sessionId;
@@ -1895,7 +1895,7 @@ export async function handleScreenerResearchRoutes(
       return Response.json({
         success: true,
         changes,
-        ...readScreeningControls((key) => deps.readSettingRaw?.(key) ?? null),
+        ...await readScreeningControls((key) => deps.readSettingRaw?.(key) ?? null),
       });
     }
 

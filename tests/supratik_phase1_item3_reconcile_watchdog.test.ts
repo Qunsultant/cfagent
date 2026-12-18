@@ -5,7 +5,7 @@
  * the orchestrator.
  *
  * What this pins:
- *  1. ScheduledAgent.onStart runs the #6503 reconcile: a missing
+ *  1. ScheduledAgent.runServiceTriggers runs the #6503 reconcile: a missing
  *     system record is seeded paused, an active record whose alarm
  *     died is re-armed at its stored timing, a live alarm for a
  *     record with no alarmId is adopted, and a stale sub-floor arm
@@ -66,7 +66,7 @@ import { PortThink } from "../src/actors/thinkAdapter";
 
 // The mocked `agents` base never reaches Think: the real
 // `@cloudflare/think` Think class sits between PortThink and the
-// SDK Agent, so `super.onStart` in ScheduledAgent.onStart has
+// SDK Agent, so `super.onStart` in ScheduledAgent.runServiceTriggers has
 // nothing to resolve to under the mocks. Stand in for the SDK
 // lifecycle hook on the parent prototype (production resolves it
 // through the real Agent).
@@ -219,7 +219,7 @@ describe("SupraTik phase 1 item 3 — onStart reconcile + watchdog on ScheduledA
     // ledger sweep, which has no stored user to stamp (no screener
     // context on this host yet), so it is skipped, not seeded.
 
-    await agent.onStart();
+    await agent.runServiceTriggers();
 
     const records = new Map((await listUnified(d1)).map((r) => [r.id, r]));
     expect(records.get("token-renewal")?.alarmId).toBe("alarm-armed-autoRenewETradeTokens");
@@ -261,7 +261,7 @@ describe("SupraTik phase 1 item 3 — onStart reconcile + watchdog on ScheduledA
         { id: "alarm-stale-1", callback: "autoRenewETradeTokens", intervalSeconds: 900 },
       ],
     });
-    await agent.onStart();
+    await agent.runServiceTriggers();
     const cancelSchedule = (agent as any).cancelSchedule as ReturnType<typeof vi.fn>;
     expect(cancelSchedule).toHaveBeenCalledWith("alarm-stale-1");
     const records = new Map((await listUnified(d1)).map((r) => [r.id, r]));

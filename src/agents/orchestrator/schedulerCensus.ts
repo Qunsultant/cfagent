@@ -191,7 +191,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "SupraTik's host: the heartbeat arm is the one recurring alarm, armed with its stamped system source (#6861 slice 1); the arrows only bind the alarms port.",
   },
   {
-    file: "src/supra/supratik/core/onStart.ts",
+    file: "src/supra/supratik/core/serviceTriggers.ts",
     kind: "sdk-schedule",
     count: 2,
     disposition: "supratik-path",

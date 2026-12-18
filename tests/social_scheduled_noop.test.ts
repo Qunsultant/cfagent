@@ -42,7 +42,7 @@ async function fakeEnv(withServiceIdentity = true) {
     ORCHESTRATOR_AGENT: { idFromName: () => "shared-instance", get: () => fakeAgent },
     SCHEDULED_AGENT: {
       idFromName: () => "default",
-      get: () => ({ onCron: async () => undefined }),
+      get: () => ({ onCron: async () => undefined, runServiceTriggers: async () => undefined }),
     },
     // #7036: the scheduled gate reads the service membership from
     // D1 via wiredMembershipStore — an unbound AGENT_DB throws

@@ -11,7 +11,7 @@ import { buildStockScreenRunSpec } from "../src/workflows/stockScreenRunSpec";
 import { collateShards, shardOutcomeFromStageOutputs } from "../src/workflows/screenerCollation";
 
 describe("resolveManualDelivery (#6761)", () => {
-  it("defaults deliver to env recipients when configured", () => {
+  it("defaults deliver to env recipients when configured", async () => {
     const resolved = resolveManualDelivery(
       { SCREENER_EMAIL_TO: "ops@example.com", SLACK_WEBHOOK_URL: "https://hooks.example/x" },
       undefined,
@@ -23,7 +23,7 @@ describe("resolveManualDelivery (#6761)", () => {
     expect(resolved.deliverSkipReason).toBeUndefined();
   });
 
-  it("settings beat env for recipients and channel toggles", () => {
+  it("settings beat env for recipients and channel toggles", async () => {
     const resolved = resolveManualDelivery(
       { SCREENER_EMAIL_TO: "env@example.com", SCREENER_SLACK_CHANNEL: "env-chan" },
       {
@@ -37,7 +37,7 @@ describe("resolveManualDelivery (#6761)", () => {
     expect(resolved.pushToSlack).toBeUndefined();
   });
 
-  it("explicit envelope recipients win over settings and env", () => {
+  it("explicit envelope recipients win over settings and env", async () => {
     const resolved = resolveManualDelivery(
       { SCREENER_EMAIL_TO: "env@example.com" },
       { "pipeline.delivery.emailTo": "settings@example.com" },
@@ -47,7 +47,7 @@ describe("resolveManualDelivery (#6761)", () => {
     expect(resolved.emailTo).toBe("explicit@example.com");
   });
 
-  it("explicit pushToSlack=false opts out of Slack even with a webhook configured", () => {
+  it("explicit pushToSlack=false opts out of Slack even with a webhook configured", async () => {
     const resolved = resolveManualDelivery(
       { SLACK_WEBHOOK_URL: "https://hooks.example/x" },
       { "pipeline.delivery.email": "0" },
@@ -57,13 +57,13 @@ describe("resolveManualDelivery (#6761)", () => {
     expect(resolved.deliverSkipReason).toBe("delivery_opted_out");
   });
 
-  it("names email_recipient_not_configured when defaults are on but no recipient resolves", () => {
+  it("names email_recipient_not_configured when defaults are on but no recipient resolves", async () => {
     const resolved = resolveManualDelivery({}, undefined, {});
     expect(resolved.deliver).toBe(false);
     expect(resolved.deliverSkipReason).toBe("email_recipient_not_configured");
   });
 
-  it("names slack_transport_not_configured when only Slack is requested without transport", () => {
+  it("names slack_transport_not_configured when only Slack is requested without transport", async () => {
     const resolved = resolveManualDelivery(
       {},
       { "pipeline.delivery.email": "0" },
@@ -73,7 +73,7 @@ describe("resolveManualDelivery (#6761)", () => {
     expect(resolved.deliverSkipReason).toBe("slack_transport_not_configured");
   });
 
-  it("names followups_disabled when SCREENER_FOLLOWUPS=off", () => {
+  it("names followups_disabled when SCREENER_FOLLOWUPS=off", async () => {
     const resolved = resolveManualDelivery(
       { SCREENER_FOLLOWUPS: "off", SCREENER_EMAIL_TO: "ops@example.com" },
       undefined,
@@ -85,8 +85,8 @@ describe("resolveManualDelivery (#6761)", () => {
 });
 
 describe("buildStockScreenRunSpec delivery defaults (#6761)", () => {
-  it("market-data spec delivers with env defaults instead of discarding the envelope", () => {
-    const result = buildStockScreenRunSpec({
+  it("market-data spec delivers with env defaults instead of discarding the envelope", async () => {
+    const result = await buildStockScreenRunSpec({
       env: { SCREENER_EMAIL_TO: "ops@example.com" },
       method: "POST",
       rawFilters: { sector: "Technology" },
@@ -102,8 +102,8 @@ describe("buildStockScreenRunSpec delivery defaults (#6761)", () => {
     expect(result.spec.deliverSkipReason).toBeUndefined();
   });
 
-  it("market-data spec records a coded skip reason when nothing is configured", () => {
-    const result = buildStockScreenRunSpec({
+  it("market-data spec records a coded skip reason when nothing is configured", async () => {
+    const result = await buildStockScreenRunSpec({
       env: {},
       method: "POST",
       rawFilters: { sector: "Technology" },
@@ -120,7 +120,7 @@ describe("buildStockScreenRunSpec delivery defaults (#6761)", () => {
 });
 
 describe("collation carries deliverSkipReason (#6761)", () => {
-  it("shardOutcomeFromStageOutputs copies the coded reason from the deliver output", () => {
+  it("shardOutcomeFromStageOutputs copies the coded reason from the deliver output", async () => {
     const outcome = shardOutcomeFromStageOutputs(
       "NASDAQ100",
       {
@@ -137,7 +137,7 @@ describe("collation carries deliverSkipReason (#6761)", () => {
     expect(outcome.deliverSkipReason).toBe("email_recipient_not_configured");
   });
 
-  it("collateShards aggregates per-shard skip reasons for the parent stage", () => {
+  it("collateShards aggregates per-shard skip reasons for the parent stage", async () => {
     const collation = collateShards(
       "job-1",
       "wf-1",

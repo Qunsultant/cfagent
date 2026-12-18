@@ -181,7 +181,7 @@ describe("SupraTik phase 1 item 6 — schedule maintenance on ScheduledAgent (#3
     (agent as any).ensureStrategyScanSchedule = arm;
     (agent as any).removeUnownedBaselineSchedules = clean;
     (agent as any).sweepStaleLedgerTasks = vi.fn(async () => ({}));
-    await agent.onStart();
+    await agent.runServiceTriggers();
     expect(arm).toHaveBeenCalledTimes(1);
     expect(arm).toHaveBeenCalledWith({ userLogin: "owner", environment: "PROD" });
     expect(clean).not.toHaveBeenCalled();
@@ -194,7 +194,7 @@ describe("SupraTik phase 1 item 6 — schedule maintenance on ScheduledAgent (#3
     (agent as any).ensureStrategyScanSchedule = arm;
     (agent as any).removeUnownedBaselineSchedules = clean;
     (agent as any).sweepStaleLedgerTasks = vi.fn(async () => ({}));
-    await agent.onStart();
+    await agent.runServiceTriggers();
     expect(clean).toHaveBeenCalledTimes(1);
     expect(arm).not.toHaveBeenCalled();
   });
@@ -212,7 +212,7 @@ describe("SupraTik phase 1 item 6 — schedule maintenance on ScheduledAgent (#3
     }));
     (agent as any).ensureStrategyScanSchedule = vi.fn(async () => undefined);
     (agent as any).sweepStaleLedgerTasks = sweep;
-    await agent.onStart();
+    await agent.runServiceTriggers();
     expect(sweep).toHaveBeenCalledTimes(1);
     expect(sweep).toHaveBeenCalledWith({ userLogin: "owner" });
   });

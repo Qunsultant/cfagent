@@ -103,7 +103,7 @@ export interface PaidStockScreenSeamArgs {
   /** E*TRADE passes its requested env; market-data passes none (broker parity). */
   environment?: TradingMode;
   /** E*TRADE passes its settings reader; market-data passes none (broker parity). */
-  readSettingRaw?: (key: string) => string | null;
+  readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   auditType:
     | "etrade.screen_payment_started"
     | "market_data.screener.payment_started";
@@ -301,7 +301,7 @@ export async function submitPaidStockScreenOrNull(
     if (args.readSettingRaw) {
       const { isPortfolioContextEnabled } =
         await import("../../../services/screeningFlags");
-      portfolioContext = isPortfolioContextEnabled(args.readSettingRaw);
+      portfolioContext = await isPortfolioContextEnabled(args.readSettingRaw);
     }
     const storedBroker = await resolveTenantBrokerSelection(args.env);
     const paidCommand = buildStockScreenWorkflowCommand(args.spec, {

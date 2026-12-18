@@ -129,7 +129,7 @@ const ARMING_SITES: Record<string, { count: number; role: string }> = {
     count: 2,
     role: "the heartbeat SDK alarm arm (#4234, ADR 0030) + tick reflection binding arrow (#7606 extraction)",
   },
-  "src/supra/supratik/core/onStart.ts": {
+  "src/supra/supratik/core/serviceTriggers.ts": {
     count: 2,
     role: "onStart reconcile alarms-port binding arrows (#7606 extraction)",
   },
@@ -227,7 +227,7 @@ describe("screen-schedule creation paths — enumeration pin", () => {
     const src = [
       "src/supra/supratik/core/asyncJobsHost.ts",
       "src/supra/supratik/core/goalExecution.ts",
-      "src/supra/supratik/core/onStart.ts",
+      "src/supra/supratik/core/serviceTriggers.ts",
       "src/supra/supratik/doors/nlq.ts",
       "src/supra/supratik/doors/request.ts",
       "src/supra/supratik/config/host.ts",
