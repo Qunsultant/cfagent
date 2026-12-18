@@ -56,7 +56,7 @@ import {
 } from "./modeSwitch";
 import {
   registerAgentConfigEntry,
-  resolveAgentConfig,
+  resolveAgentConfig, resolveAgentConfigAsync,
   type AgentConfigResolution,
   type AgentConfigSource,
 } from "../services/agentConfigResolver";
@@ -220,17 +220,17 @@ export function resolveScreenerNdGate(envValue: unknown): ResolvedScreenerNdGate
  * env > built-in off, per capability identity. The env-only seams keep
  * using resolveScreenerNdGate, whose behavior is unchanged.
  */
-export function resolveScreenerNdGateResolved(deps: {
+export async function resolveScreenerNdGateResolved(deps: {
   env?: unknown;
-  readSettingRaw?: (key: string) => string | null;
+  readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   className?: string;
-}): AgentConfigResolution {
-  return resolveAgentConfig(
+}): Promise<AgentConfigResolution> {
+  return await resolveAgentConfigAsync(
     "screenerNdMode",
     { className: deps.className ?? SCREENER_ND_CAPABILITY_IDENTITY },
     {
       env: (deps.env ?? undefined) as Record<string, unknown> | undefined,
-      readSettingRaw: deps.readSettingRaw,
+      readSettingRawAsync: deps.readSettingRaw ? async (k: string) => (await deps.readSettingRaw!(k))  ?? null : undefined,
     },
   );
 }
@@ -252,11 +252,13 @@ export interface ResolvedScreenerNdGateForHost extends ResolvedScreenerNdGate {
  * through this one helper so every seam reads the gate the same
  * way.
  */
-export function resolveScreenerNdGateForHost(deps: {
+export async function resolveScreenerNdGateForHost(deps: {
   env?: unknown;
-  readSettingRaw?: (key: string) => string | null;
+  readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   className?: string;
-}): ResolvedScreenerNdGateForHost {
-  const resolved = resolveScreenerNdGateResolved(deps);
+}): Promise<ResolvedScreenerNdGateForHost> {
+  const resolved = await resolveScreenerNdGateResolved(deps);
   return { ...toResolvedScreenerNdGate(resolved), source: resolved.source };
 }
+
+export function resolveScreenerNdGateForHostSync(deps: { env?: unknown; readSettingRaw?: (key: string) => string | null; className?: string }): ResolvedScreenerNdGateForHost { const resolved = resolveAgentConfig("screenerNdMode", { className: deps.className ?? SCREENER_ND_CAPABILITY_IDENTITY }, { env: (deps.env ?? undefined) as Record<string, unknown> | undefined, readSettingRaw: deps.readSettingRaw ? (k: string) => deps.readSettingRaw!(k)  ?? null : undefined }); return { ...toResolvedScreenerNdGate(resolved), source: resolved.source }; }

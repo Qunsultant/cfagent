@@ -236,6 +236,7 @@ Name | file:line | signature (definition's first line; multi-line signatures tru
 - resolveScreenerNdGateFromEnv | src/config/screenerModes.ts:202 | export function resolveScreenerNdGateFromEnv(env: unknown): ResolvedScreenerNdGate {
 - resolveScreenerNdGateResolved | src/config/screenerModes.ts:217 | export function resolveScreenerNdGateResolved(deps: {
 - resolveScreenerNdGateForHost | src/config/screenerModes.ts:249 | export function resolveScreenerNdGateForHost(deps: {
+- resolveScreenerNdGateForHostSync | src/config/screenerModes.ts:264 | export function resolveScreenerNdGateForHostSync(deps: {
 - resolveIdleTimeoutMs | src/config/sessionLimits.ts:65 | export function resolveIdleTimeoutMs(
 - resolveSessionStoreConfig | src/config/sessionStoreConfig.ts:93 | export function resolveSessionStoreConfig(raw: unknown): {
 - resolveSloThresholds | src/config/sloThresholds.ts:133 | export function resolveSloThresholds(

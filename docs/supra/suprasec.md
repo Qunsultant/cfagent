@@ -103,6 +103,17 @@ declared. Threat detection and containment are incomplete.
   extracting per-route service functions from the door handlers
   is the named follow-on behind the handler binding.
 
+- Standalone SecHub service (#7781, extraction PR 3): the same doors
+  served alone by `src/sechubWorkerEntry.ts` (`wrangler.sechub.jsonc`,
+  own D1 `sechubdb` with the security tables, zero DO bindings,
+  `sechub` compose service). SupraHub consumes it behind the
+  `SECHUB_MODE` switch (`in-process` default; `standalone` proxies
+  security paths via `doors/sechubClient.ts`, fail-closed 503, plus
+  the internal session-resolve door). `src/security/` does not exist.
+  Remaining: non-path SupraHub consumers still import SupraSec
+  in-process (caller resolution, execution context, MCP, PDP checks);
+  see `docs/supra/hubs/sechub.md`.
+
 **Open:**
 
 - Threat detection and containment incomplete (supralab.md §4). The gap is
