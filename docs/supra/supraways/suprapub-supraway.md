@@ -55,9 +55,11 @@ route + OpenAPI and the MCP tool registration + inputSchema are both
 generated from that entry (`registerSupraPubMcpTools`); the door
 catalogue is derived from the registry. No hand-registered `pub_*`
 tools in `src/mcps/v2/server.ts`, no hand-listed doors array — pinned
-by `tests/suprapub_door_registry_7647.test.ts`. Doors are read-only
-descriptors today; a real delivery-send door (with its authorization
-design) is a mandatory slice-6 item. The tekhub worker serving
+by `tests/suprapub_door_registry_7647.test.ts`. Slice 6 (#7858) added
+the real `pub_send` delivery-send door; registry completion slice A
+(#7884) converged social, Slack, and webhook endpoints onto the same
+registry and deleted the legacy hand routes/commands (thin HMAC
+ingress adapter only for external callback URLs). The tekhub worker serving
 `/api/v2/pub/door` is internal-only (no published port, no subdomain,
 `workers_dev: false`); authentication is enforced at the suprahub
 composition entry (`/api/v2/platforms/tekhub/pub/door`, 401 without a
@@ -152,3 +154,12 @@ SupraSet-owned retry policy. Enforcement:
 ## Research run way (#7798)
 
 Consume the scheduled research run through `@supra/pub/research` only; never import agent-folder modules. Firing/scheduling is SupraTik's way; publish/delivery is SupraPub's. TTL/config values come from SupraSet managed settings, never agent constants.
+
+## One-job / zero-DO way (#7884)
+
+SupraPub work lands as one complete job, not slices. No DO-shaped
+code enters the capability home: claims, replay, activity, and
+confirmations are D1; scheduling is Tik, execution is Flo;
+unbound D1 fails closed by name; old DO rows are abandoned, never
+migrated. One `pub` SupraSet family carries every pub setting.
+Enforcement: `tests/suprapub_zero_do_7884.test.ts`.
