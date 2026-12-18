@@ -357,7 +357,9 @@ describe("D1 snapshot enumeration/dump (#7216)", () => {
       ["mas_messages", "mas_memory"].includes(t.name),
     );
     const dumped = await dumpD1SnapshotTables(db, subset, 5001);
-    expect(dumped.map((t) => t.table)).toEqual(["mas_messages", "mas_memory"]);
+    // Schema enumeration order after the #7895 substrate allocation:
+    // mas_memory (SupraKno) precedes mas_messages (SupraRec).
+    expect(dumped.map((t) => t.table)).toEqual(["mas_memory", "mas_messages"]);
     const messages = dumped.find((t) => t.table === "mas_messages")!;
     expect(messages.rows).toHaveLength(1);
     expect((messages.rows[0] as Record<string, unknown>).id).toBe(msgId);

@@ -297,3 +297,49 @@ export const researchTaskHistoryRelations = relations(researchTaskHistory, ({ on
     references: [researchTasks.id],
   }),
 }));
+
+export const agentWorkItemEvents = sqliteTable(
+  "agent_work_item_events",
+  {
+    source: text("source").notNull(),
+    externalId: text("external_id").notNull(),
+    kind: text("kind").notNull(),
+    state: text("state").notNull(),
+    actor: text("actor"),
+    occurredAtMs: integer("occurred_at_ms").notNull(),
+    payloadDigest: text("payload_digest").notNull(),
+    createdAtMs: integer("created_at_ms").notNull(),
+    updatedAtMs: integer("updated_at_ms").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.source, t.externalId] }),
+    index("agent_work_item_events_kind_idx").on(t.kind, desc(t.occurredAtMs)),
+  ],
+);
+
+export const masMessages = sqliteTable("mas_messages", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id").notNull(),
+  role: text("role").notNull(),
+  content: text("content").notNull(),
+  agent: text("agent").notNull(),
+  createdAt: text("created_at").notNull(),
+},
+  (table) => [
+    index("idx_mas_messages_created").on(table.createdAt, table.id),
+  ],
+);
+
+export const masDoSchemaMarker = sqliteTable("mas_do_schema_marker", {
+  id: integer("id").primaryKey(),
+  version: integer("version").notNull(),
+  updatedAtMs: integer("updated_at_ms").notNull(),
+});
+
+export const masSchemaMigrations = sqliteTable("mas_schema_migrations", {
+  store: text("store").notNull(),
+  version: integer("version").notNull(),
+  name: text("name").notNull(),
+  appliedAtMs: integer("applied_at_ms").notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.store, table.version] }),
+]);

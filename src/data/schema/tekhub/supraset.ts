@@ -100,3 +100,14 @@ export const masSettings = sqliteTable("mas_settings", {
   value: text("value").notNull(),
   updatedAt: text("updated_at").notNull(),
 });
+
+/** D1 schema mappings for the tables introduced by migration 0116 (#6116). */
+
+export const kvStore = sqliteTable("kv_store", {
+  ns: text("ns").notNull(),
+  key: text("key").notNull(),
+  value: text("value").notNull(),
+  expiresAt: integer("expires_at"),
+}, (table) => [
+  primaryKey({ columns: [table.ns, table.key] }),
+]);
