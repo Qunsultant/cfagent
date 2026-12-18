@@ -457,7 +457,7 @@ describe("#2329 the schedule dialogs", () => {
     expect(dialog.textContent).toContain("cannot be undone");
 
     await click(buttonIn(dialog, "Cancel schedule"));
-    const cancels = recorded.filter((c) => c.method === "POST" && c.url === "/api/schedules/cancel");
+    const cancels = recorded.filter((c) => c.method === "POST" && c.url === "/api/v2/tik/api_tik_schedule_cancel");
     expect(cancels).toHaveLength(1);
     expect(cancels[0].body.id).toBe(optionsItem.id);
   });
