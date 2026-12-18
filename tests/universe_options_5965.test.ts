@@ -84,12 +84,12 @@ describe("#5965 universe options come from the vocabulary", () => {
     expect(option?.value).toBe("sp1500");
   });
 
-  it("P06 the Stock Hub's Universe select offers exactly universeOptions('screener') (#6683)", () => {
+  it("P06 the Equity Hub's Universe select offers exactly universeOptions('screener') (#6683)", () => {
     // The Hub is the last surface that carried its own list (it defaulted
     // to TECH and offered it first). The pin asserts the source renders
     // the standard picker — the list's content is pinned by P01, so the
     // Hub cannot offer a value the picker does not, and TECH cannot return.
-    const source = readFileSync("src/client/StockHub.tsx", "utf8");
+    const source = readFileSync("src/client/EquityHub.tsx", "utf8");
     expect(source).toContain('withLegacyValue(universeOptions("screener"), universe)');
     expect(source).not.toContain('<option value="TECH">');
     expect(source).not.toContain('useState("TECH")');
