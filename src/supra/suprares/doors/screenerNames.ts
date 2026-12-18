@@ -90,6 +90,25 @@ export const SCREENER_OPERATION_RESOURCES: Record<
   screener_tasks_list: { collection: "tasks" },
 };
 
+/** Door scope per operation — one definition; permission registry derives from it. */
+export const SCREENER_OPERATION_SCOPES: Record<
+  ScreenerOperationName,
+  "read" | "write"
+> = {
+  screener_screen_run: "write",
+  screener_screen_read: "read",
+  screener_presets_list: "read",
+  screener_presets_create: "write",
+  screener_presets_delete: "write",
+  screener_report_regenerate_run: "write",
+  screener_report_pdf_download: "read",
+  screener_report_xlsx_download: "read",
+  screener_report_csv_download: "read",
+  screener_latest_read: "read",
+  screener_history_list: "read",
+  screener_tasks_list: "read",
+};
+
 /** API operation id (OpenAPI operationId, catalogue id): api_<remainder>. */
 export function screenerApiOperationId(
   name: ScreenerOperationName,

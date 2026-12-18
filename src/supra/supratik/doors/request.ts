@@ -140,6 +140,13 @@ export const scheduledAgentRequestService = {
     const scheduling = createD1SchedulingPort(
       createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb })
         .unifiedSchedules,
+      {
+        // System maintenance arms config-declared system duties
+        // (hourly strategy-scan baseline, config/system-schedules.json);
+        // the frequency floor guards user-created schedules, and the
+        // schedules route context above enforces the effective floor.
+        resolveFloor: () => 0,
+      },
     );
     return {
       agentCtx: this.host.ctx,

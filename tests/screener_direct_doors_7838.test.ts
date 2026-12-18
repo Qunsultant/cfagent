@@ -42,8 +42,8 @@ import { checkPathGrammar } from "../src/supra/supravia/doors/pathGrammar";
 import {
   EQUITYHUB_TABS_COMPOSITION,
   EQUITY_SCREENER_INVENTORY,
-} from "../src/supra/supraexp/composition/equityHubComposition";
-import navConfigData from "../src/supra/supraexp/config/nav-config.json";
+  navConfigData,
+} from "@supra/exp";
 
 // Forbidden tokens are assembled so this gate file itself carries
 // none of them literally (the census below is a plain grep).
