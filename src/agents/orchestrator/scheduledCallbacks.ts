@@ -638,7 +638,7 @@ export async function autonomousMarketScreen(
           pdfKey: run.pdfKey,
           runSource: "stock",
           reportUrl: run.pdfKey
-            ? `${appBaseUrl(deps.env)}/api/v2/screener/report_pdf?key=${encodeURIComponent(String(run.pdfKey))}`
+            ? `${appBaseUrl(deps.env)}/api/v2/screener/report.pdf?key=${encodeURIComponent(String(run.pdfKey))}`
             : undefined,
         },
         createdAt: res.timestamp,

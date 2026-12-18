@@ -36,7 +36,7 @@ export function RegeneratePdfButton({ onRegenerated }: RegeneratePdfButtonProps)
     setLoading(true);
     setError(null);
     try {
-      const { data, error, response } = await platformApiClient.POST("/api/v2/screener/report_regenerate", {
+      const { data, error, response } = await platformApiClient.POST("/api/v2/screener/report:regenerate", {
         headers: { Accept: "application/json" },
       });
       if (response.status === 404) {

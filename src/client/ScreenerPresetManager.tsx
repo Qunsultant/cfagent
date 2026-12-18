@@ -84,7 +84,7 @@ function toPreset(raw: Record<string, unknown>): ScreenerPreset {
 }
 
 export async function listPresets(userLogin?: string): Promise<ScreenerPreset[]> {
-  const { data, error, response } = await platformApiClient.GET("/api/v2/screener/presets_list", {
+  const { data, error, response } = await platformApiClient.GET("/api/v2/screener/presets", {
     headers: headers(userLogin),
   });
   if (!response.ok) throw new Error(readTypedError(error, response, "Failed to list presets."));
@@ -98,7 +98,7 @@ export async function createPreset(
   // the server validates them with the run path's own strict parsers.
   input: { name: string; assetClass: string; criteria: StockScreenerFilter | OptionScreenerFilter }
 ): Promise<ScreenerPreset> {
-  const { data, error, response } = await platformApiClient.POST("/api/v2/screener/presets_create", {
+  const { data, error, response } = await platformApiClient.POST("/api/v2/screener/presets", {
     headers: headers(userLogin),
     // assetClass is narrowed to the spec enum here; the server still
     // validates with the run path's own strict parsers. The criteria
@@ -115,7 +115,7 @@ export async function createPreset(
 }
 
 export async function deletePreset(userLogin: string | undefined, id: string): Promise<void> {
-  const { error, response } = await platformApiClient.DELETE("/api/v2/screener/presets_delete/{id}", {
+  const { error, response } = await platformApiClient.DELETE("/api/v2/screener/presets/{id}", {
     params: { path: { id } },
     headers: headers(userLogin),
   });

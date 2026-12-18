@@ -179,8 +179,8 @@ export function MorningDigest({
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
           {overnight.map((run) => {
             const status = digestRunStatus(run);
-            const pdfHref = run.reportUrl || (run.pdfKey ? `/api/v2/screener/report_pdf?key=${encodeURIComponent(run.pdfKey)}` : null);
-            const xlsxHref = run.xlsxKey ? `/api/v2/screener/report_xlsx?key=${encodeURIComponent(run.xlsxKey)}` : null;
+            const pdfHref = run.reportUrl || (run.pdfKey ? `/api/v2/screener/report.pdf?key=${encodeURIComponent(run.pdfKey)}` : null);
+            const xlsxHref = run.xlsxKey ? `/api/v2/screener/report.xlsx?key=${encodeURIComponent(run.xlsxKey)}` : null;
             return (
               <div
                 key={run.timestamp}

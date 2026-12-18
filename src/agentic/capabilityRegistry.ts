@@ -437,7 +437,7 @@ export const CAPABILITY_REGISTRY: CapabilityEntry[] = [
     id: "serve-report-pdf",
     stage: "serve",
     capability: "Serve a stored report PDF by per-run key",
-    source: "GET /api/options/report.pdf, GET /api/v2/screener/report_pdf",
+    source: "GET /api/options/report.pdf, GET /api/v2/screener/report.pdf",
     inputs: ["per-run key"],
     outputs: ["PDF bytes"],
     provenance: "per-run key",

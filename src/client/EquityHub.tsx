@@ -492,7 +492,7 @@ export function EquityHub({
     try {
       // #7838: history answers the one {ok:true,result} envelope
       // (the #7146 collation); latest is its head.
-      const res = await fetch("/api/v2/screener/history");
+      const res = await fetch("/api/v2/screener/runs");
       if (!res.ok) {
         setAutoError(`Latest screener runs could not be loaded (HTTP ${res.status}).`);
         return;
