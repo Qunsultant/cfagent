@@ -12,7 +12,7 @@ import { join } from "node:path";
  *      is retired by rename (never deleted, never re-added); the
  *      catalog carries exactly one `job:screener` definition; the
  *      SCREENER_WORKFLOW binding stays retired.
- *   2. Run records live in SupraRec D1 only: GET /api/screener/latest
+ *   2. Run records live in SupraRec D1 only: GET /api/screener/runs/latest
  *      reads the D1 canonical rows (source "screener"), never the
  *      ScreenerAgent DO history; the engine seam reads its history
  *      back from the same D1 rows.
@@ -65,11 +65,11 @@ describe("stockscr runtime invariants (#7131)", () => {
     expect(read("src/workflows/screenDispatch.ts")).not.toContain("ScreenerScreenWorkflow");
   });
 
-  it("run records live in SupraRec D1 only: /api/screener/latest reads D1, never the DO history", () => {
+  it("run records live in SupraRec D1 only: /api/screener/runs/latest reads D1, never the DO history", () => {
     const handler = read("src/server/routes/handlers/screenerResearch.ts");
     const latest = blockBetween(
       handler,
-      '"/screener/latest"',
+      '"/screener/runs/latest"',
       '"/screener/report.pdf"',
     );
     expect(latest).toContain("latestScreenerRunsFromD1");

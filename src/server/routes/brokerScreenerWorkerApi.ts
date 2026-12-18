@@ -24,6 +24,10 @@ import {
 } from "./handlers/etradeBroker";
 import { handleEtradeOptionsRoutes } from "./handlers/etradeOptions";
 import { authenticateWorkerApiRequest, createWorkerAuditFn } from "./workerApiDispatch";
+import {
+  screenerRoutePath,
+  type ScreenerOperationName,
+} from "../../supra/suprares/doors/screenerNames";
 
 const BROKER_SCREENER_WORKER_PREFIXES = [
   "/api/watchlists",
@@ -45,19 +49,23 @@ const BROKER_SCREENER_WORKER_PREFIXES = [
  * served there — this prefix router no longer serves them, so no
  * second dispatch path exists for a screener operation.
  */
-const SCREENER_DOOR_OPERATIONS: ReadonlySet<string> = new Set([
-  "POST /api/market-data/screen",
-  "GET /api/market-data/screen",
-  "GET /api/screener/presets",
-  "POST /api/screener/presets",
-  "POST /api/screener/report/regenerate",
-  "GET /api/screener/report.pdf",
-  "GET /api/screener/report.xlsx",
-  "GET /api/screener/report.csv",
-  "GET /api/screener/latest",
-  "GET /api/screener/history",
-  "GET /api/screener/tasks",
-]);
+const SCREENER_DOOR_OPERATIONS: ReadonlySet<string> = new Set(
+  (
+    [
+      ["POST", "screener_screen_run"],
+      ["GET", "screener_screen_read"],
+      ["GET", "screener_presets_list"],
+      ["POST", "screener_presets_create"],
+      ["POST", "screener_report_regenerate_run"],
+      ["GET", "screener_report_pdf_download"],
+      ["GET", "screener_report_xlsx_download"],
+      ["GET", "screener_report_csv_download"],
+      ["GET", "screener_latest_read"],
+      ["GET", "screener_history_list"],
+      ["GET", "screener_tasks_list"],
+    ] as ReadonlyArray<readonly [string, ScreenerOperationName]>
+  ).map(([method, name]) => `${method} ${screenerRoutePath(name)}`),
+);
 
 function isScreenerDoorOperation(method: string, path: string): boolean {
   if (SCREENER_DOOR_OPERATIONS.has(`${method} ${path}`)) return true;

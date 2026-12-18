@@ -92,7 +92,7 @@ const realFetch = globalThis.fetch;
 function stubFetch() {
   globalThis.fetch = vi.fn(async (input: any) => {
     const url = typeof input === "string" ? input : input?.url ? String(input.url) : String(input);
-    if (url.includes("/api/screener/latest")) {
+    if (url.includes("/api/screener/runs/latest")) {
       return Response.json({ count: FIXTURE_RUNS.length, runs: FIXTURE_RUNS, latest: RUN_LATEST });
     }
     if (url.includes("/api/data-providers")) {

@@ -14,7 +14,7 @@
  * #2460 assessment's control point: source write-access).
  *
  * ONE pack: chat-screening-doors, the door-playbook pack for the
- * chat screening doors (run_stock_screen, #2488;
+ * chat screening doors (mcp_screener_screen_run, #2488;
  * run_options_strategy_screen, #2581). The canonical pack text is
  * the SKILL.md beside this module
  * (skills/chat-screening-doors/SKILL.md, with its examples.md
@@ -42,7 +42,7 @@ export const CHAT_SCREENING_PACK_NAME = "chat-screening-doors";
 /** Canonical pack text — skills/chat-screening-doors/SKILL.md, verbatim. */
 export const CHAT_SCREENING_DOORS_SKILL_MD = `---
 name: chat-screening-doors
-description: "Use when a chat user asks to run a stock screen or an options strategy screen — for example a NASDAQ100 bull put credit spread with max-loss and min-profit bounds. Covers the chat screening doors run_stock_screen and run_options_strategy_screen: door selection, how each door behaves, identity carriage, refusal codes, and the never-deflect rule."
+description: "Use when a chat user asks to run a stock screen or an options strategy screen — for example a NASDAQ100 bull put credit spread with max-loss and min-profit bounds. Covers the chat screening doors mcp_screener_screen_run and run_options_strategy_screen: door selection, how each door behaves, identity carriage, refusal codes, and the never-deflect rule."
 ---
 
 # Chat screening doors — playbook
@@ -52,7 +52,7 @@ description: "Use when a chat user asks to run a stock screen or an options stra
 A user in chat asks to screen stocks over a universe, or to screen
 options strategies with constraints (a strategy, a universe, loss and
 profit bounds, expiry bounds). Two mesh doors serve these requests in
-the turn: 'run_stock_screen' and 'run_options_strategy_screen'
+the turn — 'mcp_screener_screen_run' and 'run_options_strategy_screen'
 (surfaced in the turn as the openaimp door tools). This pack is the
 procedure for using them well. It is guidance for the turn; every
 rule it describes is enforced by the doors themselves, in code.
@@ -60,7 +60,7 @@ rule it describes is enforced by the doors themselves, in code.
 ## Door selection
 
 - Stock screen over a universe (which stocks match, possibly with
-  filters): use run_stock_screen.
+  filters): use mcp_screener_screen_run.
 - Options strategy screen (which strategy trades match constraints
   such as max loss, min profit, days to expiry): use
   run_options_strategy_screen.
@@ -70,7 +70,7 @@ rule it describes is enforced by the doors themselves, in code.
   strategy request into it, and do not force a listings scan into
   the strategy door.
 
-## run_stock_screen — job carriage
+## mcp_screener_screen_run — job carriage
 
 - The door starts a JobPipelineWorkflow run and awaits it on a
   bounded poll. The run carries a job id of the shape
@@ -191,7 +191,7 @@ Never deflect this request to a UI workflow.
 
 User: "Run a stock screen over the NASDAQ100."
 
-Door: run_stock_screen.
+Door: mcp_screener_screen_run.
 Parameters: universe NASDAQ100 (also the default when the user
 names no universe).
 Outcome: a JobPipelineWorkflow run starts under a
@@ -214,7 +214,7 @@ the market scan tool, not this door.
 User: "Screen stocks, interpreting what I mean in AI mode."
 
 Door behavior: if the deployment has the non-deterministic
-screener mode off, run_stock_screen refuses with
+screener mode off, mcp_screener_screen_run refuses with
 nd_mode_unavailable. Do not downgrade silently: tell the user the
 mode is unavailable in this deployment and offer a deterministic
 run only as their choice.

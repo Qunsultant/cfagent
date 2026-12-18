@@ -33,6 +33,7 @@ import {
 import { AGENT_CARDS } from "../src/a2a/agent-cards";
 import { A2A_RESOLUTIONS } from "../src/a2a/resolution";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../src/supra/suprares/doors/screenerNames";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel: string) => readFileSync(resolve(root, rel), "utf8");
@@ -298,6 +299,11 @@ describe("registry vs MCP catalog (#2322)", () => {
         const src = read(source.file);
         if (source.kind === "readonly-name") {
           for (const m of src.matchAll(/readonly\s+name\s*=\s*"([^"]+)"/g)) literals.add(m[1]);
+          // #7835: a derived door name is never a hand-carried
+          // literal — resolve the imported constant instead.
+          if (/readonly\s+name\s*=\s*SCREENER_SCREEN_RUN_MCP_TOOL\b/.test(src)) {
+            literals.add(SCREENER_SCREEN_RUN_MCP_TOOL);
+          }
         } else {
           for (const m of src.matchAll(/DeprecatedToolAlias\("([^"]+)"/g)) literals.add(m[1]);
         }

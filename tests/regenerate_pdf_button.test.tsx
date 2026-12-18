@@ -2,7 +2,7 @@
 /**
  * Issue #1325: a Regenerate action on failed-PDF runs in Reports (and
  * ScreenersHub, which embeds ReportsPanel) calls the shipped R5
- * endpoint POST /screener/report/regenerate and refreshes the run in
+ * endpoint POST /screener/report:regenerate and refreshes the run in
  * place. The endpoint heals LATEST + its HISTORY entry; the parent
  * list refresh (onRegenerated) is what surfaces the healed PDF and
  * clears pdfError.
@@ -86,7 +86,7 @@ describe("Issue #1325 — RegeneratePdfButton", () => {
     });
     await flush();
     expect(calls).toHaveLength(1);
-    expect(calls[0].url).toContain("/screener/report/regenerate");
+    expect(calls[0].url).toContain("/screener/report:regenerate");
     expect(calls[0].method).toBe("POST");
     expect(onRegenerated).toHaveBeenCalledTimes(1);
     expect(container.textContent || "").not.toContain("No stored run");

@@ -837,7 +837,7 @@ export function workflowFamilyForJobs(jobs: WorkflowRunJobRow[], outcome?: Workf
     if (path.toLowerCase().includes("discovery")) return "discovery";
     if (path.includes("/goal")) return "goal";
     if (path.includes("/external-ads/impression") || path.includes("/external-ads/click")) return "ads";
-    if (path.includes("/market-data/screen") || path.includes("/foss/screen")) return "stock";
+    if (path.includes("/screener/screens") || path.includes("/foss/screen")) return "stock";
     if (path.includes("/market-data/") || path.includes("/foss/")) return "research";
   }
   if (jobs.some((j) => j.capability.startsWith("followup."))) return "delivery";

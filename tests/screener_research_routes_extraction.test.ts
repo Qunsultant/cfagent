@@ -177,7 +177,7 @@ describe("screener + research route inventory (extraction #378)", () => {
   it("the route conditions appear in the module in the original relative order", () => {
     const moduleSrc = src("server/routes/handlers/screenerResearch.ts");
     const markers = [
-      'path.endsWith("/screener/latest") && request.method === "GET"',
+      'path.endsWith("/screener/runs/latest") && request.method === "GET"',
       'path.endsWith("/screener/report.pdf") && request.method === "GET"',
       'path.endsWith("/options/report.pdf") && request.method === "GET"',
       'path.endsWith("/research/run") && request.method === "POST"',
@@ -202,7 +202,7 @@ describe("screener + research route inventory (extraction #378)", () => {
     expect(dispatchSrc).toContain("handleScreenerResearchRoutes(execution, universal, ");
     // No leftover inline conditions for these paths.
     for (const cond of [
-      'path.endsWith("/screener/latest")',
+      'path.endsWith("/screener/runs/latest")',
       'path.endsWith("/screener/report.pdf")',
       'path.endsWith("/options/report.pdf")',
       'path.endsWith("/research/run")',
@@ -244,7 +244,7 @@ describe("screener + research behavior (extraction #378)", () => {
   it("returns null for paths it does not own", async () => {
     const res = await handleScreenerResearchRoutes(undefined, undefined, baseCtx(), req("GET", "/nope"), urlOf("/nope"), "/nope", "s1");
     expect(res).toBeNull();
-    const res2 = await handleScreenerResearchRoutes(undefined, undefined, baseCtx(), req("POST", "/screener/latest"), urlOf("/screener/latest"), "/screener/latest", "s1");
+    const res2 = await handleScreenerResearchRoutes(undefined, undefined, baseCtx(), req("POST", "/screener/runs/latest"), urlOf("/screener/runs/latest"), "/screener/runs/latest", "s1");
     expect(res2).toBeNull(); // wrong method -> not owned
   });
 
@@ -261,7 +261,7 @@ describe("screener + research behavior (extraction #378)", () => {
         SCREENER_CONFIG: JSON.stringify({ acquisition: { historyLimit: 7 } }),
       },
     });
-    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("GET", "/screener/latest"), urlOf("/screener/latest"), "/screener/latest", "s1");
+    const res = await handleScreenerResearchRoutes(undefined, undefined, ctx, req("GET", "/screener/runs/latest"), urlOf("/screener/runs/latest"), "/screener/runs/latest", "s1");
     expect(res).not.toBeNull();
     const body = await (res as Response).json();
     expect(body.count).toBe(1);

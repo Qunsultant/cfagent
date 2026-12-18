@@ -492,7 +492,7 @@ export function StockHub({
   // background refresh never flashes the empty text mid-flight.
   const loadAuto = useCallback(async () => {
     try {
-      const res = await fetch("/api/screener/latest");
+      const res = await fetch("/api/screener/runs/latest");
       if (!res.ok) {
         setAutoError(`Latest screener runs could not be loaded (HTTP ${res.status}).`);
         return;

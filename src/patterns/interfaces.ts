@@ -84,7 +84,7 @@ export interface McpToolContext {
   readSettingRaw?: (key: string) => string | null;
   /**
    * #2488: binding-seam overrides for the mesh screen door
-   * (run_stock_screen), populated ONLY by test harnesses through
+   * (mcp_screener_screen_run), populated ONLY by test harnesses through
    * the executor-shaped context. Production contexts (turn,
    * async-job executor, /mcp) never set it: the door then
    * derives every seam from `env` (see

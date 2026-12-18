@@ -1526,7 +1526,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/market-data/screen": {
+    "/api/screener/screens": {
         parameters: {
             query?: never;
             header?: never;
@@ -1537,159 +1537,13 @@ export interface paths {
          * Run or read latest stock screener scan
          * @description Run or read latest stock screener scan
          */
-        get: {
-            parameters: {
-                query?: {
-                    sector?: string;
-                    search?: string;
-                    maxRsi?: string;
-                    minRsi?: string;
-                    maxPeRatio?: string;
-                    gainersOnly?: string;
-                    losersOnly?: string;
-                    universe?: string;
-                    async?: string;
-                    email?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Run or read latest stock screener scan response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StockScreenResponse"];
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        get: operations["api_screener_screen_read"];
         put?: never;
         /**
          * Run a stock screener scan
          * @description Run a stock screener scan
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["StockScreenRequest"];
-                };
-            };
-            responses: {
-                /** @description Run a stock screener scan response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StockScreenResponse"];
-                    };
-                };
-                /** @description Run a stock screener scan response */
-                202: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StockScreenResponse"];
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        post: operations["api_screener_screen_run"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1707,156 +1561,13 @@ export interface paths {
          * List saved screener presets
          * @description List saved screener presets
          */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List saved screener presets response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["PresetsListResponse"];
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        get: operations["api_screener_presets_list"];
         put?: never;
         /**
          * Create a screener preset
          * @description Create a screener preset
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        name?: string;
-                        /** @enum {string} */
-                        assetClass?: "stocks" | "options";
-                        /** @description Criteria validated by the run path's strict parsers. */
-                        criteria?: {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-            };
-            responses: {
-                /** @description Create a screener preset response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["PresetCreateResponse"];
-                    };
-                };
-                /** @description Create a screener preset response */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["PresetCreateResponse"];
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        post: operations["api_screener_presets_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1877,76 +1588,13 @@ export interface paths {
          * Delete a screener preset
          * @description Delete a screener preset
          */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Delete a screener preset response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["PresetDeleteResponse"];
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        delete: operations["api_screener_presets_delete"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/screener/report/regenerate": {
+    "/api/screener/report:regenerate": {
         parameters: {
             query?: never;
             header?: never;
@@ -1959,68 +1607,7 @@ export interface paths {
          * Regenerate screener PDF/XLSX report
          * @description Regenerate screener PDF/XLSX report
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Regenerate screener PDF/XLSX report response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["RegenerateReportResponse"];
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        post: operations["api_screener_report_regenerate_run"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2038,72 +1625,7 @@ export interface paths {
          * Download screener PDF report
          * @description Download screener PDF report
          */
-        get: {
-            parameters: {
-                query?: {
-                    key?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Download screener PDF report response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        get: operations["api_screener_report_pdf_download"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2123,72 +1645,7 @@ export interface paths {
          * Download screener XLSX report
          * @description Download screener XLSX report
          */
-        get: {
-            parameters: {
-                query?: {
-                    key?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Download screener XLSX report response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        get: operations["api_screener_report_xlsx_download"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2208,72 +1665,7 @@ export interface paths {
          * Download screener CSV report
          * @description Download screener CSV report
          */
-        get: {
-            parameters: {
-                query?: {
-                    key?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Download screener CSV report response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        get: operations["api_screener_report_csv_download"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2282,7 +1674,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/latest": {
+    "/api/screener/runs/latest": {
         parameters: {
             query?: never;
             header?: never;
@@ -2293,118 +1685,7 @@ export interface paths {
          * Read latest screener run (SupraRes door, D1 run record)
          * @description Read latest screener run (SupraRes door, D1 run record)
          */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Read latest screener run (SupraRes door, D1 run record) response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            result: {
-                                timestamp?: string;
-                                trigger?: string;
-                                provider?: string;
-                                broker?: string;
-                                environment?: string;
-                                mode?: string;
-                                modeSource?: string;
-                                yahooDataMode?: string;
-                                universe?: string;
-                                sector?: string;
-                                success?: boolean;
-                                totalScanned?: number;
-                                expectedCount?: number;
-                                matchedCount?: number;
-                                opportunities?: components["schemas"]["StockStandout"][];
-                                allStocks?: components["schemas"]["StockRow"][];
-                                pareto?: unknown;
-                                discoveryMessage?: string;
-                                filterSummary?: string;
-                                criteria?: {
-                                    [key: string]: unknown;
-                                };
-                                partial?: unknown;
-                                rejections?: {
-                                    symbol: string;
-                                    reason: string;
-                                }[];
-                                portfolioContext?: unknown;
-                                pdfKey?: string;
-                                pdfStatus?: string;
-                                pdfError?: string;
-                                xlsxKey?: string;
-                                xlsxStatus?: string;
-                                xlsxError?: string;
-                                csvKey?: string;
-                                csvStatus?: string;
-                                csvError?: string;
-                                technicalsCoverage?: unknown;
-                                sentimentCoverage?: unknown;
-                                quoteTrace?: unknown;
-                                error?: string;
-                                skippedDuplicate?: boolean;
-                                taskId?: string;
-                                runId?: string;
-                                appliedLearnings?: string[];
-                            } | null;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        get: operations["api_screener_latest_read"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2413,7 +1694,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/history": {
+    "/api/screener/runs": {
         parameters: {
             query?: never;
             header?: never;
@@ -2424,120 +1705,7 @@ export interface paths {
          * Read screener run history (SupraRes door, D1 run records)
          * @description Read screener run history (SupraRes door, D1 run records)
          */
-        get: {
-            parameters: {
-                query?: {
-                    limit?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Read screener run history (SupraRes door, D1 run records) response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            result: {
-                                timestamp?: string;
-                                trigger?: string;
-                                provider?: string;
-                                broker?: string;
-                                environment?: string;
-                                mode?: string;
-                                modeSource?: string;
-                                yahooDataMode?: string;
-                                universe?: string;
-                                sector?: string;
-                                success?: boolean;
-                                totalScanned?: number;
-                                expectedCount?: number;
-                                matchedCount?: number;
-                                opportunities?: components["schemas"]["StockStandout"][];
-                                allStocks?: components["schemas"]["StockRow"][];
-                                pareto?: unknown;
-                                discoveryMessage?: string;
-                                filterSummary?: string;
-                                criteria?: {
-                                    [key: string]: unknown;
-                                };
-                                partial?: unknown;
-                                rejections?: {
-                                    symbol: string;
-                                    reason: string;
-                                }[];
-                                portfolioContext?: unknown;
-                                pdfKey?: string;
-                                pdfStatus?: string;
-                                pdfError?: string;
-                                xlsxKey?: string;
-                                xlsxStatus?: string;
-                                xlsxError?: string;
-                                csvKey?: string;
-                                csvStatus?: string;
-                                csvError?: string;
-                                technicalsCoverage?: unknown;
-                                sentimentCoverage?: unknown;
-                                quoteTrace?: unknown;
-                                error?: string;
-                                skippedDuplicate?: boolean;
-                                taskId?: string;
-                                runId?: string;
-                                appliedLearnings?: string[];
-                            }[];
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        get: operations["api_screener_history_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2557,104 +1725,7 @@ export interface paths {
          * List screener tasks (SupraRes door, D1 task ledger)
          * @description List screener tasks (SupraRes door, D1 task ledger)
          */
-        get: {
-            parameters: {
-                query?: {
-                    limit?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List screener tasks (SupraRes door, D1 task ledger) response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            result: {
-                                id: string;
-                                idempotencyKey: string;
-                                trigger: string;
-                                universe: string;
-                                sector: string;
-                                status: string;
-                                createdAt: string;
-                                updatedAt: string;
-                                heartbeatAt: string;
-                                runTimestamp?: string;
-                                totalScanned?: number;
-                                matchedCount?: number;
-                                opportunitiesCount?: number;
-                                partial?: boolean;
-                                error?: string;
-                                evaluation?: {
-                                    verdict: string;
-                                    evaluatedAt: string;
-                                    checks: {
-                                        name: string;
-                                        ok: boolean;
-                                        detail: string;
-                                    }[];
-                                };
-                                history: {
-                                    status: string;
-                                    at: string;
-                                    note?: string;
-                                }[];
-                            }[];
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        get: operations["api_screener_tasks_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -49049,6 +48120,947 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    api_screener_screen_read: {
+        parameters: {
+            query?: {
+                sector?: string;
+                search?: string;
+                maxRsi?: string;
+                minRsi?: string;
+                maxPeRatio?: string;
+                gainersOnly?: string;
+                losersOnly?: string;
+                universe?: string;
+                async?: string;
+                email?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Run or read latest stock screener scan response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockScreenResponse"];
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_screen_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StockScreenRequest"];
+            };
+        };
+        responses: {
+            /** @description Run a stock screener scan response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockScreenResponse"];
+                };
+            };
+            /** @description Run a stock screener scan response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockScreenResponse"];
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_presets_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List saved screener presets response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresetsListResponse"];
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_presets_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    /** @enum {string} */
+                    assetClass?: "stocks" | "options";
+                    /** @description Criteria validated by the run path's strict parsers. */
+                    criteria?: {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Create a screener preset response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresetCreateResponse"];
+                };
+            };
+            /** @description Create a screener preset response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresetCreateResponse"];
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_presets_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Delete a screener preset response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresetDeleteResponse"];
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_report_regenerate_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Regenerate screener PDF/XLSX report response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegenerateReportResponse"];
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_report_pdf_download: {
+        parameters: {
+            query?: {
+                key?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Download screener PDF report response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_report_xlsx_download: {
+        parameters: {
+            query?: {
+                key?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Download screener XLSX report response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_report_csv_download: {
+        parameters: {
+            query?: {
+                key?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Download screener CSV report response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_latest_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read latest screener run (SupraRes door, D1 run record) response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                        result: {
+                            timestamp?: string;
+                            trigger?: string;
+                            provider?: string;
+                            broker?: string;
+                            environment?: string;
+                            mode?: string;
+                            modeSource?: string;
+                            yahooDataMode?: string;
+                            universe?: string;
+                            sector?: string;
+                            success?: boolean;
+                            totalScanned?: number;
+                            expectedCount?: number;
+                            matchedCount?: number;
+                            opportunities?: components["schemas"]["StockStandout"][];
+                            allStocks?: components["schemas"]["StockRow"][];
+                            pareto?: unknown;
+                            discoveryMessage?: string;
+                            filterSummary?: string;
+                            criteria?: {
+                                [key: string]: unknown;
+                            };
+                            partial?: unknown;
+                            rejections?: {
+                                symbol: string;
+                                reason: string;
+                            }[];
+                            portfolioContext?: unknown;
+                            pdfKey?: string;
+                            pdfStatus?: string;
+                            pdfError?: string;
+                            xlsxKey?: string;
+                            xlsxStatus?: string;
+                            xlsxError?: string;
+                            csvKey?: string;
+                            csvStatus?: string;
+                            csvError?: string;
+                            technicalsCoverage?: unknown;
+                            sentimentCoverage?: unknown;
+                            quoteTrace?: unknown;
+                            error?: string;
+                            skippedDuplicate?: boolean;
+                            taskId?: string;
+                            runId?: string;
+                            appliedLearnings?: string[];
+                        } | null;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_history_list: {
+        parameters: {
+            query?: {
+                limit?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read screener run history (SupraRes door, D1 run records) response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                        result: {
+                            timestamp?: string;
+                            trigger?: string;
+                            provider?: string;
+                            broker?: string;
+                            environment?: string;
+                            mode?: string;
+                            modeSource?: string;
+                            yahooDataMode?: string;
+                            universe?: string;
+                            sector?: string;
+                            success?: boolean;
+                            totalScanned?: number;
+                            expectedCount?: number;
+                            matchedCount?: number;
+                            opportunities?: components["schemas"]["StockStandout"][];
+                            allStocks?: components["schemas"]["StockRow"][];
+                            pareto?: unknown;
+                            discoveryMessage?: string;
+                            filterSummary?: string;
+                            criteria?: {
+                                [key: string]: unknown;
+                            };
+                            partial?: unknown;
+                            rejections?: {
+                                symbol: string;
+                                reason: string;
+                            }[];
+                            portfolioContext?: unknown;
+                            pdfKey?: string;
+                            pdfStatus?: string;
+                            pdfError?: string;
+                            xlsxKey?: string;
+                            xlsxStatus?: string;
+                            xlsxError?: string;
+                            csvKey?: string;
+                            csvStatus?: string;
+                            csvError?: string;
+                            technicalsCoverage?: unknown;
+                            sentimentCoverage?: unknown;
+                            quoteTrace?: unknown;
+                            error?: string;
+                            skippedDuplicate?: boolean;
+                            taskId?: string;
+                            runId?: string;
+                            appliedLearnings?: string[];
+                        }[];
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_tasks_list: {
+        parameters: {
+            query?: {
+                limit?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List screener tasks (SupraRes door, D1 task ledger) response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                        result: {
+                            id: string;
+                            idempotencyKey: string;
+                            trigger: string;
+                            universe: string;
+                            sector: string;
+                            status: string;
+                            createdAt: string;
+                            updatedAt: string;
+                            heartbeatAt: string;
+                            runTimestamp?: string;
+                            totalScanned?: number;
+                            matchedCount?: number;
+                            opportunitiesCount?: number;
+                            partial?: boolean;
+                            error?: string;
+                            evaluation?: {
+                                verdict: string;
+                                evaluatedAt: string;
+                                checks: {
+                                    name: string;
+                                    ok: boolean;
+                                    detail: string;
+                                }[];
+                            };
+                            history: {
+                                status: string;
+                                at: string;
+                                note?: string;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                    };
+                };
+            };
+        };
+    };
     api_sec_get_iaaa_overview: {
         parameters: {
             query?: never;

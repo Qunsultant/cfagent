@@ -78,7 +78,7 @@ export const STOCK_SCREEN_CAPABILITIES: readonly StockScreenCapability[] = [
   {
     id: "rest-market-data-screen",
     name: "REST market-data screen",
-    entry: "POST /api/market-data/screen (single + sharded ALL)",
+    entry: "POST /api/screener/screens (single + sharded ALL)",
     engine: "ScreenerAgent.runScreen via spec",
     provider: "tenant-resolved (route)",
     persistence: "Canonical report store (persist-only)",
@@ -157,7 +157,7 @@ export const STOCK_SCREEN_CAPABILITIES: readonly StockScreenCapability[] = [
   {
     id: "research-screener-subtab",
     name: "Research screener subtab",
-    entry: "MarketDataResearchHub ?tab=stock-hub&view=research -> /api/market-data/screen",
+    entry: "MarketDataResearchHub ?tab=stock-hub&view=research -> /api/screener/screens",
     engine: "ScreenerAgent.runScreen via spec",
     provider: "tenant-resolved (route)",
     persistence: "Canonical report store (persist-only)",

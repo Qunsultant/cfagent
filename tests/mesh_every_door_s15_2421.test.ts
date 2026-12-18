@@ -644,7 +644,7 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
     const union = Object.keys(EXPECTED_CHAT_OPS).flatMap(
       (className) => capabilityDoor(className, "chat-turn")!.operations,
     );
-    // #2488: ScreenerAgent joined the door classes (run_stock_screen,
+    // #2488: ScreenerAgent joined the door classes (mcp_screener_screen_run,
     // in the family) — it is asserted separately below because its
     // chat cell also records the NLQ surface's nlq.execute
     // capability, which is not a mesh-door command. #2581 added
@@ -654,7 +654,7 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
     // #3514 added stock_copilot_learnings and stock_copilot_evaluate.
     expect([
       ...union,
-      "run_stock_screen",
+      "mcp_screener_screen_run",
       "run_options_strategy_screen",
       // #4066: Options Copilot stage-control door — the new command
       // joins the mesh-door family as a standalone (no census door
@@ -684,7 +684,7 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
     // reaches exactly. #2581 added the options-strategy door
     // command to the same cell.
     expect(capabilityDoor("ScreenerAgent", "chat-turn")!.operations).toEqual([
-      "run_stock_screen",
+      "mcp_screener_screen_run",
       "run_options_strategy_screen",
       "nlq.execute",
     ]);

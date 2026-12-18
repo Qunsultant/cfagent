@@ -214,13 +214,13 @@ describe("4363-P04 a mid-run change refuses by name", () => {
 });
 
 describe("4363-P05 the tool surfaces", () => {
-  it("run_stock_screen accepts the mode; set_job_execution_mode is registered and gated", () => {
+  it("mcp_screener_screen_run accepts the mode; set_job_execution_mode is registered and gated", () => {
     const door = readFileSync(join(root, "src/mcps/openaimp/meshDoorCommands.ts"), "utf8");
     // G1 #7055: the mode input is declared once, in the zod schema —
     // the hand-written jsonSchema literal is gone. #7835: that one
     // schema home is the SupraRes screener doors; the mesh command
     // consumes it, it does not re-declare the mode shape.
-    expect(door).toContain("readonly zodSchema = RunStockScreenInputSchema;");
+    expect(door).toContain("readonly zodSchema = ScreenerScreenRunInputSchema;");
     const schemaHome = readFileSync(
       join(root, "src/supra/suprares/doors/screenerSchemas.ts"),
       "utf8",

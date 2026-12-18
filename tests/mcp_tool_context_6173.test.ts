@@ -358,7 +358,7 @@ describe("role-derived scopes at the MCP gate (#6173)", () => {
       principal.login === "venus" ? (["member"] as const) : null;
     const port = createProductionMcpPermissionPort({ resolveRoles });
     expect(await port.scopesFor(SESSION_PRINCIPAL)).toEqual(["mcp:read", "mcp:write"]);
-    const allowed = await port.authorize(SESSION_PRINCIPAL, "run_stock_screen");
+    const allowed = await port.authorize(SESSION_PRINCIPAL, "mcp_screener_screen_run");
     expect(allowed).toEqual({ allowed: true, scope: "mcp:write" });
     const denied = await port.authorize(SESSION_PRINCIPAL, "alpaca_place_order");
     expect(denied.allowed).toBe(false);

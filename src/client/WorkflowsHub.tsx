@@ -93,7 +93,7 @@ export const PLATFORM_WORKFLOWS: WorkflowItem[] = [
     badgeColor: "green",
     subtitle: "Screen 8,000+ US equities dynamically across NASDAQ, NYSE, and AMEX with technical indicators and auditable scan ledgers.",
     overview: "The Stock Screener allows filtering across all active US equities by price, market cap, exchange, 14-period daily RSI, MACD momentum, and daily gainers/losers. It queries official Nasdaq multi-exchange listings (api.nasdaq.com) across 8,000+ active tickers, with resilient automatic fallback to the externalized curated universe (src/config/curatedStockUniverse.json) or Yahoo Finance feeds if upstream APIs are rate-limited. Downstream workflows (including Options Flow) query this screener first as their primary dynamic market underlyings engine.",
-    apiEndpoint: "POST /api/etrade/screen · POST /api/market-data/screen",
+    apiEndpoint: "POST /api/etrade/screen · POST /api/screener/screens",
     targetTab: "trading",
     keyParameters: "exchange: ALL, minPrice: $3.00, marketCapTier: Large/Mid/Small, rsiPeriod: 14",
     governingDecisionRuleId: "stock-screener-logic",

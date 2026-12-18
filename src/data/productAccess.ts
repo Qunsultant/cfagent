@@ -61,6 +61,7 @@
 
 import type { PriceEntry, PriceFamily } from "./priceCataloguePorts";
 import type { ProductEntry, ProductTier } from "./productCatalogue";
+import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../supra/suprares/doors/screenerNames";
 
 export interface ChatFreeForm {
   command: string;
@@ -87,7 +88,7 @@ export interface ChatRoute {
 
 export const PRODUCT_CHAT_ROUTES: Record<PriceFamily, ChatRoute | null> = {
   stock: {
-    command: "run_stock_screen",
+    command: SCREENER_SCREEN_RUN_MCP_TOOL,
     doorService:
       "runStockScreenViaDoor (src/agents/orchestrator/meshScreenDoor.ts, #2488)",
     servingAgent: "screener",
@@ -253,7 +254,7 @@ export function resolveStockScreeningPrimary(): {
     alternateKind:
       "provider market scan via platform.screenMarkets (read-only, no workflow/report/receipt)",
     routingRule:
-      "route by operation (run_screen / run_stock_screen), never by capability string",
+      "route by operation (run_screen / mcp_screener_screen_run), never by capability string",
     meshFollowUp:
       "disambiguate the duplicated capability string upstream (mesh lane); AGENT_CARDS untouched here",
   };
