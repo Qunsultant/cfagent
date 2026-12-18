@@ -3,7 +3,7 @@
  *
  * POST /opportunity-hunt/run runs the hunt synchronously and returns the
  * full result (setups per symbol/strategy, scanned/skipped counts, asOf),
- * so the Stock Hub sub-tab can show the hunt's output instead of only
+ * so the Equity Hub sub-tab can show the hunt's output instead of only
  * the one-line ledger descriptor the scheduled goal records.
  *
  * Reuse, not a new hunt: the run is `executeOpportunityHunt` over the
@@ -206,7 +206,7 @@ export async function handleOpportunityHuntRoutes(
 ): Promise<Response | null> {
   void execution;
   void universal;
-  // Issue 6273: on-demand hunt run for the Stock Hub sub-tab.
+  // Issue 6273: on-demand hunt run for the Equity Hub sub-tab.
   if (path.endsWith("/opportunity-hunt/run") && request.method === "POST") {
     // Issue #6734 — the frozen fallback still records its runs
     // (same shape as the Worker route): a direct DO call that

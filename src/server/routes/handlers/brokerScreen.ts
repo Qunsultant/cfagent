@@ -135,6 +135,7 @@ export async function handleBrokerScreenRoutes(
   // Issue #4433: the feed's own capped rows for a universe
   // screen — the run's membership, carried onto the shard.
   let universeListings: NasdaqStockListing[] | null = null;
+  let universeProvenance: string | null = null;
   if (symbols.length === 0) {
     const id = requestedUniverse ?? defaultUniverseId();
     try {
@@ -144,12 +145,13 @@ export async function handleBrokerScreenRoutes(
       truncated = resolved.truncated;
       universe = id;
       universeListings = resolved.listings;
+      universeProvenance = resolved.provenanceLabel;
     } catch (error) {
       const reason = error instanceof Error ? error.message : "the listings feed failed";
       return Response.json(
         {
           code: "LISTINGS_UNAVAILABLE",
-          message: `The ${id} universe could not be resolved (${reason}). No curated table is substituted.`,
+          message: `The ${id} universe could not be resolved (${reason}).`,
           retryable: true,
         },
         { status: 503 },
@@ -365,6 +367,7 @@ export async function handleBrokerScreenRoutes(
     universe,
     universeSize,
     truncated,
+    universeProvenance,
     requested: symbols,
     quotesRead: result.quoteTrace?.quotesReceived ?? result.totalScanned,
     failures: traceFailures(result),

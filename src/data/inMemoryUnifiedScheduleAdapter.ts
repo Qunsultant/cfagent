@@ -48,6 +48,13 @@ export class InMemoryUnifiedScheduleStore implements ScheduleStore {
     this.records.clear();
   }
 
+  async claim(record: UnifiedScheduleRecord, expectedUpdatedAt: string): Promise<boolean> {
+    const current = this.records.get(record.id);
+    if (!current || current.updatedAt !== expectedUpdatedAt) return false;
+    this.records.set(record.id, { ...record });
+    return true;
+  }
+
   async clearPaused(): Promise<number> {
     let removed = 0;
     for (const [id, record] of this.records) {

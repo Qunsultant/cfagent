@@ -46,6 +46,7 @@
  */
 
 import type { TradingMode } from "../../../config/modeSwitch";
+import { paymentWorkflowBinding } from "../../../config/envBindings";
 import type { Env } from "../../../types";
 import type { StockScreenRunSpec } from "../../../workflows/stockScreenRunSpec";
 
@@ -147,10 +148,8 @@ export async function submitPaidStockScreenOrNull(
       await import("../../../data/createCommercialPorts");
     const { createSubscriptionAdapter, ensureSubscriptionSchema } =
       await import("../../../data/createSubscriptionPorts");
-    const { resolvePaidScreenAccount, buildPaidScreenSubmission } =
+    const { submitPaidScreen } =
       await import("../../../services/paidScreenSubmission");
-    const { startPaymentWorkflowViaBinding } =
-      await import("../../../services/paymentWorkflowSubmission");
     const { buildStockScreenWorkflowCommand } =
       await import("../../../workflows/screenExecutionBroker");
     const { workflowTenantId } =
@@ -160,84 +159,144 @@ export async function submitPaidStockScreenOrNull(
       resolveTenantBrokerSelection,
       providerMismatchResponse,
     } = await import("../../../services/tenantProviders");
-    const commercial = createCommercialAdapter(args.env as { AGENT_DB?: unknown });
-    const subscriptions = createSubscriptionAdapter(args.env as { AGENT_DB?: unknown });
-    if (!commercial || !subscriptions) {
-      // Coverage is unprovable without the stores, so a no-email
-      // run is refused with the contact 400 — exactly today's
-      // behaviour — and an email run keeps today's 503.
-      if (!args.checkoutEmail) {
-        return Response.json(
-          {
-            error: "email (checkout contact) is required when monetization is on.",
-            code: "checkout_email_required",
-          },
-          { status: 400 },
-        );
-      }
-      return Response.json(
-        { error: "Commercial account store is unavailable; no run started." },
-        { status: 503 },
-      );
-    }
-    await ensureCommercialSchema(commercial.db);
-    await ensureSubscriptionSchema(subscriptions.db);
-    const tenantId = workflowTenantId(args.env);
-    // Issue #2373 (S1b, F9) — the provider check runs BEFORE the
-    // gate: the route's implied provider must match the tenant's
-    // stored data-provider selection, or the run is refused with
-    // a coded 409 and no fallback provider is used. An
-    // unconfigured tenant (no selection stored) passes the
-    // check; the run's provider is then the spec's
-    // tenant-resolved (effective) provider, not the route's —
-    // see the command construction below (#4431).
     // Issue #4431 (S5/N3): the route's provider arrives explicitly
     // (args.routeProvider) — the spec now carries the
     // tenant-resolved provider, so deriving the route's provider
-    // from spec.provider would make this check vacuous.
+    // from spec.provider would make the F9 check vacuous.
     const impliedProvider = args.routeProvider;
-    const selectedProvider = await resolveTenantDataProviderSelection(args.env);
-    if (selectedProvider !== null && selectedProvider !== impliedProvider) {
-      args.audit(
-        args.auditType,
-        args.auditAgent,
-        withProvenanceTuple(
-          {
-            principalKind: "session",
-            status: 409,
-            reason: "provider_mismatch",
-            impliedProvider,
-            selectedProvider,
-            universe: args.spec.universe,
-          },
-          "denial",
-          {
-            tenantId,
-            userId: args.userLogin,
-            providerId: impliedProvider,
-            brokerId: selectedProvider,
-            channel: "api",
-          },
-        ),
-      );
-      return providerMismatchResponse(impliedProvider, selectedProvider);
-    }
-    const { account } = await resolvePaidScreenAccount(
-      { commercial, subscriptions },
-      { userId: args.userLogin, email: args.checkoutEmail, tenantId, nowMs: Date.now() },
-    );
-    // Issue #2373 (S1b, gate-before-email) — the gate decides
-    // coverage BEFORE any checkout email is demanded, and only
-    // for a run that carries none. A covered run falls through
-    // to the workflow with an empty email; a run refused at the
-    // approved-free quota cap answers the gate's 402 directly,
-    // with no email demanded either; only when the gate says
-    // payment is actually needed is the email demanded (400).
-    // The probe is read-only: the workflow's own check()
-    // remains the single consuming decision.
-    if (!args.checkoutEmail) {
-      const probe = await probePaidScreenCoverage(args.env, account);
-      if (probe.refusedAtLimit) {
+    let selectedProvider: Awaited<
+      ReturnType<typeof resolveTenantDataProviderSelection>
+    > = null;
+    // Holder object: assignment happens inside the submit closure, so
+    // a plain let narrows to null at the read site (tsc never).
+    const paidCommandHolder: {
+      current: ReturnType<typeof buildStockScreenWorkflowCommand> | null;
+    } = { current: null };
+    let storedBroker: Awaited<
+      ReturnType<typeof resolveTenantBrokerSelection>
+    > = null;
+    // The ONE submitPaidScreen door owns stores → provider check →
+    // account → gate-before-email probe → command → start; this
+    // adapter supplies composition, audit, and response shaping.
+    const outcome = await submitPaidScreen({
+      family: "stock",
+      trigger: "manual",
+      userId: args.userLogin,
+      tenant: { kind: "fixed", tenantId: workflowTenantId(args.env) },
+      pricing: { kind: "none" },
+      budgetCheck: { kind: "none" },
+      // Issue #2373 (S1b, gate-before-email): the gate decides
+      // coverage BEFORE any checkout email is demanded, and only
+      // for a run that carries none. The probe is read-only: the
+      // workflow's own check() remains the consuming decision.
+      emailPolicy: {
+        kind: "gate_before_email",
+        email: args.checkoutEmail,
+        missingMessage:
+          "email (checkout contact) is required when monetization is on.",
+        probeCoverage: (account) => probePaidScreenCoverage(args.env, account),
+      },
+      routing: { kind: "manual" },
+      stores: async () => {
+        const commercial = createCommercialAdapter(args.env as { AGENT_DB?: unknown });
+        const subscriptions = createSubscriptionAdapter(args.env as { AGENT_DB?: unknown });
+        if (!commercial || !subscriptions) return null;
+        await ensureCommercialSchema(commercial.db);
+        await ensureSubscriptionSchema(subscriptions.db);
+        return { commercial, subscriptions };
+      },
+      storesUnavailable: (email) =>
+        // Coverage is unprovable without the stores, so a no-email
+        // run is refused with the contact 400 — exactly today's
+        // behaviour — and an email run keeps today's 503.
+        !email
+          ? {
+              code: "checkout_email_required",
+              message:
+                "email (checkout contact) is required when monetization is on.",
+              status: 400,
+            }
+          : {
+              code: "commercial_store_unavailable",
+              message: "Commercial account store is unavailable; no run started.",
+              status: 503,
+            },
+      // Issue #2373 (S1b, F9) — the provider check runs BEFORE the
+      // gate: the route's implied provider must match the tenant's
+      // stored data-provider selection, or the run is refused with
+      // a coded 409 and no fallback provider is used. An
+      // unconfigured tenant (no selection stored) passes.
+      beforeAccount: async () => {
+        selectedProvider = await resolveTenantDataProviderSelection(args.env);
+        if (selectedProvider === null || selectedProvider === impliedProvider) {
+          return null;
+        }
+        args.audit(
+          args.auditType,
+          args.auditAgent,
+          withProvenanceTuple(
+            {
+              principalKind: "session",
+              status: 409,
+              reason: "provider_mismatch",
+              impliedProvider,
+              selectedProvider,
+              universe: args.spec.universe,
+            },
+            "denial",
+            {
+              tenantId: workflowTenantId(args.env),
+              userId: args.userLogin,
+              providerId: impliedProvider,
+              brokerId: selectedProvider,
+              channel: "api",
+            },
+          ),
+        );
+        return {
+          code: "provider_mismatch",
+          message: "",
+          status: 409,
+          adapterPayload: providerMismatchResponse(impliedProvider, selectedProvider),
+        };
+      },
+      buildCommand: async ({ tenantId }) => {
+        // The command is the broker's one command (same inputs the
+        // broker would pass: requested env + portfolio flag for
+        // E*TRADE, neither for market-data); its jobId is the run
+        // request id. Issue #4431: the command carries the spec's
+        // tenant-resolved provider — for a configured tenant it
+        // equals the route provider (the check above proved it);
+        // for an unconfigured tenant it is the effective default
+        // (alpaca), NOT the route provider. The stored broker rides
+        // as provenance only when one is stored.
+        let portfolioContext: boolean | undefined;
+        if (args.readSettingRaw) {
+          const { isPortfolioContextEnabled } =
+            await import("../../../services/screeningFlags");
+          portfolioContext = await isPortfolioContextEnabled(args.readSettingRaw);
+        }
+        storedBroker = await resolveTenantBrokerSelection(args.env);
+        paidCommandHolder.current = buildStockScreenWorkflowCommand(args.spec, {
+          userLogin: args.userLogin,
+          tenantId,
+          provider: args.spec.provider ?? impliedProvider,
+          ...(storedBroker !== null ? { brokerId: storedBroker } : {}),
+          ...(args.environment !== undefined ? { environment: args.environment } : {}),
+          ...(portfolioContext !== undefined ? { portfolioContext } : {}),
+        });
+        return paidCommandHolder.current;
+      },
+      paymentBinding: paymentWorkflowBinding(args.env) as
+        | import("../../../services/paymentWorkflowSubmission").PaymentWorkflowBinding
+        | undefined,
+      awaitOutcome: { kind: "none" },
+    });
+    if (outcome.kind === "refused") {
+      if (outcome.adapterPayload instanceof Response) {
+        return outcome.adapterPayload;
+      }
+      if (outcome.probe?.refusedAtLimit) {
         args.audit(
           args.auditType,
           args.auditAgent,
@@ -245,13 +304,13 @@ export async function submitPaidStockScreenOrNull(
             {
               principalKind: "session",
               status: 402,
-              code: probe.outcomeCode,
-              reason: probe.reason,
+              code: outcome.probe.outcomeCode,
+              reason: outcome.probe.reason,
               universe: args.spec.universe,
             },
             "denial",
             {
-              tenantId,
+              tenantId: workflowTenantId(args.env),
               userId: args.userLogin,
               providerId: impliedProvider,
               brokerId: selectedProvider ?? "none",
@@ -261,87 +320,44 @@ export async function submitPaidStockScreenOrNull(
         );
         return Response.json(
           {
-            error: probe.reason,
-            code: probe.outcomeCode,
+            error: outcome.probe.reason,
+            code: outcome.probe.outcomeCode,
             status: "approved_free_quota_exhausted",
-            ...(probe.nextStep !== undefined ? { nextStep: probe.nextStep } : {}),
+            ...(outcome.probe.nextStep !== undefined
+              ? { nextStep: outcome.probe.nextStep }
+              : {}),
           },
           { status: 402 },
         );
       }
-      if (!probe.covered) {
-        return Response.json(
-          {
-            error: "email (checkout contact) is required when monetization is on.",
-            code: "checkout_email_required",
-          },
-          { status: 400 },
-        );
-      }
+      return Response.json(
+        outcome.code === "checkout_email_required"
+          ? { error: outcome.message, code: outcome.code }
+          : { error: outcome.message },
+        { status: outcome.status ?? 503 },
+      );
     }
-    // The command is the broker's one command (same inputs the
-    // broker would pass: requested env + portfolio flag for
-    // E*TRADE, neither for market-data); its jobId is the run
-    // request id, so the payment workflow instance id IS the
-    // run request id. Issue #2373 (S1b, F9): the tenant-resolved
-    // provider is stamped explicitly (the mismatch check above
-    // already proved it equals any stored selection), and the
-    // stored broker rides as provenance only when one is stored
-    // — never a defaulted broker.
-    // Issue #4431 (S5/N3): the command carries the spec's
-    // tenant-resolved provider — for a configured tenant it
-    // equals the route provider (the check above proved it); for
-    // an unconfigured tenant it is the effective default
-    // (alpaca), NOT the route provider: F9's "unconfigured →
-    // the implied provider is the run's provider" is superseded
-    // by the tenant-resolved spec (item 3) + the platform
-    // default, so an unconfigured run screens the effective
-    // provider instead of silently screening the route's.
-    let portfolioContext: boolean | undefined;
-    if (args.readSettingRaw) {
-      const { isPortfolioContextEnabled } =
-        await import("../../../services/screeningFlags");
-      portfolioContext = await isPortfolioContextEnabled(args.readSettingRaw);
+    const startedCommand = paidCommandHolder.current;
+    if (outcome.kind !== "started" || !startedCommand) {
+      return Response.json(
+        { error: "Payment workflow could not start; no screener started." },
+        { status: 503 },
+      );
     }
-    const storedBroker = await resolveTenantBrokerSelection(args.env);
-    const paidCommand = buildStockScreenWorkflowCommand(args.spec, {
-      userLogin: args.userLogin,
-      tenantId,
-      provider: args.spec.provider ?? impliedProvider,
-      ...(storedBroker !== null ? { brokerId: storedBroker } : {}),
-      ...(args.environment !== undefined ? { environment: args.environment } : {}),
-      ...(portfolioContext !== undefined ? { portfolioContext } : {}),
-    });
-    const params = buildPaidScreenSubmission({
-      runRequestId: paidCommand.jobId,
-      family: "stock",
-      trigger: "manual",
-      tenantId,
-      userId: args.userLogin,
-      email: args.checkoutEmail,
-      account,
-      screenerCommand: paidCommand,
-    });
-    const started = await startPaymentWorkflowViaBinding(
-      args.env.PAYMENT_WORKFLOW as unknown as
-        | import("../../../services/paymentWorkflowSubmission").PaymentWorkflowBinding
-        | undefined,
-      params,
-    );
     args.audit(
       args.auditType,
       args.auditAgent,
       withProvenanceTuple(
         {
           principalKind: "session",
-          jobId: paidCommand.jobId,
+          jobId: startedCommand.jobId,
           trigger: "manual",
-          workflowId: started.workflowId,
+          workflowId: outcome.workflowId,
           universe: args.spec.universe,
         },
         "run",
         {
-          tenantId,
+          tenantId: workflowTenantId(args.env),
           userId: args.userLogin,
           providerId: impliedProvider,
           brokerId: storedBroker ?? "none",
@@ -350,7 +366,7 @@ export async function submitPaidStockScreenOrNull(
       ),
     );
     return Response.json(
-      { runRequestId: paidCommand.jobId, workflowId: started.workflowId, status: "payment_started" },
+      { runRequestId: startedCommand.jobId, workflowId: outcome.workflowId, status: "payment_started" },
       { status: 202 },
     );
   } catch (err) {
