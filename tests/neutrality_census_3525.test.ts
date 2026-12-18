@@ -1251,14 +1251,14 @@ const PLATFORM_BASELINE_TOTAL = BASELINE.slice(0, 188).reduce((sum, [, , count])
 describe("#3525 S6 shrink-only provider-brand census pin", () => {
   const measured = measure();
 
-  it("the measurement actually ran (walk found the census population)", () => {
+  it("the measurement actually ran (walk found the census population)", async () => {
     expect(measured.size).toBeGreaterThan(500);
     let total = 0;
     for (const n of measured.values()) total += n;
     expect(total).toBeGreaterThan(5000);
   });
 
-  it("no provider-brand row exists outside the baseline", () => {
+  it("no provider-brand row exists outside the baseline", async () => {
     const offenders = [...measured.keys()].filter((k) => !BASELINE_MAP.has(k));
     expect(
       offenders,
@@ -1266,7 +1266,7 @@ describe("#3525 S6 shrink-only provider-brand census pin", () => {
     ).toEqual([]);
   });
 
-  it("no row's count exceeds its baseline count (shrink-only)", () => {
+  it("no row's count exceeds its baseline count (shrink-only)", async () => {
     const offenders: string[] = [];
     for (const [key, n] of measured) {
       const base = BASELINE_MAP.get(key);
@@ -1278,13 +1278,13 @@ describe("#3525 S6 shrink-only provider-brand census pin", () => {
     ).toEqual([]);
   });
 
-  it("the PLATFORM population only shrinks (programme headline)", () => {
+  it("the PLATFORM population only shrinks (programme headline)", async () => {
     let total = 0;
     for (const [key, n] of measured) if (PLATFORM_KEYS.has(key)) total += n;
     expect(total).toBeLessThanOrEqual(PLATFORM_BASELINE_TOTAL);
   });
 
-  it("the baseline is a well-formed seed: unique rows, every count positive (#3917)", () => {
+  it("the baseline is a well-formed seed: unique rows, every count positive (#3917)", async () => {
     // #3917: the row total and the line total are NOT pinned as literals. They
     // moved on every additive slice and each bump broke every open PR. What
     // must hold is the shape: no duplicate file×term row, no zero/negative
