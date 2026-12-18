@@ -57,7 +57,7 @@ export const attachV2CallerMiddleware: MiddlewareHandler<V2HonoEnv> = async (c, 
     if (token.startsWith("cfk_")) {
       const verified = await verifyApiKey(c.env, token).catch(() => null);
       if (verified) {
-        c.set("caller", { userLogin: verified.login, principalKind: "api-key", session: null, scopes: ["mcp:read", "mcp:write"] });
+        c.set("caller", { userLogin: verified.login, principalKind: "api-key", session: null });
         await next();
         return;
       }
