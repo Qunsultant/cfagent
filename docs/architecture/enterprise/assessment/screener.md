@@ -232,7 +232,7 @@ flowchart TB
 
 | Endpoint Type | Protocol / Path | Method / Tool Name | Primary Purpose | Required Parameters / Payload |
 |---|---|---|---|---|
-| **MCP Tool** | MCP JSON-RPC | `run_stock_screener` | Executes stock screening sweep | `{ filters: { minPrice, maxPrice, minVolume, rsiMax } }` |
+| **MCP Tool** | MCP JSON-RPC | `screener_screen_runer` | Executes stock screening sweep | `{ filters: { minPrice, maxPrice, minVolume, rsiMax } }` |
 | **MCP Tool** | MCP JSON-RPC | `run_options_screener` | Executes options strategy scan | `{ symbol, strategyType, minDte, maxDte, minDelta }` |
 | **MCP Tool** | MCP JSON-RPC | `get_screener_report` | Fetches report asset details | `{ reportId, format: "pdf" \| "csv" \| "xlsx" }` |
 | **REST API** | `POST /api/screener/run` | HTTP POST | UI On-demand stock screen | `{ universe, filters: { rsi, macd, volume } }` |

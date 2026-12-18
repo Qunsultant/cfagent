@@ -121,7 +121,7 @@ let pendingBlob: Blob | null = null;
 function stubFetch() {
   globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.includes("/api/screener/latest")) {
+    if (url.includes("/api/screener/runs/latest")) {
       return Response.json({ count: FIXTURE_RUNS.length, runs: FIXTURE_RUNS, latest: RUN_LATEST });
     }
     return Response.json({ error: "not found" }, { status: 404 });

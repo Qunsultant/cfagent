@@ -1,7 +1,7 @@
 /**
  * Issue #2373 (Slice A) — the ONE paid-seam body for the manual
  * REST stock screens, shared by /etrade/screen (etradeBroker.ts)
- * and /market-data/screen + siblings (marketDataResearch.ts).
+ * and /screener/screen + siblings (marketDataResearch.ts).
  *
  * The handlers own request parsing (including the checkout-email
  * strip below) and their route conditions; this module owns the
@@ -90,7 +90,7 @@ export interface PaidStockScreenSeamArgs {
   spec: StockScreenRunSpec;
   /**
    * Issue #4431 (S5/N3): the ROUTE's implied provider — "etrade"
-   * for /etrade/screen, "yahoo" for /market-data/screen. It is
+   * for /etrade/screen, "yahoo" for /screener/screen. It is
    * NOT the run's provider: since #4431 the spec carries the
    * tenant-resolved provider, so the seam can no longer derive
    * the route's provider from spec.provider (that derivation

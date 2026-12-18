@@ -66,7 +66,7 @@ function installFetch() {
     if (url.includes("/offer/compare")) {
       return Response.json({});
     }
-    if (url.includes("/api/screener/latest")) {
+    if (url.includes("/api/screener/runs/latest")) {
       return Response.json({ runs: [] });
     }
     if (url === "/api/screener/presets" && method === "GET") {

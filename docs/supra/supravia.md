@@ -2,7 +2,10 @@
 
 **Status:** Capability document, updated 2026-12-15 (#7706, SupraVia programme #7677 slice 1). Issue: #7013.
 **Capability map:** [`supralab.md`](supralab.md). **Explicit-route programme:**
-#6924 (open).
+#6924 (open). **Design:**
+[`docs/architecture/design/supravia-design.md`](../architecture/design/supravia-design.md)
+(define-once operation model, one-name naming, rename-in-one-place).
+**Ways:** [`supraways/supravia-supraway.md`](supraways/supravia-supraway.md).
 
 Governed by [`supralab.md`](supralab.md) §1 governing rule: every change is full-stack and platform-wide by default, defined and implemented once and only once, and reused without duplication; exceptions require named grounds.
 
@@ -117,6 +120,17 @@ generated-index route model (supravia-SW-3, #7835): one definition
 per operation in SupraRes doors generates route, MCP tool schema,
 OpenAPI and catalogue — see the way file for the rule and evidence,
 not restated here.
+
+Paths follow the resource-path grammar (supravia-SW-10, #7925):
+plural noun collections under the capability slug, methods carry
+the verb, identity in the path, allowlisted colon custom methods,
+declared singletons — generated from the registry entry's typed
+resource declaration, never hand-spelled. Full standard:
+[`docs/architecture/design/supravia-design.md`](../architecture/design/supravia-design.md)
+"Resource-path grammar"; enforcement is the census pin
+`tests/supravia_path_grammar_7925.test.ts` (existing slug-mounted
+violations grandfathered by name, ratchet only shrinks; screener
+reference conforms).
 
 Programme state (#7677): slice 1 (#7706) retires the bridge generator
 and registers the live legacy-only operations; slices 2–5 (#7707 path

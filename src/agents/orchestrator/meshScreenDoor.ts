@@ -174,6 +174,7 @@ import {
 import type { AsyncJobPorts } from "../../data/createAsyncJobPorts";
 import type { UniversalEnvContext } from "../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
+import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../../supra/suprares/doors/screenerNames";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
@@ -398,7 +399,7 @@ export function meshScreenDoorContextFromMcp(context: McpToolContext): MeshScree
       if (!sql) {
         throw new MeshDoorError(
           "door_unavailable",
-          "run_stock_screen cannot read results back: the executing context carries no instance SQL storage " +
+          `${SCREENER_SCREEN_RUN_MCP_TOOL} cannot read results back: the executing context carries no instance SQL storage ` +
             "(chat jobs execute on the orchestrator instance, whose storage carries the canonical reports). " +
             "Refusing — the door has no off-store result path and no direct-agent fallback.",
         );
@@ -477,13 +478,13 @@ export async function runStockScreenViaDoor(
   ) {
     throw new MeshDoorError(
       "door_unavailable",
-      `run_stock_screen: unknown screenMode "${String(input.screenMode)}" — the door takes "deterministic" or "non-deterministic"; refusing rather than guessing.`,
+      `${SCREENER_SCREEN_RUN_MCP_TOOL}: unknown screenMode "${String(input.screenMode)}" — the door takes "deterministic" or "non-deterministic"; refusing rather than guessing.`,
     );
   }
   if (input.screenIntent !== undefined && !ndRequested) {
     throw new MeshDoorError(
       "screen_intent_required",
-      "run_stock_screen refused: a screenIntent was supplied without screenMode \"non-deterministic\" — the intent would be silently ignored by a deterministic run, so the door refuses instead. No workflow was started.",
+      `${SCREENER_SCREEN_RUN_MCP_TOOL} refused: a screenIntent was supplied without screenMode \"non-deterministic\" — the intent would be silently ignored by a deterministic run, so the door refuses instead. No workflow was started.`,
     );
   }
   let screenIntent: string | undefined;
@@ -498,7 +499,7 @@ export async function runStockScreenViaDoor(
     if (!gate.enabled) {
       throw new MeshDoorError(
         "nd_mode_unavailable",
-        "run_stock_screen refused: the non-deterministic screener mode is disabled in this deployment (SCREENER_ND_MODE is off). " +
+        `${SCREENER_SCREEN_RUN_MCP_TOOL} refused: the non-deterministic screener mode is disabled in this deployment (SCREENER_ND_MODE is off). ` +
           "No workflow was started and no screen ran — an ND request is never silently downgraded to a deterministic screen.",
       );
     }
@@ -506,7 +507,7 @@ export async function runStockScreenViaDoor(
     if (!screenIntent) {
       throw new MeshDoorError(
         "screen_intent_required",
-        "run_stock_screen refused: screenMode \"non-deterministic\" requires a non-blank screenIntent (the free-form intent the run's interpretation step proposes criteria from). No workflow was started.",
+        `${SCREENER_SCREEN_RUN_MCP_TOOL} refused: screenMode \"non-deterministic\" requires a non-blank screenIntent (the free-form intent the run's interpretation step proposes criteria from). No workflow was started.`,
       );
     }
   }
@@ -517,7 +518,7 @@ export async function runStockScreenViaDoor(
     if (!(rawUniverse in UNIVERSES)) {
       throw new MeshDoorError(
         "door_unavailable",
-        `run_stock_screen: unknown universe "${rawUniverse}" — the door takes the registry universe set ` +
+        `${SCREENER_SCREEN_RUN_MCP_TOOL}: unknown universe "${rawUniverse}" — the door takes the registry universe set ` +
           `(${Object.keys(UNIVERSES).join(", ")}); refusing rather than guessing.`,
       );
     }
@@ -538,20 +539,20 @@ export async function runStockScreenViaDoor(
     if (!presetId) {
       throw new MeshDoorError(
         "preset_not_found",
-        "run_stock_screen refused: presetId was supplied blank — a preset run names a stored preset id. No workflow was started.",
+        `${SCREENER_SCREEN_RUN_MCP_TOOL} refused: presetId was supplied blank — a preset run names a stored preset id. No workflow was started.`,
       );
     }
     const resolved = resolvePresetFilter(sql, login, presetId);
     if (!resolved.ok) {
       throw new MeshDoorError(
         resolved.error === "Preset not found." ? "preset_not_found" : "door_unavailable",
-        `run_stock_screen refused: preset "${presetId}" cannot be used (${resolved.error}) No workflow was started and no screen ran unfiltered.`,
+        `${SCREENER_SCREEN_RUN_MCP_TOOL} refused: preset "${presetId}" cannot be used (${resolved.error}) No workflow was started and no screen ran unfiltered.`,
       );
     }
     if (resolved.assetClass !== "stocks") {
       throw new MeshDoorError(
         "door_unavailable",
-        `run_stock_screen refused: preset "${presetId}" is an options preset and cannot filter a stock screen. No workflow was started.`,
+        `${SCREENER_SCREEN_RUN_MCP_TOOL} refused: preset "${presetId}" is an options preset and cannot filter a stock screen. No workflow was started.`,
       );
     }
     presetCriteria = resolved.criteria as StockScreenerFilter;
@@ -584,7 +585,7 @@ export async function runStockScreenViaDoor(
     } catch (err) {
       throw new MeshDoorError(
         "door_unavailable",
-        `run_stock_screen refused: ${err instanceof Error ? err.message : String(err)} No workflow was started.`,
+        `${SCREENER_SCREEN_RUN_MCP_TOOL} refused: ${err instanceof Error ? err.message : String(err)} No workflow was started.`,
       );
     }
   } else {
@@ -597,7 +598,7 @@ export async function runStockScreenViaDoor(
     } catch (err) {
       throw new MeshDoorError(
         "door_unavailable",
-        `run_stock_screen refused: ${err instanceof Error ? err.message : String(err)} No workflow was started.`,
+        `${SCREENER_SCREEN_RUN_MCP_TOOL} refused: ${err instanceof Error ? err.message : String(err)} No workflow was started.`,
       );
     }
   }
@@ -634,7 +635,7 @@ export async function runStockScreenViaDoor(
     if (probe?.refusedAtLimit) {
       throw new MeshDoorError(
         "approved_free_quota_exhausted",
-        `run_stock_screen refused: ${probe.reason} No workflow was started and no checkout was minted.`,
+        `${SCREENER_SCREEN_RUN_MCP_TOOL} refused: ${probe.reason} No workflow was started and no checkout was minted.`,
       );
     }
     return runPaidScreen(execution, universal, deps, { filters, userLogin: login, universeId, ...modeFields, ...execFields, ...presetFields, ...receiptFields, ...dispatchFields }, asyncJobSessionId, asyncJobId);
@@ -707,7 +708,7 @@ async function buildScreenCommand(
   if (provider === null) {
     throw new MeshDoorError(
       "door_unavailable",
-      `run_stock_screen refused: ${codedMessage("FAILURE_NO_SCREENING_PROVIDER")} No workflow was started — the run cannot screen without a provider, and no other provider's data is substituted.`,
+      `${SCREENER_SCREEN_RUN_MCP_TOOL} refused: ${codedMessage("FAILURE_NO_SCREENING_PROVIDER")} No workflow was started — the run cannot screen without a provider, and no other provider's data is substituted.`,
     );
   }
   const command: WorkflowJobCommand = buildParentScreenCommand({
@@ -954,7 +955,7 @@ async function runFreeScreen(
         : `the workflow composition root returned no port (${workflowPortsUnavailableReason(deps.env) ?? "unavailable"})`;
     throw new MeshDoorError(
       "door_unavailable",
-      `run_stock_screen refused: ${reason}. A mesh screen is a JobPipelineWorkflow run, and this door has ` +
+      `${SCREENER_SCREEN_RUN_MCP_TOOL} refused: ${reason}. A mesh screen is a JobPipelineWorkflow run, and this door has ` +
         "no direct-agent fallback — nothing was started and no screen ran off-workflow.",
     );
   }
@@ -966,7 +967,7 @@ async function runFreeScreen(
   } catch (err) {
     throw new MeshDoorError(
       "door_unavailable",
-      `run_stock_screen refused: the JobPipelineWorkflow start failed (${err instanceof Error ? err.message : String(err)}). ` +
+      `${SCREENER_SCREEN_RUN_MCP_TOOL} refused: the JobPipelineWorkflow start failed (${err instanceof Error ? err.message : String(err)}). ` +
         "No fallback run was started — a mesh screen is a workflow run or it does not run.",
     );
   }

@@ -2,7 +2,7 @@
  * Issue #4434 (S6/N5) — Copilot screen runnability: full runnability
  * surface on the chat tool.
  *
- * - Tool schema (meshDoorCommands.ts): run_stock_screen accepts
+ * - Tool schema (meshDoorCommands.ts): mcp_screener_screen_run accepts
  *   presetId + screenMode/screenIntent (the door already validated
  *   the latter two fail-closed; the schema never exposed them).
  * - Door (meshScreenDoor.ts): presetId resolves via the existing
@@ -14,7 +14,7 @@
  *   coded FAILURE_NO_SCREENING_PROVIDER in the message — the MCP
  *   wire carries only the message text, so the code rides in it.
  * - Steering (stockCopilotPrompt.ts): the capabilities block
- *   offers run_stock_screen on every broker/mode in HITL mode, not
+ *   offers mcp_screener_screen_run on every broker/mode in HITL mode, not
  *   only Alpaca/paper.
  *
  * Deliberately NOT covered here: the async dispatch leg (the
@@ -31,7 +31,7 @@ import {
   runStockScreenViaDoor,
   type MeshScreenDoorDeps,
 } from "../src/agents/orchestrator/meshScreenDoor";
-import { RunStockScreenCommand } from "../src/mcps/openaimp/meshDoorCommands";
+import { ScreenerScreenRunCommand } from "../src/mcps/openaimp/meshDoorCommands";
 import {
   buildStockCopilotCapabilities,
   STOCK_COPILOT_CAPABILITIES,
@@ -114,8 +114,8 @@ function makeDoorHarness(env: Record<string, unknown>, sql: MockSqlStorage): Doo
   return { started, ctx };
 }
 
-describe("issue #4434 — run_stock_screen schema (presetId + screenMode/screenIntent)", () => {
-  const command = new RunStockScreenCommand();
+describe("issue #4434 — mcp_screener_screen_run schema (presetId + screenMode/screenIntent)", () => {
+  const command = new ScreenerScreenRunCommand();
 
   it("accepts presetId, screenMode, and screenIntent alongside universe and filters", () => {
     const parsed = command.zodSchema.parse({
@@ -265,8 +265,8 @@ describe("issue #4434 — provider refusal surfaces coded to chat (S6/N5)", () =
   });
 });
 
-describe("issue #4434 — steering offers run_stock_screen on every broker/mode (S6/N5)", () => {
-  it("names run_stock_screen in the capabilities block for a non-Alpaca broker in HITL mode", () => {
+describe("issue #4434 — steering offers mcp_screener_screen_run on every broker/mode (S6/N5)", () => {
+  it("names mcp_screener_screen_run in the capabilities block for a non-Alpaca broker in HITL mode", () => {
     const etrade = brokerCopilotCapability("etrade");
     const capabilities = buildStockCopilotCapabilities({
       brokerId: "etrade",
@@ -277,7 +277,7 @@ describe("issue #4434 — steering offers run_stock_screen on every broker/mode 
       bracketOrders: etrade.bracketOrders,
       percentBrackets: etrade.percentBrackets,
     });
-    expect(capabilities).toContain("tool_openaimp_run_stock_screen");
+    expect(capabilities).toContain("tool_openaimp_mcp_screener_screen_run");
   });
 
   it("keeps the Alpaca/paper capabilities block byte-identical", () => {

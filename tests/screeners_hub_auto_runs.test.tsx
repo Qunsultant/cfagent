@@ -2,7 +2,7 @@
 /**
  * Issue #125 (PR-A): the Autonomous Screen panel in ScreenersHub must let
  * the user REVIEW retained runs, not just the latest. The ScreenerAgent
- * persists up to 20 runs and GET /api/screener/latest returns them all
+ * persists up to 20 runs and GET /api/screener/runs/latest returns them all
  * ({ count, runs, latest }, newest first); before this change the hub
  * rendered only runs[0] and dismissed the rest as inert text
  * ("N earlier runs retained").
@@ -37,7 +37,7 @@ import { DEFAULT_SCREENER_CONFIG } from "../src/trading/screenerConfig";
 const HISTORY_LIMIT = DEFAULT_SCREENER_CONFIG.acquisition.historyLimit;
 
 // Fixtures -----------------------------------------------------------------
-// Shaped like the ScreenerRunResult objects GET /api/screener/latest
+// Shaped like the ScreenerRunResult objects GET /api/screener/runs/latest
 // returns in `runs` (newest first), so a server shape change breaks these
 // tests on purpose.
 
@@ -126,7 +126,7 @@ const realFetch = globalThis.fetch;
 function stubFetch() {
   globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.includes("/api/screener/latest")) {
+    if (url.includes("/api/screener/runs/latest")) {
       return Response.json({
         count: FIXTURE_RUNS.length,
         runs: FIXTURE_RUNS,
@@ -333,7 +333,7 @@ const RUN_MANUAL_TECH = {
 function stubRuns(runs: unknown[]) {
   globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.includes("/api/screener/latest")) {
+    if (url.includes("/api/screener/runs/latest")) {
       return Response.json({
         count: runs.length,
         runs,

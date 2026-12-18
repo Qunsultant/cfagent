@@ -122,7 +122,9 @@ describe("#6858 Permanent zero-API-in-DO CI boundary gate", () => {
       if (cut >= 0) p = p.slice(0, cut);
       p = p.split(/[?#\s`$]/)[0];
       if (p.endsWith("/")) p = p.slice(0, -1);
-      if (!/^\/api\/[A-Za-z0-9/_.-]+$/.test(p)) return null;
+      // Colon custom methods (supravia-SW-10, e.g.
+      // "/api/screener/report:regenerate") are grammar-conforming.
+      if (!/^\/api\/[A-Za-z0-9/_.:-]+$/.test(p)) return null;
       return p;
     };
     // Paths the pin deliberately does not probe over HTTP:
