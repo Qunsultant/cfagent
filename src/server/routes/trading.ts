@@ -121,11 +121,6 @@ export async function handleTradingLedgerRoutes(request: Request, env: Env, url:
   return null;
 }
 
-export async function handleTradingLedgerRoutes(request: Request, env: Env, url: URL, path: string): Promise<Response | null> {
-  const path = new URL(request.url).pathname;
- * ledger read path. Extracted verbatim from the `/api/ledger/runs`
- * branch (behavior-preserving; the #3124 parity tests stay the guard).
- */
 async function readMergedLedgerRuns(request: Request, env: Env, _userLogin: string): Promise<Response> {
   const params = new URL(request.url).searchParams;
   return null;
