@@ -63,6 +63,34 @@ to their one home or archive lossless to repo-root `archive/`,
 never deleted. A route the Worker does not serve cannot be
 defined and cannot appear in any generated index.
 
+**Operation naming (one convention, owner-approved 2026-12-16;
+programme #7843):** every generated operation is named
+`api_<slug>_<operation>` / `mcp_<slug>_<operation>` — identical
+remainder, underscore separator (underscores, not dots: dots
+break Claude/OpenAI function names at consumption; e.g.
+`api_tik_schedule_create` / `mcp_tik_schedule_create`,
+`api_screener_screen_run` / `mcp_screener_screen_run`). Each
+capability has ONE registry SSOT in its `doors/` home where the
+remainder (`<slug>_<operation>`) is defined once with its one
+strict zod input/output schema, handler and scope; both doors,
+the catalogue, client types and the parity pin are generated
+from that entry, and no door name is ever hand-carried. The API
+operation id and catalogue id are `api_` + remainder; the MCP
+tool name is `mcp_` + remainder; the route path is `/api/` plus
+the slug/resource segments joined by "/" (`/api/v2/screener/screen`),
+a trailing pdf/xlsx/csv resource segment renders as a format
+extension (`/api/v2/screener/report.pdf`), and a declared path
+param appends `/{param}` (`/api/v2/screener/presets/{id}`).
+Consumers (agent, MCP client, UX, Copilot, Autopilot) consume
+the doors directly under the same remainder and import the
+derived constants; renaming an operation is a one-place
+registry change that regenerates every door, with no legacy
+name, alias or redirect for the retired spelling. The parity
+pin fails the build when the api_/mcp_ remainders differ, on a
+hand-carried door name, or on a retired spelling in `src/`
+(screener: `src/supra/suprares/doors/screenerNames.ts`,
+`tests/screener_reference_7835.test.ts`).
+
 **Reference implementation:** the stock screener (#7835) — its
 12 operations (screen run/read, presets list/create/delete,
 report regenerate + pdf/xlsx/csv downloads, latest/history/
@@ -70,7 +98,7 @@ tasks) are defined once in
 `src/supra/suprares/doors/screenerRoutes.ts` from the strict
 schemas in `src/supra/suprares/doors/screenerSchemas.ts`
 (preset shapes are drizzle-zod projections of
-`mas_screener_presets`); route, MCP `run_stock_screen` schema,
+`mas_screener_presets`); route, MCP `mcp_screener_screen_run` schema,
 OpenAPI and `screenerCatalogue()` all derive from that
 definition, responses are projected at the door, and the
 domainBridge wrapper, `wrapBrokerScreener` prefix dispatch,
@@ -150,6 +178,34 @@ The one way to consume an API, an MCP tool, or a service. An API is consumed onl
 
 The way is defined by #7388/#7390; its mechanism is on main (typed client, generated spec, served catalogue, platform turn tools). Added 2026-12-11 by #7388/#7390; claimed in this capability file under the capability-scoped numbering ruling (2026-12-11).
 
+### Resource-path grammar way (supravia-SW-10)
+
+Every door path is generated from its registry entry's typed
+resource declaration per the resource-path grammar
+(Qunsultant/cfagent#7925; full standard in
+`docs/architecture/design/supravia-design.md` "Resource-path
+grammar"): `/api/v2/<slug>/<plural-resource>[/{id}]`, nouns only,
+methods carry the verb, identity in the path never the body,
+colon custom methods allowlisted, singletons declared singular,
+views as queries, no audience segments, max two resource levels.
+The path is never hand-spelled: `resourcePath()` generates it from
+the one definition, so a rename regenerates route, spec,
+catalogue, and typed client together and missed consumers break
+at typecheck. Reference implementation: the stock screener
+(#7835) — `POST /api/v2/screener/screens`,
+`DELETE /api/v2/screener/presets/{id}`,
+`POST /api/v2/screener/report:regenerate`,
+`GET /api/v2/screener/runs/latest`.
+
+**Intent:** predictable paths a consumer can guess and a machine
+can generate; one definition, every spelling derived.
+**Determinism:** deterministic generation + census pin.
+**Evidence:** `tests/supravia_path_grammar_7925.test.ts` — screener
+paths conform and equal their resource generation; platform
+violations on slug-mounted paths are grandfathered by name as a
+ratchet that may only shrink. Added 2026-12-17 by #7835/#7925
+(SupraVia #7677).
+
 Implements: REQ-5, REQ-4.
 
 Combines: SupraReg, SupraVia, SupraExp, SupraWho.
@@ -184,6 +240,34 @@ census operations registered, no bridge generator
 in `src/`), the codegen drift pin, and the explorer catalogue pin.
 Added 2026-12-15 by #7706 (SupraVia #7677).
 
+### Resource-path grammar way (supravia-SW-10)
+
+Every door path is generated from its registry entry's typed
+resource declaration per the resource-path grammar
+(Qunsultant/cfagent#7925; full standard in
+`docs/architecture/design/supravia-design.md` "Resource-path
+grammar"): `/api/v2/<slug>/<plural-resource>[/{id}]`, nouns only,
+methods carry the verb, identity in the path never the body,
+colon custom methods allowlisted, singletons declared singular,
+views as queries, no audience segments, max two resource levels.
+The path is never hand-spelled: `resourcePath()` generates it from
+the one definition, so a rename regenerates route, spec,
+catalogue, and typed client together and missed consumers break
+at typecheck. Reference implementation: the stock screener
+(#7835) — `POST /api/v2/screener/screens`,
+`DELETE /api/v2/screener/presets/{id}`,
+`POST /api/v2/screener/report:regenerate`,
+`GET /api/v2/screener/runs/latest`.
+
+**Intent:** predictable paths a consumer can guess and a machine
+can generate; one definition, every spelling derived.
+**Determinism:** deterministic generation + census pin.
+**Evidence:** `tests/supravia_path_grammar_7925.test.ts` — screener
+paths conform and equal their resource generation; platform
+violations on slug-mounted paths are grandfathered by name as a
+ratchet that may only shrink. Added 2026-12-17 by #7835/#7925
+(SupraVia #7677).
+
 Implements: REQ-5, REQ-4.
 
 Combines: SupraVia, SupraReg, SupraExp.
@@ -205,3 +289,64 @@ and vice versa). No legacy names, aliases, fallbacks, or command/
 interaction layer: UX and clients consume the API directly, MCP clients
 and agents consume the MCP tool directly, and Copilot/Autopilot see the
 same remainder. First implementation: SupraTik #7853 (34 operations).
+
+### Docs ride with code (supravia-SW-9)
+
+Capability documents, SupraWays, and design documents ride WITH
+the code they describe, in the same PR — never in a separate
+documentation PR. The code conforms to the design: when a slice
+changes a door, a name, a schema, or a contract, the same PR
+updates the capability doc (`docs/supra/<capability>.md`), the
+SupraWay (`docs/supra/supraways/<capability>-supraway.md`), and
+the design doc (`docs/architecture/design/<capability>-design.md`)
+so the three never disagree with the shipped code or with each
+other (three-document sync, `docs/agents/documentation-promotion.md`
+§6). A design-only change waits for — or is folded into — the code
+slice it governs; a code slice that leaves its documents stale is
+incomplete. Owner directive 2026-12-16; first applied by folding
+the SupraVia design document (Qunsultant/cfagent#7844) into the
+stock screener reference PR (Qunsultant/cfagent#7835) instead of
+merging it separately.
+
+**Intent:** one reviewable truth per slice — code, capability doc,
+way, and design land together, so no document can describe a
+system that does not exist or lag one that does.
+**Determinism:** process determinism.
+**Evidence:** this PR carries the screener doors, the SupraVia
+design document, the capability-doc pointers, and this way
+together; Policy Gate documentation checks run on the same PR.
+Added 2026-12-16 by #7835/#7844 (SupraVia #7677).
+
+### Resource-path grammar way (supravia-SW-10)
+
+Every door path is generated from its registry entry's typed
+resource declaration per the resource-path grammar
+(Qunsultant/cfagent#7925; full standard in
+`docs/architecture/design/supravia-design.md` "Resource-path
+grammar"): `/api/v2/<slug>/<plural-resource>[/{id}]`, nouns only,
+methods carry the verb, identity in the path never the body,
+colon custom methods allowlisted, singletons declared singular,
+views as queries, no audience segments, max two resource levels.
+The path is never hand-spelled: `resourcePath()` generates it from
+the one definition, so a rename regenerates route, spec,
+catalogue, and typed client together and missed consumers break
+at typecheck. Reference implementation: the stock screener
+(#7835) — `POST /api/v2/screener/screens`,
+`DELETE /api/v2/screener/presets/{id}`,
+`POST /api/v2/screener/report:regenerate`,
+`GET /api/v2/screener/runs/latest`.
+
+**Intent:** predictable paths a consumer can guess and a machine
+can generate; one definition, every spelling derived.
+**Determinism:** deterministic generation + census pin.
+**Evidence:** `tests/supravia_path_grammar_7925.test.ts` — screener
+paths conform and equal their resource generation; platform
+violations on slug-mounted paths are grandfathered by name as a
+ratchet that may only shrink. Added 2026-12-17 by #7835/#7925
+(SupraVia #7677).
+
+Implements: REQ-5, REQ-4.
+
+Combines: SupraVia, SupraReg, SupraExp.
+
+Owned by: TekHub (SupraVia, SupraReg), ExpHub (SupraExp).

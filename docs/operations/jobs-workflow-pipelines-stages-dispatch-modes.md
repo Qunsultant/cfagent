@@ -43,7 +43,7 @@ flowchart TD
         CHAIN["Downstream chain + completion<br/>enrich/analyze/generate/deliver"]
         DOORS["Host doors<br/>runPipelineJob / Chain / Stage"]
         OTHER["Workflow, options, screener,<br/>engine re-run"]
-        CHAT["Chat turn<br/>run_stock_screen /<br/>run_options_strategy_screen"]
+        CHAT["Chat turn<br/>mcp_screener_screen_run /<br/>run_options_strategy_screen"]
         MCP["External /mcp callers<br/>identified, token-authenticated"]
     end
     subgraph HOST ["ScheduledAgent host"]
@@ -479,10 +479,10 @@ engine entry.
   the native turn tools (`src/agents/registry.ts:1335`; #2496).
   The turn's own prompt names the two screen tools as THE tools
   for the job (`src/agents/chatPrompt.ts:264–266`):
-  `tool_openaimp_run_stock_screen` is THE universe-screen tool;
+  `tool_openaimp_mcp_screener_screen_run` is THE universe-screen tool;
   `tool_openaimp_run_options_strategy_screen` is THE
   options-strategy-screen tool, never deflected to a UI workflow.
-- **The two screen doors.** `run_stock_screen` (Batch E, #2488)
+- **The two screen doors.** `mcp_screener_screen_run` (Batch E, #2488)
   runs the chat turn's universe stock screen as a
   `ScreenerScreenWorkflow` run through the mesh screen door
   (`src/agents/orchestrator/meshScreenDoor.ts:2`), a door-layer
@@ -661,7 +661,7 @@ engine entry.
 | K / #3539 | `run_deliver_job`, `get_deliver_job_status`, `list_deliver_jobs`, `manage_deliver_job` (`deliverJobCommands.ts:42,70,95,115`) | Same four for the deliver jobs |
 | L / #3540 | `run_pipeline_chain`, `get_pipeline_chain_status`, `list_pipeline_chains`, `manage_pipeline_chain` (`chainJobCommands.ts:51,109,135,160`) | run / status / list / manage for the composed pipeline chains — the five stage jobs of one lineage as one job — including per-stage pause/resume/cancel inside a chain run (registry.ts:947) |
 | M / #4066 | `options_copilot_stage_control` (`src/agents/orchestrator/meshOptionsStageControlDoor.ts:1–6`) | Per-stage run/rerun/stop/resume/cancel of an options screen by (runId, stageId) on the 8-stage vocabulary, through `src/workflows/optionsStageControl.ts`; since #4272 the same door drives strategy runs (`strategy-screen:<runId>`) |
-| E / #2488 | `run_stock_screen` (mesh screen door) | The chat turn's universe stock screen as a `ScreenerScreenWorkflow` run |
+| E / #2488 | `mcp_screener_screen_run` (mesh screen door) | The chat turn's universe stock screen as a `ScreenerScreenWorkflow` run |
 | F / #2581 | `run_options_strategy_screen` (mesh options-strategy door) | The chat turn's options strategy screen, direct return |
 | — | `stock_copilot_stage_control`, `get_job_status`, `get_job_stage_status`, `set_job_execution_mode` (`jobStageControlCommands.ts:32`, `jobStatusCommands.ts:32,53`, `jobExecutionModeCommands.ts:29`) | Adjacent: stock per-stage control, job/stage status reads, and setting a job's execution mode (names verified; behavior not re-derived here) |
 

@@ -325,17 +325,17 @@ universes.
 
 | Operation | Method and path | Scope | Execution | Record / report |
 |---|---|---|---|---|
-| `screen_run` | `POST /api/v2/screener/screen_run` (`202`) | write | SupraFlo workflow run | Run record opened at submission; result and report on completion |
-| `screen_read` | `GET /api/v2/screener/screen_read` | read | Sync read of the latest completed run for the criteria, submitting a run when none is current | Reads run records |
-| `presets_list` | `GET /api/v2/screener/presets_list` | read | Sync | Reads preset records |
-| `presets_create` | `POST /api/v2/screener/presets_create` (`201`) | write | Sync | Preset record |
-| `presets_delete` | `DELETE /api/v2/screener/presets_delete/{id}` | write | Sync | Preset record removed, audit event kept |
-| `report_regenerate` | `POST /api/v2/screener/report_regenerate` | write | Sync generation over the latest run record through SupraDoc | Report artifact recorded; served via SupraSrv |
-| `report_pdf` | `GET /api/v2/screener/report_pdf` | read | Sync, binary | Serves the recorded PDF artifact |
-| `report_xlsx` | `GET /api/v2/screener/report_xlsx` | read | Sync, binary | Serves the recorded XLSX artifact |
-| `report_csv` | `GET /api/v2/screener/report_csv` | read | Sync, binary | Serves the recorded CSV artifact |
-| `latest` | `GET /api/v2/screener/latest` | read | Sync | Latest run record, the one envelope |
-| `history` | `GET /api/v2/screener/history` | read | Sync | Run records, newest first, the one envelope |
+| `screen_run` | `POST /api/v2/screener/screens` (`202`) | write | SupraFlo workflow run | Run record opened at submission; result and report on completion |
+| `screen_read` | `GET /api/v2/screener/screens` | read | Sync read of the latest completed run for the criteria, submitting a run when none is current | Reads run records |
+| `presets_list` | `GET /api/v2/screener/presets` | read | Sync | Reads preset records |
+| `presets_create` | `POST /api/v2/screener/presets` (`201`) | write | Sync | Preset record |
+| `presets_delete` | `DELETE /api/v2/screener/presets/{id}` | write | Sync | Preset record removed, audit event kept |
+| `report_regenerate` | `POST /api/v2/screener/report:regenerate` | write | Sync generation over the latest run record through SupraDoc | Report artifact recorded; served via SupraSrv |
+| `report_pdf` | `GET /api/v2/screener/report.pdf` | read | Sync, binary | Serves the recorded PDF artifact |
+| `report_xlsx` | `GET /api/v2/screener/report.xlsx` | read | Sync, binary | Serves the recorded XLSX artifact |
+| `report_csv` | `GET /api/v2/screener/report.csv` | read | Sync, binary | Serves the recorded CSV artifact |
+| `latest` | `GET /api/v2/screener/runs/latest` | read | Sync | Latest run record, the one envelope |
+| `history` | `GET /api/v2/screener/runs` | read | Sync | Run records, newest first, the one envelope |
 | `tasks` | `GET /api/v2/screener/tasks` | read | Sync | Task ledger records for screener runs |
 
 All 114 inventoried screener sections (82 generated, 32 custom) are
