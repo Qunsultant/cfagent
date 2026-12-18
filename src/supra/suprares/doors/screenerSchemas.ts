@@ -34,8 +34,40 @@ export const ScreenerErrorResponseSchema = z.object({
   success: z.boolean().optional(),
 });
 
+/**
+ * A strict JSON value (no untyped fields in screener
+ * definitions, #7949): stored run sub-shapes that span schema
+ * generations are typed as JSON values, never untyped.
+ */
+const ScreenerJsonScalarSchema = z.union([
+  z.string(),
+  z.number(),
+  z.boolean(),
+  z.null(),
+]);
+
+const ScreenerJsonRecordSchema = z.record(
+  z.string(),
+  z.union([
+    ScreenerJsonScalarSchema,
+    z.array(ScreenerJsonScalarSchema),
+    z.array(z.record(z.string(), ScreenerJsonScalarSchema)),
+    z.record(z.string(), ScreenerJsonScalarSchema),
+  ]),
+);
+
+export const ScreenerJsonValueSchema = z.union([
+  ScreenerJsonScalarSchema,
+  z.array(ScreenerJsonScalarSchema),
+  z.array(ScreenerJsonRecordSchema),
+  ScreenerJsonRecordSchema,
+]);
+
+/** MCP input for operations that take no arguments. */
+export const ScreenerEmptyInputSchema = z.strictObject({});
+
 /* ------------------------------------------------------------------ */
-/* Screen run (POST+GET /api/screener/screens)                       */
+/* Screen run (POST+GET /api/v2/screener/screens)                       */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -87,7 +119,7 @@ export const StockScreenRequestSchema = z
   )
   .meta({ id: "StockScreenRequest" });
 
-/** GET /api/screener/screens query — every param is read as a string. */
+/** GET /api/v2/screener/screens query — every param is read as a string. */
 export const MarketScreenQuerySchema = z.strictObject({
   sector: z.string().optional(),
   search: z.string().optional(),
@@ -101,16 +133,48 @@ export const MarketScreenQuerySchema = z.strictObject({
   email: z.string().optional(),
 });
 
+const stockRowFields = {
+  symbol: z.string().optional(),
+  companyName: z.string().optional(),
+  name: z.string().optional(),
+  sector: z.string().optional(),
+  industry: z.string().optional(),
+  signal: z.string().optional(),
+  lastPrice: z.number().optional(),
+  price: z.number().optional(),
+  change: z.number().optional(),
+  changePercent: z.number().optional(),
+  volume: z.number().optional(),
+  marketCap: z.number().optional(),
+  peRatio: z.number().optional(),
+  eps: z.number().optional(),
+  dividendYield: z.number().optional(),
+  beta: z.number().optional(),
+  rsi: z.number().optional(),
+  momentumScore: z.number().optional(),
+  valueScore: z.number().optional(),
+  qualityScore: z.number().optional(),
+  growthScore: z.number().optional(),
+  compositeScore: z.number().optional(),
+  score: z.number().optional(),
+  rank: z.number().optional(),
+  week52High: z.number().optional(),
+  week52Low: z.number().optional(),
+  movingAverage50: z.number().optional(),
+  movingAverage200: z.number().optional(),
+  reasons: z.array(z.string()).optional(),
+  indicators: z.record(z.string(), ScreenerJsonValueSchema).optional(),
+  enrichment: z.record(z.string(), ScreenerJsonValueSchema).optional(),
+};
+
 export const StockRowSchema = z
-  .looseObject({})
-  .describe(
-    "One screened row as stored (ScreenerRunResult.allStocks) — quotes, enrichment, indicators/scores as persisted. The row vocabulary is the persisted run shape, not a fixed column list, so no required fields are claimed here.",
-  )
+  .strictObject(stockRowFields)
+  .describe("One screened row as stored (ScreenerRunResult.allStocks), projected to its declared fields.")
   .meta({ id: "StockRow" });
 
 export const StockStandoutSchema = z
-  .looseObject({})
-  .describe("One standout opportunity as stored (ScreenerRunResult.opportunities).")
+  .strictObject(stockRowFields)
+  .describe("One standout opportunity as stored (ScreenerRunResult.opportunities), projected to its declared fields.")
   .meta({ id: "StockStandout" });
 
 const StockScreenUniverseResultSchema = z
@@ -155,10 +219,10 @@ export const StockScreenResponseSchema = z
     pdfKey: z.string().optional(),
     pdfStatus: z.string().optional(),
     pdfError: z.string().optional(),
-    reportUrl: z.string().describe("/api/screener/report.pdf?key=… when a PDF exists.").optional(),
+    reportUrl: z.string().describe("/api/v2/screener/reports.pdf?key=… when a PDF exists.").optional(),
     xlsxKey: z.string().optional(),
     xlsxStatus: z.string().optional(),
-    xlsxUrl: z.string().describe("/api/screener/report.xlsx?key=… when an XLSX exists.").optional(),
+    xlsxUrl: z.string().describe("/api/v2/screener/reports.xlsx?key=… when an XLSX exists.").optional(),
     sharded: z.boolean().meta({ examples: [true] }).optional(),
     universes: z.array(StockScreenUniverseResultSchema).optional(),
     jobId: z.string().optional(),
@@ -170,11 +234,11 @@ export const StockScreenResponseSchema = z
   .meta({ id: "StockScreenResponse" });
 
 /* ------------------------------------------------------------------ */
-/* Presets (GET+POST /api/screener/presets, DELETE …/{id})             */
+/* Presets (GET+POST /api/v2/screener/presets, DELETE …/{id})             */
 /* ------------------------------------------------------------------ */
 
 const presetCriteriaSchema = z
-  .record(z.string(), z.unknown())
+  .record(z.string(), ScreenerJsonValueSchema)
   .describe("Parser-normalized criteria (StockScreenerFilter for stocks, OptionScreenerFilter for options).");
 
 /**
@@ -233,11 +297,11 @@ export const RegenerateReportResponseSchema = z
     pdfKey: z.string().optional(),
     pdfError: z.string().optional(),
     timestamp: z.string().datetime().describe("The regenerated run's timestamp.").optional(),
-    reportUrl: z.string().describe("/api/screener/report.pdf?key=… when a PDF exists.").optional(),
+    reportUrl: z.string().describe("/api/v2/screener/reports.pdf?key=… when a PDF exists.").optional(),
   })
   .meta({ id: "RegenerateReportResponse" });
 
-/** GET /api/screener/report.pdf|xlsx|csv query — the download key. */
+/** GET /api/v2/screener/reports.pdf|xlsx|csv query — the download key. */
 export const ScreenerReportDownloadQuerySchema = z.strictObject({
   key: z.string().optional(),
 });
@@ -248,11 +312,11 @@ export const ScreenerReportDownloadQuerySchema = z.strictObject({
  * carried, projection never touches binary bodies.
  */
 export const ScreenerReportDownloadResponseSchema = z
-  .looseObject({})
+  .strictObject({})
   .describe("Binary report bytes (application/pdf, spreadsheet, or text/csv).");
 
 /* ------------------------------------------------------------------ */
-/* Latest / history / tasks (SupraRes door reads)                      */
+/* Runs / tasks (SupraRes door reads)                                 */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -279,13 +343,13 @@ export const ScreenerRunResultSchema = z.object({
   matchedCount: z.number().optional(),
   opportunities: z.array(StockStandoutSchema).optional(),
   allStocks: z.array(StockRowSchema).optional(),
-  pareto: z.unknown().optional(),
+  pareto: ScreenerJsonValueSchema.optional(),
   discoveryMessage: z.string().optional(),
   filterSummary: z.string().optional(),
-  criteria: z.record(z.string(), z.unknown()).optional(),
-  partial: z.unknown().optional(),
+  criteria: z.record(z.string(), ScreenerJsonValueSchema).optional(),
+  partial: ScreenerJsonValueSchema.optional(),
   rejections: z.array(z.object({ symbol: z.string(), reason: z.string() })).optional(),
-  portfolioContext: z.unknown().optional(),
+  portfolioContext: ScreenerJsonValueSchema.optional(),
   pdfKey: z.string().optional(),
   pdfStatus: z.string().optional(),
   pdfError: z.string().optional(),
@@ -295,9 +359,9 @@ export const ScreenerRunResultSchema = z.object({
   csvKey: z.string().optional(),
   csvStatus: z.string().optional(),
   csvError: z.string().optional(),
-  technicalsCoverage: z.unknown().optional(),
-  sentimentCoverage: z.unknown().optional(),
-  quoteTrace: z.unknown().optional(),
+  technicalsCoverage: ScreenerJsonValueSchema.optional(),
+  sentimentCoverage: ScreenerJsonValueSchema.optional(),
+  quoteTrace: ScreenerJsonValueSchema.optional(),
   error: z.string().optional(),
   skippedDuplicate: z.boolean().optional(),
   taskId: z.string().optional(),
@@ -334,14 +398,22 @@ export const ScreenerTaskSchema = z.object({
   ),
 });
 
+/** ?view=latest on the runs collection: the single latest run. */
 export const ScreenerLatestResponseSchema = z.object({
   ok: z.literal(true),
   result: ScreenerRunResultSchema.nullable(),
 });
 
+/** The runs collection: run history, newest first. */
 export const ScreenerHistoryResponseSchema = z.object({
   ok: z.literal(true),
   result: z.array(ScreenerRunResultSchema),
+});
+
+/** GET /api/v2/screener/runs query — view + limit. */
+export const ScreenerRunsQuerySchema = z.strictObject({
+  view: z.enum(["latest"]).optional(),
+  limit: z.string().optional(),
 });
 
 export const ScreenerTasksResponseSchema = z.object({
