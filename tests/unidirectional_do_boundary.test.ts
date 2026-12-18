@@ -272,10 +272,6 @@ const ALLOWED_TRANSITIVE: Record<string, AllowEntry> = {
     reason: "Direct gateway import — same documented exception as the call/import entry for this file.",
     owner: "scheduling redesign / conversational",
   },
-  "src/server/routes/copilotSchedulesWorkerApi.ts": {
-    reason: "Reaches the gateway only through the allowlisted schedules handler (direct exception).",
-    owner: "#4237 / #6928",
-  },
   "src/server/routes/handlers/maintenance.ts": {
     reason: "Reaches the gateway only through the allowlisted schedules handler (direct exception).",
     owner: "#4237 / #6928",

@@ -790,14 +790,6 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "Run-now through the SupraTik mesh door: the door triggers a goal, it never arms one.",
   },
   {
-    file: "src/server/routes/trading.ts",
-    kind: "manual-trigger",
-    count: 2,
-    disposition: "declared-consumer",
-    what: "The Worker trigger-goal route's door declaration plus its call (the run-now route for a goal).",
-    supratikPath: "Run-now through the SupraTik Worker route: the route triggers a goal, it never arms one.",
-  },
-  {
     file: "src/server/routes/handlers/schedules.ts",
     kind: "manual-trigger",
     count: 1,
