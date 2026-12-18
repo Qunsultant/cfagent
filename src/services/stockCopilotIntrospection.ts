@@ -203,7 +203,7 @@ export function buildPipelineStageCatalog(): PipelineStageMapping[] {
       description: "Scores candidate setups against trading strategies and applies mathematical portfolio risk sizing.",
       tools: [
         {
-          name: "run_stock_screen",
+          name: "mcp_screener_screen_run",
           description: "Multi-pattern criteria evaluation across active universe.",
           role: "Alpha candidate filtering.",
         },

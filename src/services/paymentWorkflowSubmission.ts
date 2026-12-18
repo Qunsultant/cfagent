@@ -10,7 +10,7 @@
  * when payment cannot start.
  *
  * Caller relationship (corrected 2026-10-27):
- *   OrchestratorAgent (caller) → PaymentWorkflow (ThinkWorkflow)
+ *   OrchestratorAgent (caller) → PaymentWorkflow (plain WorkflowEntrypoint)
  *   → JobPipelineWorkflow (via the screener workflow port)
  * PaymentsAgent is NOT created here — it already exists (PortThink,
  * #1957) and its budgetCheck/processPaidRequest surface is used by
@@ -162,7 +162,6 @@ export async function startPaymentWorkflowViaBinding(
   const started = await startManagedWorkflowInstance(binding, {
     id: params.runRequestId,
     params,
-    workflowName: PAYMENT_WORKFLOW_BINDING,
   });
   return { workflowId: started.workflowId };
 }

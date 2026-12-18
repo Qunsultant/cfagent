@@ -118,10 +118,10 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   },
   {
     id: "door-chat-screen-run",
-    title: "Chat-turn stock screen through the mesh screen door runs as a JobPipelineWorkflow run (#2488 door path: turn tool → queue → executor → run_stock_screen → door service)",
+    title: "Chat-turn stock screen through the generated screener door runs as a JobPipelineWorkflow run (#2488 door path: turn tool → queue → executor → mcp_screener_screen_run → door service)",
     door: "chat-turn",
     className: "ScreenerAgent",
-    operation: "run_stock_screen",
+    operation: "mcp_screener_screen_run",
     expectation: {
       outcome: "completed",
       facts: { workflowStarts: 1, matchedCount: 2 },
@@ -133,7 +133,7 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
     title: "Chat-turn screen refuses with no acting identity, before any queue or workflow start — since #2496 the SDK loopback carrier refuses the discovered call (mesh_mcp_identity_required); the door's own identity_required refusal still guards the execution layer (#2488)",
     door: "chat-turn",
     className: "ScreenerAgent",
-    operation: "run_stock_screen",
+    operation: "mcp_screener_screen_run",
     expectation: {
       outcome: "refused",
       refusalCode: "mesh_mcp_identity_required",
@@ -142,10 +142,10 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   },
   {
     id: "door-chat-screen-run-deterministic",
-    title: "Golden pair (#2530): the same chat screen request through the mesh screen door in deterministic mode — no interpretation runs, the started command records the deterministic mode, and the run completes through the real flows",
+    title: "Golden pair (#2530): the same chat screen request through the generated screener door in deterministic mode — no interpretation runs, the started command records the deterministic mode, and the run completes through the real flows",
     door: "chat-turn",
     className: "ScreenerAgent",
-    operation: "run_stock_screen",
+    operation: "mcp_screener_screen_run",
     expectation: {
       outcome: "completed",
       facts: { workflowStarts: 1, screenMode: "deterministic", matchedCount: 2 },
@@ -153,10 +153,10 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   },
   {
     id: "door-chat-screen-run-non-deterministic",
-    title: "Golden pair (#2530): the same chat screen request through the mesh screen door in non-deterministic mode — the interpretation step proposes criteria, the deterministic validator gates them, the same pipeline executes, and the started command records the non-deterministic mode",
+    title: "Golden pair (#2530): the same chat screen request through the generated screener door in non-deterministic mode — the interpretation step proposes criteria, the deterministic validator gates them, the same pipeline executes, and the started command records the non-deterministic mode",
     door: "chat-turn",
     className: "ScreenerAgent",
-    operation: "run_stock_screen",
+    operation: "mcp_screener_screen_run",
     expectation: {
       outcome: "completed",
       facts: { workflowStarts: 1, screenMode: "non-deterministic", matchedCount: 2 },
@@ -221,10 +221,10 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   },
   {
     id: "door-chat-paid-screen",
-    title: "Chat paid request through the mesh screen door: budget door, one PaymentWorkflow start, screener started by the payment flow (#2488 door path)",
+    title: "Chat paid request through the generated screener door: budget door, one PaymentWorkflow start, screener started by the payment flow (#2488 door path)",
     door: "chat-turn",
     className: "ScreenerAgent",
-    operation: "run_stock_screen",
+    operation: "mcp_screener_screen_run",
     expectation: {
       outcome: "completed",
       facts: { budgetChecks: 1, paymentStarts: 1, screenerStarts: 1, coverageConsumed: 1 },
@@ -232,10 +232,10 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   },
   {
     id: "door-chat-paid-budget-refusal",
-    title: "Chat paid request through the mesh screen door refuses on a budget denial: zero payment starts, zero screener runs, no free fallback (#2488)",
+    title: "Chat paid request through the generated screener door refuses on a budget denial: zero payment starts, zero screener runs, no free fallback (#2488)",
     door: "chat-turn",
     className: "ScreenerAgent",
-    operation: "run_stock_screen",
+    operation: "mcp_screener_screen_run",
     expectation: {
       outcome: "refused",
       refusalCode: "budget_denied",
