@@ -149,3 +149,39 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+## Direct generated doors (#7838, 2026-12-17)
+
+Caller -> generated door -> service, per suprahub-SW-22; complete
+composition design in
+[`../architecture/design/full-stack-design.md`](../architecture/design/full-stack-design.md).
+The screener
+registry (`src/supra/suprares/doors/screenerRoutes.ts`) generates
+`/api/v2/screener/<operation>`, `api_screener_<operation>`,
+`mcp_screener_<operation>`, OpenAPI, catalogue registration, and the
+generated EquityHub sections from one field-level Zod schema per
+operation. Execution is SupraFlo workflow consumed directly; DO-free
+everywhere else; no legacy path, platform command, fallback, alias, or
+intermediary. RJSF: `@rjsf/fluentui-rc` declares northstar/React <=17
+peers it does not use at runtime under React 19; `.npmrc`
+`legacy-peer-deps=true` is the recorded install-policy exception for that
+peer-only mismatch, to be removed when the theme updates its peers or the
+seam swaps renderer (supraexp-SW-5 seam keeps the swap one file).
+
+## Screener service completion (#7838, 2026-12-17)
+
+The 12 screener operations execute through the SupraRes service
+(`src/supra/suprares/core/screenerService.ts`): typed methods
+`(input, userLogin)`, no Request/path/header in the core. Generated
+API doors and MCP tools call the service directly (SERVICE_PATH
+deleted); legacy paths delegate through
+`doors/legacyScreenerDispatch.ts` at their original dispatch
+positions. Presets are D1-only (unbound DB is a named 503,
+`SCREENER_PRESETS_DB_NOT_CONFIGURED`); regenerate is wired to
+`regenerateLatestReport` (never 501); latest/history/tasks return
+one envelope `{ok:true,result}` over the #7146 parent/child
+collation read. Persona classification reuses the nav machinery;
+audience minimum is enforced in `executeScreenerInput` with a named
+403 (`SCREENER_AUDIENCE_FORBIDDEN`); service-token callers classify
+as tenant. The retired presets handler is archived at
+`archive/src/server/routes/handlers/screenerPresets.deprecated.ts`.
