@@ -87,7 +87,7 @@ export interface McpChatNlqRouteDeps {
   /**
    * Issue #3922: optional per-login settings reader (owner:
    * OrchestratorAgent — the readSettingRaw idiom), forwarded
-   * into the MCP tool context so the mesh screen door's ND
+   * into the MCP tool context so the generated screener door's ND
    * gate resolves its stored layer on this surface. Absent →
    * the gate stays env-only, exactly as before.
    */

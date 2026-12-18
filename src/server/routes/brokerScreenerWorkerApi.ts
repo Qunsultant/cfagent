@@ -9,7 +9,6 @@
 import type { TradingMode } from "../../config/modeSwitch";
 import type { Env } from "../../types";
 import { handleWatchlistsRoutes } from "./handlers/watchlists";
-import { handleScreenerPresetRoutes } from "./handlers/screenerPresets";
 import { handleScreenerResearchRoutes } from "./handlers/screenerResearch";
 import {
   handleMarketDataCompareScreenRoutes,
@@ -24,6 +23,9 @@ import {
 } from "./handlers/etradeBroker";
 import { handleEtradeOptionsRoutes } from "./handlers/etradeOptions";
 import { authenticateWorkerApiRequest, createWorkerAuditFn } from "./workerApiDispatch";
+import { createScreenerService } from "../../supra/suprares/core/screenerService";
+import { handleLegacyScreenerServicePath } from "../../supra/suprares/doors/legacyScreenerDispatch";
+import { getScreenerConfig } from "../../trading";
 
 const BROKER_SCREENER_WORKER_PREFIXES = [
   "/api/watchlists",
@@ -38,31 +40,6 @@ const BROKER_SCREENER_WORKER_PREFIXES = [
   "/api/environment",
   "/api/etrade",
 ] as const;
-
-/**
- * #7835: the 12 stock-screener operations are defined once in
- * SupraRes doors (src/supra/suprares/doors/screenerRoutes.ts) and
- * served there — this prefix router no longer serves them, so no
- * second dispatch path exists for a screener operation.
- */
-const SCREENER_DOOR_OPERATIONS: ReadonlySet<string> = new Set([
-  "POST /api/market-data/screen",
-  "GET /api/market-data/screen",
-  "GET /api/screener/presets",
-  "POST /api/screener/presets",
-  "POST /api/screener/report/regenerate",
-  "GET /api/screener/report.pdf",
-  "GET /api/screener/report.xlsx",
-  "GET /api/screener/report.csv",
-  "GET /api/screener/latest",
-  "GET /api/screener/history",
-  "GET /api/screener/tasks",
-]);
-
-function isScreenerDoorOperation(method: string, path: string): boolean {
-  if (SCREENER_DOOR_OPERATIONS.has(`${method} ${path}`)) return true;
-  return method === "DELETE" && /^\/api\/screener\/presets\/[^/]+$/.test(path);
-}
 
 function isBrokerScreenerWorkerPath(path: string): boolean {
   return BROKER_SCREENER_WORKER_PREFIXES.some(
@@ -90,7 +67,6 @@ export async function handleBrokerScreenerWorkerRoutes(
   url: URL,
   path: string,
 ): Promise<Response | null> {
-  if (isScreenerDoorOperation(request.method, path)) return null;
   if (!isBrokerScreenerWorkerPath(path)) return null;
 
   const auth = await authenticateWorkerApiRequest(request, env, url, path);
@@ -112,19 +88,21 @@ export async function handleBrokerScreenerWorkerRoutes(
     if (res) return res;
   }
 
+  // #7838: presets + the screener read surface (latest /
+  // report.pdf / report.xlsx / report.csv / report/regenerate)
+  // invoke the SupraRes service directly — D1/R2, identity the
+  // authenticated userLogin parameter, regenerate wired to
+  // regenerateLatestReport (never 501).
+  const screenerService = createScreenerService(env, { audit: auditFn });
+  const screenerHistoryLimit = getScreenerConfig(env).acquisition.historyLimit;
   if (subPath === "/screener/presets" || subPath.startsWith("/screener/presets/")) {
-    const res = await handleScreenerPresetRoutes(undefined, undefined, {
-        db: (env as unknown as { AGENT_DB?: D1Database }).AGENT_DB,
-      }, normalizedRequest, normalizedUrl, subPath, sessionId);
+    const res = await handleLegacyScreenerServicePath(screenerService, normalizedRequest, subPath, userLogin, screenerHistoryLimit);
     if (res) return res;
   }
 
   if (subPath === "/screener" || subPath.startsWith("/screener/")) {
-    // Issue #7131 — the screener read surface is D1/R2 (latest /
-    // report.pdf / report.xlsx / report.csv), so the Worker passes
-    // only `{ env }`: the DO-bound deps are optional on the handler
-    // (mount-provided) and every route that needs one guards for its
-    // absence with a coded 503. No `as never` stub.
+    const serviceRes = await handleLegacyScreenerServicePath(screenerService, normalizedRequest, subPath, userLogin, screenerHistoryLimit);
+    if (serviceRes) return serviceRes;
     const res = await handleScreenerResearchRoutes(undefined, undefined, {
         env,
       }, normalizedRequest, normalizedUrl, subPath, sessionId);
@@ -160,6 +138,9 @@ export async function handleBrokerScreenerWorkerRoutes(
     if (quoteRes) return quoteRes;
     const compareRes = await handleMarketDataCompareScreenRoutes(undefined, undefined, { env, audit: auditFn }, normalizedRequest, normalizedUrl, subPath, sessionId);
     if (compareRes) return compareRes;
+    // #7838: the market-data screen via the SupraRes service.
+    const screenRes = await handleLegacyScreenerServicePath(screenerService, normalizedRequest, subPath, userLogin, screenerHistoryLimit);
+    if (screenRes) return screenRes;
   }
 
   if (subPath === "/integrations" || subPath.startsWith("/integrations/")) {
