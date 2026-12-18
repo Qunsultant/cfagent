@@ -74,7 +74,9 @@ describe("research ledger D1 census (#7895)", () => {
   });
 
   it("relations() are declared for the ledger tables (owner direction 2026-12-17)", () => {
-    const schema = sources.find((s) => s.path === "data/drizzleSchema.ts")!;
+    const schema = sources.find(
+      (s) => s.path === "data/schema/wishub/suprarec.ts"
+    )!;
     expect(schema.text).toContain("researchTasksRelations = relations(");
     expect(schema.text).toContain("researchTaskHistoryRelations = relations(");
     expect(schema.text).toContain('sqliteTable("research_task_history"');
