@@ -117,8 +117,8 @@ batches by capability, merge-first. **Attendance:** owner-gated sequencing.
 **Enforcement:** #7533 pin tests — zero DO application data/logic and zero
 SQLite-specific SQL in the data layer, residuals allowlisted by name and
 only shrinking. Added 2026-12-15 by owner directive (structure for all
-capabilities; SupraIVV OrgHub-owned; SupraSrv GRCHub/CLO; SupraWay is not
-a capability and has no folder).
+capabilities; allocation in [`../suprahub.md`](../suprahub.md) §1;
+SupraWay is not a capability and has no folder).
 
 ## Delivery-outcome way (#7890)
 

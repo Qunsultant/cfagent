@@ -102,7 +102,7 @@ safety, but a write that would read back differently is an error, not
 a silent clamp. A key no layer provides refuses by name
 (`Missing quota config: quota.<key>`). Effective limits are unchanged
 (daily 10, weekly 70, monthly 300); the tier → quota mapping is pending
-CBO/owner decision and is not built here.
+deferred decision and is not built here.
 
 The Quota Policy panel (`src/client/QuotaPolicyPanel.tsx`) reads and
 writes through explicit Worker routes

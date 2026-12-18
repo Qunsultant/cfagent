@@ -36,7 +36,7 @@ The client reaches the server through exactly one transport per channel, chosen 
 
 **Intent:** one transport per channel between client and server, with the payload shape validated at the wrapper. **Determinism:** deterministic — the same call takes the same transport and yields the same validated shape on every run; a pin test fails the build on a direct `fetch(` in a panel, on an `apiFetch` import outside the legacy allow-list, on an MCP client in the browser, or on a wrapper that hands an unvalidated payload to a panel. **Dispatch:** per channel — REST via the typed client, streaming via WebSocket, agent-to-agent via A2A, MCP server-side only. **Residency:** as the server's (R2 for jobs). **Exec mode:** as the caller's. **Attendance:** n/a. **Evidence:** the one typed client + the generated spec, the apiFetch deprecation + per-family retirement, the WebSocket chat, the pin tests, the #3837 `listSchedules` pin.
 
-The way is defined by #3837 (Ceos's direction 2026-12-10); its mechanism is `src/client/v2/apiClient.ts` + the `apiFetch` deprecation (#7390) + `src/client/jobsApi.ts` as the v1 migration queue + the WebSocket chat + server-side MCP. Steward: API programme (#6439), CTO lane; SupraVia owns the doors, SupraExp owns the surfaces. Added 2026-12-10 by #3837.
+The way is defined by #3837 (Ceos's direction 2026-12-10); its mechanism is `src/client/v2/apiClient.ts` + the `apiFetch` deprecation (#7390) + `src/client/jobsApi.ts` as the v1 migration queue + the WebSocket chat + server-side MCP. Steward: API programme (#6439); SupraVia owns the doors, SupraExp owns the surfaces. Added 2026-12-10 by #3837.
 
 ### Screener surface way (supraexp-SW-3)
 
