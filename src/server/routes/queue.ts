@@ -450,7 +450,7 @@ export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Pro
       orchestrator: agent,
       scheduledAgent: (() => {
         const stub = actorGateway.stub<{
-          onCron(): Promise<unknown>;
+          onCron(): Promise<unknown>; runServiceTriggers(trigger: string): Promise<unknown>;
           listSchedules(): Promise<Array<{ id: string; callback: string }>>;
           getTickHistory(): Promise<Array<{ timestamp: string }>>;
           ensureHeartbeatAlarm(
@@ -459,7 +459,7 @@ export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Pro
           ): Promise<{ armed: boolean; alreadyArmed: boolean }>;
         }>(env.SCHEDULED_AGENT, "default");
         return {
-          onCron: () => stub.onCron(),
+          onCron: async () => { await stub.runServiceTriggers("cron"); return stub.onCron(); },
           listSchedules: () => stub.listSchedules(),
           getTickHistory: () => stub.getTickHistory(),
           ensureHeartbeatAlarm: (

@@ -469,7 +469,7 @@ export async function handleMarketDataCompareScreenRoutes(
       // path, sync included (never a silent deterministic
       // substitution); the universe/minScore envelope fields are
       // accepted and split out by the builder's parse step.
-      const specResult = buildStockScreenRunSpec({
+      const specResult = await buildStockScreenRunSpec({
         env: deps.env,
         method: request.method,
         rawFilters: filters,

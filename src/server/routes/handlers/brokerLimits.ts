@@ -14,16 +14,16 @@
 import type { Env } from "../../../types";
 import {
   TRADING_LIMIT_KEYS,
-  applyTradingLimitChange,
-  resolveTradingLimits,
+  applyTradingLimitChangeAsync,
+  resolveTradingLimitsAsync,
 } from "../../../trading";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 export interface BrokerLimitRouteDeps {
   env: Partial<Env>;
-  readSettingRaw(key: string): string | null;
-  writeSetting?(key: string, value: string): void;
+  readSettingRaw(key: string): string | null | Promise<string | null>;
+  writeSetting?(key: string, value: string): void | Promise<void>;
   audit?(type: string, agent: string, payload: Record<string, unknown>): void;
 }
 
@@ -42,7 +42,7 @@ export async function handleBrokerLimitRoutes(
 
   if (request.method === "GET") {
     const symbol = url.searchParams.get("symbol");
-    const snapshot = resolveTradingLimits({
+    const snapshot = await resolveTradingLimitsAsync({
       symbol,
       env: deps.env,
       readSetting: (key) => deps.readSettingRaw(key),
@@ -52,7 +52,7 @@ export async function handleBrokerLimitRoutes(
 
   if (request.method === "POST") {
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    const result = applyTradingLimitChange({
+    const result = await applyTradingLimitChangeAsync({
       key: body.key,
       value: body.value,
       symbol: body.symbol === undefined || body.symbol === null ? null : String(body.symbol),
@@ -77,7 +77,7 @@ export async function handleBrokerLimitRoutes(
       changedBy: request.headers.get("x-user-login") ?? null,
     });
 
-    const snapshot = resolveTradingLimits({
+    const snapshot = await resolveTradingLimitsAsync({
       symbol: result.change.symbol,
       env: deps.env,
       readSetting: (key) => deps.readSettingRaw(key),

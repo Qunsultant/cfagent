@@ -3238,6 +3238,8 @@ export const quoteSourceSetting = sqliteTable("quote_source_setting", {
   updatedAt: integer("updated_at").notNull(),
 });
 
+export const unifiedScheduleSettings = sqliteTable("unified_schedule_settings", { key: text("key").primaryKey(), value: text("value").notNull(), updatedAt: text("updated_at").notNull(), });
+
 export const resourceSqlOps = sqliteTable("resource_sql_ops", {
   tsMs: integer("ts_ms").notNull(),
   ns: text("ns").notNull(),

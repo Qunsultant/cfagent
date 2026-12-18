@@ -45,7 +45,7 @@ export class BrokerOrderCancelCommand
     const result = await cancelOrderViaSelectedBroker({
       env: context.env,
       ...(context.orm ? { orm: context.orm } : {}),
-      trades: createTradePorts(context.env, context.orm),
+      trades: await createTradePorts(context.env, context.orm),
       userLogin: actingLogin ?? "",
       orderId: input.orderId,
       ...(input.reason ? { reason: input.reason } : {}),

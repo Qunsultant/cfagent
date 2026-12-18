@@ -102,7 +102,7 @@ export interface EtradeBrokerRouteDeps {
   /** ORM accessor (owner: OrchestratorAgent - was `this.getOrm()`). */
   getOrm?: () => DatabaseORM;
   /** Screening-settings reader (owner: OrchestratorAgent - was `this.readSettingRaw()`). */
-  readSettingRaw(key: string): string | null;
+  readSettingRaw(key: string): string | null | Promise<string | null>;
   /**
    * #7577 (f) — the D1 reader for the broker-environment key, supplied
    * by the host (routeDispatch). The switch + GET read the env through
@@ -319,7 +319,7 @@ export async function handleEtradeBrokerRoutes(
       const tenantProvider = screenProviders.provider;
       // Issue #2530: dual-mode fields (distinct from the E01
       // `mode` switch below): ND refuses 400 before any path.
-      const modeSelection = admitScreenModeSelection(deps.env, request.method, filters, url.searchParams, { asyncRequested, readSettingRaw: deps.readSettingRaw });
+      const modeSelection = await admitScreenModeSelection(deps.env, request.method, filters, url.searchParams, { asyncRequested, readSettingRaw: deps.readSettingRaw });
       if (!modeSelection.ok) {
         return Response.json({ error: modeSelection.error }, { status: 400 });
       }
@@ -341,7 +341,7 @@ export async function handleEtradeBrokerRoutes(
       // naming the field, never a silent engine run. The mode
       // was already admitted above (before the listings branch),
       // so it is passed in rather than re-admitted here.
-      const specResult = buildStockScreenRunSpec({
+      const specResult = await buildStockScreenRunSpec({
         env: deps.env,
         method: request.method,
         rawFilters: filters,
@@ -498,7 +498,7 @@ export async function handleEtradeBrokerRoutes(
       // #1726 E04: shared gate.
       let existingRecord: any;
       try {
-        existingRecord = await checkEtradeExecuteGate(createTradePorts(deps.env, deps.getOrm?.(), { readSetting: deps.readSettingRaw }), { orderId, authorizerDid: userDid, sessionId, login: userLogin });
+        existingRecord = await checkEtradeExecuteGate(await createTradePorts(deps.env, deps.getOrm?.(), { readSetting: deps.readSettingRaw }), { orderId, authorizerDid: userDid, sessionId, login: userLogin });
       } catch (gateErr) {
         const gateResponse = etradeGateErrorResponse(gateErr);
         if (gateResponse) return gateResponse;
@@ -772,7 +772,7 @@ export async function handleEtradeBrokerRoutes(
       if (!userLogin) return unauthenticatedResponse();
       const etrade = new ETradeService(deps.getOrm?.() as DatabaseORM, deps.env, userLogin, requestedEnv);
       const result = await etrade.cancelOrderRemote(orderId);
-      if (result.success) await markDraftCancelledIfPresent(createTradePorts(deps.env, deps.getOrm?.(), { readSetting: deps.readSettingRaw }), orderId);
+      if (result.success) await markDraftCancelledIfPresent(await createTradePorts(deps.env, deps.getOrm?.(), { readSetting: deps.readSettingRaw }), orderId);
       deps.audit("etrade.order_cancelled", "trading", { orderId, success: result.success });
       return Response.json(result, { status: result.success ? 200 : 400 });
     } catch (err) {
