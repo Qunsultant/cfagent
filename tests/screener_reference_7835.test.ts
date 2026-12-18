@@ -15,6 +15,7 @@ vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 import { readFileSync } from "node:fs";
 import {
   SCREENER_OPERATIONS,
+  registerScreenerRoutes,
   SCREENER_MCP_TOOL_METADATA,
   screenerCatalogue,
   projectScreenerResponse,
@@ -25,20 +26,21 @@ import {
   RunStockScreenInputSchema,
 } from "../src/supra/suprares/doors/screenerSchemas";
 import { getPlatformOpenApiDocument } from "../src/api/v2/platformApp";
+import { createDomainOpenApiApp } from "../src/api/v2/routes/domainBridge";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 
 const EXPECTED = [
-  "POST /api/v2/screener/screen_run",
-  "GET /api/v2/screener/screen_read",
-  "GET /api/v2/screener/presets_list",
-  "POST /api/v2/screener/presets_create",
-  "DELETE /api/v2/screener/presets_delete/{id}",
-  "POST /api/v2/screener/report_regenerate",
-  "GET /api/v2/screener/report_pdf",
-  "GET /api/v2/screener/report_xlsx",
-  "GET /api/v2/screener/report_csv",
-  "GET /api/v2/screener/latest",
-  "GET /api/v2/screener/history",
+  "POST /api/v2/screener/screens",
+  "GET /api/v2/screener/screens",
+  "GET /api/v2/screener/presets",
+  "POST /api/v2/screener/presets",
+  "DELETE /api/v2/screener/presets/{id}",
+  "POST /api/v2/screener/report:regenerate",
+  "GET /api/v2/screener/report.pdf",
+  "GET /api/v2/screener/report.xlsx",
+  "GET /api/v2/screener/report.csv",
+  "GET /api/v2/screener/runs/latest",
+  "GET /api/v2/screener/runs",
   "GET /api/v2/screener/tasks",
 ];
 
@@ -52,7 +54,7 @@ describe("screener reference implementation (#7835)", () => {
     expect(screenerCatalogue().map((e) => `${e.method} ${e.path}`)).toEqual(EXPECTED);
     for (const file of ["src/client/iaaaEndpointCatalog.ts", "src/client/restEndpointOverlay.ts"]) {
       const src = readFileSync(file, "utf8");
-      for (const p of ["/api/v2/screener/screen_run", "/api/v2/screener/presets_list", "/api/v2/screener/latest"]) {
+      for (const p of ["/api/v2/screener/screens", "/api/v2/screener/presets", "/api/v2/screener/runs/latest"]) {
         expect(src, `${file} hand-lists ${p}`).not.toContain(`"${p}"`);
       }
     }
@@ -67,12 +69,22 @@ describe("screener reference implementation (#7835)", () => {
 
   it("MCP mcp_screener_* tools are generated from the one registry", () => {
     for (const op of SCREENER_OPERATIONS) {
-      expect(op.apiName).toBe(`api_screener_${op.id}`);
-      expect(op.mcpName).toBe(`mcp_screener_${op.id}`);
+      expect(op.apiName).toBe(`api_${op.name}`);
+      expect(op.mcpName).toBe(`mcp_${op.name}`);
       expect(op.path.startsWith("/api/v2/screener/")).toBe(true);
     }
     expect(SCREENER_MCP_TOOL_METADATA.map((t) => t.name)).toEqual(SCREENER_OPERATIONS.map((o) => o.mcpName));
     expect(zodSchemaToJsonSchema(RunStockScreenInputSchema)).toBeDefined();
+  });
+
+  it("runtime dispatch: every documented door answers, none 404s (#7924 lesson)", async () => {
+    const app = createDomainOpenApiApp();
+    registerScreenerRoutes(app as never);
+    for (const op of SCREENER_OPERATIONS) {
+      const path = op.path.replace("{id}", "preset-1");
+      const res = await app.request(path, { method: op.method.toUpperCase() }, {} as never);
+      expect(res.status, `${op.method.toUpperCase()} ${path}`).not.toBe(404);
+    }
   });
 
   it("preset schema is a drizzle-zod projection: raw row fields never surface", () => {

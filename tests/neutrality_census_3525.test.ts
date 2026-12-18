@@ -3821,6 +3821,10 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprareg/catalogue/serviceDefaults.ts", "yahoo", 20],
   ["src/supra/suprareg/catalogue/serviceDefaults.ts", "nasdaq", 11],
   ["src/supra/suprareg/catalogue/universes.ts", "nasdaq", 1],
+  // #7925 INTEGRATION: the path-grammar grandfather census names
+  // existing route paths verbatim (provider segment included) so
+  // the ratchet can shrink by name; no new brand usage.
+  ["src/supra/supravia/doors/pathGrammar.ts", "etrade", 8],
   // #7838 INTEGRATION: the SupraRes screen service names the serving
   // provider route and the authenticated-broker refusal verbatim
   // (provider route id + preserved error contract); legacy dispatch

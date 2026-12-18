@@ -37,6 +37,8 @@ import {
   screenerCatalogue,
   mcpInputToScreenerInput,
 } from "../src/supra/suprares/doors/screenerRoutes";
+import { screenerRoutePath } from "../src/supra/suprares/doors/screenerNames";
+import { checkPathGrammar } from "../src/supra/supravia/doors/pathGrammar";
 import {
   EQUITYHUB_TABS_COMPOSITION,
   EQUITY_SCREENER_INVENTORY,
@@ -86,9 +88,10 @@ describe("screener direct generated doors (#7838)", () => {
   it("one registry generates v2 API + MCP names with identical remainder", () => {
     expect(SCREENER_OPERATIONS).toHaveLength(12);
     for (const op of SCREENER_OPERATIONS) {
-      expect(op.path).toBe(`/api/v2/screener/${op.id}${op.id === "presets_delete" ? "/{id}" : ""}`);
-      expect(op.apiName).toBe(`api_screener_${op.id}`);
-      expect(op.mcpName).toBe(`mcp_screener_${op.id}`);
+      expect(op.path).toBe(screenerRoutePath(op.name));
+      expect(checkPathGrammar(op.path, op.resource)).toEqual([]);
+      expect(op.apiName).toBe(`api_${op.name}`);
+      expect(op.mcpName).toBe(`mcp_${op.name}`);
       expect(op.audience).toBe("consumer");
     }
     expect(SCREENER_MCP_TOOL_METADATA.map((t) => t.name)).toEqual(

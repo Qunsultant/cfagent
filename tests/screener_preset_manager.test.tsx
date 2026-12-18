@@ -99,7 +99,7 @@ function installFetch() {
       body = undefined;
     }
     fetchCalls.push({ url: String(url), method, body });
-    if (url.includes("/api/v2/screener/presets_list") && method === "GET") {
+    if (url.includes("/api/v2/screener/presets") && method === "GET") {
       return jsonResponse(200, {
         presets: listPayload.map((p) => ({
           id: p.id,
@@ -111,7 +111,7 @@ function installFetch() {
         })),
       });
     }
-    if (url.includes("/api/v2/screener/presets_create") && method === "POST") {
+    if (url.includes("/api/v2/screener/presets") && method === "POST") {
       return jsonResponse(201, { preset: { id: "p3", ...(body as object) } });
     }
     if (url.startsWith("/api/screener/presets/") && method === "DELETE") {

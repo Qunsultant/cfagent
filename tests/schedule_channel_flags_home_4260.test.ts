@@ -406,7 +406,7 @@ describe("ScheduleChannelFlagsPanel render (#4260)", () => {
       json: async () => view,
     });
     const loaded = await fetchScheduleChannelFlags(fetchImpl as unknown as typeof fetch);
-    expect(fetchImpl).toHaveBeenCalledWith("/api/schedules/flags");
+    expect(fetchImpl).toHaveBeenCalledWith("/api/v2/tik/api_tik_schedule_flags_get");
     expect(loaded.channels).toEqual({ chatEnabled: true, nlqEnabled: false });
   });
 });

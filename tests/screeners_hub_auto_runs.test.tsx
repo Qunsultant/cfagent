@@ -126,7 +126,7 @@ const realFetch = globalThis.fetch;
 function stubFetch() {
   globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.includes("/api/v2/screener/history")) {
+    if (url.includes("/api/v2/screener/runs")) {
       return Response.json({ ok: true, result: FIXTURE_RUNS });
     }
     return Response.json({ error: "not found" }, { status: 404 });
@@ -161,7 +161,7 @@ function runItems(): HTMLElement[] {
 
 function pdfHref(): string | null {
   const anchor = Array.from(container.querySelectorAll<HTMLAnchorElement>("a")).find((a) =>
-    (a.getAttribute("href") || "").includes("/api/v2/screener/report_pdf"),
+    (a.getAttribute("href") || "").includes("/api/v2/screener/report.pdf"),
   );
   return anchor?.getAttribute("href") ?? null;
 }
@@ -328,7 +328,7 @@ const RUN_MANUAL_TECH = {
 function stubRuns(runs: unknown[]) {
   globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.includes("/api/v2/screener/history")) {
+    if (url.includes("/api/v2/screener/runs")) {
       return Response.json({ ok: true, result: runs });
     }
     return Response.json({ error: "not found" }, { status: 404 });

@@ -225,7 +225,7 @@ describe("C1 R2: descriptor table is the one registry source", () => {
     const stocks = getScreeningProviders("stocks");
     expect(stocks.map((p) => p.id)).toEqual(["etrade", "yahoo-finance", "selected-broker"]);
     expect(stocks[0].endpointByAssetClass.stocks).toBe("/api/etrade/screen");
-    expect(stocks[1].endpointByAssetClass.stocks).toBe("/api/market-data/screen");
+    expect(stocks[1].endpointByAssetClass.stocks).toBe("/api/screener/screens");
     // Issue #3272: the neutral endpoint is a first-class stock provider choice.
     expect(stocks[2].endpointByAssetClass.stocks).toBe("/api/broker/screen");
     expect(stocks[2].registryProviderId).toBe(NEUTRAL_STOCK_SCREENING_PROVIDER_ID);
@@ -246,7 +246,7 @@ describe("C1 R2: descriptor table is the one registry source", () => {
   it("the client module declares no provider endpoints by hand (drift pin)", () => {
     const src = readSrc("client/screeningAdapters.ts");
     expect(src).not.toContain("/api/etrade/screen");
-    expect(src).not.toContain("/api/market-data/screen");
+    expect(src).not.toContain("/api/screener/screens");
     expect(src).toContain("SCREENING_PROVIDER_DESCRIPTORS");
   });
 });

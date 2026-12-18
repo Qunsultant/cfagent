@@ -64,7 +64,7 @@ function fakeService(overrides: Partial<Record<string, unknown>> = {}) {
       preset: { id: "p1", name: "n", assetClass: "stocks", criteria: { sector: "Tech" }, createdAt: "2026-12-17T00:00:00.000Z", updatedAt: "2026-12-17T00:00:00.000Z" },
     }),
     presetsDelete: record("presetsDelete", { deleted: true }),
-    reportRegenerate: record("reportRegenerate", { status: 200, body: { pdfStatus: "generated", pdfKey: "k1", timestamp: run.timestamp, reportUrl: "/api/v2/screener/report_pdf?key=k1" } }),
+    reportRegenerate: record("reportRegenerate", { status: 200, body: { pdfStatus: "generated", pdfKey: "k1", timestamp: run.timestamp, reportUrl: "/api/v2/screener/report.pdf?key=k1" } }),
     reportPdf: record("reportPdf", { bytes: new Uint8Array([1]), fileName: "r.pdf", contentType: "application/pdf" }),
     reportXlsx: record("reportXlsx", { bytes: new Uint8Array([2]), fileName: "r.xlsx", contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
     reportCsv: record("reportCsv", { bytes: new Uint8Array([3]), fileName: "r.csv", contentType: "text/csv" }),
@@ -147,7 +147,7 @@ describe("screener service execute-level (#7838)", () => {
 
   it("header spoof: x-user-login never overrides the resolved caller", async () => {
     const { service, calls } = fakeService();
-    const req = new Request("https://platform.internal/api/v2/screener/presets_list", {
+    const req = new Request("https://platform.internal/api/v2/screener/presets", {
       headers: { "x-user-login": "mallory" },
     });
     const res = await executeScreenerOperation("presets_list", req, env, undefined, caller, {
@@ -231,7 +231,7 @@ describe("screener service execute-level (#7838)", () => {
     expect(regeneratedFor).toBe("alice");
     expect(outcome.status).toBe(200);
     expect(outcome.body.pdfStatus).toBe("generated");
-    expect(outcome.body.reportUrl).toContain("report_pdf?key=k9");
+    expect(outcome.body.reportUrl).toContain("report.pdf?key=k9");
   });
 
   it("PlatformContext identity.persona rides the cache key", () => {
