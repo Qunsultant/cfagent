@@ -1409,7 +1409,7 @@ async function withScheduleControlsCache<T>(read: ScheduleSettingRead, run: (sql
   const result = await run(scheduleControlsCacheSql(cache, writes, new Set()), writes);
   return { result, writes };
 }
-export async function resolveScheduleControlsViewAsync(read: ScheduleSettingRead, env: unknown, listItems: readonly ArmedScheduleInventoryInput[], nowMs: number = Date.now()): Promise<ScheduleControlsView> {
+export async function scheduleControlsViewFromSettings(read: ScheduleSettingRead, env: unknown, listItems: readonly ArmedScheduleInventoryInput[], nowMs: number = Date.now()): Promise<ScheduleControlsView> {
   const { result } = await withScheduleControlsCache(read, (sql) => resolveScheduleControlsView(sql, env, listItems, nowMs));
   return result;
 }
