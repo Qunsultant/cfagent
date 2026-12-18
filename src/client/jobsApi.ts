@@ -298,7 +298,7 @@ export function addGoal(goal: {
   return tikTyped<{ ok: boolean; goal: ScheduledGoal }>(
     platformApiClient.POST("/api/v2/tik/api_tik_goal_create", {
       headers: { "Content-Type": "application/json" },
-      body: { title: goal.title ?? goal.objective, objective: goal.objective, cron: goal.cron, timezone: goal.timeZone } as never,
+      body: { title: goal.name, objective: goal.operation, cron: goal.cron, timezone: goal.timeZone } as never,
     }),
   );
 }
