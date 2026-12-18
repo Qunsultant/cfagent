@@ -79,8 +79,14 @@ describe("nav presets pin (#3696/#3697)", () => {
         expect(onCount, `${key} enables nothing`).toBeGreaterThan(0);
       }
     }
+    // #7838: the one known equivalence — the admin composition is
+    // the whole menu, so its top-level map equals alltabs exactly.
+    // Every other pair must still differ.
+    expect(NAV_TAB_PRESETS.admin).toEqual(NAV_TAB_PRESETS.alltabs);
     for (let i = 0; i < NAV_PRESET_KEYS.length; i++) {
       for (let j = i + 1; j < NAV_PRESET_KEYS.length; j++) {
+        const pair = [NAV_PRESET_KEYS[i], NAV_PRESET_KEYS[j]].sort().join("/");
+        if (pair === "admin/alltabs") continue;
         const a = NAV_TAB_PRESETS[NAV_PRESET_KEYS[i]];
         const b = NAV_TAB_PRESETS[NAV_PRESET_KEYS[j]];
         const same = leftNavConfigIds().every((id) => a[id] === b[id]);

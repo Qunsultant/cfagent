@@ -676,7 +676,8 @@ describe("saved preset routes (#6151 S3)", () => {
       visibleTabs: Record<string, boolean>;
       availablePresets: string[];
     };
-    expect(body.visibleTabs).toEqual(expandPresetKey("alltabs"));
+    // #7838: Free/non-paid persona default is the consumer composition.
+    expect(body.visibleTabs).toEqual(expandPresetKey("consumer"));
     expect(body.availablePresets).toEqual(Object.keys(NAV_TAB_PRESETS));
   });
 });

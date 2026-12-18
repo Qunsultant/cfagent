@@ -9,15 +9,13 @@
  *    is genuinely unavailable).
  * 2. The same call with storage supplied on the handler context returns
  *    live status synchronously (submitJob never called) — the fix.
- * 3. The mcp_screener_screen_run door's identical sync-path refusal
- *    (meshScreenDoor.ts ensureTables) is covered by the same
- *    propagation: storage-carrying context no longer refuses.
+ * 3. #7838: the generated mcp_screener_screen_run door is DO-free
+ *    and needs no instance SQL storage at all.
  */
 
 import { describe, it, expect, vi } from "vitest";
 import { handleOpenaimpMcpHttpRequest } from "../src/mcps/openaimp/handler";
 import type { OpenaimpMcpHandlerContext } from "../src/mcps/openaimp/handler";
-import { meshScreenDoorContextFromMcp } from "../src/agents/orchestrator/meshScreenDoor";
 
 function mockSql() {
   return {
@@ -105,17 +103,4 @@ describe("Issue #3635: /mcp surface propagates instance SQL storage", () => {
     expect(data.result.content).toBeDefined();
   });
 
-  it("mcp_screener_screen_run door no longer refuses at ensureTables when storage is supplied", () => {
-    const sql = mockSql();
-    const withStorage = meshScreenDoorContextFromMcp({
-      env: {},
-      storage: { sql },
-    } as any);
-    expect(withStorage.ensureTables()).toBe(sql);
-
-    const withoutStorage = meshScreenDoorContextFromMcp({ env: {} } as any);
-    expect(() => withoutStorage.ensureTables()).toThrow(
-      /no instance SQL storage/,
-    );
-  });
 });
