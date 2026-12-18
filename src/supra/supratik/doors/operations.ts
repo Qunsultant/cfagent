@@ -141,6 +141,8 @@ export const SUPRATIK_DOOR_OPERATIONS: TikDoorOperation[] = [
   define("callback_list", "List creatable schedule callbacks", "read", "get", tikEmptyInputSchema),
   define("workflow_stage_create", "Create a workflow stage schedule", "write", "post", tikWorkflowStageInputSchema),
   define("system_trigger", "Trigger a system job", "write", "post", tikSystemTriggerInputSchema),
+  define("schedule_flags_get", "Get schedule channel flags", "read", "get", tikEmptyInputSchema),
+  define("schedule_flags_update", "Update schedule channel flag", "write", "post", z.object({ flag: z.string().min(1), enabled: z.boolean() }).strict()),
   define("catalogue", "SupraTik catalogue", "read", "get", tikEmptyInputSchema),
   define("health", "SupraTik health", "read", "get", tikEmptyInputSchema),
   define("tick_evaluate", "SupraTik tick evaluate", "write", "post", tikCronInputSchema),

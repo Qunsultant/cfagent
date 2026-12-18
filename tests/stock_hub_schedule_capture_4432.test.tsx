@@ -7,7 +7,7 @@
  *  - the new-screen form shows "Schedule this screen"; opening it shows
  *    a confirm strip summarising the snapshot (universe, sector, max
  *    items, preset-or-custom, criteria count) before anything is created
- *  - confirming POSTs /api/schedules/create with the form's criteria
+ *  - confirming POSTs /api/v2/tik/api_tik_schedule_create with the form's criteria
  *    (universe/sector/maxItems top-level, merged filter as `filters`)
  *    and shows the success notice with a "View in Schedules" action
  *  - universe All disables scheduling with a named hint (the route
@@ -83,7 +83,7 @@ function installFetch() {
         ],
       });
     }
-    if (url === "/api/schedules/create" && method === "POST") {
+    if (url === "/api/v2/tik/api_tik_schedule_create" && method === "POST") {
       const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
       createBodies.push(body);
       return jsonResponse(200, { success: true, schedule: { id: "sched-1" } });
@@ -199,7 +199,7 @@ describe("stock-hub schedule capture (#4432)", () => {
     await openCapture();
     await confirmCapture();
     expect(createBodies).toHaveLength(1);
-    expect(createBodies[0]).toEqual({
+    expect(createBodies[0].provenance).toEqual({
       callback: "autonomousMarketScreen",
       scheduleType: "interval",
       intervalSeconds: 3600,
@@ -223,7 +223,7 @@ describe("stock-hub schedule capture (#4432)", () => {
     await openCapture();
     await confirmCapture();
     expect(createBodies).toHaveLength(1);
-    const payload = createBodies[0].payload as Record<string, unknown>;
+    const payload = createBodies[0].provenance.payload as Record<string, unknown>;
     expect(payload).not.toHaveProperty("brokerId");
     expect(payload).not.toHaveProperty("dataProviderId");
     expect(payload).not.toHaveProperty("mode");
@@ -270,7 +270,7 @@ describe("stock-hub schedule capture (#4432)", () => {
     expect(strip?.textContent).toContain("preset RSI bounce");
     await confirmCapture();
     expect(createBodies).toHaveLength(1);
-    const payload = createBodies[0].payload as Record<string, unknown>;
+    const payload = createBodies[0].provenance.payload as Record<string, unknown>;
     expect(payload.presetId).toBe("p1");
     expect(payload).not.toHaveProperty("filters");
   });
@@ -299,7 +299,7 @@ describe("stock-hub schedule capture (#4432)", () => {
     expect(strip?.textContent).not.toContain("preset RSI bounce");
     await confirmCapture();
     expect(createBodies).toHaveLength(1);
-    const payload = createBodies[0].payload as Record<string, unknown>;
+    const payload = createBodies[0].provenance.payload as Record<string, unknown>;
     expect(payload).not.toHaveProperty("presetId");
     // The edited criteria ride as filters — alongside the form's
     // exchange default, which the merged filter always carries.

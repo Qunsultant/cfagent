@@ -183,3 +183,7 @@ Legacy MCP endpoints /mcp, /api/mcp and /api/mcp/catalog are removed, including 
 ## #7865 legacy schedules jobsApi doors (2026-12-18)
 
 New api_tik doors: schedule_tick_list, schedule_bulk_action, schedule_cancel, schedule_operation_list, goal_builtin_list, system_list, callback_list, workflow_stage_create, system_trigger. jobsApi consumes them direct; no legacy schedule paths remain in jobsApi. Legacy handler/routes/tools archive, bridge/command #7794, and DO residue remain sequential follow-ons.
+
+## #7865 legacy schedules handler archive slice (2026-12-18)
+
+New api_tik doors schedule_flags_get and schedule_flags_update; ScheduleChannelFlagsPanel, StockHub, WorkflowDefinitionFlow, and StrategyDiscoveryPanel consume api_tik direct. Remaining legacy schedules callers plainly: ScheduleControlsPanel controls (DO storage, DO-residue slice), legacy handler/routes/copilot bridge until controls and bridge exit. Handler archive follows zero-caller proof after those.
