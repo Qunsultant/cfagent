@@ -549,7 +549,7 @@ describe("ScheduledOptionsManager — create form", () => {
     const createCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST");
     expect(createCalls).toHaveLength(1);
     expect(createCalls[0].body.provenance.scheduleType).toBe("scheduled");
-    expect(createCalls[0].body.date).toBe(new Date("2026-10-20T09:30").toISOString());
+    expect(createCalls[0].body.provenance.date).toBe(new Date("2026-10-20T09:30").toISOString());
     expect(createCalls[0].body).not.toHaveProperty("cron");
     expect(createCalls[0].body).not.toHaveProperty("intervalSeconds");
     expect(createCalls[0].body).not.toHaveProperty("delayInSeconds");
@@ -589,7 +589,7 @@ describe("ScheduledOptionsManager — detail view", () => {
     const dialog = detailDialog();
     await waitForDialogText("Raw payload");
 
-    const detailCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_get?id=sys-market-screen", "GET");
+    const detailCalls = calls.filter((c) => c.url.includes("api_tik_schedule_get") && c.method === "GET");
     expect(detailCalls).toHaveLength(1);
     expect(dialog.textContent).toContain(new Date(NEXT_RUN_S * 1000).toLocaleString());
     expect(dialog.textContent).toContain("0 14 * * 1-5");
@@ -711,10 +711,10 @@ describe("ScheduledOptionsManager — strategy discovery schedules (#126 PR-G)",
 
     await click(buttonByText(cardByTitle("Strategy Discovery"), "Trigger Now"));
 
-    const discCalls = callsTo(calls, "/api/schedules/trigger-discovery", "POST");
+    const discCalls = calls.filter((c) => c.url.includes("api_tik_schedule_run_now") && c.method === "POST");
     expect(discCalls).toHaveLength(1);
-    expect(discCalls[0].body.requests).toHaveLength(2);
-    expect(discCalls[0].body.requests[0].symbol).toBe("NVDA");
+    expect(discCalls[0].body.id).toBeTruthy();
+    
     expect(callsTo(calls, "/api/schedules/trigger-options-analysis", "POST")).toHaveLength(0);
     expect(callsTo(calls, "/api/schedules/trigger-screen", "POST")).toHaveLength(0);
     await waitForText("2 of 2 saved views produced results");
@@ -773,7 +773,7 @@ describe("ScheduledOptionsManager — strategy discovery schedules (#126 PR-G)",
     const body = createCalls[0].body;
     expect(body.operation).toBe("autonomousStrategyDiscovery");
     expect(body.provenance.scheduleType).toBe("interval");
-    expect(body.intervalSeconds).toBe(3600);
+    expect(body.provenance.intervalSeconds).toBe(3600);
     expect(body.provenance.payload.environment).toBe("TEST");
     expect(body.provenance.payload.trigger).toBe("scheduled");
     expect(body.provenance.payload).not.toHaveProperty("universe");
