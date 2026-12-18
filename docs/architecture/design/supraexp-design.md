@@ -37,7 +37,7 @@ Experiences compose; pages are not built page-by-page.
 - **Canonical lists.** Universes, indexes, brokers, and defaults come from
   SupraReg catalogue lists/pickers everywhere; generated forms bind
   enum/picker fields to the catalogue, defaults from catalogue precedence
-  (e.g. Alpaca paper). No hardcoded option lists.
+  (e.g. selected-broker paper). No hardcoded option lists.
 - **Singularity.** One home for everything: one registry, one composition
   per persona, one seam, one list. Duplicates touched are consolidated
   onto the one place or deprecated shrink-only with pins and archived per

@@ -247,7 +247,7 @@ Universes, indexes, brokers, and defaults come from CEO's canonical SupraReg
 catalogue lists/pickers everywhere — registry, composition, shell, and later
 screener sections. No hardcoded option lists in new code; schema-generated
 forms bind enum/picker fields to SupraReg catalogue lists, and defaults
-resolve from catalogue precedence (e.g. Alpaca paper precedence). Gate pin in
+resolve from catalogue precedence (catalogue paper precedence). Gate pin in
 Slice 1 of 3 scans new foundation code for hardcoded universe/broker/index
 literals; Slice 2 generated screener sections bind universe/strategy/broker
 fields to catalogue pickers, never local arrays.
@@ -279,7 +279,7 @@ stripping is the main preservation risk (delivery envelope, patternRef,
 provider claims, extra criteria keys, partial/quoteTrace/csvKey/
 historyLimit must survive CTO door projection).
 
-CTO #7836 covers: POST/GET screen (1 of 3 run endpoints today — etrade/
+CTO #7836 covers: POST/GET screen (1 of 3 run endpoints today — broker/
 broker variants are a consolidation decision), presets GET/POST/DELETE,
 report regenerate + PDF/XLSX/CSV, latest. In contract, no UI today:
 history, tasks (admin composition), MCP run_stock_screen.
@@ -356,15 +356,15 @@ candidates). Generated share conditional on typed row schemas.
 | 44 | Latest scheduled hunt run + ledger link | opportunity-hunt, Panel | G | GAP ledger runs |
 | 45 | Provider badges + Research Agent DID card | research shell, MarketDataResearchHub.tsx | C | GAP hardcoded |
 | 46 | Active-symbol search / Analyze Ticker | research shell | G | GAP fan-out doors |
-| 47 | Trade on E*TRADE handoff | research shell | C | GAP navigation |
+| 47 | Trade on broker handoff | research shell | C | GAP navigation |
 | 48 | Research screener filter form + Run Scan | research/screener | G | GET screen |
 | 49 | Research results meta/filter summary | research/screener | G | GET screen |
 | 50 | Research 402 UpgradeOffer | research/screener | C | GAP commercial offer |
 | 51 | Research screener results table | research/screener | G | GET screen, typed rows required |
 | 52 | Research row actions inspect/report/ratios | research/screener | C | GAP handoffs |
-| 53 | Active-ticker dual-feed card Yahoo vs Alpaca | research/screener | C | GAP quote + snapshot |
+| 53 | Active-ticker dual-feed card (provider vs broker) | research/screener | C | GAP quote + snapshot |
 | 54 | Deep-dive quick actions + drawer toggle | research/screener | C | GAP composition |
-| 55 | Alpaca snapshot drawer detail | research/screener | G | GAP snapshot |
+| 55 | Broker snapshot drawer detail | research/screener | G | GAP snapshot |
 | 56 | Export 8-sheet .xlsx workbook | research/screener | C | client-built |
 | 57 | Email workbook form | research/screener | G | GAP trading reports email |
 | 58 | Submit NLQ to Slack form | research/screener | G | GAP slack test |
@@ -377,13 +377,13 @@ candidates). Generated share conditional on typed row schemas.
 | 65 | DID attestation stamp | research/report | C | GAP research door |
 | 66 | Wall Street consensus/profile rating | research/report | G | GAP research door |
 | 67 | Business overview | research/report | G | GAP research door |
-| 68 | Yahoo quote card | research/quoting | G | GAP quote yfinance |
-| 69 | Alpaca quote card | research/quoting | G | GAP quote alpaca |
+| 68 | Provider quote card | research/quoting | G | GAP quote provider |
+| 69 | Broker quote card | research/quoting | G | GAP quote broker |
 | 70 | Valuation multiples | research/fundamentals | G | GAP fundamentals |
 | 71 | Financial performance & margins | research/fundamentals | G | GAP fundamentals |
 | 72 | Bars controls feed/timeframe/limit | research/bars | G | GAP bars |
 | 73 | Bars provenance + OHLCV table | research/bars | G | GAP bars |
-| 74 | Alpaca snapshot detail card | research/snapshot | G | GAP snapshot |
+| 74 | Broker snapshot detail card | research/snapshot | G | GAP snapshot |
 | 75 | Agentic tracing/provenance ledger | research/snapshot | G | GAP audit |
 | 76 | MCP server config guide + copy | research/snapshot | C | GAP hardcoded |
 | 77 | Peer comparison form | research/compare | G | GAP compare |
