@@ -110,7 +110,7 @@ function installFetch(schedules: any[]) {
         }
         return Response.json(VALID_OVERVIEW);
       }
-      if (url === "/api/schedules" && method === "GET") {
+      if (url.includes("api_tik_schedule_list") && method === "GET") {
         return Response.json({ count: live.length, schedules: live });
       }
       if (url === "/api/schedules/cancel-all" && method === "POST") {

@@ -78,7 +78,7 @@ function installFetch(schedules: any[]) {
     const method = String(init.method || "GET").toUpperCase();
     const body = init.body ? JSON.parse(String(init.body)) : undefined;
     recorded.push({ url, method, body });
-    if (url === "/api/schedules" && method === "GET") {
+    if (url.includes("api_tik_schedule_list") && method === "GET") {
       return { ok: true, status: 200, json: async () => ({ count: schedules.length, schedules }) };
     }
     const bulk = url.match(/^\/api\/schedules\/(pause|resume|trigger)$/);
@@ -87,7 +87,7 @@ function installFetch(schedules: any[]) {
     }
     // Issue #7494: the trigger-now surface fires each schedule through
     // its own trigger call — no bulk `{ scope }` call for trigger.
-    const single = url.match(/^\/api\/schedules\/([^/]+)\/trigger$/);
+    const single = url.includes("api_tik_schedule_run_now") ? [null, body?.id] : null;
     if (single && method === "POST") {
       return {
         ok: true,
@@ -274,11 +274,11 @@ describe("bulk schedule toolbar (#5878)", () => {
     await waitForText("Triggered opt-1.");
     await waitForText("Triggered screen-1.");
     const triggerCalls = recorded.filter(
-      (r) => /\/api\/schedules\/[^/]+\/trigger$/.test(r.url) && r.method === "POST",
+      (r) => r.url.includes("api_tik_schedule_run_now") && r.method === "POST",
     );
     expect(triggerCalls.map((r) => r.url).sort()).toEqual([
-      "/api/schedules/opt-1/trigger",
-      "/api/schedules/screen-1/trigger",
+      "/api/v2/tik/api_tik_schedule_run_now",
+      "/api/v2/tik/api_tik_schedule_run_now",
     ]);
   });
 });

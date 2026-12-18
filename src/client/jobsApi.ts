@@ -295,7 +295,7 @@ export function addGoal(goal: {
   return tikTyped<{ ok: boolean; goal: ScheduledGoal }>(
     platformApiClient.POST("/api/v2/tik/api_tik_goal_create", {
       headers: { "Content-Type": "application/json" },
-      body: { id: goal.id, title: goal.name, objective: goal.operation, cron: goal.cron, timezone: goal.timeZone, budgetCents: goal.budgetCents } as never,
+      body: { id: goal.id, title: goal.name, objective: goal.operation, cron: goal.cron, timezone: goal.timeZone, budgetCents: goal.budgetCents, enabled: goal.enabled } as never,
     }),
   );
 }
@@ -349,8 +349,7 @@ export async function addBuiltinGoals(
         name: goal.name,
         cron: goal.cron,
         operation: goal.operation,
-        budgetCents: goal.budgetCents,
-        enabled: goal.enabled,
+        budgetCents: goal.budgetCents, enabled: goal.enabled,
         ...(goal.timeZone ? { timeZone: goal.timeZone } : {}),
       });
       results.push({ id: goal.id, status: "added" });

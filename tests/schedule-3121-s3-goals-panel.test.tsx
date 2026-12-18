@@ -83,7 +83,7 @@ function jsonResponse(body: unknown, status = 200) {
 function installFetch(runsStatus = 200) {
   (globalThis as any).fetch = vi.fn(async (path: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
-    if (path === "/api/schedule/goals" && method === "GET") {
+    if (path === "/api/v2/tik/api_tik_goal_list" && method === "GET") {
       return jsonResponse({ ok: true, goals: GOALS });
     }
     if (path.startsWith("/api/schedule/ticks")) {

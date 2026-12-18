@@ -175,12 +175,12 @@ async function postTyped(
 }
 
 export async function fetchQueueDump(): Promise<QueueDump> {
-  const { data: rawData, error, response } = await platformApiClient.GET("/api/schedules");
+  const { data: rawData, error, response } = await platformApiClient.GET("/api/v2/tik/api_tik_schedule_list");
   if (!response.ok) {
     const message = isRecord(error) && typeof error.error === "string" ? error.error : `Request failed: ${response.status}`;
     throw new Error(message);
   }
-  const data: unknown = rawData;
+  const data: unknown = isRecord(rawData) && "data" in rawData ? rawData.data : rawData;
   if (!isRecord(data) || !Array.isArray(data.schedules)) {
     throw new Error("Malformed admin queue response: schedules must be an array");
   }
@@ -191,13 +191,13 @@ export async function fetchQueueDump(): Promise<QueueDump> {
     const payload = isRecord(item.payload) ? item.payload : undefined;
     return {
       id: requireString(item.id, "id"),
-      callback: requireString(item.callback, "callback"),
-      type: optionalString(item.type),
+      callback: requireString(item.callback ?? item.operation ?? (isRecord(item.provenance) ? item.provenance.callback : undefined), "callback"),
+      type: optionalString(item.type ?? item.scheduleType ?? (isRecord(item.provenance) ? item.provenance.scheduleType : undefined)),
       cron: optionalString(item.cron),
-      intervalSeconds: optionalNumber(item.intervalSeconds),
+      intervalSeconds: optionalNumber(item.intervalSeconds ?? (isRecord(item.provenance) ? item.provenance.intervalSeconds : undefined)),
       time: optionalNumber(item.time),
       nextRun: optionalString(item.nextRun),
-      paused: optionalBoolean(item.paused),
+      paused: optionalBoolean(item.paused ?? (typeof item.state === "string" ? item.state !== "active" : undefined)),
       universe: payload ? optionalString(payload.universe) : undefined,
     };
   });
@@ -410,19 +410,19 @@ export async function recreateTrack1(): Promise<RecreateResultItem[]> {
   for (const item of plan) {
     try {
       const data = await postTyped(
-        platformApiClient.POST("/api/schedules/create", { body: item.requestBody }),
+        platformApiClient.POST("/api/v2/tik/api_tik_schedule_create" as never, { body: { operation: item.requestBody.callback, cron: item.requestBody.cron, provenance: { ...item.requestBody, label: item.label } } } as never),
       );
-      if (!isRecord(data) || data.success !== true) {
-        const message = isRecord(data) && typeof data.error === "string" ? data.error : "Create failed";
+      const payload = isRecord(data) && isRecord(data.data) ? data.data : data; if (!isRecord(payload) || (payload.success !== true && typeof payload.id !== "string")) {
+        const message = isRecord(payload) && typeof payload.error === "string" ? payload.error : "Create failed";
         results.push({ label: item.label, ok: false, error: message });
         continue;
       }
-      const schedule = isRecord(data.schedule) ? data.schedule : undefined;
+      const schedule = isRecord(payload.schedule) ? payload.schedule : isRecord(payload) ? payload : undefined;
       results.push({
         label: item.label,
         ok: true,
         scheduleId: schedule ? optionalString(schedule.id) : undefined,
-        duplicate: data.duplicate === true,
+        duplicate: payload.duplicate === true,
       });
     } catch (err) {
       results.push({ label: item.label, ok: false, error: err instanceof Error ? err.message : String(err) });
