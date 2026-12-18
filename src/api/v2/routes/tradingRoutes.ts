@@ -147,7 +147,7 @@ export function registerTradingRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
     },
     {
       method: "get",
-      path: "/api/broker/positions",
+      path: "/api/v2/broker/positions",
       summary: "List open brokerage positions",
       handler: wrapTradingBroker,
       responseSchema: BrokerReadResultResponseSchema,
