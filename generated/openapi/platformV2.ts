@@ -1526,17 +1526,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/market-data/screen": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Run or read latest stock screener scan
-         * @description Run or read latest stock screener scan
-         */
+    "/api/v2/screener/screen_read": {
         get: {
             parameters: {
                 query?: {
@@ -1610,11 +1600,8 @@ export interface paths {
                 };
             };
         };
-        put?: never;
-        /**
-         * Run a stock screener scan
-         * @description Run a stock screener scan
-         */
+    };
+    "/api/v2/screener/screen_run": {
         post: {
             parameters: {
                 query?: never;
@@ -1690,23 +1677,8 @@ export interface paths {
                 };
             };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
     };
-    "/api/screener/presets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List saved screener presets
-         * @description List saved screener presets
-         */
+    "/api/v2/screener/presets_list": {
         get: {
             parameters: {
                 query?: never;
@@ -1769,11 +1741,8 @@ export interface paths {
                 };
             };
         };
-        put?: never;
-        /**
-         * Create a screener preset
-         * @description Create a screener preset
-         */
+    };
+    "/api/v2/screener/presets_create": {
         post: {
             parameters: {
                 query?: never;
@@ -1857,13 +1826,8 @@ export interface paths {
                 };
             };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
     };
-    "/api/screener/presets/{id}": {
+    "/api/v2/screener/presets_delete/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1946,7 +1910,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/report/regenerate": {
+    "/api/v2/screener/report_regenerate": {
         parameters: {
             query?: never;
             header?: never;
@@ -2027,7 +1991,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/report.pdf": {
+    "/api/v2/screener/report_pdf": {
         parameters: {
             query?: never;
             header?: never;
@@ -2112,7 +2076,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/report.xlsx": {
+    "/api/v2/screener/report_xlsx": {
         parameters: {
             query?: never;
             header?: never;
@@ -2197,7 +2161,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/report.csv": {
+    "/api/v2/screener/report_csv": {
         parameters: {
             query?: never;
             header?: never;
@@ -2282,7 +2246,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/latest": {
+    "/api/v2/screener/latest": {
         parameters: {
             query?: never;
             header?: never;
@@ -2413,7 +2377,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/history": {
+    "/api/v2/screener/history": {
         parameters: {
             query?: never;
             header?: never;
@@ -2546,7 +2510,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/tasks": {
+    "/api/v2/screener/tasks": {
         parameters: {
             query?: never;
             header?: never;
@@ -26818,7 +26782,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/broker/positions": {
+    "/api/v2/broker/positions": {
         parameters: {
             query?: never;
             header?: never;
