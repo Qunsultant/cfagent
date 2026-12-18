@@ -440,7 +440,7 @@ export async function addResourceGoals(): Promise<PresetGoalResult[]> {
 
 export function setGoalEnabled(id: string, enabled: boolean) {
   return tikTyped<{ ok: boolean }>(
-    platformApiClient.POST("/api/v2/tik/" + (enabled ? "api_tik_goal_resume" : "api_tik_goal_pause"), { body: { id }, headers: { "Content-Type": "application/json" },
+    platformApiClient.POST(("/api/v2/tik/" + (enabled ? "api_tik_goal_resume" : "api_tik_goal_pause")) as never, { body: { id }, headers: { "Content-Type": "application/json" },
     }),
   );
 }
@@ -515,7 +515,7 @@ export function generateOpportunityHuntReport(result: OpportunityHuntResult) {
 
 export function removeGoal(id: string) {
   return tikTyped<{ ok: boolean }>(
-    platformApiClient.DELETE("/api/v2/tik/api_tik_goal_delete", { params: { query: { id } },
+    platformApiClient.DELETE("/api/v2/tik/api_tik_goal_delete", { params: { query: { id } } as never,
     }),
   );
 }
@@ -608,13 +608,13 @@ export async function decideScheduleApproval(
   const headers = { "x-user-login": userLogin };
   if (decision === "approve") {
     await tikTyped<{ approvalId?: string; status?: string; scheduleId?: string }>(
-      platformApiClient.POST("/api/v2/tik/api_tik_approval_decide", { body: { id, decision: "approved" },
+      platformApiClient.POST("/api/v2/tik/api_tik_approval_approve", { body: { id },
         headers,
       }),
     );
   } else {
     await tikTyped<{ approvalId?: string; status?: string; scheduleId?: string }>(
-      platformApiClient.POST("/api/v2/tik/api_tik_approval_decide", { body: { id, decision: "rejected" },
+      platformApiClient.POST("/api/v2/tik/api_tik_approval_reject", { body: { id },
         headers,
       }),
     );
@@ -630,12 +630,12 @@ export async function decideGoalScheduleApproval(
   // are distinct in the spec.
   if (decision === "approve") {
     await tikTyped<{ ok?: boolean; approval?: PendingScheduleApproval; scheduleId?: string }>(
-      platformApiClient.POST("/api/v2/tik/api_tik_approval_decide", { body: { id, decision: "approved" },
+      platformApiClient.POST("/api/v2/tik/api_tik_approval_approve", { body: { id },
       }),
     );
   } else {
     await tikTyped<{ ok?: boolean; approval?: PendingScheduleApproval; scheduleId?: string }>(
-      platformApiClient.POST("/api/v2/tik/api_tik_approval_decide", { body: { id, decision: "rejected" },
+      platformApiClient.POST("/api/v2/tik/api_tik_approval_reject", { body: { id },
       }),
     );
   }
@@ -647,7 +647,7 @@ export async function getSchedule(
   headers?: Record<string, string>,
 ): Promise<ScheduleDetail> {
   const data = tikData<ScheduleDetail>(await apiTyped<unknown>(
-    platformApiClient.GET("/api/v2/tik/api_tik_schedule_get", { params: { query: { id } },
+    platformApiClient.GET("/api/v2/tik/api_tik_schedule_get", { params: { query: { id } } as never,
       headers,
     }),
   ));
@@ -791,7 +791,7 @@ export async function deleteSchedule(
   headers?: Record<string, string>,
 ): Promise<{ scheduleId: string; cancelled: boolean }> {
   const res = tikData<{ scheduleId: string; cancelled: boolean }>(await apiTyped<unknown>(
-    platformApiClient.DELETE("/api/v2/tik/api_tik_schedule_delete", { params: { query: { id } },
+    platformApiClient.DELETE("/api/v2/tik/api_tik_schedule_delete", { params: { query: { id } } as never,
       headers,
     }),
   ));
@@ -847,7 +847,7 @@ export async function createSchedule(
   return tikTyped<{ success?: boolean; schedule?: ScheduleListItem; error?: string }>(
     platformApiClient.POST("/api/v2/tik/api_tik_schedule_create", {
       headers: { ...headers, "Content-Type": "application/json" },
-      body: { operation: body.callback, cron: body.cron, provenance: { ...body } },
+      body: { operation: body.callback, cron: body.cron, provenance: { ...body } } as never,
     }),
   );
 }
@@ -908,7 +908,7 @@ export async function updateSchedule(
   }>(
     platformApiClient.PUT("/api/v2/tik/api_tik_schedule_update", {
       headers: { ...headers, "Content-Type": "application/json" },
-      body: { id, operation: body.callback ?? id, cron: body.cron, subDailyOptIn: body.subDailyOptIn, provenance: { ...body } },
+      body: { id, operation: body.callback ?? id, cron: body.cron, subDailyOptIn: body.subDailyOptIn, provenance: { ...body } } as never,
     }),
   );
 }
