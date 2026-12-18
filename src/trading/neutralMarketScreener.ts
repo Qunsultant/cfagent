@@ -59,14 +59,14 @@ export class NeutralMarketScreener implements IMarketScreener {
       typeof filter.universe === "string" && filter.universe.trim() ? filter.universe.trim().toUpperCase() : "NASDAQ100";
     const cap = this.deps.maxSymbols ?? NEUTRAL_SCREEN_MAX_SYMBOLS;
 
-    let resolved: { symbols: string[]; universeSize: number; truncated: boolean };
+    let resolved: { symbols: string[]; universeSize: number; truncated: boolean; provenanceLabel: string };
     try {
       resolved = await resolveUniverseSymbols(universe, cap);
     } catch (error) {
       const reason = error instanceof Error && error.message ? error.message : "the listings feed failed";
       return this.refusal(
         filter,
-        `The ${universe} universe could not be resolved (${reason}). No curated table is substituted.`,
+        `The ${universe} universe could not be resolved (${reason}).`,
       );
     }
     if (resolved.symbols.length === 0) {
@@ -78,6 +78,6 @@ export class NeutralMarketScreener implements IMarketScreener {
     const slice = resolved.truncated
       ? `universe ${universe}: ${resolved.symbols.length} of ${resolved.universeSize} scanned (bounded)`
       : `universe ${universe}: all ${resolved.universeSize} scanned`;
-    return { ...result, filterSummary: `${result.filterSummary} · ${slice}` };
+    return { ...result, filterSummary: `${result.filterSummary} · ${slice} · ${resolved.provenanceLabel}` };
   }
 }

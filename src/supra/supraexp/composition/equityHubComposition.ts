@@ -30,7 +30,7 @@ export interface EquityHubTabComposition {
 }
 
 export const EQUITYHUB_TABS_COMPOSITION: ReadonlyArray<EquityHubTabComposition> = [
-  { id: "stocks", label: "Stocks", icon: "📈", badge: "LIVE", rendered: true, audience: "consumer", panel: "src/client/EquityHub.tsx (MorningDigest + ScreenerResultsView + RunDetailView)", inventory: [1,2,3,4,5,6,7,8,9,10,11,12,13] },
+  { id: "stocks", label: "Stocks", icon: "📈", badge: "LIVE", rendered: true, audience: "consumer", panel: "src/client/EquityHub.tsx (custom MorningDigest digest + ScreenerResultsView generated opportunities/all-symbols sections + RunDetailView)", inventory: [1,2,3,4,5,6,7,8,9,10,11,12,13] },
   { id: "new-screen", label: "Run a New Screen", icon: "⚡", badge: "New", rendered: true, audience: "consumer", panel: "src/client/EquityHub.tsx (StockCriteriaPanel + delivery/schedule capture)", inventory: [14,15,16,17,18,19,20,21,22] },
   { id: "run-screen", label: "Run a New Screen", icon: "⚡", rendered: false, audience: "consumer", panel: "src/client/EquityHub.tsx (run-screen view of the new-screen form)", inventory: [] },
   { id: "research", label: "Market Research", icon: "🔍", badge: "Feed", rendered: true, audience: "consumer", panel: "src/client/MarketDataResearchHub.tsx", inventory: [45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78] },

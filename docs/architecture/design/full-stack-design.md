@@ -321,7 +321,15 @@ theme behind the SupraExp seam). Every operation is audience
 position doors directly via `platformApiClient`; the agent consumes
 `mcp_screener_*` directly. Field-level typed rows are the schema
 throughout; the universe picker reads the SupraReg catalogue of door
-universes.
+universes. Universe membership resolves through the one listings path
+(SupraTap ingestion): bounded retry with backoff per listings page,
+then a labeled last-good universe, then the labeled curated
+index-membership catalogue — every row carries provenance
+(source + as-of + failure reason) and the run summary names it, so a
+listings-feed timeout never hard-fails the generated screen and
+substitution is never silent (owner report 2026-12-18, superseding
+#1554's fail-explicit rule whose premise was the missing provenance
+field).
 
 | Operation | Method and path | Scope | Execution | Record / report |
 |---|---|---|---|---|
