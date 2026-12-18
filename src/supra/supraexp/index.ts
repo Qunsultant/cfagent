@@ -8,3 +8,14 @@
  * through this barrel, never by path.
  */
 export { default as navConfigData } from "./config/nav-config.json";
+
+/**
+ * The Fluent seam (#7788): Microsoft Fluent wrapped once behind
+ * this barrel. Pages consume these SupraExp components; only
+ * ./seam/fluent.tsx imports @fluentui; ./seam/generatedForm.tsx is
+ * the sole @rjsf importer (#7838 Slice 2).
+ */
+export * from "./seam";
+export * from "./generated";
+export * from "./composition";
+export * from "./hubs";

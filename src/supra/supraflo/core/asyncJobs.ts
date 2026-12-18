@@ -141,7 +141,7 @@ export interface AsyncJobsDeps {
   /**
    * Issue #3922: optional per-login settings reader (the
    * hosting instance's mas_settings read), forwarded into the
-   * mcp.tool execution context — the mesh screen door's ND
+   * mcp.tool execution context — the generated screener door's ND
    * gate resolves its stored layer through it when a queued
    * screen executes. Absent → the gate stays env-only.
    */

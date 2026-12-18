@@ -11,7 +11,7 @@
  * SupraVia door: this module is the capability surface a door
  * dispatches into — it is NOT itself a door. Doors in this repo are
  * individual mesh-door modules under src/agents/orchestrator/
- * (e.g. meshScreenDoor.ts `runStockScreenViaDoor`); no door registry
+ * (e.g. the generated screener door); no door registry
  * mechanism exists in src to register into (verified 2026-12-03: no
  * registerDoor/DoorRegistry symbol). The fetch door itself — a
  * `runSupraDocFetchViaDoor`-style mesh door naming this fetch — is
