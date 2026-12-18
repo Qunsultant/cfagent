@@ -80,7 +80,7 @@
  * NO panel components — post-#2896 its four asset tabs (forex /
  * futures / commodities / bonds) render only the Planned Notice, so
  * there is nothing further to audit; the hub itself conforms. The
- * panels formerly associated with it now live under StockHub
+ * panels formerly associated with it now live under EquityHub
  * (ScreenerResultsView, StockCriteriaPanel, ScreenerPresetManager —
  * all conforming) and OptionsHub (ScannerPanel, IvHistoryPanel,
  * ResearchRunsPanel, OptionsResearchPanel — all conforming — plus
@@ -104,7 +104,7 @@
  * className attributes only, not containerClassName, but the class
  * still applies). None of those six files imports the stylesheet
  * itself: they depend on the side-effect imports in ScreenersHub,
- * StockHub, LlmOptionsIdeasPanel and OptionsResearchPanel, so those
+ * EquityHub, LlmOptionsIdeasPanel and OptionsResearchPanel, so those
  * imports MUST stay until the users migrate. Full removal /
  * consolidation is deferred to S-U7 (CSS consolidation) after
  * S-U3–S-U6 burn the remaining users.
@@ -273,7 +273,7 @@ const CONFORMING_ROUTES: Record<string, string> = {
   checkout: "src/client/CheckoutPanel.tsx",
   // #5185 (S-U8): standalone ?tab=research retired in S1 (#4626) to
   // ?tab=stock-hub&view=research; MarketDataResearchHub renders as an interior
-  // inside StockHub/ETradeTradingHub without a nested PageShell.
+  // inside EquityHub/ETradeTradingHub without a nested PageShell.
   search: "src/client/search/SearchHub.tsx",
   "workflow-runs": "src/client/WorkflowRunsPanel.tsx",
   "workflow-catalog": "src/client/WorkflowCatalogPage.tsx",
@@ -476,7 +476,7 @@ const CONFORMING_INTERIORS: string[] = [
   "src/client/GoalScreenPanel.tsx",
   "src/client/OodaResearchPage.tsx",
   "src/client/ReportsPanel.tsx",
-  "src/client/StockHub.tsx",
+  "src/client/EquityHub.tsx",
   "src/client/options/LlmOptionsIdeasPanel.tsx",
   "src/client/VoicePanel.tsx",
   "src/client/PortfolioPanel.tsx",
@@ -617,7 +617,7 @@ const INTERIOR_SURFACE_FILES: string[] = [
   // Hub hosts (register.subTabs shape files).
   "src/client/OptionsHub.tsx",
   "src/client/ScreenersHub.tsx",
-  "src/client/StockHub.tsx",
+  "src/client/EquityHub.tsx",
   // Hub views.
   "src/client/IvHistoryPanel.tsx",
   "src/client/ScannerPanel.tsx",

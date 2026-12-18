@@ -26,7 +26,7 @@
   "src/client/ScreenersHub.tsx": 4,
   "src/client/ScreeningOutcomesPanel.tsx": 4,
   "src/client/ScreeningReviewPanel.tsx": 34,
-  "src/client/StockHub.tsx": 12,
+  "src/client/EquityHub.tsx": 12,
   "src/client/TradingApprovalsQueue.tsx": 17,
   "src/client/VoicePanel.tsx": 1,
   "src/client/WorkflowRunsPanel.tsx": 0,

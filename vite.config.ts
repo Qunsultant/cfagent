@@ -416,8 +416,10 @@ export default defineConfig({
       "@supra/doc/publish": configPath("./src/supra/supradoc/publish.ts"),
       "@supra/doc": configPath("./src/supra/supradoc/index.ts"),
       "cloudflare:workers": configPath("./tests/stubs/cloudflareWorkers.ts"),
-      // The /workflows alias stays: both workflow classes are
-      // still ThinkWorkflow by ADR 0004 W13.
+      // The /workflows alias stays for tests that import the SDK
+      // specifier directly (think-harness-stub); no src/ module
+      // imports it since the SupraFlo host decoupling (plain
+      // WorkflowEntrypoint via tests/stubs/cloudflareWorkers.ts).
       "@cloudflare/think/workflows": configPath("./tests/stubs/cloudflareThinkWorkflows.ts"),
       // Issue #2003 (tracker #1951): TEST-ONLY bare alias, fully
       // replacing "@cloudflare/think" under Node vitest. The real
