@@ -26,10 +26,11 @@
  * fails the run closed with a coded error — there is no
  * in-memory fallback in production wiring.
  *
- * Base class note: ThinkWorkflow, NOT WorkflowEntrypoint (the
- * repo's real runtime base). The agent
- * type is intentionally `any`: no single Think agent owns
- * pipeline jobs — the control plane is host-agnostic.
+ * Base class note: plain WorkflowEntrypoint via the
+ * PortThinkWorkflow port (SupraFlo host decoupling; ADR 0004 W13
+ * superseded). The agent type argument stays `any` as an inert
+ * signature carrier: no single Think agent owns pipeline jobs —
+ * the control plane is host-agnostic.
  */
 import { PortThinkWorkflow } from "./portThinkWorkflow";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";

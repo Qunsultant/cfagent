@@ -22,7 +22,7 @@
  *   auth/scoping         ScreenerAgent.recordOwner + screenRunLock
  *                        (#1185 owner identity, #828/#1993 lock).
  *   paid-run             Chat monetization budget gate
- *                        (nlqPorts/meshScreenDoor paid paths, S10).
+ *                        (nlqPorts/generated-door paid paths, S10).
  *   retry                pipelinePolicy retry budgets.
  *   failure-classification NEW: classifyScreenFailure, wired in
  *                        runScreen's failure path (rethrow unchanged).
@@ -75,7 +75,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 export const SCREEN_RUN_ASPECTS = {
   logging: { joinPoint: "ScreenerAgent.runScreen via logScreenRunEvent (this module); chain submission via the same fn (engine seam submitStockScreenViaEngine, scheduledTasks autonomousMarketScreenSharded)" },
   authScoping: { joinPoint: "ScreenerAgent.recordOwner + screenRunLock (#1185, #828, #1993)" },
-  paidRun: { joinPoint: "Chat monetization budget gate (nlqPorts / meshScreenDoor paid paths)" },
+  paidRun: { joinPoint: "Chat monetization budget gate (nlqPorts / generated-door paid paths)" },
   retry: { joinPoint: "pipelinePolicy retry budgets" },
   failureClassification: { joinPoint: "classifyScreenFailure (this module), wired in runScreen + chain submission (engine seam submitStockScreenViaEngine, scheduledTasks autonomousMarketScreenSharded)" },
   partialResultMarking: { joinPoint: "screenerCollation.collateShards qualified rule + ScreenerRunResult.partial (#462)" },
@@ -87,7 +87,7 @@ export const SCREEN_RUN_ASPECTS = {
 /**
  * Issue #2860 (Factor 14): the funnel's trace_id for a run. When
  * the run carries a workflow traceparent (W3C `00-<trace-id>-...`,
- * stamped on the WorkflowJobCommand by the mesh screen door and
+ * stamped on the WorkflowJobCommand by the generated screener door and
  * threaded through shardScreenRequest → toAgentRequest →
  * ScreenerRunRequest), the funnel trace_id IS that trace-id — so a
  * run's started/completed/failed lines correlate with the

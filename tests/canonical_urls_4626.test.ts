@@ -85,7 +85,7 @@ describe("legacyDualHomeRedirect (#4626)", () => {
     expect(legacyDualHomeRedirect("?tab=screeners&view=schedules")).toBeNull();
   });
 
-  it("retires ?tab=research onto the Stock Hub research view, carrying researchTab", () => {
+  it("retires ?tab=research onto the Equity Hub research view, carrying researchTab", () => {
     expect(legacyDualHomeRedirect("?tab=research")).toEqual({
       tab: "stock-hub",
       view: "research",
@@ -360,7 +360,8 @@ describe("nav-config keeps the retired routes, drops their nav entries (#4626)",
     // Issue 4682: the Marketing Hub route joins the table; 44 → 45.
     // Issue #5169: the Observability route joins the table; 45 → 46.
     // Issues 3696/3697: the Navigation Settings route joins the table; 46 → 47.
-    expect(data.routes).toHaveLength(47);
+    // Issue #7788: Stock Screener v2 joins the table; 47 → 48.
+    expect(data.routes).toHaveLength(47); // #7838 v2 retired
     const byId = new Map(data.routes.map((r) => [r.id, r]));
     for (const id of ["screeners", "research", "options-flows", "risk-analysis", "approvals"]) {
       expect(byId.has(id)).toBe(true);

@@ -2,8 +2,9 @@
  * PaymentWorkflow — the durable payment wrapper for screener runs
  * (#2014; live — status corrected 2026-11-01, #2551).
  *
- * Follows the repo pattern exactly (ADR 0004 W13):
- *   - extends ThinkWorkflow, NOT WorkflowEntrypoint
+ * Follows the repo pattern exactly (ADR 0004 W13, superseded):
+ *   - extends plain WorkflowEntrypoint via the PortThinkWorkflow
+ *     port (SupraFlo host decoupling), NOT ThinkWorkflow
  *   - NO new payment agent. PaymentsAgent already exists
  *     (src/agents/payments-agent.ts, #1957, PortThink). This workflow
  *     does not create, extend, or replace it.

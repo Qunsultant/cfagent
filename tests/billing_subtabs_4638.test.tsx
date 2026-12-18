@@ -4,7 +4,7 @@
  *
  * TDD RED first: `?tab=billing` renders one BillingServicingPanel with
  * zero tabs — 10 sections stacked in one long scrolling page. This suite
- * pins the ProductHub/StockHub shape: URL-synced sub-tabs on `view`
+ * pins the ProductHub/EquityHub shape: URL-synced sub-tabs on `view`
  * (useUrlSyncedTabs + Tabs/TabPanel + visitedTabs gating), Overview as
  * the default first tab, one tab per section, deep links in the billing
  * nav sub-menu, just one of everything, access rules unchanged.

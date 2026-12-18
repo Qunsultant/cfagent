@@ -11,7 +11,7 @@ describe("#6856 API Slice 3: Trading, Broker & Options Worker routes", () => {
       "/api/broker/gate",
       "/api/broker/options/chains",
       "/api/broker/accounts",
-      "/api/broker/positions",
+      "/api/v2/broker/positions",
       "/api/broker/status",
       "/api/broker/quote",
       "/api/broker/alerts",

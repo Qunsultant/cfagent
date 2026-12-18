@@ -2,8 +2,9 @@
  * CrossDomainSagaWorkflow — the durable cross-domain saga wrapper
  * for paid screener runs (issue #2041, S1).
  *
- * Follows the repo pattern exactly (ADR 0004 W13):
- *   - extends ThinkWorkflow, NOT WorkflowEntrypoint
+ * Follows the repo pattern exactly (ADR 0004 W13, superseded):
+ *   - extends plain WorkflowEntrypoint via the PortThinkWorkflow
+ *     port (SupraFlo host decoupling), NOT ThinkWorkflow
  *   - agent-type parameter: `any`, following the JobPipelineWorkflow
  *     and PaymentWorkflow precedent. No Think agent exists for the
  *     saga in S1 (Q8 — a saga DO agent + A2A card is an open
