@@ -37,24 +37,24 @@ import { getPlatformOpenApiDocument } from "../src/api/v2/platformApp";
 
 const UI_PATHS: Array<{ path: string; method: "get" | "post" | "delete" }> = [
   { path: "/api/schedules", method: "get" },
-  { path: "/api/schedules/create", method: "post" },
+  { path: "/api/v2/tik/api_tik_schedule_create", method: "post" },
   { path: "/api/schedules/cancel", method: "post" },
   { path: "/api/schedules/cancel-all", method: "post" },
   { path: "/api/schedules/pause", method: "post" },
   { path: "/api/schedules/resume", method: "post" },
   { path: "/api/schedules/trigger", method: "post" },
-  { path: "/api/schedules/{id}", method: "get" },
-  { path: "/api/schedules/{id}", method: "delete" },
-  { path: "/api/schedules/{id}/pause", method: "post" },
-  { path: "/api/schedules/{id}/resume", method: "post" },
-  { path: "/api/schedules/{id}/trigger", method: "post" },
-  { path: "/api/schedule/goals", method: "get" },
-  { path: "/api/schedule/goals", method: "post" },
+  { path: "/api/v2/tik/api_tik_schedule_get", method: "get" },
+  { path: "/api/v2/tik/api_tik_schedule_delete", method: "delete" },
+  { path: "/api/v2/tik/api_tik_schedule_pause", method: "post" },
+  { path: "/api/v2/tik/api_tik_schedule_resume", method: "post" },
+  { path: "/api/v2/tik/api_tik_schedule_run_now", method: "post" },
+  { path: "/api/v2/tik/api_tik_goal_list", method: "get" },
+  { path: "/api/v2/tik/api_tik_goal_create", method: "post" },
   { path: "/api/schedule/operations", method: "get" },
   { path: "/api/schedule/ticks", method: "get" },
   { path: "/api/schedule/runs", method: "get" },
   { path: "/api/schedule/systems", method: "get" },
-  { path: "/api/schedules/approvals", method: "get" },
+  { path: "/api/v2/tik/api_tik_approval_list", method: "get" },
   { path: "/api/schedules/flags", method: "get" },
   { path: "/api/schedules/controls", method: "get" },
 ];
@@ -86,7 +86,7 @@ describe("schedules UI consumes the v2 schedules routes (#7320 slice 2)", () => 
     // client (`platformApiClient.GET("/api/schedules"`, same path,
     // same identity headers). The pin's intent is unchanged: the
     // panels read through jobsApi, never the route directly.
-    expect(jobsApi).toContain('platformApiClient.GET("/api/schedules"');
+    expect(jobsApi).toContain('platformApiClient.GET("/api/v2/tik/api_tik_schedule_list"');
     expect(jobsApi).not.toContain('fetch("/api/schedules"');
     for (const file of ["src/client/SchedulesPanel.tsx", "src/client/ScheduledOptionsManager.tsx"]) {
       const text = readFileSync(file, "utf8");

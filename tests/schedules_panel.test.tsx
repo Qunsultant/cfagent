@@ -108,8 +108,8 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (input: any, init?: any) => {
     const url = typeof input === "string" ? input : input.url;
     fetchCalls.push({ url, method: init?.method || "GET", body: init?.body });
-    if (url.includes("/api/schedules") && (!init?.method || init.method === "GET")) {
-      return { ok: true, status: 200, json: async () => LIST_RESPONSE };
+    if (url.includes("api_tik_schedule_list") && (!init?.method || init.method === "GET")) {
+      return { ok: true, status: 200, json: async () => ({ data: LIST_RESPONSE.schedules }) };
     }
     return { ok: true, status: 200, json: async () => ({ success: true }) };
   });
@@ -189,10 +189,10 @@ describe("SchedulesPanel (#273)", () => {
     });
     await act(async () => {});
     const put = fetchCalls.find(
-      (c) => c.method === "PUT" && c.url === "/api/schedules/job-delayed-3"
+      (c) => c.method === "PUT" && c.url.includes("api_tik_schedule_update")
     );
     expect(put).toBeDefined();
-    expect(JSON.parse(put!.body || "{}")).toEqual({ scheduleType: "cron", cron: "0 * * * *" });
+    expect(JSON.parse(put!.body || "{}")).toMatchObject({ id: "job-delayed-3", cron: "0 * * * *", provenance: { scheduleType: "cron" } });
   });
 
   it("create form lists the server's creatable callbacks", async () => {

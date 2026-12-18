@@ -338,7 +338,7 @@ describe("S7 one surface / one builder (source pins)", () => {
   });
 
   it("the host panel posts no schedule creates (the raw-JSON path is gone)", () => {
-    expect(panelSrc).not.toContain("/api/schedules/create");
+    expect(panelSrc).not.toContain("/api/v2/tik/api_tik_schedule_create");
     expect(panelSrc).not.toContain("Payload (JSON)");
   });
 
@@ -353,7 +353,7 @@ describe("S7 one surface / one builder (source pins)", () => {
     // #3123: creates go through the one client module (jobsApi's
     // createSchedule) — no schedule-UI file direct-fetches the
     // create endpoint anymore, and exactly one UI file posts creates.
-    const directPosters = roots.filter((rel) => read(rel).includes('fetch("/api/schedules/create"'));
+    const directPosters = roots.filter((rel) => read(rel).includes('fetch("/api/v2/tik/api_tik_schedule_create"'));
     expect(directPosters).toEqual([]);
     const posters = roots.filter((rel) => read(rel).includes("createSchedule("));
     expect(posters).toEqual(["src/client/ScheduledOptionsManager.tsx"]);
@@ -446,7 +446,7 @@ function installFetch() {
     const method = String(init?.method || "GET").toUpperCase();
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     recorded.push({ url, method, body });
-    if (url.includes("/api/schedules") && method === "GET") {
+    if (url.includes("api_tik_schedule_list") && method === "GET") {
       return { ok: true, status: 200, json: async () => ({ count: ALL.length, creatableCallbacks: ["autonomousMarketScreen", "autonomousOptionsAnalysis", "autonomousStrategyDiscovery"], schedules: ALL }) };
     }
     if (url.startsWith("/api/audit")) return { ok: true, status: 200, json: async () => ({ events: auditEvents }) };
@@ -614,7 +614,7 @@ describe("S7 survivor — the one schedule UI renders the union", () => {
     await renderPanel();
     const card = cardByTitle("Options Market Screen");
     await click(buttonByText(card, "Resume"));
-    const posts = recorded.filter((c) => c.method === "POST" && c.url === "/api/schedules/user-options-paused/resume");
+    const posts = recorded.filter((c) => c.method === "POST" && c.url === "/api/v2/tik/api_tik_schedule_resume");
     expect(posts).toHaveLength(1);
   });
 

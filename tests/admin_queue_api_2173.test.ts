@@ -192,12 +192,12 @@ describe("Track 1 recreation plan", () => {
 
   it("recreate posts all four creates and reports per-schedule results", async () => {
     stubFetch((url) => {
-      expect(url).toBe("/api/schedules/create");
+      expect(url).toBe("/api/v2/tik/api_tik_schedule_create");
       const body = JSON.parse(String(calls[calls.length - 1].init?.body ?? "{}"));
-      if (body.payload?.universe === "SP100") {
+      if (body.provenance?.payload?.universe === "SP100") {
         return jsonResponse({ success: false, error: "Connect an E*TRADE account for this environment before creating an account-scoped schedule." }, 409);
       }
-      return jsonResponse({ success: true, schedule: { id: `new-${body.payload?.universe}` } });
+      return jsonResponse({ success: true, schedule: { id: `new-${body.provenance?.payload?.universe}` } });
     });
     const results = await recreateTrack1();
     expect(results).toHaveLength(4);

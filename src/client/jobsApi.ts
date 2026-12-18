@@ -38,6 +38,10 @@ import { codedMessage, resolveOutcome } from "../outcomes/outcomeAspects";
 export type { JobRunRecord };
 export type { UnifiedScheduleRecord };
 
+function tikData<T>(value: unknown): T { const v = value as { data?: T }; return (v && typeof v === "object" && "data" in v ? v.data : value) as T; }
+
+async function tikTyped<T>(call: Promise<unknown>): Promise<T> { return tikData<T>(await apiTyped<unknown>(call as never)); }
+function normalizeSchedule<T extends Record<string, unknown>>(row: T): T { const prov = (row.provenance ?? {}) as Record<string, unknown>; return { ...prov, ...row, name: (row.name as string) ?? (prov.name as string) ?? (row.operation as string) ?? row.id, description: (row.description as string) ?? (prov.description as string), scheduleType: (row.scheduleType as string) ?? (prov.scheduleType as string) ?? (row.cron ? "cron" : undefined), callback: (row.callback as string) ?? (prov.callback as string) ?? (row.operation as string), payload: row.payload ?? prov.payload, enabled: typeof row.enabled === "boolean" ? row.enabled : row.state ? row.state === "active" : true, source: (row.source as string) ?? (prov.source as string) ?? (prov.kind as string), kind: (row.kind as string) ?? (prov.kind as string), deleteDisabledReason: (row.deleteDisabledReason as string) ?? (prov.deleteDisabledReason as string), deletable: typeof row.deletable === "boolean" ? row.deletable : typeof prov.deletable === "boolean" ? prov.deletable : !((prov.kind as string) === "internal" || (prov.source as string) === "system" || (prov.kind as string) === "goal"), intervalSeconds: row.intervalSeconds ?? prov.intervalSeconds }; }
 export interface ScheduleListItem {
   id: string;
   callback: string;
@@ -269,11 +273,7 @@ export const SERVICE_UNREACHABLE_MESSAGE = "The service could not be reached. Tr
  * module for every schedule surface).
  * ================================================================= */
 
-export function listGoals() {
-  return apiTyped<{ ok: boolean; goals: ScheduledGoal[] }>(
-    platformApiClient.GET("/api/schedule/goals"),
-  );
-}
+export async function listGoals() { const data = await tikTyped<unknown>(platformApiClient.GET("/api/v2/tik/api_tik_goal_list")); const goals = Array.isArray(data) ? data : ((data as {goals?: unknown[]})?.goals ?? []); return { ok: true, goals: goals as ScheduledGoal[] }; }
 
 export function getTickHistory(limit = 20) {
   return apiTyped<{ ok: boolean; ticks: ScheduleTick[] }>(
@@ -292,10 +292,10 @@ export function addGoal(goal: {
   enabled?: boolean;
   timeZone?: string;
 }) {
-  return apiTyped<{ ok: boolean; goal: ScheduledGoal }>(
-    platformApiClient.POST("/api/schedule/goals", {
+  return tikTyped<{ ok: boolean; goal: ScheduledGoal }>(
+    platformApiClient.POST("/api/v2/tik/api_tik_goal_create", {
       headers: { "Content-Type": "application/json" },
-      body: goal,
+      body: { id: goal.id, title: goal.name, objective: goal.operation, cron: goal.cron, timezone: goal.timeZone, budgetCents: goal.budgetCents, enabled: goal.enabled } as never,
     }),
   );
 }
@@ -349,8 +349,7 @@ export async function addBuiltinGoals(
         name: goal.name,
         cron: goal.cron,
         operation: goal.operation,
-        budgetCents: goal.budgetCents,
-        enabled: goal.enabled,
+        budgetCents: goal.budgetCents, enabled: goal.enabled,
         ...(goal.timeZone ? { timeZone: goal.timeZone } : {}),
       });
       results.push({ id: goal.id, status: "added" });
@@ -436,19 +435,17 @@ export async function addResourceGoals(): Promise<PresetGoalResult[]> {
 }
 
 export function setGoalEnabled(id: string, enabled: boolean) {
-  return apiTyped<{ ok: boolean }>(
-    platformApiClient.POST("/api/schedule/goals/{id}/enabled", {
-      params: { path: { id } },
-      headers: { "Content-Type": "application/json" },
-      body: { enabled },
-    }),
+  return tikTyped<{ ok: boolean }>(
+    platformApiClient.POST(
+      (enabled ? "/api/v2/tik/api_tik_goal_resume" : "/api/v2/tik/api_tik_goal_pause") as never,
+      { body: { id }, headers: { "Content-Type": "application/json" } } as never,
+    ),
   );
 }
 
 export function triggerGoal(id: string) {
-  return apiTyped<{ ok: boolean; tick: ScheduleTick }>(
-    platformApiClient.POST("/api/schedule/goals/{id}/trigger", {
-      params: { path: { id } },
+  return tikTyped<{ ok: boolean; tick: ScheduleTick }>(
+    platformApiClient.POST("/api/v2/tik/api_tik_goal_run_now", { body: { id },
     }),
   );
 }
@@ -515,9 +512,8 @@ export function generateOpportunityHuntReport(result: OpportunityHuntResult) {
 }
 
 export function removeGoal(id: string) {
-  return apiTyped<{ ok: boolean }>(
-    platformApiClient.DELETE("/api/schedule/goals/{id}", {
-      params: { path: { id } },
+  return tikTyped<{ ok: boolean }>(
+    platformApiClient.DELETE("/api/v2/tik/api_tik_goal_delete", { params: { query: { id } } as never,
     }),
   );
 }
@@ -564,8 +560,8 @@ export async function listSystems(): Promise<SystemsResponse> {
 export async function listSchedules(
   headers?: Record<string, string>,
 ): Promise<ScheduleListItem[]> {
-  const data = await apiTyped<{ schedules?: ScheduleListItem[] }>(
-    platformApiClient.GET("/api/schedules", { headers }),
+  const data = await tikTyped<{ schedules?: ScheduleListItem[] }>(
+    platformApiClient.GET("/api/v2/tik/api_tik_schedule_list", { headers }),
   );
   // #3837: a payload that is not an array (and carries no schedules
   // array) is malformed — the vite SPA fallback answers /api/schedules
@@ -574,29 +570,29 @@ export async function listSchedules(
   // instead of showing its error state. Throw, so the caller renders
   // its error state. apiTyped casts the parsed JSON; it does not
   // validate the shape (SW-58: the wrapper validates).
-  const list = (data as { schedules?: unknown } | null)?.schedules ?? data;
+  const raw = tikData<unknown>(data); const list = (raw as { schedules?: unknown } | null)?.schedules ?? raw;
   if (!Array.isArray(list)) throw new Error("malformed schedules response");
-  return list as ScheduleListItem[];
+  return (list as unknown[]).filter((row): row is Record<string, unknown> => typeof row === "object" && row !== null && typeof (row as Record<string, unknown>).id === "string").map((row) => normalizeSchedule(row)) as unknown as ScheduleListItem[];
 }
 
 /** Pending approvals for schedules owned by this OrchestratorAgent instance. */
 export async function listPendingScheduleApprovals(
   userLogin: string,
 ): Promise<PendingScheduleApproval[]> {
-  const data = await apiTyped<{ approvals?: PendingScheduleApproval[] }>(
-    platformApiClient.GET("/api/schedules/approvals", {
+  const data = await tikTyped<{ approvals?: PendingScheduleApproval[] }>(
+    platformApiClient.GET("/api/v2/tik/api_tik_approval_list", {
       headers: { "x-user-login": userLogin },
     }),
   );
-  return data.approvals ?? [];
+  return Array.isArray(data) ? data : (data.approvals ?? []);
 }
 
 /** Pending goal approvals owned by the current ScheduledAgent instance. */
 export async function listPendingGoalScheduleApprovals(): Promise<PendingScheduleApproval[]> {
-  const data = await apiTyped<{ approvals?: PendingScheduleApproval[] }>(
-    platformApiClient.GET("/api/schedule/goals/approvals"),
+  const data = await tikTyped<{ approvals?: PendingScheduleApproval[] }>(
+    platformApiClient.GET("/api/v2/tik/api_tik_approval_list"),
   );
-  return data.approvals ?? [];
+  return Array.isArray(data) ? data : (data.approvals ?? []);
 }
 
 export async function decideScheduleApproval(
@@ -609,16 +605,14 @@ export async function decideScheduleApproval(
   // are distinct in the spec.
   const headers = { "x-user-login": userLogin };
   if (decision === "approve") {
-    await apiTyped<{ approvalId?: string; status?: string; scheduleId?: string }>(
-      platformApiClient.POST("/api/schedules/approvals/{id}/approve", {
-        params: { path: { id } },
+    await tikTyped<{ approvalId?: string; status?: string; scheduleId?: string }>(
+      platformApiClient.POST("/api/v2/tik/api_tik_approval_approve", { body: { id },
         headers,
       }),
     );
   } else {
-    await apiTyped<{ approvalId?: string; status?: string; scheduleId?: string }>(
-      platformApiClient.POST("/api/schedules/approvals/{id}/reject", {
-        params: { path: { id } },
+    await tikTyped<{ approvalId?: string; status?: string; scheduleId?: string }>(
+      platformApiClient.POST("/api/v2/tik/api_tik_approval_reject", { body: { id },
         headers,
       }),
     );
@@ -633,15 +627,13 @@ export async function decideGoalScheduleApproval(
   // express a dynamic `/${decision}` path, and the two operations
   // are distinct in the spec.
   if (decision === "approve") {
-    await apiTyped<{ ok?: boolean; approval?: PendingScheduleApproval; scheduleId?: string }>(
-      platformApiClient.POST("/api/schedule/goals/approvals/{id}/approve", {
-        params: { path: { id } },
+    await tikTyped<{ ok?: boolean; approval?: PendingScheduleApproval; scheduleId?: string }>(
+      platformApiClient.POST("/api/v2/tik/api_tik_approval_approve", { body: { id },
       }),
     );
   } else {
-    await apiTyped<{ ok?: boolean; approval?: PendingScheduleApproval; scheduleId?: string }>(
-      platformApiClient.POST("/api/schedule/goals/approvals/{id}/reject", {
-        params: { path: { id } },
+    await tikTyped<{ ok?: boolean; approval?: PendingScheduleApproval; scheduleId?: string }>(
+      platformApiClient.POST("/api/v2/tik/api_tik_approval_reject", { body: { id },
       }),
     );
   }
@@ -652,12 +644,11 @@ export async function getSchedule(
   id: string,
   headers?: Record<string, string>,
 ): Promise<ScheduleDetail> {
-  const data = await apiTyped<ScheduleDetail>(
-    platformApiClient.GET("/api/schedules/{id}", {
-      params: { path: { id } },
+  const data = tikData<ScheduleDetail>(await apiTyped<unknown>(
+    platformApiClient.GET("/api/v2/tik/api_tik_schedule_get", { params: { query: { id } } as never,
       headers,
     }),
-  );
+  ));
   if (!data || typeof data.id !== "string") {
     // A 200 without a schedule id carries the service's error when
     // it has one (as the old fetch branch surfaced it), else the
@@ -698,9 +689,8 @@ export async function triggerSchedule(
   id: string,
   headers?: Record<string, string>,
 ): Promise<TriggerScheduleResult> {
-  return apiTyped<TriggerScheduleResult>(
-    platformApiClient.POST("/api/schedules/{id}/trigger", {
-      params: { path: { id } },
+  return tikTyped<TriggerScheduleResult>(
+    platformApiClient.POST("/api/v2/tik/api_tik_schedule_run_now", { body: { id },
       headers,
     }),
   );
@@ -710,9 +700,8 @@ export async function pauseSchedule(
   id: string,
   headers?: Record<string, string>,
 ): Promise<void> {
-  await apiTyped<{ success?: boolean; schedule?: ScheduleListItem }>(
-    platformApiClient.POST("/api/schedules/{id}/pause", {
-      params: { path: { id } },
+  await tikTyped<{ success?: boolean; schedule?: ScheduleListItem }>(
+    platformApiClient.POST("/api/v2/tik/api_tik_schedule_pause", { body: { id },
       headers,
     }),
   );
@@ -722,9 +711,8 @@ export async function resumeSchedule(
   id: string,
   headers?: Record<string, string>,
 ): Promise<void> {
-  await apiTyped<{ success?: boolean; previousId?: string; schedule?: ScheduleListItem }>(
-    platformApiClient.POST("/api/schedules/{id}/resume", {
-      params: { path: { id } },
+  await tikTyped<{ success?: boolean; previousId?: string; schedule?: ScheduleListItem }>(
+    platformApiClient.POST("/api/v2/tik/api_tik_schedule_resume", { body: { id },
       headers,
     }),
   );
@@ -800,13 +788,12 @@ export async function deleteSchedule(
   id: string,
   headers?: Record<string, string>,
 ): Promise<{ scheduleId: string; cancelled: boolean }> {
-  const res = await apiTyped<{ scheduleId: string; cancelled: boolean }>(
-    platformApiClient.DELETE("/api/schedules/{id}", {
-      params: { path: { id } },
+  const res = tikData<{ scheduleId: string; cancelled: boolean }>(await apiTyped<unknown>(
+    platformApiClient.DELETE("/api/v2/tik/api_tik_schedule_delete", { params: { query: { id } } as never,
       headers,
     }),
-  );
-  if (!res.cancelled) {
+  ));
+  if (res && typeof res === "object" && "cancelled" in res && !res.cancelled) {
     throw new Error(`Schedule '${id}' was not deleted.`);
   }
   return res;
@@ -855,10 +842,10 @@ export async function createSchedule(
   body: CreateScheduleBody,
   headers?: Record<string, string>,
 ): Promise<{ success?: boolean; schedule?: ScheduleListItem; error?: string }> {
-  return apiTyped<{ success?: boolean; schedule?: ScheduleListItem; error?: string }>(
-    platformApiClient.POST("/api/schedules/create", {
+  return tikTyped<{ success?: boolean; schedule?: ScheduleListItem; error?: string }>(
+    platformApiClient.POST("/api/v2/tik/api_tik_schedule_create", {
       headers: { ...headers, "Content-Type": "application/json" },
-      body,
+      body: { operation: body.callback, cron: body.cron, provenance: { ...body } } as never,
     }),
   );
 }
@@ -917,10 +904,9 @@ export async function updateSchedule(
     code?: string;
     message?: string;
   }>(
-    platformApiClient.PUT("/api/schedules/{id}", {
-      params: { path: { id } },
+    platformApiClient.PUT("/api/v2/tik/api_tik_schedule_update", {
       headers: { ...headers, "Content-Type": "application/json" },
-      body,
+      body: { id, operation: body.callback ?? id, cron: body.cron, subDailyOptIn: body.subDailyOptIn, provenance: { ...body } } as never,
     }),
   );
 }

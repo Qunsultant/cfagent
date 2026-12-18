@@ -8,7 +8,7 @@
  *    (`POST /api/research/run`) and reports the run it started — no second
  *    trigger path, no fabricated id;
  *  - 6157-P03 "Opportunity Hunt" starts its goal through the existing goal
- *    trigger (`POST /api/schedule/goals/opportunity-hunt/trigger`);
+ *    trigger (`POST /api/v2/tik/api_tik_goal_run_now`);
  *  - 6157-P04 a refusal is reported as a refusal, not as a started run.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -68,7 +68,7 @@ function stub(): Call[] {
           status: 200,
         });
       }
-      if (url.includes("/api/schedule/goals/opportunity-hunt/trigger")) {
+      if (url.includes("/api/v2/tik/api_tik_goal_run_now")) {
         return new Response(
           JSON.stringify({ ok: true, tick: { timestamp: "2026-11-23T00:00:00.000Z", goalsEvaluated: 1, jobsCreated: 1, jobsSkipped: 0, errors: [] } }),
           { status: 200 },
@@ -132,7 +132,7 @@ describe("6157-P03 Opportunity Hunt starts through the goal trigger", () => {
     });
     await settle();
     const post = calls.find((c) =>
-      c.url.includes("/api/schedule/goals/opportunity-hunt/trigger"),
+      c.url.includes("/api/v2/tik/api_tik_goal_run_now"),
     );
     expect(post).toBeDefined();
     expect(post!.method).toBe("POST");
@@ -177,7 +177,7 @@ describe("6293-P05 a skipped hunt trigger is reported as skipped, not started", 
         if (url.includes("/api/ledger/runs")) {
           return new Response(JSON.stringify({ runs: [] }), { status: 200 });
         }
-        if (url.includes("/api/schedule/goals/opportunity-hunt/trigger")) {
+        if (url.includes("/api/v2/tik/api_tik_goal_run_now")) {
           return new Response(
             JSON.stringify({
               ok: true,
@@ -216,7 +216,7 @@ describe("6293-P06 a 404 trigger is a refusal, not a started run", () => {
         if (url.includes("/api/ledger/runs")) {
           return new Response(JSON.stringify({ runs: [] }), { status: 200 });
         }
-        if (url.includes("/api/schedule/goals/opportunity-hunt/trigger")) {
+        if (url.includes("/api/v2/tik/api_tik_goal_run_now")) {
           return new Response(
             JSON.stringify({ error: "Goal not found: opportunity-hunt" }),
             { status: 404 },

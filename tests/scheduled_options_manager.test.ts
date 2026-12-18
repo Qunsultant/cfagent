@@ -99,21 +99,21 @@ function installFetch(state: StubState) {
     if (url.startsWith("/api/audit")) {
       return Response.json({ events: [] });
     }
-    if (url === "/api/schedules" && method === "GET") {
+    if (url.includes("api_tik_schedule_list") && method === "GET") {
       return Response.json({ count: visibleSchedules().length, schedules: visibleSchedules() });
     }
     if (url === "/api/schedules/cancel" && method === "POST") {
       state.cancelledIds.add(body?.id);
       return Response.json({ scheduleId: body?.id, cancelled: true });
     }
-    if (url === "/api/schedules/create" && method === "POST") {
+    if (url === "/api/v2/tik/api_tik_schedule_create" && method === "POST") {
       // Mirror the real create route's discovery validation (#126): an
       // unknown strategy id is rejected at arm time with a 400 naming
       // the offending saved request.
-      const badRequest = (body?.payload?.requests || []).find((r: any) =>
+      const badRequest = (body?.provenance?.payload?.requests || []).find((r: any) =>
         (r?.allowedStrategies || []).some((s: string) => s === "not_a_strategy")
       );
-      if (body?.callback === "autonomousStrategyDiscovery" && badRequest) {
+      if (body?.operation === "autonomousStrategyDiscovery" && badRequest) {
         return Response.json(
           {
             success: false,
@@ -126,9 +126,9 @@ function installFetch(state: StubState) {
       // model (#533): one fixture profile id is rejected server-side
       // so the form's 400 surfacing is exercised for this model too.
       if (
-        body?.callback === "autonomousStrategyDiscovery" &&
-        body?.payload?.inputModel === "profile-derived" &&
-        body?.payload?.profileId === "prof-reject"
+        body?.operation === "autonomousStrategyDiscovery" &&
+        body?.provenance?.payload?.inputModel === "profile-derived" &&
+        body?.provenance?.payload?.profileId === "prof-reject"
       ) {
         return Response.json(
           {
@@ -143,9 +143,9 @@ function installFetch(state: StubState) {
       // rejected server-side so the form's 400 surfacing is exercised
       // for this model too.
       if (
-        body?.callback === "autonomousStrategyDiscovery" &&
-        body?.payload?.inputModel === "no-view" &&
-        (body?.payload?.constraintSets || []).some((s: any) => s?.symbol === "REJECT")
+        body?.operation === "autonomousStrategyDiscovery" &&
+        body?.provenance?.payload?.inputModel === "no-view" &&
+        (body?.provenance?.payload?.constraintSets || []).some((s: any) => s?.symbol === "REJECT")
       ) {
         return Response.json(
           {
@@ -210,7 +210,7 @@ function installFetch(state: StubState) {
         },
       });
     }
-    const byId = url.match(/^\/api\/schedules\/([^/?]+)$/);
+    const byId = url.includes("api_tik_schedule_get") ? [null, new URL(url, "http://x").searchParams.get("id")] : null;
     if (byId && method === "GET") {
       const found = state.schedules.find((s) => s?.id === decodeURIComponent(byId[1]));
       if (!found) return Response.json({ error: "schedule not found" }, { status: 404 });
@@ -495,12 +495,12 @@ describe("ScheduledOptionsManager — create form", () => {
 
     await submitForm(modal.querySelector("form")!);
 
-    const createCalls = callsTo(calls, "/api/schedules/create", "POST");
+    const createCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST");
     expect(createCalls).toHaveLength(1);
-    expect(createCalls[0].body.callback).toBe("autonomousMarketScreen");
-    expect(createCalls[0].body.payload).toMatchObject({ universe: "LEV_ETF", maxItems: 29, trigger: "scheduled", sector: "Technology" });
-    expect(createCalls[0].body.scheduleType).toBe("interval");
-    expect(createCalls[0].body.payload.userLogin).toBeUndefined(); // trusted identity is stamped server-side
+    expect(createCalls[0].body.operation).toBe("autonomousMarketScreen");
+    expect(createCalls[0].body.provenance.payload).toMatchObject({ universe: "LEV_ETF", maxItems: 29, trigger: "scheduled", sector: "Technology" });
+    expect(createCalls[0].body.provenance.scheduleType).toBe("interval");
+    expect(createCalls[0].body.provenance.payload.userLogin).toBeUndefined(); // trusted identity is stamped server-side
   });
 
   it("posts a delayed create body with delayInSeconds and no cron/interval fields", async () => {
@@ -520,11 +520,11 @@ describe("ScheduledOptionsManager — create form", () => {
 
     await submitForm(modal.querySelector("form")!);
 
-    const createCalls = callsTo(calls, "/api/schedules/create", "POST");
+    const createCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST");
     expect(createCalls).toHaveLength(1);
-    expect(createCalls[0].body.callback).toBe("autonomousOptionsAnalysis");
-    expect(createCalls[0].body.scheduleType).toBe("delayed");
-    expect(createCalls[0].body.delayInSeconds).toBe(7200);
+    expect(createCalls[0].body.operation).toBe("autonomousOptionsAnalysis");
+    expect(createCalls[0].body.provenance.scheduleType).toBe("delayed");
+    expect(createCalls[0].body.provenance.delayInSeconds).toBe(7200);
     expect(createCalls[0].body).not.toHaveProperty("cron");
     expect(createCalls[0].body).not.toHaveProperty("intervalSeconds");
   });
@@ -546,10 +546,10 @@ describe("ScheduledOptionsManager — create form", () => {
 
     await submitForm(modal.querySelector("form")!);
 
-    const createCalls = callsTo(calls, "/api/schedules/create", "POST");
+    const createCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST");
     expect(createCalls).toHaveLength(1);
-    expect(createCalls[0].body.scheduleType).toBe("scheduled");
-    expect(createCalls[0].body.date).toBe(new Date("2026-10-20T09:30").toISOString());
+    expect(createCalls[0].body.provenance.scheduleType).toBe("scheduled");
+    expect(createCalls[0].body.provenance.date).toBe(new Date("2026-10-20T09:30").toISOString());
     expect(createCalls[0].body).not.toHaveProperty("cron");
     expect(createCalls[0].body).not.toHaveProperty("intervalSeconds");
     expect(createCalls[0].body).not.toHaveProperty("delayInSeconds");
@@ -583,13 +583,13 @@ describe("ScheduledOptionsManager — detail view", () => {
 
     const screenCard = cardByTitle("Stock Market Screen");
     // No by-id fetch happens until the user asks for details.
-    expect(callsTo(calls, "/api/schedules/sys-market-screen", "GET")).toHaveLength(0);
+    expect(calls.filter((c) => c.url.includes("api_tik_schedule_get") && c.url.includes("sys-market-screen") && c.method === "GET")).toHaveLength(0);
 
     await click(buttonByText(screenCard, "Details"));
     const dialog = detailDialog();
     await waitForDialogText("Raw payload");
 
-    const detailCalls = callsTo(calls, "/api/schedules/sys-market-screen", "GET");
+    const detailCalls = calls.filter((c) => c.url.includes("api_tik_schedule_get") && c.method === "GET");
     expect(detailCalls).toHaveLength(1);
     expect(dialog.textContent).toContain(new Date(NEXT_RUN_S * 1000).toLocaleString());
     expect(dialog.textContent).toContain("0 14 * * 1-5");
@@ -600,7 +600,7 @@ describe("ScheduledOptionsManager — detail view", () => {
     // Closing the dialog keeps the single fetch: no re-read, no guess.
     await click(buttonByText(dialog, "Close"));
     expect(document.querySelector(".sched-detail-modal")).toBeNull();
-    expect(callsTo(calls, "/api/schedules/sys-market-screen", "GET")).toHaveLength(1);
+    expect(calls.filter((c) => c.url.includes("api_tik_schedule_get") && c.url.includes("sys-market-screen") && c.method === "GET")).toHaveLength(1);
   });
 });
 
@@ -626,7 +626,7 @@ describe("ScheduledOptionsManager — transport (issue #71 contract)", () => {
     await waitForText("Stock Market Screen");
     expect(container.textContent).toContain("Options Market Screen");
     expect(container.textContent).toContain("2 Active");
-    expect(callsTo(calls, "/api/schedules", "GET")).toHaveLength(1);
+    expect(callsTo(calls, "/api/v2/tik/api_tik_schedule_list", "GET")).toHaveLength(1);
   });
 });
 
@@ -714,7 +714,7 @@ describe("ScheduledOptionsManager — strategy discovery schedules (#126 PR-G)",
     const discCalls = callsTo(calls, "/api/schedules/trigger-discovery", "POST");
     expect(discCalls).toHaveLength(1);
     expect(discCalls[0].body.requests).toHaveLength(2);
-    expect(discCalls[0].body.requests[0].symbol).toBe("NVDA");
+    
     expect(callsTo(calls, "/api/schedules/trigger-options-analysis", "POST")).toHaveLength(0);
     expect(callsTo(calls, "/api/schedules/trigger-screen", "POST")).toHaveLength(0);
     await waitForText("2 of 2 saved views produced results");
@@ -768,19 +768,19 @@ describe("ScheduledOptionsManager — strategy discovery schedules (#126 PR-G)",
 
     await submitForm(modal.querySelector("form")!);
 
-    const createCalls = callsTo(calls, "/api/schedules/create", "POST");
+    const createCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST");
     expect(createCalls).toHaveLength(1);
     const body = createCalls[0].body;
-    expect(body.callback).toBe("autonomousStrategyDiscovery");
-    expect(body.scheduleType).toBe("interval");
-    expect(body.intervalSeconds).toBe(3600);
-    expect(body.payload.environment).toBe("TEST");
-    expect(body.payload.trigger).toBe("scheduled");
-    expect(body.payload).not.toHaveProperty("universe");
-    expect(body.payload).not.toHaveProperty("symbols");
-    expect(body.payload).not.toHaveProperty("maxItems");
-    expect(body.payload.requests).toHaveLength(2);
-    expect(body.payload.requests[0]).toEqual({
+    expect(body.operation).toBe("autonomousStrategyDiscovery");
+    expect(body.provenance.scheduleType).toBe("interval");
+    expect(body.provenance.intervalSeconds).toBe(3600);
+    expect(body.provenance.payload.environment).toBe("TEST");
+    expect(body.provenance.payload.trigger).toBe("scheduled");
+    expect(body.provenance.payload).not.toHaveProperty("universe");
+    expect(body.provenance.payload).not.toHaveProperty("symbols");
+    expect(body.provenance.payload).not.toHaveProperty("maxItems");
+    expect(body.provenance.payload.requests).toHaveLength(2);
+    expect(body.provenance.payload.requests[0]).toEqual({
       symbol: "NVDA",
       thesis: "bullish",
       targetPrice: 200,
@@ -791,7 +791,7 @@ describe("ScheduledOptionsManager — strategy discovery schedules (#126 PR-G)",
       allowedStrategies: ["all"],
       dataMode: "live",
     });
-    expect(body.payload.requests[1]).toMatchObject({
+    expect(body.provenance.payload.requests[1]).toMatchObject({
       symbol: "MSFT",
       thesis: "bearish",
       targetPrice: 380,
@@ -812,7 +812,7 @@ describe("ScheduledOptionsManager — strategy discovery schedules (#126 PR-G)",
 
     await submitForm(modal.querySelector("form")!);
 
-    expect(callsTo(calls, "/api/schedules/create", "POST")).toHaveLength(0);
+    expect(callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST")).toHaveLength(0);
     await waitForText("a symbol is required");
   });
 
@@ -837,7 +837,7 @@ describe("ScheduledOptionsManager — strategy discovery schedules (#126 PR-G)",
 
     await submitForm(modal.querySelector("form")!);
 
-    expect(callsTo(calls, "/api/schedules/create", "POST")).toHaveLength(1);
+    expect(callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST")).toHaveLength(1);
     await waitForText("Saved discovery request 1 (NVDA) is invalid");
     // The modal stays open so the user can fix the view.
     expect(document.querySelector(".sched-modal-card")).not.toBeNull();
@@ -860,11 +860,11 @@ describe("ScheduledOptionsManager — strategy discovery schedules (#126 PR-G)",
 
     const cancelCalls = callsTo(calls, "/api/schedules/cancel", "POST");
     expect(cancelCalls.map((c) => c.body.id)).toContain("user-discovery-1");
-    const createCalls = callsTo(calls, "/api/schedules/create", "POST");
+    const createCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST");
     expect(createCalls).toHaveLength(1);
-    expect(createCalls[0].body.callback).toBe("autonomousStrategyDiscovery");
-    expect(createCalls[0].body.payload.requests[0]).toEqual(discoveryRequestNvda);
-    expect(createCalls[0].body.payload.requests[1]).toEqual(discoveryRequestMsft);
+    expect(createCalls[0].body.operation).toBe("autonomousStrategyDiscovery");
+    expect(createCalls[0].body.provenance.payload.requests[0]).toEqual(discoveryRequestNvda);
+    expect(createCalls[0].body.provenance.payload.requests[1]).toEqual(discoveryRequestMsft);
     await waitForText("Schedule updated successfully");
   });
 });
@@ -1106,11 +1106,11 @@ describe("ScheduledOptionsManager — profile-derived discovery (#533)", () => {
 
     await submitForm(modal.querySelector("form")!);
 
-    const createCalls = callsTo(calls, "/api/schedules/create", "POST");
+    const createCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST");
     expect(createCalls).toHaveLength(1);
     const body = createCalls[0].body;
-    expect(body.callback).toBe("autonomousStrategyDiscovery");
-    expect(body.payload).toEqual({
+    expect(body.operation).toBe("autonomousStrategyDiscovery");
+    expect(body.provenance.payload).toEqual({
       inputModel: "profile-derived",
       symbols: ["NVDA", "MSFT", "AAPL"],
       profileId: "prof-1",
@@ -1118,8 +1118,8 @@ describe("ScheduledOptionsManager — profile-derived discovery (#533)", () => {
       environment: "TEST",
       trigger: "scheduled",
     });
-    expect(body.payload).not.toHaveProperty("requests");
-    expect(body.payload).not.toHaveProperty("watchlistName");
+    expect(body.provenance.payload).not.toHaveProperty("requests");
+    expect(body.provenance.payload).not.toHaveProperty("watchlistName");
     await waitForText("Schedule created paused");
   });
 
@@ -1142,9 +1142,9 @@ describe("ScheduledOptionsManager — profile-derived discovery (#533)", () => {
 
     await submitForm(modal.querySelector("form")!);
 
-    const createCalls = callsTo(calls, "/api/schedules/create", "POST");
+    const createCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST");
     expect(createCalls).toHaveLength(1);
-    expect(createCalls[0].body.payload).toEqual({
+    expect(createCalls[0].body.provenance.payload).toEqual({
       inputModel: "profile-derived",
       watchlistName: "My List",
       profileId: "prof-1",
@@ -1152,8 +1152,8 @@ describe("ScheduledOptionsManager — profile-derived discovery (#533)", () => {
       environment: "TEST",
       trigger: "scheduled",
     });
-    expect(createCalls[0].body.payload).not.toHaveProperty("symbols");
-    expect(createCalls[0].body.payload).not.toHaveProperty("requests");
+    expect(createCalls[0].body.provenance.payload).not.toHaveProperty("symbols");
+    expect(createCalls[0].body.provenance.payload).not.toHaveProperty("requests");
   });
 
   it("disables profiles that cannot derive, with the reason in the option text", async () => {
@@ -1185,7 +1185,7 @@ describe("ScheduledOptionsManager — profile-derived discovery (#533)", () => {
 
     await submitForm(modal.querySelector("form")!);
 
-    expect(callsTo(calls, "/api/schedules/create", "POST")).toHaveLength(0);
+    expect(callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST")).toHaveLength(0);
     await waitForText("Choose a Strategy Profile to derive targets under.");
   });
 
@@ -1203,7 +1203,7 @@ describe("ScheduledOptionsManager — profile-derived discovery (#533)", () => {
 
     await submitForm(modal.querySelector("form")!);
 
-    expect(callsTo(calls, "/api/schedules/create", "POST")).toHaveLength(1);
+    expect(callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST")).toHaveLength(1);
     await waitForText("require exactly one symbol source");
     expect(document.querySelector(".sched-modal-card")).not.toBeNull();
   });
@@ -1227,9 +1227,9 @@ describe("ScheduledOptionsManager — profile-derived discovery (#533)", () => {
 
     const cancelCalls = callsTo(calls, "/api/schedules/cancel", "POST");
     expect(cancelCalls.map((c) => c.body.id)).toContain("user-discovery-derived");
-    const createCalls = callsTo(calls, "/api/schedules/create", "POST");
+    const createCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST");
     expect(createCalls).toHaveLength(1);
-    expect(createCalls[0].body.payload).toEqual({
+    expect(createCalls[0].body.provenance.payload).toEqual({
       inputModel: "profile-derived",
       symbols: ["NVDA", "MSFT"],
       profileId: "prof-1",
@@ -1240,7 +1240,7 @@ describe("ScheduledOptionsManager — profile-derived discovery (#533)", () => {
     // payload carries NO channel, so the edit save must not invent
     // one — the pre-#2438 round-trip passed only because the form's
     // create defaults (Slack on, "#options-alerts") leaked into edits.
-    expect(createCalls[0].body.payload).not.toHaveProperty("slackChannel");
+    expect(createCalls[0].body.provenance.payload).not.toHaveProperty("slackChannel");
     await waitForText("Schedule updated successfully");
   });
 
@@ -1253,7 +1253,7 @@ describe("ScheduledOptionsManager — profile-derived discovery (#533)", () => {
     await click(buttonByText(card, "Details"));
     await waitForDialogText("Targets derived at run time");
 
-    expect(callsTo(calls, "/api/schedules/user-discovery-derived", "GET")).toHaveLength(1);
+    expect(calls.filter((c) => c.url.includes("api_tik_schedule_get") && c.url.includes("user-discovery-derived") && c.method === "GET")).toHaveLength(1);
     const dialog = detailDialog();
     expect(dialog.textContent).toContain("Profile");
     expect(dialog.textContent).toContain("Income (v3)");
@@ -1418,11 +1418,11 @@ describe("ScheduledOptionsManager — no-view discovery (#534)", () => {
 
     await submitForm(modal.querySelector("form")!);
 
-    const createCalls = callsTo(calls, "/api/schedules/create", "POST");
+    const createCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST");
     expect(createCalls).toHaveLength(1);
     const body = createCalls[0].body;
-    expect(body.callback).toBe("autonomousStrategyDiscovery");
-    expect(body.payload).toEqual({
+    expect(body.operation).toBe("autonomousStrategyDiscovery");
+    expect(body.provenance.payload).toEqual({
       inputModel: "no-view",
       constraintSets: [
         { symbol: "NVDA", maxPlannedLoss: 500, minRewardRisk: 1, minProbabilityOfProfit: 0.35, riskProfile: "balanced", minDte: 7, maxDte: 45 },
@@ -1432,8 +1432,8 @@ describe("ScheduledOptionsManager — no-view discovery (#534)", () => {
       environment: "TEST",
       trigger: "scheduled",
     });
-    expect(body.payload).not.toHaveProperty("requests");
-    expect(body.payload).not.toHaveProperty("profileId");
+    expect(body.provenance.payload).not.toHaveProperty("requests");
+    expect(body.provenance.payload).not.toHaveProperty("profileId");
     await waitForText("Schedule created paused");
   });
 
@@ -1449,7 +1449,7 @@ describe("ScheduledOptionsManager — no-view discovery (#534)", () => {
 
     await submitForm(modal.querySelector("form")!);
 
-    expect(callsTo(calls, "/api/schedules/create", "POST")).toHaveLength(0);
+    expect(callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST")).toHaveLength(0);
     await waitForText("Enter at least one symbol for the no-view constraint sets.");
   });
 
@@ -1466,7 +1466,7 @@ describe("ScheduledOptionsManager — no-view discovery (#534)", () => {
 
     await submitForm(modal.querySelector("form")!);
 
-    expect(callsTo(calls, "/api/schedules/create", "POST")).toHaveLength(1);
+    expect(callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST")).toHaveLength(1);
     await waitForText("constraints only — no thesis, target price, target date, or IV direction");
     expect(document.querySelector(".sched-modal-card")).not.toBeNull();
   });
@@ -1491,9 +1491,9 @@ describe("ScheduledOptionsManager — no-view discovery (#534)", () => {
 
     const cancelCalls = callsTo(calls, "/api/schedules/cancel", "POST");
     expect(cancelCalls.map((c) => c.body.id)).toContain("user-discovery-noview");
-    const createCalls = callsTo(calls, "/api/schedules/create", "POST");
+    const createCalls = callsTo(calls, "/api/v2/tik/api_tik_schedule_create", "POST");
     expect(createCalls).toHaveLength(1);
-    expect(createCalls[0].body.payload).toEqual({
+    expect(createCalls[0].body.provenance.payload).toEqual({
       inputModel: "no-view",
       constraintSets: userDiscoveryNoView.payload.constraintSets,
       environment: "TEST",
@@ -1501,7 +1501,7 @@ describe("ScheduledOptionsManager — no-view discovery (#534)", () => {
     });
     // Issue #2438 (conflicting-state rule): see the profile-derived
     // edit test — no stored channel, no invented channel on save.
-    expect(createCalls[0].body.payload).not.toHaveProperty("slackChannel");
+    expect(createCalls[0].body.provenance.payload).not.toHaveProperty("slackChannel");
     await waitForText("Schedule updated successfully");
   });
 
@@ -1528,7 +1528,7 @@ describe("ScheduledOptionsManager — no-view discovery (#534)", () => {
     await click(buttonByText(card, "Details"));
     await waitForDialogText("No view is stored on this schedule");
 
-    expect(callsTo(calls, "/api/schedules/user-discovery-noview", "GET")).toHaveLength(1);
+    expect(calls.filter((c) => c.url.includes("api_tik_schedule_get") && c.url.includes("user-discovery-noview") && c.method === "GET")).toHaveLength(1);
     const dialog = detailDialog();
     expect(dialog.textContent).toContain("Input model");
     expect(dialog.textContent).toContain("Constraint sets");

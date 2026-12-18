@@ -61,11 +61,11 @@ function installFetch(state: StubState) {
     if (url.startsWith("/api/audit")) {
       return Response.json({ events: [] });
     }
-    if (url === "/api/schedules" && method === "GET") {
+    if (url.includes("api_tik_schedule_list") && method === "GET") {
       return Response.json({ count: state.schedules.length, schedules: state.schedules });
     }
-    if (url === "/api/schedules/create" && method === "POST") {
-      if (state.failCallback && body?.callback === state.failCallback) {
+    if (url === "/api/v2/tik/api_tik_schedule_create" && method === "POST") {
+      if (state.failCallback && body?.operation === state.failCallback) {
         return Response.json(
           { success: false, error: "Connect an E*TRADE account first." },
           { status: 400 },
@@ -75,11 +75,11 @@ function installFetch(state: StubState) {
       const id = `sched-quick-${created}`;
       state.schedules.push({
         id,
-        type: body?.scheduleType,
-        callback: body?.callback,
+        type: body?.provenance?.scheduleType,
+        callback: body?.operation,
         cron: body?.cron,
-        intervalSeconds: body?.intervalSeconds,
-        payload: body?.payload,
+        intervalSeconds: body?.provenance?.intervalSeconds,
+        payload: body?.provenance?.payload,
         time: NEXT_RUN_S,
       });
       return Response.json({ success: true, schedule: { id, ...body } });
@@ -87,7 +87,7 @@ function installFetch(state: StubState) {
     if (url.includes("/api/etrade/options/profiles") && method === "GET") {
       return Response.json({ count: 0, profiles: [] });
     }
-    const byId = url.match(/^\/api\/schedules\/([^/?]+)$/);
+    const byId = url.includes("api_tik_schedule_get") ? [null, new URL(url, "http://x").searchParams.get("id")] : null;
     if (byId && method === "GET") {
       const found = state.schedules.find((s) => s?.id === decodeURIComponent(byId[1]));
       if (!found) return Response.json({ error: "schedule not found" }, { status: 404 });
@@ -222,18 +222,18 @@ describe("5895 quick create on the Schedules home", () => {
     await click(buttonByText(modal, "Create selected"));
     await waitForDialogText("sched-quick-1");
     const creates = calls.filter(
-      (c) => c.url === "/api/schedules/create" && c.method === "POST",
+      (c) => c.url === "/api/v2/tik/api_tik_schedule_create" && c.method === "POST",
     );
     expect(creates).toHaveLength(2);
-    expect(creates.map((c) => c.body.callback)).toEqual([
+    expect(creates.map((c) => c.body.operation)).toEqual([
       "autonomousOptionsAnalysis",
       "autonomousMarketScreen",
     ]);
     for (const c of creates) {
-      expect(c.body.scheduleType).toBe("cron");
+      expect(c.body.provenance.scheduleType).toBe("cron");
       expect(c.body.cron).toBe(quickCreateDefaultCron());
       expect(c.body).not.toHaveProperty("subDailyOptIn");
-      expect(c.body.payload.universe).toBe("NASDAQ100");
+      expect(c.body.provenance.payload.universe).toBe("NASDAQ100");
     }
     // The list refetches and the created rows render with Edit controls.
     await waitForText("sched-quick-2");
@@ -259,10 +259,10 @@ describe("5895 quick create on the Schedules home", () => {
     await click(buttonByText(modal, "Create selected"));
     await waitForDialogText("sched-quick-1");
     const creates = calls.filter(
-      (c) => c.url === "/api/schedules/create" && c.method === "POST",
+      (c) => c.url === "/api/v2/tik/api_tik_schedule_create" && c.method === "POST",
     );
     expect(creates).toHaveLength(1);
-    expect(creates[0].body.callback).toBe("autonomousOptionsAnalysis");
+    expect(creates[0].body.operation).toBe("autonomousOptionsAnalysis");
   });
 
   it("reports a failed create per job and still creates the rest", async () => {
@@ -277,7 +277,7 @@ describe("5895 quick create on the Schedules home", () => {
     await click(buttonByText(modal, "Create selected"));
     await waitForDialogText("Connect an E*TRADE account first.");
     const creates = calls.filter(
-      (c) => c.url === "/api/schedules/create" && c.method === "POST",
+      (c) => c.url === "/api/v2/tik/api_tik_schedule_create" && c.method === "POST",
     );
     expect(creates).toHaveLength(2);
     expect(modal.textContent).toContain("sched-quick-1");

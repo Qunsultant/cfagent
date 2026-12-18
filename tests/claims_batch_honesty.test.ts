@@ -336,7 +336,7 @@ function installManagerFetch(schedules: any[]) {
   const mock = vi.fn(async (input: any, init: any = {}) => {
     const url = String(input);
     const method = String(init.method || "GET").toUpperCase();
-    if (url === "/api/schedules" && method === "GET") {
+    if (url.includes("api_tik_schedule_list") && method === "GET") {
       return Response.json({ count: schedules.length, schedules });
     }
     if (url.startsWith("/api/audit")) {

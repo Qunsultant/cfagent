@@ -895,10 +895,10 @@ describe("typed-client migration #7390 — slice 6 schedules + runs", () => {
 
   it("slice 6: jobsApi decide calls branch on decision to literal approve/reject typed POSTs", () => {
     const jobsApi = read("jobsApi.ts");
-    expect(jobsApi).toContain('platformApiClient.POST("/api/schedules/approvals/{id}/approve"');
-    expect(jobsApi).toContain('platformApiClient.POST("/api/schedules/approvals/{id}/reject"');
-    expect(jobsApi).toContain('platformApiClient.POST("/api/schedule/goals/approvals/{id}/approve"');
-    expect(jobsApi).toContain('platformApiClient.POST("/api/schedule/goals/approvals/{id}/reject"');
+    expect(jobsApi).toContain('platformApiClient.POST("/api/v2/tik/api_tik_approval_approve"');
+    expect(jobsApi).toContain('platformApiClient.POST("/api/v2/tik/api_tik_approval_reject"');
+    expect(jobsApi).toContain('platformApiClient.POST("/api/v2/tik/api_tik_approval_approve"');
+    expect(jobsApi).toContain('platformApiClient.POST("/api/v2/tik/api_tik_approval_reject"');
     expect(jobsApi).not.toContain("approvals/${encodeURIComponent(id)}/${decision}");
   });
 
@@ -912,8 +912,8 @@ describe("typed-client migration #7390 — slice 6 schedules + runs", () => {
 
   it("slice 6: jobsApi list/get schedules go through the typed client (aliased fetch sites gone)", () => {
     const jobsApi = read("jobsApi.ts");
-    expect(jobsApi).toContain('platformApiClient.GET("/api/schedules"');
-    expect(jobsApi).toContain('platformApiClient.GET("/api/schedules/{id}"');
+    expect(jobsApi).toContain('platformApiClient.GET("/api/v2/tik/api_tik_schedule_list"');
+    expect(jobsApi).toContain('platformApiClient.GET("/api/v2/tik/api_tik_schedule_get"');
     expect(jobsApi).not.toContain('fetch("/api/schedules"');
     expect(jobsApi).not.toContain("fetch(`/api/schedules/${encodeURIComponent(id)}`");
   });
