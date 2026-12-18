@@ -834,7 +834,7 @@ export function StrategyDiscoveryPanel({
           "x-environment": activeEnv,
           ...(userLogin ? { "x-user-login": userLogin } : {}),
         },
-        body,
+        body: { operation: String(body.callback ?? body.operation ?? ""), cron: typeof body.cron === "string" ? body.cron : "", provenance: body },
       });
       if (response.ok && ((data as unknown as { success?: boolean })?.success || (data as unknown as { data?: { id?: string } })?.data?.id)) {
         setScheduleCaptureOpen(false);

@@ -86,7 +86,7 @@ export function ScheduleChannelFlagsPanel({ initialView = null }: ScheduleChanne
           headers: { "Content-Type": "application/json" },
           body: { flag, enabled },
         });
-        const body = (response.ok ? ((data as { data?: unknown })?.data ?? data) : null) as
+        const body = (response.ok ? ((data as unknown as { data?: unknown })?.data ?? data) : null) as
           | (ScheduleChannelFlagsViewResponse & { error?: string; code?: string })
           | null;
         if (!response.ok || !body) {
