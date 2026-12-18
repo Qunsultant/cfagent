@@ -333,7 +333,7 @@ describe("market-data research handler behavior (extraction #377)", () => {
   it("POST /screener/screen runs the screener and audits, returning stocks as results", async () => {
     const ctx = baseCtx();
     const filters = { sector: "Technology", maxRsi: 65 };
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/screener/screens", filters), urlOf("/api/screener/screens"), "/api/screener/screens", "s");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/v2/screener/screens", filters), urlOf("/api/v2/screener/screens"), "/api/v2/screener/screens", "s");
     expect(res).not.toBeNull();
     const body = (await res!.json()) as any;
     expect(body.stocks).toEqual([{ symbol: "NVDA" }]);
@@ -356,7 +356,7 @@ describe("market-data research handler behavior (extraction #377)", () => {
   });
 
   it("GET /screener/screen maps query params to filters", async () => {
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, baseCtx(), req("GET", "/api/screener/screens?sector=Tech&maxRsi=70&gainersOnly=true"), urlOf("/api/screener/screens?sector=Tech&maxRsi=70&gainersOnly=true"), "/api/screener/screens", "s");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, baseCtx(), req("GET", "/api/v2/screener/screens?sector=Tech&maxRsi=70&gainersOnly=true"), urlOf("/api/v2/screener/screens?sector=Tech&maxRsi=70&gainersOnly=true"), "/api/v2/screener/screens", "s");
     expect(res).not.toBeNull();
     expect(screenerMocks.fns.runScreen).toHaveBeenCalledWith(
       expect.objectContaining({

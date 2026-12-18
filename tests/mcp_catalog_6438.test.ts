@@ -3,7 +3,7 @@
  *
  * One server catalogue, consumed by every surface: the Tools tab, the
  * chat Endpoints tab (McpApiExplorer), and the IAAA admin MCP tab all
- * read the served catalogue (GET /api/v2/mcp/catalog) instead of the
+ * read the served catalogue (GET /api/v2/mcp/catalogs) instead of the
  * hand-maintained `src/client/mcpEndpointsData.ts`. The pins below are
  * the completeness contract for that move:
  *
@@ -267,7 +267,7 @@ describe("mcp catalog 6438 — fetch + parse fail closed", () => {
     });
     const catalog = await fetchMcpCatalog();
     expect(mockFetch).toHaveBeenCalledTimes(1);
-    expect(mockFetch.mock.calls[0][0]).toBe("/api/v2/mcp/catalog");
+    expect(mockFetch.mock.calls[0][0]).toBe("/api/v2/mcp/catalogs");
     expect(catalog.tools[0].name).toBe("knowledge_search");
     expect(catalog.tools[0].category).toBe("mcp:read");
   });

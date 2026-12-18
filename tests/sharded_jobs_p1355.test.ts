@@ -740,7 +740,7 @@ describe("schedule schema + RunSummary surfacing (issues #1355, #1346)", () => {
       title: "t", summary: "s", body,
     }) as any;
     expect(runSummaryFromReport(hit("screener", { csvKey: "screener:csv:abc" })).csvUrl).toBe(
-      "/api/screener/report.csv?key=screener%3Acsv%3Aabc"
+      "/api/v2/screener/reports.csv?key=screener%3Acsv%3Aabc"
     );
     expect(runSummaryFromReport(hit("options_scanner", { csvKey: "options:csv:abc" })).csvUrl).toBe(
       "/api/options/report.csv?key=options%3Acsv%3Aabc"
@@ -771,7 +771,7 @@ describe("schedule schema + RunSummary surfacing (issues #1355, #1346)", () => {
       csvKey: "screener:csv:abc",
     } as any);
     expect(row.csvKey).toBe("screener:csv:abc");
-    expect(row.csvUrl).toBe("/api/screener/report.csv?key=screener%3Acsv%3Aabc");
+    expect(row.csvUrl).toBe("/api/v2/screener/reports.csv?key=screener%3Acsv%3Aabc");
   });
 });
 // Issue #5833 (leftover from #4780): src/config/shardPacing.ts and

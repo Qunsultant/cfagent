@@ -557,7 +557,7 @@ describe("site: etrade broker screen (#4278)", () => {
     expect(body.stocks).toEqual(result.allStocks);
     expect(body.discoveryMessage).toBe("2 matches");
     expect(body.pdfKey).toBe("pdf-1");
-    expect(body.reportUrl).toBe("/api/screener/report.pdf?key=pdf-1");
+    expect(body.reportUrl).toBe("/api/v2/screener/reports.pdf?key=pdf-1");
     expect(audits).toContain("etrade.screened");
     // The workflow's store + deliver steps own the finished run;
     // the route must not persist/deliver it a second time.

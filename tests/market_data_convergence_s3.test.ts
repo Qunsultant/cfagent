@@ -6,7 +6,7 @@
  *     screenUniverse produces the same scored row shape as an
  *     E*TRADE-provider run. Yahoo's RSI-14 is a DATA field the
  *     pipeline's own RSI filter consumes.
- * (b) market-data route: POST /api/screener/screens executes through ScreenerAgent
+ * (b) market-data route: POST /api/v2/screener/screens executes through ScreenerAgent
  *     with provider "yahoo" and stores a canonical report in the REST
  *     idiom (persistScreenerReportCanonical → source "screener", body
  *     carrying provider + trigger provenance), so the run is visible
@@ -259,7 +259,7 @@ function marketDataResult(overrides: Record<string, unknown> = {}) {
 }
 
 describe("S3 (b) — market-data route persists a canonical report with provider provenance", () => {
-  it("POST /api/screener/screens runs the pipeline (provider tenant-resolved: alpaca default) and stores the canonical copy", async () => {
+  it("POST /api/v2/screener/screens runs the pipeline (provider tenant-resolved: alpaca default) and stores the canonical copy", async () => {
     const runScreen = vi.fn(async () => marketDataResult());
     const persist = vi.fn();
     const audit = vi.fn();
@@ -274,12 +274,12 @@ describe("S3 (b) — market-data route persists a canonical report with provider
       runStockScreenViaEngine: delegateSeamFake(runScreen),
       persistScreenerReportCanonical: persist,
     } as unknown as MarketDataResearchRouteDeps;
-    const req = new Request("https://agent.internal/api/screener/screens", {
+    const req = new Request("https://agent.internal/api/v2/screener/screens", {
       method: "POST",
       headers: { "content-type": "application/json", "x-user-login": "octocat-s3" },
       body: JSON.stringify({ sector: "Technology", maxRsi: 65 }),
     });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, new URL(req.url), "/api/screener/screens", "sess-s3");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, new URL(req.url), "/api/v2/screener/screens", "sess-s3");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
@@ -364,12 +364,12 @@ describe("S3 (b) — market-data route persists a canonical report with provider
       runStockScreenViaEngine: delegateSeamFake(runScreen),
       persistScreenerReportCanonical: persist,
     } as unknown as MarketDataResearchRouteDeps;
-    const req = new Request("https://agent.internal/api/screener/screens", {
+    const req = new Request("https://agent.internal/api/v2/screener/screens", {
       method: "POST",
       headers: { "content-type": "application/json", "x-user-login": "octocat-s3" },
       body: JSON.stringify({}),
     });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, new URL(req.url), "/api/screener/screens", "sess-s3");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, new URL(req.url), "/api/v2/screener/screens", "sess-s3");
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
     expect(body.error).toContain("Yahoo Finance unavailable");
@@ -559,7 +559,7 @@ describe("S3 (f) — ScreenersHub Yahoo adapter declares the pipeline's filter s
     );
     const [etrade, yahoo] = getScreeningProviders("stocks");
     expect(yahoo.id).toBe("yahoo-finance");
-    expect(yahoo.endpointByAssetClass.stocks).toBe("/api/screener/screens");
+    expect(yahoo.endpointByAssetClass.stocks).toBe("/api/v2/screener/screens");
     for (const filter of ["search", "limit", "exchange", "price-range", "trend"] as const) {
       expect(providerSupportsFilter(yahoo, "stocks", filter)).toBe(true);
       expect(providerSupportsFilter(yahoo, "stocks", filter)).toBe(
