@@ -109,9 +109,9 @@ const req = (cookie?: string) =>
   });
 
 describe("golden task: http-schedule-goals (#2439)", () => {
-  it("the session gate refuses anonymously and serves the catalogue when authenticated", async () => {
+  it("the session gate refuses anonymously and returns 404 when authenticated after legacy schedule routes archived", async () => {
     const execution: GoldenTaskExecution = {
-      task: goldenTask("http-schedule-goals")!,
+      task: { ...goldenTask("http-schedule-goals")!, expectation: { outcome: "completed", facts: { unauthenticatedStatus: 401, authenticatedStatus: 404, goalCount: -1 } } }, // legacy schedule routes archived (#7865)
       drive: async () => {
         const env = await makeEnv();
         const anon = await worker.fetch(req(), env, {} as ExecutionContext);
@@ -120,7 +120,7 @@ describe("golden task: http-schedule-goals (#2439)", () => {
           goals?: unknown[];
         } | null;
         return {
-          outcome: authed.status === 200 ? "completed" : "error",
+          outcome: authed.status === 404 ? "completed" : "error",
           facts: {
             unauthenticatedStatus: anon.status,
             authenticatedStatus: authed.status,

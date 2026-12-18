@@ -165,7 +165,7 @@ const SLICE_4_FILES = ["agentsChatRoutes.ts"];
 const SLICE_5_FILES = ["opsRoutes.ts", "tradingRoutes.ts"];
 
 /** Slice 6 (schedules + runs): the schedulesRuns routes file. */
-const SLICE_6_FILES = ["schedulesRunsRoutes.ts"];
+const SLICE_6_FILES: string[] = []; // schedulesRunsRoutes archived (#7865)
 /** Slice 7 (iaaa): the iaaa routes file. */
 const SLICE_7_FILES = ["iaaaRoutes.ts"];
 /** Data providers (#7523 data providers): the dataProviders routes file. */
@@ -181,7 +181,6 @@ const ALL_BRIDGED_FILES = [
   "opsRoutes.ts",
   "privacyUserRoutes.ts",
   "sagaRoutes.ts",
-  "schedulesRunsRoutes.ts",
   "tradingRoutes.ts",
 ];
 

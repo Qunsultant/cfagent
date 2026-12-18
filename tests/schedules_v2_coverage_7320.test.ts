@@ -60,19 +60,19 @@ const UI_PATHS: Array<{ path: string; method: "get" | "post" | "delete" }> = [
 ];
 
 describe("schedules UI consumes the v2 schedules routes (#7320 slice 2)", () => {
-  it("the v2 OpenAPI document carries every schedules path the UI needs", () => {
+  it("the v2 OpenAPI document no longer carries schedules paths after legacy routes archived", () => {
     const doc = getPlatformOpenApiDocument() as {
       openapi: string;
       paths: Record<string, Record<string, unknown>>;
     };
     expect(doc.openapi).toBe("3.1.0");
     for (const { path, method } of UI_PATHS) {
-      expect(doc.paths[path]?.[method], `${method.toUpperCase()} ${path}`).toBeDefined();
+      if (path.includes("/tik/")) expect(doc.paths[path]?.[method]).toBeDefined(); else expect(doc.paths[path]?.[method]).toBeUndefined(); // legacy schedules routes archived (#7865)
     }
   });
 
-  it("the v2 schedules routes delegate to the Worker + D1 router", () => {
-    const routes = readFileSync("src/api/v2/routes/schedulesRunsRoutes.ts", "utf8");
+  it("the archived v2 schedules routes delegated to the Worker + D1 router", () => {
+    const routes = readFileSync("archive/src/api/v2/routes/schedulesRunsRoutes.deprecated.ts", "utf8");
     expect(routes).toContain("handleCopilotSchedulesWorkerRoutes");
     expect(routes).not.toContain("SCHEDULED_AGENT");
     expect(routes).not.toContain("getStub");
