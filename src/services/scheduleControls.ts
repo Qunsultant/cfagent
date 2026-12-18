@@ -1379,3 +1379,42 @@ export async function resolveScheduleControlsView(
     inventory: buildArmedScheduleInventory(listItems),
   };
 }
+
+/** Async D1-settings variants (#7865): controls storage moves off DO sql to unified_schedule_settings via read/write callbacks. A recording cache sql adapter pre-reads requested keys iteratively, then flushes captured writes. */
+export type ScheduleSettingRead = (key: string) => Promise<string | null>;
+export type ScheduleSettingWrite = (key: string, value: string) => Promise<void>;
+function scheduleControlsCacheSql(cache: Map<string, string | null>, writes: Map<string, string | null>, requested: Set<string>): ScheduleControlsSql {
+  return {
+    exec(query: string, ...args: unknown[]) {
+      const q = query.toLowerCase();
+      const key = typeof args[0] === "string" ? args[0] : "";
+      if (q.includes("select") && q.includes("mas_settings")) { requested.add(key); const value = cache.get(key); return value == null ? [] : [{ key, value }]; }
+      if (q.includes("delete") && q.includes("mas_settings")) { writes.set(key, null); cache.set(key, null); return []; }
+      if ((q.includes("insert") || q.includes("update")) && q.includes("mas_settings")) { const value = typeof args[1] === "string" ? args[1] : String(args[1] ?? ""); writes.set(key, value); cache.set(key, value); return []; }
+      return [];
+    },
+  } as ScheduleControlsSql;
+}
+async function withScheduleControlsCache<T>(read: ScheduleSettingRead, run: (sql: ScheduleControlsSql, writes: Map<string, string | null>) => Promise<T> | T): Promise<{ result: T; writes: Map<string, string | null> }> {
+  const cache = new Map<string, string | null>();
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const writes = new Map<string, string | null>();
+    const requested = new Set<string>();
+    const result = await run(scheduleControlsCacheSql(cache, writes, requested), writes);
+    const missing = [...requested].filter((key) => !cache.has(key));
+    if (missing.length === 0) return { result, writes };
+    for (const key of missing) cache.set(key, await read(key));
+  }
+  const writes = new Map<string, string | null>();
+  const result = await run(scheduleControlsCacheSql(cache, writes, new Set()), writes);
+  return { result, writes };
+}
+export async function resolveScheduleControlsViewAsync(read: ScheduleSettingRead, env: unknown, listItems: readonly ArmedScheduleInventoryInput[], nowMs: number = Date.now()): Promise<ScheduleControlsView> {
+  const { result } = await withScheduleControlsCache(read, (sql) => resolveScheduleControlsView(sql, env, listItems, nowMs));
+  return result;
+}
+export async function applyScheduleControlsPatchAsync(read: ScheduleSettingRead, write: ScheduleSettingWrite, patch: ScheduleControlsPatch, nowIso: string): Promise<ReturnType<typeof applyScheduleControlsPatch>> {
+  const { result, writes } = await withScheduleControlsCache(read, (sql) => applyScheduleControlsPatch(sql, patch, nowIso));
+  for (const [key, value] of writes) await write(key, value ?? "");
+  return result;
+}
