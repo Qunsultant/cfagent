@@ -125,7 +125,7 @@ describe("stockscr runtime invariants (#7131)", () => {
     const reportsBranch = stripComments(blockBetween(
       copilot,
       'subPath === "/reports"',
-      'subPath === "/schedules"',
+      'subPath === "/knowledge"',
     ));
     expect(reportsBranch).not.toContain("as never");
     expect(reportsBranch).toContain("handleReportsRoutes");
