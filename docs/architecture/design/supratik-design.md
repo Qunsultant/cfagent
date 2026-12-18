@@ -265,3 +265,7 @@ Caller migration (#7865): jobsApi schedule/goal/approval callers consume api_tik
 ## #7865 legacy MCP endpoint exit (2026-12-18)
 
 Legacy MCP endpoints /mcp, /api/mcp and /api/mcp/catalog are removed, including the platform-mcp-alias catalogue entry. The unified MCP surface is /mcp/v2 with catalogue GET /api/v2/mcp/catalog; /mcp/scanner* remains the paid scanner surface. The v2 catalogue/dispatch still use the legacy command-layer handler and buildMcpCatalog, coordinated with #7794 owners without duplication. Legacy schedules handler/routes/tools and DO residue remain sequential follow-on slices.
+
+## #7865 legacy schedules jobsApi doors (2026-12-18)
+
+New api_tik doors: schedule_tick_list, schedule_bulk_action, schedule_cancel, schedule_operation_list, goal_builtin_list, system_list, callback_list, workflow_stage_create, system_trigger. jobsApi consumes them direct; no legacy schedule paths remain in jobsApi. Legacy handler/routes/tools archive, bridge/command #7794, and DO residue remain sequential follow-ons.

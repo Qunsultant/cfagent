@@ -30,7 +30,7 @@ describe("jobsApi built-in goals (#3996)", () => {
     failIds = new Map();
     (globalThis as any).fetch = vi.fn(async (path: string, init?: RequestInit) => {
       const method = init?.method ?? "GET";
-      if (path === "/api/schedule/builtin-goals" && method === "GET") {
+      if (path === "/api/v2/tik/api_tik_goal_builtin_list" && method === "GET") {
         return jsonResponse({ ok: true, goals: BUILTINS });
       }
       if (path === "/api/v2/tik/api_tik_goal_create" && method === "POST") {

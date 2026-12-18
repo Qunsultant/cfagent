@@ -38,10 +38,10 @@ function installFetch() {
     if (path === "/api/v2/tik/api_tik_goal_list" && method === "GET") {
       return jsonResponse({ ok: true, goals: [] });
     }
-    if (path.startsWith("/api/schedule/ticks")) {
+    if (path.startsWith("/api/v2/tik/api_tik_schedule_tick_list")) {
       return jsonResponse({ ok: true, ticks: [] });
     }
-    if (path === "/api/schedule/operations" && method === "GET") {
+    if (path === "/api/v2/tik/api_tik_schedule_operation_list" && method === "GET") {
       return jsonResponse({ ok: true, operations: OPERATIONS });
     }
     if (path === "/api/v2/tik/api_tik_goal_create" && method === "POST") {
@@ -162,8 +162,8 @@ describe("ScheduledGoalsPanel add-goal gaps (#1922)", () => {
       if (path === "/api/v2/tik/api_tik_goal_list") {
         return jsonResponse({ ok: false, error: "Unauthorized: Please log in." }, 401);
       }
-      if (path.startsWith("/api/schedule/ticks")) return jsonResponse({ ok: true, ticks: [] });
-      if (path === "/api/schedule/operations") return jsonResponse({ ok: true, operations: OPERATIONS });
+      if (path.startsWith("/api/v2/tik/api_tik_schedule_tick_list")) return jsonResponse({ ok: true, ticks: [] });
+      if (path === "/api/v2/tik/api_tik_schedule_operation_list") return jsonResponse({ ok: true, operations: OPERATIONS });
       return jsonResponse({ ok: false, error: "not found" }, 404);
     });
     await renderPanel();

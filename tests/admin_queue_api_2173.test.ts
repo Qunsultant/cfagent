@@ -2,7 +2,7 @@
  * #2173 admin-panel queue wipe slice — API client for the Queue tab.
  *
  * The Queue tab reads and mutates ONLY through existing routes:
- * GET /api/schedules (dump), POST /api/schedules/cancel-all
+ * GET /api/schedules (dump), POST /api/v2/tik/api_tik_schedule_cancel_all
  * (preview + confirm), POST /api/maintenance/clear-table (preview +
  * confirm), POST /api/schedules/create (Track 1 recreation). No new
  * server route exists for this slice, so there is nothing else to
@@ -94,7 +94,7 @@ describe("cancel-all", () => {
     expect(preview.confirmRequired).toBe(true);
     expect(preview.wouldCancelCount).toBe(1);
     expect(preview.pausedPreserved).toBe(2);
-    expect(calls[0].url).toBe("/api/schedules/cancel-all");
+    expect(calls[0].url).toBe("/api/v2/tik/api_tik_schedule_cancel_all");
   });
 
   it("confirm posts confirm:true and parses cancelled + failed", async () => {

@@ -3,7 +3,7 @@
  *
  * The Queue tab reads and mutates ONLY through existing routes:
  * - GET /api/schedules — the per-instance schedule/queue dump.
- * - POST /api/schedules/cancel-all — fail-closed preview without
+ * - POST /api/v2/tik/api_tik_schedule_cancel_all — fail-closed preview without
  *   { confirm: true }, confirmed cancel, audit schedules.cancelled.all.
  * - POST /api/maintenance/clear-table — allowlisted tables only,
  *   audit maintenance.table.cleared.
@@ -208,10 +208,10 @@ export async function fetchQueueDump(): Promise<QueueDump> {
 }
 
 export async function previewCancelAll(): Promise<CancelAllPreview> {
-  const data = await postTyped(
-    platformApiClient.POST("/api/schedules/cancel-all", { body: {} }),
+  const raw = await postTyped(
+    platformApiClient.POST("/api/v2/tik/api_tik_schedule_cancel_all", { body: {} }),
   );
-  if (!isRecord(data) || !Array.isArray(data.wouldCancel)) {
+  const data = isRecord(raw) && isRecord(raw.data) ? raw.data : raw; if (!isRecord(data) || !Array.isArray(data.wouldCancel)) {
     throw new Error("Malformed cancel-all preview: wouldCancel must be an array");
   }
   return {
@@ -226,10 +226,10 @@ export async function previewCancelAll(): Promise<CancelAllPreview> {
 }
 
 export async function confirmCancelAll(): Promise<CancelAllResult> {
-  const data = await postTyped(
-    platformApiClient.POST("/api/schedules/cancel-all", { body: { confirm: true } }),
+  const raw = await postTyped(
+    platformApiClient.POST("/api/v2/tik/api_tik_schedule_cancel_all", { body: { confirm: true } }),
   );
-  if (!isRecord(data)) {
+  const data = isRecord(raw) && isRecord(raw.data) ? raw.data : raw; if (!isRecord(data)) {
     throw new Error("Malformed cancel-all result: expected an object");
   }
   const failed = Array.isArray(data.failed)

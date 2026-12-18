@@ -1,3 +1,7 @@
+import { OPERATION_CATALOG } from "../../../orchestrate";
+import { getBuiltinScheduledGoals } from "../../../config/builtinScheduledGoals";
+import { SCHEDULE_SYSTEMS, WORKER_CRON_TRIGGERS_INVENTORY } from "../../../services/scheduleSystems";
+import { CREATABLE_SCHEDULE_CALLBACKS } from "../../../agents/orchestrator/scheduleCallbacks";
 import type { Env } from "../../../types";
 import { createD1UnifiedSchedulePortsFromEnv } from "../../../data/createUnifiedSchedulePorts";
 import { tikGoalDelete, tikGoalGet, tikGoalList, tikGoalPut } from "../../../data/tikGoalStore";
@@ -52,6 +56,16 @@ export const supraTikDoorExecutor: TikDoorExecutor = async (operation, env, inpu
     case "approval_get": return store.get(id);
     case "approval_approve": case "approval_reject": { const record = await store.get(id); if (!record) return { id, found: false }; const next = { ...record, state: operation === "approval_approve" ? "active" as const : "disabled" as const, updatedAt: now() }; await store.save(next); return next; }
     case "retire_async_job_alarms": { const cleared = await store.clearPaused(); return { cleared }; }
-    default: return { operation, found: false };
+          case "schedule_tick_list": return { ok: true, ticks: await store.listByKind("internal") };
+      case "schedule_operation_list": return { ok: true, operations: OPERATION_CATALOG };
+      case "goal_builtin_list": return { ok: true, goals: getBuiltinScheduledGoals(), removedBuiltinGoalIds: [] };
+      case "system_list": return { ok: true, systems: SCHEDULE_SYSTEMS, workerCronTriggers: WORKER_CRON_TRIGGERS_INVENTORY };
+      case "callback_list": return { ok: true, callbacks: CREATABLE_SCHEDULE_CALLBACKS };
+      case "schedule_cancel_all": { const rows = await store.listByKind("internal"); if (!input.confirm) return { ok: true, wouldCancel: rows.map((r) => r.id), failed: [] }; for (const record of rows) await store.save({ ...record, state: "disabled" as const, updatedAt: now() }); return { ok: true, cancelled: rows.length, cancelledIds: rows.map((r) => r.id), failed: [] }; }
+      case "schedule_cancel": { const record = await store.get(id); if (!record) return { id, cancelled: false, found: false }; const next = { ...record, state: "disabled" as const, updatedAt: now() }; await store.save(next); return { id, cancelled: true, state: next.state }; }
+      case "schedule_bulk_action": { const verb = str(input.verb); const scope = (input.scope ?? {}) as Record<string, unknown>; const ids = Array.isArray(scope.ids) ? scope.ids.map(String) : null; const rows = (await store.listByKind("internal")).filter((r) => !ids || ids.includes(r.id)); const results = []; for (const record of rows) { const next = verb === "trigger" ? { ...record, runRequestedAt: now(), updatedAt: now() } : { ...record, state: verb === "pause" ? "paused" as const : "active" as const, updatedAt: now() }; await store.save(next); results.push({ id: record.id, ok: true }); } return { ok: true, verb, matched: rows.length, updated: results.length, results }; }
+      case "workflow_stage_create": { const record = { id: newId("schedule"), kind: "internal" as const, state: "active" as const, operation: "workflow-stage", definition: { cron: str(input.cron), timezone: "UTC", budgetCents: undefined, executionMode: undefined, subDailyOptIn: undefined, builtinSeed: undefined, ownerLogin: undefined }, provenance: { ...input }, createdAt: now(), updatedAt: now() }; await store.save(record); return { ok: true, id: record.id, schedule: record }; }
+      case "system_trigger": { const route = str(input.route); const record = { id: newId("schedule"), kind: "internal" as const, state: "active" as const, operation: route, definition: { cron: "", timezone: "UTC", budgetCents: undefined, executionMode: undefined, subDailyOptIn: undefined, builtinSeed: undefined, ownerLogin: undefined }, provenance: { route, body: input.body ?? {} }, runRequestedAt: now(), createdAt: now(), updatedAt: now() }; await store.save(record); return { ok: true, status: "queued", jobId: record.id, route }; }
+default: return { operation, found: false };
   }
 };

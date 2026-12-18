@@ -86,10 +86,10 @@ function installFetch(runsStatus = 200) {
     if (path === "/api/v2/tik/api_tik_goal_list" && method === "GET") {
       return jsonResponse({ ok: true, goals: GOALS });
     }
-    if (path.startsWith("/api/schedule/ticks")) {
+    if (path.startsWith("/api/v2/tik/api_tik_schedule_tick_list")) {
       return jsonResponse({ ok: true, ticks: [] });
     }
-    if (path === "/api/schedule/operations" && method === "GET") {
+    if (path === "/api/v2/tik/api_tik_schedule_operation_list" && method === "GET") {
       return jsonResponse({ ok: true, operations: OPERATIONS });
     }
     // The one merged read (#3123): the panel reads runs only from

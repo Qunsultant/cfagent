@@ -97,6 +97,9 @@ async function execute(operation: string, env: Env, input: Record<string, unknow
 function define(operation: string, description: string, scope: "read" | "write", method: TikDoorOperation["method"], inputSchema: z.ZodTypeAny): TikDoorOperation {
   return { operation, apiName: apiNameFor(operation), mcpName: mcpNameFor(operation), description, scope, method, path: "/api/v2/tik/" + apiNameFor(operation), inputSchema, outputSchema: tikOutputSchema, handler: (env, input) => execute(operation, env, input) };
 }
+const tikBulkInputSchema = z.object({ verb: z.enum(["pause", "resume", "trigger"]), scope: z.record(z.string(), z.unknown()).optional() }).strict();
+const tikWorkflowStageInputSchema = z.object({ jobId: z.string().min(1), nodePath: z.string().min(1), scheduleType: z.enum(["cron", "interval"]), cron: z.string().optional(), intervalSeconds: z.number().positive().optional(), reason: z.string().optional() }).strict();
+const tikSystemTriggerInputSchema = z.object({ route: z.string().min(1), body: z.record(z.string(), z.unknown()).optional() }).strict();
 export const SUPRATIK_DOOR_OPERATIONS: TikDoorOperation[] = [
   define("schedule_create", "SupraTik schedule create", "write", "post", tikScheduleInputSchema),
   define("schedule_list", "SupraTik schedule list", "read", "get", tikListInputSchema),
@@ -128,6 +131,16 @@ export const SUPRATIK_DOOR_OPERATIONS: TikDoorOperation[] = [
   define("approval_get", "SupraTik approval get", "read", "get", tikIdInputSchema),
   define("approval_approve", "SupraTik approval approve", "write", "post", tikIdInputSchema),
   define("approval_reject", "SupraTik approval reject", "write", "post", tikIdInputSchema),
+  define("schedule_tick_list", "List schedule ticks", "read", "get", tikEmptyInputSchema),
+  define("schedule_bulk_action", "Bulk pause, resume or trigger schedules in scope", "write", "post", tikBulkInputSchema),
+  define("schedule_cancel_all", "Cancel all schedules", "write", "post", z.object({ confirm: z.boolean().optional() }).strict()),
+  define("schedule_cancel", "Cancel a schedule", "write", "post", tikIdInputSchema),
+  define("schedule_operation_list", "List schedule operations catalogue", "read", "get", tikEmptyInputSchema),
+  define("goal_builtin_list", "List builtin goals", "read", "get", tikEmptyInputSchema),
+  define("system_list", "List schedule systems", "read", "get", tikEmptyInputSchema),
+  define("callback_list", "List creatable schedule callbacks", "read", "get", tikEmptyInputSchema),
+  define("workflow_stage_create", "Create a workflow stage schedule", "write", "post", tikWorkflowStageInputSchema),
+  define("system_trigger", "Trigger a system job", "write", "post", tikSystemTriggerInputSchema),
   define("catalogue", "SupraTik catalogue", "read", "get", tikEmptyInputSchema),
   define("health", "SupraTik health", "read", "get", tikEmptyInputSchema),
   define("tick_evaluate", "SupraTik tick evaluate", "write", "post", tikCronInputSchema),

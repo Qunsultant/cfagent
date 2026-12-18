@@ -60,17 +60,17 @@ function installFetch() {
     if (path === "/api/v2/tik/api_tik_goal_list" && method === "GET") {
       return jsonResponse({ ok: true, goals: existingGoals });
     }
-    if (path.startsWith("/api/schedule/ticks")) {
-      return jsonResponse({ ok: true, ticks: [] });
+    if (path.startsWith("/api/v2/tik/api_tik_schedule_tick_list")) {
+      return jsonResponse({ data: { ok: true, ticks: [] } });
     }
     if (path.startsWith("/api/schedule/runs")) {
       return jsonResponse({ ok: true, runs: [] });
     }
-    if (path === "/api/schedule/operations" && method === "GET") {
-      return jsonResponse({ ok: true, operations: OPERATIONS });
+    if (path === "/api/v2/tik/api_tik_schedule_operation_list" && method === "GET") {
+      return jsonResponse({ data: { ok: true, operations: OPERATIONS } });
     }
-    if (path === "/api/schedule/builtin-goals" && method === "GET") {
-      return jsonResponse({ ok: true, goals: BUILTINS });
+    if (path === "/api/v2/tik/api_tik_goal_builtin_list" && method === "GET") {
+      return jsonResponse({ data: { ok: true, goals: BUILTINS, removedBuiltinGoalIds: [] } });
     }
     if (path === "/api/v2/tik/api_tik_goal_create" && method === "POST") {
       const body = JSON.parse(String(init?.body ?? "{}"));
