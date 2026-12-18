@@ -233,7 +233,7 @@ function screenRunFromParentReportRow(
     ...(pdfKey
       ? {
           pdfKey,
-          reportUrl: `/api/screener/report.pdf?key=${encodeURIComponent(pdfKey)}`,
+          reportUrl: `/api/v2/screener/reports.pdf?key=${encodeURIComponent(pdfKey)}`,
         }
       : {}),
     pdfStatus,
@@ -352,7 +352,7 @@ function screenRunFromReportRow(
     timestamp: parsed.timestamp,
     ...(pdfKey ? { pdfKey } : {}),
     ...(pdfKey
-      ? { reportUrl: `/api/screener/report.pdf?key=${encodeURIComponent(pdfKey)}` }
+      ? { reportUrl: `/api/v2/screener/reports.pdf?key=${encodeURIComponent(pdfKey)}` }
       : {}),
     pdfStatus: pdfKey ? "generated" : parsed.pdfStatus ?? (success ? "skipped" : "failed"),
     ...(parsed.pdfError ? { pdfError: parsed.pdfError } : {}),
@@ -739,41 +739,10 @@ export async function handleScreenerResearchRoutes(
       request,
     );
   }
-    // Issue #212/#261: latest screener runs (GET /api/screener/runs/latest).
-    // Issue #7131 — served from the D1 canonical report rows (source
-    // "screener", the SupraRec D1 ledger), never the ScreenerDoors DO
-    // history. The DO history (screener:history) stays frozen and
-    // unread; new runs land in D1 from the cutover forward. An
-    // unbound ledger is a coded 503, never a TypeError 500 and never
-    // a silent empty history (the client renders error + Retry).
-    // Note: server.ts strips the /api prefix before forwarding, so the DO
-    // sees /screener/latest.
-    if (path.endsWith("/screener/runs/latest") && request.method === "GET") {
-      try {
-        const ownerLogin = request.headers.get("x-user-login") || sessionId;
-        if (!ownerLogin) return unauthenticatedResponse();
-        const runs = await latestScreenerRunsFromD1(deps.env, ownerLogin);
-        return Response.json({
-          count: runs.length,
-          runs,
-          latest: runs[0] ?? null,
-          historyLimit: getScreenerConfig(deps.env).acquisition.historyLimit,
-          timestamp: new Date().toISOString(),
-        });
-      } catch (err: any) {
-        const message = err?.message || "Failed to load screener runs";
-        const unavailable = /AGENT_DB is not bound/.test(message);
-        return Response.json(
-          { error: message, runs: [] },
-          { status: unavailable ? 503 : 500 },
-        );
-      }
-    }
-
     // Issue #269: downloadable PDF report of the latest screener run.
     // Issue #7131 — served from R2 by the storage key the D1 canonical
     // row carries (pdfKey), never the ScreenerDoors DO blob store.
-    if (path.endsWith("/screener/report.pdf") && request.method === "GET") {
+    if (path.endsWith("/screener/reports.pdf") && request.method === "GET") {
       try {
         const url = new URL(request.url);
         const key = url.searchParams.get("key");
@@ -809,7 +778,7 @@ export async function handleScreenerResearchRoutes(
     // answers 501 with a named reason instead of throwing a
     // TypeError. Regeneration through the workflow's generate stage
     // is a follow-on (see the issue's Loose-ends register).
-    if (path.endsWith("/screener/report:regenerate") && request.method === "POST") {
+    if (path.endsWith("/screener/reports:regenerate") && request.method === "POST") {
       try {
         const ownerLogin = request.headers.get("x-user-login") || sessionId;
         if (!ownerLogin) return unauthenticatedResponse();
@@ -829,7 +798,7 @@ export async function handleScreenerResearchRoutes(
           pdfKey: out.pdfKey,
           pdfError: out.pdfError,
           timestamp: out.timestamp,
-          reportUrl: out.pdfKey ? `/api/screener/report.pdf?key=${encodeURIComponent(out.pdfKey)}` : undefined,
+          reportUrl: out.pdfKey ? `/api/v2/screener/reports.pdf?key=${encodeURIComponent(out.pdfKey)}` : undefined,
         }, { status: out.pdfStatus === "generated" ? 200 : 502 });
       } catch (err: any) {
         return Response.json({ error: err.message || "Failed to regenerate report" }, { status: 500 });
@@ -839,7 +808,7 @@ export async function handleScreenerResearchRoutes(
     // Downloadable XLSX report of the screener run (multi-tab: Screened Stocks + Formulas & Methodology).
     // Issue #7131 — served from R2 by the storage key the D1 canonical
     // row carries (xlsxKey), never the ScreenerDoors DO blob store.
-    if (path.endsWith("/screener/report.xlsx") && request.method === "GET") {
+    if (path.endsWith("/screener/reports.xlsx") && request.method === "GET") {
       try {
         const url = new URL(request.url);
         const key = url.searchParams.get("key");
@@ -872,7 +841,7 @@ export async function handleScreenerResearchRoutes(
     // PDF/XLSX blob as CSV).
     // Issue #7131 — served from R2 by the storage key the D1 canonical
     // row carries (csvKey), never the ScreenerDoors DO blob store.
-    if (path.endsWith("/screener/report.csv") && request.method === "GET") {
+    if (path.endsWith("/screener/reports.csv") && request.method === "GET") {
       try {
         const url = new URL(request.url);
         const key = url.searchParams.get("key");
