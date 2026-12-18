@@ -1307,7 +1307,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/screens": {
+    "/api/v2/screener/screens": {
         parameters: {
             query?: never;
             header?: never;
@@ -1331,7 +1331,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/presets": {
+    "/api/v2/screener/presets": {
         parameters: {
             query?: never;
             header?: never;
@@ -1355,7 +1355,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/presets/{id}": {
+    "/api/v2/screener/presets/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1375,7 +1375,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/report:regenerate": {
+    "/api/v2/screener/report:regenerate": {
         parameters: {
             query?: never;
             header?: never;
@@ -1395,7 +1395,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/report.pdf": {
+    "/api/v2/screener/report.pdf": {
         parameters: {
             query?: never;
             header?: never;
@@ -1415,7 +1415,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/report.xlsx": {
+    "/api/v2/screener/report.xlsx": {
         parameters: {
             query?: never;
             header?: never;
@@ -1435,7 +1435,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/report.csv": {
+    "/api/v2/screener/report.csv": {
         parameters: {
             query?: never;
             header?: never;
@@ -1455,7 +1455,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/runs/latest": {
+    "/api/v2/screener/runs/latest": {
         parameters: {
             query?: never;
             header?: never;
@@ -1475,7 +1475,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/runs": {
+    "/api/v2/screener/runs": {
         parameters: {
             query?: never;
             header?: never;
@@ -1495,7 +1495,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/tasks": {
+    "/api/v2/screener/tasks": {
         parameters: {
             query?: never;
             header?: never;
@@ -25670,7 +25670,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/broker/positions": {
+    "/api/v2/broker/positions": {
         parameters: {
             query?: never;
             header?: never;
@@ -46159,7 +46159,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    family: "pipeline" | "pub" | "startupGate" | "quota";
+                    family: "pipeline" | "pub" | "startupGate" | "quota" | "persona";
                 };
                 cookie?: never;
             };
@@ -46176,7 +46176,7 @@ export interface paths {
                              * @description Canonical SupraSet settings family id
                              * @enum {string}
                              */
-                            family: "pipeline" | "pub" | "startupGate" | "quota";
+                            family: "pipeline" | "pub" | "startupGate" | "quota" | "persona";
                             owner: string;
                             keys: string[];
                             settings: {
@@ -46215,7 +46215,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    family: "pipeline" | "pub" | "startupGate" | "quota";
+                    family: "pipeline" | "pub" | "startupGate" | "quota" | "persona";
                 };
                 cookie?: never;
             };
@@ -46241,7 +46241,7 @@ export interface paths {
                              * @description Canonical SupraSet settings family id
                              * @enum {string}
                              */
-                            family: "pipeline" | "pub" | "startupGate" | "quota";
+                            family: "pipeline" | "pub" | "startupGate" | "quota" | "persona";
                             owner: string;
                             keys: string[];
                             settings: {
@@ -48260,11 +48260,11 @@ export interface components {
             pdfKey?: string;
             pdfStatus?: string;
             pdfError?: string;
-            /** @description /api/screener/report.pdf?key=… when a PDF exists. */
+            /** @description /api/v2/screener/report.pdf?key=… when a PDF exists. */
             reportUrl?: string;
             xlsxKey?: string;
             xlsxStatus?: string;
-            /** @description /api/screener/report.xlsx?key=… when an XLSX exists. */
+            /** @description /api/v2/screener/report.xlsx?key=… when an XLSX exists. */
             xlsxUrl?: string;
             /** @example true */
             sharded?: boolean;
@@ -48276,13 +48276,73 @@ export interface components {
             existing?: boolean;
             statusUrl?: string;
         };
-        /** @description One standout opportunity as stored (ScreenerRunResult.opportunities). */
+        /** @description One standout opportunity (OpportunityStock), field-level typed. */
         StockStandout: {
-            [key: string]: unknown;
+            symbol: string;
+            companyName: string;
+            signal: string;
+            momentumScore: number;
+            lastPrice: number;
+            changePercent: number;
+            indicators: components["schemas"]["ScreenedIndicators"];
+            factorGrades: components["schemas"]["FactorGrades"];
+            technicals: components["schemas"]["StockTechnicals"];
         };
-        /** @description One screened row as stored (ScreenerRunResult.allStocks) — quotes, enrichment, indicators/scores as persisted. The row vocabulary is the persisted run shape, not a fixed column list, so no required fields are claimed here. */
+        ScreenedIndicators: {
+            sentiment: string | null;
+            dayAction: string;
+            sentimentSource: string | null;
+            directional: boolean;
+            rangeZone: string;
+            valueZone: string;
+            screenScore: number;
+            intradayPosition: number | null;
+            rangePosition: number | null;
+            summary: string;
+        };
+        FactorGrades: {
+            /** @enum {string|null} */
+            value: "A+" | "A" | "A-" | "B+" | "B" | "B-" | "C+" | "C" | "C-" | "D+" | "D" | "D-" | "F" | null;
+            /** @enum {string|null} */
+            momentum: "A+" | "A" | "A-" | "B+" | "B" | "B-" | "C+" | "C" | "C-" | "D+" | "D" | "D-" | "F" | null;
+            growth: null;
+            profitability: null;
+            revisions: null;
+            /** @enum {string|null} */
+            quantRating: "Strong Buy" | "Buy" | "Hold" | "Sell" | "Strong Sell" | null;
+            valueScore: number | null;
+            momentumScore: number | null;
+            compositeScore: number | null;
+            gradedFactors: string[];
+        };
+        StockTechnicals: {
+            rsi14: number | null;
+            macdLine: number | null;
+            macdSignalLine: number | null;
+            macdHistogram: number | null;
+            macdSignal: string | null;
+            atr14: number | null;
+            gapPercent: number | null;
+            /** @enum {string|null} */
+            gapDirection: "up" | "down" | "flat" | null;
+            historyBars: number;
+            historySource: string | null;
+        };
+        /** @description One screened row (ScannedStock), field-level typed. */
         StockRow: {
-            [key: string]: unknown;
+            symbol: string;
+            companyName: string;
+            signal: string;
+            momentumScore: number;
+            lastPrice: number;
+            changePercent: number;
+            indicators: components["schemas"]["ScreenedIndicators"];
+            factorGrades: components["schemas"]["FactorGrades"];
+            technicals: components["schemas"]["StockTechnicals"];
+            rsi14: number | null;
+            source: string;
+            peRatio?: number | null;
+            sector?: string;
         };
         StockScreenUniverseResult: {
             universe: string;
@@ -48378,10 +48438,92 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             /** @enum {string} */
-            assetClass: "stocks" | "options";
-            /** @description Parser-normalized criteria (StockScreenerFilter for stocks, OptionScreenerFilter for options). */
+            assetClass: "stocks";
+            /** @description Parser-normalized stock screener criteria, field-level typed from the one filter vocabulary. */
             criteria: {
-                [key: string]: unknown;
+                sector?: string;
+                minPrice?: number;
+                maxPrice?: number;
+                /** @enum {string} */
+                exchange?: "ALL" | "NASDAQ" | "NYSE" | "AMEX";
+                minMarketCap?: number;
+                maxPeRatio?: number;
+                maxRsi?: number;
+                minRsi?: number;
+                maxPercentB?: number;
+                minPercentB?: number;
+                requireSqueezeGate?: boolean;
+                requireAboveAnchoredVwap?: boolean;
+                minAtrPct?: number;
+                maxAtrPct?: number;
+                /** @enum {string} */
+                regimeFilter?: "UP" | "DN" | "RNG";
+                minCompositeBiasScore?: number;
+                requireNoRecentDeathCross?: boolean;
+                requireOrbBreakout?: boolean;
+                minAbsGapPct?: number;
+                requirePreMarketMomentumGap?: boolean;
+                gainersOnly?: boolean;
+                losersOnly?: boolean;
+                /** @enum {string} */
+                rsiFilter?: "oversold" | "overbought" | "neutral" | "any";
+                /** @enum {string} */
+                momentum?: "bullish_breakout" | "bearish_pullback" | "high_relative_volume" | "any";
+                /** @enum {string} */
+                gainersLosers?: "gainers" | "losers" | "active" | "all" | "movers";
+                minVolume?: number;
+                search?: string;
+                limit?: number;
+                /** @enum {string} */
+                universe?: "NASDAQ100" | "SP100" | "SP500" | "RUSSELL2000" | "ETF" | "LEV_ETF" | "ALL";
+            };
+        } | {
+            id: string;
+            name: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @enum {string} */
+            assetClass: "options";
+            /** @description Parser-normalized options screener criteria, field-level typed from optionScreenerFilterFields — never the stock vocabulary. */
+            criteria: {
+                underlyingSymbols?: string[];
+                maxUnderlyings?: number;
+                sector?: string;
+                /** @enum {string} */
+                contractType?: "CALL" | "PUT" | "BOTH";
+                minVolume?: number;
+                minOpenInterest?: number;
+                maxSpreadPct?: number;
+                maxQuoteAgeSeconds?: number;
+                minDelta?: number;
+                maxDelta?: number;
+                minGamma?: number;
+                maxGamma?: number;
+                minTheta?: number;
+                maxTheta?: number;
+                minVega?: number;
+                maxVega?: number;
+                minRho?: number;
+                maxRho?: number;
+                minPrice?: number;
+                maxPrice?: number;
+                minImpliedVolatility?: number;
+                maxImpliedVolatility?: number;
+                minDte?: number;
+                maxDte?: number;
+                expirationDteBands?: {
+                    minDte: number;
+                    maxDte: number;
+                    maxExpirations?: number;
+                }[];
+                /** @enum {string} */
+                moneyness?: "ITM" | "OTM" | "ATM" | "ALL";
+                maxStrikeDistancePct?: number;
+                limit?: number;
+                /** @enum {string} */
+                sortBy?: "volume" | "spreadPct" | "iv" | "volumeOiRatio" | "dte" | "strikeDistance";
             };
         };
         PresetCreateResponse: {
@@ -48401,7 +48543,7 @@ export interface components {
              * @description The regenerated run's timestamp.
              */
             timestamp?: string;
-            /** @description /api/screener/report.pdf?key=… when a PDF exists. */
+            /** @description /api/v2/screener/report.pdf?key=… when a PDF exists. */
             reportUrl?: string;
         };
         ReportsListResponse: {
@@ -49012,9 +49154,79 @@ export interface operations {
                     name?: string;
                     /** @enum {string} */
                     assetClass?: "stocks" | "options";
-                    /** @description Criteria validated by the run path's strict parsers. */
                     criteria?: {
-                        [key: string]: unknown;
+                        sector?: string;
+                        minPrice?: number;
+                        maxPrice?: number;
+                        /** @enum {string} */
+                        exchange?: "ALL" | "NASDAQ" | "NYSE" | "AMEX";
+                        minMarketCap?: number;
+                        maxPeRatio?: number;
+                        maxRsi?: number;
+                        minRsi?: number;
+                        maxPercentB?: number;
+                        minPercentB?: number;
+                        requireSqueezeGate?: boolean;
+                        requireAboveAnchoredVwap?: boolean;
+                        minAtrPct?: number;
+                        maxAtrPct?: number;
+                        /** @enum {string} */
+                        regimeFilter?: "UP" | "DN" | "RNG";
+                        minCompositeBiasScore?: number;
+                        requireNoRecentDeathCross?: boolean;
+                        requireOrbBreakout?: boolean;
+                        minAbsGapPct?: number;
+                        requirePreMarketMomentumGap?: boolean;
+                        gainersOnly?: boolean;
+                        losersOnly?: boolean;
+                        /** @enum {string} */
+                        rsiFilter?: "oversold" | "overbought" | "neutral" | "any";
+                        /** @enum {string} */
+                        momentum?: "bullish_breakout" | "bearish_pullback" | "high_relative_volume" | "any";
+                        /** @enum {string} */
+                        gainersLosers?: "gainers" | "losers" | "active" | "all" | "movers";
+                        minVolume?: number;
+                        search?: string;
+                        limit?: number;
+                        /** @enum {string} */
+                        universe?: "NASDAQ100" | "SP100" | "SP500" | "RUSSELL2000" | "ETF" | "LEV_ETF" | "ALL";
+                    } | {
+                        underlyingSymbols?: string[];
+                        maxUnderlyings?: number;
+                        sector?: string;
+                        /** @enum {string} */
+                        contractType?: "CALL" | "PUT" | "BOTH";
+                        minVolume?: number;
+                        minOpenInterest?: number;
+                        maxSpreadPct?: number;
+                        maxQuoteAgeSeconds?: number;
+                        minDelta?: number;
+                        maxDelta?: number;
+                        minGamma?: number;
+                        maxGamma?: number;
+                        minTheta?: number;
+                        maxTheta?: number;
+                        minVega?: number;
+                        maxVega?: number;
+                        minRho?: number;
+                        maxRho?: number;
+                        minPrice?: number;
+                        maxPrice?: number;
+                        minImpliedVolatility?: number;
+                        maxImpliedVolatility?: number;
+                        minDte?: number;
+                        maxDte?: number;
+                        expirationDteBands?: {
+                            minDte: number;
+                            maxDte: number;
+                            maxExpirations?: number;
+                        }[];
+                        /** @enum {string} */
+                        moneyness?: "ITM" | "OTM" | "ATM" | "ALL";
+                        maxStrikeDistancePct?: number;
+                        limit?: number;
+                        /** @enum {string} */
+                        sortBy?: "volume" | "spreadPct" | "iv" | "volumeOiRatio" | "dte" | "strikeDistance";
                     };
                 };
             };
@@ -49225,9 +49437,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": Record<string, unknown>;
                 };
             };
             /** @description Validation or request error */
@@ -49291,9 +49501,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": Record<string, unknown>;
                 };
             };
             /** @description Validation or request error */
@@ -49357,9 +49565,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": Record<string, unknown>;
                 };
             };
             /** @description Validation or request error */
@@ -49439,8 +49645,24 @@ export interface operations {
                             totalScanned?: number;
                             expectedCount?: number;
                             matchedCount?: number;
-                            opportunities?: components["schemas"]["StockStandout"][];
-                            allStocks?: components["schemas"]["StockRow"][];
+                            opportunities?: {
+                                symbol: string;
+                                companyName: string;
+                                signal: string;
+                                momentumScore: number;
+                                lastPrice: number;
+                                changePercent: number;
+                            }[];
+                            allStocks?: {
+                                symbol: string;
+                                companyName: string;
+                                signal: string;
+                                momentumScore: number;
+                                lastPrice: number;
+                                changePercent: number;
+                                rsi14: number | null;
+                                source: string;
+                            }[];
                             pareto?: unknown;
                             discoveryMessage?: string;
                             filterSummary?: string;
@@ -49454,6 +49676,7 @@ export interface operations {
                             }[];
                             portfolioContext?: unknown;
                             pdfKey?: string;
+                            reportUrl?: string;
                             pdfStatus?: string;
                             pdfError?: string;
                             xlsxKey?: string;
@@ -49553,8 +49776,24 @@ export interface operations {
                             totalScanned?: number;
                             expectedCount?: number;
                             matchedCount?: number;
-                            opportunities?: components["schemas"]["StockStandout"][];
-                            allStocks?: components["schemas"]["StockRow"][];
+                            opportunities?: {
+                                symbol: string;
+                                companyName: string;
+                                signal: string;
+                                momentumScore: number;
+                                lastPrice: number;
+                                changePercent: number;
+                            }[];
+                            allStocks?: {
+                                symbol: string;
+                                companyName: string;
+                                signal: string;
+                                momentumScore: number;
+                                lastPrice: number;
+                                changePercent: number;
+                                rsi14: number | null;
+                                source: string;
+                            }[];
                             pareto?: unknown;
                             discoveryMessage?: string;
                             filterSummary?: string;
@@ -49568,6 +49807,7 @@ export interface operations {
                             }[];
                             portfolioContext?: unknown;
                             pdfKey?: string;
+                            reportUrl?: string;
                             pdfStatus?: string;
                             pdfError?: string;
                             xlsxKey?: string;
