@@ -218,9 +218,9 @@ describe("StrategyDiscoveryPanel — schedule capture (#126 PR-G)", () => {
     expect(body.operation).toBe("autonomousStrategyDiscovery");
     expect(body.provenance.scheduleType).toBe("interval");
     expect(body.provenance.intervalSeconds).toBe(3600);
-    expect(body.payload.environment).toBe("PROD");
-    expect(body.payload.requests).toHaveLength(1);
-    expect(body.payload.requests[0]).toEqual(interactive);
+    expect(body.provenance.payload.environment).toBe("PROD");
+    expect(body.provenance.payload.requests).toHaveLength(1);
+    expect(body.provenance.payload.requests[0]).toEqual(interactive);
     await waitForText("Scheduled this discovery view (NVDA");
   });
 
