@@ -11,9 +11,12 @@
  * records (key/fileName/sha256/status) — the row has no hash column,
  * so the hash rides the body, per the build log's checked rule.
  *
- * - No blob store wired ⇒ no keys are recorded; the inline bodies
- *   remain the only copy (the generateJobs format-asset precedent).
- *   The outcome keeps status "generated" with its key cleared.
+ * - No blob store wired ⇒ a requested render format FAILS BY NAME
+ *   (SUPRADOC_NOT_CONFIGURED, #7146): status "generated" is only
+ *   ever recorded with a stored key, never for bytes that were
+ *   rendered and dropped. Serve outcomes (chat/ux, no body) and
+ *   pre-stored key records (recordSupraDocArtifactKey) are not
+ *   render artifacts and keep their outcome.
  * - A failing blob put fails only that format (per-format non-fatal);
  *   the row still stores, carrying the failure.
  * - The store itself never throws (storeReportAtGeneration returns
@@ -91,12 +94,17 @@ export async function writeSupraDocReport(
       outcomes.push({ ...outcome });
       continue;
     }
-    if (putFormat === null) {
-      // No blob store: no key is recorded; the inline body in the
-      // canonical row remains the only copy.
-      const { key: _key, ...rest } = outcome;
-      void _key;
-      outcomes.push(rest);
+    if (putFormat === null || !outcome.key) {
+      // #7146 — unwired artifact store (or a renderer that minted
+      // no key): the requested format fails by name. Recording
+      // "generated" with the key cleared left every download
+      // resolving to nothing while the run claimed success.
+      outcomes.push({
+        ...outcome,
+        status: "failed",
+        key: undefined,
+        error: `${SUPRADOC_NOT_CONFIGURED}: the ${outcome.format} artifact was rendered but no artifact store is wired (REPORTS_BUCKET unbound), so no stored key exists — refusing to record it as generated.`,
+      });
       continue;
     }
     try {
@@ -157,10 +165,9 @@ export async function writeSupraDocReport(
  * latest-pointer copy. No DO meta is written: the key + fileName
  * ride R2 customMetadata and the caller's D1 run record.
  *
- * Unlike writeSupraDocReport's per-format leg (where no blob store
- * means the canonical row's inline body remains the copy), a
- * single-artifact store has no inline copy — an unbound bucket
- * fails closed by name instead of silently dropping the bytes.
+ * Like writeSupraDocReport's per-format leg (#7146), an unbound
+ * bucket fails closed by name instead of silently dropping the
+ * bytes or recording a keyless "generated".
  */
 export interface SupraDocArtifactStoreInput {
   key: string;

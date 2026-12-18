@@ -2309,55 +2309,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            result: {
-                                timestamp?: string;
-                                trigger?: string;
-                                provider?: string;
-                                broker?: string;
-                                environment?: string;
-                                mode?: string;
-                                modeSource?: string;
-                                yahooDataMode?: string;
-                                universe?: string;
-                                sector?: string;
-                                success?: boolean;
-                                totalScanned?: number;
-                                expectedCount?: number;
-                                matchedCount?: number;
-                                opportunities?: components["schemas"]["StockStandout"][];
-                                allStocks?: components["schemas"]["StockRow"][];
-                                pareto?: unknown;
-                                discoveryMessage?: string;
-                                filterSummary?: string;
-                                criteria?: {
-                                    [key: string]: unknown;
-                                };
-                                partial?: unknown;
-                                rejections?: {
-                                    symbol: string;
-                                    reason: string;
-                                }[];
-                                portfolioContext?: unknown;
-                                pdfKey?: string;
-                                pdfStatus?: string;
-                                pdfError?: string;
-                                xlsxKey?: string;
-                                xlsxStatus?: string;
-                                xlsxError?: string;
-                                csvKey?: string;
-                                csvStatus?: string;
-                                csvError?: string;
-                                technicalsCoverage?: unknown;
-                                sentimentCoverage?: unknown;
-                                quoteTrace?: unknown;
-                                error?: string;
-                                skippedDuplicate?: boolean;
-                                taskId?: string;
-                                runId?: string;
-                                appliedLearnings?: string[];
+                            count: number;
+                            runs: {
+                                [key: string]: unknown;
+                            }[];
+                            latest: {
+                                [key: string]: unknown;
                             } | null;
+                            historyLimit: number;
+                            timestamp: string;
                         };
                     };
                 };
@@ -2442,55 +2402,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            result: {
-                                timestamp?: string;
-                                trigger?: string;
-                                provider?: string;
-                                broker?: string;
-                                environment?: string;
-                                mode?: string;
-                                modeSource?: string;
-                                yahooDataMode?: string;
-                                universe?: string;
-                                sector?: string;
-                                success?: boolean;
-                                totalScanned?: number;
-                                expectedCount?: number;
-                                matchedCount?: number;
-                                opportunities?: components["schemas"]["StockStandout"][];
-                                allStocks?: components["schemas"]["StockRow"][];
-                                pareto?: unknown;
-                                discoveryMessage?: string;
-                                filterSummary?: string;
-                                criteria?: {
-                                    [key: string]: unknown;
-                                };
-                                partial?: unknown;
-                                rejections?: {
-                                    symbol: string;
-                                    reason: string;
-                                }[];
-                                portfolioContext?: unknown;
-                                pdfKey?: string;
-                                pdfStatus?: string;
-                                pdfError?: string;
-                                xlsxKey?: string;
-                                xlsxStatus?: string;
-                                xlsxError?: string;
-                                csvKey?: string;
-                                csvStatus?: string;
-                                csvError?: string;
-                                technicalsCoverage?: unknown;
-                                sentimentCoverage?: unknown;
-                                quoteTrace?: unknown;
-                                error?: string;
-                                skippedDuplicate?: boolean;
-                                taskId?: string;
-                                runId?: string;
-                                appliedLearnings?: string[];
+                            count: number;
+                            runs: {
+                                [key: string]: unknown;
                             }[];
+                            latest: {
+                                [key: string]: unknown;
+                            } | null;
+                            historyLimit: number;
+                            timestamp: string;
                         };
                     };
                 };

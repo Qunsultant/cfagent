@@ -66,18 +66,19 @@ describe("stockscr runtime invariants (#7131)", () => {
   });
 
   it("run records live in SupraRec D1 only: /api/screener/latest reads D1, never the DO history", () => {
+    // #7146: one read path — the SupraRes door over D1 canonical
+    // rows, served with the StockHub contract; the duplicate
+    // legacy handler is retired to archive/.
+    const routes = read("src/api/v2/routes/marketDataRoutes.ts");
+    expect(routes).toContain('path: "/api/screener/latest"');
+    expect(routes).toContain("createScreenerDoors");
+    expect(routes).toContain("historyLimit");
+    const doors = read("src/supra/suprares/doors/screenerDoors.ts");
+    expect(doors).toContain("listScheduledReports");
+    expect(doors).toContain("childReportIds");
     const handler = read("src/server/routes/handlers/screenerResearch.ts");
-    const latest = blockBetween(
-      handler,
-      '"/screener/latest"',
-      '"/screener/report.pdf"',
-    );
-    expect(latest).toContain("latestScreenerRunsFromD1");
-    expect(latest).not.toContain("getScreenerDoors");
-    expect(latest).not.toContain("getHistory");
-    // The D1 reader is the canonical-report adapter, source "screener".
-    expect(handler).toContain("createAuditReportAdapter");
-    expect(handler).toContain('source: "screener"');
+    expect(handler).not.toContain("latestScreenerRunsFromD1");
+    expect(handler).not.toContain('path.endsWith("/screener/latest")');
     // The seam reads its history back from the same D1 rows.
     const seam = read("src/workflows/runStockScreenViaEngine.ts");
     expect(seam).toContain("readScreenerRunHistoryFromD1");

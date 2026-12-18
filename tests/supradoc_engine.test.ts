@@ -558,7 +558,7 @@ describe("writer seam", () => {
     expect(body.formats.every((f) => typeof f.sha256 === "string")).toBe(true);
   });
 
-  it("records no key when no blob store is wired (inline bodies remain the only copy)", async () => {
+  it("fails a requested format by name when no blob store is wired (#7146)", async () => {
     const result = await generateReport(screenerRequest(["json"]));
     const written = await writeSupraDocReport(
       {
@@ -568,7 +568,9 @@ describe("writer seam", () => {
     );
     expect(written.canonical).toBeNull();
     expect(written.outcomes[0].key).toBeUndefined();
-    expect(written.outcomes[0].status).toBe("generated");
+    // Generated only with a stored key: unwired is a named failure.
+    expect(written.outcomes[0].status).toBe("failed");
+    expect(written.outcomes[0].error).toMatch(/SUPRADOC_NOT_CONFIGURED/);
   });
 
   it("a failing blob put fails only that format", async () => {

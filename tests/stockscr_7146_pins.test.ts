@@ -86,14 +86,28 @@ function expectNoDoCalls(file: string, src: string) {
 
 describe("stockscr #7146 pins", () => {
   it("Gap 1 — the D1 read resolves R2-pointer rows and parses the parent collation shape", () => {
+    // #7146 fix slice: the ONE read path is the SupraRes door; the
+    // duplicate legacy reader is archived, never a second home.
+    const doors = read("src/supra/suprares/doors/screenerDoors.ts");
+    expect(doors).toContain("resolveCanonicalReportBody");
+    expect(doors).toContain("childReportIds");
+    expect(doors).toContain("childIds");
+    const parser = read("src/services/runSummaries.ts");
+    expect(parser).toContain("parentJobId");
+    expect(parser).toContain("fallbackTimestamp");
     const handler = read("src/server/routes/handlers/screenerResearch.ts");
-    expect(handler).toContain("resolveCanonicalReportBody");
-    expect(handler).toContain("resolveScreenerRowBody");
-    expect(handler).toContain("screenRunFromParentReportRow");
-    expect(handler).toContain("childOpportunitiesForParent");
-    // Parent rows are runs; child shard rows merge in, never list as runs.
-    expect(handler).toContain("childReportIds");
-    expect(handler).toContain("childIds");
+    expect(handler).not.toContain("latestScreenerRunsFromD1");
+    expect(handler).not.toContain('path.endsWith("/screener/latest")');
+    expect(
+      existsSync(
+        join(ROOT, "archive/src/server/routes/handlers/screenerLatestD1Read.deprecated.ts"),
+      ),
+    ).toBe(true);
+    // The HTTP contract StockHub consumes, behind worker auth.
+    const routes = read("src/api/v2/routes/marketDataRoutes.ts");
+    expect(routes).toContain("screenerDoorHandler");
+    expect(routes).toContain("historyLimit");
+    expect(routes).toContain("authenticateWorkerApiRequest");
     // The engine seam's history read resolves R2 bodies before parsing.
     const seam = read("src/workflows/runStockScreenViaEngine.ts");
     expect(seam).toContain("resolveCanonicalReportBody");
@@ -210,17 +224,16 @@ describe("stockscr #7146 pins", () => {
       "// --- Mesh trace read (issue #2000, Phase 5 slice 3) ---",
     );
     expectNoDoCalls("src/server/routes/privacy.ts (/api/jobs branches)", jobsBlock);
-    // No ScreenerAgent DO reads in the /screener/latest read path
-    // (other routes in this file still take the optional DO
-    // accessor as a mount-provided dep — out of scope here).
-    const handlerSrc = read("src/server/routes/handlers/screenerResearch.ts");
-    const latestFn = blockBetween(
-      handlerSrc,
-      "async function latestScreenerRunsFromD1(",
-      "\n}\n",
+    // No ScreenerAgent DO reads in the /screener/latest read path:
+    // the door read path itself makes zero DO calls.
+    expectNoDoCalls(
+      "src/supra/suprares/doors/screenerDoors.ts",
+      read("src/supra/suprares/doors/screenerDoors.ts"),
     );
-    expect(stripComments(latestFn)).not.toContain("getScreenerDoors");
-    expect(stripComments(latestFn)).not.toContain("getHistory");
+    expectNoDoCalls(
+      "src/api/v2/routes/marketDataRoutes.ts",
+      read("src/api/v2/routes/marketDataRoutes.ts"),
+    );
     // The dead DO write for the scheduled last-runs list is gone.
     expect(stripComments(read("src/agents/orchestrator/scheduledCallbacks.ts"))).not.toContain(
       "screener:last_runs",
