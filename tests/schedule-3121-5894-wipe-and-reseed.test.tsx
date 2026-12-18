@@ -231,9 +231,9 @@ function installFetch(schedules: any[]) {
           intervalSeconds: body?.provenance?.intervalSeconds,
           payload: body?.provenance?.payload ?? {},
         });
-        return Response.json({ data: { success: true, schedule: { id } });
+      return Response.json({ data: { success: true, schedule: { id } } });
       }
-      if (url.includes("api_tik_schedule_delete")) { const id = new URL(url, "http://x").searchParams.get("id"); live = live.filter((s) => s.id !== id); return Response.json({ data: { data: { scheduleId: id, cancelled: true } }); } 
+    if (url.includes("api_tik_schedule_delete")) { const id = new URL(url, "http://x").searchParams.get("id"); live = live.filter((s) => s.id !== id); return Response.json({ data: { scheduleId: id, cancelled: true } }); }
     if (url === "/api/v2/tik/api_tik_schedule_cancel_all" && method === "POST") {
         const alarms = live.filter((s) => !s.paused);
         if (body?.confirm !== true) {
@@ -261,7 +261,7 @@ function installFetch(schedules: any[]) {
       if (url === "/api/maintenance/clear-table" && method === "POST") {
         const paused = live.filter((s) => s.paused);
         if (body?.confirm !== true) {
-          return Response.json({ data: {
+          return Response.json({
             table: "unified_schedules",
             scope: "instance",
             confirmed: false,
