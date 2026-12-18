@@ -315,6 +315,7 @@ jobs:
         env:
           TEST_MODE: ${{ needs.load-environment.outputs.test_mode }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          NODE_OPTIONS: --max-old-space-size=6144
         run: |
           if [ "$TEST_MODE" = "affected" ] && [ -n "$BASE_SHA" ]; then
             git fetch --no-tags --depth=50 origin "$BASE_SHA" 2>/dev/null || git fetch origin main --depth=50
@@ -328,7 +329,7 @@ jobs:
               exit 0
             fi
           fi
-          npx vitest run --shard=${{ matrix.shard }}/4 --maxWorkers=2 --reporter=verbose \
+          npx vitest run --shard=${{ matrix.shard }}/4 --maxWorkers=1 --reporter=verbose \
             --reporter=json --outputFile.json=vitest-results.json \
             --coverage --coverage.provider=v8 \
             --coverage.reporter=json --coverage.reporter=json-summary --coverage.reporter=text-summary \
@@ -410,6 +411,7 @@ jobs:
         env:
           TEST_MODE: ${{ needs.load-environment.outputs.test_mode }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          NODE_OPTIONS: --max-old-space-size=6144
         run: |
           if [ "$TEST_MODE" = "affected" ] && [ -n "$BASE_SHA" ]; then
             git fetch --no-tags --depth=50 origin "$BASE_SHA" 2>/dev/null || git fetch origin main --depth=50
@@ -423,7 +425,7 @@ jobs:
               exit 0
             fi
           fi
-          npx vitest run --shard=${{ matrix.shard }}/4 --maxWorkers=2 --reporter=verbose \
+          npx vitest run --shard=${{ matrix.shard }}/4 --maxWorkers=1 --reporter=verbose \
             --reporter=json --outputFile.json=vitest-results.json \
             --coverage --coverage.provider=v8 \
             --coverage.reporter=json --coverage.reporter=json-summary --coverage.reporter=text-summary \
