@@ -10,7 +10,7 @@
  * Every door name derives mechanically from the one registry
  * remainder (screenerNames.ts, owner-approved convention #7843):
  * API operation id = api_<remainder>, MCP tool =
- * mcp_<remainder> (identical remainder), route path = /api/ +
+ * mcp_<remainder> (identical remainder), route path = /api/v2/screener/ +
  * resource segments. No door name is hand-carried.
  * No domainBridge wrapper, no wrapBrokerScreener prefix dispatch
  * and no hand catalogue entry serves these 12 operations: the
@@ -40,11 +40,14 @@ import {
   screenerMcpToolName,
   screenerApiOperationId,
   screenerRoutePath,
+  SCREENER_OPERATION_ACCESS,
   SCREENER_OPERATION_RESOURCES,
   type ResourceDecl,
+  type ScreenerOperationAccess,
   type ScreenerOperationName,
 } from "./screenerNames";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
+import { registerOperationCatalogue } from "../../suprareg/catalogue/operations";
 import {
   createFeatureDisabledResponse,
   isFeatureEnabled,
@@ -60,9 +63,11 @@ import {
   RegenerateReportResponseSchema,
   ScreenerScreenRunInputSchema,
   ScreenerErrorResponseSchema,
+  ScreenerEmptyInputSchema,
   ScreenerHistoryResponseSchema,
   ScreenerLatestResponseSchema,
   ScreenerLimitQuerySchema,
+  ScreenerRunsQuerySchema,
   ScreenerReportDownloadQuerySchema,
   ScreenerReportDownloadResponseSchema,
   ScreenerTasksResponseSchema,
@@ -90,22 +95,108 @@ export interface ScreenerOperation {
   responseSchema: z.ZodTypeAny;
   /** Extra documented success status (201 create, 202 async screen). */
   successStatus?: 201 | 202;
-  /** Derived MCP tool name, when the operation has an MCP door. */
-  mcpTool?: string;
-  mcpInputSchema?: z.ZodTypeAny;
+  /** Derived MCP tool name: every operation has an MCP door. */
+  mcpTool: string;
+  mcpInputSchema: z.ZodTypeAny;
+  /** Persona/audience/scope from the one definition (#7949). */
+  access: ScreenerOperationAccess;
+  /** Direct handler binding from the definition — no switch dispatch. */
+  handler: ScreenerOperationHandler;
   /** Binary answer: projection never touches the body. */
   binary?: boolean;
 }
 
+/** What a bound handler receives: identity already resolved + PDP-checked at the door. */
+export interface ScreenerHandlerInput {
+  request: Request;
+  url: URL;
+  subPath: string;
+  userLogin: string;
+  env: Env;
+  audit: ReturnType<typeof createWorkerAuditFn>;
+}
+
+export type ScreenerOperationHandler = (
+  ctx: ScreenerHandlerInput,
+) => Promise<Response | null>;
+
 type ScreenerOperationDef = Omit<
   ScreenerOperation,
-  "id" | "path" | "resource" | "mcpTool"
-> & {
-  /** True when the operation also has an MCP door. */
-  mcp?: boolean;
-};
+  "id" | "path" | "resource" | "mcpTool" | "access"
+>;
 
 const asSchema = (s: unknown): z.ZodTypeAny => s as z.ZodTypeAny;
+
+
+const screenHandler: ScreenerOperationHandler = (ctx) =>
+  handleMarketDataCompareScreenRoutes(
+    undefined,
+    undefined,
+    { env: ctx.env, audit: ctx.audit },
+    ctx.request,
+    ctx.url,
+    ctx.subPath,
+    ctx.userLogin,
+  );
+
+const presetsHandler: ScreenerOperationHandler = (ctx) =>
+  handleScreenerPresetRoutes(
+    undefined,
+    undefined,
+    { db: (ctx.env as unknown as { AGENT_DB?: D1Database }).AGENT_DB },
+    ctx.request,
+    ctx.url,
+    ctx.subPath,
+    ctx.userLogin,
+  );
+
+const reportsHandler: ScreenerOperationHandler = (ctx) =>
+  handleScreenerResearchRoutes(
+    undefined,
+    undefined,
+    { env: ctx.env },
+    ctx.request,
+    ctx.url,
+    ctx.subPath,
+    ctx.userLogin,
+  );
+
+function doorReadHandler(
+  read: (
+    doors: ReturnType<typeof createScreenerDoors>,
+    ctx: ScreenerHandlerInput,
+    limit: number | undefined,
+  ) => Promise<unknown>,
+): ScreenerOperationHandler {
+  return async (ctx) => {
+    try {
+      const doors = createScreenerDoors(ctx.env as never, {
+        userLogin: ctx.userLogin,
+      });
+      const limitParam = ctx.url.searchParams.get("limit");
+      const limit = limitParam ? Number(limitParam) : undefined;
+      const result = await read(doors, ctx, limit);
+      return Response.json({ ok: true, result });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      const code = (err as { code?: unknown })?.code;
+      return Response.json(
+        { error: message, ...(typeof code === "string" ? { code } : {}) },
+        { status: code === "SUPRADOC_NOT_CONFIGURED" ? 503 : 500 },
+      );
+    }
+  };
+}
+
+const latestHandler = doorReadHandler((doors, ctx) =>
+  doors.getLatest(ctx.userLogin),
+);
+const historyHandler = doorReadHandler((doors, ctx, limit) =>
+  doors.getHistory(ctx.userLogin, limit),
+);
+const tasksHandler = doorReadHandler((doors, ctx, limit) =>
+  doors.listScreenerTasks(ctx.userLogin, limit),
+);
 
 /** The 12 stock-screener operations, defined once by registry remainder. */
 const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
@@ -116,13 +207,15 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
     requestBody: asSchema(StockScreenRequestSchema),
     responseSchema: asSchema(StockScreenResponseSchema),
     successStatus: 202,
-    mcp: true,
+    handler: screenHandler,
     mcpInputSchema: asSchema(ScreenerScreenRunInputSchema),
   },
   {
     name: "screener_screen_read",
     method: "get",
     summary: "Run or read latest stock screener scan",
+    handler: screenHandler,
+    mcpInputSchema: asSchema(MarketScreenQuerySchema),
     requestQuery: asSchema(MarketScreenQuerySchema),
     responseSchema: asSchema(StockScreenResponseSchema),
   },
@@ -130,12 +223,16 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
     name: "screener_presets_list",
     method: "get",
     summary: "List saved screener presets",
+    handler: presetsHandler,
+    mcpInputSchema: asSchema(ScreenerEmptyInputSchema),
     responseSchema: asSchema(PresetsListResponseSchema),
   },
   {
     name: "screener_presets_create",
     method: "post",
     summary: "Create a screener preset",
+    handler: presetsHandler,
+    mcpInputSchema: asSchema(PresetCreateRequestSchema.partial()),
     // Partial at the route (auth-first): the handler authenticates
     // first (401) and enforces name/assetClass/criteria with its
     // own 400s. Schemas document; handlers enforce.
@@ -147,6 +244,8 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
     name: "screener_presets_delete",
     method: "delete",
     summary: "Delete a screener preset",
+    handler: presetsHandler,
+    mcpInputSchema: asSchema(PresetIdParamsSchema),
     requestParams: asSchema(PresetIdParamsSchema),
     responseSchema: asSchema(PresetDeleteResponseSchema),
   },
@@ -154,12 +253,16 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
     name: "screener_report_regenerate_run",
     method: "post",
     summary: "Regenerate screener PDF/XLSX report",
+    handler: reportsHandler,
+    mcpInputSchema: asSchema(ScreenerEmptyInputSchema),
     responseSchema: asSchema(RegenerateReportResponseSchema),
   },
   {
     name: "screener_report_pdf_download",
     method: "get",
     summary: "Download screener PDF report",
+    handler: reportsHandler,
+    mcpInputSchema: asSchema(ScreenerReportDownloadQuerySchema),
     requestQuery: asSchema(ScreenerReportDownloadQuerySchema),
     responseSchema: asSchema(ScreenerReportDownloadResponseSchema),
     binary: true,
@@ -168,6 +271,8 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
     name: "screener_report_xlsx_download",
     method: "get",
     summary: "Download screener XLSX report",
+    handler: reportsHandler,
+    mcpInputSchema: asSchema(ScreenerReportDownloadQuerySchema),
     requestQuery: asSchema(ScreenerReportDownloadQuerySchema),
     responseSchema: asSchema(ScreenerReportDownloadResponseSchema),
     binary: true,
@@ -176,6 +281,8 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
     name: "screener_report_csv_download",
     method: "get",
     summary: "Download screener CSV report",
+    handler: reportsHandler,
+    mcpInputSchema: asSchema(ScreenerReportDownloadQuerySchema),
     requestQuery: asSchema(ScreenerReportDownloadQuerySchema),
     responseSchema: asSchema(ScreenerReportDownloadResponseSchema),
     binary: true,
@@ -183,20 +290,27 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
   {
     name: "screener_latest_read",
     method: "get",
-    summary: "Read latest screener run (SupraRes door, D1 run record)",
+    summary: "Read latest screener run (?view=latest on the runs collection)",
+    handler: latestHandler,
+    mcpInputSchema: asSchema(ScreenerEmptyInputSchema),
+    requestQuery: asSchema(ScreenerRunsQuerySchema),
     responseSchema: asSchema(ScreenerLatestResponseSchema),
   },
   {
     name: "screener_history_list",
     method: "get",
-    summary: "Read screener run history (SupraRes door, D1 run records)",
-    requestQuery: asSchema(ScreenerLimitQuerySchema),
+    summary: "List screener runs (SupraRes door, D1 run records)",
+    handler: historyHandler,
+    mcpInputSchema: asSchema(ScreenerLimitQuerySchema),
+    requestQuery: asSchema(ScreenerRunsQuerySchema),
     responseSchema: asSchema(ScreenerHistoryResponseSchema),
   },
   {
     name: "screener_tasks_list",
     method: "get",
     summary: "List screener tasks (SupraRes door, D1 task ledger)",
+    handler: tasksHandler,
+    mcpInputSchema: asSchema(ScreenerLimitQuerySchema),
     requestQuery: asSchema(ScreenerLimitQuerySchema),
     responseSchema: asSchema(ScreenerTasksResponseSchema),
   },
@@ -204,16 +318,14 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
 
 /** Operations with every door name derived from the registry remainder. */
 export const SCREENER_OPERATIONS: readonly ScreenerOperation[] =
-  SCREENER_OPERATION_DEFS.map((def) => {
-    const { mcp, ...rest } = def;
-    return {
-      ...rest,
-      id: screenerApiOperationId(def.name),
-      resource: SCREENER_OPERATION_RESOURCES[def.name],
-      path: screenerRoutePath(def.name),
-      ...(mcp ? { mcpTool: screenerMcpToolName(def.name) } : {}),
-    };
-  });
+  SCREENER_OPERATION_DEFS.map((def) => ({
+    ...def,
+    id: screenerApiOperationId(def.name),
+    resource: SCREENER_OPERATION_RESOURCES[def.name],
+    access: SCREENER_OPERATION_ACCESS[def.name],
+    path: screenerRoutePath(def.name),
+    mcpTool: screenerMcpToolName(def.name),
+  }));
 
 /** The generated catalogue: a view of the definitions, never hand-kept. */
 export function screenerCatalogue() {
@@ -225,9 +337,17 @@ export function screenerCatalogue() {
     path: op.path,
     resource: op.resource,
     summary: op.summary,
-    ...(op.mcpTool ? { mcpTool: op.mcpTool } : {}),
+    mcpTool: op.mcpTool,
+    persona: op.access.persona,
+    audience: op.access.audience,
+    scope: op.access.scope,
+    ...(op.resource.view ? { view: op.resource.view } : {}),
   }));
 }
+
+// Registered in SupraReg and served in the catalogue payload
+// (#7949) — generated from the definitions above, never hand-kept.
+registerOperationCatalogue("suprares", screenerCatalogue());
 
 function operationById(id: ScreenerOperationId): ScreenerOperation {
   const op = SCREENER_OPERATIONS.find((o) => o.id === id);
@@ -303,6 +423,19 @@ export async function dispatchScreenerOperation(
   const caller = await resolveApiCaller(request, env);
   if (!caller) return unauthorizedJson();
   const { userLogin, principalKind } = caller;
+  // PDP at the door (#7949): persona/audience/scope are declared
+  // in the one definition; a principal kind outside the declared
+  // audience is refused by name, identical on REST and MCP.
+  if (!op.access.audience.includes(principalKind)) {
+    return Response.json(
+      {
+        ok: false,
+        code: "FORBIDDEN_AUDIENCE",
+        error: `Operation ${id} does not admit ${principalKind} callers.`,
+      },
+      { status: 403 },
+    );
+  }
   const audit = createWorkerAuditFn(env, userLogin, executionWaiter);
   audit(id, "research", {
     operation: id,
@@ -310,6 +443,8 @@ export async function dispatchScreenerOperation(
     path: op.path,
     resource: op.resource,
     principalKind,
+    persona: op.access.persona,
+    scope: op.access.scope,
   });
 
   const url = new URL(request.url);
@@ -324,74 +459,19 @@ export async function dispatchScreenerOperation(
   normalized.headers.set("x-principal-kind", principalKind);
   const normalizedUrl = new URL(normalized.url);
 
-  let res: Response | null;
-  switch (id) {
-    case "api_screener_screen_run":
-    case "api_screener_screen_read":
-      res = await handleMarketDataCompareScreenRoutes(
-        undefined,
-        undefined,
-        { env, audit },
-        normalized,
-        normalizedUrl,
-        subPath,
-        userLogin,
-      );
-      break;
-    case "api_screener_presets_list":
-    case "api_screener_presets_create":
-    case "api_screener_presets_delete":
-      res = await handleScreenerPresetRoutes(
-        undefined,
-        undefined,
-        { db: (env as unknown as { AGENT_DB?: D1Database }).AGENT_DB },
-        normalized,
-        normalizedUrl,
-        subPath,
-        userLogin,
-      );
-      break;
-    case "api_screener_report_regenerate_run":
-    case "api_screener_report_pdf_download":
-    case "api_screener_report_xlsx_download":
-    case "api_screener_report_csv_download":
-      res = await handleScreenerResearchRoutes(
-        undefined,
-        undefined,
-        { env },
-        normalized,
-        normalizedUrl,
-        subPath,
-        userLogin,
-      );
-      break;
-    case "api_screener_latest_read":
-    case "api_screener_history_list":
-    case "api_screener_tasks_list": {
-      try {
-        const doors = createScreenerDoors(env as never, { userLogin });
-        const limitParam = url.searchParams.get("limit");
-        const limit = limitParam ? Number(limitParam) : undefined;
-        const result =
-          id === "api_screener_latest_read"
-            ? await doors.getLatest(userLogin)
-            : id === "api_screener_history_list"
-              ? await doors.getHistory(userLogin, limit)
-              : await doors.listScreenerTasks(userLogin, limit);
-        res = Response.json({ ok: true, result });
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        const code = (err as { code?: unknown })?.code;
-        res = Response.json(
-          { error: message, ...(typeof code === "string" ? { code } : {}) },
-          { status: code === "SUPRADOC_NOT_CONFIGURED" ? 503 : 500 },
-        );
-      }
-      break;
-    }
-  }
+  const res = await op.handler({
+    request: normalized,
+    url: normalizedUrl,
+    subPath,
+    userLogin,
+    env,
+    audit,
+  });
   if (!res) {
-    res = Response.json({ error: "Not found" }, { status: 404 });
+    return projectResponse(
+      id,
+      Response.json({ error: "Not found" }, { status: 404 }),
+    );
   }
   return projectResponse(id, res);
 }
@@ -407,7 +487,15 @@ const TAG = "Market data & screens";
  * enforce).
  */
 export function registerScreenerRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
+  const registered = new Set<string>();
   for (const op of SCREENER_OPERATIONS) {
+    // Latest and history share GET /runs (view is a query): the
+    // route registers once, dispatch selects the operation by
+    // the declared view value.
+    if (op.resource.view) continue;
+    const routeKey = `${op.method} ${op.path}`;
+    if (registered.has(routeKey)) continue;
+    registered.add(routeKey);
     const requestSection: Record<string, unknown> = {};
     if (op.requestParams) requestSection.params = op.requestParams;
     if (op.requestQuery) requestSection.query = op.requestQuery;
@@ -453,7 +541,16 @@ export function registerScreenerRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
       };
       const snapshot = c.get("rawSnapshot");
       const req = snapshot && !snapshot.bodyUsed ? snapshot : c.req.raw;
-      return dispatchScreenerOperation(op.id, req as Request, c.env, waiter);
+      const view = new URL((req as Request).url).searchParams.get("view");
+      const viewOp = SCREENER_OPERATIONS.find(
+        (o) => o.method === op.method && o.path === op.path && o.resource.view === view,
+      );
+      return dispatchScreenerOperation(
+        viewOp && view ? viewOp.id : op.id,
+        req as Request,
+        c.env,
+        waiter,
+      );
     }) as never);
   }
 }

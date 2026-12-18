@@ -311,7 +311,7 @@ export async function handlePlatformRetrievalRoutes(request: Request, env: Env, 
  * Slice 7 of Qunsultant/cfagent#2902 (Platform & commerce) — moves only.
  * Scanner MCP family only (#7865 legacy /mcp, /api/mcp and
  * /api/mcp/catalog removed; unified surface /mcp/v2, catalogue
- * GET /api/v2/mcp/catalog), /mcp/scanner and
+ * GET /api/v2/mcp/catalogs), /mcp/scanner and
  * /mcp/scanner/* (x402 pay-per-use options scanner). Returns null when
  * no branch matches, so handleFetch falls through to the next
  * delegation exactly as the inline chain did.

@@ -147,9 +147,9 @@ export function RunDetailView({
   onRegenerated,
 }: RunDetailViewProps) {
   const outcome = outcomeOf(run);
-  const pdfUrl = run.reportUrl || (run.pdfKey ? `/api/screener/report.pdf?key=${encodeURIComponent(run.pdfKey)}` : null);
-  const xlsxUrl = run.xlsxKey ? `/api/screener/report.xlsx?key=${encodeURIComponent(run.xlsxKey)}` : null;
-  const csvUrl = run.csvKey ? `/api/screener/report.csv?key=${encodeURIComponent(run.csvKey)}` : null;
+  const pdfUrl = run.reportUrl || (run.pdfKey ? `/api/v2/screener/reports.pdf?key=${encodeURIComponent(run.pdfKey)}` : null);
+  const xlsxUrl = run.xlsxKey ? `/api/v2/screener/reports.xlsx?key=${encodeURIComponent(run.xlsxKey)}` : null;
+  const csvUrl = run.csvKey ? `/api/v2/screener/reports.csv?key=${encodeURIComponent(run.csvKey)}` : null;
   const [replayLoading, setReplayLoading] = useState(false);
   const [regenerateLoading, setRegenerateLoading] = useState(false);
   const [regenerateError, setRegenerateError] = useState<string | null>(null);

@@ -91,6 +91,7 @@ import {
 } from "../../../trading";
 import type { OptionScreenResult } from "../../../types";
 import type { ScreenerRunResult } from "../ports/screenerPorts";
+import { createScreenerStorePort } from "../ports/screenerStorePort";
 import type { PlatformContext } from "../../supraset/core/platformContext";
 import { screenerPlatformContextFor } from "./screenerPlatformContext";
 
@@ -184,8 +185,12 @@ export function createScreenerDoors(
     typeof depsOrUserLogin === "string"
       ? { userLogin: depsOrUserLogin }
       : depsOrUserLogin;
-  const bindings = env ?? {};
-  const { AGENT_DB, REPORTS_BUCKET } = bindings;
+  // #7949: bindings arrive through the store port — doors never
+  // read the AGENT_DB / REPORTS_BUCKET bindings directly.
+  const storePort = createScreenerStorePort(env as Record<string, unknown>);
+  const bindings = storePort.env;
+  const AGENT_DB = storePort.db;
+  const REPORTS_BUCKET = storePort.bucket;
   // #7743: resolved once per doors instance from catalogue defaults.
   const platformContext = screenerPlatformContextFor({
     serviceId: deps.serviceId,

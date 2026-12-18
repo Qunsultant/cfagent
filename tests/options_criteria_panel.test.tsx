@@ -70,7 +70,7 @@ const presetOptions: ScreenerPreset = {
 beforeEach(() => {
   (globalThis as any).fetch = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
-    if (url === "/api/screener/presets" && method === "GET") {
+    if (url === "/api/v2/screener/presets" && method === "GET") {
       return jsonResponse(200, {
         presets: [
           {

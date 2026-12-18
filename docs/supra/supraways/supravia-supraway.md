@@ -76,11 +76,13 @@ strict zod input/output schema, handler and scope; both doors,
 the catalogue, client types and the parity pin are generated
 from that entry, and no door name is ever hand-carried. The API
 operation id and catalogue id are `api_` + remainder; the MCP
-tool name is `mcp_` + remainder; the route path is `/api/` plus
-the slug/resource segments joined by "/" (`/api/screener/screen`),
-a trailing pdf/xlsx/csv resource segment renders as a format
-extension (`/api/screener/report.pdf`), and a declared path
-param appends `/{param}` (`/api/screener/presets/{id}`).
+tool name is `mcp_` + remainder; the route path is generated
+from the typed resource declaration under the `/api/v2/<slug>`
+mount (`/api/v2/screener/screens`), a binary representation
+renders as a format extension on the plural collection
+(`/api/v2/screener/reports.pdf`), a declared path param appends
+`/{param}` (`/api/v2/screener/presets/{id}`), and a view is a
+query (`/api/v2/screener/runs?view=latest`).
 Consumers (agent, MCP client, UX, Copilot, Autopilot) consume
 the doors directly under the same remainder and import the
 derived constants; renaming an operation is a one-place
@@ -93,8 +95,8 @@ hand-carried door name, or on a retired spelling in `src/`
 
 **Reference implementation:** the stock screener (#7835) — its
 12 operations (screen run/read, presets list/create/delete,
-report regenerate + pdf/xlsx/csv downloads, latest/history/
-tasks) are defined once in
+report regenerate + pdf/xlsx/csv downloads, latest/history
+(?view=latest on runs), tasks) are defined once in
 `src/supra/suprares/doors/screenerRoutes.ts` from the strict
 schemas in `src/supra/suprares/doors/screenerSchemas.ts`
 (preset shapes are drizzle-zod projections of
@@ -192,10 +194,10 @@ The path is never hand-spelled: `resourcePath()` generates it from
 the one definition, so a rename regenerates route, spec,
 catalogue, and typed client together and missed consumers break
 at typecheck. Reference implementation: the stock screener
-(#7835) — `POST /api/screener/screens`,
-`DELETE /api/screener/presets/{id}`,
-`POST /api/screener/report:regenerate`,
-`GET /api/screener/runs/latest`.
+(#7835) — `POST /api/v2/screener/screens`,
+`DELETE /api/v2/screener/presets/{id}`,
+`POST /api/v2/screener/reports:regenerate`,
+`GET /api/v2/screener/runs?view=latest`.
 
 **Intent:** predictable paths a consumer can guess and a machine
 can generate; one definition, every spelling derived.
@@ -254,10 +256,10 @@ The path is never hand-spelled: `resourcePath()` generates it from
 the one definition, so a rename regenerates route, spec,
 catalogue, and typed client together and missed consumers break
 at typecheck. Reference implementation: the stock screener
-(#7835) — `POST /api/screener/screens`,
-`DELETE /api/screener/presets/{id}`,
-`POST /api/screener/report:regenerate`,
-`GET /api/screener/runs/latest`.
+(#7835) — `POST /api/v2/screener/screens`,
+`DELETE /api/v2/screener/presets/{id}`,
+`POST /api/v2/screener/reports:regenerate`,
+`GET /api/v2/screener/runs?view=latest`.
 
 **Intent:** predictable paths a consumer can guess and a machine
 can generate; one definition, every spelling derived.
@@ -331,10 +333,10 @@ The path is never hand-spelled: `resourcePath()` generates it from
 the one definition, so a rename regenerates route, spec,
 catalogue, and typed client together and missed consumers break
 at typecheck. Reference implementation: the stock screener
-(#7835) — `POST /api/screener/screens`,
-`DELETE /api/screener/presets/{id}`,
-`POST /api/screener/report:regenerate`,
-`GET /api/screener/runs/latest`.
+(#7835) — `POST /api/v2/screener/screens`,
+`DELETE /api/v2/screener/presets/{id}`,
+`POST /api/v2/screener/reports:regenerate`,
+`GET /api/v2/screener/runs?view=latest`.
 
 **Intent:** predictable paths a consumer can guess and a machine
 can generate; one definition, every spelling derived.

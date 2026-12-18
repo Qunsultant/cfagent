@@ -21,15 +21,19 @@
  *     ("mcp_screener_screen_run")
  *   route path = generated from the entry's typed resource
  *     declaration (SCREENER_OPERATION_RESOURCES below) per the
- *     resource-path grammar (#7925, supravia-SW-10): plural
- *     collections ("/api/screener/screens", ".../presets",
- *     ".../runs", ".../tasks"), identity in the path
- *     (".../presets/{id}"), colon custom method for the
- *     non-CRUD transition (".../report:regenerate"), declared
- *     singleton with format extension for binary reports
- *     (".../report.pdf"), declared named instance for the
- *     latest run (".../runs/latest"). The path is never
- *     hand-spelled; renaming the resource regenerates it.
+ *     resource-path grammar (#7925, supravia-SW-10), mounted
+ *     at /api/v2/screener: plural collections
+ *     ("/api/v2/screener/screens", ".../presets", ".../runs",
+ *     ".../tasks"), identity in the path (".../presets/{id}"),
+ *     colon custom method on the plural collection for the
+ *     non-CRUD transition (".../reports:regenerate"), format
+ *     extension on the plural collection for binary report
+ *     representations (".../reports.pdf"). The latest run is a
+ *     declared view query on the runs collection
+ *     (".../runs?view=latest"), never a path segment. No legacy
+ *     mount, singular host, or
+ *     named instance survives; the path is never hand-spelled
+ *     and renaming the resource regenerates it.
  *
  * Consumers import the derived constants
  * from here; the parity pin in
@@ -78,16 +82,57 @@ export const SCREENER_OPERATION_RESOURCES: Record<
   screener_presets_create: { collection: "presets" },
   screener_presets_delete: { collection: "presets", instanceId: "id" },
   screener_report_regenerate_run: {
-    collection: "report",
-    singleton: true,
+    collection: "reports",
     customMethod: "regenerate",
   },
-  screener_report_pdf_download: { collection: "report", singleton: true, format: "pdf" },
-  screener_report_xlsx_download: { collection: "report", singleton: true, format: "xlsx" },
-  screener_report_csv_download: { collection: "report", singleton: true, format: "csv" },
-  screener_latest_read: { collection: "runs", namedInstance: "latest" },
+  screener_report_pdf_download: { collection: "reports", format: "pdf" },
+  screener_report_xlsx_download: { collection: "reports", format: "xlsx" },
+  screener_report_csv_download: { collection: "reports", format: "csv" },
+  screener_latest_read: { collection: "runs", view: "latest" },
   screener_history_list: { collection: "runs" },
   screener_tasks_list: { collection: "tasks" },
+};
+
+/**
+ * Persona/audience/scope per operation (#7949): declared in the
+ * one definition, enforced by the PDP check at both doors
+ * (REST dispatch + generated MCP). Persona is the consuming
+ * persona class; audience is the principal kinds admitted;
+ * scope is the MCP scope the operation requires.
+ */
+export interface ScreenerOperationAccess {
+  persona: "consumer" | "operator";
+  audience: readonly ("session" | "service-token")[];
+  scope: "mcp:read" | "mcp:write";
+}
+
+const CONSUMER_READ: ScreenerOperationAccess = {
+  persona: "consumer",
+  audience: ["session", "service-token"],
+  scope: "mcp:read",
+};
+const CONSUMER_WRITE: ScreenerOperationAccess = {
+  persona: "consumer",
+  audience: ["session", "service-token"],
+  scope: "mcp:write",
+};
+
+export const SCREENER_OPERATION_ACCESS: Record<
+  ScreenerOperationName,
+  ScreenerOperationAccess
+> = {
+  screener_screen_run: CONSUMER_WRITE,
+  screener_screen_read: CONSUMER_READ,
+  screener_presets_list: CONSUMER_READ,
+  screener_presets_create: CONSUMER_WRITE,
+  screener_presets_delete: CONSUMER_WRITE,
+  screener_report_regenerate_run: CONSUMER_WRITE,
+  screener_report_pdf_download: CONSUMER_READ,
+  screener_report_xlsx_download: CONSUMER_READ,
+  screener_report_csv_download: CONSUMER_READ,
+  screener_latest_read: CONSUMER_READ,
+  screener_history_list: CONSUMER_READ,
+  screener_tasks_list: CONSUMER_READ,
 };
 
 /** API operation id (OpenAPI operationId, catalogue id): api_<remainder>. */
@@ -106,7 +151,7 @@ export function screenerMcpToolName(
 
 /** Route path: generated from the typed resource declaration. */
 export function screenerRoutePath(name: ScreenerOperationName): string {
-  return resourcePath("/api/screener", SCREENER_OPERATION_RESOURCES[name]);
+  return resourcePath("/api/v2/screener", SCREENER_OPERATION_RESOURCES[name]);
 }
 
 /** The one MCP-exposed screener operation's derived tool name. */

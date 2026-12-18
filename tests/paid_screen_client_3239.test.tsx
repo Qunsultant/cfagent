@@ -42,7 +42,7 @@ function installFetch(opts: {
       screenBodies.push(body);
       return opts.screen(body);
     }
-    if (url.includes("/api/screener/runs/latest")) return Response.json({ runs: [] });
+    if (url.includes("/api/v2/screener/runs")) return Response.json({ ok: true, result: [] });
     return Response.json({});
   }) as typeof fetch;
   return { screenBodies };

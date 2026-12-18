@@ -28,6 +28,7 @@ import { UNIVERSES } from "./universes";
 
 export * from "./types";
 export * from "./routes";
+export * from "./operations";
 export * from "./serviceDefaults";
 export {
   ACCOUNT_TYPES, ASSET_TYPES, BROKERS, CHANNELS, HORIZONS, INDEXES, JOBS,

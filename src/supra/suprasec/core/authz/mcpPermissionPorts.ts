@@ -92,7 +92,11 @@ import { getCompiledPolicySnapshot, type Permission, type PolicySnapshot, type R
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import type { ObligationAuditWriter } from "@supra/sec/authz/obligations";
 import { createExecutionStore, type ExecutionRecord, type ExecutionSeal } from "../../../../mcps/openaimp/executionStore";
-import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../../../suprares/doors/screenerNames";
+import {
+  SCREENER_OPERATION_ACCESS,
+  SCREENER_OPERATION_NAMES,
+  screenerMcpToolName,
+} from "../../../suprares/doors/screenerNames";
 
 /** Stable business-error code for a refused tool call (see outcomeCatalog.json). */
 export const MCP_PERMISSION_DENIED_CODE = "FAILURE_MCP_PERMISSION_DENIED";
@@ -357,10 +361,15 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   browser_snap_transaction: "mcp:write",
   browser_capture_page: "mcp:write",
   slack_dispatch_transaction_snap: "mcp:write",
-  // #2488: the mesh screen door — starting a screen workflow
-  // changes state (and is budget-gated inside the door when
-  // monetization is on); the command itself moves no money.
-  [SCREENER_SCREEN_RUN_MCP_TOOL]: "mcp:write",
+  // #7949: all 12 screener MCP doors declare scope in the one
+  // definition (SCREENER_OPERATION_ACCESS) — generated here,
+  // never hand-listed.
+  ...Object.fromEntries(
+    SCREENER_OPERATION_NAMES.map((name) => [
+      screenerMcpToolName(name),
+      SCREENER_OPERATION_ACCESS[name].scope,
+    ]),
+  ),
   // #2581: the mesh options-strategy door — runs the options
   // evaluation engine over a universe batch (a read-shaped
   // scan that persists nothing itself and moves no money; the

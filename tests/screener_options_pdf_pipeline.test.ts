@@ -201,7 +201,7 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
     });
   });
 
-  describe("4. Serve: UI Download Endpoints (/api/screener/report.pdf & /api/options/report.pdf)", () => {
+  describe("4. Serve: UI Download Endpoints (/api/v2/screener/reports.pdf & /api/options/report.pdf)", () => {
     it("serves screener PDF report with correct headers and status 200", async () => {
       const pdfBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x01, 0x02]);
       // Issue #7131 — GET /screener/report.pdf reads the bytes from
@@ -233,13 +233,13 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
         getScreenerExecutionContext: vi.fn(async () => ({ userLogin: "alice" })),
       };
 
-      const req = new Request("https://agent.openaimp.com/api/screener/report.pdf?key=key-stock-1", {
+      const req = new Request("https://agent.openaimp.com/api/v2/screener/reports.pdf?key=key-stock-1", {
         method: "GET",
         headers: { "x-user-login": "alice" },
       });
       const url = new URL(req.url);
 
-      const res = (await handleScreenerResearchRoutes(undefined, undefined, ctx, req, url, "/api/screener/report.pdf", "s1")) as Response;
+      const res = (await handleScreenerResearchRoutes(undefined, undefined, ctx, req, url, "/api/v2/screener/reports.pdf", "s1")) as Response;
       expect(res.status).toBe(200);
       expect(res.headers.get("Content-Type")).toBe("application/pdf");
       expect(res.headers.get("Content-Disposition")).toContain('attachment; filename="screener-report.pdf"');

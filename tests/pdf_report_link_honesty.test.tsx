@@ -11,7 +11,7 @@
  *     newer run's report (the wrong-run class #297 fixed for the
  *     stock screener's keyed links).
  *   - ScreenerResultsView: `reportUrl || (pdfKey ? keyed :
- *     "/api/screener/report.pdf")` — the same keyless fallback for
+ *     "/api/v2/screener/reports.pdf")` — the same keyless fallback for
  *     runs whose per-run PDF generation failed (pdfKey is set only
  *     on success) and for failed runs.
  *
@@ -109,7 +109,7 @@ async function render(node: React.ReactNode) {
 
 function pdfAnchors(): HTMLAnchorElement[] {
   return Array.from(container.querySelectorAll<HTMLAnchorElement>("a")).filter((a) =>
-    (a.getAttribute("href") || "").includes("report.pdf"),
+    /reports?\.pdf/.test(a.getAttribute("href") || ""),
   );
 }
 
@@ -172,14 +172,14 @@ describe("ScreenerResultsView PDF link (#126 PR-D)", () => {
     const anchors = pdfAnchors();
     expect(anchors).toHaveLength(1);
     expect(anchors[0].getAttribute("href")).toBe(
-      `/api/screener/report.pdf?key=${encodeURIComponent(pdfKey)}`,
+      `/api/v2/screener/reports.pdf?key=${encodeURIComponent(pdfKey)}`,
     );
     expect(container.querySelector("button[title=\"Download this run's standout opportunities as CSV\"]")).not.toBeNull();
     expect(container.querySelector("button[title=\"Download this run's full result as JSON\"]")).not.toBeNull();
   });
 
   it("a run's own reportUrl wins over its pdfKey (precedence unchanged)", async () => {
-    const reportUrl = "/api/screener/report.pdf?key=screener%3Apdf%3Aexplicit.pdf";
+    const reportUrl = "/api/v2/screener/reports.pdf?key=screener%3Apdf%3Aexplicit.pdf";
     await render(
       React.createElement(ScreenerResultsView, {
         result: screenRun({ reportUrl, pdfKey: "screener:pdf:other.pdf" }),
@@ -194,7 +194,7 @@ describe("ScreenerResultsView PDF link (#126 PR-D)", () => {
     await render(React.createElement(ScreenerResultsView, { result: screenRun({}) }));
     expect(pdfAnchors()).toHaveLength(0);
     const allHrefs = Array.from(container.querySelectorAll("a")).map((a) => a.getAttribute("href"));
-    expect(allHrefs).not.toContain("/api/screener/report.pdf");
+    expect(allHrefs).not.toContain("/api/v2/screener/reports.pdf");
     expect(container.textContent).not.toContain("Download PDF report");
     // The result set itself is still downloadable (PR-B exports).
     expect(container.querySelector("button[title=\"Download this run's standout opportunities as CSV\"]")).not.toBeNull();

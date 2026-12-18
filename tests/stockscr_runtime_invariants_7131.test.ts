@@ -12,7 +12,7 @@ import { join } from "node:path";
  *      is retired by rename (never deleted, never re-added); the
  *      catalog carries exactly one `job:screener` definition; the
  *      SCREENER_WORKFLOW binding stays retired.
- *   2. Run records live in SupraRec D1 only: GET /api/screener/runs/latest
+ *   2. Run records live in SupraRec D1 only: GET /api/v2/screener/runs?view=latest
  *      reads the D1 canonical rows (source "screener"), never the
  *      ScreenerAgent DO history; the engine seam reads its history
  *      back from the same D1 rows.
@@ -65,16 +65,14 @@ describe("stockscr runtime invariants (#7131)", () => {
     expect(read("src/workflows/screenDispatch.ts")).not.toContain("ScreenerScreenWorkflow");
   });
 
-  it("run records live in SupraRec D1 only: /api/screener/runs/latest reads D1, never the DO history", () => {
+  it("run records live in SupraRec D1 only: /api/v2/screener/runs?view=latest reads D1, never the DO history", () => {
+    // #7949: the runs door (SupraRes) is the one read path; the
+    // legacy handler branch is gone.
     const handler = read("src/server/routes/handlers/screenerResearch.ts");
-    const latest = blockBetween(
-      handler,
-      '"/screener/runs/latest"',
-      '"/screener/report.pdf"',
-    );
-    expect(latest).toContain("latestScreenerRunsFromD1");
-    expect(latest).not.toContain("getScreenerDoors");
-    expect(latest).not.toContain("getHistory");
+    expect(handler).not.toContain("/screener/runs/latest");
+    const doors = read("src/supra/suprares/doors/screenerDoors.ts");
+    expect(doors).toContain("listScheduledReports");
+    expect(doors).not.toContain("screener:history");
     // The D1 reader is the canonical-report adapter, source "screener".
     expect(handler).toContain("createAuditReportAdapter");
     expect(handler).toContain('source: "screener"');
@@ -112,14 +110,13 @@ describe("stockscr runtime invariants (#7131)", () => {
   });
 
   it("full deps, no `as never`: the Worker dispatchers pass typed deps for the screener + reports routes", () => {
+    // #7949: no screener prefix branch in the broker router — the
+    // generated door dispatch is the one path.
     const broker = read("src/server/routes/brokerScreenerWorkerApi.ts");
-    const screenerBranch = stripComments(blockBetween(
-      broker,
-      'subPath === "/screener"',
-      'subPath === "/market-data"',
-    ));
-    expect(screenerBranch).not.toContain("as never");
-    expect(screenerBranch).toContain("handleScreenerResearchRoutes");
+    expect(broker).not.toContain('subPath === "/screener"');
+    expect(read("src/supra/suprares/doors/screenerRoutes.ts")).toContain(
+      "dispatchScreenerOperation",
+    );
     const copilot = read("src/server/routes/copilotSchedulesWorkerApi.ts");
     const reportsBranch = stripComments(blockBetween(
       copilot,

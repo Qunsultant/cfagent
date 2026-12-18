@@ -54,7 +54,6 @@ import {
 } from "../src/agents/orchestrator/meshDoors";
 import {
   ProposeStockTradeCommand,
-  ScreenerScreenRunCommand,
   ProposeOptionsTradeCommand,
   GetTradingAccountsCommand,
   GetTradingPositionsCommand,
@@ -62,6 +61,7 @@ import {
   ListReportAssetsCommand,
   GetReportAssetCommand,
 } from "../src/mcps/openaimp/meshDoorCommands";
+import { screenerMcpDoors } from "../src/mcps/openaimp/screenerMcpDoors";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
@@ -654,7 +654,7 @@ describe("mesh door identity carriage for batch B (#2349)", () => {
     // Issue #3839: propose_stock_trade is synchronous (a money path is
     // never queued). The adapter's queue-identity contract is covered by
     // an async screen tool, which still travels through the job payload.
-    const tool = McpAgentToolAdapter.adapt(new ScreenerScreenRunCommand(), ctx);
+    const tool = McpAgentToolAdapter.adapt(screenerMcpDoors().find((d) => d.name === "mcp_screener_screen_run")!, ctx);
     await (tool as any).execute(
       { universe: "SP500" },
       { toolCallId: "t-1", messages: [] },

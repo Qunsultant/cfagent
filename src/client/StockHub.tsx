@@ -447,7 +447,6 @@ export function StockHub({
   // Issue #212: latest screener runs (retained history; each run carries
   // its own trigger — manual runs are not scheduled runs).
   const [autoRuns, setAutoRuns] = useState<ScreenRun[]>([]);
-  const [autoHistoryLimit, setAutoHistoryLimit] = useState<number | null>(null);
   const [autoLoading, setAutoLoading] = useState(true);
   // Issue #7131: a failed load is an error state, never an empty state.
   const [autoError, setAutoError] = useState<string | null>(null);
@@ -492,20 +491,13 @@ export function StockHub({
   // background refresh never flashes the empty text mid-flight.
   const loadAuto = useCallback(async () => {
     try {
-      const res = await fetch("/api/screener/runs/latest");
+      const res = await fetch("/api/v2/screener/runs");
       if (!res.ok) {
         setAutoError(`Latest screener runs could not be loaded (HTTP ${res.status}).`);
         return;
       }
-      const data = (await res.json()) as { runs?: unknown; historyLimit?: unknown };
-      if (Array.isArray(data.runs)) setAutoRuns(data.runs as ScreenRun[]);
-      setAutoHistoryLimit(
-        typeof data.historyLimit === "number" &&
-          Number.isInteger(data.historyLimit) &&
-          data.historyLimit > 0
-          ? data.historyLimit
-          : null,
-      );
+      const data = (await res.json()) as { result?: unknown };
+      if (Array.isArray(data.result)) setAutoRuns(data.result as ScreenRun[]);
       setAutoError(null);
     } catch (err) {
       setAutoError(
@@ -1106,7 +1098,7 @@ export function StockHub({
           <Card>
             <CardHeader
               title="Autonomous screen"
-              subtitle={`${autoHistoryLimit === null ? "" : `Retained history shows up to ${autoHistoryLimit} runs. `}Newest first. Each run is labeled with its trigger; this panel refreshes every 60 seconds.`}
+              subtitle="Newest first. Each run is labeled with its trigger; this panel refreshes every 60 seconds."
             />
             {autoLoading ? (
               <Stack role="status" aria-label="Loading latest autonomous run" gap="2">

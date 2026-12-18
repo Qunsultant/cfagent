@@ -1307,7 +1307,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/screens": {
+    "/api/v2/screener/screens": {
         parameters: {
             query?: never;
             header?: never;
@@ -1331,7 +1331,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/presets": {
+    "/api/v2/screener/presets": {
         parameters: {
             query?: never;
             header?: never;
@@ -1355,7 +1355,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/presets/{id}": {
+    "/api/v2/screener/presets/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1375,7 +1375,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/report:regenerate": {
+    "/api/v2/screener/reports:regenerate": {
         parameters: {
             query?: never;
             header?: never;
@@ -1395,7 +1395,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/report.pdf": {
+    "/api/v2/screener/reports.pdf": {
         parameters: {
             query?: never;
             header?: never;
@@ -1415,7 +1415,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/report.xlsx": {
+    "/api/v2/screener/reports.xlsx": {
         parameters: {
             query?: never;
             header?: never;
@@ -1435,7 +1435,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/report.csv": {
+    "/api/v2/screener/reports.csv": {
         parameters: {
             query?: never;
             header?: never;
@@ -1455,7 +1455,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/runs/latest": {
+    "/api/v2/screener/runs": {
         parameters: {
             query?: never;
             header?: never;
@@ -1463,28 +1463,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Read latest screener run (SupraRes door, D1 run record)
-         * @description Read latest screener run (SupraRes door, D1 run record)
-         */
-        get: operations["api_screener_latest_read"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/screener/runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read screener run history (SupraRes door, D1 run records)
-         * @description Read screener run history (SupraRes door, D1 run records)
+         * List screener runs (SupraRes door, D1 run records)
+         * @description List screener runs (SupraRes door, D1 run records)
          */
         get: operations["api_screener_history_list"];
         put?: never;
@@ -1495,7 +1475,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/tasks": {
+    "/api/v2/screener/tasks": {
         parameters: {
             query?: never;
             header?: never;
@@ -48041,7 +48021,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/mcp/catalog": {
+    "/api/v2/mcp/catalogs": {
         parameters: {
             query?: never;
             header?: never;
@@ -48260,11 +48240,11 @@ export interface components {
             pdfKey?: string;
             pdfStatus?: string;
             pdfError?: string;
-            /** @description /api/screener/report.pdf?key=… when a PDF exists. */
+            /** @description /api/v2/screener/reports.pdf?key=… when a PDF exists. */
             reportUrl?: string;
             xlsxKey?: string;
             xlsxStatus?: string;
-            /** @description /api/screener/report.xlsx?key=… when an XLSX exists. */
+            /** @description /api/v2/screener/reports.xlsx?key=… when an XLSX exists. */
             xlsxUrl?: string;
             /** @example true */
             sharded?: boolean;
@@ -48276,13 +48256,129 @@ export interface components {
             existing?: boolean;
             statusUrl?: string;
         };
-        /** @description One standout opportunity as stored (ScreenerRunResult.opportunities). */
+        /** @description One standout opportunity as stored (ScreenerRunResult.opportunities), projected to its declared fields. */
         StockStandout: {
-            [key: string]: unknown;
+            symbol?: string;
+            companyName?: string;
+            name?: string;
+            sector?: string;
+            industry?: string;
+            signal?: string;
+            lastPrice?: number;
+            price?: number;
+            change?: number;
+            changePercent?: number;
+            volume?: number;
+            marketCap?: number;
+            peRatio?: number;
+            eps?: number;
+            dividendYield?: number;
+            beta?: number;
+            rsi?: number;
+            momentumScore?: number;
+            valueScore?: number;
+            qualityScore?: number;
+            growthScore?: number;
+            compositeScore?: number;
+            score?: number;
+            rank?: number;
+            week52High?: number;
+            week52Low?: number;
+            movingAverage50?: number;
+            movingAverage200?: number;
+            reasons?: string[];
+            indicators?: {
+                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                    [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                        [key: string]: string | number | boolean | null;
+                    }[] | {
+                        [key: string]: string | number | boolean | null;
+                    };
+                }[] | {
+                    [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                        [key: string]: string | number | boolean | null;
+                    }[] | {
+                        [key: string]: string | number | boolean | null;
+                    };
+                };
+            };
+            enrichment?: {
+                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                    [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                        [key: string]: string | number | boolean | null;
+                    }[] | {
+                        [key: string]: string | number | boolean | null;
+                    };
+                }[] | {
+                    [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                        [key: string]: string | number | boolean | null;
+                    }[] | {
+                        [key: string]: string | number | boolean | null;
+                    };
+                };
+            };
         };
-        /** @description One screened row as stored (ScreenerRunResult.allStocks) — quotes, enrichment, indicators/scores as persisted. The row vocabulary is the persisted run shape, not a fixed column list, so no required fields are claimed here. */
+        /** @description One screened row as stored (ScreenerRunResult.allStocks), projected to its declared fields. */
         StockRow: {
-            [key: string]: unknown;
+            symbol?: string;
+            companyName?: string;
+            name?: string;
+            sector?: string;
+            industry?: string;
+            signal?: string;
+            lastPrice?: number;
+            price?: number;
+            change?: number;
+            changePercent?: number;
+            volume?: number;
+            marketCap?: number;
+            peRatio?: number;
+            eps?: number;
+            dividendYield?: number;
+            beta?: number;
+            rsi?: number;
+            momentumScore?: number;
+            valueScore?: number;
+            qualityScore?: number;
+            growthScore?: number;
+            compositeScore?: number;
+            score?: number;
+            rank?: number;
+            week52High?: number;
+            week52Low?: number;
+            movingAverage50?: number;
+            movingAverage200?: number;
+            reasons?: string[];
+            indicators?: {
+                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                    [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                        [key: string]: string | number | boolean | null;
+                    }[] | {
+                        [key: string]: string | number | boolean | null;
+                    };
+                }[] | {
+                    [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                        [key: string]: string | number | boolean | null;
+                    }[] | {
+                        [key: string]: string | number | boolean | null;
+                    };
+                };
+            };
+            enrichment?: {
+                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                    [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                        [key: string]: string | number | boolean | null;
+                    }[] | {
+                        [key: string]: string | number | boolean | null;
+                    };
+                }[] | {
+                    [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                        [key: string]: string | number | boolean | null;
+                    }[] | {
+                        [key: string]: string | number | boolean | null;
+                    };
+                };
+            };
         };
         StockScreenUniverseResult: {
             universe: string;
@@ -48381,7 +48477,19 @@ export interface components {
             assetClass: "stocks" | "options";
             /** @description Parser-normalized criteria (StockScreenerFilter for stocks, OptionScreenerFilter for options). */
             criteria: {
-                [key: string]: unknown;
+                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                    [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                        [key: string]: string | number | boolean | null;
+                    }[] | {
+                        [key: string]: string | number | boolean | null;
+                    };
+                }[] | {
+                    [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                        [key: string]: string | number | boolean | null;
+                    }[] | {
+                        [key: string]: string | number | boolean | null;
+                    };
+                };
             };
         };
         PresetCreateResponse: {
@@ -48401,7 +48509,7 @@ export interface components {
              * @description The regenerated run's timestamp.
              */
             timestamp?: string;
-            /** @description /api/screener/report.pdf?key=… when a PDF exists. */
+            /** @description /api/v2/screener/reports.pdf?key=… when a PDF exists. */
             reportUrl?: string;
         };
         ReportsListResponse: {
@@ -49014,7 +49122,19 @@ export interface operations {
                     assetClass?: "stocks" | "options";
                     /** @description Criteria validated by the run path's strict parsers. */
                     criteria?: {
-                        [key: string]: unknown;
+                        [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                            [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                                [key: string]: string | number | boolean | null;
+                            }[] | {
+                                [key: string]: string | number | boolean | null;
+                            };
+                        }[] | {
+                            [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                                [key: string]: string | number | boolean | null;
+                            }[] | {
+                                [key: string]: string | number | boolean | null;
+                            };
+                        };
                     };
                 };
             };
@@ -49225,9 +49345,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": Record<string, unknown>;
                 };
             };
             /** @description Validation or request error */
@@ -49291,9 +49409,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": Record<string, unknown>;
                 };
             };
             /** @description Validation or request error */
@@ -49357,121 +49473,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation or request error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        error: string;
-                        code?: string;
-                        message?: string;
-                        success?: boolean;
-                    };
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        error: string;
-                        code?: string;
-                        message?: string;
-                        success?: boolean;
-                    };
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        error: string;
-                        code?: string;
-                        message?: string;
-                        success?: boolean;
-                    };
-                };
-            };
-        };
-    };
-    api_screener_latest_read: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Read latest screener run (SupraRes door, D1 run record) response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        ok: true;
-                        result: {
-                            timestamp?: string;
-                            trigger?: string;
-                            provider?: string;
-                            broker?: string;
-                            environment?: string;
-                            mode?: string;
-                            modeSource?: string;
-                            yahooDataMode?: string;
-                            universe?: string;
-                            sector?: string;
-                            success?: boolean;
-                            totalScanned?: number;
-                            expectedCount?: number;
-                            matchedCount?: number;
-                            opportunities?: components["schemas"]["StockStandout"][];
-                            allStocks?: components["schemas"]["StockRow"][];
-                            pareto?: unknown;
-                            discoveryMessage?: string;
-                            filterSummary?: string;
-                            criteria?: {
-                                [key: string]: unknown;
-                            };
-                            partial?: unknown;
-                            rejections?: {
-                                symbol: string;
-                                reason: string;
-                            }[];
-                            portfolioContext?: unknown;
-                            pdfKey?: string;
-                            pdfStatus?: string;
-                            pdfError?: string;
-                            xlsxKey?: string;
-                            xlsxStatus?: string;
-                            xlsxError?: string;
-                            csvKey?: string;
-                            csvStatus?: string;
-                            csvError?: string;
-                            technicalsCoverage?: unknown;
-                            sentimentCoverage?: unknown;
-                            quoteTrace?: unknown;
-                            error?: string;
-                            skippedDuplicate?: boolean;
-                            taskId?: string;
-                            runId?: string;
-                            appliedLearnings?: string[];
-                        } | null;
-                    };
+                    "application/json": Record<string, unknown>;
                 };
             };
             /** @description Validation or request error */
@@ -49521,6 +49523,7 @@ export interface operations {
     api_screener_history_list: {
         parameters: {
             query?: {
+                view?: "latest";
                 limit?: string;
             };
             header?: never;
@@ -49529,7 +49532,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Read screener run history (SupraRes door, D1 run records) response */
+            /** @description List screener runs (SupraRes door, D1 run records) response */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -49555,18 +49558,66 @@ export interface operations {
                             matchedCount?: number;
                             opportunities?: components["schemas"]["StockStandout"][];
                             allStocks?: components["schemas"]["StockRow"][];
-                            pareto?: unknown;
+                            pareto?: string | number | boolean | null | (string | number | boolean | null)[] | {
+                                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                                    [key: string]: string | number | boolean | null;
+                                }[] | {
+                                    [key: string]: string | number | boolean | null;
+                                };
+                            }[] | {
+                                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                                    [key: string]: string | number | boolean | null;
+                                }[] | {
+                                    [key: string]: string | number | boolean | null;
+                                };
+                            };
                             discoveryMessage?: string;
                             filterSummary?: string;
                             criteria?: {
-                                [key: string]: unknown;
+                                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                                    [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                                        [key: string]: string | number | boolean | null;
+                                    }[] | {
+                                        [key: string]: string | number | boolean | null;
+                                    };
+                                }[] | {
+                                    [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                                        [key: string]: string | number | boolean | null;
+                                    }[] | {
+                                        [key: string]: string | number | boolean | null;
+                                    };
+                                };
                             };
-                            partial?: unknown;
+                            partial?: string | number | boolean | null | (string | number | boolean | null)[] | {
+                                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                                    [key: string]: string | number | boolean | null;
+                                }[] | {
+                                    [key: string]: string | number | boolean | null;
+                                };
+                            }[] | {
+                                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                                    [key: string]: string | number | boolean | null;
+                                }[] | {
+                                    [key: string]: string | number | boolean | null;
+                                };
+                            };
                             rejections?: {
                                 symbol: string;
                                 reason: string;
                             }[];
-                            portfolioContext?: unknown;
+                            portfolioContext?: string | number | boolean | null | (string | number | boolean | null)[] | {
+                                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                                    [key: string]: string | number | boolean | null;
+                                }[] | {
+                                    [key: string]: string | number | boolean | null;
+                                };
+                            }[] | {
+                                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                                    [key: string]: string | number | boolean | null;
+                                }[] | {
+                                    [key: string]: string | number | boolean | null;
+                                };
+                            };
                             pdfKey?: string;
                             pdfStatus?: string;
                             pdfError?: string;
@@ -49576,9 +49627,45 @@ export interface operations {
                             csvKey?: string;
                             csvStatus?: string;
                             csvError?: string;
-                            technicalsCoverage?: unknown;
-                            sentimentCoverage?: unknown;
-                            quoteTrace?: unknown;
+                            technicalsCoverage?: string | number | boolean | null | (string | number | boolean | null)[] | {
+                                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                                    [key: string]: string | number | boolean | null;
+                                }[] | {
+                                    [key: string]: string | number | boolean | null;
+                                };
+                            }[] | {
+                                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                                    [key: string]: string | number | boolean | null;
+                                }[] | {
+                                    [key: string]: string | number | boolean | null;
+                                };
+                            };
+                            sentimentCoverage?: string | number | boolean | null | (string | number | boolean | null)[] | {
+                                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                                    [key: string]: string | number | boolean | null;
+                                }[] | {
+                                    [key: string]: string | number | boolean | null;
+                                };
+                            }[] | {
+                                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                                    [key: string]: string | number | boolean | null;
+                                }[] | {
+                                    [key: string]: string | number | boolean | null;
+                                };
+                            };
+                            quoteTrace?: string | number | boolean | null | (string | number | boolean | null)[] | {
+                                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                                    [key: string]: string | number | boolean | null;
+                                }[] | {
+                                    [key: string]: string | number | boolean | null;
+                                };
+                            }[] | {
+                                [key: string]: string | number | boolean | null | (string | number | boolean | null)[] | {
+                                    [key: string]: string | number | boolean | null;
+                                }[] | {
+                                    [key: string]: string | number | boolean | null;
+                                };
+                            };
                             error?: string;
                             skippedDuplicate?: boolean;
                             taskId?: string;
