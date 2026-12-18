@@ -23,10 +23,12 @@
  * the deprecated `executeScheduleCallback` RPC, named here and
  * in the #7215 PR body — never presented as moved, never a
  * silent fallback. The same blocker holds the remote leg of
- * `sweepStaleAsyncJobs` and the whole of
- * `sweepStaleLedgerTasks`, whose sweep reads the ResearchAgent /
- * ScreenerAgent DO task stores (`sweepStaleResearchTasks`,
- * `sweepStaleScreenerTasks`, `pruneExpired*`).
+ * `sweepStaleAsyncJobs` and the screener leg of
+ * `sweepStaleLedgerTasks` (the ScreenerAgent DO task store).
+ * The research leg left the blocker in #7895: the research
+ * task ledger lives in D1 and its recovery sweep
+ * (researchTaskRecoverySweep) runs against D1 directly on this
+ * maintenance dispatch — no DO store read.
  */
 import {
   executeAsyncJob as executeAsyncJobModule,
