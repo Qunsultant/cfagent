@@ -31,6 +31,7 @@
  */
 
 import { unauthenticatedResponse } from "./routeIdentity";
+import { paymentWorkflowBinding } from "../../../config/envBindings";
 import { codedMessage, resolveOutcome } from "../../../outcomes/outcomeAspects";
 import {
   triggerManualResearch,
@@ -1650,7 +1651,7 @@ export async function handleScreenerResearchRoutes(
                     ? { environment: body.environment }
                     : {}),
                 }),
-              paymentBinding: deps.env.PAYMENT_WORKFLOW as unknown as
+              paymentBinding: paymentWorkflowBinding(deps.env) as
                 | import("../../../services/paymentWorkflowSubmission").PaymentWorkflowBinding
                 | undefined,
               awaitOutcome: { kind: "none" },

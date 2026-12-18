@@ -14,6 +14,7 @@ import {
   getStoredEmailDestination,
   resolveEmailDestination,
 } from "@supra/pub";
+import { paymentWorkflowBinding } from "../config/envBindings";
 import type { TradingMode } from "../config/modeSwitch";
 import type { Env, ScheduledTaskResult, StageChainConfig, TradeRecord, ScreenedStockItem } from "../types";
 import { DatabaseORM, type SqlStorage } from "../orm";
@@ -1758,7 +1759,7 @@ export class ScheduledTasksService {
               resolve: async () => {
                 const priceCatalogue = createPriceCatalogueAdapter(this.env as { AGENT_DB?: unknown });
                 if (!priceCatalogue) {
-                  throw new Error(
+                  throw new BusinessError(
                     "Price catalogue is unavailable; refusing to route a paid scheduled screen without operator price data.",
                   );
                 }
@@ -1782,7 +1783,7 @@ export class ScheduledTasksService {
                 kind: "direct",
                 consume: async (coverage, priceUSD) => {
                   if (!commercialForConsume) {
-                    throw new Error("Commercial account store is unavailable; refusing to route a paid scheduled screen without verified coverage.");
+                    throw new BusinessError("Commercial account store is unavailable; refusing to route a paid scheduled screen without verified coverage.");
                   }
                   if (coverage === "subscription_included") {
                     await commercialForConsume.consumeIncludedRun(userLogin);
@@ -1816,11 +1817,11 @@ export class ScheduledTasksService {
                 "Commercial account store is unavailable; refusing to route a paid scheduled screen without verified coverage.",
             }),
             buildCommand: () => {
-              throw new Error("submitPaidScreen: scheduled stock consume starts no workflow command.");
+              throw new BusinessError("submitPaidScreen: scheduled stock consume starts no workflow command.");
             },
             awaitOutcome: { kind: "none" },
           });
-          if (outcome.kind === "refused") throw new Error(outcome.message);
+          if (outcome.kind === "refused") throw new BusinessError(outcome.message);
           if (outcome.kind === "skipped") {
             return skipStock(outcome.status, outcome.reason, outcome.priceUSD);
           }
@@ -2460,7 +2461,7 @@ export class ScheduledTasksService {
             resolve: async () => {
               const priceCatalogue = createPriceCatalogueAdapter(this.env as { AGENT_DB?: unknown });
               if (!priceCatalogue) {
-                throw new Error(
+                throw new BusinessError(
                   "Price catalogue is unavailable; refusing to route a paid scheduled screen without operator price data.",
                 );
               }
@@ -2516,17 +2517,17 @@ export class ScheduledTasksService {
               ...(options.environment ? { environment: options.environment } : {}),
               ...(yahooDataMode ? { provider: "yahoo" as const, yahooDataMode } : {}),
             }),
-          paymentBinding: this.env.PAYMENT_WORKFLOW as unknown as
+          paymentBinding: paymentWorkflowBinding(this.env) as
             | import("./paymentWorkflowSubmission").PaymentWorkflowBinding
             | undefined,
           awaitOutcome: { kind: "none" },
         });
-        if (outcome.kind === "refused") throw new Error(outcome.message);
+        if (outcome.kind === "refused") throw new BusinessError(outcome.message);
         if (outcome.kind === "skipped") {
           return skipPaid(outcome.status, outcome.reason, outcome.priceUSD);
         }
         if (outcome.kind !== "started") {
-          throw new Error(`Scheduled goal paid screen ended in unexpected outcome "${outcome.kind}".`);
+          throw new BusinessError(`Scheduled goal paid screen ended in unexpected outcome "${outcome.kind}".`);
         }
         this.audit("goal_screen.payment_started", {
           goalKind: scenario.goalKind,

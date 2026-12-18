@@ -12,6 +12,8 @@
  * in the Worker against D1.
  */
 import type { Schedule, ScheduleCriteria } from "agents";
+import { agentDbBinding } from "../../config/envBindings";
+import { BusinessError } from "../../outcomes/outcomeAspects";
 import type { Env } from "../../types";
 import type { SchedulesRouteDeps } from "./handlers/schedules";
 import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
@@ -61,7 +63,7 @@ export function createScheduleSettingsSnapshotSql(input: {
         }
         return [];
       }
-      throw new Error(
+      throw new BusinessError(
         "Schedule settings snapshot executor: unsupported query (only mas_settings reads/writes resolve from the D1 snapshot).",
       );
     },
@@ -72,9 +74,10 @@ export function createScheduleSettingsSnapshotSql(input: {
 export async function loadScheduleSettingsSnapshot(
   env: Env,
 ): Promise<Map<string, string>> {
-  if (!env.AGENT_DB) return new Map();
+  const db = agentDbBinding(env);
+  if (!db) return new Map();
   try {
-    return await readAllScheduleSettings(env.AGENT_DB);
+    return await readAllScheduleSettings(db);
   } catch {
     return new Map();
   }
@@ -96,13 +99,14 @@ export function createWorkerSchedulesRouteContext(input: {
   const settingsSql = createScheduleSettingsSnapshotSql({
     snapshot,
     writeThrough: (key, value) => {
-      if (env.AGENT_DB) {
-        void writeScheduleSetting(env.AGENT_DB, key, value).catch(() => undefined);
+      const db = agentDbBinding(env);
+      if (db) {
+        void writeScheduleSetting(db, key, value).catch(() => undefined);
       }
     },
   });
   const store = () =>
-    createD1UnifiedSchedulePorts({ d1: env.AGENT_DB }).unifiedSchedules;
+    createD1UnifiedSchedulePorts({ d1: agentDbBinding(env) }).unifiedSchedules;
   const alarms = createD1ScheduleAlarms(
     // The port reads/writes through the store per call; a lazy
     // proxy-free delegating store keeps construction fail-soft

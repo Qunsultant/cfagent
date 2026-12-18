@@ -626,7 +626,7 @@ export async function submitPaidScreen<T = never>(
   // 3. Budget check (chat surfaces), priced in cents.
   if (input.budgetCheck.kind === "required") {
     if (priceUSD === null) {
-      throw new Error("submitPaidScreen: budgetCheck requires catalogue pricing.");
+      throw new BusinessError("submitPaidScreen: budgetCheck requires catalogue pricing.");
     }
     const amountCents = Math.round(priceUSD * 100);
     const verdict = await input.budgetCheck.check({
@@ -720,7 +720,7 @@ export async function submitPaidScreen<T = never>(
   // audited, never charged unattended, never run free.
   if (input.routing.kind === "scheduled") {
     if (priceUSD === null) {
-      throw new Error("submitPaidScreen: scheduled routing requires catalogue pricing.");
+      throw new BusinessError("submitPaidScreen: scheduled routing requires catalogue pricing.");
     }
     const coverage = coverageForAccount(account, priceUSD, (input.nowMs ?? Date.now)());
     const action = resolvePaidScreenAction({

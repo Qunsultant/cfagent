@@ -17,8 +17,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Resolve local `#/...` $refs against the document root (cycle-safe). */
-export function resolveRefs(schema: unknown, root: unknown, seen = new Set<string>()): unknown {
-  if (Array.isArray(schema)) return schema.map((item) => resolveRefs(item, root, seen));
+export function dereferenceRefs(schema: unknown, root: unknown, seen = new Set<string>()): unknown {
+  if (Array.isArray(schema)) return schema.map((item) => dereferenceRefs(item, root, seen));
   if (!isRecord(schema)) return schema;
   const ref = schema.$ref;
   if (typeof ref === "string" && ref.startsWith("#/") && !seen.has(ref)) {
@@ -28,12 +28,12 @@ export function resolveRefs(schema: unknown, root: unknown, seen = new Set<strin
     }
     if (target !== undefined) {
       const { $ref: _dropped, ...siblings } = schema;
-      const resolved = resolveRefs(target, root, new Set([...seen, ref]));
+      const resolved = dereferenceRefs(target, root, new Set([...seen, ref]));
       return isRecord(resolved) ? { ...resolved, ...siblings } : resolved;
     }
   }
   return Object.fromEntries(
-    Object.entries(schema).map(([key, value]) => [key, resolveRefs(value, root, seen)]),
+    Object.entries(schema).map(([key, value]) => [key, dereferenceRefs(value, root, seen)]),
   );
 }
 
@@ -58,7 +58,7 @@ export function operationSchemas(
     if (!isRecord(holder) || !isRecord(holder.content)) return null;
     const json = holder.content["application/json"];
     if (!isRecord(json) || !isRecord(json.schema)) return null;
-    const resolved = resolveRefs(json.schema, openApiDocument);
+    const resolved = dereferenceRefs(json.schema, openApiDocument);
     return isRecord(resolved) ? resolved : null;
   };
   const responses = isRecord(operation.responses) ? operation.responses : {};

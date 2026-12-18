@@ -27,6 +27,7 @@
  */
 
 import type { Env } from "../../types";
+import { agentDbBinding } from "../../config/envBindings";
 import { getServiceUserLogin, isLoginShaped, isSharedOrchestratorAddress, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 import { backgroundDispatchHeaders } from "@supra/sec/identity/backgroundAttribution";
 import { createDeadLetterRecord, logDeadLetter, type DeadLetterRecord } from "../../messaging/deadLetter";
@@ -471,7 +472,7 @@ export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Pro
       unifiedTick: (now: Date) =>
         fireDueUnifiedSchedules(
           {
-            store: createD1UnifiedSchedulePorts({ d1: env.AGENT_DB })
+            store: createD1UnifiedSchedulePorts({ d1: agentDbBinding(env) })
               .unifiedSchedules,
             dispatch: (callback, payload) =>
               dispatchScheduleCallbackFromWorker(env, callback, payload),

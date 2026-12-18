@@ -83,6 +83,7 @@
  */
 
 import type { SqlStorage } from "../orm";
+import { appBaseUrl } from "../config/envBindings";
 import type { Env, ScheduledReportRecord } from "../types";
 import { DataFoundationCode } from "../aspects/errorCodes";
 import {
@@ -902,7 +903,7 @@ export async function refreshCanonicalReportPdfFields(
       input.userLogin,
     );
     if (!row) return { status: "missing-row", reason: `no canonical row for generation ${input.generationId} owned by ${input.userLogin}` };
-    const reportUrl = `${env.APP_BASE_URL || "https://agent.openaimp.com"}/api/v2/screener/report_pdf?key=${encodeURIComponent(input.pdfKey)}`;
+    const reportUrl = `${appBaseUrl(env)}/api/v2/screener/report_pdf?key=${encodeURIComponent(input.pdfKey)}`;
     const incoming = {
       pdfKey: input.pdfKey,
       pdfStatus: input.pdfStatus ?? "generated",
