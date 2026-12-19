@@ -32,15 +32,25 @@ import type { DomainHonoEnv } from "../../../api/v2/routes/domainBridge";
 import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
 import { unauthorizedJson } from "../../../server/routes/apiRefusals";
 import { createWorkerAuditFn } from "../../../server/routes/workerApiDispatch";
-import { handleMarketDataCompareScreenRoutes } from "../../../server/routes/handlers/marketDataResearch";
-import { handleScreenerPresetRoutes } from "../../../server/routes/handlers/screenerPresets";
-import { handleScreenerResearchRoutes } from "../../../server/routes/handlers/screenerResearch";
+import { runScreenerScreen } from "./screenerScreenDoor";
+import {
+  createScreenerPreset,
+  deleteScreenerPreset,
+  listScreenerPresets,
+} from "./screenerPresetDoors";
+import {
+  downloadScreenerReport,
+  regenerateScreenerReport,
+  type ScreenerReportFormat,
+} from "./screenerReportDoors";
+import { createScreenerStorePort } from "../ports/screenerStorePort";
 import { createScreenerDoors } from "./screenerDoors";
 import {
   screenerMcpToolName,
   screenerApiOperationId,
   screenerRoutePath,
   SCREENER_OPERATION_ACCESS,
+  SCREENER_OPERATION_METHODS,
   SCREENER_OPERATION_RESOURCES,
   type ResourceDecl,
   type ScreenerOperationAccess,
@@ -122,44 +132,48 @@ export type ScreenerOperationHandler = (
 
 type ScreenerOperationDef = Omit<
   ScreenerOperation,
-  "id" | "path" | "resource" | "mcpTool" | "access"
+  "id" | "method" | "path" | "resource" | "mcpTool" | "access"
 >;
 
 const asSchema = (s: unknown): z.ZodTypeAny => s as z.ZodTypeAny;
 
 
 const screenHandler: ScreenerOperationHandler = (ctx) =>
-  handleMarketDataCompareScreenRoutes(
-    undefined,
-    undefined,
-    { env: ctx.env, audit: ctx.audit },
-    ctx.request,
-    ctx.url,
-    ctx.subPath,
+  runScreenerScreen({ env: ctx.env, audit: ctx.audit }, ctx.request, ctx.url);
+
+const presetsListHandler: ScreenerOperationHandler = (ctx) =>
+  listScreenerPresets(createScreenerStorePort(ctx.env as never), ctx.userLogin);
+
+const presetsCreateHandler: ScreenerOperationHandler = (ctx) =>
+  createScreenerPreset(
+    createScreenerStorePort(ctx.env as never),
     ctx.userLogin,
+    ctx.request,
   );
 
-const presetsHandler: ScreenerOperationHandler = (ctx) =>
-  handleScreenerPresetRoutes(
-    undefined,
-    undefined,
-    { db: (ctx.env as unknown as { AGENT_DB?: D1Database }).AGENT_DB },
-    ctx.request,
-    ctx.url,
-    ctx.subPath,
+const presetsDeleteHandler: ScreenerOperationHandler = (ctx) => {
+  const id = decodeURIComponent(ctx.subPath.split("/").pop() ?? "");
+  return deleteScreenerPreset(
+    createScreenerStorePort(ctx.env as never),
     ctx.userLogin,
+    id,
   );
+};
 
-const reportsHandler: ScreenerOperationHandler = (ctx) =>
-  handleScreenerResearchRoutes(
-    undefined,
-    undefined,
-    { env: ctx.env },
-    ctx.request,
-    ctx.url,
-    ctx.subPath,
-    ctx.userLogin,
-  );
+const regenerateHandler: ScreenerOperationHandler = () =>
+  regenerateScreenerReport();
+
+function reportDownloadHandler(
+  format: ScreenerReportFormat,
+): ScreenerOperationHandler {
+  return (ctx) =>
+    downloadScreenerReport(
+      format,
+      createScreenerStorePort(ctx.env as never),
+      ctx.userLogin,
+      ctx.url,
+    );
+}
 
 function doorReadHandler(
   read: (
@@ -202,7 +216,6 @@ const tasksHandler = doorReadHandler((doors, ctx, limit) =>
 const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
   {
     name: "screener_screen_run",
-    method: "post",
     summary: "Run a stock screener scan",
     requestBody: asSchema(StockScreenRequestSchema),
     responseSchema: asSchema(StockScreenResponseSchema),
@@ -212,7 +225,6 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
   },
   {
     name: "screener_screen_read",
-    method: "get",
     summary: "Run or read latest stock screener scan",
     handler: screenHandler,
     mcpInputSchema: asSchema(MarketScreenQuerySchema),
@@ -221,17 +233,15 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
   },
   {
     name: "screener_presets_list",
-    method: "get",
     summary: "List saved screener presets",
-    handler: presetsHandler,
+    handler: presetsListHandler,
     mcpInputSchema: asSchema(ScreenerEmptyInputSchema),
     responseSchema: asSchema(PresetsListResponseSchema),
   },
   {
     name: "screener_presets_create",
-    method: "post",
     summary: "Create a screener preset",
-    handler: presetsHandler,
+    handler: presetsCreateHandler,
     mcpInputSchema: asSchema(PresetCreateRequestSchema.partial()),
     // Partial at the route (auth-first): the handler authenticates
     // first (401) and enforces name/assetClass/criteria with its
@@ -242,26 +252,23 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
   },
   {
     name: "screener_presets_delete",
-    method: "delete",
     summary: "Delete a screener preset",
-    handler: presetsHandler,
+    handler: presetsDeleteHandler,
     mcpInputSchema: asSchema(PresetIdParamsSchema),
     requestParams: asSchema(PresetIdParamsSchema),
     responseSchema: asSchema(PresetDeleteResponseSchema),
   },
   {
     name: "screener_report_regenerate_run",
-    method: "post",
     summary: "Regenerate screener PDF/XLSX report",
-    handler: reportsHandler,
+    handler: regenerateHandler,
     mcpInputSchema: asSchema(ScreenerEmptyInputSchema),
     responseSchema: asSchema(RegenerateReportResponseSchema),
   },
   {
     name: "screener_report_pdf_download",
-    method: "get",
     summary: "Download screener PDF report",
-    handler: reportsHandler,
+    handler: reportDownloadHandler("pdf"),
     mcpInputSchema: asSchema(ScreenerReportDownloadQuerySchema),
     requestQuery: asSchema(ScreenerReportDownloadQuerySchema),
     responseSchema: asSchema(ScreenerReportDownloadResponseSchema),
@@ -269,9 +276,8 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
   },
   {
     name: "screener_report_xlsx_download",
-    method: "get",
     summary: "Download screener XLSX report",
-    handler: reportsHandler,
+    handler: reportDownloadHandler("xlsx"),
     mcpInputSchema: asSchema(ScreenerReportDownloadQuerySchema),
     requestQuery: asSchema(ScreenerReportDownloadQuerySchema),
     responseSchema: asSchema(ScreenerReportDownloadResponseSchema),
@@ -279,9 +285,8 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
   },
   {
     name: "screener_report_csv_download",
-    method: "get",
     summary: "Download screener CSV report",
-    handler: reportsHandler,
+    handler: reportDownloadHandler("csv"),
     mcpInputSchema: asSchema(ScreenerReportDownloadQuerySchema),
     requestQuery: asSchema(ScreenerReportDownloadQuerySchema),
     responseSchema: asSchema(ScreenerReportDownloadResponseSchema),
@@ -289,7 +294,6 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
   },
   {
     name: "screener_latest_read",
-    method: "get",
     summary: "Read latest screener run (?view=latest on the runs collection)",
     handler: latestHandler,
     mcpInputSchema: asSchema(ScreenerEmptyInputSchema),
@@ -298,7 +302,6 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
   },
   {
     name: "screener_history_list",
-    method: "get",
     summary: "List screener runs (SupraRes door, D1 run records)",
     handler: historyHandler,
     mcpInputSchema: asSchema(ScreenerLimitQuerySchema),
@@ -307,7 +310,6 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
   },
   {
     name: "screener_tasks_list",
-    method: "get",
     summary: "List screener tasks (SupraRes door, D1 task ledger)",
     handler: tasksHandler,
     mcpInputSchema: asSchema(ScreenerLimitQuerySchema),
@@ -320,6 +322,7 @@ const SCREENER_OPERATION_DEFS: readonly ScreenerOperationDef[] = [
 export const SCREENER_OPERATIONS: readonly ScreenerOperation[] =
   SCREENER_OPERATION_DEFS.map((def) => ({
     ...def,
+    method: SCREENER_OPERATION_METHODS[def.name],
     id: screenerApiOperationId(def.name),
     resource: SCREENER_OPERATION_RESOURCES[def.name],
     access: SCREENER_OPERATION_ACCESS[def.name],

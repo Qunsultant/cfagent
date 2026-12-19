@@ -93,6 +93,25 @@ export const SCREENER_OPERATION_RESOURCES: Record<
   screener_tasks_list: { collection: "tasks" },
 };
 
+/** HTTP method per operation — declared once, doors derive it. */
+export const SCREENER_OPERATION_METHODS: Record<
+  ScreenerOperationName,
+  "get" | "post" | "delete"
+> = {
+  screener_screen_run: "post",
+  screener_screen_read: "get",
+  screener_presets_list: "get",
+  screener_presets_create: "post",
+  screener_presets_delete: "delete",
+  screener_report_regenerate_run: "post",
+  screener_report_pdf_download: "get",
+  screener_report_xlsx_download: "get",
+  screener_report_csv_download: "get",
+  screener_latest_read: "get",
+  screener_history_list: "get",
+  screener_tasks_list: "get",
+};
+
 /**
  * Persona/audience/scope per operation (#7949): declared in the
  * one definition, enforced by the PDP check at both doors

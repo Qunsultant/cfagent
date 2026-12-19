@@ -486,7 +486,10 @@ describe("typed-client migration #7390 — slice 2 feeds", () => {
       const src = read(file);
       expect(src).not.toContain("apiFetch as fetch");
       expect(src).not.toMatch(/(?<![\w.])fetch\(/);
-      expect(src).toContain("platformApiClient");
+      // #7949: screener surfaces use the generated callable client.
+      expect(
+        src.includes("platformApiClient") || src.includes("v2/screenerClient"),
+      ).toBe(true);
     }
   });
 
@@ -529,7 +532,7 @@ describe("typed-client migration #7390 — slice 2 feeds", () => {
   it("slice 2: MarketDataResearchHub screen call goes through the typed client", () => {
     const src = read("MarketDataResearchHub.tsx");
     expect(src).not.toContain("fetch(`/api/v2/screener/screens?");
-    expect(src).toContain("platformApiClient");
+    expect(src).toContain("v2/screenerClient");
   });
 
   it("slice 2: TradeHub etrade-oauth calls go through the typed client (slack interactions stays: form-encoded, no requestBody declared)", () => {

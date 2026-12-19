@@ -564,7 +564,7 @@
  * Issue #6799 added one — GET/POST /data-providers/feed-jobs/config
  * (in handleDataProviderRoutes, after the bare list conditions;
  * GET and POST share the path condition, so the scan counts one) —
- * bringing the pinned inventory to 511 entries.
+ * bringing the pinned inventory to 511 entries. Issue #7949: the screener preset/screen/report branches left the legacy chain for the SupraRes generated doors (9 inventory entries retired, handler archived).
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
@@ -573,7 +573,6 @@ const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
 const HANDLER_FILE: Record<string, string> = {
   "handleReportsRoutes": "reports.ts",
-  "handleScreenerPresetRoutes": "screenerPresets.ts",
   "handleMcpChatNlqRoutes": "mcpChatNlq.ts",
   "handleSchemaRoutes": "schema.ts",
   "handleAdsRevenueReferralsRoutes": "adsRevenueReferrals.ts",
@@ -636,7 +635,6 @@ const HANDLER_FILE: Record<string, string> = {
 
 const EXPECTED_DELEGATIONS = [
   "handleReportsRoutes",
-  "handleScreenerPresetRoutes",
   "handleMcpChatNlqRoutes",
   "handleSchemaRoutes",
   "handleAdsRevenueReferralsRoutes",
@@ -719,8 +717,6 @@ const EXPECTED_INVENTORY = [
   // before /reports/semantic-search, as in reports.ts).
   "handleReportsRoutes :: endsWith(\"/reports/replay\")",
   "handleReportsRoutes :: endsWith(\"/reports/semantic-search\")",
-  "handleScreenerPresetRoutes :: endsWith(\"/screener/presets\")",
-  "handleScreenerPresetRoutes :: endsWith(\"/screener/presets\")",
   "handleMcpChatNlqRoutes :: endsWith(\"/mcp\")",
   "handleMcpChatNlqRoutes :: === \"/chat\"",
   "handleMcpChatNlqRoutes :: === \"/api/chat\"",
@@ -1111,13 +1107,6 @@ const EXPECTED_INVENTORY = [
   "handleMarketDataCompareScreenRoutes :: endsWith(\"/foss/compare\")",
   "handleMarketDataCompareScreenRoutes :: endsWith(\"/market-data/providers\")",
   "handleMarketDataCompareScreenRoutes :: endsWith(\"/foss/providers\")",
-  "handleMarketDataCompareScreenRoutes :: endsWith(\"/screener/screens\")",
-  "handleMarketDataCompareScreenRoutes :: endsWith(\"/foss/screen\")",
-  "handleMarketDataCompareScreenRoutes :: endsWith(\"/yfinance/screen\")",
-  "handleScreenerResearchRoutes :: endsWith(\"/screener/reports.pdf\")",
-  "handleScreenerResearchRoutes :: endsWith(\"/screener/reports:regenerate\")",
-  "handleScreenerResearchRoutes :: endsWith(\"/screener/reports.xlsx\")",
-  "handleScreenerResearchRoutes :: endsWith(\"/screener/reports.csv\")",
   "handleScreenerResearchRoutes :: endsWith(\"/screening/goal-screen/report.pdf\")",
   "handleScreenerResearchRoutes :: endsWith(\"/screening/goal-screen/report.xlsx\")",
   "handleScreenerResearchRoutes :: endsWith(\"/screening/goal-screen/report.csv\")",

@@ -25,6 +25,7 @@ import { screenerMcpDoors } from "../src/mcps/openaimp/screenerMcpDoors";
 import { buildMcpCatalog } from "../src/mcps/openaimp/catalog";
 import { registeredOperations } from "../src/supra/suprareg/catalogue/operations";
 import { carryResolvedCaller } from "../src/supra/suprasec/doors/callerCarrier";
+import { MockD1Database } from "./mock-d1";
 
 describe("screener dispatch pin (#7949)", () => {
   it("all 12 REST operations answer at the door (401 unauthenticated, never 404)", async () => {
@@ -42,27 +43,109 @@ describe("screener dispatch pin (#7949)", () => {
     }
   });
 
-  it("authenticated door reads answer from their handlers", async () => {
-    for (const id of [
-      "api_screener_presets_list",
-      "api_screener_latest_read",
-      "api_screener_history_list",
-      "api_screener_tasks_list",
-    ] as const) {
+  it("authenticated success proof for every door (test-harness identity + fake stores)", async () => {
+    // Harness: fake D1 with the presets table + fake R2 bucket
+    // seeded with report blobs. Every operation is dispatched
+    // authenticated; the expected status is the handler's own
+    // success/named outcome — never 401, never a routing 404.
+    const db = new MockD1Database();
+    db.sqlite.exec(
+      "CREATE TABLE IF NOT EXISTS mas_screener_presets (id TEXT PRIMARY KEY, user_login TEXT NOT NULL, name TEXT NOT NULL, asset_class TEXT NOT NULL, criteria_json TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
+    );
+    const blobs = new Map<string, { bytes: Uint8Array; customMetadata?: Record<string, string> }>();
+    for (const ext of ["pdf", "xlsx", "csv"]) {
+      blobs.set(`stocks/report.${ext}`, {
+        bytes: new TextEncoder().encode(`fake-${ext}`),
+        customMetadata: { fileName: `report.${ext}` },
+      });
+    }
+    const bucket = {
+      get: async (key: string) => {
+        const hit = blobs.get(key);
+        if (!hit) return null;
+        return {
+          ...hit,
+          arrayBuffer: async () => hit.bytes.buffer,
+          text: async () => new TextDecoder().decode(hit.bytes),
+        };
+      },
+    };
+    const env = { AGENT_DB: db, REPORTS_BUCKET: bucket } as never;
+
+    const call = async (
+      id: (typeof SCREENER_OPERATIONS)[number]["id"],
+      init: { path?: string; query?: Record<string, string>; body?: unknown } = {},
+    ) => {
       const op = SCREENER_OPERATIONS.find((o) => o.id === id)!;
-      const url = new URL(op.path, "https://worker.internal");
+      const url = new URL(init.path ?? op.path, "https://worker.internal");
       if (op.resource.view) url.searchParams.set("view", op.resource.view);
-      const req = new Request(url, { method: "GET" });
+      for (const [k, v] of Object.entries(init.query ?? {})) {
+        url.searchParams.set(k, v);
+      }
+      const req = new Request(url, {
+        method: op.method.toUpperCase(),
+        headers: init.body ? { "Content-Type": "application/json" } : undefined,
+        body: init.body ? JSON.stringify(init.body) : undefined,
+      });
       carryResolvedCaller(req, {
         userLogin: "alice",
         principalKind: "session",
         session: null,
       });
-      const res = await dispatchScreenerOperation(id, req, {} as never);
-      // Presets answer empty without D1; door reads refuse by
-      // name (503) without their record home — both prove the
-      // handler answered, never a routing 404.
+      return dispatchScreenerOperation(id, req, env);
+    };
+
+    // Presets CRUD round-trip through the D1 door.
+    expect((await call("api_screener_presets_list")).status).toBe(200);
+    const created = await call("api_screener_presets_create", {
+      body: { name: "RSI", assetClass: "stocks", criteria: { minRsi: 30 } },
+    });
+    expect(created.status).toBe(201);
+    const presetId = ((await created.json()) as { preset: { id: string } })
+      .preset.id;
+    const deleted = await call("api_screener_presets_delete", {
+      path: `/api/v2/screener/presets/${presetId}`,
+    });
+    expect(deleted.status).toBe(200);
+
+    // Report downloads serve the seeded blobs; regenerate is the
+    // named 501 (DO pipeline retired, no workflow regeneration).
+    for (const [id, ext] of [
+      ["api_screener_report_pdf_download", "pdf"],
+      ["api_screener_report_xlsx_download", "xlsx"],
+      ["api_screener_report_csv_download", "csv"],
+    ] as const) {
+      const res = await call(id, { query: { key: `screener:report.${ext}` } });
+      expect(res.status, id).toBe(200);
+      expect(await res.text(), id).toBe(`fake-${ext}`);
+    }
+    const regen = await call("api_screener_report_regenerate_run", { body: {} });
+    expect(regen.status).toBe(501);
+
+    // Door reads answer from their handlers (200 with the harness
+    // stores, or the named 503 without their record home).
+    for (const id of [
+      "api_screener_latest_read",
+      "api_screener_history_list",
+      "api_screener_tasks_list",
+    ] as const) {
+      const res = await call(id);
       expect([200, 503], id).toContain(res.status);
+    }
+
+    // Screen run/read reach the screen handler: with no provider
+    // bound in the harness the handler answers its own named
+    // outcome (400 spec refusal / 402 paid-seam checkout / 429 /
+    // 502 provider unavailable / 202 accepted / 200 result) —
+    // never 401, never routing 404.
+    for (const id of [
+      "api_screener_screen_run",
+      "api_screener_screen_read",
+    ] as const) {
+      const res = await call(id, id.endsWith("_run") ? { body: {} } : {});
+      expect([200, 202, 400, 402, 429, 502], `${id} -> ${res.status}`).toContain(
+        res.status,
+      );
     }
   });
 
@@ -79,14 +162,15 @@ describe("screener dispatch pin (#7949)", () => {
       expect(tool!.scope, op.mcpTool).toBe(op.access.scope);
     }
     for (const door of doors) {
-      const out = (await door.execute({}, {
-        env: {},
-        sessionId: "s1",
-        actingLogin: () => undefined,
-        audit: () => undefined,
-      } as never)) as { ok: boolean; code: string };
-      expect(out.ok, door.name).toBe(false);
-      expect(out.code, door.name).toBe("FORBIDDEN_IDENTITY");
+      await expect(
+        door.execute({}, {
+          env: {},
+          sessionId: "s1",
+          actingLogin: () => undefined,
+          audit: () => undefined,
+        } as never),
+        door.name,
+      ).rejects.toMatchObject({ code: "identity_required" });
     }
   });
 

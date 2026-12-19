@@ -98,12 +98,13 @@ describe("API endpoint catalog", () => {
 describe("MCP catalogue (served)", () => {
   it("pins the served catalog sizes so drift forces a review", () => {
     // Counts from the served catalogue (GET /api/mcp/catalog, #6438),
-    // built from the live registries at the merge head: 156 tools,
+    // built from the live registries at the merge head: 169 tools
+    // (158 + the 11 generated screener doors, #7949),
     // 14 resources (11 unique names — the 3 market-data resources
     // also exist under foss:// aliases), 5 prompts. If the served
     // counts grow, update this pin — do not silently let the tab
     // go stale.
-    expect(servedCatalog.tools.length).toBe(158);
+    expect(servedCatalog.tools.length).toBe(169);
     expect(servedCatalog.resources.length).toBe(14);
     expect(servedCatalog.prompts.length).toBe(5);
   });

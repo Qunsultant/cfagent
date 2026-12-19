@@ -230,6 +230,21 @@ the set may only shrink, each family slice removing its entries as
 it conforms. Legacy unmounted paths enter the census as their
 family mounts under a slug (#7843).
 
+#7949 update: the screener handler logic lives in SupraRes doors
+(screen, presets, reports) behind direct binding through the
+store port; the emptied legacy preset module is archived
+losslessly and the DO chain serves no screener operation. The
+typed client is callable and generated from the one definition
+(`scripts/generate-screener-client.mjs`, drift-pinned in
+`tests/screener_client_pin_7949.test.ts`); consumers call it,
+never hand-carried paths. The dispatch pin
+(`tests/screener_dispatch_pin_7949.test.ts`) proves authenticated
+handler outcomes for all 12 doors with a test-harness identity
+and fake stores. The census covers every `/api/` mount; the
+remaining 516 grandfathered violations (zero screener) are
+externalized in `config/grammar-grandfathered.json` with owners
+named on #7949 — platform-wide zero is open programme work.
+
 ## Identity, audit, projection at the door
 
 - **Identity** resolves once at the door (`resolveApiCaller`: session

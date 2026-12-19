@@ -8,6 +8,7 @@ import { deepLinkHrefForNavNode } from "./deepLinks";
 import { Skeleton, Button, Select, TextInput, Badge, Card, CardHeader, Notice, Checkbox, FieldShell, Flex, Grid, PageSection, Stack, Tabs, TabPanel } from "./components/ui";
 import { apiFetch as fetch } from "./apiFetch";
 import { platformApiClient } from "./v2/apiClient";
+import { screenerHistoryList } from "./v2/screenerClient";
 import {
   getScreeningProviders,
   noScreeningProviderMessage,
@@ -491,13 +492,12 @@ export function StockHub({
   // background refresh never flashes the empty text mid-flight.
   const loadAuto = useCallback(async () => {
     try {
-      const res = await fetch("/api/v2/screener/runs");
+      const { data, response: res } = await screenerHistoryList();
       if (!res.ok) {
         setAutoError(`Latest screener runs could not be loaded (HTTP ${res.status}).`);
         return;
       }
-      const data = (await res.json()) as { result?: unknown };
-      if (Array.isArray(data.result)) setAutoRuns(data.result as ScreenRun[]);
+      if (Array.isArray(data?.result)) setAutoRuns(data.result as ScreenRun[]);
       setAutoError(null);
     } catch (err) {
       setAutoError(

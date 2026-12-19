@@ -20,7 +20,7 @@
  */
 
 import { useState } from "react";
-import { platformApiClient } from "./v2/apiClient";
+import { screenerReportRegenerateRun } from "./v2/screenerClient";
 import { Button, Notice } from "./components/ui";
 
 export interface RegeneratePdfButtonProps {
@@ -36,7 +36,7 @@ export function RegeneratePdfButton({ onRegenerated }: RegeneratePdfButtonProps)
     setLoading(true);
     setError(null);
     try {
-      const { data, error, response } = await platformApiClient.POST("/api/v2/screener/reports:regenerate", {
+      const { data, error, response } = await screenerReportRegenerateRun({
         headers: { Accept: "application/json" },
       });
       if (response.status === 404) {

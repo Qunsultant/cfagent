@@ -352,3 +352,12 @@ Implements: REQ-5, REQ-4.
 Combines: SupraVia, SupraReg, SupraExp.
 
 Owned by: TekHub (SupraVia, SupraReg), ExpHub (SupraExp).
+
+- **#7949 screener completion:** handler logic in the capability
+  home behind direct binding + store port (legacy preset handler
+  archived, DO chain serves no screener operation); callable
+  generated client from the one definition, drift-pinned,
+  consumers migrated; dispatch pin proves authenticated outcomes
+  for every door; census covers all mounts with the remaining
+  grandfathered set externalized in
+  `config/grammar-grandfathered.json` (owners on #7949).

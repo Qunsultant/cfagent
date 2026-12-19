@@ -188,7 +188,7 @@ describe("4d family census: surface-1 execution sites", () => {
       "src/agents/orchestrator/autopilot.ts",
       "src/agents/orchestrator/chatTurnHelpers.ts",
       "src/server/routes/handlers/autopilot.ts",
-      "src/server/routes/handlers/screenerPresets.ts",
+      "src/supra/suprares/doors/screenerPresetDoors.ts",
       "src/server/routes/handlers/reports.ts",
     ];
     for (const f of zero) {

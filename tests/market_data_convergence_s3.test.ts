@@ -40,6 +40,7 @@ import {
   handleMarketDataCompareScreenRoutes,
   type MarketDataResearchRouteDeps,
 } from "../src/server/routes/handlers/marketDataResearch";
+import { runScreenerScreen } from "../src/supra/suprares/doors/screenerScreenDoor";
 import { persistScreenerReportCanonical } from "@supra/pub/research";
 import {
   handlePremiumRoutes,
@@ -279,7 +280,7 @@ describe("S3 (b) — market-data route persists a canonical report with provider
       headers: { "content-type": "application/json", "x-user-login": "octocat-s3" },
       body: JSON.stringify({ sector: "Technology", maxRsi: 65 }),
     });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, new URL(req.url), "/api/v2/screener/screens", "sess-s3");
+    const res = await runScreenerScreen(ctx, req, new URL(req.url));
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
@@ -369,7 +370,7 @@ describe("S3 (b) — market-data route persists a canonical report with provider
       headers: { "content-type": "application/json", "x-user-login": "octocat-s3" },
       body: JSON.stringify({}),
     });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, new URL(req.url), "/api/v2/screener/screens", "sess-s3");
+    const res = await runScreenerScreen(ctx, req, new URL(req.url));
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
     expect(body.error).toContain("Yahoo Finance unavailable");

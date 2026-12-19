@@ -74,8 +74,9 @@ describe("stockscr runtime invariants (#7131)", () => {
     expect(doors).toContain("listScheduledReports");
     expect(doors).not.toContain("screener:history");
     // The D1 reader is the canonical-report adapter, source "screener".
-    expect(handler).toContain("createAuditReportAdapter");
-    expect(handler).toContain('source: "screener"');
+    const reportDoors = read("src/supra/suprares/doors/screenerReportDoors.ts");
+    expect(reportDoors).toContain("createAuditReportAdapter");
+    expect(reportDoors).toContain('source: "screener"');
     // The seam reads its history back from the same D1 rows.
     const seam = read("src/workflows/runStockScreenViaEngine.ts");
     expect(seam).toContain("readScreenerRunHistoryFromD1");

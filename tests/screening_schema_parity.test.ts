@@ -1145,7 +1145,7 @@ describe("#959 single definition site", () => {
       // Issue #2809: the two REST stock-screen routes call the
       // single spec builder, which itself calls the shared schema.
       ["../src/server/routes/handlers/etradeBroker.ts", /buildStockScreenRunSpec\(/],
-      ["../src/server/routes/handlers/marketDataResearch.ts", /buildStockScreenRunSpec\(/],
+      ["../src/supra/suprares/doors/screenerScreenDoor.ts", /buildStockScreenRunSpec\(/],
       ["../src/workflows/stockScreenRunSpec.ts", /parseStockScreenRequest\(/],
       ["../src/server/routes/handlers/etradeOptions.ts", /parseOptionsScreenRequest\(/],
       ["../src/server/routes/handlers/etradeOptions.ts", /parseUnifiedOptionsRequest\(/],

@@ -3829,6 +3829,11 @@ const BASELINE: Array<[string, string, number]> = [
   // paths verbatim (8 -> 18); still no new brand usage, and the
   // list only shrinks as mounts conform.
   ["src/supra/supravia/doors/pathGrammar.ts", "etrade", 18],
+  // #7949 INTEGRATION: screen handler logic moved verbatim from
+  // marketDataResearch.ts to the SupraRes door home; provider
+  // names are the existing routeProvider contract, no new usage.
+  ["src/supra/suprares/doors/screenerScreenDoor.ts", "yahoo", 4],
+  ["src/supra/suprares/doors/screenerScreenDoor.ts", "etrade", 3],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

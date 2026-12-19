@@ -483,6 +483,7 @@ describe("seam: shard aggregation (#4278)", () => {
 
 import { executeEtradeScreen } from "../src/server/routes/handlers/etradeBrokerScreen";
 import { handleMarketDataCompareScreenRoutes } from "../src/server/routes/handlers/marketDataResearch";
+import { runScreenerScreen } from "../src/supra/suprares/doors/screenerScreenDoor";
 import { nlqStockScreenPort } from "../src/agents/orchestrator/nlqPorts";
 import { dispatchScreenerA2A } from "../src/agents/screenerA2aDispatch";
 
@@ -695,7 +696,7 @@ describe("site: market-data research screen (#4278)", () => {
     );
     const url = new URL("https://x/screener/screens?universe=NASDAQ100");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/screener/screens", "s1");
+    const res = await runScreenerScreen(ctx, req, url);
     expect(res?.status).toBe(200);
     const body = (await res!.json()) as Record<string, unknown>;
     // Issue #4431 (S5/N3): the route stamps the tenant-resolved
@@ -715,7 +716,7 @@ describe("site: market-data research screen (#4278)", () => {
     );
     const url = new URL("https://x/screener/screens?universe=NASDAQ100");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/screener/screens", "s1");
+    const res = await runScreenerScreen(ctx, req, url);
     expect(res?.status).toBe(502);
     expect(persisted).toHaveLength(1);
   });
@@ -724,7 +725,7 @@ describe("site: market-data research screen (#4278)", () => {
     const { ctx } = marketCtx(seamFake(new ScreenAlreadyRunningError("alice", "NASDAQ100", 999_000, 1_000_000)));
     const url = new URL("https://x/screener/screens?universe=NASDAQ100");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/screener/screens", "s1");
+    const res = await runScreenerScreen(ctx, req, url);
     expect(res?.status).toBe(429);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.runId).toBe("screen:alice:NASDAQ100:999000");

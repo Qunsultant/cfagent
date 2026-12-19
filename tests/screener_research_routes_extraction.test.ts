@@ -38,6 +38,8 @@ import {
   handleScreenerResearchRoutes,
   type ScreenerResearchRouteDeps,
 } from "../src/server/routes/handlers/screenerResearch";
+import { downloadScreenerReport } from "../src/supra/suprares/doors/screenerReportDoors";
+import { createScreenerStorePort } from "../src/supra/suprares/ports/screenerStorePort";
 import { MockD1Database } from "./mock-d1";
 import {
   createD1AuditReportDb,
@@ -177,7 +179,8 @@ describe("screener + research route inventory (extraction #378)", () => {
   it("the route conditions appear in the module in the original relative order", () => {
     const moduleSrc = src("server/routes/handlers/screenerResearch.ts");
     const markers = [
-      'path.endsWith("/screener/reports.pdf") && request.method === "GET"',
+      // #7949: screener report doors live in SupraRes
+      // (screenerReportDoors.ts), not this legacy module.
       'path.endsWith("/options/report.pdf") && request.method === "GET"',
       'path.endsWith("/research/run") && request.method === "POST"',
       'path.endsWith("/research/latest") && request.method === "GET"',
@@ -253,7 +256,7 @@ describe("screener + research behavior (extraction #378)", () => {
     // (r2KeyForStorageKey("screener:r1") = "stocks/r1").
     const emptyMock = await seededD1([]);
     const missing = baseCtx({ env: { AGENT_DB: emptyMock, IAAA_TENANT_ID: D1_TENANT } });
-    const res404 = await handleScreenerResearchRoutes(undefined, undefined, missing, req("GET", "/screener/reports.pdf"), urlOf("/screener/reports.pdf"), "/screener/reports.pdf", "s1");
+    const res404 = await downloadScreenerReport("pdf", createScreenerStorePort((missing as { env: never }).env), "s1", urlOf("/screener/reports.pdf"));
     expect((res404 as Response).status).toBe(404);
     const pdfBytes = new Uint8Array([37, 80, 68, 70]);
     const mock = await seededD1([screenerRow()]);
@@ -263,7 +266,7 @@ describe("screener + research behavior (extraction #378)", () => {
     const found = baseCtx({
       env: { AGENT_DB: mock, IAAA_TENANT_ID: D1_TENANT, REPORTS_BUCKET: bucket },
     });
-    const res200 = await handleScreenerResearchRoutes(undefined, undefined, found, req("GET", "/screener/reports.pdf"), urlOf("/screener/reports.pdf"), "/screener/reports.pdf", "s1");
+    const res200 = await downloadScreenerReport("pdf", createScreenerStorePort((found as { env: never }).env), "s1", urlOf("/screener/reports.pdf"));
     expect((res200 as Response).status).toBe(200);
     expect((res200 as Response).headers.get("content-type")).toBe("application/pdf");
     expect((res200 as Response).headers.get("content-disposition")).toContain("screener.pdf");

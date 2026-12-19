@@ -39,7 +39,6 @@ import { handleReportsRoutes, makeSubmitFollowupDelivery } from "../../server/ro
 import { createReportConfirmationAdapter } from "../../data/createReportConfirmationPorts";
 import { createDirectSettingsChangeNotifier } from "../supraset/service/settingsService";
 import type { SettingsChangeNotifier } from "@supra/pub";
-import { handleScreenerPresetRoutes } from "../../server/routes/handlers/screenerPresets";
 import { handleMcpChatNlqRoutes } from "../../server/routes/handlers/mcpChatNlq";
 import { handleSchemaRoutes } from "../../server/routes/handlers/schema";
 import { handleAdsRevenueReferralsRoutes, handleReferralsAdsRoutes } from "../../server/routes/handlers/adsRevenueReferrals";
@@ -284,10 +283,9 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   }, request, url, path, sessionId);
   if (reportsResponse) return reportsResponse;
 
-  // Issue #1495 (#940-A): screener preset routes (screenerPresets.ts), invoked at this exact position in the sequential matching sequence.
-  const presetsResponse = await handleScreenerPresetRoutes(execution, universal, { ensureTables: () => deps.ensureTables() }, request, url, path, sessionId);
-  if (presetsResponse) return presetsResponse;
-
+  // Issue #7949: screener presets are served only by the
+  // generated SupraRes door (D1 through the store port) — the
+  // Durable Object chain no longer serves any screener operation.
   // Issue #359-02: MCP + chat + NLQ routes are handled by
   // src/server/routes/handlers/mcpChatNlq.ts. Invoked at this exact position in the
   // sequential path.endsWith matching sequence; a non-null return matched.

@@ -8,7 +8,6 @@ import { z } from "zod";
 /** #7469: dispatch handler groups in load-bearing order (door catalogue; standalone so API/MCP surfaces stay light). */
 export const SUPRAVIA_DISPATCH_GROUPS: readonly string[] = [
   "handleReportsRoutes",
-  "handleScreenerPresetRoutes",
   "handleMcpChatNlqRoutes",
   "handleSchemaRoutes",
   "handleAdsRevenueReferralsRoutes",

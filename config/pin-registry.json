@@ -484,6 +484,23 @@
    "triggers": []
   },
   {
+   "test": "tests/screener_client_pin_7949.test.ts",
+   "kind": "pin",
+   "triggers": [
+    "scripts/generate-screener-client.mjs",
+    "src/client/v2/screenerClient.ts",
+    "src/supra/suprares/doors/screenerNames.ts"
+   ]
+  },
+  {
+   "test": "tests/screener_dispatch_pin_7949.test.ts",
+   "kind": "pin",
+   "triggers": [
+    "src/mcps/openaimp/screenerMcpDoors.ts",
+    "src/supra/suprares/doors/screenerRoutes.ts"
+   ]
+  },
+  {
    "test": "tests/slack_tenant_channel_mapping_4610.test.ts",
    "kind": "pin",
    "triggers": []

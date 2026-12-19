@@ -164,6 +164,7 @@ import {
   handleMarketDataCompareScreenRoutes,
   type MarketDataResearchRouteDeps,
 } from "../src/server/routes/handlers/marketDataResearch";
+import { runScreenerScreen } from "../src/supra/suprares/doors/screenerScreenDoor";
 import * as marketDataMod from "../src/services/marketDataResearch";
 
 const marketDataMocks = (marketDataMod as any).__mockMarketData as {
@@ -215,7 +216,8 @@ const QUOTE_MARKERS = [
 const SCREEN_MARKERS = [
   '(path.endsWith(\"/market-data/compare\") || path.endsWith(\"/foss/compare\")) && (request.method === \"POST\" || request.method === \"GET\")',
   '(path.endsWith(\"/market-data/providers\") || path.endsWith(\"/foss/providers\")) && request.method === \"GET\"',
-  '(path.endsWith(\"/screener/screens\") || path.endsWith(\"/foss/screen\") || path.endsWith(\"/yfinance/screen\")) && (request.method === \"POST\" || request.method === \"GET\")',
+  // #7949: the screener screen branch lives in the SupraRes door
+  // (screenerScreenDoor.ts); foss/yfinance aliases retired.
 ];
 
 function assertOrdered(srcText: string, markers: string[]) {
@@ -333,7 +335,7 @@ describe("market-data research handler behavior (extraction #377)", () => {
   it("POST /screener/screen runs the screener and audits, returning stocks as results", async () => {
     const ctx = baseCtx();
     const filters = { sector: "Technology", maxRsi: 65 };
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req("POST", "/api/v2/screener/screens", filters), urlOf("/api/v2/screener/screens"), "/api/v2/screener/screens", "s");
+    const res = await runScreenerScreen(ctx, req("POST", "/api/v2/screener/screens", filters), urlOf("/api/v2/screener/screens"));
     expect(res).not.toBeNull();
     const body = (await res!.json()) as any;
     expect(body.stocks).toEqual([{ symbol: "NVDA" }]);
@@ -356,7 +358,7 @@ describe("market-data research handler behavior (extraction #377)", () => {
   });
 
   it("GET /screener/screen maps query params to filters", async () => {
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, baseCtx(), req("GET", "/api/v2/screener/screens?sector=Tech&maxRsi=70&gainersOnly=true"), urlOf("/api/v2/screener/screens?sector=Tech&maxRsi=70&gainersOnly=true"), "/api/v2/screener/screens", "s");
+    const res = await runScreenerScreen(baseCtx(), req("GET", "/api/v2/screener/screens?sector=Tech&maxRsi=70&gainersOnly=true"), urlOf("/api/v2/screener/screens?sector=Tech&maxRsi=70&gainersOnly=true"));
     expect(res).not.toBeNull();
     expect(screenerMocks.fns.runScreen).toHaveBeenCalledWith(
       expect.objectContaining({

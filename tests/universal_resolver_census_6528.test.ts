@@ -519,7 +519,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   // adapter for the screener read path, not a second resolver for
   // "resolve a stored body" (that question stays with
   // resolveCanonicalReportBody in services/scheduledReports).
-  ["src/server/routes/handlers/screenerResearch.ts", "resolveScreenerRowBody", "standalone", 1, "CANONICAL"],
+  ["src/supra/suprares/doors/screenerReportDoors.ts", "resolveScreenerRowBody", "standalone", 1, "CANONICAL"], // #7949: moved with the report doors to the SupraRes home
   ["src/supra/suprasec/doors/serviceUser.ts", "resolveActingSession", "standalone", 1, "CANONICAL"],
   ["src/supra/suprasec/doors/serviceUser.ts", "resolveCaller", "standalone", 1, "DUPLICATE-NAME"],
   ["src/supra/suprasec/doors/serviceUser.ts", "resolveServiceLoginForEtrade", "standalone", 1, "CANONICAL"],

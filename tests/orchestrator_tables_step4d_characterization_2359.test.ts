@@ -98,7 +98,11 @@ import type { AsyncSettingsPort } from "../src/supra/supraset/core/settings/sett
 import { assembleGrounding, type ChatTurnHelpersDeps } from "../src/agents/orchestrator/chatTurnHelpers";
 import { handleAutopilotRoutes, type AutopilotRouteDeps } from "../src/server/routes/handlers/autopilot";
 import { handleReportsRoutes } from "../src/server/routes/handlers/reports";
-import { handleScreenerPresetRoutes } from "../src/server/routes/handlers/screenerPresets";
+import {
+  createScreenerPreset,
+  deleteScreenerPreset,
+  listScreenerPresets,
+} from "../src/supra/suprares/doors/screenerPresetDoors";
 import { resolvePresetFilter } from "../src/services/screenerPresetResolution";
 import {
   deleteCanonicalReport,
@@ -511,15 +515,29 @@ describe("characterization 4d [module]: report confirmations + settings pair", (
 // ---------------------------------------------------------------------
 
 describe("characterization 4d [module]: screener presets", () => {
-  function presetCtx(agent: any) {
-    return { ensureTables: () => agent.ensureTables() };
+  // Issue #7949: presets serve from the SupraRes door over D1
+  // (store port); the legacy DO-chain handler is archived.
+  function presetStore(agent: any) {
+    if (!agent.__presetDb) {
+      const db = new MockD1Database({ empty: true });
+      db.sqlite.exec(
+        "CREATE TABLE mas_screener_presets (id TEXT PRIMARY KEY, user_login TEXT NOT NULL, name TEXT NOT NULL, asset_class TEXT NOT NULL, criteria_json TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
+      );
+      agent.__presetDb = db;
+    }
+    return { db: agent.__presetDb, bucket: undefined, env: { AGENT_DB: agent.__presetDb } } as never;
   }
   async function req(agent: any, method: string, path: string, login: string, body?: unknown) {
-    return handleScreenerPresetRoutes(undefined, undefined, presetCtx(agent), new Request(`http://x${path}`, {
+    const store = presetStore(agent);
+    if (method === "GET") return listScreenerPresets(store, login);
+    if (method === "POST") {
+      return createScreenerPreset(store, login, new Request(`http://x${path}`, {
         method,
-        headers: { "x-user-login": login, "content-type": "application/json" },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      }), new URL(`http://x${path}`), path, SESSION);
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }));
+    }
+    return deleteScreenerPreset(store, login, decodeURIComponent(path.split("/").pop() ?? ""));
   }
 
   it("create/list/delete round-trips, scoped per user with no existence oracle", async () => {
@@ -565,6 +583,13 @@ describe("characterization 4d [module]: screener presets", () => {
       criteria: { contractType: "CALL", minDte: 7, maxDte: 45 },
     });
     const id = ((await created!.json()) as any).preset.id as string;
+    agent.ensureTables();
+    sql.exec(
+      "INSERT INTO mas_screener_presets (id, user_login, name, asset_class, criteria_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      id, "alice", "Calls", "options",
+      JSON.stringify({ contractType: "CALL", minDte: 7, maxDte: 45 }),
+      "2026-12-18T00:00:00.000Z", "2026-12-18T00:00:00.000Z",
+    );
     const own = resolvePresetFilter(sql as never, "alice", id);
     expect(own.ok).toBe(true);
     if (own.ok) {

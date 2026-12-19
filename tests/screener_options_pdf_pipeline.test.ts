@@ -5,6 +5,8 @@ import { fetchSupraDocArtifact } from "../src/supra/supradoc/adapters/fetch";
 import { r2KeyForStorageKey } from "../src/services/reportBlobStore";
 import { deliverScreenerToSlackA2A } from "@supra/pub";
 import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/screenerResearch";
+import { downloadScreenerReport } from "../src/supra/suprares/doors/screenerReportDoors";
+import { createScreenerStorePort } from "../src/supra/suprares/ports/screenerStorePort";
 import type { OptionScreenResult, ScreenerRunResult } from "../src/types";
 
 vi.mock("agents", () => ({
@@ -239,7 +241,7 @@ describe("Generate / Store / Serve / Deliver: Options & Stock Screener PDF Pipel
       });
       const url = new URL(req.url);
 
-      const res = (await handleScreenerResearchRoutes(undefined, undefined, ctx, req, url, "/api/v2/screener/reports.pdf", "s1")) as Response;
+      const res = await downloadScreenerReport("pdf", createScreenerStorePort(ctx.env as never), "alice", url);
       expect(res.status).toBe(200);
       expect(res.headers.get("Content-Type")).toBe("application/pdf");
       expect(res.headers.get("Content-Disposition")).toContain('attachment; filename="screener-report.pdf"');

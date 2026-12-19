@@ -135,6 +135,20 @@ grandfathered entries. Full standard:
 violations grandfathered by name, ratchet only shrinks; screener
 reference zero-violation pin).
 
+Screener legacy exit (#7949): handler logic lives in the SupraRes
+capability home (`screenerScreenDoor.ts`, `screenerPresetDoors.ts`,
+`screenerReportDoors.ts`) behind direct door binding through the
+store port; the emptied legacy preset handler is archived
+losslessly, and the Durable Object chain serves no screener
+operation. The generated client is callable
+(`src/client/v2/screenerClient.ts`, generated from the one
+definition, drift-pinned) and consumers use it. The dispatch pin
+proves authenticated handler outcomes for all 12 doors. The
+grammar census covers all mounts; remaining grandfathered
+violations are externalized in `config/grammar-grandfathered.json`
+(516 entries, zero screener) with owners named on #7949 — the
+platform-wide zero remains open programme work, not claimed here.
+
 Programme state (#7677): slice 1 (#7706) retires the bridge generator
 and registers the live legacy-only operations; slices 2–5 (#7707 path
 convention, #7708 schema completeness, #7709 client unification, #7710

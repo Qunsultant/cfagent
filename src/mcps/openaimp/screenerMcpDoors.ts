@@ -23,7 +23,8 @@ import {
   dispatchScreenerOperation,
   type ScreenerOperation,
 } from "../../supra/suprares/doors/screenerRoutes";
-import { carryResolvedCaller } from "../../supra/suprasec/doors/callerCarrier";
+import { carryResolvedCaller } from "@supra/sec/doors/callerCarrier";
+import { requireActingLogin } from "../../agents/orchestrator/meshDoors";
 import {
   meshScreenDoorContextFromMcp,
   runStockScreenViaDoor,
@@ -60,14 +61,9 @@ async function executeScreenerMcpDoor(
   input: Record<string, unknown>,
   context: McpToolContext,
 ): Promise<unknown> {
-  const actingLogin = context.actingLogin?.();
-  if (!actingLogin) {
-    return {
-      ok: false,
-      code: "FORBIDDEN_IDENTITY",
-      error: `${op.mcpTool} requires the acting identity; refusing without one.`,
-    };
-  }
+  // Execution-layer identity contract (#2496): refuse by throwing
+  // the coded identity_required door error, never a soft result.
+  const actingLogin = requireActingLogin(context.actingLogin?.());
   if (op.name === "screener_screen_run") {
     const result = await runStockScreenViaDoor(
       undefined,
