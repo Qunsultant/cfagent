@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { getRoute } from "../src/client/routes";
-import { StockScreenerV2FluentSurface } from "../src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage";
+import { StockScreenerV2FluentSurface } from "@supra/exp";
 describe("stock-screener-v2 Fluent surface", () => {
   it("only v2 URL, no fluent tab", () => {
     expect(getRoute("stock-screener-v2")?.url).toBe("?tab=stock-screener-v2");
@@ -22,6 +22,8 @@ describe("stock-screener-v2 Fluent surface", () => {
   it("mounted at v2 in TradeHub, EquityHub retained", () => {
     const t = readFileSync("src/client/TradeHub.tsx","utf8");
     expect(t).toContain("<StockScreenerV2FluentSurface />");
+    expect(t).toContain('from "@supra/exp"');
+    expect(t).not.toContain("supraexp/hubs/equityhub/fluent");
     expect(t).toContain("<EquityHub");
   });
 });

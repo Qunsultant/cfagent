@@ -24,3 +24,4 @@ export type EquityHubSurface = (typeof EQUITYHUB_SURFACES)[number];
 
 export * from "./new-screen";
 export * from "./run-report";
+export { StockScreenerV2FluentSurface } from "./fluent/StockScreenerFluentPage";

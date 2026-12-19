@@ -75,7 +75,7 @@ import { OmnichannelPanel } from "./OmnichannelPanel";
 import { VoicePanel } from "./VoicePanel";
 import { OptionsHub, type OptionsHubTab } from "./OptionsHub";
 import { EquityHub } from "./EquityHub";
-import { StockScreenerV2FluentSurface } from "../supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage";
+import { StockScreenerV2FluentSurface } from "@supra/exp";
 import { BrokerDynamicMenu, type BrokerDynamicMenuProps } from "./BrokerDynamicMenu";
 import {
   fetchBrokerEnvironment,
