@@ -63,6 +63,15 @@
    "triggers": []
   },
   {
+   "test": "tests/command_registry_deprecation_pin_7793.test.ts",
+   "kind": "pin",
+   "triggers": [
+    "src/mcps/openaimp/commands.ts",
+    "src/services/platformDomainCommands.ts",
+    "src/services/platformCommandRegistry.ts"
+   ]
+  },
+  {
    "test": "tests/commercial_externalization_census_5230.test.ts",
    "kind": "census",
    "triggers": [
