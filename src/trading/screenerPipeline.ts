@@ -207,8 +207,8 @@ export type UniverseMode = "all-listings" | "live-quotes" | "etrade-only" | "yah
  * this one list so
  * the default bridge reads the same members the type declares.
  */
-export { STOCK_SCREEN_PROVIDERS, isStockScreenProvider, type StockScreenProvider } from "./stockScreenProviders";
-import { STOCK_SCREEN_PROVIDERS, isStockScreenProvider, type StockScreenProvider } from "./stockScreenProviders";
+export { STOCK_SCREEN_PROVIDERS, isStockScreenProvider, type StockScreenProvider } from "../shared/stockScreenProviders";
+import { STOCK_SCREEN_PROVIDERS, isStockScreenProvider, type StockScreenProvider } from "../shared/stockScreenProviders";
 
 /**
  * Issue #5516 — the configured default screen provider, read on every call

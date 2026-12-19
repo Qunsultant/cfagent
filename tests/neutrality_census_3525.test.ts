@@ -2352,11 +2352,11 @@ const BASELINE: Array<[string, string, number]> = [
   // name; the other three migrated sites carry no brand term.
   // etrade 110->111.
   ["src/trading/screenerPipeline.ts", "etrade", 117],
-  // #7963: provider ids moved to leaf stockScreenProviders.ts (cycle break); counts move, not grow.
-  ["src/trading/stockScreenProviders.ts", "etrade", 1],
-  ["src/trading/stockScreenProviders.ts", "yahoo", 1],
-  ["src/trading/stockScreenProviders.ts", "alpaca", 1],
-  ["src/trading/stockScreenProviders.ts", "nasdaq", 1],
+  // #7964: provider ids in neutral shared leaf stockScreenProviders.ts (cycle break); counts move, not grow.
+  ["src/shared/stockScreenProviders.ts", "etrade", 1],
+  ["src/shared/stockScreenProviders.ts", "yahoo", 1],
+  ["src/shared/stockScreenProviders.ts", "alpaca", 1],
+  ["src/shared/stockScreenProviders.ts", "nasdaq", 1],
   ["src/trading/screenerPipeline.ts", "yahoo", 83],
   ["src/trading/screenerReportCsv.ts", "etrade", 1],
   ["src/trading/screenerReportPdf.ts", "alpaca", 3],

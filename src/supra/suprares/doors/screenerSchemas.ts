@@ -27,10 +27,10 @@ import { screenerUniverseSpellings } from "../../../config/vocabulary";
 import {
   optionScreenerFilterFields,
   stockScreenerFilterFields,
-  STOCK_SCREEN_PROVIDERS,
   UNIVERSES,
   type UniverseId,
 } from "../../../trading";
+import { STOCK_SCREEN_PROVIDERS } from "../../../shared/stockScreenProviders";
 
 /** Generic coded error envelope every screener operation can answer. */
 export const ScreenerErrorResponseSchema = z.object({
