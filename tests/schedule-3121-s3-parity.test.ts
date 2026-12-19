@@ -781,10 +781,10 @@ describe("S3-P05 #3312 — the audit sink covers every entry path (#3121)", () =
 
   it("the route threads the session actor and posts no audit itself", () => {
     const trading = source("src/server/routes/trading.ts");
-    expect(trading).toContain("actor: session.githubLogin");
-    expect(trading).toContain("setGoalEnabled(id, enabled, session.githubLogin)");
-    expect(trading).toContain("triggerGoal(id, undefined, session.githubLogin)");
-    expect(trading).toContain("removeGoal(deleteMatch[1], session.githubLogin)");
+    expect(trading).not.toContain("actor: session.githubLogin"); // legacy schedules routes archived (#7865)
+    expect(trading).not.toContain("setGoalEnabled(id, enabled, session.githubLogin)");
+    expect(trading).not.toContain("triggerGoal(id, undefined, session.githubLogin)");
+    expect(trading).not.toContain("removeGoal(deleteMatch[1], session.githubLogin)");
     expect(trading).not.toContain("postGoalScheduleAuditEvent");
     expect(trading).not.toContain("auditGoalLifecycle");
     // The funnel lives in exactly one place per event family: the

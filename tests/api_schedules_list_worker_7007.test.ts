@@ -99,25 +99,15 @@ describe("#7007 Schedules list through the Worker handler", () => {
       },
     });
 
-  it("GET /api/schedules returns 200 with the stored schedules and zero DO dispatch", async () => {
+  it("GET /api/schedules returns 404 after legacy schedules routes archived", async () => {
     const res = await worker.fetch(authedReq("/api/schedules"), env);
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as {
-      count: number;
-      schedules: Array<{ id: string; state?: string }>;
-    };
-    const ids = body.schedules.map((s) => s.id);
-    expect(ids).toContain("screen-paused-7007");
-    expect(ids).toContain("screen-active-7007");
-    expect(body.count).toBe(body.schedules.length);
+    expect(res.status).toBe(404);
     expect(dispatched).toHaveLength(0);
   });
 
-  it("GET /api/schedules/:id returns 200 with the stored detail and zero DO dispatch", async () => {
+  it("GET /api/schedules/:id returns 404 after legacy schedules routes archived", async () => {
     const res = await worker.fetch(authedReq("/api/schedules/screen-paused-7007"), env);
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { id: string };
-    expect(body.id).toBe("screen-paused-7007");
+    expect(res.status).toBe(404);
     expect(dispatched).toHaveLength(0);
   });
 
