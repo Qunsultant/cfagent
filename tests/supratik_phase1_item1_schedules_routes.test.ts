@@ -285,14 +285,8 @@ describe("SupraTik phase 1 item 1 — /api/schedules on ScheduledAgent (#3121)",
   it("POST /schedules/:id/trigger runs the callback on this host (item 2) — one record, one direct execution, no delegation", async () => {
     const { agent, forwarded, executeScheduleCallback, d1 } = makeAgentHarness();
     await plantActiveScreen(d1, "sched-item2-trigger");
-    // triggerUnifiedSchedule needs the SDK alarm as well as the D1
-    // row; the harness stubs getScheduleById to undefined, so arm
-    // the planted id for this test.
-    (agent as any).getScheduleById = vi.fn(async (id: string) =>
-      id === "sched-item2-trigger"
-        ? { id, callback: "autonomousMarketScreen", payload: { userLogin: "octocat" } }
-        : undefined,
-    );
+    // #7838: no SDK alarm stub — the D1 record is the SSOT and the
+    // trigger dispatches its callback directly (DO-free).
     const res = await agent.onRequest(
       req("/schedules/sched-item2-trigger/trigger", { method: "POST", body: "{}" }),
     );

@@ -2926,7 +2926,32 @@ export async function triggerUnifiedSchedule(
   }
   const alarm = await deps.alarms.get(record?.alarmId ?? id);
   if (!alarm) {
-    return fail(`Schedule '${id}' not found`, 404);
+    // #7838: an active managed record whose alarm is dead/missing
+    // (legacy SDK alarm after the D1 cutover) still triggers — the
+    // record is the SSOT and carries its callback, exactly like the
+    // paused-switch path above. Trigger Now is every row's action
+    // (#4389); only a truly absent record/alarm 404s. This does not
+    // re-arm anything; reconcile owns re-arming.
+    const callback =
+      record?.callback ??
+      (typeof record?.definition?.callback === "string"
+        ? record.definition.callback
+        : undefined);
+    if (!record || !callback) {
+      return fail(`Schedule '${id}' not found`, 404);
+    }
+    const payload =
+      record.definition?.payload && typeof record.definition.payload === "object"
+        ? { ...(record.definition.payload as Record<string, unknown>), trigger: "triggered", scheduleId: record.id }
+        : { trigger: "triggered", scheduleId: record.id };
+    await run(callback, payload);
+    return {
+      ok: true,
+      scheduleId: record.id,
+      callback,
+      code: "schedule.triggered",
+      message: `Triggered ${callback}`,
+    };
   }
   const payload =
     alarm.payload && typeof alarm.payload === "object"

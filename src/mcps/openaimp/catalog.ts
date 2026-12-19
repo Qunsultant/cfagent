@@ -9,9 +9,11 @@
  *
  * The catalogue is built from the live registries — nothing here is a
  * second list:
- *  - tools: McpToolFactory.getToolDefinitions(), each with its
- *    permission scope (resolveToolScope). The scope is the catalogue's
- *    grouping: the server defines it, the client displays it.
+ *  - tools: MCP_TOOLS — the exact served discovery registry (factory
+ *    commands plus generated SupraRes tools, which are deliberately
+ *    NOT platform commands, #7793) — each with its permission scope
+ *    (resolveToolScope). The scope is the catalogue's grouping: the
+ *    server defines it, the client displays it.
  *  - resources: MCP_RESOURCES; prompts: MCP_PROMPTS (both already
  *    server-side arrays in ./index, served as-is).
  *  - server: MCP_SERVER_INFO (name, title, version, protocol version).
@@ -20,17 +22,16 @@
  * Per-tool sync/async decisions are NOT this module's business — that
  * is the #6266 parity fix, which reads this catalogue.
  */
-import { McpToolFactory } from "./commands";
 import {
   MCP_PROMPTS,
   MCP_RESOURCES,
   MCP_SERVER_INFO,
+  MCP_TOOLS,
   type MCPPromptDefinition,
   type MCPResourceDefinition,
   type MCPToolDefinition,
 } from "./index";
 import { resolveToolScope, type McpScope } from "@supra/sec/authz/mcpPermissionPorts";
-import { SCREENER_MCP_TOOL_METADATA } from "../../supra/suprares/doors/screenerRoutes";
 
 export interface ServedMcpTool {
   name: string;
@@ -64,22 +65,14 @@ export function buildMcpCatalog(): ServedMcpCatalog {
       version: MCP_SERVER_INFO.version,
       protocolVersion: MCP_SERVER_INFO.protocolVersion,
     },
-    tools: [
-      ...McpToolFactory.getToolDefinitions().map((tool) => ({
-        name: tool.name,
-        description: tool.description,
-        inputSchema: tool.inputSchema,
-        scope: resolveToolScope(tool.name),
-      })),
-      // #7838: generated SupraRes tools the v2 transport serves —
-      // the catalogue lists everything served, no second list.
-      ...SCREENER_MCP_TOOL_METADATA.map((tool) => ({
-        name: tool.name,
-        description: tool.description,
-        inputSchema: tool.inputSchema as never,
-        scope: resolveToolScope(tool.name),
-      })),
-    ],
+    // #7838: one served registry — catalogue == MCP_TOOLS exactly,
+    // factory commands and generated tools alike, no second list.
+    tools: MCP_TOOLS.map((tool) => ({
+      name: tool.name,
+      description: tool.description,
+      inputSchema: tool.inputSchema,
+      scope: resolveToolScope(tool.name),
+    })),
     resources: [...MCP_RESOURCES],
     prompts: [...MCP_PROMPTS],
   };

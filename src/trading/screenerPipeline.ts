@@ -805,33 +805,38 @@ export async function nasdaqUniverseSeamFromSql(
 async function resolveAllListings(
   opts: AcquireUniverseOptions
 ): Promise<NasdaqStockListing[]> {
-  // #7838: adapter/route failures and empty feeds serve the labeled
+  // #7838: a live-feed failure or empty feed serves the labeled
   // last-good/curated universe — never silent, never hard-fail while a
-  // labeled universe exists (provenance rides every listing).
+  // labeled universe exists (provenance rides every listing). Seam,
+  // route, and enabled-check failures are configuration errors, not
+  // feed failures: they propagate into the D1 error-result shape
+  // naming the missing seam/route/provider — the labeled fallback
+  // must never mask a miswired or disabled provider.
   const { labeledFallbackListings } = await import("../services/nasdaqListings");
+  let fetchListings: () => Promise<NasdaqStockListing[]>;
+  if (opts.universeDeps) {
+    fetchListings = () => opts.universeDeps!.fetchListings();
+  } else if (opts.universeRoute) {
+    const provider = nasdaqUniverseProviderFromRoute(
+      opts.universeRoute.registry,
+      opts.universeRoute.configs,
+      opts.universeRoute.routes
+    );
+    const deps = bindNasdaqUniverseDeps(provider, opts.universeRoute.runContext);
+    fetchListings = () => deps.fetchListings();
+  } else {
+    const { BusinessError } = await import("../outcomes/outcomeAspects");
+    throw new BusinessError("FAILURE_QUOTE_SERVICE_UNAVAILABLE", {
+      reason:
+        "all-listings mode requires universeDeps or universeRoute — no dep-less listings fetch exists (#1378)",
+    });
+  }
   try {
-    let listings: NasdaqStockListing[];
-    if (opts.universeDeps) {
-      listings = await opts.universeDeps.fetchListings();
-    } else if (opts.universeRoute) {
-      const provider = nasdaqUniverseProviderFromRoute(
-        opts.universeRoute.registry,
-        opts.universeRoute.configs,
-        opts.universeRoute.routes
-      );
-      listings = await bindNasdaqUniverseDeps(provider, opts.universeRoute.runContext).fetchListings();
-    } else {
-      const { BusinessError } = await import("../outcomes/outcomeAspects");
-      throw new BusinessError("FAILURE_QUOTE_SERVICE_UNAVAILABLE", {
-        reason:
-          "all-listings mode requires universeDeps or universeRoute — no dep-less listings fetch exists (#1378)",
-      });
-    }
+    const listings = await fetchListings();
     if (!listings || listings.length === 0)
       return labeledFallbackListings("Live listings feed returned no listings");
     return listings;
   } catch (error) {
-    if (!opts.universeDeps && !opts.universeRoute) throw error;
     return labeledFallbackListings(error instanceof Error ? error.message : String(error));
   }
 }
@@ -2327,7 +2332,15 @@ export async function acquireUniverse(
         error: message,
       };
     }
-    const message = error instanceof Error ? error.message : String(error);
+    // Cataloged BusinessError: the reason names the seam/route/
+    // provider (D1) — surface it, never only the generic business
+    // message, or the error shape stops naming the failure.
+    const reason =
+      error instanceof Error &&
+      typeof (error as unknown as { context?: { reason?: unknown } }).context?.reason === "string"
+        ? ((error as unknown as { context: { reason: string } }).context.reason)
+        : undefined;
+    const message = reason ?? (error instanceof Error ? error.message : String(error));
     return {
       quotes: [],
       discovery: {

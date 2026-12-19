@@ -53,6 +53,7 @@ import type { Env } from "../src/types";
 import { MockD1Database } from "./mock-d1";
 import { createMembership } from "@supra/sec/authz/authorization";
 import { wiredMembershipStore } from "@supra/sec/sessions/session";
+import { createD1UnifiedSchedulePorts } from "../src/data/createUnifiedSchedulePorts";
 
 const SERVICE_LOGIN = "svc-background";
 
@@ -132,6 +133,31 @@ describe("getServiceUserLogin (#1185)", () => {
 describe("worker scheduled() (#1185)", () => {
   it("dispatches the 30-minute ticks under the service identity, addressed to the shared instance", async () => {
     const { env, search } = await fakeEnv(SERVICE_LOGIN);
+    // #7838 deterministic firer input: seeded rows' due-ness varies
+    // with wall-clock, so clear them and plant exactly one due
+    // one-shot — the firer dispatch count is then exact at any hour.
+    const scheduleStore = createD1UnifiedSchedulePorts({
+      d1: (env as any).AGENT_DB,
+    }).unifiedSchedules;
+    for (const record of await scheduleStore.list()) {
+      await scheduleStore.remove(record.id);
+    }
+    const nowIso = new Date().toISOString();
+    await scheduleStore.save({
+      id: "service-identity-due-one-shot",
+      kind: "screen",
+      state: "active",
+      callback: "autonomousMarketScreen",
+      definition: {
+        type: "scheduled",
+        callback: "autonomousMarketScreen",
+        time: Math.floor(Date.now() / 1000) - 60,
+        payload: { userLogin: SERVICE_LOGIN },
+      },
+      ownerLogin: SERVICE_LOGIN,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    });
     await (worker as any).scheduled({ cron: "*/30 * * * *" }, env, undefined);
     // #7838: two addressings of the SAME shared instance — the
     // dispatcher's stub (riders + record) and the DO-free unified
