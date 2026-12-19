@@ -247,6 +247,27 @@ describe("single-container Miniflare Docker packaging (#7443)", () => {
     }
   });
 
+  it("no legacy-peer-deps bridge: Docker npm ci resolves explicit deps (#7960)", () => {
+    // Regression 2026-12-18: @rjsf/fluentui-rc peer-required
+    // @fluentui/react-migration-v0-v9 -> northstar React <=17 vs app
+    // React 19; .npmrc legacy-peer-deps masked it locally and Docker
+    // `npm ci --omit=dev` failed ERESOLVE. Owner direction: remove the
+    // bridge, never copy it into Docker. Native Fluent v9 widgets in
+    // the seam replace the theme.
+    const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
+    const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+    expect(deps).not.toHaveProperty("@rjsf/fluentui-rc");
+    expect(deps).not.toHaveProperty("@fluentui/react-migration-v0-v9");
+    expect(deps).toHaveProperty("@rjsf/core");
+    const npmrcPath = path.join(ROOT, ".npmrc");
+    if (existsSync(npmrcPath)) {
+      expect(readFileSync(npmrcPath, "utf8")).not.toContain("legacy-peer-deps");
+    }
+    const dockerfile = readFileSync(path.join(ROOT, "Dockerfile"), "utf8");
+    expect(dockerfile).not.toContain("legacy-peer-deps");
+    expect(dockerfile).toContain("RUN npm ci --omit=dev");
+  });
+
   it("every wrangler config compose references is whitelisted and copied into runtime (#7826 tekhub ENOENT)", () => {
     // Regression 2026-12-16: tekhub service ran
     // `wrangler dev -c wrangler.tekhub.jsonc` but the config was in
