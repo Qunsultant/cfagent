@@ -46,7 +46,7 @@ try {
     " * through platformApiClient (#7949).",
     " */",
     'import { platformApiClient } from "./apiClient";',
-    'import type { operations as GeneratedOperations } from "../../../generated/openapi/platformV2";',
+    'import type { operations as GeneratedOperations } from "' + "../../../" + 'generated/openapi/platformV2";',
     "",
     "export type ScreenerApiClient = typeof platformApiClient;",
     "",
