@@ -27,7 +27,8 @@ describe("Unified OpenAPIHono Wave 3B Domains #1-#11 & MCP mounts (#7347 / #7352
     // Spot-check all 11 domains + v2 + MCP
     expect(doc.paths["/api/v2/health"]?.get).toBeDefined();
     expect(doc.paths["/api/v2/mcp/catalog"]?.get).toBeDefined();
-    expect(doc.paths["/api/screener/screens"]?.post).toBeDefined();
+    // #7838: legacy /api/screener/screens retired; the v2 screener door is the screens operation.
+    expect(doc.paths["/api/v2/screener/screens"]?.post).toBeDefined();
     expect(doc.paths["/api/reports"]?.get).toBeDefined();
     expect(doc.paths["/api/schedules"]?.get).toBeDefined();
     expect(doc.paths["/api/jobs"]?.get).toBeDefined();
@@ -70,7 +71,7 @@ describe("Unified OpenAPIHono Wave 3B Domains #1-#11 & MCP mounts (#7347 / #7352
     const env = createTestEnv();
 
     const checks: Array<[string, string, number]> = [
-      ["POST", "/api/screener/screens", 401],
+      ["POST", "/api/v2/screener/screens", 401], // #7838 v2 door (legacy retired)
       ["GET", "/api/reports", 401],
       ["POST", "/api/retrieval/populate-market-graph", 503],
       ["GET", "/api/schedule/goals", 401],

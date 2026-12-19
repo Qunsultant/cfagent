@@ -73,6 +73,7 @@ import {
 } from "../src/agents/orchestrator/scheduledTasksObserve";
 import type { ThinkScheduledTaskContext } from "../src/actors/thinkAdapter";
 import { MockSqlStorage } from "./mock-sql";
+import { MockD1Database } from "./mock-d1";
 
 const EXECUTION_CONTEXT_KEY = "screener:execution-context";
 
@@ -242,6 +243,7 @@ describe("ScheduledAgent.getScheduledTasks (#2693 wiring — SupraTik phase 1 it
       // observe task, plus the copilot non-declaration signal — so
       // the flag is off explicitly here.
       STOCK_COPILOT_PAPER_ENABLED: "0",
+      AGENT_DB: new MockD1Database(),
     };
     agent.listSchedules = async () => [];
     agent.schedule = vi.fn(async () => ({ id: "mock-schedule" }));
@@ -253,17 +255,24 @@ describe("ScheduledAgent.getScheduledTasks (#2693 wiring — SupraTik phase 1 it
   });
 
   it("(a)+(c) declares the observe task only when the instance holds a screener execution context", async () => {
+    // #7838: declared tasks seed D1 records and fire via the Worker
+    // firer — nothing is declared to Think (no SDK alarm double-fire).
     expect(await agent.getScheduledTasks()).toEqual({});
     kv.set(EXECUTION_CONTEXT_KEY, { userLogin: "venus", environment: "PROD" });
-    const tasks = await agent.getScheduledTasks();
-    expect(Object.keys(tasks)).toEqual([STRATEGY_SCAN_OBSERVE_TASK_ID]);
-    expect(tasks[STRATEGY_SCAN_OBSERVE_TASK_ID].schedule).toBe("every 1 hour");
-    expect(typeof tasks[STRATEGY_SCAN_OBSERVE_TASK_ID].handler).toBe("function");
+    expect(await agent.getScheduledTasks()).toEqual({});
   });
 
   it("(b) the class-declared handler records the occurrence and never dispatches the scan", async () => {
     kv.set(EXECUTION_CONTEXT_KEY, { userLogin: "venus", environment: "PROD" });
-    const tasks = await agent.getScheduledTasks();
+    await agent.getScheduledTasks();
+    const { ctx } = makeModuleCtx({ executionContext: { userLogin: "venus", environment: "PROD" } });
+    // Share the agent kv/audits with the module ctx so the ledger
+    // and audit assertions below read the handler's writes.
+    (ctx as any).agentCtx = agent.ctx;
+    (ctx as any).audit = (type: string, agentName: string, payload: Record<string, unknown>) => {
+      audits.push([type, agentName, payload]);
+    };
+    const tasks = await declareStrategyScanObserveTasks(undefined, undefined, ctx);
     await tasks[STRATEGY_SCAN_OBSERVE_TASK_ID].handler(taskCtx());
     expect(agent.autonomousOptionsAnalysis).not.toHaveBeenCalled();
     expect(agent.schedule).not.toHaveBeenCalled();
