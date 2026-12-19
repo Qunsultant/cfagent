@@ -47,8 +47,11 @@ export function mapTabToTradingSubTab(targetTab: string): TradingSubTab {
     // (S1 of #4625), so the legacy tab id maps to the hub sub-tab.
     case "screeners":
       return "assets-hub";
+    // Legacy stock-hub redirects to stock-screener-v2 in the router;
+    // map defensively so a direct caller still lands on EquityHub.
+    case "stock-screener-v2":
     case "stock-hub":
-      return "stock-hub";
+      return "stock-screener-v2";
     case "scanner":
       return "scanner";
     case "reports":

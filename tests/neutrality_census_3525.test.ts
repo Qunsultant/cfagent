@@ -1416,7 +1416,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/StockCriteriaPanel.tsx", "etrade", 1],
   // #4430 PLATFORM (S2 client copy): the switch-action button label names
   // the provider it switches to — the user must know the target.
-  ["src/client/EquityHub.tsx", "yahoo", 1],
+  // Baseline update (#7838, 2026-12-18): Yahoo data modes
+  // (broker-yahoo / yahoo-only) — INTEGRATION: the mode ids and
+  // labels name the provider by design (owner-directed option).
+  // EquityHub.tsx yahoo 1->12, tenantProviders.ts yahoo 2->9,
+  // screenerSchemas.ts yahoo 3->6.
+  ["src/client/EquityHub.tsx", "yahoo", 12],
   ["src/client/VoicePanel.tsx", "etrade", 3],
   ["src/client/WorkflowsHub.tsx", "alpaca", 14],
   ["src/client/WorkflowsHub.tsx", "etrade", 21],
@@ -2221,7 +2226,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/tenantProviders.ts", "etrade", 12],
   ["src/services/tenantProviders.ts", "nasdaq", 4],
   ["src/services/tenantProviders.ts", "public.com", 2],
-  ["src/services/tenantProviders.ts", "yahoo", 2],
+  ["src/services/tenantProviders.ts", "yahoo", 9],
   ["src/services/thinkHarness.ts", "etrade", 12],
   ["src/supra/suprapub/adapters/tradingWebhooks.ts", "etrade", 24],
   ["src/supra/suprapub/adapters/webhookTransport.ts", "etrade", 1],
@@ -2346,8 +2351,13 @@ const BASELINE: Array<[string, string, number]> = [
   // `screenerPipeline.etrade_quote_failures` structured-log event
   // name; the other three migrated sites carry no brand term.
   // etrade 110->111.
-  ["src/trading/screenerPipeline.ts", "etrade", 118],
-  ["src/trading/screenerPipeline.ts", "yahoo", 84],
+  ["src/trading/screenerPipeline.ts", "etrade", 117],
+  // #7964: provider ids in neutral shared leaf stockScreenProviders.ts (cycle break); counts move, not grow.
+  ["src/shared/stockScreenProviders.ts", "etrade", 1],
+  ["src/shared/stockScreenProviders.ts", "yahoo", 1],
+  ["src/shared/stockScreenProviders.ts", "alpaca", 1],
+  ["src/shared/stockScreenProviders.ts", "nasdaq", 1],
+  ["src/trading/screenerPipeline.ts", "yahoo", 83],
   ["src/trading/screenerReportCsv.ts", "etrade", 1],
   ["src/trading/screenerReportPdf.ts", "alpaca", 3],
   ["src/trading/screenerReportPdf.ts", "etrade", 7],
@@ -2476,7 +2486,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/scheduledEffectiveMode.ts", "alpaca", 7],
   ["src/services/scheduledTasks.ts", "alpaca", 7],
   ["src/services/shardExecutors.ts", "alpaca", 3],
-  ["src/trading/screenerPipeline.ts", "alpaca", 32],
+  ["src/trading/screenerPipeline.ts", "alpaca", 31],
   ["src/trading/screeningSchemas.ts", "alpaca", 4],
   ["docs/architecture/survey/rca-aapl-bracket-order-3812.md", "alpaca", 20],
   ["docs/architecture/survey/rca-aapl-bracket-order-3812.md", "etrade", 11],
@@ -2822,7 +2832,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/trading/liveScreener.ts", "nasdaq", 1],
   ["src/trading/options/flows/flowService.ts", "nasdaq", 2],
   ["src/trading/platformHistory.ts", "nasdaq", 1],
-  ["src/trading/screenerPipeline.ts", "nasdaq", 33],
+  ["src/trading/screenerPipeline.ts", "nasdaq", 32],
   ["src/trading/screenerReportXlsx.ts", "nasdaq", 3],
   ["src/trading/screeningProvider.ts", "nasdaq", 1],
   ["src/trading/screeningSchemas.ts", "nasdaq", 2],
@@ -3449,7 +3459,7 @@ const BASELINE: Array<[string, string, number]> = [
   // provider example values and the stored yahooDataMode field name)
   // and NOT-PROVIDER (NASDAQ the exchange enum value / universe id).
   // The routeSchemas rows retire with the move.
-  ["src/supra/suprares/doors/screenerSchemas.ts", "yahoo", 3],
+  ["src/supra/suprares/doors/screenerSchemas.ts", "yahoo", 6],
   ["src/supra/suprares/doors/screenerSchemas.ts", "nasdaq", 2],
   ["src/client/iaaaEndpointCatalog.ts", "alpaca", 1],
   ["src/client/restEndpointOverlay.ts", "etrade", 31],

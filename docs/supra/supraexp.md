@@ -552,8 +552,9 @@ enforcement + conversion).
 
 ### Schema-generated sections — first consumer (#7838 Slice 2)
 
-The EquityHub surface (`?tab=stock-hub`, consumer composition;
-the stock-screener-v2 pilot id retired #7838) is composed of
+The EquityHub surface (`?tab=stock-screener-v2` — its own distinct
+address, owner correction 2026-12-18; `?tab=stock-hub` redirects
+there preserving view, consumer composition) is composed of
 the composed tabs/sections in equityHubComposition.ts; the
 generated + custom section building blocks remain: Generated:
 the run form (RJSF + official Fluent theme, behind the seam — the sole

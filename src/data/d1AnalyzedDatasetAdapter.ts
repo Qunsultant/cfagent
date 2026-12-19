@@ -19,7 +19,7 @@
  * prune on store, latestUsable skipping failed/empty runs.
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
-import { assertD1ValueSize } from "./d1ValueSize";
+import { decodeArtifactJson, encodeArtifactJson, datasetStoreError } from "./d1ValueSize";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, desc, eq, gt, ne } from "drizzle-orm";
 import { jobAnalyzedDatasets } from "./drizzleSchema";
@@ -100,7 +100,7 @@ export class D1AnalyzedDatasetStore implements AnalyzedDatasetStore {
       status: artifact.run.status,
       asOf: artifact.run.finishedAt,
       rowsPersisted: artifact.rows.length,
-      artifactJson: assertD1ValueSize("artifact_json", JSON.stringify(artifact)),
+      artifactJson: await encodeArtifactJson("artifact_json", artifact),
     });
     // Prune to the newest keepPerJob rows for this job.
     const kept = await this.newestFirst(artifact.jobId, this.keepPerJob);
@@ -120,7 +120,7 @@ export class D1AnalyzedDatasetStore implements AnalyzedDatasetStore {
     await this.ensure();
     const rows = await this.newestFirst(jobId, 1);
     return rows.length
-      ? (JSON.parse(rows[0].artifactJson) as AnalyzedDatasetArtifact)
+      ? (await decodeArtifactJson<AnalyzedDatasetArtifact>(rows[0].artifactJson))
       : undefined;
   }
 
@@ -139,13 +139,13 @@ export class D1AnalyzedDatasetStore implements AnalyzedDatasetStore {
       .orderBy(desc(jobAnalyzedDatasets.createdAt), desc(jobAnalyzedDatasets.id))
       .limit(1);
     if (!rows.length) return undefined;
-    const artifact = JSON.parse(rows[0].artifactJson) as AnalyzedDatasetArtifact;
+    const artifact = await decodeArtifactJson<AnalyzedDatasetArtifact>(rows[0].artifactJson);
     return isUsableAnalyzedArtifact(artifact) ? artifact : undefined;
   }
 
   async listRuns(jobId: string, limit = 10): Promise<AnalyzedDatasetArtifact[]> {
     await this.ensure();
     const rows = await this.newestFirst(jobId, Math.max(0, limit));
-    return rows.map((r) => JSON.parse(r.artifactJson) as AnalyzedDatasetArtifact);
+    return Promise.all(rows.map((r) => decodeArtifactJson<AnalyzedDatasetArtifact>(r.artifactJson)));
   }
 }

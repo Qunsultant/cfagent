@@ -141,7 +141,7 @@ describe("LeftNavBar UX & Reorganization (issue #2685)", () => {
     const intel = DEFAULT_LEFT_NAV_CONFIG.sections.find((s) => s.id === "section-intelligence");
     expect(intel).toBeDefined();
     const itemIds = intel!.items.map((i) => i.id);
-    const stockIdx = itemIds.indexOf("stock-hub");
+    const stockIdx = itemIds.indexOf("stock-screener-v2");
     const optIdx = itemIds.indexOf("options-screener");
     const goalIdx = itemIds.indexOf("goal-screen");
     const oodaIdx = itemIds.indexOf("ooda");
@@ -185,7 +185,7 @@ describe("LeftNavBar UX & Reorganization (issue #2685)", () => {
   });
 
   it("configures Equity Hub with stocks, new-screen, research, patterns, opportunity-hunt and presets sub-menus", () => {
-    const stockSubItems = SUB_MENU_CONFIGS["stock-hub"];
+    const stockSubItems = SUB_MENU_CONFIGS["stock-screener-v2"];
     expect(stockSubItems).toBeDefined();
     const subIds = stockSubItems.map((s) => s.id);
     expect(subIds).toEqual(["screeners", "new-screen", "research", "patterns", "opportunity-hunt", "presets"]);
@@ -292,7 +292,7 @@ describe("LeftNavBar UX & Reorganization (issue #2685)", () => {
     });
     // Issue #2776: nav rows navigate via the URL (Chat derives its tab
     // from the routechange subscription), not via the onSelectTab prop.
-    expect(window.location.search).toContain("tab=stock-hub");
+    expect(window.location.search).toContain("tab=stock-screener-v2");
 
     // Sub-items should now be visible
     expect(container.textContent).toContain("Market Research");

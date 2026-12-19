@@ -601,14 +601,14 @@
     },
     {
       "id": "research",
-      "navGroup": "stock-hub",
+      "navGroup": "stock-screener-v2",
       "crumb": "Research",
       "category": "Intelligence",
       "icon": "Research",
-      "description": "Zero-credential dual market-data feed, fundamental peer comparison. Retired in #4626; redirects to ?tab=stock-hub&view=research.",
+      "description": "Zero-credential dual market-data feed, fundamental peer comparison. Retired in #4626; redirects to ?tab=stock-screener-v2&view=research.",
       "url": "?tab=research",
       "surface": "hub",
-      "surfaceReason": "Standalone ?tab=research retired in S1 (#4626) to ?tab=stock-hub&view=research; MarketDataResearchHub renders inside EquityHub / the trading hub without a nested PageShell (#5185 S-U8).",
+      "surfaceReason": "Standalone ?tab=research retired in S1 (#4626) to ?tab=stock-screener-v2&view=research; MarketDataResearchHub renders inside EquityHub / the trading hub without a nested PageShell (#5185 S-U8).",
       "surfaceFile": "src/client/TradeHub.tsx",
       "surfaceWave": "S-U6",
       "audience": "consumer"
@@ -769,9 +769,9 @@
       "audience": "consumer"
     },
     {
-      "id": "stock-hub",
+      "id": "stock-screener-v2",
       "retain": true,
-      "navGroup": "stock-hub",
+      "navGroup": "stock-screener-v2",
       "crumb": "Equity Hub",
       "category": "Intelligence",
       "icon": "Scanner",
@@ -784,9 +784,9 @@
         "badge": "Stocks",
         "badgeType": "pro"
       },
-      "url": "?tab=stock-hub",
+      "url": "?tab=stock-screener-v2",
       "surface": "hub",
-      "surfaceReason": "EquityHub renders inside the trading hub's PageShell wrapper at the canonical stock-hub address (#7838).",
+      "surfaceReason": "EquityHub renders inside the trading hub's PageShell wrapper at the canonical stock-screener-v2 address (#7838).",
       "surfaceFile": "src/client/TradeHub.tsx",
       "surfaceWave": "S-U6",
       "defaultView": "stocks",
@@ -934,7 +934,7 @@
     }
   ],
   "subMenus": {
-    "stock-hub": [
+    "stock-screener-v2": [
       {
         "id": "screeners",
         "label": "Stock Screener",
@@ -943,7 +943,7 @@
         "badge": "Stocks",
         "badgeType": "pro",
         "description": "Multi-factor equity screener and fundamental valuation filters",
-        "url": "?tab=stock-hub&view=stocks",
+        "url": "?tab=stock-screener-v2&view=stocks",
         "audience": "consumer"
       },
       {
@@ -954,7 +954,7 @@
         "badge": "New",
         "badgeType": "ai",
         "description": "Execute a manual multi-factor stock screener with customizable criteria and filters",
-        "url": "?tab=stock-hub&view=new-screen",
+        "url": "?tab=stock-screener-v2&view=new-screen",
         "audience": "consumer"
       },
       {
@@ -965,7 +965,7 @@
         "badge": "Feed",
         "badgeType": "new",
         "description": "Zero-credential dual market-data feed, fundamental peer comparison",
-        "url": "?tab=stock-hub&view=research",
+        "url": "?tab=stock-screener-v2&view=research",
         "audience": "consumer"
       },
       {
@@ -976,7 +976,7 @@
         "badge": "Patterns",
         "badgeType": "ai",
         "description": "Stock market setup signatures from the setup catalog — read-only, apply one to a new screen",
-        "url": "?tab=stock-hub&view=patterns",
+        "url": "?tab=stock-screener-v2&view=patterns",
         "audience": "consumer"
       },
       {
@@ -987,7 +987,7 @@
         "badge": "Hunt",
         "badgeType": "ai",
         "description": "Entry signals from the pattern strategies over the tradable universe's daily closes — run it on demand and see the setups",
-        "url": "?tab=stock-hub&view=opportunity-hunt",
+        "url": "?tab=stock-screener-v2&view=opportunity-hunt",
         "audience": "consumer"
       },
       {
@@ -998,7 +998,7 @@
         "badge": "Presets",
         "badgeType": "ai",
         "description": "Your saved screening configurations, plus proposed starter presets to copy to My Presets",
-        "url": "?tab=stock-hub&view=presets",
+        "url": "?tab=stock-screener-v2&view=presets",
         "audience": "consumer"
       }
     ],
@@ -2070,8 +2070,8 @@
       "audience": "consumer"
     },
     {
-      "surface": "stock-hub",
-      "page": "stock-hub",
+      "surface": "stock-screener-v2",
+      "page": "stock-screener-v2",
       "param": "view",
       "values": [
         "stocks",
@@ -2378,7 +2378,7 @@
     },
     {
       "surface": "research-panel",
-      "page": "stock-hub",
+      "page": "stock-screener-v2",
       "pageView": "research",
       "param": "researchTab",
       "values": [
@@ -2713,13 +2713,13 @@
       "order:nlq-guarantee",
       "portfolio",
       "voice",
-      "stock-hub",
-      "stock-hub:screeners",
-      "stock-hub:new-screen",
-      "stock-hub:research",
-      "stock-hub:patterns",
-      "stock-hub:opportunity-hunt",
-      "stock-hub:presets",
+      "stock-screener-v2",
+      "stock-screener-v2:screeners",
+      "stock-screener-v2:new-screen",
+      "stock-screener-v2:research",
+      "stock-screener-v2:patterns",
+      "stock-screener-v2:opportunity-hunt",
+      "stock-screener-v2:presets",
       "options-screener",
       "options-screener:strategy-scanner",
       "options-screener:options-runs",
@@ -2762,13 +2762,13 @@
       "portfolio",
       "voice",
       "omnichannel",
-      "stock-hub",
-      "stock-hub:screeners",
-      "stock-hub:new-screen",
-      "stock-hub:research",
-      "stock-hub:patterns",
-      "stock-hub:opportunity-hunt",
-      "stock-hub:presets",
+      "stock-screener-v2",
+      "stock-screener-v2:screeners",
+      "stock-screener-v2:new-screen",
+      "stock-screener-v2:research",
+      "stock-screener-v2:patterns",
+      "stock-screener-v2:opportunity-hunt",
+      "stock-screener-v2:presets",
       "options-screener",
       "options-screener:strategy-scanner",
       "options-screener:options-runs",
@@ -2831,13 +2831,13 @@
       "portfolio",
       "voice",
       "omnichannel",
-      "stock-hub",
-      "stock-hub:screeners",
-      "stock-hub:new-screen",
-      "stock-hub:research",
-      "stock-hub:patterns",
-      "stock-hub:opportunity-hunt",
-      "stock-hub:presets",
+      "stock-screener-v2",
+      "stock-screener-v2:screeners",
+      "stock-screener-v2:new-screen",
+      "stock-screener-v2:research",
+      "stock-screener-v2:patterns",
+      "stock-screener-v2:opportunity-hunt",
+      "stock-screener-v2:presets",
       "options-screener",
       "options-screener:strategy-scanner",
       "options-screener:options-runs",
@@ -2920,13 +2920,13 @@
       "portfolio",
       "voice",
       "omnichannel",
-      "stock-hub",
-      "stock-hub:screeners",
-      "stock-hub:new-screen",
-      "stock-hub:research",
-      "stock-hub:patterns",
-      "stock-hub:opportunity-hunt",
-      "stock-hub:presets",
+      "stock-screener-v2",
+      "stock-screener-v2:screeners",
+      "stock-screener-v2:new-screen",
+      "stock-screener-v2:research",
+      "stock-screener-v2:patterns",
+      "stock-screener-v2:opportunity-hunt",
+      "stock-screener-v2:presets",
       "options-screener",
       "options-screener:strategy-scanner",
       "options-screener:options-runs",

@@ -104,8 +104,8 @@ describe("IA: labels, crumbs, shortLabels are collision-free (#2174)", () => {
     // #2896: the screeners route lost its navEntry (host route now);
     // the Equity Hub route carries the screening entry instead.
     expect(byId.get("screeners")!.navEntry).toBeUndefined();
-    expect(byId.get("stock-hub")!.navEntry!.label).toBe("Equity Hub");
-    expect(byId.get("stock-hub")!.navEntry!.shortLabel).toBe("Stocks");
+    expect(byId.get("stock-screener-v2")!.navEntry!.label).toBe("Equity Hub");
+    expect(byId.get("stock-screener-v2")!.navEntry!.shortLabel).toBe("Stocks");
   });
 
   it("pins the nav-group taxonomy decision", () => {

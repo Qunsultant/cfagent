@@ -179,7 +179,7 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-describe("stock-hub schedule capture (#4432)", () => {
+describe("stock-screener-v2 schedule capture (#4432)", () => {
   it("opens a confirm strip summarising the form's snapshot", async () => {
     await renderNewScreen();
     await openCapture();

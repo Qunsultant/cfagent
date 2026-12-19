@@ -40,7 +40,7 @@ function runLinks(): HTMLAnchorElement[] {
 describe("catalog Run action (#3074 R8)", () => {
   it("links each runnable workflow to its own submission surface", () => {
     const hrefs = runLinks().map((a) => a.getAttribute("href"));
-    expect(hrefs).toContain("?tab=stock-hub&view=new-screen");
+    expect(hrefs).toContain("?tab=stock-screener-v2&view=new-screen");
     expect(hrefs).toContain("?tab=options-screener");
     // options and strategy both point at the options surface
     expect(hrefs.filter((href) => href === "?tab=options-screener").length).toBe(2);

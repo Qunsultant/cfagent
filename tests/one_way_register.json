@@ -1599,7 +1599,7 @@
         "surfaceFile": "src/client/SocialPostingPanel.tsx"
       },
       {
-        "id": "stock-hub",
+        "id": "stock-screener-v2",
         "surface": "hub",
         "surfaceFile": "src/client/TradeHub.tsx"
       },

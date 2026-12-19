@@ -1,9 +1,10 @@
 /**
  * EquityHub composition (#7838) — the composed equity screener surface.
  *
- * EquityHub replaces the EquityHub screener surface at the canonical
- * `stock-hub` address (rename in place; no alias, no redirect;
- * the retired pilot id is gone). The composition is
+ * EquityHub is the new stock screener at its own distinct
+ * `?tab=stock-screener-v2` address (owner correction 2026-12-18:
+ * the agreed additive page, never stock-hub; the old stock-hub
+ * address redirects here). The composition is
  * data: every tab and every one of the 114 inventoried
  * section-occurrences (82 schema-generated / 32 custom, plan §9) is
  * accounted exactly once below — rows 1-78 render inside EquityHub's
