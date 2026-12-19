@@ -42,3 +42,15 @@ describe("fluent run wiring + enrich root", () => {
     expect(v).toContain("foreign_key_parent_missing"); expect(v).toContain("missing_table");
   });
 });
+describe("fluent page conformance (tokens/toolbar/pager/chip/root)", () => {
+  it("token-only styling, toolbar, pager, chip, page root, inventory", () => {
+    const src = readFileSync("src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx","utf8");
+    expect(src).toContain("tokens.colorNeutralBackground1"); expect(src).not.toContain("#fff");
+    expect(src).toContain('role="toolbar"'); expect(src).toContain('aria-label="Recent runs pager"');
+    expect(src).toContain("<Badge"); expect(src).toContain('data-page-root="stock-screener-v2"');
+    const hub = readFileSync("src/supra/supraexp/hubs/equityhub/index.ts","utf8");
+    expect(hub).toContain('folder: "hubs/equityhub/fluent"');
+    const html = renderToString(<StockScreenerV2FluentSurface />);
+    expect(html).toContain('data-page-root="stock-screener-v2"'); expect(html).toContain('role="toolbar"');
+  });
+});

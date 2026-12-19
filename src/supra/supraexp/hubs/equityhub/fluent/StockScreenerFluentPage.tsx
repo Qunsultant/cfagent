@@ -2,7 +2,7 @@
  * Visible Fluent: SupraExpThemeProvider (FluentProvider+theme via
  * seam) + generated form/table sections from schema. */
 import React, { useEffect, useState } from "react";
-import { SupraExpThemeProvider, Text, Card, MessageBar, MessageBarBody, Spinner, Button } from "../../../seam";
+import { SupraExpThemeProvider, Text, Card, MessageBar, MessageBarBody, Spinner, Button, Badge, tokens } from "../../../seam";
 import { GeneratedFormSection, GeneratedTableSection } from "../../../generated";
 import { codedMessage, resolveOutcome } from "../../../../../outcomes/outcomeAspects";
 
@@ -32,6 +32,7 @@ export function StockScreenerV2FluentSurface() {
   const [runError, setRunError] = useState<string | null>(null);
   const [resultRows, setResultRows] = useState<Array<Record<string, unknown>>>([]);
   const [elapsed, setElapsed] = useState(0);
+  const [page, setPage] = useState(0);
   const run = async (fd: Record<string, unknown>) => {
     if (running) return;
     const dataMode = String(fd.dataMode) === "yahoo-only" ? "yahoo-only" : "broker-yahoo";
@@ -60,28 +61,37 @@ export function StockScreenerV2FluentSurface() {
       const d: any = await r.json().catch(() => ({}));
       if (!r.ok) { setError(outcomeMessage(d, "Run history could not be loaded. Try again later.")); return; }
       const list = d?.ok === true && Array.isArray(d.result) ? d.result : [];
-      setRows(list.slice(0, 20).map((x: any) => ({ run: String(x.id ?? x.runId ?? ""), universe: String(x.universe ?? x.label ?? ""), status: String(x.status ?? ""), scanned: x.totalScanned ?? x.scanned ?? "", matched: x.matched ?? "" })));
+      setRows(list.slice(0, 100).map((x: any) => ({ run: String(x.id ?? x.runId ?? ""), universe: String(x.universe ?? x.label ?? ""), status: String(x.status ?? ""), scanned: x.totalScanned ?? x.scanned ?? "", matched: x.matched ?? "" })));
     }).catch(() => setError("Run history could not be loaded. Try again later."))
       .finally(() => setLoading(false));
   };
   useEffect(load, []);
   return (
     <SupraExpThemeProvider theme="light">
-      <main data-surface="stock-screener-v2" data-fluent-surface="true" style={{ padding: 24, background: "#fff", minHeight: "100%" }}>
+      <main data-page-root="stock-screener-v2" data-surface="stock-screener-v2" data-fluent-surface="true" style={{ padding: tokens.spacingVerticalXXL, background: tokens.colorNeutralBackground1, color: tokens.colorNeutralForeground1, minHeight: "100%" }}>
         <Text as="h1" size={600} weight="semibold" block>Stock Screener — Fluent</Text>
         <Text block>Generated Fluent surface for Stock Screener v2.</Text>
-        <Card style={{ padding: 16, marginTop: 16 }}>
+        <div role="toolbar" aria-label="Screener actions" style={{ display: "flex", gap: tokens.spacingHorizontalS, marginTop: tokens.spacingVerticalM }}>
+          <Badge appearance="tint" color={running ? "warning" : runError ? "danger" : "success"}>{running ? "Running" : runError ? "Failed" : "Ready"}</Badge>
+          <Button appearance="secondary" onClick={load} disabled={loading}>Refresh runs</Button>
+        </div>
+        <Card style={{ padding: tokens.spacingVerticalL, marginTop: tokens.spacingVerticalL }}>
           <GeneratedFormSection sectionId="fluent-run" schema={RUN_SCHEMA as any} formData={{ universe: "NASDAQ100", dataMode: "yahoo-only" }} submitLabel="Run screen"
             onSubmit={run} disabled={running} />
         </Card>
-        {running && <Spinner label={`Running screen… ${elapsed}s`} style={{ marginTop: 16 }} />}
-        <MessageBar intent={runError ? "error" : "info"} style={{ marginTop: 16 }}><MessageBarBody>{runError ?? status}</MessageBarBody></MessageBar>
-        {resultRows.length > 0 && <Card style={{ padding: 16, marginTop: 16 }}><Text as="h2" size={400} weight="semibold" block>Results</Text>
+        {running && <Spinner label={`Running screen… ${elapsed}s`} style={{ marginTop: tokens.spacingVerticalL }} />}
+        <MessageBar intent={runError ? "error" : "info"} style={{ marginTop: tokens.spacingVerticalL }}><MessageBarBody>{runError ?? status}</MessageBarBody></MessageBar>
+        {resultRows.length > 0 && <Card style={{ padding: tokens.spacingVerticalL, marginTop: tokens.spacingVerticalL }}><Text as="h2" size={400} weight="semibold" block>Results</Text>
           <GeneratedTableSection sectionId="fluent-results" ariaLabel="Screener results" rowSchema={null} rows={resultRows} emptyText="No matches." /></Card>}
-        <Card style={{ padding: 16, marginTop: 16 }}>
+        <Card style={{ padding: tokens.spacingVerticalL, marginTop: tokens.spacingVerticalL }}>
           <Text as="h2" size={400} weight="semibold" block>Recent runs</Text>
           {loading ? <Spinner label="Loading runs" /> : error ? <><MessageBar intent="error"><MessageBarBody>{error}</MessageBarBody></MessageBar><Button onClick={load}>Retry</Button></> :
-          <GeneratedTableSection sectionId="fluent-runs" ariaLabel="Recent screener runs" rowSchema={null} rows={rows} emptyText="No screener runs recorded yet." />}
+          <><GeneratedTableSection sectionId="fluent-runs" ariaLabel="Recent screener runs" rowSchema={null} rows={rows.slice(page * 10, page * 10 + 10)} emptyText="No screener runs recorded yet." />
+          <nav aria-label="Recent runs pager" style={{ display: "flex", gap: tokens.spacingHorizontalS, marginTop: tokens.spacingVerticalM }}>
+            <Button appearance="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</Button>
+            <Text>Page {page + 1} of {Math.max(1, Math.ceil(rows.length / 10))}</Text>
+            <Button appearance="secondary" disabled={(page + 1) * 10 >= rows.length} onClick={() => setPage(page + 1)}>Next</Button>
+          </nav></>}
         </Card>
       </main>
     </SupraExpThemeProvider>
