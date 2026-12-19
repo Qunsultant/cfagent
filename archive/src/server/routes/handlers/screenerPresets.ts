@@ -13,8 +13,8 @@
  * their own rows; deleting another user's id returns 404, the same as
  * missing — no existence oracle.
  *
- * Routes (client calls /api/screener/presets; server.ts strips /api
- * before the DO, so conditions match the stripped path):
+ * Routes (client calls /api/v2/screener/presets; dispatch strips /api
+ * before the handler, so conditions match the stripped path):
  *  - GET /screener/presets — list the caller's presets
  *  - POST /screener/presets — create (201); validates name, asset class,
  *    and criteria with business errors
@@ -184,8 +184,9 @@ export async function handleScreenerPresetRoutes(
     }
   }
 
-  if (path.startsWith("/screener/presets/") && request.method === "DELETE") {
-    const id = path.slice("/screener/presets/".length);
+  const presetDeleteMatch = path.match(/\/screener\/presets\/([^/]+)$/);
+  if (presetDeleteMatch && request.method === "DELETE") {
+    const id = decodeURIComponent(presetDeleteMatch[1]);
     try {
       if (deps.ensureTables) {
         if (!presets().existsForUser(id, userLogin)) {

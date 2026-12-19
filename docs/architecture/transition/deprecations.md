@@ -1395,7 +1395,15 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 ### screenerPresets handler (#7838)
 - Date: 2026-12-17
 - Reason: presets moved whole to the SupraRes screener service, D1 only; the DO/SQLite branch was deleted and an unbound AGENT_DB is a named 503.
-- Replacement: `src/supra/suprares/core/screenerPresetService.ts` via `createScreenerService` (generated doors, routeDispatch, brokerScreenerWorkerApi).
+- Replacement: `src/supra/suprares/core/screenerPresetService.ts` via `createScreenerService` (generated doors only; legacy dispatch retired #7949).
 - Consumers at deprecation: none — zero callers both ways in `src/` at archive time.
 - Archived: `archive/src/server/routes/handlers/screenerPresets.deprecated.ts` (path mirrored).
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+### Screener merge reconciliation duplicates (#7949 x #7838)
+- Date: 2026-12-18
+- Reason: one definition, one execution path — the CTO generated-door handler modules and the CPO legacy-path dispatch duplicated the SupraRes service; the CTO base-URL resolver duplicated the env binding port; the CTO MCP door factory duplicated the generated-tools registration.
+- Replacement: `src/supra/suprares/core/screenerService.ts` behind the generated doors in `src/supra/suprares/doors/screenerRoutes.ts`; `src/config/envBindings.ts`; generated tools in `src/mcps/openaimp/index.ts` + `registerScreenerMcpTools`.
+- Consumers at deprecation: none — all consumers re-pointed in the same merge.
+- Archived: `archive/src/supra/suprares/doors/screenerScreenDoor.deprecated.ts`, `archive/src/supra/suprares/doors/screenerPresetDoors.deprecated.ts`, `archive/src/supra/suprares/doors/screenerReportDoors.deprecated.ts`, `archive/src/supra/suprares/doors/legacyScreenerDispatch.deprecated.ts`, `archive/src/supra/suprares/ports/screenerStorePort.deprecated.ts`, `archive/src/mcps/openaimp/screenerMcpDoors.deprecated.ts`, `archive/src/config/appBaseUrl.deprecated.ts` (path mirrored).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
