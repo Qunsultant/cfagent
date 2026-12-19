@@ -198,14 +198,7 @@ export const PEP_GATE_INVENTORY: readonly PepGateInfo[] = [
     source: "src/supra/suprasec/doors/authHandlers.ts",
     denied: PEP_DENIED_ROUTE,
   },
-  {
-    route: "/api/schedule/goals/approvals/:id/(approve|reject)",
-    method: "POST",
-    permission: "action:approve",
-    gateway: "evaluateRoutePep",
-    source: "src/server/routes/trading.ts",
-    denied: PEP_DENIED_ROUTE,
-  },
+
   {
     route: "/api/schedules/webhook/followup",
     method: "POST",

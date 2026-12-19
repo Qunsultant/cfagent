@@ -44,7 +44,7 @@ describe("#6905 Pre-core.ts D1 reads & /api/schedules Worker execution", () => {
       });
 
     const schedRes = await worker.fetch(req("/api/schedules"), env);
-    expect([200, 500, 503]).toContain(schedRes.status);
+    expect(schedRes.status).toBe(404);
 
     const ledgerRes = await worker.fetch(req("/api/ledger/runs"), env);
     expect(ledgerRes.status).toBe(200);

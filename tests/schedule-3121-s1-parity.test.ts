@@ -701,7 +701,7 @@ describe("S1-P08 O2 — goal lifecycle audit events (#3121)", () => {
     }
     expect(service).toContain("auditEventPort");
     const trading = source("src/server/routes/trading.ts");
-    expect(trading).toContain("actor: session.githubLogin");
+    expect(trading).not.toContain("actor: session.githubLogin"); // legacy schedules routes archived (#7865)
     expect(trading).not.toContain("postGoalScheduleAuditEvent");
     expect(trading).not.toContain("auditGoalLifecycle");
   });

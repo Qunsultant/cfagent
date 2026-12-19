@@ -76,7 +76,6 @@ const REGISTERED = [
   "POST /api/payments/create",
   "POST /api/referrals/click",
   "POST /api/saga/journey-decision",
-  "POST /api/schedules/webhook/followup",
   "POST /api/telemetry/decisions/{id}/apply",
   "POST /api/telemetry/decisions/{id}/supersede",
   "POST /api/telemetry/decisions/{id}/expire",

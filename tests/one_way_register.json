@@ -108,7 +108,6 @@
       "doors": {
         "v2Api": [
           "src/api/v2/routes/jobsRoutes.ts",
-          "src/api/v2/routes/schedulesRunsRoutes.ts",
           "src/api/v2/routes/supratikRoutes.ts"
         ],
         "mcp": [],
@@ -501,9 +500,7 @@
       },
       "doc": "docs/supra/suprarec.md",
       "doors": {
-        "v2Api": [
-          "src/api/v2/routes/schedulesRunsRoutes.ts"
-        ],
+        "v2Api": [],
         "mcp": [
           "src/mcps/openaimp/agentDbReadCommands.ts",
           "src/mcps/openaimp/executionStore.ts",
@@ -512,7 +509,9 @@
         "service": [
           "src/supra/suprarec/core/seedingRunRecord.ts"
         ],
-        "missing": []
+        "missing": [
+          "v2Api"
+        ]
       }
     },
     {

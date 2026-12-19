@@ -1163,7 +1163,6 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   ["src/server/routes/platform.ts", "wiredMembershipStore", 2],
   ["src/server/routes/privacy.ts", "wiredMembershipStore", 5],
   ["src/server/routes/queue.ts", "wiredMembershipStore", 3],
-  ["src/server/routes/trading.ts", "wiredMembershipStore", 1],
   ["src/services/agentScheduleCapability.ts", "wiredMembershipStore", 1],
   ["src/services/cfpayLedger.ts", "wiredMembershipStore", 1],
   ["src/services/providerConnections.ts", "wiredMembershipStore", 1],

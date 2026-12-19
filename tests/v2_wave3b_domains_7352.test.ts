@@ -30,8 +30,8 @@ describe("Unified OpenAPIHono Wave 3B Domains #1-#11 & MCP mounts (#7347 / #7352
     // #7838: legacy /api/screener/screens retired; the v2 screener door is the screens operation.
     expect(doc.paths["/api/v2/screener/screens"]?.post).toBeDefined();
     expect(doc.paths["/api/reports"]?.get).toBeDefined();
-    expect(doc.paths["/api/schedules"]?.get).toBeDefined();
-    expect(doc.paths["/api/jobs"]?.get).toBeDefined();
+    expect(doc.paths["/api/schedules"]?.get).toBeUndefined(); // legacy schedules routes archived (#7865)
+    expect(doc.paths["/api/jobs"]?.get).toBeUndefined(); // legacy schedules/jobs routes archived (#7865)
     expect(doc.paths["/api/v2/sec/iaaa/overview"]?.get).toBeDefined();
     expect(doc.paths["/api/v2/sec/public/status"]?.get).toBeDefined();
     expect(doc.paths["/api/categories"]?.get).toBeDefined();
