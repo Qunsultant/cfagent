@@ -2351,8 +2351,13 @@ const BASELINE: Array<[string, string, number]> = [
   // `screenerPipeline.etrade_quote_failures` structured-log event
   // name; the other three migrated sites carry no brand term.
   // etrade 110->111.
-  ["src/trading/screenerPipeline.ts", "etrade", 118],
-  ["src/trading/screenerPipeline.ts", "yahoo", 84],
+  ["src/trading/screenerPipeline.ts", "etrade", 117],
+  // #7963: provider ids moved to leaf stockScreenProviders.ts (cycle break); counts move, not grow.
+  ["src/trading/stockScreenProviders.ts", "etrade", 1],
+  ["src/trading/stockScreenProviders.ts", "yahoo", 1],
+  ["src/trading/stockScreenProviders.ts", "alpaca", 1],
+  ["src/trading/stockScreenProviders.ts", "nasdaq", 1],
+  ["src/trading/screenerPipeline.ts", "yahoo", 83],
   ["src/trading/screenerReportCsv.ts", "etrade", 1],
   ["src/trading/screenerReportPdf.ts", "alpaca", 3],
   ["src/trading/screenerReportPdf.ts", "etrade", 7],
@@ -2481,7 +2486,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/scheduledEffectiveMode.ts", "alpaca", 7],
   ["src/services/scheduledTasks.ts", "alpaca", 7],
   ["src/services/shardExecutors.ts", "alpaca", 3],
-  ["src/trading/screenerPipeline.ts", "alpaca", 32],
+  ["src/trading/screenerPipeline.ts", "alpaca", 31],
   ["src/trading/screeningSchemas.ts", "alpaca", 4],
   ["docs/architecture/survey/rca-aapl-bracket-order-3812.md", "alpaca", 20],
   ["docs/architecture/survey/rca-aapl-bracket-order-3812.md", "etrade", 11],
@@ -2827,7 +2832,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/trading/liveScreener.ts", "nasdaq", 1],
   ["src/trading/options/flows/flowService.ts", "nasdaq", 2],
   ["src/trading/platformHistory.ts", "nasdaq", 1],
-  ["src/trading/screenerPipeline.ts", "nasdaq", 33],
+  ["src/trading/screenerPipeline.ts", "nasdaq", 32],
   ["src/trading/screenerReportXlsx.ts", "nasdaq", 3],
   ["src/trading/screeningProvider.ts", "nasdaq", 1],
   ["src/trading/screeningSchemas.ts", "nasdaq", 2],

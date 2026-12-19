@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { legacyDualHomeRedirect, TAB_PARAM_OWNERS } from "../src/client/router";
 import { mapTabToTradingSubTab } from "../src/client/chat/types";
 import { getRoute } from "../src/client/routes";
-import navConfig from "../src/supra/supraexp/config/nav-config.json";
+import { navConfigData as navConfig } from "@supra/exp";
 
 describe("stock screener v2 distinct URL (#7838)", () => {
   it("registers stock-screener-v2 as the EquityHub route, not stock-hub", () => {

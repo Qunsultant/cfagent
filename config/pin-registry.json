@@ -276,6 +276,19 @@
    "triggers": []
   },
   {
+   "test": "tests/one_way_census_7048.test.ts",
+   "kind": "census",
+   "triggers": [
+    "docs/supra/suprahub.md",
+    "docs/supra/suprapod.md",
+    "docs/architecture/one-way-register.md",
+    "src/supra/supraexp/config/nav-config.json",
+    "src/supra/",
+    "src/client/components/ui/",
+    "tests/one_way_register.json"
+   ]
+  },
+  {
    "test": "tests/options_catalog_census_7543.test.ts",
    "kind": "census",
    "triggers": [

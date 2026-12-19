@@ -6,6 +6,8 @@ agentic, independently deployable, highly cohesive, loosely coupled, composable.
 **Programme:** UX as a platform/product (#3695); standalone deployability (#6946);
 agentic UX (#3082). **Canonical record:** [`supralab.md`](supralab.md) names SupraExp
 as the fifteenth-named SupraHub capability (Experience layer).
+**Plan:** [`../plans/supraexp-platform-plan.md`](../plans/supraexp-platform-plan.md) — living plan, status table updated every slice PR.
+**Design:** [`../architecture/design/supraexp-design.md`](../architecture/design/supraexp-design.md) — living design record, updated in the same PR as code.
 
 ## 1. What SupraExp is
 
@@ -856,3 +858,12 @@ intermediary. RJSF core with native Fluent v9 widgets/templates in the
 seam (#7960): no `@rjsf/fluentui-rc` theme, no migration/northstar peer
 chain, no `.npmrc` legacy-peer-deps exception — clean `npm ci` and
 Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
+## One-Way Register conformance (#7610)
+
+SupraExp is registered in the whole-platform One-Way Register
+(`tests/one_way_register.json`; doc `docs/architecture/one-way-register.md`):
+routes and primitives derive from their registries by construction,
+canonical surface slots name one implementation each with shrink-only
+duplicate baselines, and missing doors (service, MCP) are explicit.
+Design record: `docs/architecture/design/supraexp-design.md`;
+way: supraexp-SW-5.
