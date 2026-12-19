@@ -63,6 +63,14 @@
    "triggers": []
   },
   {
+   "test": "tests/command_registry_deprecation_pin_7793.test.ts",
+   "kind": "pin",
+   "triggers": [
+    "src/agents/orchestrator",
+    "docs/architecture/transition/deprecations.md"
+   ]
+  },
+  {
    "test": "tests/commercial_externalization_census_5230.test.ts",
    "kind": "census",
    "triggers": [

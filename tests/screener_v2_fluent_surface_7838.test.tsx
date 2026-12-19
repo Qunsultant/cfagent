@@ -5,6 +5,7 @@ import React from "react";
 import { renderToString } from "react-dom/server";
 import { getRoute } from "../src/client/routes";
 import { StockScreenerV2FluentSurface } from "@supra/exp";
+// No per-test ResizeObserver stub: the seam guard must cover jsdom.
 describe("stock-screener-v2 Fluent surface", () => {
   it("only v2 URL, no fluent tab", () => {
     expect(getRoute("stock-screener-v2")?.url).toBe("?tab=stock-screener-v2");
@@ -18,6 +19,12 @@ describe("stock-screener-v2 Fluent surface", () => {
     expect(src).toContain("SupraExpThemeProvider"); expect(src).toContain("GeneratedFormSection");
     expect(src).toContain("GeneratedTableSection"); expect(src).toContain("yahoo-only");
     expect(src).not.toContain("stock-screener-fluent");
+  });
+  it("seam guards ResizeObserver for MessageBar reflow", () => {
+    const seam = readFileSync("src/supra/supraexp/seam/fluent.tsx","utf8");
+    expect(seam).toContain("ensureResizeObserver");
+    expect(seam).toContain("NoopResizeObserver");
+    expect(typeof (globalThis as any).ResizeObserver).toBe("function");
   });
   it("mounted at v2 in TradeHub, EquityHub retained", () => {
     const t = readFileSync("src/client/TradeHub.tsx","utf8");
@@ -35,9 +42,9 @@ describe("fluent run wiring + enrich root", () => {
     expect(src).toContain("Running screen"); expect(src).toContain('intent={runError ? "error"');
     expect(src).toContain("disabled={running}");
   });
-  it("enrich store self-heals missing table, coded cause", () => {
+  it("enrich store coded cause only, no runtime DDL", () => {
     const a = readFileSync("src/data/d1EnrichedDatasetAdapter.ts","utf8");
-    expect(a).toContain("CREATE TABLE IF NOT EXISTS job_enriched_datasets");
+    expect(a).not.toContain("CREATE TABLE"); expect(a).toContain("datasetStoreError");
     const v = readFileSync("src/data/d1ValueSize.ts","utf8");
     expect(v).toContain("foreign_key_parent_missing"); expect(v).toContain("missing_table");
   });
