@@ -3845,6 +3845,10 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprares/core/screenerScreenService.ts", "etrade", 1],
   ["src/supra/suprares/core/screenerScreenService.ts", "yahoo", 1],
   ["src/supra/suprares/doors/legacyScreenerDispatch.ts", "etrade", 1],
+  // #7838 INTEGRATION: owner-directed selectable broker+Yahoo /
+  // Yahoo-only modes on the Fluent screener surface name the data
+  // provider verbatim (mode ids + labels); naming it is the feature.
+  ["src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx", "yahoo", 15],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

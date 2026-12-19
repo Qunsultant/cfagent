@@ -4,7 +4,6 @@
 import React, { useEffect, useState } from "react";
 import { SupraExpThemeProvider, Text, Card, MessageBar, MessageBarBody, Spinner, Button } from "../../../seam";
 import { GeneratedFormSection, GeneratedTableSection } from "../../../generated";
-import { getScreeningProviders } from "../../../../../client/screeningAdapters";
 import { codedMessage, resolveOutcome } from "../../../../../outcomes/outcomeAspects";
 
 /** Cataloged outcome only (#2573): server code resolving in the outcome
@@ -37,6 +36,7 @@ export function StockScreenerV2FluentSurface() {
     if (running) return;
     const dataMode = String(fd.dataMode) === "yahoo-only" ? "yahoo-only" : "broker-yahoo";
     const variantId = dataMode === "yahoo-only" ? "yahoo-finance" : "selected-broker";
+    const { getScreeningProviders } = await import("../../../../../client/screeningAdapters");
     const endpoint = getScreeningProviders("stocks").find(x => x.id === variantId)?.endpointByAssetClass.stocks;
     if (!endpoint) { setRunError("No screening provider endpoint is configured for this mode."); return; }
     setRunning(true); setRunError(null); setResultRows([]); setElapsed(0);
