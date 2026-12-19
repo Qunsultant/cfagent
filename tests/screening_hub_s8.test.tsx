@@ -190,7 +190,7 @@ describe("S8 one construction path (source pins)", () => {
     const posters: Array<[string, string, string]> = [
       ["src/client/ScheduledOptionsManager.tsx", "buildScheduleSubmission", "createSchedule("],
       ["src/client/options/StrategyDiscoveryPanel.tsx", "buildDiscoveryCaptureSubmission", 'platformApiClient.POST("/api/v2/tik/api_tik_schedule_create"'],
-      ["src/client/EquityHub.tsx", "buildMarketScreenCaptureSubmission", 'platformApiClient.POST("/api/schedules/create"'],
+      ["src/client/EquityHub.tsx", "buildMarketScreenCaptureSubmission", 'platformApiClientArchived("POST", "/api/schedules/create"'],
     ];
     for (const [rel, builder, transport] of posters) {
       const src = read(rel);

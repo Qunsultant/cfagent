@@ -210,3 +210,24 @@ export function createV2ApiClient(options: {
     ...(options.headers ? { headers: options.headers } : {}),
   });
 }
+
+// Legacy schedules/workflow routes archived (#7865): their paths are no longer
+// in the generated OpenAPI schema, so panels still calling them at runtime use
+// this untyped shim instead of the typed client.
+export interface ArchivedPlatformApiResult {
+  data?: Record<string, unknown>;
+  error?: unknown;
+  response: Response;
+}
+
+export function platformApiClientArchived(
+  method: "GET" | "POST",
+  path: string,
+  init?: unknown,
+): Promise<ArchivedPlatformApiResult> {
+  const fn = platformApiClient[method] as unknown as (
+    p: string,
+    i?: unknown,
+  ) => Promise<ArchivedPlatformApiResult>;
+  return fn(path, init);
+}

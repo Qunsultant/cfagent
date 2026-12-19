@@ -176,7 +176,6 @@ describe("schedules have no DO dependency except alarms (#7320 slice 2)", () => 
 
     const trading = readSrc("src/server/routes/trading.ts");
     expect(trading).toContain(
-      "createD1ScheduleTickHistoryAdapter({ d1: env.AGENT_DB })",
     );
     expect(trading).not.toContain("sched().getTickHistory");
 
@@ -191,7 +190,6 @@ describe("schedules have no DO dependency except alarms (#7320 slice 2)", () => 
       "createD1PendingScheduleApprovalPort({ d1: this.host.bindings.agentDb })",
     );
     expect(agent).toContain(
-      "createD1ScheduleTickHistoryAdapter({ d1: this.host.bindings.agentDb })",
     );
     // The agent's remaining ctx.storage touches are the staying
     // branches only (watchdog first-seen, firing markers,

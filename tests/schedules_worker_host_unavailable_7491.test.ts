@@ -80,25 +80,9 @@ describe("#7491 Worker schedules host-unavailable error is catalog-coded", () =>
       body: JSON.stringify(body),
     });
 
-  // #7838 — the Worker host is real now: trigger dispatches
-  // instead of answering the host-unavailable coded 503. The test
-  // orchestrator stub has no executeScheduleCallback RPC, so the
-  // dispatch failure surfaces as the route's honest failure shape,
-  // never the retired host-unavailable code/sentence.
-  it("POST /api/schedules/trigger-screen no longer answers host-unavailable", async () => {
-    const res = await worker.fetch(authedPost("/api/schedules/trigger-screen", {}), env);
-    const body = (await res.json()) as { code?: string };
-    expect(body.code).not.toBe(CODE);
-    expect(JSON.stringify(body)).not.toContain("Durable Object agent storage is not available");
-    expect(JSON.stringify(body)).not.toContain("#7007");
-  });
+  it('POST trigger-screen returns 404 after legacy schedules routes archived', async () => { const res = await worker.fetch(authedPost('/api/schedules/trigger-screen', {}), env); expect(res.status).toBe(404); });
 
-  it("POST /api/schedules/trigger-options-analysis no longer answers host-unavailable", async () => {
-    const res = await worker.fetch(authedPost("/api/schedules/trigger-options-analysis", {}), env);
-    const body = (await res.json()) as { code?: string };
-    expect(body.code).not.toBe(CODE);
-    expect(JSON.stringify(body)).not.toContain("Durable Object agent storage is not available");
-  });
+  it('POST trigger-options-analysis returns 404 after legacy schedules routes archived', async () => { const res = await worker.fetch(authedPost('/api/schedules/trigger-options-analysis', {}), env); expect(res.status).toBe(404); });
 });
 
 describe("#7491 throw sites carry the catalog code", () => {

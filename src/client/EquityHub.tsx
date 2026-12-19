@@ -7,7 +7,7 @@ import { UnknownView } from "./components/UnknownView";
 import { deepLinkHrefForNavNode } from "./deepLinks";
 import { Skeleton, Button, Select, TextInput, Badge, Card, CardHeader, Notice, Checkbox, FieldShell, Flex, Grid, PageSection, Stack, Tabs, TabPanel } from "./components/ui";
 import { apiFetch as fetch } from "./apiFetch";
-import { platformApiClient } from "./v2/apiClient";
+import { platformApiClient, platformApiClientArchived } from "./v2/apiClient";
 import { BusinessError } from "../outcomes/outcomeAspects";
 import {
   getScreeningProviders,
@@ -729,7 +729,7 @@ export function EquityHub({
     }
     setCaptureSubmitting(true);
     try {
-      const { data, error, response } = await platformApiClient.POST("/api/schedules/create", {
+      const { data, error, response } = await platformApiClientArchived("POST", "/api/schedules/create", {
         headers: {
           "Content-Type": "application/json",
           "x-environment": activeEnv,
