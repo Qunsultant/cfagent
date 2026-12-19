@@ -189,7 +189,7 @@ import {
 import type { StockCopilotEvaluationResult } from "../../services/stockCopilotEvaluation";
 import { COPILOT_SESSIONS } from "../../services/stockCopilotSessions";
 import { UNIVERSES, type UniverseId } from "../../trading";
-import { RunStockScreenInputSchema } from "../../supra/suprares/doors/screenerSchemas";
+import { ScreenerScreenRunInputSchema } from "../../supra/suprares/doors/screenerSchemas";
 import { createStructuredLogger } from "../../observability/structuredLogger";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 

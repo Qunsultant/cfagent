@@ -1658,7 +1658,7 @@ function runConfirmationToItem(row: {
       } else {
         // List all (user-scoped), newest first
         // Note: agent_reports has no report_url column (see #307 R2 discussion).
-        // The PDF URL is constructed from the runId via /api/v2/screener/report.pdf
+        // The PDF URL is constructed from the runId via /api/v2/screener/reports.pdf
         reports = await listScheduledReports(deps.env ?? {}, { userLogin, sourceFilter, limit });
       }
 
