@@ -1142,10 +1142,13 @@ describe("#959 single definition site", () => {
   it("every entry point module CALLS the shared schema module (call-level pins — comments do not satisfy them)", async () => {
     const entryPointCalls: Array<[string, RegExp]> = [
       ["../src/server/routes/handlers/schedules.ts", /buildSchedulePayload\(/],
-      // Issue #2809: the two REST stock-screen routes call the
-      // single spec builder, which itself calls the shared schema.
+      // Issue #2809: the stock-screen entry points call the single
+      // spec builder, which itself calls the shared schema. #7838:
+      // the market-data screen branch moved whole to the SupraRes
+      // screener service — it is the second caller now, and
+      // marketDataResearch.ts calls no spec builder.
       ["../src/server/routes/handlers/etradeBroker.ts", /buildStockScreenRunSpec\(/],
-      ["../src/server/routes/handlers/marketDataResearch.ts", /buildStockScreenRunSpec\(/],
+      ["../src/supra/suprares/core/screenerScreenService.ts", /buildStockScreenRunSpec\(/],
       ["../src/workflows/stockScreenRunSpec.ts", /parseStockScreenRequest\(/],
       ["../src/server/routes/handlers/etradeOptions.ts", /parseOptionsScreenRequest\(/],
       ["../src/server/routes/handlers/etradeOptions.ts", /parseUnifiedOptionsRequest\(/],

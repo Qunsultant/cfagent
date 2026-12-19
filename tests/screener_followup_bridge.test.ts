@@ -38,7 +38,7 @@ describe("screenerOutcomeFromRunResult", () => {
     });
     expect(outcome.opportunities).toHaveLength(1);
     // Issue #1943: the bridge now builds absolute report URLs.
-    expect(outcome.reportUrl).toBe("https://agent.openaimp.com/api/screener/report.pdf?key=k1");
+    expect(outcome.reportUrl).toBe("https://agent.openaimp.com/api/v2/screener/report.pdf?key=k1");
   });
 
   it("maps failures and options results", () => {

@@ -127,7 +127,7 @@ describe("run-summary normalization (S5)", () => {
     expect(row.status).toBe("completed");
     expect(row.resultCount).toBe(5);
     expect(row.pdfKey).toBe("screener:pdf:abc");
-    expect(row.reportUrl).toBe("/api/screener/report.pdf?key=screener%3Apdf%3Aabc");
+    expect(row.reportUrl).toBe("/api/v2/screener/report.pdf?key=screener%3Apdf%3Aabc");
     expect(row.reportId).toBe("rep-screener-1");
     expect(row.scanRunId).toBeNull();
   });
@@ -206,7 +206,7 @@ describe("run-summary normalization (S5)", () => {
     expect(row.status).toBe("completed");
     expect(row.resultCount).toBe(5);
     expect(row.reportId).toBeNull();
-    expect(row.reportUrl).toBe("/api/screener/report.pdf?key=screener%3Apdf%3Aabc");
+    expect(row.reportUrl).toBe("/api/v2/screener/report.pdf?key=screener%3Apdf%3Aabc");
   });
 
   it("canonicalScanRunId reads the link from every body shape the writers produce", () => {
@@ -324,7 +324,7 @@ describe("#1239 UI truth (pdfStatus/pdfError + twin inheritance)", () => {
     const merged = mergeRunSummaries([[canonical], [], [], [twin]], 50);
     expect(merged).toHaveLength(1);
     expect(merged[0].pdfKey).toBe("screener:pdf:abc");
-    expect(merged[0].reportUrl).toBe("/api/screener/report.pdf?key=screener%3Apdf%3Aabc");
+    expect(merged[0].reportUrl).toBe("/api/v2/screener/report.pdf?key=screener%3Apdf%3Aabc");
     expect(merged[0].pdfStatus).toBe("generated");
   });
 
@@ -388,9 +388,9 @@ describe("run documents and recorded run source (#2062)", () => {
       }),
     );
     expect(summary.xlsxKey).toBe("screener:xlsx:x1");
-    expect(summary.xlsxUrl).toBe("/api/screener/report.xlsx?key=screener%3Axlsx%3Ax1");
+    expect(summary.xlsxUrl).toBe("/api/v2/screener/report.xlsx?key=screener%3Axlsx%3Ax1");
     expect(summary.csvKey).toBe("screener:csv:c1");
-    expect(summary.csvUrl).toBe("/api/screener/report.csv?key=screener%3Acsv%3Ac1");
+    expect(summary.csvUrl).toBe("/api/v2/screener/report.csv?key=screener%3Acsv%3Ac1");
     expect(summary.runSource).toBe("stock");
   });
 

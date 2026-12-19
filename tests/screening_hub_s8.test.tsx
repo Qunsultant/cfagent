@@ -183,9 +183,13 @@ describe("S8 one construction path (source pins)", () => {
     // client (`platformApiClient.POST("/api/schedules/create"`, same
     // URL, same headers). The pin's intent is unchanged: exactly
     // three posters, all through the S7 builders.
+    // #7838: StrategyDiscoveryPanel's create moved to the v2 tik door
+    // (`/api/v2/tik/api_tik_schedule_create`); EquityHub still posts
+    // the legacy create route. Each poster is pinned to its exact
+    // current door — a door move must update this pin, not slip past.
     const posters: Array<[string, string, string]> = [
       ["src/client/ScheduledOptionsManager.tsx", "buildScheduleSubmission", "createSchedule("],
-      ["src/client/options/StrategyDiscoveryPanel.tsx", "buildDiscoveryCaptureSubmission", 'platformApiClient.POST("/api/schedules/create"'],
+      ["src/client/options/StrategyDiscoveryPanel.tsx", "buildDiscoveryCaptureSubmission", 'platformApiClient.POST("/api/v2/tik/api_tik_schedule_create"'],
       ["src/client/EquityHub.tsx", "buildMarketScreenCaptureSubmission", 'platformApiClient.POST("/api/schedules/create"'],
     ];
     for (const [rel, builder, transport] of posters) {

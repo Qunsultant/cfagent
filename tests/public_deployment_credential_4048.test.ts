@@ -349,6 +349,28 @@ describe("Issue #4048 — the declaration surfaces the new tool touches", () => 
 describe("Issue #4048 — the tool inventory accounts for itself", () => {
   const doc = readFileSync("docs/architecture/agentic/mcp-server-inventory.md", "utf8");
 
+  // #7838 census: the inventory doc still accounts for 158 tools.
+  // The 12 generated mcp_screener_* tools joined MCP_TOOL_SCOPES
+  // directly (not McpToolFactory commands); mcp_screener_screen_run
+  // was already in the doc's 158, so exactly these 11 are the
+  // delta to the scope map's 169 — 8 mcp:read, 3 mcp:write, all
+  // queued. The pins below account doc + this exact delta; when
+  // the inventory doc is updated to 169, this census must go.
+  const GENERATED_SCREENER_DELTA: Record<string, string> = {
+    mcp_screener_screen_read: "mcp:read",
+    mcp_screener_presets_list: "mcp:read",
+    mcp_screener_presets_create: "mcp:write",
+    mcp_screener_presets_delete: "mcp:write",
+    mcp_screener_report_regenerate_run: "mcp:write",
+    mcp_screener_report_pdf_download: "mcp:read",
+    mcp_screener_report_xlsx_download: "mcp:read",
+    mcp_screener_report_csv_download: "mcp:read",
+    mcp_screener_latest_read: "mcp:read",
+    mcp_screener_history_list: "mcp:read",
+    mcp_screener_tasks_list: "mcp:read",
+  };
+  const deltaNames = Object.keys(GENERATED_SCREENER_DELTA);
+
   function between(startHeading: string, endHeading: string): string {
     const start = doc.indexOf(startHeading);
     const end = doc.indexOf(endHeading, start + startHeading.length);
@@ -367,7 +389,14 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
     expect(stated, "the table states a total").not.toBeNull();
     const sum = rows.reduce((n, row) => n + row.count, 0);
     expect(sum).toBe(Number(stated![1]));
-    expect(sum).toBe(Object.keys(MCP_TOOL_SCOPES).length);
+    expect(sum).toBe(158);
+    // #7838: doc 158 + the exact 11 generated-tool delta = 169.
+    for (const name of deltaNames) {
+      expect(body, `${name} not yet in the inventory doc`).not.toContain(name);
+      expect(MCP_TOOL_SCOPES[name], name).toBe(GENERATED_SCREENER_DELTA[name]);
+    }
+    expect(Object.keys(MCP_TOOL_SCOPES).length).toBe(169);
+    expect(sum + deltaNames.length).toBe(Object.keys(MCP_TOOL_SCOPES).length);
   });
 
   it("the scope rows sum to the same total and each matches the scope map", () => {
@@ -378,10 +407,13 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
     }));
     expect(rows.length).toBeGreaterThan(0);
     const sum = rows.reduce((n, row) => n + row.count, 0);
-    expect(sum).toBe(Object.keys(MCP_TOOL_SCOPES).length);
+    expect(sum).toBe(158);
+    expect(sum + deltaNames.length).toBe(Object.keys(MCP_TOOL_SCOPES).length);
     for (const row of rows) {
       const actual = Object.values(MCP_TOOL_SCOPES).filter((scope) => scope === row.scope).length;
-      expect(row.count, `scope ${row.scope}`).toBe(actual);
+      // #7838 delta by scope: mcp:read 70 + 8 = 78, mcp:write 36 + 3 = 39.
+      const delta = deltaNames.filter((name) => GENERATED_SCREENER_DELTA[name] === row.scope).length;
+      expect(row.count + delta, `scope ${row.scope}`).toBe(actual);
     }
   });
 
@@ -396,9 +428,16 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
 
     const sync = Object.keys(MCP_TOOL_SCOPES).filter((name) => isSynchronousMcpTool(name)).length;
     const total = Object.keys(MCP_TOOL_SCOPES).length;
+    // #7838: all 11 delta tools queue, so the doc's 104 synchronous
+    // still matches and its 54 queued + 11 = 65.
+    for (const name of deltaNames) {
+      expect(isSynchronousMcpTool(name), `${name} queued`).toBe(false);
+    }
+    expect(sync).toBe(104);
+    expect(total - sync).toBe(65);
     expect(Number(headings![1])).toBe(sync);
-    expect(Number(headings![2])).toBe(total - sync);
+    expect(Number(headings![2]) + deltaNames.length).toBe(total - sync);
     expect(Number(syncInBody![1])).toBe(sync);
-    expect(Number(queuedInBody![1])).toBe(total - sync);
+    expect(Number(queuedInBody![1]) + deltaNames.length).toBe(total - sync);
   });
 });

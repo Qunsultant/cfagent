@@ -133,7 +133,14 @@ describe("worker scheduled() (#1185)", () => {
   it("dispatches the 30-minute ticks under the service identity, addressed to the shared instance", async () => {
     const { env, search } = await fakeEnv(SERVICE_LOGIN);
     await (worker as any).scheduled({ cron: "*/30 * * * *" }, env, undefined);
-    expect(search.addressedTo).toEqual([SHARED_ORCHESTRATOR_INSTANCE]);
+    // #7838: two addressings of the SAME shared instance — the
+    // dispatcher's stub (riders + record) and the DO-free unified
+    // firer's executeScheduleCallback dispatch of the one due
+    // stored schedule. No other instance is ever addressed.
+    expect(search.addressedTo).toEqual([
+      SHARED_ORCHESTRATOR_INSTANCE,
+      SHARED_ORCHESTRATOR_INSTANCE,
+    ]);
     expect(search.requests.map((r) => new URL(r.url).pathname)).toEqual([
       // Issue #6299 — the research tick rider is RETIRED: the OODA cadence is
       // one stored schedule fired by the tick's own schedule evaluation, so this

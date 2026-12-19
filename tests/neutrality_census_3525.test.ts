@@ -1486,6 +1486,9 @@ const BASELINE: Array<[string, string, number]> = [
   // identifiers, not framing: the gate measures the exact paths,
   // and neutralizing them would falsify the register).
   ["src/agents/orchestrator/schedulerCensus.ts", "etrade", 2],
+  // #7838: census register names the listings-fetch file by path
+  // (INTEGRATION — data-bearing identifier, same disposition).
+  ["src/agents/orchestrator/schedulerCensus.ts", "nasdaq", 2],
   ["docs/CLOUDFLARE_SCHEDULING_AND_ETAPI_TUNING.md", "etrade", 12],
   ["docs/CLOUDFLARE_SCHEDULING_AND_ETAPI_TUNING.md", "yahoo", 1],
   ["docs/EXTERNAL_APIS_AND_ENDPOINTS_DIRECTORY.md", "alpaca", 3],
