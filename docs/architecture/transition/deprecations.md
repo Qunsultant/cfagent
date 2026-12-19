@@ -42,6 +42,14 @@ journal is the retry record; the blob seam refuses by name
 (`OPTIONS_CHAIN_REPORTS_BUCKET_UNBOUND`) when `REPORTS_BUCKET` is
 unbound, rather than silently dropping bytes to legacy DO storage.
 
+## 2026-12-15 — #7793 deprecates the command registry and direct agent execution
+
+- Files: `src/services/platformCommandRegistry.ts`, `src/services/platformTurnTools.ts` (direct in-process catalog execution)
+- Date: 2026-12-15
+- Reason: Owner ruling 2026-12-15. The orchestrator remains a Think agent owning only the chat turn and delegation; it consumes capabilities through its built-in MCP client calling our MCP server. Every capability has a service with v2 API + MCP doors generated from one field-level schema, so a command registry between the doors and the services is a duplicate catalogue with no end-state place. #6769 created it and #6771 made the agent consume it directly; both are superseded by this ruling. supravia-SW-7 corrected in the same change.
+- Exit: shrink-only. No new command registrations. Each capability's operations move into its service with generated doors; the registry entry is removed in that capability's slice. Direct agent execution retires when the orchestrator is back on the built-in MCP client. Deletion at zero consumers plus owner decision plus gate amendment, per this ledger's rule.
+- Consumers at deprecation: MCP server (`src/mcps/v2/server.ts`, `src/mcps/openaimp/*`), REST bridge (`restToolBridge.ts`, `payments.ts`), chat turn tools (`platformTurnTools.ts`), SupraFlo async jobs. Each migrates to the owning capability service's doors.
+
 ## 2026-12-10 — #7402 S3 deprecates the old strategy-profile port path
 
 - File: `src/data/strategyProfilePorts.ts` → `src/data/strategyProfilePorts.deprecated.ts`
