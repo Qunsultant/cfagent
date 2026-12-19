@@ -37,7 +37,7 @@ import {
 } from "./components/ui";
 import { listAllRuns, triggerGoal, triggerResearchRun } from "./jobsApi";
 import { apiFetch } from "./apiFetch";
-import { platformApiClient } from "./v2/apiClient";
+import { archivedPlatformApi, platformApiClient } from "./v2/apiClient";
 import { attachWorkflowRuns, type WorkflowLedgerEntry } from "../services/runLedgerWorkflowRuns";
 import type { WorkflowRun } from "../services/workflowRuns";
 import { RunDetail } from "./WorkflowRunsPanel";
@@ -353,7 +353,7 @@ export function ScheduleRunLedgerPanel({
       const { runs } = await listAllRuns(undefined, 200);
       let attached: WorkflowLedgerEntry[] = [];
       try {
-        const { data, response } = await platformApiClient.GET("/api/workflow-runs", {
+        const { data, response } = await archivedPlatformApi("GET", "/api/workflow-runs", {
           params: { query: { limit: "100" } },
         });
         if (response.ok) {
