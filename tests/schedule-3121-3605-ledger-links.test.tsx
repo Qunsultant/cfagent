@@ -202,7 +202,7 @@ describe("3605-P04 One job-detail view — the shared viewer, used by both panel
     // through the typed client (`/api/jobs/{jobId}` with a path
     // parameter). The pin's intent is unchanged: the detail fetch
     // lives in the viewer only.
-    expect(viewer).toContain('platformApiClient.GET("/api/jobs/{jobId}"');
+    expect(viewer).toContain('platformApiClientArchived("GET", "/api/jobs/{jobId}"');
   });
 });
 
