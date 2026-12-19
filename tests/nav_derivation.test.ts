@@ -54,6 +54,7 @@ const EXPECTED_ORDER = [
   "portfolio",
   "voice",
   "omnichannel",
+  "stock-hub",
   "stock-screener-v2",
   "options-screener",
   "chat",
@@ -83,7 +84,7 @@ const EXPECTED_ORDER = [
 ];
 
 describe("nav derivation", () => {
-  it("derives the 28 nav items in display order", () => {
+  it("derives the 29 nav items in display order", () => {
     expect(NAVIGATION_ITEMS.map((i) => i.id)).toEqual(EXPECTED_ORDER);
   });
 
@@ -101,7 +102,8 @@ describe("nav derivation", () => {
     const byId = new Map(NAVIGATION_ITEMS.map((i) => [i.id, i]));
     expect(byId.get("autopilot")!.label).toBe("Autopilot Control");
     expect(byId.get("order")!.label).toBe("Fast Order Ticket");
-    expect(byId.get("stock-screener-v2")!.label).toBe("Equity Hub");
+    expect(byId.get("stock-hub")!.label).toBe("Equity Hub");
+    expect(byId.get("stock-screener-v2")!.label).toBe("Stock Screener v2");
     expect(byId.get("assets-hub")!.label).toBe("Assets Hub");
     expect(byId.get("marketing-hub")!.label).toBe("Marketing Hub");
     expect(byId.get("docs")!.label).toBe("Docs & Reports");

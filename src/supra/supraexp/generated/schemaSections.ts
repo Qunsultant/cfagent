@@ -89,8 +89,11 @@ export function bindCatalogueEnum(
       ...schema.properties,
       [property]: {
         ...original,
-        enum: options.map((option) => option.value),
-        enumNames: options.map((option) => option.label),
+        // No bare `enum`: RJSF renders enum values as labels and
+        // ignores enumNames, so catalogue labels would never reach
+        // the surface. oneOf const/title carries value + label and
+        // still validates against exactly the canonical list.
+        oneOf: options.map((option) => ({ const: option.value, title: option.label })),
       },
     },
   };

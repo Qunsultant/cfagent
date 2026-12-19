@@ -1,10 +1,8 @@
 /**
- * #7838 follow-on (owner correction 2026-12-18): the new stock
- * screener (EquityHub) lives at its OWN distinct address
- * `?tab=stock-screener-v2` — the agreed additive page — never at
- * `?tab=stock-hub`. The old stock-hub address redirects onto the
- * distinct address preserving view/inner params; it does not render
- * EquityHub itself and no legacy StockHub surface is resurrected.
+ * #7838 owner correction 2026-12-19: Stock Screener v2 is its OWN
+ * sub-menu entry + sub-tab at `?tab=stock-screener-v2`, Fluent page
+ * only. Original EquityHub/StockHub untouched at its own
+ * `?tab=stock-hub` entry — separate label, route, sub-menu.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
@@ -12,65 +10,62 @@ import { legacyDualHomeRedirect, TAB_PARAM_OWNERS } from "../src/client/router";
 import { mapTabToTradingSubTab } from "../src/client/chat/types";
 import { getRoute } from "../src/client/routes";
 import { navConfigData as navConfig } from "@supra/exp";
+import { buildDefaultLeftNavConfig } from "../src/client/navConfig";
 
-describe("stock screener v2 distinct URL (#7838)", () => {
-  it("registers stock-screener-v2 as the EquityHub route, not stock-hub", () => {
-    const route = getRoute("stock-screener-v2");
-    expect(route).toBeTruthy();
-    expect(route?.url).toBe("?tab=stock-screener-v2");
-    expect(getRoute("stock-hub")).toBeFalsy();
+describe("stock screener v2 own sub-menu/sub-tab (#7838)", () => {
+  it("registers separate routes/labels: Equity Hub vs Stock Screener v2", () => {
+    const v2 = getRoute("stock-screener-v2") as any;
+    const hub = getRoute("stock-hub") as any;
+    expect(v2?.url).toBe("?tab=stock-screener-v2");
+    expect(v2?.crumb).toBe("Stock Screener v2");
+    expect(v2?.navEntry?.label).toBe("Stock Screener v2");
+    expect(hub?.url).toBe("?tab=stock-hub");
+    expect(hub?.crumb).toBe("Equity Hub");
+    expect(hub?.navEntry?.label).toBe("Equity Hub");
   });
 
-  it("nav sub-menus and persona composition use the distinct address", () => {
-    const subMenus = (navConfig as any).subMenus as Record<string, any[]>;
-    expect(subMenus["stock-screener-v2"]).toBeTruthy();
-    expect(subMenus["stock-hub"]).toBeUndefined();
-    for (const item of subMenus["stock-screener-v2"]) {
-      expect(item.url.startsWith("?tab=stock-screener-v2")).toBe(true);
-    }
+  it("left nav carries both entries, each with its own sub-menu", () => {
+    const items = buildDefaultLeftNavConfig().sections.flatMap((s) => s.items);
+    const v2 = items.find((i) => i.id === "stock-screener-v2");
+    const hub = items.find((i) => i.id === "stock-hub");
+    expect(v2?.label).toBe("Stock Screener v2");
+    expect(hub?.label).toBe("Equity Hub");
+    expect(v2?.subItems?.map((s) => s.id)).toEqual(["screener", "runs"]);
+    for (const s of v2?.subItems ?? []) expect(s.url).toContain("?tab=stock-screener-v2");
+    expect(hub?.subItems?.length).toBeGreaterThan(0);
+    for (const s of hub?.subItems ?? []) expect(s.url).toContain("?tab=stock-hub");
     const compositions = JSON.stringify((navConfig as any).personaCompositions ?? {});
-    expect(compositions).toContain("stock-screener-v2");
-    expect(compositions).not.toContain('"stock-hub"');
-    expect(compositions).not.toContain("stock-hub:");
+    expect(compositions).toContain('"stock-screener-v2:screener"');
+    expect(compositions).toContain('"stock-hub:research"');
   });
 
-  it("maps the distinct tab into the trading hub EquityHub sub-tab", () => {
+  it("maps each tab to its own trading sub-tab; no stock-hub redirect", () => {
     expect(mapTabToTradingSubTab("stock-screener-v2")).toBe("stock-screener-v2");
-  });
-
-  it("owns screener/research params under the distinct tab only", () => {
-    expect(TAB_PARAM_OWNERS.screenerTab).toContain("stock-screener-v2");
-    expect(TAB_PARAM_OWNERS.screenerTab).not.toContain("stock-hub");
-    expect(TAB_PARAM_OWNERS.researchTab).toEqual(["stock-screener-v2"]);
-  });
-
-  it("redirects legacy stock-hub onto stock-screener-v2 preserving view", () => {
-    expect(legacyDualHomeRedirect("?tab=stock-hub")).toEqual({
-      tab: "stock-screener-v2",
-    });
-    expect(legacyDualHomeRedirect("?tab=stock-hub&view=research&researchTab=screener")).toEqual({
-      tab: "stock-screener-v2",
-      view: "research",
-      params: { researchTab: "screener" },
-    });
+    expect(mapTabToTradingSubTab("stock-hub")).toBe("stock-hub");
+    expect(legacyDualHomeRedirect("?tab=stock-hub")).toBeNull();
+    expect(legacyDualHomeRedirect("?tab=stock-hub&view=research")).toBeNull();
     expect(legacyDualHomeRedirect("?tab=research&researchTab=bars")).toEqual({
-      tab: "stock-screener-v2",
+      tab: "stock-hub",
       view: "research",
       params: { researchTab: "bars" },
     });
   });
 
-  it("EquityHub surface files name the distinct address, never stock-hub as canonical", () => {
-    for (const file of [
-      "src/client/EquityHub.tsx",
-      "src/supra/supraexp/composition/equityHubComposition.ts",
-      "src/supra/supraexp/hubs/equityhub/index.ts",
-    ]) {
-      const text = readFileSync(file, "utf8");
-      expect(text, file).toContain("stock-screener-v2");
-      expect(text, file).not.toContain('registryTab: "stock-hub"');
-      expect(text, file).not.toContain('routeId="stock-hub"');
-      expect(text, file).not.toContain('registryId: "stock-hub"');
-    }
+  it("original owns screener/research params; v2 does not", () => {
+    expect(TAB_PARAM_OWNERS.screenerTab).toContain("stock-hub");
+    expect(TAB_PARAM_OWNERS.screenerTab).not.toContain("stock-screener-v2");
+    expect(TAB_PARAM_OWNERS.researchTab).toEqual(["stock-hub"]);
+  });
+
+  it("TradeHub renders Fluent only at v2, EquityHub only at stock-hub", () => {
+    const tradeHub = readFileSync("src/client/TradeHub.tsx", "utf8");
+    expect(tradeHub).toContain(
+      '{effectiveSubTab === "stock-screener-v2" && renderStockScreenerV2()}',
+    );
+    expect(tradeHub).toContain('{effectiveSubTab === "stock-hub" && renderEquityHub()}');
+    expect(tradeHub).toContain('"stock-screener-v2": "Stock Screener v2"');
+    const equity = readFileSync("src/client/EquityHub.tsx", "utf8");
+    expect(equity).toContain('registryTab: "stock-hub"');
+    expect(equity).not.toContain("stock-screener-v2");
   });
 });

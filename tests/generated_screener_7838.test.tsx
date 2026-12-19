@@ -103,8 +103,7 @@ describe("#7838 Slice 2 schema derivation", () => {
       { value: "NASDAQ100", label: "NASDAQ-100" },
     ]);
     const universe = (bound.properties as any).universe;
-    expect(universe.enum).toEqual(["NASDAQ100"]);
-    expect(universe.enumNames).toEqual(["NASDAQ-100"]);
+    expect(universe.oneOf).toEqual([{ const: "NASDAQ100", title: "NASDAQ-100" }]);
   });
 
   it("untyped rows: columns derive from returned keys in report order", () => {

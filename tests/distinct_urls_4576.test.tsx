@@ -73,7 +73,7 @@ describe("nested sub-tab params (#4576)", () => {
     // Issue #4626: the standalone hosts are retired, so each param is
     // owned by its nested home only.
     expect(TAB_PARAM_OWNERS.flowsTab).toEqual(["options"]);
-    expect(TAB_PARAM_OWNERS.researchTab).toEqual(["stock-screener-v2"]);
+    expect(TAB_PARAM_OWNERS.researchTab).toEqual(["stock-hub"]);
     // Issue #4629 (S4 of #4625): `section` is owned by the schedules
     // home — scoped to ["schedules"] it still drops on a tab change,
     // and the section surfaces are addressable through the registry.
@@ -97,7 +97,7 @@ describe("nested sub-tab params (#4576)", () => {
       values: ["summary", "live", "historical", "news", "congress", "insider"],
     });
     expect(surface("research-panel")).toMatchObject({
-      page: "stock-screener-v2",
+      page: "stock-hub",
       pageView: "research",
       param: "researchTab",
       values: ["screener", "report", "quoting", "fundamentals", "bars", "snapshot", "compare"],

@@ -1,9 +1,13 @@
-/** Additive Fluent screener surface (#7838): existing ?tab=stock-screener-v2 (owner: no second URL). Original untouched.
- * Visible Fluent: SupraExpThemeProvider (FluentProvider+theme via
- * seam) + generated form/table sections from schema. */
+/** Stock Screener v2 Fluent page (#7838): own sub-menu entry +
+ * sub-tab at ?tab=stock-screener-v2, Fluent page only. Original
+ * EquityHub/StockHub untouched at ?tab=stock-hub. Universe/provider
+ * choices are CEO's canonical SupraReg lists/pickers (#7743) bound
+ * into the generated form — no local option list. */
 import React, { useEffect, useState } from "react";
-import { SupraExpThemeProvider, Text, Card, MessageBar, MessageBarBody, Spinner, Button, Badge, tokens } from "../../../seam";
-import { GeneratedFormSection, GeneratedTableSection } from "../../../generated";
+import { SupraExpThemeProvider, Text, Card, MessageBar, MessageBarBody, Spinner, Button, Badge, Tab, TabList, tokens } from "../../../seam";
+import { GeneratedFormSection, GeneratedTableSection, bindCatalogueEnum } from "../../../generated";
+import { UNIVERSES, PROVIDERS } from "@supra/reg/client";
+import { STOCK_SCREEN_PROVIDERS } from "../../../../../shared/stockScreenProviders";
 import { codedMessage, resolveOutcome } from "../../../../../outcomes/outcomeAspects";
 
 /** Cataloged outcome only (#2573): server code resolving in the outcome
@@ -14,14 +18,25 @@ function outcomeMessage(body: any, fallback: string): string {
   return code && resolveOutcome(code).entry ? codedMessage(code) : fallback;
 }
 
-const RUN_SCHEMA = {
+const RUN_SCHEMA_BASE = {
   type: "object",
   properties: {
-    universe: { type: "string", title: "Universe", enum: ["NASDAQ100", "SP500", "DOW30"], default: "NASDAQ100" },
-    dataMode: { type: "string", title: "Yahoo data mode", enum: ["broker-yahoo", "yahoo-only"], default: "yahoo-only" },
+    universe: { type: "string", title: "Universe", default: "NASDAQ100" },
+    providerId: { type: "string", title: "Provider", default: "yahoo" },
+    dataMode: { type: "string", title: "Data mode", oneOf: [{ const: "broker-yahoo", title: "Broker + Yahoo" }, { const: "yahoo-only", title: "Yahoo only (no broker)" }], default: "yahoo-only" },
   },
-  required: ["universe", "dataMode"],
-} as const;
+  required: ["universe", "providerId", "dataMode"],
+};
+// Canonical SupraReg pickers (#7743): universe entries map to door
+// values (catalogue id upper-cased); provider entries narrow to the
+// stock-screen providers. Labels are the catalogue's, never local.
+export const RUN_SCHEMA = bindCatalogueEnum(
+  bindCatalogueEnum(RUN_SCHEMA_BASE as any, "universe",
+    UNIVERSES.map((e) => ({ value: e.id.toUpperCase(), label: e.shortName }))),
+  "providerId",
+  PROVIDERS.filter((e) => (STOCK_SCREEN_PROVIDERS as readonly string[]).includes(e.id))
+    .map((e) => ({ value: e.id, label: e.shortName })),
+);
 
 export function StockScreenerV2FluentSurface() {
   const [rows, setRows] = useState<Array<Record<string, unknown>>>([]);
@@ -33,6 +48,8 @@ export function StockScreenerV2FluentSurface() {
   const [resultRows, setResultRows] = useState<Array<Record<string, unknown>>>([]);
   const [elapsed, setElapsed] = useState(0);
   const [page, setPage] = useState(0);
+  const [view, setView] = useState(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("view") === "runs" ? "runs" : "screener");
   const run = async (fd: Record<string, unknown>) => {
     if (running) return;
     const dataMode = String(fd.dataMode) === "yahoo-only" ? "yahoo-only" : "broker-yahoo";
@@ -45,7 +62,7 @@ export function StockScreenerV2FluentSurface() {
     const t0 = Date.now(); const tick = setInterval(() => setElapsed(Math.round((Date.now()-t0)/1000)), 1000);
     try {
       const r = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ universe: String(fd.universe), dataMode, ...(dataMode === "yahoo-only" ? { providerId: "yahoo" } : {}), pushToSlack: false, generatePdf: false }) });
+        body: JSON.stringify({ universe: String(fd.universe), dataMode, providerId: dataMode === "yahoo-only" ? "yahoo" : String(fd.providerId ?? "yahoo"), pushToSlack: false, generatePdf: false }) });
       const d: any = await r.json().catch(() => ({}));
       if (!r.ok) { setRunError(outcomeMessage(d, "Screening request failed. Try again later.")); setStatus("Run failed"); return; }
       const stocks = d.stocks ?? d.opportunities ?? d.result?.stocks ?? [];
@@ -69,21 +86,25 @@ export function StockScreenerV2FluentSurface() {
   return (
     <SupraExpThemeProvider theme="light">
       <main data-page-root="stock-screener-v2" data-surface="stock-screener-v2" data-fluent-surface="true" style={{ padding: tokens.spacingVerticalXXL, background: tokens.colorNeutralBackground1, color: tokens.colorNeutralForeground1, minHeight: "100%" }}>
-        <Text as="h1" size={600} weight="semibold" block>Stock Screener — Fluent</Text>
-        <Text block>Generated Fluent surface for Stock Screener v2.</Text>
+        <Text as="h1" size={600} weight="semibold" block>Stock Screener v2</Text>
+        <Text block>Generated Fluent screener — canonical SupraReg pickers.</Text>
+        <TabList aria-label="Stock Screener v2" selectedValue={view} onTabSelect={(_, d) => setView(String(d.value))} style={{ marginTop: tokens.spacingVerticalM }}>
+          <Tab value="screener">Screener</Tab>
+          <Tab value="runs">Recent runs</Tab>
+        </TabList>
         <div role="toolbar" aria-label="Screener actions" style={{ display: "flex", gap: tokens.spacingHorizontalS, marginTop: tokens.spacingVerticalM }}>
           <Badge appearance="tint" color={running ? "warning" : runError ? "danger" : "success"}>{running ? "Running" : runError ? "Failed" : "Ready"}</Badge>
           <Button appearance="secondary" onClick={load} disabled={loading}>Refresh runs</Button>
         </div>
-        <Card style={{ padding: tokens.spacingVerticalL, marginTop: tokens.spacingVerticalL }}>
-          <GeneratedFormSection sectionId="fluent-run" schema={RUN_SCHEMA as any} formData={{ universe: "NASDAQ100", dataMode: "yahoo-only" }} submitLabel="Run screen"
+        {view === "screener" && <Card style={{ padding: tokens.spacingVerticalL, marginTop: tokens.spacingVerticalL }}>
+          <GeneratedFormSection sectionId="fluent-run" schema={RUN_SCHEMA as any} formData={{ universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only" }} submitLabel="Run screen"
             onSubmit={run} disabled={running} />
-        </Card>
+        </Card>}
         {running && <Spinner label={`Running screen… ${elapsed}s`} style={{ marginTop: tokens.spacingVerticalL }} />}
         <MessageBar intent={runError ? "error" : "info"} style={{ marginTop: tokens.spacingVerticalL }}><MessageBarBody>{runError ?? status}</MessageBarBody></MessageBar>
         {resultRows.length > 0 && <Card style={{ padding: tokens.spacingVerticalL, marginTop: tokens.spacingVerticalL }}><Text as="h2" size={400} weight="semibold" block>Results</Text>
           <GeneratedTableSection sectionId="fluent-results" ariaLabel="Screener results" rowSchema={null} rows={resultRows} emptyText="No matches." /></Card>}
-        <Card style={{ padding: tokens.spacingVerticalL, marginTop: tokens.spacingVerticalL }}>
+        {view === "runs" && <Card style={{ padding: tokens.spacingVerticalL, marginTop: tokens.spacingVerticalL }}>
           <Text as="h2" size={400} weight="semibold" block>Recent runs</Text>
           {loading ? <Spinner label="Loading runs" /> : error ? <><MessageBar intent="error"><MessageBarBody>{error}</MessageBarBody></MessageBar><Button onClick={load}>Retry</Button></> :
           <><GeneratedTableSection sectionId="fluent-runs" ariaLabel="Recent screener runs" rowSchema={null} rows={rows.slice(page * 10, page * 10 + 10)} emptyText="No screener runs recorded yet." />
@@ -92,7 +113,7 @@ export function StockScreenerV2FluentSurface() {
             <Text>Page {page + 1} of {Math.max(1, Math.ceil(rows.length / 10))}</Text>
             <Button appearance="secondary" disabled={(page + 1) * 10 >= rows.length} onClick={() => setPage(page + 1)}>Next</Button>
           </nav></>}
-        </Card>
+        </Card>}
       </main>
     </SupraExpThemeProvider>
   );

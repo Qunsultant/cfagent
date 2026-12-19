@@ -57,20 +57,20 @@ describe("Navbar Visible Tabs Settings", () => {
     // Measured on main at build time: 26 left-nav config ids.
     const countOn = (map: Record<string, boolean>) =>
       Object.values(map).filter(Boolean).length;
-    expect(countOn(NAV_TAB_PRESETS.alltabs)).toBe(26);
-    expect(countOn(NAV_TAB_PRESETS.research)).toBe(7);
+    expect(countOn(NAV_TAB_PRESETS.alltabs)).toBe(27); // #7838 v2 own entry
+    expect(countOn(NAV_TAB_PRESETS.research)).toBe(8); // #7838 stock-hub + v2
     expect(countOn(NAV_TAB_PRESETS.trading)).toBe(6);
     expect(countOn(NAV_TAB_PRESETS.payment)).toBe(4);
     expect(countOn(NAV_TAB_PRESETS.marketing)).toBe(2);
     expect(countOn(NAV_TAB_PRESETS.platform)).toBe(8);
-    expect(countOn(NAV_TAB_PRESETS.minimal)).toBe(5);
+    expect(countOn(NAV_TAB_PRESETS.minimal)).toBe(6);
     expect(countOn(NAV_TAB_PRESETS.none)).toBe(0);
     // #7838 composition presets: top-level ids of each composition;
     // admin is the whole menu, so its top map equals alltabs (26).
-    expect(countOn(NAV_TAB_PRESETS.consumer)).toBe(14);
-    expect(countOn(NAV_TAB_PRESETS.tenant)).toBe(20);
-    expect(countOn(NAV_TAB_PRESETS["platform-composition"])).toBe(23);
-    expect(countOn(NAV_TAB_PRESETS.admin)).toBe(26);
+    expect(countOn(NAV_TAB_PRESETS.consumer)).toBe(15);
+    expect(countOn(NAV_TAB_PRESETS.tenant)).toBe(21);
+    expect(countOn(NAV_TAB_PRESETS["platform-composition"])).toBe(24);
+    expect(countOn(NAV_TAB_PRESETS.admin)).toBe(27);
 
     // Every preset map is keyed by the config ids, nothing else.
     const configIds = leftNavConfigIds();

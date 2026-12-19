@@ -36,7 +36,7 @@ describe("navConfig - externalized navigation and sub-menu configuration", () =>
   });
 
   it("configures Equity Hub with sub-menu options for stocks and research (#2896)", () => {
-    const screenersItem = findNavItemConfig(DEFAULT_LEFT_NAV_CONFIG, "stock-screener-v2");
+    const screenersItem = findNavItemConfig(DEFAULT_LEFT_NAV_CONFIG, "stock-hub");
     expect(screenersItem).toBeDefined();
     expect(screenersItem?.label).toBe("Equity Hub");
     expect(screenersItem?.subItems).toBeDefined();
@@ -55,7 +55,7 @@ describe("navConfig - externalized navigation and sub-menu configuration", () =>
   });
 
   it("isNavItemOrSubItemActive correctly detects parent and child active states", () => {
-    const screenersItem = findNavItemConfig(DEFAULT_LEFT_NAV_CONFIG, "stock-screener-v2")!;
+    const screenersItem = findNavItemConfig(DEFAULT_LEFT_NAV_CONFIG, "stock-hub")!;
     // Direct match
     expect(isNavItemOrSubItemActive(screenersItem, "screeners")).toBe(true);
     // Sub-item match (options)
