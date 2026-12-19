@@ -9,7 +9,7 @@
  * - screeners -> assets-hub (view=forex|futures|commodities|bonds carried;
  *   view=reports/goal-screen/review/track-record map to their own homes;
  *   view=schedules stays owned by legacySchedulesRedirect, which runs first)
- * - research -> stock-hub&view=research (researchTab carried)
+ * - research -> stock-screener-v2&view=research (researchTab carried)
  * - options-flows -> options&view=options-flows (flowsTab carried)
  * - risk-analysis -> order&orderTab=risk (riskTab carried)
  * - approvals -> order&orderTab=approvals (reverses #4538; supersedes
@@ -87,11 +87,11 @@ describe("legacyDualHomeRedirect (#4626)", () => {
 
   it("retires ?tab=research onto the Equity Hub research view, carrying researchTab", () => {
     expect(legacyDualHomeRedirect("?tab=research")).toEqual({
-      tab: "stock-hub",
+      tab: "stock-screener-v2",
       view: "research",
     });
     expect(legacyDualHomeRedirect("?tab=research&researchTab=bars")).toEqual({
-      tab: "stock-hub",
+      tab: "stock-screener-v2",
       view: "research",
       params: { researchTab: "bars" },
     });
@@ -133,7 +133,7 @@ describe("legacyDualHomeRedirect (#4626)", () => {
       "?tab=order&orderTab=approvals",
       "?tab=order&orderTab=risk",
       "?tab=options&view=options-flows",
-      "?tab=stock-hub&view=research",
+      "?tab=stock-screener-v2&view=research",
       "?tab=assets-hub&view=forex",
       "?tab=autopilot",
       "?tab=reports",
@@ -229,8 +229,8 @@ describe("legacyMarketingHubRedirect (issue 4682)", () => {
 });
 
 describe("retired params narrow to their canonical owner (#4626)", () => {
-  it("researchTab is owned by stock-hub only", () => {
-    expect(TAB_PARAM_OWNERS.researchTab).toEqual(["stock-hub"]);
+  it("researchTab is owned by stock-screener-v2 only", () => {
+    expect(TAB_PARAM_OWNERS.researchTab).toEqual(["stock-screener-v2"]);
   });
 
   it("riskTab is owned by order only", () => {
@@ -251,7 +251,7 @@ describe("hub sub-tab mapping follows the canonical home (#4626)", () => {
   it("maps the retired screeners tab onto assets-hub", () => {
     expect(mapTabToTradingSubTab("screeners")).toBe("assets-hub");
     expect(mapTabToTradingSubTab("assets-hub")).toBe("assets-hub");
-    expect(mapTabToTradingSubTab("stock-hub")).toBe("stock-hub");
+    expect(mapTabToTradingSubTab("stock-screener-v2")).toBe("stock-screener-v2");
   });
 });
 
@@ -262,12 +262,12 @@ describe("deep-link surfaces follow the canonical home (#4626)", () => {
     expect(surfaceTabHref(def, "forex")).toBe("?tab=assets-hub&view=forex");
   });
 
-  it("research-panel lives on stock-hub under view=research", () => {
+  it("research-panel lives on stock-screener-v2 under view=research", () => {
     const def = SURFACE_TAB_DEFS.find((d) => d.surface === "research-panel")!;
-    expect(def.page).toBe("stock-hub");
+    expect(def.page).toBe("stock-screener-v2");
     expect(def.pageView).toBe("research");
     expect(surfaceTabHref(def, "screener")).toBe(
-      "?tab=stock-hub&view=research&researchTab=screener",
+      "?tab=stock-screener-v2&view=research&researchTab=screener",
     );
   });
 

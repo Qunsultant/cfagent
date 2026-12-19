@@ -88,7 +88,7 @@ beforeEach(() => {
   listingsState.fail = false;
   listingsState.size = 40;
   seam = vi.fn(async (input: any) => {
-    const shardSymbols = input.commandOverrides.shards[0].symbols as Array<{ symbol: string }>;
+    const shardSymbols = input.commandOverrides.shards.flatMap((sh: any) => sh.symbols) as Array<{ symbol: string }>;
     return {
       results: [
         {
@@ -120,17 +120,17 @@ afterEach(() => {
 });
 
 describe("a named universe resolves, bounded and disclosed (#3272)", () => {
-  it("defaults to NASDAQ100, scans only what it can afford, and says so", async () => {
+  it("defaults to NASDAQ100, scans the FULL universe across shards (#7963)", async () => {
     const { request, url } = post({});
     const res = await handleBrokerScreenRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(200);
     const body = await res!.json();
     expect(body.broker).toBe("alpaca");
     expect(body.universe).toBe("NASDAQ100");
-    expect(body.requested).toHaveLength(MAX_SCREEN_SYMBOLS);
+    expect(body.requested).toHaveLength(40);
     expect(body.universeSize).toBe(40);
-    expect(body.truncated).toBe(true);
-    expect(body.quotesRead).toBe(MAX_SCREEN_SYMBOLS);
+    expect(body.truncated).toBe(false);
+    expect(body.quotesRead).toBe(40);
   });
 
   it("keeps the client contract: stocks and totalScreened are top-level", async () => {

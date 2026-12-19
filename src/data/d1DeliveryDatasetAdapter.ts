@@ -23,7 +23,7 @@
  * delivered (this family's "rows").
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
-import { assertD1ValueSize } from "./d1ValueSize";
+import { decodeArtifactJson, encodeArtifactJson, datasetStoreError } from "./d1ValueSize";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, desc, eq, ne } from "drizzle-orm";
 import { jobDeliveryDatasets } from "./drizzleSchema";
@@ -106,7 +106,7 @@ export class D1DeliveryDatasetStore implements DeliveryDatasetStore {
       asOf: artifact.run.finishedAt,
       rowsPersisted: deliveredChannelCount(artifact),
       inputArtifactId: artifact.inputArtifactId,
-      artifactJson: assertD1ValueSize("artifact_json", JSON.stringify(artifact)),
+      artifactJson: await encodeArtifactJson("artifact_json", artifact),
     });
     // Prune to the newest keepPerJob rows for this job.
     const kept = await this.newestFirst(artifact.jobId, this.keepPerJob);
@@ -126,7 +126,7 @@ export class D1DeliveryDatasetStore implements DeliveryDatasetStore {
     await this.ensure();
     const rows = await this.newestFirst(jobId, 1);
     return rows.length
-      ? (JSON.parse(rows[0].artifactJson) as DeliveryDatasetArtifact)
+      ? (await decodeArtifactJson<DeliveryDatasetArtifact>(rows[0].artifactJson))
       : undefined;
   }
 
@@ -151,7 +151,7 @@ export class D1DeliveryDatasetStore implements DeliveryDatasetStore {
       .orderBy(desc(jobDeliveryDatasets.createdAt), desc(jobDeliveryDatasets.id))
       .limit(100);
     for (const row of rows) {
-      const artifact = JSON.parse(row.artifactJson) as DeliveryDatasetArtifact;
+      const artifact = await decodeArtifactJson<DeliveryDatasetArtifact>(row.artifactJson);
       if (isUsableDeliveryArtifact(artifact)) return artifact;
     }
     return undefined;
@@ -160,7 +160,7 @@ export class D1DeliveryDatasetStore implements DeliveryDatasetStore {
   async listRuns(jobId: string, limit = 10): Promise<DeliveryDatasetArtifact[]> {
     await this.ensure();
     const rows = await this.newestFirst(jobId, Math.max(0, limit));
-    return rows.map((r) => JSON.parse(r.artifactJson) as DeliveryDatasetArtifact);
+    return Promise.all(rows.map((r) => decodeArtifactJson<DeliveryDatasetArtifact>(r.artifactJson)));
   }
 
   async listForInput(
@@ -180,6 +180,6 @@ export class D1DeliveryDatasetStore implements DeliveryDatasetStore {
       )
       .orderBy(desc(jobDeliveryDatasets.createdAt), desc(jobDeliveryDatasets.id))
       .limit(Math.max(0, limit));
-    return rows.map((r) => JSON.parse(r.artifactJson) as DeliveryDatasetArtifact);
+    return Promise.all(rows.map((r) => decodeArtifactJson<DeliveryDatasetArtifact>(r.artifactJson)));
   }
 }

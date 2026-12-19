@@ -200,7 +200,7 @@ describe("brand manifest (issue #6709)", () => {
     ]);
     expect(manifest.unmappedFeatures.find((feature) => feature.label === "Stock Hub")).toEqual({
       label: "Stock Hub",
-      tab: "stock-hub",
+      tab: "stock-screener-v2",
       note: "Partial — only its Research view is mapped (SupraBox); Stock Screener, Patterns, Opportunity Hunt, Presets are not.",
     });
     // Consistency: fully-unmapped tabs are claimed by no capability
@@ -228,7 +228,7 @@ describe("brand manifest (issue #6709)", () => {
       "Workflow execution — the only executor in the platform.",
     );
     expect(byKey.get("supraflo")?.route).toEqual({ tab: "workflow-runs" });
-    expect(byKey.get("suprabox")?.route).toEqual({ tab: "stock-hub", view: "research" });
+    expect(byKey.get("suprabox")?.route).toEqual({ tab: "stock-screener-v2", view: "research" });
     expect(byKey.get("suprakno")?.surfaces).toEqual([
       { label: "Docs & Reports", tab: "docs" },
       { label: "Search", tab: "search" },

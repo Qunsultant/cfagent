@@ -116,7 +116,7 @@ export interface User {
 export type TradingSubTab =
   | "autopilot"
   | "scanner"
-  | "stock-hub"
+  | "stock-screener-v2"
   | "reports"
   | "goal-screen"
   | "ooda"
@@ -260,7 +260,7 @@ export function TradeHub({
   // here. No initialTab is passed: the hub reads the tab from the
   // URL through the shared hook (issue 4627 — a hardcoded
   // initialTab won at mount and a fresh load of
-  // ?tab=stock-hub&view=research landed on stocks instead); the
+  // ?tab=stock-screener-v2&view=research landed on stocks instead); the
   // hook's defaultTab covers the bare URL.
   const renderScreenersHub = () => (
     // #6248: the hub's registry + binding panels are removed (binding
@@ -1870,7 +1870,7 @@ export function TradeHub({
     const tabLabels: Record<typeof effectiveSubTab, string> = {
       autopilot: "Autopilot Control Center",
       scanner: "Strategy/Symbol Scanner",
-      "stock-hub": "Equity Hub",
+      "stock-screener-v2": "Equity Hub",
       reports: "Reports",
       "goal-screen": "Goal Screen",
       ooda: "OODA Research",
@@ -2304,7 +2304,7 @@ export function TradeHub({
       {effectiveSubTab === "iv-history" && renderOptionsHub("iv-history")}
 
       {effectiveSubTab === "assets-hub" && renderScreenersHub()}
-      {effectiveSubTab === "stock-hub" && renderEquityHub()}
+      {effectiveSubTab === "stock-screener-v2" && renderEquityHub()}
 
       {/* Issue #2970: reports, schedules, goal-screen, review, and
           track-record render their panels directly — the same props

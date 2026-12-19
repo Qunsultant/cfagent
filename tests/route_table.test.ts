@@ -87,9 +87,9 @@ const EXPECTED_IDS = [
   "search",
   "security-hub",
   "social",
-  "stock-hub",
+  "stock-screener-v2",
   // Issue #7788: Stock Screener v2 (Fluent pilot), grouped under
-  // stock-hub with no navEntry of its own; 47 → 48 routes.
+  // stock-screener-v2 with no navEntry of its own; 47 → 48 routes.
   "track-record",
   "trading",
   "voice",
@@ -175,7 +175,7 @@ describe("route table", () => {
     expect(getCrumb("order")).toBe("Order Ticket");
     expect(getCrumb("orders")).toBe("Order Ticket");
     expect(getCrumb("screeners")).toBe("Screeners");
-    expect(getCrumb("stock-hub")).toBe("Equity Hub");
+    expect(getCrumb("stock-screener-v2")).toBe("Equity Hub");
     expect(getCrumb("scanner")).toBe("Strategy/Symbol Scanner");
     expect(getCrumb("reports")).toBe("Reports");
     expect(getCrumb("docs")).toBe("Docs & Reports");
@@ -195,7 +195,7 @@ describe("route table", () => {
     expect(getNavGroup("order")).toBe("order");
     expect(getNavGroup("orders")).toBe("order");
     expect(getNavGroup("screeners")).toBe("screeners");
-    expect(getNavGroup("stock-hub")).toBe("stock-hub");
+    expect(getNavGroup("stock-screener-v2")).toBe("stock-screener-v2");
     expect(getNavGroup("scanner")).toBe("options-screener");
     expect(getNavGroup("reports")).toBe("workflow-runs");
     expect(getNavGroup("docs")).toBe("workflow-runs");

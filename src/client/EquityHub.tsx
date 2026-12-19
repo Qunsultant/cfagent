@@ -65,7 +65,7 @@ import { EQUITYHUB_TABS_COMPOSITION } from "@supra/exp";
 import "./optionsResearch.deprecated.css";
 
 /** EquityHub (#7838, ex-StockHub #2896): the equity screener surface
- *  at the canonical `stock-hub` address, composed from
+ *  at its distinct `?tab=stock-screener-v2` address, composed from
  *  EQUITYHUB_TABS_COMPOSITION,
  *  composed from the shared Tabs and UI primitives. The autonomous
  *  run history, manual screen form, research, patterns, opportunity
@@ -105,12 +105,13 @@ export interface StockRunDeliverySelection {
 export function buildStockRunRequestBody(
   filters: Record<string, unknown>,
   delivery: StockRunDeliverySelection,
-  provider?: { providerId?: string; brokerId?: string },
+  provider?: { providerId?: string; brokerId?: string; dataMode?: "broker-yahoo" | "yahoo-only" },
 ): Record<string, unknown> {
   return {
     ...filters,
     ...(provider?.providerId ? { providerId: provider.providerId } : {}),
     ...(provider?.brokerId ? { brokerId: provider.brokerId } : {}),
+    ...(provider?.dataMode ? { dataMode: provider.dataMode } : {}),
     pushToSlack: delivery.pushToSlack,
     ...(delivery.pushToSlack && delivery.slackChannel.trim()
       ? { slackChannel: delivery.slackChannel.trim() }
@@ -277,7 +278,7 @@ export function EquityHub({
       param: "view",
       aliases: ["screenerTab", "tab"],
       isValid: isValidEquityHubTab,
-      registryTab: "stock-hub",
+      registryTab: "stock-screener-v2",
       initialTab: initialTab ?? null,
       onTabChange,
     });
@@ -302,6 +303,9 @@ export function EquityHub({
   const [providerId, setProviderId] = useState(() =>
     resolveInitialScreeningProviderId(tenantProvidersState.dataProviderId, providers),
   );
+  // #7838: Yahoo data modes — broker+Yahoo keeps broker execution
+  // context; Yahoo only involves no broker in the run.
+  const [dataMode, setDataMode] = useState<"broker-yahoo" | "yahoo-only">("broker-yahoo");
   const [symbolSearch, setSymbolSearch] = useState("");
   const [stockLimit, setStockLimit] = useState("100");
   const [exchange, setExchange] = useState("ALL");
@@ -792,10 +796,13 @@ export function EquityHub({
           webhookUrl: deliveryWebhookUrl,
           generatePdf: deliveryGeneratePdf,
         },
-        {
-          providerId: variantIdToTenantProviderId(providerId),
-          brokerId: tenantProvidersState.brokerId,
-        },
+        dataMode === "yahoo-only"
+          ? { providerId: "yahoo", dataMode }
+          : {
+              providerId: variantIdToTenantProviderId(providerId) ?? "yahoo",
+              brokerId: tenantProvidersState.brokerId,
+              ...(variantIdToTenantProviderId(providerId) === "yahoo" ? { dataMode } : {}),
+            },
       );
       // Issue #2909 (G2): a run with intact applied-pattern
       // criteria pins the pattern at run creation — the server
@@ -1036,7 +1043,7 @@ export function EquityHub({
 
       {unknownView !== null && (
         <UnknownView
-          routeId="stock-hub"
+          routeId="stock-screener-v2"
           view={unknownView}
           defaultView={hubTab}
           defaultViewLabel={screenerTabs.find((t) => t.id === hubTab)?.label}
@@ -1207,7 +1214,7 @@ export function EquityHub({
               </Stack>
             )}
           </Card>
-          {/* Issue #2746: One-shot manual screen moved to its own page / view (?tab=stock-hub&view=new-screen). */}
+          {/* Issue #2746: One-shot manual screen moved to its own page / view (?tab=stock-screener-v2&view=new-screen). */}
           <Stack gap="2">
             <Card>
               <CardHeader
@@ -1293,6 +1300,10 @@ export function EquityHub({
               <Grid autoFit minColumnWidth="sm" gap="2">
               <Select label="Data provider / API" value={providerId} onChange={(event) => setProviderId(event.target.value)}>
                 {providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}
+              </Select>
+              <Select label="Yahoo data mode" value={dataMode} onChange={(event) => setDataMode(event.target.value as "broker-yahoo" | "yahoo-only")}>
+                <option value="broker-yahoo">Broker + Yahoo</option>
+                <option value="yahoo-only">Yahoo only (no broker)</option>
               </Select>
 
               <TextInput label="Ticker or company search"
@@ -1632,7 +1643,7 @@ export function EquityHub({
               const resolved = pattern ?? stockPatternById(patternId);
               if (resolved) {
                 navigateToTab(
-                  "stock-hub",
+                  "stock-screener-v2",
                   "new-screen",
                   buildAppliedPatternParams(resolved),
                 );

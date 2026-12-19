@@ -199,6 +199,7 @@ export function createScreenerScreenService(
       const screenProviders = await resolveManualScreenProviders(env, {
         providerId: filters.providerId,
         brokerId: filters.brokerId,
+        dataMode: filters.dataMode,
       });
       if (!screenProviders.ok) return outcomeFromResponse(screenProviders.response);
       const tenantProvider = screenProviders.provider;
@@ -223,6 +224,8 @@ export function createScreenerScreenService(
       const spec = {
         ...withRunProvenance(specResult.spec, {
           userLogin,
+          dataMode: screenProviders.dataMode,
+          brokerInvolved: screenProviders.brokerInvolved,
           ...(presetRef ? { presetRef } : {}),
         }),
         ...(executionMode ? { executionMode } : {}),
