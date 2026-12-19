@@ -59,7 +59,7 @@ describe("G2 Apply handoff (URL params)", () => {
   it("round-trips a pattern through build/parse, filter + unmapped guardrails intact", async () => {
     const pattern = stockPatternById("trend_breakout")!;
     const params = buildAppliedPatternParams(pattern);
-    const search = `?tab=stock-hub&view=new-screen&${new URLSearchParams(params).toString()}`;
+    const search = `?tab=stock-screener-v2&view=new-screen&${new URLSearchParams(params).toString()}`;
     const parsed = parseAppliedPatternParams(search);
     expect(parsed).not.toBeNull();
     expect(parsed!.patternId).toBe("trend_breakout");
@@ -72,7 +72,7 @@ describe("G2 Apply handoff (URL params)", () => {
   });
 
   it("returns null with no applied pattern, and drops malformed fields instead of guessing", async () => {
-    expect(parseAppliedPatternParams("?tab=stock-hub&view=new-screen")).toBeNull();
+    expect(parseAppliedPatternParams("?tab=stock-screener-v2&view=new-screen")).toBeNull();
     const parsed = parseAppliedPatternParams(
       "?appliedPattern=trend_breakout&appliedMaxRsi=banana&appliedMomentum=bogus",
     );

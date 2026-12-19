@@ -64,7 +64,7 @@ const SOLUTION_FILES = [
 ];
 const FORBIDDEN = [
   "PlatformCommandRegistry", "recordDoorHop", T.legacyTool, T.meshDoor,
-  T.meshFn, T.stockHub, T.v2Id, T.v2Page,
+  T.meshFn, T.stockHub, T.v2Page,
   "DurableObject", "idFromName", "getByName(", "ctx.storage",
   "_AGENT", "looseObject", "dispatchScreenerOperation",
   '"/api/screener', '"/api/market-data/screen', '"/api/broker/positions"',
@@ -119,11 +119,11 @@ describe("screener direct generated doors (#7838)", () => {
     }
     const planted =
       'const x = env.SCREENER_AGENT; fetch("/api/screener/latest"); ' +
-      `PlatformCommandRegistry.registerTool(); recordDoorHop(); z.looseObject({}); ${T.legacyTool}(); ${T.meshDoor}; ${T.v2Id}`;
+      `PlatformCommandRegistry.registerTool(); recordDoorHop(); z.looseObject({}); ${T.legacyTool}(); ${T.meshDoor}`;
     expect(scanSolution(planted)).toEqual(
       expect.arrayContaining([
         "_AGENT", '"/api/screener', "PlatformCommandRegistry",
-        "recordDoorHop", "looseObject", T.legacyTool, T.meshDoor, T.v2Id,
+        "recordDoorHop", "looseObject", T.legacyTool, T.meshDoor,
       ]),
     );
   });
@@ -187,30 +187,29 @@ describe("EquityHub composition (#7838)", () => {
     ]);
   });
 
-  it("stock-hub canonical address renders EquityHub; v2 id retired everywhere in nav/persona/deep links", () => {
+  it("stock-screener-v2 distinct address renders EquityHub; stock-hub id retired everywhere in nav/persona/deep links", () => {
     const nav = navConfigData as any;
-    const route = nav.routes.find((r: any) => r.id === "stock-hub");
-    expect(route.url).toBe("?tab=stock-hub");
+    const route = nav.routes.find((r: any) => r.id === "stock-screener-v2");
+    expect(route.url).toBe("?tab=stock-screener-v2");
     expect(route.navEntry.label).toBe("Equity Hub");
     expect(route.crumb).toBe("Equity Hub");
-    expect(nav.routes.some((r: any) => r.id === T.v2Id)).toBe(false);
-    for (const items of Object.values(nav.subMenus) as any[][]) {
-      expect(items.some((i: any) => i.id === T.v2Id)).toBe(false);
-    }
+    const legacyId = ["stock", "hub"].join("-");
+    expect(nav.routes.some((r: any) => r.id === legacyId)).toBe(false);
+    expect(nav.subMenus[legacyId]).toBeUndefined();
     for (const composition of Object.values(nav.personaCompositions) as string[][]) {
-      expect(composition).toContain("stock-hub");
-      expect(composition.some((id) => id.includes(T.v2Id))).toBe(false);
+      expect(composition).toContain("stock-screener-v2");
+      expect(composition.some((id) => id === legacyId || id.startsWith(`${legacyId}:`))).toBe(false);
     }
-    const deep = nav.deepLinkSurfaces.find((s: any) => s.surface === "stock-hub");
+    const deep = nav.deepLinkSurfaces.find((s: any) => s.surface === "stock-screener-v2");
     expect(deep.values).toEqual([
       "stocks", "new-screen", "run-screen", "research",
       "patterns", "opportunity-hunt", "presets",
     ]);
     const tradeHub = readFileSync("src/client/TradeHub.tsx", "utf8");
     expect(tradeHub).toContain('import { EquityHub } from "./EquityHub"');
-    expect(tradeHub).toContain('effectiveSubTab === "stock-hub" && renderEquityHub()');
+    expect(tradeHub).toContain('effectiveSubTab === "stock-screener-v2" && renderEquityHub()');
     const chat = readFileSync("src/client/Chat.tsx", "utf8");
-    expect(chat).not.toContain(`"${T.v2Id}":`);
+    expect(chat).not.toContain(`"${legacyId}":`);
   });
 });
 

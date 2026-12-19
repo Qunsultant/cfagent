@@ -152,7 +152,7 @@ describe("nav presets pin (#3696/#3697)", () => {
     const noneHtml = renderPage(buildPresetMap("none"), "none");
     expect(noneHtml).toContain("Active preset: None");
     expect(noneHtml).toContain("Nothing is selected");
-    const custom = { ...buildPresetMap("minimal"), "stock-hub": false };
+    const custom = { ...buildPresetMap("minimal"), "stock-screener-v2": false };
     const customHtml = renderPage(custom, derivePresetKey(custom));
     expect(customHtml).toContain("Custom selection");
     expect(customHtml).not.toContain("Active preset:");

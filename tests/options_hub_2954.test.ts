@@ -126,8 +126,8 @@ describe("sub-menu mapping (#2954)", () => {
     expect(workflowIds).not.toContain("workflow-runs");
   });
 
-  it("adds patterns + presets to the stock-hub menu and the 4 asset subs to assets-hub (#6248 removes registry + binding)", () => {
-    expect(SUB_MENU_CONFIGS["stock-hub"].map((s) => s.id)).toEqual([
+  it("adds patterns + presets to the stock-screener-v2 menu and the 4 asset subs to assets-hub (#6248 removes registry + binding)", () => {
+    expect(SUB_MENU_CONFIGS["stock-screener-v2"].map((s) => s.id)).toEqual([
       "screeners",
       "new-screen",
       "research",
@@ -174,12 +174,12 @@ describe("deep links (#2954)", () => {
     );
   });
 
-  it("points stock-hub and assets-hub subs at their pages", () => {
-    expect(deepLinkHrefForNavNode("stock-hub", "patterns")).toBe(
-      "?tab=stock-hub&view=patterns",
+  it("points stock-screener-v2 and assets-hub subs at their pages", () => {
+    expect(deepLinkHrefForNavNode("stock-screener-v2", "patterns")).toBe(
+      "?tab=stock-screener-v2&view=patterns",
     );
-    expect(deepLinkHrefForNavNode("stock-hub", "presets")).toBe(
-      "?tab=stock-hub&view=presets",
+    expect(deepLinkHrefForNavNode("stock-screener-v2", "presets")).toBe(
+      "?tab=stock-screener-v2&view=presets",
     );
     expect(deepLinkHrefForNavNode("assets-hub", "forex")).toBe(
       "?tab=assets-hub&view=forex",

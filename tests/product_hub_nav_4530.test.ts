@@ -1,5 +1,5 @@
 /**
- * Issue #4530 — Product Hub nav wiring as per stock-hub.
+ * Issue #4530 — Product Hub nav wiring as per stock-screener-v2.
  *
  * TDD RED first: nav-config.json gains a "product-hub" route (navOrder
  * 28, taking the retired "products" route's slot) and a "product-hub"

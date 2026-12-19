@@ -1416,7 +1416,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/StockCriteriaPanel.tsx", "etrade", 1],
   // #4430 PLATFORM (S2 client copy): the switch-action button label names
   // the provider it switches to — the user must know the target.
-  ["src/client/EquityHub.tsx", "yahoo", 1],
+  // Baseline update (#7838, 2026-12-18): Yahoo data modes
+  // (broker-yahoo / yahoo-only) — INTEGRATION: the mode ids and
+  // labels name the provider by design (owner-directed option).
+  // EquityHub.tsx yahoo 1->12, tenantProviders.ts yahoo 2->9,
+  // screenerSchemas.ts yahoo 3->6.
+  ["src/client/EquityHub.tsx", "yahoo", 12],
   ["src/client/VoicePanel.tsx", "etrade", 3],
   ["src/client/WorkflowsHub.tsx", "alpaca", 14],
   ["src/client/WorkflowsHub.tsx", "etrade", 21],
@@ -2221,7 +2226,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/tenantProviders.ts", "etrade", 12],
   ["src/services/tenantProviders.ts", "nasdaq", 4],
   ["src/services/tenantProviders.ts", "public.com", 2],
-  ["src/services/tenantProviders.ts", "yahoo", 2],
+  ["src/services/tenantProviders.ts", "yahoo", 9],
   ["src/services/thinkHarness.ts", "etrade", 12],
   ["src/supra/suprapub/adapters/tradingWebhooks.ts", "etrade", 24],
   ["src/supra/suprapub/adapters/webhookTransport.ts", "etrade", 1],
@@ -3449,7 +3454,7 @@ const BASELINE: Array<[string, string, number]> = [
   // provider example values and the stored yahooDataMode field name)
   // and NOT-PROVIDER (NASDAQ the exchange enum value / universe id).
   // The routeSchemas rows retire with the move.
-  ["src/supra/suprares/doors/screenerSchemas.ts", "yahoo", 3],
+  ["src/supra/suprares/doors/screenerSchemas.ts", "yahoo", 6],
   ["src/supra/suprares/doors/screenerSchemas.ts", "nasdaq", 2],
   ["src/client/iaaaEndpointCatalog.ts", "alpaca", 1],
   ["src/client/restEndpointOverlay.ts", "etrade", 31],

@@ -147,7 +147,7 @@ describe("nav admin config store — in-memory contract (#6151 S4)", () => {
     await expect(
       store.setUserAllowlist(
         "user-2",
-        { tenantId: "tenant-a", allowedIds: ["order", "stock-hub"], savedPresetsAllowed: true },
+        { tenantId: "tenant-a", allowedIds: ["order", "stock-screener-v2"], savedPresetsAllowed: true },
         "admin-1",
       ),
     ).rejects.toThrow("FAILURE_NAV_ALLOWLIST_EXCEEDS_ALLOWANCE");
@@ -155,12 +155,12 @@ describe("nav admin config store — in-memory contract (#6151 S4)", () => {
     // No allowance for the tenant: no cap.
     await store.setUserAllowlist(
       "user-3",
-      { tenantId: "tenant-b", allowedIds: ["order", "stock-hub"], savedPresetsAllowed: true },
+      { tenantId: "tenant-b", allowedIds: ["order", "stock-screener-v2"], savedPresetsAllowed: true },
       "admin-1",
     );
     expect((await store.getUserAllowlist("user-3"))?.allowedIds).toEqual([
       "order",
-      "stock-hub",
+      "stock-screener-v2",
     ]);
   });
 
@@ -592,7 +592,7 @@ describe("availability narrowing (#6151 S4)", () => {
     const visibleTabs = body.visibleTabs as Record<string, boolean>;
     expect(visibleTabs["order"]).toBe(true);
     expect(visibleTabs["chat"]).toBe(true);
-    expect(visibleTabs["stock-hub"]).toBe(false);
+    expect(visibleTabs["stock-screener-v2"]).toBe(false);
     expect(visibleTabs["options-screener"]).toBe(false);
 
     // The same allowance does not narrow an admin.
@@ -609,7 +609,7 @@ describe("availability narrowing (#6151 S4)", () => {
     const { world, sessionId } = await memberWorld();
     await world.adminConfig.setTenantAllowance(
       "tenant-a",
-      ["order", "chat", "stock-hub"],
+      ["order", "chat", "stock-screener-v2"],
       "admin-1",
     );
     await world.adminConfig.setUserAllowlist(
@@ -621,7 +621,7 @@ describe("availability narrowing (#6151 S4)", () => {
     const visibleTabs = body.visibleTabs as Record<string, boolean>;
     expect(visibleTabs["order"]).toBe(true);
     expect(visibleTabs["chat"]).toBe(false);
-    expect(visibleTabs["stock-hub"]).toBe(false);
+    expect(visibleTabs["stock-screener-v2"]).toBe(false);
     expect(body.availablePresets).toEqual(Object.keys(NAV_TAB_PRESETS));
   });
 
