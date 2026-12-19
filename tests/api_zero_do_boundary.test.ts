@@ -340,6 +340,7 @@ describe("#6858 Permanent zero-API-in-DO CI boundary gate", () => {
     "/api/schedule/goals/test-id/trigger",
     "/api/schedule/operations",
     "/api/schedule/ticks",
+        "/api/schedules/create",
     "/api/workflow-runs/control",
     "/api/workflow-runs/run",
     ];
