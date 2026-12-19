@@ -82,27 +82,44 @@ inside `docs/supra/supraways/<capability>-supraway.md` (for example
 updating different capabilities concurrently cannot collide. Every way is
 approved; every name is final; every entry states pattern and enforcement.
 
+### Thin-way guideline — one home per subject
+
+A way file holds binding rules only: pattern + enforcement, one
+paragraph per way, stable `<capability>-SW-<n>` citation. Design
+substance lives in `docs/architecture/design/<capability>-design.md`,
+sequence and status in `docs/plans/<capability>-platform-plan.md`,
+what the capability is in `docs/supra/<capability>.md` (header links
+plan, design, ways). This index holds the catalogue table, the
+cross-cutting `suprahub-SW-<n>` ways, and the doctrine — it never
+restates a capability's ways; §3 rows are one-line pointers to the
+way file, and the catalogue count must match the file. A slice PR
+that changes a way, design, or plan updates that document in the
+same PR. Reference example: `supraways/supraexp-supraway.md` with
+`docs/architecture/design/supraexp-design.md` and
+`docs/plans/supraexp-platform-plan.md`.
+
 ### Per-capability way files
 
 | Capability | Way file | Ways owned |
 |---|---|---|
 | suprabox | [suprabox-supraway.md](supraways/suprabox-supraway.md) | 0 |
 | supracap | [supracap-supraway.md](supraways/supracap-supraway.md) | 0 |
-| supradoc | [supradoc-supraway.md](supraways/supradoc-supraway.md) | 0 |
+| supradoc | [supradoc-supraway.md](supraways/supradoc-supraway.md) | 5 |
 | supraexe | [supraexe-supraway.md](supraways/supraexe-supraway.md) | 0 |
-| supraexp | [supraexp-supraway.md](supraways/supraexp-supraway.md) | 2 |
+| supraexp | [supraexp-supraway.md](supraways/supraexp-supraway.md) | 5 |
 | supraflo | [supraflo-supraway.md](supraways/supraflo-supraway.md) | 7 |
 | suprakno | [suprakno-supraway.md](supraways/suprakno-supraway.md) | 0 |
 | supralin | [supralin-supraway.md](supraways/supralin-supraway.md) | 0 |
 | supramkt | [supramkt-supraway.md](supraways/supramkt-supraway.md) | 0 |
 | suprapay | [suprapay-supraway.md](supraways/suprapay-supraway.md) | 2 |
 | suprapre | [suprapre-supraway.md](supraways/suprapre-supraway.md) | 0 |
-| suprapub | [suprapub-supraway.md](supraways/suprapub-supraway.md) | 0 |
+| suprapub | [suprapub-supraway.md](supraways/suprapub-supraway.md) | 4 |
 | supraque | [supraque-supraway.md](supraways/supraque-supraway.md) | 0 |
 | suprarec | [suprarec-supraway.md](supraways/suprarec-supraway.md) | 3 |
 | suprareg | [suprareg-supraway.md](supraways/suprareg-supraway.md) | 0 |
 | suprares | [suprares-supraway.md](supraways/suprares-supraway.md) | 21 |
 | suprarev | [suprarev-supraway.md](supraways/suprarev-supraway.md) | 0 |
+| suprarsi | [suprarsi-supraway.md](supraways/suprarsi-supraway.md) | 3 |
 | suprasec | [suprasec-supraway.md](supraways/suprasec-supraway.md) | 1 |
 | supraset | [supraset-supraway.md](supraways/supraset-supraway.md) | 1 |
 | suprasim | [suprasim-supraway.md](supraways/suprasim-supraway.md) | 0 |
@@ -566,7 +583,7 @@ Composition design: [`../architecture/design/full-stack-design.md`](../architect
 | SupraRec | Evidence ways: checkpointed stage record, stamped run detail, malformed-row refusal. |
 | SupraPub | Publishing ways: delivered, failed, not-configured, already-delivered, named skip. Delivery way (suprapub-SW-1): one exactly-once delivery path through SupraPub only. Channel way (suprapub-SW-2): channels are adapters behind the one transport port. |
 | SupraPay | Money ways: approved-price charge, coverage, budget refusal, replacement credit, saga compensation. |
-| SupraExp | Human ways: GUI, Chat, Voice, Notifications rendering/gathering over the same doors. Conforming-surface way (supraexp-SW-1): every surface renders conforming, verified by the §8 page-touch checklist. |
+| SupraExp | Human ways over the same doors — defined in [`supraways/supraexp-supraway.md`](supraways/supraexp-supraway.md) (reference thin-way example). |
 | SupraLin | Trace ways: lineage/observability/audit trace over SupraRec records. |
 | SupraAud | Audit ways: coded-failure way (supraaud-SW-1) — every failure a coded outcome from the one catalog; the ledger record carrying code, tenant, user, selected broker, run and trace id. |
 | SupraWay | The catalogue itself: One-Way Building way (suprahub-SW-5) — one canonical implementation per slot, enforced by the register; the families and the doctrine (§§6–7); the deterministic way (supraflo-SW-7), the metered way (suprapay-SW-2), the agentic way (suprasyn-SW-2), the coded-failure way (supraaud-SW-1), the data-layer way (suprarec-SW-3), the resolution way (supraset-SW-1), the identity way (suprasec-SW-1), the client-to-server communication way (supraexp-SW-2), the AOP-by-default way (suprahub-SW-6), the One-Way family ways (suprahub-SW-10…suprahub-SW-14), the agentic-platform ways (suprahub-SW-15…suprahub-SW-20: agent-independence, deterministic-first, thin-agent, dependence-direction, RSI governed loop, fleet coordination), and the quality way (suprahub-SW-21: mirrored capability test suites, affected-test PR runs, nightly full suite). Cross-cutting series: suprahub-SW-1…suprahub-SW-21 (21 ways). |
