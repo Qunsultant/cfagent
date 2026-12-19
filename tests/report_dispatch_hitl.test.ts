@@ -381,7 +381,7 @@ describe("Issue #1324 — pending-review queue list (Reports)", () => {
         universe: "SP100",
         matchedCount: 3,
         totalScanned: 100,
-        reportUrl: "https://agent.openaimp.com/api/screener/report.pdf?key=abc",
+        reportUrl: "https://agent.openaimp.com/api/v2/screener/reports.pdf?key=abc",
       },
       userLogin: "user1",
       channel: "slack",
@@ -437,7 +437,7 @@ describe("Issue #1324 — pending-review queue list (Reports)", () => {
     expect(item.artifacts).toEqual(["screener-report.pdf", "screener-report.xlsx"]);
     expect(item.channel).toBe("slack");
     expect(item.displayName).toBe("SP100 screen");
-    expect(item.reportUrl).toBe("https://agent.openaimp.com/api/screener/report.pdf?key=abc");
+    expect(item.reportUrl).toBe("https://agent.openaimp.com/api/v2/screener/reports.pdf?key=abc");
   });
 
   it("email items carry their fileName as the artifact", async () => {

@@ -26,10 +26,10 @@ const realFetch = globalThis.fetch;
 function stubFetch() {
   globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.includes("/api/screener/auto-runs")) {
+    if (url.includes("/api/v2/screener/auto-runs")) {
       return Response.json({ runs: [] });
     }
-    if (url.includes("/api/screener/runs/morning-digest")) {
+    if (url.includes("/api/v2/screener/runs/morning-digest")) {
       return Response.json({ digest: null });
     }
     if (url.includes("/api/screening/providers")) {
