@@ -166,9 +166,10 @@ schema (TS-only result type). No MCP tools for presets/latest/history/tasks.
 
 ## 4. Schema-renderer recommendation
 
-**Adopt react-jsonschema-form (RJSF) with official `@rjsf/fluentui-rc`
-theme** — only standard option rendering real Fluent UI v9 components
-(peer `@fluentui/react-components >=9`). Imported behind the SupraExp seam.
+**Adopt react-jsonschema-form (RJSF core) with native Fluent v9
+widgets/templates in the seam** (#7960 supersedes the fluentui-rc theme:
+its migration/northstar peer chain forced legacy-peer-deps and broke
+Docker npm ci). Imported behind the SupraExp seam.
 Fallback JSON Forms (EclipseSource) only if no-custom-renderer constraint
 relaxes: it has Material/Vanilla renderer sets only, Fluent would be a
 hand-built renderer set.

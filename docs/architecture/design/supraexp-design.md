@@ -80,12 +80,11 @@ operation schema (API-layer Zod), fetched from `/api/v2/openapi.json`;
 binds universe choices to SupraReg pickers, `deriveColumns` builds
 DataGrid columns from the row schema — or, while row schemas remain
 untyped loose objects, from returned row keys ordered/labelled by the
-custom report presentation spec. RJSF 6.11.1 + `@rjsf/fluentui-rc`
-theme + AJV validator live behind the seam (`seam/generatedForm.tsx`,
-sole `@rjsf` importer; `seam/fluent.tsx` sole `@fluentui` importer).
-Peer note: the theme drags `@fluentui/react-migration-v0-v9` (added as
-direct dependency); install needs `--legacy-peer-deps` against React
-19. Gates: `tests/generated_screener_7838.test.tsx` (derivation,
+custom report presentation spec. RJSF core 6.11.1 + native Fluent v9
+widgets/templates + AJV validator live behind the seam
+(`seam/generatedForm.tsx`, sole `@rjsf` importer; `seam/fluent.tsx`
+sole `@fluentui` importer). No `@rjsf/fluentui-rc` theme, no
+migration/northstar peer chain, no legacy-peer-deps exception (#7960). Gates: `tests/generated_screener_7838.test.tsx` (derivation,
 planted schema change, no-field-literals scan, seam pins, consumer
 composition, jsdom renderer smoke). How to add a generated section:
 publish the operation definition once (Zod door), compose
@@ -123,8 +122,7 @@ registry (`src/supra/suprares/doors/screenerRoutes.ts`) generates
 generated EquityHub sections from one field-level Zod schema per
 operation. Execution is SupraFlo workflow consumed directly; DO-free
 everywhere else; no legacy path, platform command, fallback, alias, or
-intermediary. RJSF: `@rjsf/fluentui-rc` declares northstar/React <=17
-peers it does not use at runtime under React 19; `.npmrc`
-`legacy-peer-deps=true` is the recorded install-policy exception for that
-peer-only mismatch, to be removed when the theme updates its peers or the
-seam swaps renderer (supraexp-SW-5 seam keeps the swap one file).
+intermediary. RJSF core with native Fluent v9 widgets/templates in the
+seam (#7960): no `@rjsf/fluentui-rc` theme, no migration/northstar peer
+chain, no `.npmrc` legacy-peer-deps exception — clean `npm ci` and
+Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.

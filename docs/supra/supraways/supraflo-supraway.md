@@ -161,8 +161,7 @@ registry (`src/supra/suprares/doors/screenerRoutes.ts`) generates
 generated EquityHub sections from one field-level Zod schema per
 operation. Execution is SupraFlo workflow consumed directly; DO-free
 everywhere else; no legacy path, platform command, fallback, alias, or
-intermediary. RJSF: `@rjsf/fluentui-rc` declares northstar/React <=17
-peers it does not use at runtime under React 19; `.npmrc`
-`legacy-peer-deps=true` is the recorded install-policy exception for that
-peer-only mismatch, to be removed when the theme updates its peers or the
-seam swaps renderer (supraexp-SW-5 seam keeps the swap one file).
+intermediary. RJSF core with native Fluent v9 widgets/templates in the
+seam (#7960): no `@rjsf/fluentui-rc` theme, no migration/northstar peer
+chain, no `.npmrc` legacy-peer-deps exception — clean `npm ci` and
+Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
