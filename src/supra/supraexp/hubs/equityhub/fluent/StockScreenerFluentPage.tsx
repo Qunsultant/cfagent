@@ -5,6 +5,15 @@ import React, { useEffect, useState } from "react";
 import { SupraExpThemeProvider, Text, Card, MessageBar, MessageBarBody, Spinner, Button } from "../../../seam";
 import { GeneratedFormSection, GeneratedTableSection } from "../../../generated";
 import { getScreeningProviders } from "../../../../../client/screeningAdapters";
+import { codedMessage, resolveOutcome } from "../../../../../outcomes/outcomeAspects";
+
+/** Cataloged outcome only (#2573): server code resolving in the outcome
+ * catalog renders its coded message; anything else is a fixed string —
+ * raw server error text never reaches the surface. */
+function outcomeMessage(body: any, fallback: string): string {
+  const code = typeof body?.code === "string" ? body.code : undefined;
+  return code && resolveOutcome(code).entry ? codedMessage(code) : fallback;
+}
 
 const RUN_SCHEMA = {
   type: "object",
@@ -37,22 +46,22 @@ export function StockScreenerV2FluentSurface() {
       const r = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ universe: String(fd.universe), dataMode, ...(dataMode === "yahoo-only" ? { providerId: "yahoo" } : {}), pushToSlack: false, generatePdf: false }) });
       const d: any = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d?.error || d?.message || `HTTP ${r.status}`);
+      if (!r.ok) { setRunError(outcomeMessage(d, "Screening request failed. Try again later.")); setStatus("Run failed"); return; }
       const stocks = d.stocks ?? d.opportunities ?? d.result?.stocks ?? [];
       setResultRows(stocks.slice(0, 100).map((x: any) => ({ symbol: x.symbol, company: x.companyName ?? "", signal: x.signal ?? "", score: x.momentumScore ?? "", price: x.lastPrice ?? "", changePct: x.changePercent ?? "" })));
       setStatus(`Completed ${String(fd.universe)}: ${d.totalScanned ?? stocks.length} scanned · ${d.matchedCount ?? stocks.length} matched`);
       load();
-    } catch (e) { setRunError(e instanceof Error ? e.message : "Screening request failed."); setStatus("Run failed"); }
+    } catch { setRunError("Screening request failed. Try again later."); setStatus("Run failed"); }
     finally { clearInterval(tick); setRunning(false); }
   };
   const load = () => {
     setLoading(true); setError(null);
     fetch("/api/v2/screener/runs").then(async r => {
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      const d: any = await r.json();
+      const d: any = await r.json().catch(() => ({}));
+      if (!r.ok) { setError(outcomeMessage(d, "Run history could not be loaded. Try again later.")); return; }
       const list = d?.ok === true && Array.isArray(d.result) ? d.result : [];
       setRows(list.slice(0, 20).map((x: any) => ({ run: String(x.id ?? x.runId ?? ""), universe: String(x.universe ?? x.label ?? ""), status: String(x.status ?? ""), scanned: x.totalScanned ?? x.scanned ?? "", matched: x.matched ?? "" })));
-    }).catch((e) => setError(`Run history could not be loaded: ${e instanceof Error ? e.message : "unknown"}`))
+    }).catch(() => setError("Run history could not be loaded. Try again later."))
       .finally(() => setLoading(false));
   };
   useEffect(load, []);
