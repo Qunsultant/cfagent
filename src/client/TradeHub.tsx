@@ -75,6 +75,7 @@ import { OmnichannelPanel } from "./OmnichannelPanel";
 import { VoicePanel } from "./VoicePanel";
 import { OptionsHub, type OptionsHubTab } from "./OptionsHub";
 import { EquityHub } from "./EquityHub";
+import { StockScreenerV2FluentSurface } from "@supra/exp";
 import { BrokerDynamicMenu, type BrokerDynamicMenuProps } from "./BrokerDynamicMenu";
 import {
   fetchBrokerEnvironment,
@@ -286,6 +287,8 @@ export function TradeHub({
   // URL through the shared hook; the hook's defaultTab ("stocks")
   // covers the bare URL.
   const renderEquityHub = () => (
+    <>
+    <StockScreenerV2FluentSurface />
     <EquityHub
       activeEnv={activeEnv}
       userLogin={user?.login}
@@ -295,6 +298,7 @@ export function TradeHub({
       onSendPrompt={onSendPrompt}
       onJobStateChange={setOptionsJob}
     />
+    </>
   );
 
   useEffect(() => {

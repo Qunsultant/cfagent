@@ -62,6 +62,32 @@ export {
 } from "@fluentui/react-icons";
 
 /**
+ * Fluent components (MessageBar reflow) construct
+ * `window.ResizeObserver` unconditionally on mount. Environments
+ * without it (jsdom, older webviews) crash the whole surface.
+ * The seam owns the library, so the seam installs a no-op guard
+ * once — consumers never polyfill per page. Real browsers keep
+ * their native implementation untouched.
+ */
+class NoopResizeObserver {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
+
+export function ensureResizeObserver(): void {
+  const scope = globalThis as { ResizeObserver?: unknown; window?: { ResizeObserver?: unknown } };
+  if (typeof scope.ResizeObserver !== "function") {
+    scope.ResizeObserver = NoopResizeObserver;
+  }
+  if (scope.window && typeof scope.window.ResizeObserver !== "function") {
+    scope.window.ResizeObserver = NoopResizeObserver;
+  }
+}
+
+ensureResizeObserver();
+
+/**
  * The Fluent theme provider, named for the seam so pages never name
  * the library. Theme follows the shell's light/dark selection when
  * the caller passes it; light is the default surface.
@@ -73,6 +99,7 @@ export function SupraExpThemeProvider({
   theme?: "light" | "dark";
   children: React.ReactNode;
 }) {
+  ensureResizeObserver();
   return (
     <FluentProvider theme={theme === "dark" ? webDarkTheme : webLightTheme}>
       {children}

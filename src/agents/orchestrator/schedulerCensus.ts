@@ -94,6 +94,14 @@ export interface SchedulerCensusEntry {
  */
 export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
   {
+    file: "src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx",
+    kind: "timer",
+    count: 1,
+    disposition: "declared-consumer",
+    what: "Elapsed-seconds ticker while a manual screen runs; UI progress only, cleared on completion, schedules no work (#7838).",
+    supratikPath: "Client progress display, not a scheduler: it never starts work.",
+  },
+  {
     file: "src/supra/supratik/core/asyncJobsHost.ts",
     kind: "sdk-schedule",
     count: 1,

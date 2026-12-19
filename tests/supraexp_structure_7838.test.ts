@@ -12,7 +12,7 @@ const TOP_DIRS = [
   "hubs", "ports", "registry", "seam", "shell",
 ].sort();
 const EQUITYHUB_DIRS = [
-  "new-screen", "opportunity-hunt", "patterns", "presets", "research", "run-report",
+  "fluent", "new-screen", "opportunity-hunt", "patterns", "presets", "research", "run-report",
 ].sort();
 
 function entries(dir: string) {

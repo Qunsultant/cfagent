@@ -19,8 +19,10 @@ export const EQUITYHUB_SURFACES = [
   { equityName: "equityhub/patterns", registryId: "stock-screener-v2", folder: "hubs/equityhub/patterns" },
   { equityName: "equityhub/opportunity-hunt", registryId: "stock-screener-v2", folder: "hubs/equityhub/opportunity-hunt" },
   { equityName: "equityhub/research", registryId: "stock-screener-v2", folder: "hubs/equityhub/research" },
+  { equityName: "equityhub/fluent", registryId: "stock-screener-v2", folder: "hubs/equityhub/fluent" },
 ] as const;
 export type EquityHubSurface = (typeof EQUITYHUB_SURFACES)[number];
 
 export * from "./new-screen";
 export * from "./run-report";
+export * from "./fluent";
