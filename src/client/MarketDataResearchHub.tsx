@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useUrlSyncedTabs } from "./useUrlSyncedTabs";
 import { apiFetch as fetch } from "./apiFetch";
-import { platformApiClient } from "./v2/apiClient";
+import { screenerScreenRead } from "./v2/screenerClient";
 import { mapScreenErrorFromBody } from "./paidScreenSubmit";
 import { UpgradeOffer } from "./UpgradeOffer";
 import { Badge, Card, CardHeader, SmallHeader, EmptyState, Spinner, Button, Notice, Select, Table, TextInput, PageSection, FieldShell, Stack, Flex, Grid, type BadgeTone } from "./components/ui";
@@ -230,17 +230,13 @@ export function MarketDataResearchHub({ user, onSendPrompt, onTradeSymbol }: Mar
       const minRsi = override?.minRsi !== undefined ? override.minRsi : screenerMinRsi;
       const maxRsi = override?.maxRsi !== undefined ? override.maxRsi : screenerMaxRsi;
 
-      const { data, error, response } = await platformApiClient.GET("/api/v2/screener/screens", {
-        params: {
-          query: {
-            ...(search ? { search } : {}),
-            ...(sector && sector !== "all" ? { sector } : {}),
-            ...(gainers ? { gainersOnly: "true" } : {}),
-            ...(losers ? { losersOnly: "true" } : {}),
-            ...(minRsi !== undefined ? { minRsi: String(minRsi) } : {}),
-            ...(maxRsi !== undefined ? { maxRsi: String(maxRsi) } : {}),
-          },
-        },
+      const { data, error, response } = await screenerScreenRead({
+        ...(search ? { search } : {}),
+        ...(sector && sector !== "all" ? { sector } : {}),
+        ...(gainers ? { gainersOnly: "true" } : {}),
+        ...(losers ? { losersOnly: "true" } : {}),
+        ...(minRsi !== undefined ? { minRsi: String(minRsi) } : {}),
+        ...(maxRsi !== undefined ? { maxRsi: String(maxRsi) } : {}),
       });
       // Issue #3239: parse-safe (a non-JSON error body must not become
       // a parser message) and outcome-encoded: a 402 (and any screen

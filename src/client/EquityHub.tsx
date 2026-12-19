@@ -8,6 +8,7 @@ import { deepLinkHrefForNavNode } from "./deepLinks";
 import { Skeleton, Button, Select, TextInput, Badge, Card, CardHeader, Notice, Checkbox, FieldShell, Flex, Grid, PageSection, Stack, Tabs, TabPanel } from "./components/ui";
 import { apiFetch as fetch } from "./apiFetch";
 import { platformApiClient, platformApiClientArchived } from "./v2/apiClient";
+import { screenerHistoryList } from "./v2/screenerClient";
 import { BusinessError } from "../outcomes/outcomeAspects";
 import {
   getScreeningProviders,
@@ -495,14 +496,14 @@ export function EquityHub({
   const loadAuto = useCallback(async () => {
     try {
       // #7838: history answers the one {ok:true,result} envelope
-      // (the #7146 collation); latest is its head.
-      const res = await fetch("/api/v2/screener/runs");
+      // (the #7146 collation); latest is its head. Consumed
+      // through the generated typed client (#7949).
+      const { data, response: res } = await screenerHistoryList();
       if (!res.ok) {
         setAutoError(`Latest screener runs could not be loaded (HTTP ${res.status}).`);
         return;
       }
-      const data = (await res.json()) as { ok?: unknown; result?: unknown };
-      if (data.ok === true && Array.isArray(data.result)) {
+      if (data?.ok === true && Array.isArray(data.result)) {
         setAutoRuns(data.result as ScreenRun[]);
         setAutoHistoryLimit(data.result.length > 0 ? data.result.length : null);
       }

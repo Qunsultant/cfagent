@@ -1,4 +1,4 @@
-/** Scanner MCP mount only. Legacy /mcp, /api/mcp and /api/mcp/catalog endpoints were removed in #7865; the unified MCP surface is /mcp/v2 with catalogue GET /api/v2/mcp/catalog. */
+/** Scanner MCP mount only. Legacy /mcp, /api/mcp and /api/mcp/catalog endpoints were removed in #7865; the unified MCP surface is /mcp/v2 with catalogue GET /api/v2/mcp/catalogs. */
 import { OpenAPIHono, z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import type { Env } from "../../../types";

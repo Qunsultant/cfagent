@@ -28,7 +28,11 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import type { OptionScreenerFilter, StockScreenerFilter } from "../types";
-import { platformApiClient } from "./v2/apiClient";
+import {
+  screenerPresetsCreate,
+  screenerPresetsDelete,
+  screenerPresetsList,
+} from "./v2/screenerClient";
 import { Card } from "./components/ui/Card";
 import { Flex } from "./components/ui/Flex";
 import { Stack } from "./components/ui/Stack";
@@ -84,7 +88,7 @@ function toPreset(raw: Record<string, unknown>): ScreenerPreset {
 }
 
 export async function listPresets(userLogin?: string): Promise<ScreenerPreset[]> {
-  const { data, error, response } = await platformApiClient.GET("/api/v2/screener/presets", {
+  const { data, error, response } = await screenerPresetsList({}, {
     headers: headers(userLogin),
   });
   if (!response.ok) throw new Error(readTypedError(error, response, "Failed to list presets."));
@@ -98,15 +102,15 @@ export async function createPreset(
   // the server validates them with the run path's own strict parsers.
   input: { name: string; assetClass: string; criteria: StockScreenerFilter | OptionScreenerFilter }
 ): Promise<ScreenerPreset> {
-  const { data, error, response } = await platformApiClient.POST("/api/v2/screener/presets", {
-    headers: headers(userLogin),
-    // assetClass is narrowed to the spec enum here; the server still
-    // validates with the run path's own strict parsers. The criteria
-    // spread turns the filter interface into an object literal (the
-    // wire bytes are identical), which the spec's loose-object
-    // criteria accepts — interfaces carry no implicit index signature.
-    body: { name: input.name, assetClass: input.assetClass as "stocks" | "options", criteria: { ...input.criteria } },
-  });
+  // assetClass is narrowed to the spec enum here; the server still
+  // validates with the run path's own strict parsers. The criteria
+  // spread turns the filter interface into an object literal (the
+  // wire bytes are identical), which the spec's loose-object
+  // criteria accepts — interfaces carry no implicit index signature.
+  const { data, error, response } = await screenerPresetsCreate(
+    { name: input.name, assetClass: input.assetClass as "stocks" | "options", criteria: { ...input.criteria } },
+    { headers: headers(userLogin) },
+  );
   if (!response.ok) throw new Error(readTypedError(error, response, "Failed to save preset."));
   if (!data?.preset || typeof data.preset !== "object") {
     throw new Error("Failed to save preset.");
@@ -115,8 +119,7 @@ export async function createPreset(
 }
 
 export async function deletePreset(userLogin: string | undefined, id: string): Promise<void> {
-  const { error, response } = await platformApiClient.DELETE("/api/v2/screener/presets/{id}", {
-    params: { path: { id } },
+  const { error, response } = await screenerPresetsDelete(id, {
     headers: headers(userLogin),
   });
   if (!response.ok) throw new Error(readTypedError(error, response, "Failed to delete preset."));
