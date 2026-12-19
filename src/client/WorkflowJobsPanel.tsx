@@ -43,7 +43,7 @@ import type { BadgeTone } from "./components/ui/Badge";
 import { navigateToTab } from "./router";
 import { downloadTextFile } from "./runExport";
 import { apiTyped } from "./jobsApi";
-import { platformApiClient } from "./v2/apiClient";
+import { archivedPlatformApi } from "./v2/apiClient";
 import {
   fetchFeedArtifact,
   fmtDataProviderTime,
@@ -141,7 +141,7 @@ export function WorkflowJobsPanel({ onRan }: { onRan?: () => void }) {
   const load = useCallback(async () => {
     try {
       const data = await apiTyped<{ count: number; jobs: WorkflowJobRow[] }>(
-        platformApiClient.GET("/api/workflow-runs/catalogue"),
+        archivedPlatformApi("GET", "/api/workflow-runs/catalogue"),
       );
       setJobs(data.jobs);
       setLoadError(null);
@@ -197,7 +197,7 @@ export function WorkflowJobsPanel({ onRan }: { onRan?: () => void }) {
         else if (field.name === "maxDte") runInputs.maxDte = Number(raw);
       }
       const result = await apiTyped<{ jobId: string; runId: string; state: string; error: string | null }>(
-        platformApiClient.POST("/api/workflow-runs/run", {
+        archivedPlatformApi("POST", "/api/workflow-runs/run", {
           body: {
             jobId: runTarget.jobId,
             ...(Object.keys(runInputs).length > 0 ? { runInputs } : {}),
@@ -224,7 +224,7 @@ export function WorkflowJobsPanel({ onRan }: { onRan?: () => void }) {
       setNotice(null);
       try {
         const result = await apiTyped<{ state: string }>(
-          platformApiClient.POST("/api/workflow-runs/control", {
+          archivedPlatformApi("POST", "/api/workflow-runs/control", {
             body: { jobId: job.jobId, action },
           }),
         );
@@ -250,7 +250,7 @@ export function WorkflowJobsPanel({ onRan }: { onRan?: () => void }) {
       setNotice(null);
       try {
         const result = await apiTyped<{ state: string }>(
-          platformApiClient.POST("/api/workflow-runs/control", {
+          archivedPlatformApi("POST", "/api/workflow-runs/control", {
             body: { jobId: job.jobId, action, stage },
           }),
         );
