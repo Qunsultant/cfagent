@@ -64,13 +64,13 @@ function fakeService(overrides: Partial<Record<string, unknown>> = {}) {
       preset: { id: "p1", name: "n", assetClass: "stocks", criteria: { sector: "Tech" }, createdAt: "2026-12-17T00:00:00.000Z", updatedAt: "2026-12-17T00:00:00.000Z" },
     }),
     presetsDelete: record("presetsDelete", { deleted: true }),
-    reportRegenerate: record("reportRegenerate", { status: 200, body: { pdfStatus: "generated", pdfKey: "k1", timestamp: run.timestamp, reportUrl: "/api/v2/screener/report.pdf?key=k1" } }),
+    reportRegenerate: record("reportRegenerate", { status: 200, body: { pdfStatus: "generated", pdfKey: "k1", timestamp: run.timestamp, reportUrl: "/api/v2/screener/reports.pdf?key=k1" } }),
     reportPdf: record("reportPdf", { bytes: new Uint8Array([1]), fileName: "r.pdf", contentType: "application/pdf" }),
     reportXlsx: record("reportXlsx", { bytes: new Uint8Array([2]), fileName: "r.xlsx", contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
     reportCsv: record("reportCsv", { bytes: new Uint8Array([3]), fileName: "r.csv", contentType: "text/csv" }),
-    latest: record("latest", run),
-    history: record("history", [run]),
-    tasks: record("tasks", []),
+    latest: record("api_screener_latest_read", run),
+    history: record("api_screener_history_list", [run]),
+    tasks: record("api_screener_tasks_list", []),
     ...overrides,
   } as unknown as ScreenerService;
   return { service, calls };
@@ -80,18 +80,18 @@ describe("screener service execute-level (#7838)", () => {
   it("every operation executes through the service with (input, userLogin)", async () => {
     const { service, calls } = fakeService();
     const inputs: Record<ScreenerOperationId, unknown> = {
-      screen_run: { filters: { sector: "Tech" } },
-      screen_read: { sector: "Tech" },
-      presets_list: {},
-      presets_create: { name: "n", assetClass: "stocks", criteria: { sector: "Tech" } },
-      presets_delete: { id: "p1" },
-      report_regenerate: {},
-      report_pdf: { key: "k" },
-      report_xlsx: { key: "k" },
-      report_csv: { key: "k" },
-      latest: {},
-      history: { limit: 5 },
-      tasks: { limit: 5 },
+      api_screener_screen_run: { filters: { sector: "Tech" } },
+      api_screener_screen_read: { sector: "Tech" },
+      api_screener_presets_list: {},
+      api_screener_presets_create: { name: "n", assetClass: "stocks", criteria: { sector: "Tech" } },
+      api_screener_presets_delete: { id: "p1" },
+      api_screener_report_regenerate_run: {},
+      api_screener_report_pdf_download: { key: "k" },
+      api_screener_report_xlsx_download: { key: "k" },
+      api_screener_report_csv_download: { key: "k" },
+      api_screener_latest_read: {},
+      api_screener_history_list: { limit: 5 },
+      api_screener_tasks_list: { limit: 5 },
     };
     for (const op of SCREENER_OPERATIONS) {
       const res = await executeScreenerInput(
@@ -102,7 +102,7 @@ describe("screener service execute-level (#7838)", () => {
         caller,
         { service, classifyCaller: asConsumer },
       );
-      expect(res.status, op.id).toBe(op.id === "presets_create" ? 201 : 200);
+      expect(res.status, op.id).toBe(op.id === "api_screener_presets_create" ? 201 : 200);
     }
     expect(calls).toHaveLength(12);
     expect(calls.every((c) => c.userLogin === "alice")).toBe(true);
@@ -110,7 +110,7 @@ describe("screener service execute-level (#7838)", () => {
 
   it("latest/history/tasks answer the one {ok:true,result} envelope", async () => {
     const { service } = fakeService();
-    for (const id of ["latest", "history", "tasks"] as const) {
+    for (const id of ["api_screener_latest_read", "api_screener_history_list", "api_screener_tasks_list"] as const) {
       const res = await executeScreenerInput(id, {}, env, undefined, caller, {
         service,
         classifyCaller: asConsumer,
@@ -123,7 +123,7 @@ describe("screener service execute-level (#7838)", () => {
 
   it("audience minimum refuses 403 by name below the operation audience", async () => {
     const { service, calls } = fakeService();
-    const res = await executeScreenerInput("latest", {}, env, undefined, caller, {
+    const res = await executeScreenerInput("api_screener_latest_read", {}, env, undefined, caller, {
       service,
       classifyCaller: async () => null,
     });
@@ -150,7 +150,7 @@ describe("screener service execute-level (#7838)", () => {
     const req = new Request("https://platform.internal/api/v2/screener/presets", {
       headers: { "x-user-login": "mallory" },
     });
-    const res = await executeScreenerOperation("presets_list", req, env, undefined, caller, {
+    const res = await executeScreenerOperation("api_screener_presets_list", req, env, undefined, caller, {
       service,
       classifyCaller: asConsumer,
     });
@@ -159,7 +159,7 @@ describe("screener service execute-level (#7838)", () => {
   });
 
   it("MCP translation carries filters/presetId/executionMode/receiptEmail/screenMode", () => {
-    const input = mcpInputToScreenerInput("screen_run", {
+    const input = mcpInputToScreenerInput("api_screener_screen_run", {
       universe: "SP500",
       filters: { sector: "Tech", maxRsi: 70 },
       presetId: "p9",
@@ -190,7 +190,7 @@ describe("screener service execute-level (#7838)", () => {
     expect(options).not.toHaveProperty("userLogin");
     // A stock-only field on an options preset is stripped by the
     // discriminated projection, never passed through.
-    const projected = projectScreenerResponse("presets_list", {
+    const projected = projectScreenerResponse("api_screener_presets_list", {
       presets: [{
         id: "p2", name: "o", assetClass: "options",
         criteria: { contractType: "PUT", sector: "Tech", minDelta: 0.1 },
@@ -231,7 +231,7 @@ describe("screener service execute-level (#7838)", () => {
     expect(regeneratedFor).toBe("alice");
     expect(outcome.status).toBe(200);
     expect(outcome.body.pdfStatus).toBe("generated");
-    expect(outcome.body.reportUrl).toContain("report.pdf?key=k9");
+    expect(outcome.body.reportUrl).toContain("reports.pdf?key=k9");
   });
 
   it("PlatformContext identity.persona rides the cache key", () => {

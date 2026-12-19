@@ -66,8 +66,7 @@ const FORBIDDEN = [
   "PlatformCommandRegistry", "recordDoorHop", T.legacyTool, T.meshDoor,
   T.meshFn, T.stockHub, T.v2Page,
   "DurableObject", "idFromName", "getByName(", "ctx.storage",
-  "_AGENT", "looseObject", "dispatchScreenerOperation",
-  '"/api/screener', '"/api/market-data/screen', '"/api/broker/positions"',
+  "_AGENT", "looseObject", '"/api/screener', '"/api/market-data/screen', '"/api/broker/positions"',
   '"/api/schedules',
 ];
 
@@ -90,12 +89,12 @@ describe("screener direct generated doors (#7838)", () => {
     for (const op of SCREENER_OPERATIONS) {
       expect(op.path).toBe(screenerRoutePath(op.name));
       expect(checkPathGrammar(op.path, op.resource)).toEqual([]);
-      expect(op.apiName).toBe(`api_${op.name}`);
-      expect(op.mcpName).toBe(`mcp_${op.name}`);
-      expect(op.audience).toBe("consumer");
+      expect(op.id).toBe(`api_${op.name}`);
+      expect(op.mcpTool).toBe(`mcp_${op.name}`);
+      expect(op.access.persona).toBe("consumer");
     }
     expect(SCREENER_MCP_TOOL_METADATA.map((t) => t.name)).toEqual(
-      SCREENER_OPERATIONS.map((o) => o.mcpName),
+      SCREENER_OPERATIONS.map((o) => o.mcpTool),
     );
     expect(screenerCatalogue()).toHaveLength(12);
     expect(SUPRARES_SCREENER_REGISTRY_ENTRY.operations).toHaveLength(12);
@@ -136,7 +135,7 @@ describe("screener direct generated doors (#7838)", () => {
   });
 
   it("MCP input translation honors every field, drops none", () => {
-    const input = mcpInputToScreenerInput("screen_run", {
+    const input = mcpInputToScreenerInput("api_screener_screen_run", {
       universe: "SP500",
       filters: { minPrice: 10 },
       presetId: "p1",

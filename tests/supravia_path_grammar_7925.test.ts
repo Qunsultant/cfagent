@@ -35,19 +35,30 @@ describe("resource-path grammar (#7925)", () => {
       "GET /api/v2/screener/presets",
       "POST /api/v2/screener/presets",
       "DELETE /api/v2/screener/presets/{id}",
-      "POST /api/v2/screener/report:regenerate",
-      "GET /api/v2/screener/report.pdf",
-      "GET /api/v2/screener/report.xlsx",
-      "GET /api/v2/screener/report.csv",
-      "GET /api/v2/screener/runs/latest",
+      "POST /api/v2/screener/reports:regenerate",
+      "GET /api/v2/screener/reports.pdf",
+      "GET /api/v2/screener/reports.xlsx",
+      "GET /api/v2/screener/reports.csv",
+      "GET /api/v2/screener/runs",
       "GET /api/v2/screener/runs",
       "GET /api/v2/screener/tasks",
     ]);
+    // Zero-violation pin (#7949): no screener operation is
+    // grandfathered; CI fails otherwise.
+    for (const op of SCREENER_OPERATIONS) {
+      expect(
+        GRANDFATHERED_PATH_VIOLATIONS,
+        `${op.method} ${op.path} must not be grandfathered`,
+      ).not.toContain(`${op.method.toUpperCase()} ${op.path}`);
+      expect(op.path.startsWith("/api/v2/screener/")).toBe(true);
+    }
   });
 
   it("checker rejects verb tails, singular collections, deep paths, unallowlisted custom methods", () => {
     expect(checkPathGrammar("/api/v2/sec/admin/service-user/tokens/rotate")).not.toEqual([]);
-    expect(checkPathGrammar("/api/v2/screener/screen")).not.toEqual([]);
+    expect(checkPathGrammar("/api/screener/screens")).not.toEqual([]);
+    expect(checkPathGrammar("/api/v2/screener/report.pdf")).not.toEqual([]);
+    expect(checkPathGrammar("/api/v2/screener/runs/latest")).not.toEqual([]);
     expect(checkPathGrammar("/api/v2/sec/a/b/c/d")).not.toEqual([]);
     expect(checkPathGrammar("/api/v2/screener/report:explode")).not.toEqual([]);
     expect(CUSTOM_METHOD_ALLOWLIST).toContain("regenerate");

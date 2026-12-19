@@ -114,7 +114,7 @@ function installFetch() {
     if (url.includes("/api/v2/screener/presets") && method === "POST") {
       return jsonResponse(201, { preset: { id: "p3", ...(body as object) } });
     }
-    if (url.startsWith("/api/screener/presets/") && method === "DELETE") {
+    if (url.startsWith("/api/v2/screener/presets/") && method === "DELETE") {
       return jsonResponse(200, { deleted: true });
     }
     return jsonResponse(404, { error: "Preset not found." });
