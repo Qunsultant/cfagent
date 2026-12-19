@@ -218,7 +218,15 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     readSettingRaw: (key) => deps.readSettingRaw(key),
     persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
-    doors: deps.getScreenerDoors(),
+    // Lazy doors: constructing the service must not require the
+    // screener doors on routes that never touch the screener.
+    doors: new Proxy({} as ReturnType<RouteRequestDeps["getScreenerDoors"]>, {
+      get: (_target, prop) => {
+        const doors = deps.getScreenerDoors() as unknown as Record<string | symbol, unknown>;
+        const value = doors[prop];
+        return typeof value === "function" ? value.bind(doors) : value;
+      },
+    }),
   });
   const screenerIdentity = request.headers.get("x-user-login") || sessionId;
   const screenerHistoryLimit = getScreenerConfig(deps.env).acquisition.historyLimit;

@@ -104,7 +104,7 @@ export const scheduledAgentServiceTriggerService = {
       }
       if (retired.length > 0) {
         structuredLog.info("scheduledAgent.on_start_sdk_alarms_retired", {
-          message: `[ScheduledAgent][service-trigger] Retired ${retired.length} SDK alarm(s) (heartbeat/declared) — D1 firer is the clock.`,
+          message: `[ScheduledAgent][service-trigger] Retired ${retired.length} SDK alarms (heartbeat/declared) — D1 firer is the clock.`,
           retired,
         });
       }

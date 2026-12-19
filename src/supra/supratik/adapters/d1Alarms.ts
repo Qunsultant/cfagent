@@ -118,23 +118,17 @@ export function createD1ScheduleAlarms(
 
   const activeAlarms = async (): Promise<ScheduleAlarmLike[]> => {
     const records = await store.list();
-    const alarmRecordIds = new Set(
-      records.filter(isD1AlarmRecord).map((r) => r.id),
-    );
     const alarms: ScheduleAlarmLike[] = [];
     for (const record of records) {
       if (record.state !== "active") continue;
       if (!recordCallback(record)) continue;
       if (!timingFromRecordDefinition(record.definition ?? {})) continue;
       // A linked management record is represented by its alarm
-      // record (the join key listUnifiedScheduleItems uses); only
-      // a record whose alarm record is gone (legacy SDK alarmId)
-      // presents itself, under that alarmId.
-      if (
-        !isD1AlarmRecord(record) &&
-        record.alarmId &&
-        alarmRecordIds.has(record.alarmId)
-      ) {
+      // record (the join key listUnifiedScheduleItems uses). A
+      // record whose alarmId names no D1 alarm record carries a
+      // dead legacy SDK alarm: it must NOT present itself as a
+      // live alarm, or reconcile never re-arms it (#7838).
+      if (!isD1AlarmRecord(record)) {
         continue;
       }
       alarms.push(d1RecordToAlarm(record));
@@ -186,6 +180,7 @@ export function createD1ScheduleAlarms(
         const records = await store.list();
         const duplicate = records.find(
           (record) =>
+            isD1AlarmRecord(record) &&
             record.state === "active" &&
             recordCallback(record) === callback &&
             sameTiming(timingFromRecordDefinition(record.definition ?? {}), timing) &&
@@ -272,7 +267,30 @@ export function createD1SchedulingPort(
     scheduleEvery: (intervalSeconds, callback, payload) =>
       alarms.arm({ type: "interval", intervalSeconds }, callback, payload),
     cancelSchedule: (id) => alarms.cancel(id),
-    listSchedules: () => alarms.list(),
-    getScheduleById: (id) => alarms.get(id),
+    // Schedule list = D1 alarm records + managed records they do
+    // not represent (active/paused): the firer fires records, so
+    // a record with no alarm record is still a live schedule.
+    listSchedules: async () => {
+      const [alarmList, records] = await Promise.all([alarms.list(), store.list()]);
+      const represented = new Set(alarmList.map((a) => a.id));
+      const items = [...alarmList];
+      for (const record of records) {
+        if (isD1AlarmRecord(record)) continue;
+        if (record.state !== "active" && record.state !== "paused") continue;
+        if (!recordCallback(record)) continue;
+        if (record.alarmId && represented.has(record.alarmId)) continue;
+        if (represented.has(record.id)) continue;
+        items.push({ ...d1RecordToAlarm(record), id: record.id });
+      }
+      return items;
+    },
+    getScheduleById: async (id) => {
+      const alarm = await alarms.get(id);
+      if (alarm) return alarm;
+      const record = await store.get(id);
+      return record && !isD1AlarmRecord(record)
+        ? { ...d1RecordToAlarm(record), id: record.id }
+        : undefined;
+    },
   };
 }

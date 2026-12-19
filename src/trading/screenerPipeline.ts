@@ -805,18 +805,35 @@ export async function nasdaqUniverseSeamFromSql(
 async function resolveAllListings(
   opts: AcquireUniverseOptions
 ): Promise<NasdaqStockListing[]> {
-  if (opts.universeDeps) return opts.universeDeps.fetchListings();
-  if (opts.universeRoute) {
-    const provider = nasdaqUniverseProviderFromRoute(
-      opts.universeRoute.registry,
-      opts.universeRoute.configs,
-      opts.universeRoute.routes
-    );
-    return bindNasdaqUniverseDeps(provider, opts.universeRoute.runContext).fetchListings();
+  // #7838: adapter/route failures and empty feeds serve the labeled
+  // last-good/curated universe — never silent, never hard-fail while a
+  // labeled universe exists (provenance rides every listing).
+  const { labeledFallbackListings } = await import("../services/nasdaqListings");
+  try {
+    let listings: NasdaqStockListing[];
+    if (opts.universeDeps) {
+      listings = await opts.universeDeps.fetchListings();
+    } else if (opts.universeRoute) {
+      const provider = nasdaqUniverseProviderFromRoute(
+        opts.universeRoute.registry,
+        opts.universeRoute.configs,
+        opts.universeRoute.routes
+      );
+      listings = await bindNasdaqUniverseDeps(provider, opts.universeRoute.runContext).fetchListings();
+    } else {
+      const { BusinessError } = await import("../outcomes/outcomeAspects");
+      throw new BusinessError("FAILURE_QUOTE_SERVICE_UNAVAILABLE", {
+        reason:
+          "all-listings mode requires universeDeps or universeRoute — no dep-less listings fetch exists (#1378)",
+      });
+    }
+    if (!listings || listings.length === 0)
+      return labeledFallbackListings("Live listings feed returned no listings");
+    return listings;
+  } catch (error) {
+    if (!opts.universeDeps && !opts.universeRoute) throw error;
+    return labeledFallbackListings(error instanceof Error ? error.message : String(error));
   }
-  throw new Error(
-    "all-listings mode requires universeDeps or universeRoute — no dep-less listings fetch exists (#1378)"
-  );
 }
 
 /**

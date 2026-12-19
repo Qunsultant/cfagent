@@ -456,8 +456,9 @@ describe("issue #2496 — chat screen through the discovered path (acceptance)",
     ).toBe(true);
 
     // The executor dispatches directly to the generated door (no
-    // platform command, no mesh door). A presetId that does not
-    // resolve for this caller refuses loud — never unfiltered.
+    // platform command, no mesh door) and refuses loud — never
+    // unfiltered. System principal acting for the login classifies
+    // consumer (#7838), so preset resolution refuses by name.
     await expect(
       executeCapturedJob(drive, { sql: new MockSqlStorage(), d1: new MockD1Database() }),
     ).rejects.toMatchObject({ code: "preset_not_found" });

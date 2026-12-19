@@ -178,7 +178,7 @@ describe("brand manifest (issue #6709)", () => {
       platform: "Experience platform",
       owner: "CPO",
     });
-    // Unmapped features: 14 with no capability + Equity Hub partial.
+    // Unmapped features: 14 with no capability + Stock Hub partial (#7838: Equity Hub renamed).
     // SecurityHub is NOT listed — SupraSec claims it (see consistency
     // pin below), so the 15-item draft list loses exactly that one.
     expect(manifest.unmappedFeatures.map((feature) => feature.label)).toEqual([
@@ -196,17 +196,17 @@ describe("brand manifest (issue #6709)", () => {
       "Product Hub",
       "Revenue Analytics",
       "Voice Trading Desk",
-      "Equity Hub",
+      "Stock Hub",
     ]);
-    expect(manifest.unmappedFeatures.find((feature) => feature.label === "Equity Hub")).toEqual({
-      label: "Equity Hub",
+    expect(manifest.unmappedFeatures.find((feature) => feature.label === "Stock Hub")).toEqual({
+      label: "Stock Hub",
       tab: "stock-hub",
       note: "Partial — only its Research view is mapped (SupraBox); Stock Screener, Patterns, Opportunity Hunt, Presets are not.",
     });
     // Consistency: fully-unmapped tabs are claimed by no capability
     // surface or route — the two lists partition the nav. A feature
     // WITH a note is partial by design: its tab IS claimed, and the
-    // note says which views are not (Equity Hub: only Research mapped).
+    // note says which views are not (Stock Hub: only Research mapped).
     const claimedTabs = new Set<string>();
     for (const capability of manifest.capabilities) {
       for (const surface of capability.surfaces) claimedTabs.add(surface.tab);
@@ -435,7 +435,7 @@ describe("capability map renders SupraStack + unmapped (issue #6709)", () => {
       // Unmapped section: features with no capability + Equity Hub partial.
       expect(text).toContain("Agents");
       expect(text).toContain("Voice Trading Desk");
-      expect(text).toContain("Equity Hub");
+      expect(text).toContain("Stock Hub");
       expect(text).toContain("Partial — only its Research view is mapped");
       // SecurityHub is claimed by SupraSec, so it appears exactly once
       // (as SupraSec's surface) and never in the unmapped list.
