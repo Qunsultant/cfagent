@@ -104,7 +104,16 @@ export class D1EnrichedDatasetStore implements EnrichedDatasetStore {
         artifactJson: await encodeArtifactJson("artifact_json", artifact),
       });
     } catch (err) {
-      throw datasetStoreError("job_enriched_datasets", err);
+      // Docker/Miniflare persisted volumes can predate migration 0051:
+      // self-heal a missing table once, then retry the same insert.
+      if (!/no such table/i.test(err instanceof Error ? err.message : String(err))) {
+        throw datasetStoreError("job_enriched_datasets", err);
+      }
+      const { sql } = await import("drizzle-orm");
+      await this.db.run(sql.raw(`CREATE TABLE IF NOT EXISTS job_enriched_datasets (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, job_id TEXT NOT NULL, feed_job_id TEXT NOT NULL, source_id TEXT NOT NULL, dataset TEXT NOT NULL, run_id TEXT NOT NULL, status TEXT NOT NULL, as_of TEXT NOT NULL, rows_persisted INTEGER NOT NULL, artifact_json TEXT NOT NULL)`));
+      try {
+        await this.db.insert(jobEnrichedDatasets).values({ id: artifact.id, createdAt: artifact.createdAt, jobId: artifact.jobId, feedJobId: artifact.feedJobId, sourceId: artifact.sourceId, dataset: artifact.dataset, runId: artifact.run.runId, status: artifact.run.status, asOf: artifact.run.finishedAt, rowsPersisted: artifact.rows.length, artifactJson: await encodeArtifactJson("artifact_json", artifact) });
+      } catch (retryErr) { throw datasetStoreError("job_enriched_datasets", retryErr); }
     }
     // Prune to the newest keepPerJob rows for this job.
     const kept = await this.newestFirst(artifact.jobId, this.keepPerJob);

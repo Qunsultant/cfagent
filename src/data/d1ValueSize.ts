@@ -58,5 +58,9 @@ export async function decodeArtifactJson<T>(value: string): Promise<T> {
 export function datasetStoreError(table: string, err: unknown): Error {
   const raw = err instanceof Error ? err.message : String(err);
   const coded = raw.match(/d1_value_too_large:[^;]*/)?.[0];
-  return new Error(coded ?? `dataset_store_failed: insert into ${table} failed`);
+  const cause = /no such table/i.test(raw) ? "missing_table"
+    : /FOREIGN KEY/i.test(raw) ? "foreign_key_parent_missing"
+    : /NOT NULL/i.test(raw) ? "not_null_violation"
+    : /UNIQUE/i.test(raw) ? "unique_violation" : "driver_error";
+  return new Error(coded ?? `dataset_store_failed: insert into ${table} failed (${cause})`);
 }
