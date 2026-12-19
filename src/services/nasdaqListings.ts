@@ -210,7 +210,7 @@ export function listingProvenanceLabel(listings: NasdaqStockListing[]): string {
   return `universe source: curated index-membership catalogue as of ${p.asOf} (live feed failed: ${p.reason ?? "unknown"})`;
 }
 
-function labeledFallbackListings(reason: string): NasdaqStockListing[] {
+export function labeledFallbackListings(reason: string): NasdaqStockListing[] {
   if (lastGoodListings && lastGoodListings.listings.length > 0) {
     return lastGoodListings.listings.map((l) => ({
       ...l,

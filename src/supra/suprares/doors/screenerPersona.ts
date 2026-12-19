@@ -74,6 +74,11 @@ export async function classifyScreenerCaller(
   if (caller.principalKind === "api-key" || caller.principalKind === "bearer-jwt") {
     return "consumer";
   }
+  // Queued async-job execution runs as the system principal acting
+  // for the job's login: user-scoped, no admin claim — consumer.
+  if (caller.principalKind === "system" && caller.userLogin) {
+    return "consumer";
+  }
   const internalUserId = caller.session?.internalUserId;
   if (!internalUserId) return null;
   try {

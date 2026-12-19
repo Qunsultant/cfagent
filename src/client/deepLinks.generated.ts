@@ -158,6 +158,7 @@ export const DEEP_LINK_ACTIONS = {
   "social:socialTab:posts": {"surface":"social","page":"marketing-hub","pageView":"social","param":"socialTab","value":"posts"},
   "social:socialTab:tokens": {"surface":"social","page":"marketing-hub","pageView":"social","param":"socialTab","value":"tokens"},
   "stock-hub:new-screen": {"surface":"stock-hub","page":"stock-hub","param":"view","value":"new-screen"},
+  "stock-hub:opportunity-hunt": {"surface":"stock-hub","page":"stock-hub","param":"view","value":"opportunity-hunt"},
   "stock-hub:patterns": {"surface":"stock-hub","page":"stock-hub","param":"view","value":"patterns"},
   "stock-hub:presets": {"surface":"stock-hub","page":"stock-hub","param":"view","value":"presets"},
   "stock-hub:research": {"surface":"stock-hub","page":"stock-hub","param":"view","value":"research"},

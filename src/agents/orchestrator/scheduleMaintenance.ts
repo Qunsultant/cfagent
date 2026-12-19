@@ -570,7 +570,7 @@ export async function repairBlankBrokerSchedules(
       // A stamped baseline already exists: the blank one is redundant.
       try {
         await deps.cancelSchedule(alarmId);
-        store?.remove(alarmId);
+        await store?.remove(alarmId);
         deps.audit("schedule.blank_broker_removed", "orchestrator", {
           scheduleId: alarmId,
           callback: "autonomousOptionsAnalysis",
@@ -706,9 +706,9 @@ export async function repairBlankBrokerSchedules(
     // Swap the unified record (best-effort; the next tick's adopt
     // heals a missing new record).
     try {
-      store.remove(alarmId);
+      await store.remove(alarmId);
       if (newId) {
-        store.save(
+        await store.save(
           strategyScanBaselineToRecord(
             { id: newId, callback: "autonomousOptionsAnalysis", payload: repairedPayload },
             { userLogin, cron },

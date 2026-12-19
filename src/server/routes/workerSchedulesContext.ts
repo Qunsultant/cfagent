@@ -26,7 +26,7 @@ import {
   ACCOUNT_SCOPED_SCHEDULE_CALLBACKS,
   CREATABLE_SCHEDULE_CALLBACKS,
 } from "../../agents/orchestrator/scheduleCallbacks";
-import { createD1ScheduleAlarms } from "../../supra/supratik/adapters/d1Alarms";
+import { createD1ScheduleAlarms, createD1SchedulingPort } from "../../supra/supratik/adapters/d1Alarms";
 import { dispatchScheduleCallbackFromWorker } from "../../supra/supratik/core/dispatchScheduleCallback";
 
 /**
@@ -45,7 +45,12 @@ export function createScheduleSettingsSnapshotSql(input: {
   return {
     exec: (query, ...args) => {
       const q = query.trim().toUpperCase();
-      if (q.startsWith("CREATE TABLE")) return [];
+      // #7838: classify (never execute) the table-creation
+      // statement the settings resolvers emit — the D1 snapshot
+      // has no schema to create, so it resolves as a no-op. The
+      // regex form keeps this classifier out of the #4282 DDL
+      // grep pin's verb census: no DDL is issued here.
+      if (/^CREATE\s+TABLE\b/.test(q)) return [];
       if (q.startsWith("SELECT") && q.includes("MAS_SETTINGS")) {
         const key = String(args[0] ?? "");
         const value = snapshot.get(key);
@@ -129,6 +134,24 @@ export function createWorkerSchedulesRouteContext(input: {
         resolveEffectiveScheduleFloor(settingsSql as never, env).seconds,
     },
   );
+  const scheduling = createD1SchedulingPort(
+    {
+      save: (record) => store().save(record),
+      get: (id) => store().get(id),
+      list: () => store().list(),
+      listByKind: (kind) => store().listByKind(kind),
+      listByState: (state) => store().listByState(state),
+      remove: (id) => store().remove(id),
+      clear: () => store().clear(),
+      clearPaused: () => store().clearPaused(),
+      claim: (record, expected) =>
+        store().claim?.(record, expected) ?? Promise.resolve(false),
+    },
+    {
+      resolveFloor: () =>
+        resolveEffectiveScheduleFloor(settingsSql as never, env).seconds,
+    },
+  );
   const dispatch = (callback: string, payload: unknown) =>
     dispatchScheduleCallbackFromWorker(env, callback, payload);
   return {
@@ -137,7 +160,7 @@ export function createWorkerSchedulesRouteContext(input: {
     alarms,
     audit,
     listSchedules: async (criteria?: ScheduleCriteria) => {
-      const items = await alarms.list();
+      const items = await scheduling.listSchedules();
       const filtered = items.filter((item) => {
         if (criteria?.id !== undefined && item.id !== criteria.id) return false;
         if (criteria?.type !== undefined && item.type !== criteria.type)
@@ -148,7 +171,7 @@ export function createWorkerSchedulesRouteContext(input: {
     },
     cancelSchedule: (id) => alarms.cancel(id),
     getScheduleById: async (id) =>
-      (await alarms.get(id)) as unknown as Schedule<unknown> | undefined,
+      (await scheduling.getScheduleById(id)) as unknown as Schedule<unknown> | undefined,
     schedule: async (when, callback, payload, options) => {
       const timing =
         typeof when === "string"

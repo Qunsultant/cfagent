@@ -332,6 +332,16 @@ function operationById(id: ScreenerOperationId): ScreenerOperation {
 export function projectScreenerResponse(id: ScreenerOperationId, body: unknown): unknown {
   const op = operationById(id);
   if (op.binary) return body;
+  // Error envelope first: an all-optional success schema would
+  // otherwise swallow {error, code} and strip the code.
+  if (
+    body !== null && typeof body === "object" && !Array.isArray(body) &&
+    typeof (body as Record<string, unknown>).error === "string" &&
+    typeof (body as Record<string, unknown>).code === "string"
+  ) {
+    const error = ScreenerErrorResponseSchema.safeParse(body);
+    if (error.success) return error.data;
+  }
   const declared = op.responseSchema.safeParse(body);
   if (declared.success) return declared.data;
   const error = ScreenerErrorResponseSchema.safeParse(body);
@@ -712,6 +722,9 @@ export const SCREENER_MCP_TOOL_METADATA = SCREENER_OPERATIONS.map((op) => ({
   scope: (op.scope === "write" ? "mcp:write" : "mcp:read") as "mcp:read" | "mcp:write",
   executionMode: "sync" as const,
   description: op.summary,
+  inputSchema: z.toJSONSchema(
+    (op.mcpInputSchema ?? op.requestBody ?? op.requestQuery ?? op.requestParams ?? z.strictObject({})) as never,
+  ) as Record<string, unknown>,
 }));
 
 /**

@@ -30,6 +30,7 @@ import {
   type MCPToolDefinition,
 } from "./index";
 import { resolveToolScope, type McpScope } from "@supra/sec/authz/mcpPermissionPorts";
+import { SCREENER_MCP_TOOL_METADATA } from "../../supra/suprares/doors/screenerRoutes";
 
 export interface ServedMcpTool {
   name: string;
@@ -63,12 +64,22 @@ export function buildMcpCatalog(): ServedMcpCatalog {
       version: MCP_SERVER_INFO.version,
       protocolVersion: MCP_SERVER_INFO.protocolVersion,
     },
-    tools: McpToolFactory.getToolDefinitions().map((tool) => ({
-      name: tool.name,
-      description: tool.description,
-      inputSchema: tool.inputSchema,
-      scope: resolveToolScope(tool.name),
-    })),
+    tools: [
+      ...McpToolFactory.getToolDefinitions().map((tool) => ({
+        name: tool.name,
+        description: tool.description,
+        inputSchema: tool.inputSchema,
+        scope: resolveToolScope(tool.name),
+      })),
+      // #7838: generated SupraRes tools the v2 transport serves —
+      // the catalogue lists everything served, no second list.
+      ...SCREENER_MCP_TOOL_METADATA.map((tool) => ({
+        name: tool.name,
+        description: tool.description,
+        inputSchema: tool.inputSchema as never,
+        scope: resolveToolScope(tool.name),
+      })),
+    ],
     resources: [...MCP_RESOURCES],
     prompts: [...MCP_PROMPTS],
   };

@@ -32,6 +32,16 @@ export const ScreenerErrorResponseSchema = z.object({
   code: z.string().optional(),
   message: z.string().optional(),
   success: z.boolean().optional(),
+  // 429 detail contract (#832): retryable + run/quota linkage must
+  // survive response projection on the v2 door.
+  retryable: z.boolean().optional(),
+  runId: z.string().nullable().optional(),
+  status: z.string().optional(),
+  limit: z.number().nullable().optional(),
+  usage: z.number().nullable().optional(),
+  window: z.string().nullable().optional(),
+  resetAt: z.string().nullable().optional(),
+  resetAtMs: z.number().nullable().optional(),
 });
 
 /* ------------------------------------------------------------------ */

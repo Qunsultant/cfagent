@@ -2535,9 +2535,15 @@ export async function listUnifiedScheduleItems(
     }
   }
   for (const record of records) {
-    if (!isManagedAlarmKind(record.kind) || record.state !== "paused") {
+    // #7838: an active D1 record with no alarm record still lists —
+    // the Worker firer fires the record itself.
+    if (
+      !isManagedAlarmKind(record.kind) ||
+      (record.state !== "paused" && record.state !== "active")
+    ) {
       continue;
     }
+    if (record.state === "active" && alarms.some((a) => a.id === record.id)) continue;
     if (record.alarmId && alarms.some((a) => a.id === record.alarmId)) continue;
     const item = unifiedRecordToListItem(record);
     if (!typeParam || item.type === typeParam) items.push(item);
