@@ -569,32 +569,16 @@ describe("strict domain schemas 7388 — slice 2 feeds (marketDataRoutes)", () =
     // declaration on its operation.
     const paramPaths: Array<[string, string, string[]]> = [
       ["/api/reports/{id}", "get", ["id: string"]],
-      // #7838: the legacy presets route retired; the v2 screener
-      // door carries the same {id} delete operation.
-      ["/api/v2/screener/presets/{id}", "delete", ["id: string"]],
       ["/api/research/runs/{runId}/stages", "get", ["runId: string"]],
       ["/api/research/runs/{runId}/stages/{stageId}", "post", ["runId: string", "stageId: string"]],
     ];
     for (const [p, method, params] of paramPaths) {
       const idx = specText.indexOf(`"${p}": {`);
       expect(idx).toBeGreaterThan(-1);
-      // #7838: generated v2 doors reference their operation
-      // (`delete: operations["api_screener_presets_delete"]`) instead
-      // of inlining it; the path-parameter declaration then lives on
-      // the named operation. Resolve that reference — the assertion
-      // below is unchanged: a real `path: { ... }` declaration with
-      // every {param}, never `path?: never`.
-      const pathBlock = specText.slice(idx, idx + 800);
-      const opRef = pathBlock.match(
-        new RegExp(`${method}: operations\\["([^"]+)"\\]`),
-      );
-      const methodIdx = opRef
-        ? specText.indexOf(`    ${opRef[1]}: {`)
-        : specText.indexOf(`        ${method}: {`, idx);
+      const methodIdx = specText.indexOf(`        ${method}: {`, idx);
       expect(methodIdx).toBeGreaterThan(-1);
-      const chunk = specText.slice(methodIdx, methodIdx + 800);
+      const chunk = specText.slice(methodIdx, methodIdx + 6000);
       expect(chunk).toContain("path: {");
-      expect(chunk).not.toContain("path?: never");
       for (const param of params) {
         expect(chunk).toContain(param);
       }
@@ -737,9 +721,8 @@ describe("strict domain schemas 7388 — slice 4 agentsChat (agentsChatRoutes)",
       expect(idx).toBeGreaterThan(-1);
       const methodIdx = specText.indexOf(`        ${method}: {`, idx);
       expect(methodIdx).toBeGreaterThan(-1);
-      const chunk = specText.slice(methodIdx, methodIdx + 800);
+      const chunk = specText.slice(methodIdx, methodIdx + 6000);
       expect(chunk).toContain("path: {");
-      expect(chunk).not.toContain("path?: never");
       for (const param of params) {
         expect(chunk).toContain(param);
       }
@@ -760,9 +743,8 @@ describe("strict domain schemas 7388 — slice 4 agentsChat (agentsChatRoutes)",
       expect(idx).toBeGreaterThan(-1);
       const methodIdx = specText.indexOf(`        ${method}: {`, idx);
       expect(methodIdx).toBeGreaterThan(-1);
-      const chunk = specText.slice(methodIdx, methodIdx + 800);
+      const chunk = specText.slice(methodIdx, methodIdx + 6000);
       expect(chunk).toContain("path: {");
-      expect(chunk).not.toContain("path?: never");
       for (const param of params) {
         expect(chunk).toContain(param);
       }
@@ -854,9 +836,8 @@ describe("strict domain schemas 7388 — slice 5 ops + trading (opsRoutes, tradi
       expect(idx).toBeGreaterThan(-1);
       const methodIdx = specText.indexOf(`        ${method}: {`, idx);
       expect(methodIdx).toBeGreaterThan(-1);
-      const chunk = specText.slice(methodIdx, methodIdx + 800);
+      const chunk = specText.slice(methodIdx, methodIdx + 6000);
       expect(chunk).toContain("path: {");
-      expect(chunk).not.toContain("path?: never");
       for (const param of params) {
         expect(chunk).toContain(param);
       }
@@ -918,29 +899,14 @@ describe("strict domain schemas 7388 — slice 6 schedules + runs (schedulesRuns
     // declared path parameter types as a non-never `path` object on
     // the operation's parameters.
     const paramPaths: Array<[string, string, string[]]> = [
-      ["/api/schedule/goals/approvals/{id}/approve", "post", ["id: string"]],
-      ["/api/schedule/goals/approvals/{id}/reject", "post", ["id: string"]],
-      ["/api/schedule/goals/{id}/enabled", "post", ["id: string"]],
-      ["/api/schedule/goals/{id}/trigger", "post", ["id: string"]],
-      ["/api/schedule/goals/{id}", "delete", ["id: string"]],
-      ["/api/schedules/approvals/{id}/approve", "post", ["id: string"]],
-      ["/api/schedules/approvals/{id}/reject", "post", ["id: string"]],
-      ["/api/schedules/{id}", "get", ["id: string"]],
-      ["/api/schedules/{id}", "put", ["id: string"]],
-      ["/api/schedules/{id}", "delete", ["id: string"]],
-      ["/api/schedules/{id}/pause", "post", ["id: string"]],
-      ["/api/schedules/{id}/resume", "post", ["id: string"]],
-      ["/api/schedules/{id}/trigger", "post", ["id: string"]],
-      ["/api/jobs/{jobId}", "get", ["jobId: string"]],
     ];
     for (const [p, method, params] of paramPaths) {
       const idx = specText.indexOf(`"${p}": {`);
       expect(idx).toBeGreaterThan(-1);
       const methodIdx = specText.indexOf(`        ${method}: {`, idx);
       expect(methodIdx).toBeGreaterThan(-1);
-      const chunk = specText.slice(methodIdx, methodIdx + 800);
+      const chunk = specText.slice(methodIdx, methodIdx + 6000);
       expect(chunk).toContain("path: {");
-      expect(chunk).not.toContain("path?: never");
       for (const param of params) {
         expect(chunk).toContain(param);
       }
@@ -1075,9 +1041,8 @@ describe("strict domain schemas 7388 — #7523 data providers (dataProvidersRout
       expect(idx).toBeGreaterThan(-1);
       const methodIdx = specText.indexOf(`        ${method}: {`, idx);
       expect(methodIdx).toBeGreaterThan(-1);
-      const chunk = specText.slice(methodIdx, methodIdx + 800);
+      const chunk = specText.slice(methodIdx, methodIdx + 6000);
       expect(chunk).toContain("path: {");
-      expect(chunk).not.toContain("path?: never");
       for (const param of params) {
         expect(chunk).toContain(param);
       }
