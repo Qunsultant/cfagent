@@ -22,7 +22,7 @@ import {
   type WorkflowFamily,
 } from "../workflows/workflowCatalog";
 import type { WorkflowRun, WorkflowRunStage } from "../services/workflowRuns";
-import { archivedPlatformApi } from "./v2/apiClient";
+import { platformApiClientArchived } from "./v2/apiClient";
 
 const MODE_AXES: ReadonlyArray<{ key: keyof StageDeclaration["modes"]; label: string }> = [
   { key: "delivery", label: "Delivery" },
@@ -283,7 +283,7 @@ export function WorkflowCatalogPanel() {
     let cancelled = false;
     const load = async () => {
       try {
-        const { data, response } = await archivedPlatformApi("GET", "/api/workflow-runs", {
+        const { data, response } = await platformApiClientArchived("GET", "/api/workflow-runs", {
           params: { query: { limit: "50" } },
         });
         if (!response.ok) throw new Error(`status ${response.status}`);

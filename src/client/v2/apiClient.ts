@@ -220,7 +220,7 @@ export interface ArchivedPlatformApiResult {
   response: Response;
 }
 
-export function archivedPlatformApi(
+export function platformApiClientArchived(
   method: "GET" | "POST",
   path: string,
   init?: unknown,
