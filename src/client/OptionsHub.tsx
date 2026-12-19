@@ -7,7 +7,7 @@
  * instance driven in controlled mode (its own mode bar hidden), so the
  * shared symbol state survives tab switches the way the old in-panel
  * mode switches did. Panels mount on first visit and stay preserved
- * in the DOM, the same retention pattern ScreenersHub/StockHub use.
+ * in the DOM, the same retention pattern ScreenersHub/EquityHub use.
  */
 import type { BrokerEnvironment } from "./brokerEnvironment";
 import { useEffect, useState } from "react";

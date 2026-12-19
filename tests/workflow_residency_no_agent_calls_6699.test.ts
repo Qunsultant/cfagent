@@ -336,7 +336,7 @@ describe("#6699 workflow deps execute without touching an agent namespace (runti
     } as never;
     const feedOut = (await registry.resolve("research.feed")(baseCtx))
       .output as ResearchFeedStageOutput;
-    expect(feedOut.universeSize).toBe(0);
+    expect(feedOut.universeSize).toBeGreaterThan(0); // #7838 labeled curated catalogue, never silent-empty
     expect(feedOut.quotesRetrieved).toBe(0);
     const enrichOut = (
       await registry.resolve("research.enrich")({ ...baseCtx, kind: "enrich", input: feedOut })

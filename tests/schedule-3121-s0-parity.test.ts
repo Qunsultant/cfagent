@@ -507,7 +507,11 @@ describe("S0-P17 worker cron duties (B-T1-01/02): renewal runs either way, tick 
         read("src/services/tickRiders.ts"),
     );
     expect(server).toContain("renewAllStoredETradeTokens");
-    expect(server).toContain("SCHEDULED_AGENT");
+    // #7838: no ScheduledAgent binding leg in the dispatcher — due
+    // stored schedules fire through the DO-free unified firer.
+    expect(server).not.toContain("SCHEDULED_AGENT");
+    expect(server).toContain("fireDueUnifiedSchedules");
+    expect(server).toContain("dispatchScheduleCallbackFromWorker");
     expect(entries).toContain("scheduledAgent.onCron()");
     for (const route of [
       "/research/scheduled-tick",
@@ -717,15 +721,24 @@ describe("U-P01 URL inventory (§8 U-01): nav-config.json schedules route is de-
   });
 });
 
-describe("U-P02 URL inventory (§8 U-01/U-02): navConfig.ts #2974 synthesizes the Schedules nav item", () => {
+describe("U-P02 URL inventory (§8 U-01/U-02): registry syntheticNavItems carries the #2974 Schedules nav item", () => {
   it("pins the label, Cron badge, description, and home-only active logic", () => {
+    // #7838: the synthetic item is registry data now
+    // (nav-config.json syntheticNavItems), not synthesized in
+    // navConfig.ts — #2974's insert-before-Workflows placement is
+    // the placement record. Pin the exact registry entry.
+    const config = JSON.parse(read("src/supra/supraexp/config/nav-config.json")) as {
+      syntheticNavItems: Array<Record<string, unknown>>;
+    };
+    const item = config.syntheticNavItems.find((i) => i.id === "schedules");
+    expect(item).toMatchObject({
+      label: "Schedules",
+      badge: "Cron",
+      description:
+        "The one scheduling surface for screening runs — create, pause, and inspect scheduled jobs",
+      placement: { section: "section-platform", insertBefore: "workflow-runs" },
+    });
     const nav = read("src/client/navConfig.ts");
-    expect(nav).toContain("// Issue #2974: insert Schedules before the Workflows item");
-    expect(nav).toContain('label: "Schedules"');
-    expect(nav).toContain('badge: "Cron"');
-    expect(nav).toContain(
-      'description: "The one scheduling surface for screening runs — create, pause, and inspect scheduled jobs"',
-    );
     expect(nav).toContain('if (item.id === "schedules") {');
     expect(nav).toContain('return currentTab === "schedules";');
     // S2 (#3121): the dual address is retired — no screeners address

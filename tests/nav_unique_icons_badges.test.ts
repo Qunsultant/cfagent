@@ -17,7 +17,7 @@
  * order; pin updated in the same PR per the §7 pin rule.)
  * (#2740 added the Billing nav entry, navOrder 29, last in display
  * order; pin updated in the same PR per the §7 pin rule.)
- * (#2896 replaced the screeners nav entry with the Stock Hub entry
+ * (#2896 replaced the screeners nav entry with the Equity Hub entry
  * (navOrder 6, icon Scanner, badge Stocks); nav count stays 30.)
  * (#2954 added the Assets Hub nav entry, navOrder 30, last in display
  * order; pin updated in the same PR per the §7 pin rule.)

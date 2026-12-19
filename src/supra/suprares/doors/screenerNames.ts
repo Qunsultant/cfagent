@@ -22,7 +22,7 @@
  *   route path = generated from the entry's typed resource
  *     declaration (SCREENER_OPERATION_RESOURCES below) per the
  *     resource-path grammar (#7925, supravia-SW-10): plural
- *     collections ("/api/screener/screens", ".../presets",
+ *     collections ("/api/v2/screener/screens", ".../presets",
  *     ".../runs", ".../tasks"), identity in the path
  *     (".../presets/{id}"), colon custom method for the
  *     non-CRUD transition (".../report:regenerate"), declared
@@ -90,6 +90,25 @@ export const SCREENER_OPERATION_RESOURCES: Record<
   screener_tasks_list: { collection: "tasks" },
 };
 
+/** Door scope per operation — one definition; permission registry derives from it. */
+export const SCREENER_OPERATION_SCOPES: Record<
+  ScreenerOperationName,
+  "read" | "write"
+> = {
+  screener_screen_run: "write",
+  screener_screen_read: "read",
+  screener_presets_list: "read",
+  screener_presets_create: "write",
+  screener_presets_delete: "write",
+  screener_report_regenerate_run: "write",
+  screener_report_pdf_download: "read",
+  screener_report_xlsx_download: "read",
+  screener_report_csv_download: "read",
+  screener_latest_read: "read",
+  screener_history_list: "read",
+  screener_tasks_list: "read",
+};
+
 /** API operation id (OpenAPI operationId, catalogue id): api_<remainder>. */
 export function screenerApiOperationId(
   name: ScreenerOperationName,
@@ -106,7 +125,7 @@ export function screenerMcpToolName(
 
 /** Route path: generated from the typed resource declaration. */
 export function screenerRoutePath(name: ScreenerOperationName): string {
-  return resourcePath("/api/screener", SCREENER_OPERATION_RESOURCES[name]);
+  return resourcePath("/api/v2/screener", SCREENER_OPERATION_RESOURCES[name]);
 }
 
 /** The one MCP-exposed screener operation's derived tool name. */

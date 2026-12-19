@@ -1383,3 +1383,11 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Replacement: `src/supra/suprapub/adapters/researchScheduleRun.ts` via `@supra/pub/research`; SupraSet `REPORT_CONFIRMATION_TTL_MS_DEFAULT` + managed setting `report_confirmation_ttl_ms`; canonical seed already superseded by `src/data/d1AuditReportAdapter.ts` (#6101).
 - Consumers at deprecation: none — all consumers re-pointed to barrels in the same PR.
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+### screenerPresets handler (#7838)
+- Date: 2026-12-17
+- Reason: presets moved whole to the SupraRes screener service, D1 only; the DO/SQLite branch was deleted and an unbound AGENT_DB is a named 503.
+- Replacement: `src/supra/suprares/core/screenerPresetService.ts` via `createScreenerService` (generated doors, routeDispatch, brokerScreenerWorkerApi).
+- Consumers at deprecation: none — zero callers both ways in `src/` at archive time.
+- Archived: `archive/src/server/routes/handlers/screenerPresets.deprecated.ts` (path mirrored).
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.

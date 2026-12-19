@@ -1,0 +1,43 @@
+/**
+ * Env binding resolution port (#7838, suprahub-SW-6 AOP): the one
+ * place callers resolve runtime bindings/config from the env object,
+ * instead of direct `env.<BINDING>` reads scattered through services.
+ * Resolvers are pure lookups — no defaults invented beyond the
+ * recorded app base URL fallback the call sites already used.
+ */
+
+type EnvLike = Record<string, unknown>;
+
+function binding(env: unknown, name: string): unknown {
+  if (!env || typeof env !== "object") return undefined;
+  return (env as EnvLike)[name];
+}
+
+/** Payment workflow binding (SupraFlo execution), or undefined. */
+export function paymentWorkflowBinding(env: unknown): unknown {
+  return binding(env, "PAYMENT_WORKFLOW");
+}
+
+/** Agent D1 database binding, or undefined when unbound. */
+export function agentDbBinding(env: unknown): D1Database | undefined {
+  return binding(env, "AGENT_DB") as D1Database | undefined;
+}
+
+/** Orchestrator agent binding for schedule callback dispatch. */
+export function orchestratorAgentBinding<T>(env: unknown): T {
+  return binding(env, "ORCHESTRATOR_AGENT") as T;
+}
+
+/** Public app base URL; recorded production fallback when unset. */
+export function appBaseUrl(env: unknown): string {
+  const value = binding(env, "APP_BASE_URL");
+  return typeof value === "string" && value
+    ? value
+    : "https://agent.openaimp.com";
+}
+
+/** Raw configured app base URL (undefined when unset). */
+export function configuredAppBaseUrl(env: unknown): string | undefined {
+  const value = binding(env, "APP_BASE_URL");
+  return typeof value === "string" && value ? value : undefined;
+}

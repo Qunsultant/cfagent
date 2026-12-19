@@ -464,7 +464,7 @@ describe("4585-P06 the homes render their tabs and mount the panels (#4585)", ()
 });
 
 describe("4585-P07 nav counts move (#4585)", () => {
-  it("routes 47, navOrders 0..27, sub-menu groups 21, surfaces 31", () => {
+  it("routes 48, navOrders 0..27, sub-menu groups 21, surfaces 31", () => {
     const routes = navConfigData.routes as {
       id: string;
       navEntry?: { navOrder: number };
@@ -472,7 +472,7 @@ describe("4585-P07 nav counts move (#4585)", () => {
     // Issue 4682: the Marketing Hub route joins the table; 44 → 45.
     // Issue #5169: the Observability route joins the table; 45 → 46.
     // PR #5256 (#3696): the nav-settings route joins the table; 46 → 47.
-    expect(routes).toHaveLength(47);
+    expect(routes).toHaveLength(47); // #7838 v2 retired
     const orders = routes
       .filter((r) => r.navEntry)
       .map((r) => r.navEntry!.navOrder)

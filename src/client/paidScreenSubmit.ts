@@ -200,7 +200,7 @@ export function mapScreenError(status: number, error?: string, code?: string): s
   if (status === 402 || raw === MONETIZATION_WORKFLOW_ERROR) {
     return (
       "Screens require payment while monetization is on. " +
-      "Start the run through the payment workflow (Stock Hub → Run a new screen) — no screen has started yet."
+      "Start the run through the payment workflow (Equity Hub → Run a new screen) — no screen has started yet."
     );
   }
   // Issue #2373 (S1b): the seam demands the checkout contact only

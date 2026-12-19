@@ -24,10 +24,9 @@ import {
 import { getPipelineJobStatus } from "../../../agents/scheduledTasksPipeline";
 import { createSocialBriefStoreFromEnv } from "../../../data/d1SocialAdapter";
 import { resolveEnvironmentConfig } from "../../../config/environment";
-import {
-  makeRunScheduleCallback,
-  makeScheduleAlarmsPort,
-} from "../../../server/routes/handlers/schedules";
+import { makeRunScheduleCallback } from "../../../server/routes/handlers/schedules";
+import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
+import { createD1ScheduleAlarms, createD1SchedulingPort } from "../adapters/d1Alarms";
 import {
   createAgentSchedulePdpDeps,
   evaluateAgentSchedulePdp,
@@ -46,13 +45,23 @@ export const scheduledAgentNlqService = {
    * this host runs no turns, so no turn trace exists to stamp.
    */
   nlqPortsContext(this: ScheduledAgentRuntime): NlqPortsDeps {
+    // #7838 — NLQ arms are D1 records (one-shots included), fired
+    // by the Worker firer; no SDK alarm.
+    const scheduling = createD1SchedulingPort(
+      createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb })
+        .unifiedSchedules,
+      {
+        resolveFloor: () =>
+          resolveEffectiveScheduleFloor(this.host.sql, this.host.workerEnv()).seconds,
+      },
+    );
     return {
       schedule: (when, callback, payload, options) =>
-        this.host.schedule(when, callback as never, payload, options),
+        scheduling.schedule(when, callback, payload, options) as never,
       scheduleEvery: (intervalSeconds, callback, payload) =>
-        this.host.scheduleEvery(intervalSeconds, callback as never, payload),
-      cancelSchedule: (id) => this.host.cancelSchedule(id),
-      listSchedules: () => this.host.listSchedules(),
+        scheduling.scheduleEvery(intervalSeconds, callback, payload) as never,
+      cancelSchedule: (id) => scheduling.cancelSchedule(id),
+      listSchedules: () => scheduling.listSchedules() as never,
       getScreenerDoors: (userLogin?: string) => this.getScreenerDoors(userLogin),
       getSocialBriefStore: () => createSocialBriefStoreFromEnv(this.host.workerEnv()),
       // Issue #2369: env + this instance's SQL for the chat
@@ -126,10 +135,14 @@ export const scheduledAgentNlqService = {
         });
       },
       schedulingPort: this.nlqSchedulingPort(),
-      alarms: makeScheduleAlarmsPort(this, {
-        resolveFloor: () =>
-          resolveEffectiveScheduleFloor(this.host.sql, this.host.workerEnv()).seconds,
-      }),
+      alarms: createD1ScheduleAlarms(
+        createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb })
+          .unifiedSchedules,
+        {
+          resolveFloor: () =>
+            resolveEffectiveScheduleFloor(this.host.sql, this.host.workerEnv()).seconds,
+        },
+      ),
       runCallback: makeRunScheduleCallback(this),
       goals: this.goalScheduleAdapter(),
       getPipelineJobStatus: (jobId) => this.getPipelineJobStatus(jobId),

@@ -88,7 +88,7 @@ function mockFetch(opts: { alpacaConfigured: boolean; brokerStatusLive: boolean 
     if (url.startsWith("/api/etrade/status")) {
       return okJson({ oauthAuthenticated: false, activeEnvironment: "TEST", environment: "TEST", configured: false });
     }
-    if (url.startsWith("/api/broker/positions") || url.startsWith("/api/etrade/positions")) {
+    if (url.startsWith("/api/v2/broker/positions") || url.startsWith("/api/etrade/positions")) {
       return okJson({ account: null, positions: [] });
     }
     if (url.startsWith("/api/broker/orders")) return okJson({ orders: [] });

@@ -10,8 +10,11 @@
  *   2. The scan is bounded (MAX_SCREEN_SYMBOLS quote reads) and the response
  *      SAYS it was bounded (`universe`, `universeSize`, `truncated`) — a partial
  *      scan is disclosed, never passed off as the whole universe.
- *   3. A failed listings feed is `503 LISTINGS_UNAVAILABLE`; no curated table
- *      is substituted (#1554's rule for listings).
+ *   3. A listings resolution that still throws is `503
+ *      LISTINGS_UNAVAILABLE`. Since #7838 the real feed serves a
+ *      labeled last-good/catalogue universe instead of throwing;
+ *      that contract is pinned in
+ *      nasdaq_listings_labeled_fallback_7838.test.ts.
  *   4. The wire shape keeps the client contract (`stocks`, `totalScreened`).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -24,7 +27,8 @@ vi.mock("../src/services/tenantProviders", async (importOriginal) => {
   return { ...actual, resolveTenantBroker: async () => tenant.broker };
 });
 
-vi.mock("../src/services/nasdaqListings", () => ({
+vi.mock("../src/services/nasdaqListings", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/services/nasdaqListings")>()),
   fetchAllUsStockListings: async () => {
     if (listingsState.fail) throw new Error("listings upstream down");
     return Array.from({ length: listingsState.size }, (_, i) => ({
@@ -144,14 +148,14 @@ describe("a named universe resolves, bounded and disclosed (#3272)", () => {
     expect(body.truncated).toBe(false);
   });
 
-  it("fails coded when the listings feed fails — no curated substitution", async () => {
+  it("fails coded when listings resolution throws", async () => {
     listingsState.fail = true;
     const { request, url } = post({});
     const res = await handleBrokerScreenRoutes(undefined, undefined, ctx(), request, url, url.pathname, "sid");
     expect(res!.status).toBe(503);
     const body = await res!.json();
     expect(body.code).toBe("LISTINGS_UNAVAILABLE");
-    expect(body.message).toContain("No curated table is substituted");
+    expect(body.message).toContain("could not be resolved");
     expect(getPlatform).not.toHaveBeenCalled();
     expect(seam).not.toHaveBeenCalled();
   });

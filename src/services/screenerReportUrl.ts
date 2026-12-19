@@ -16,7 +16,10 @@ export function absoluteReportUrl(
 ): string {
   if (/^https?:\/\//.test(path)) return path;
   const base = (appBaseUrl ?? "").replace(/\/+$/, "") || FALLBACK_APP_BASE_URL;
-  return `${base}${path.startsWith("/") ? path : `/${path}`}`;
+  // #7838: carried legacy screener report paths normalize to the
+  // v2 grammar door — the legacy route is archived, never linked.
+  const normalized = path.replace(/^\/api\/screener\//, "/api/v2/screener/");
+  return `${base}${normalized.startsWith("/") ? normalized : `/${normalized}`}`;
 }
 
 export function screenerReportUrl(
@@ -25,7 +28,7 @@ export function screenerReportUrl(
 ): string {
   return absoluteReportUrl(
     appBaseUrl,
-    `/api/screener/report.pdf?key=${encodeURIComponent(pdfKey)}`,
+    `/api/v2/screener/report.pdf?key=${encodeURIComponent(pdfKey)}`,
   );
 }
 

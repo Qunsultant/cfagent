@@ -45,7 +45,7 @@ function shellContentKeys(src: string): string[] {
   return [...slice.matchAll(/^    "?([a-z0-9-]+)"?: /gm)].map((m) => m[1]);
 }
 
-// #2896: the Stock Hub route is shell-retained, so the set gains stock-hub.
+// #2896: the Equity Hub route is shell-retained, so the set gains stock-hub.
 // #2954: the Assets Hub route is retained, so the set gains assets-hub.
 // #2970: the own-pages routes are retained, so the set gains
 // goal-screen, review, and track-record.

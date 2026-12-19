@@ -272,12 +272,12 @@ async function click(container: HTMLElement, text: string) {
 /* ------------------------------------------------------------------ */
 
 describe("C2 nav collapse", () => {
-  it("NAVIGATION_ITEMS carries exactly one screening entry — the Stock Hub (#2896)", () => {
+  it("NAVIGATION_ITEMS carries exactly one screening entry — the Equity Hub (#2896)", () => {
     const screeningIds = ["stock-hub", "scanner", "options", "reports", "schedules"];
     const present = NAVIGATION_ITEMS.filter((i) => screeningIds.includes(i.id)).map((i) => i.id);
     expect(present).toEqual(["stock-hub"]);
     const entry = NAVIGATION_ITEMS.find((i) => i.id === "stock-hub")!;
-    expect(entry.label).toBe("Stock Hub");
+    expect(entry.label).toBe("Equity Hub");
   });
 
   it("screening tab ids still read as active on their host entry (deep links)", () => {

@@ -21,7 +21,7 @@ const dppSrc = readFileSync(
   "utf8",
 );
 const screenersSrc = readFileSync(
-  join(here, "..", "src", "client", "StockHub.tsx"),
+  join(here, "..", "src", "client", "EquityHub.tsx"),
   "utf8",
 );
 
@@ -49,7 +49,7 @@ describe("Data Providers consolidation & tabular presentation (#2723)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("source defines tabular structure and StockHub callout link (#2896)", () => {
+  it("source defines tabular structure and EquityHub callout link (#2896)", () => {
     // Tail slice 1 (issue #5016): the table is the ui-table primitive now.
     expect(dppSrc).toContain("ui-table");
     expect(dppSrc).toContain("<Table");
@@ -57,7 +57,7 @@ describe("Data Providers consolidation & tabular presentation (#2723)", () => {
     expect(dppSrc).toContain('header: "Connectivity & Session"');
     expect(dppSrc).toContain('header: "Actions"');
 
-    // StockHub (ex-ScreenersHub stocks tabs, #2896) no longer mounts ProviderConnectivityDashboard, but keeps callout link
+    // EquityHub (ex-ScreenersHub stocks tabs, #2896) no longer mounts ProviderConnectivityDashboard, but keeps callout link
     expect(screenersSrc).not.toContain("<ProviderConnectivityDashboard />");
     expect(screenersSrc).toContain('id="provider-dashboard"');
     // #7320 S1: the callout address comes from the registry now — the

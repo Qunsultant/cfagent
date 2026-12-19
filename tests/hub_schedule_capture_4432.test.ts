@@ -1,5 +1,5 @@
 /**
- * Issue #4432 (S4c): the Stock Hub "Schedule this screen" capture.
+ * Issue #4432 (S4c): the Equity Hub "Schedule this screen" capture.
  *
  * Pins for buildMarketScreenCaptureSubmission — the one builder-module
  * path for the hub capture (mirrors the S8 discovery-capture golden in

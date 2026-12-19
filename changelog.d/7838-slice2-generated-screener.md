@@ -1,0 +1,2 @@
+### Added
+- **Schema-generated Equity screener sections (#7838 Slice 2, SupraExp #7672):** first Zod-schema-generated Fluent UI — generated run form (RJSF + Fluent theme behind the seam) and generated opportunities/all-symbols DataGrid tables derived at runtime from the published operation schema (`/api/v2/openapi.json`), universe bound to SupraReg catalogue pickers, custom KPI cards + run digest, consumer persona composition; all 114 inventoried sections preserved, existing StockHub untouched.

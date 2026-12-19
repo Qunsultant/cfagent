@@ -153,7 +153,7 @@ export const GRAMMAR_CENSUS_MOUNTS: readonly string[] = [
   "/api/v2/pub/",
   "/api/v2/via/",
   "/api/v2/supradoc/",
-  "/api/screener/",
+  "/api/v2/screener/",
 ];
 
 /**
@@ -221,7 +221,6 @@ export const GRANDFATHERED_PATH_VIOLATIONS: readonly string[] = [
   "GET /api/v2/tik/api_tik_schedule_tick_list",
   "GET /api/v2/tik/api_tik_system_list",
   "GET /api/v2/via/door",
-  "POST /api/screener/report:regenerate",
   "POST /api/v2/lin/audit/event",
   "POST /api/v2/lin/reconcile/shard-jobs",
   "POST /api/v2/lin/reconcile/usage-events",

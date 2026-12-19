@@ -20,8 +20,7 @@ import { watchdogMissedSchedules } from "../../../agents/orchestrator/scheduleWa
 import { settleOrphanedPipelineRuns } from "../../../agents/scheduledTasksPipeline";
 import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
 import { ensureFrameworkQueueIndexes } from "../../../data/frameworkQueueIndexSchema";
-import { makeScheduleAlarmsPort } from "../../../server/routes/handlers/schedules";
-import { armHeartbeatAlarm } from "../../../services/heartbeatClock";
+import { createD1ScheduleAlarms } from "../adapters/d1Alarms";
 import { resolveEffectiveScheduleFloor } from "../../../services/scheduleControls";
 import { reconcileSystemScheduleRecords } from "../../../services/unifiedScheduleManagement";
 import {
@@ -48,7 +47,13 @@ export const scheduledAgentServiceTriggerService = {
     const copilotTasks = await declareStockCopilotTasks(undefined, undefined, 
       this.scheduledTasksCopilotContext(),
     );
-    return { ...observeTasks, ...copilotTasks };
+    // Issue #7838 — declared tasks fire from their seeded D1
+    // records through the Worker firer; declaring them to Think
+    // would arm SDK alarms and double-fire. The declare calls
+    // above seed/filter the records; nothing is declared.
+    void observeTasks;
+    void copilotTasks;
+    return {};
   },
 
   /**
@@ -81,24 +86,31 @@ export const scheduledAgentServiceTriggerService = {
         error: error instanceof Error ? error.message : String(error),
       });
     }
-    // Issue #4234 (ADR 0030) — arm the one recurring heartbeat alarm
-    // (`scheduleEvery`, `onCron` in-process). Best-effort by the same
-    // rule as the recoveries above: the ensure-pattern is idempotent
-    // (a present alarm is a no-op), and a failed arm is logged and
-    // never fails startup — the hourly Worker watchdog re-arms a
-    // missing alarm, so a missed arm here is recovered within the
-    // hour.
+    // Issue #7838 — heartbeat alarm retired + double-fire
+    // retirement: cancel any SDK alarms still armed on this host
+    // (heartbeat onCron, declared-task occurrences). The Worker
+    // cron firer over D1 records is the only clock; a leftover
+    // SDK alarm would double-fire. Best-effort, logged.
     try {
-      const result = await boundedPipelineHostStartupLeg(
-        this.feedEnvStrings(),
-        () => armHeartbeatAlarm(this, this.host.workerEnv()),
-      );
-      structuredLog.info("scheduledAgent.on_start_heartbeat_alarm", {
-        message: `[ScheduledAgent][service-trigger] Heartbeat alarm ${result.armed ? "armed" : "already armed"}.`,
-      });
+      const alarms = await this.host.listSchedules();
+      const retired: string[] = [];
+      for (const alarm of alarms as Array<{ id: string; callback: string }>) {
+        if (
+          alarm.callback === "onCron" ||
+          alarm.callback === "_runDeclaredScheduledTask"
+        ) {
+          if (await this.host.cancelSchedule(alarm.id)) retired.push(alarm.id);
+        }
+      }
+      if (retired.length > 0) {
+        structuredLog.info("scheduledAgent.on_start_sdk_alarms_retired", {
+          message: `[ScheduledAgent][service-trigger] Retired ${retired.length} SDK alarms (heartbeat/declared) — D1 firer is the clock.`,
+          retired,
+        });
+      }
     } catch (error) {
-      structuredLog.error("scheduledAgent.on_start_heartbeat_alarm_failed", {
-        message: "[ScheduledAgent][service-trigger] Could not arm the heartbeat alarm — the hourly watchdog will re-arm it:",
+      structuredLog.error("scheduledAgent.on_start_sdk_alarm_retirement_failed", {
+        message: "[ScheduledAgent][service-trigger] Could not retire SDK alarms:",
         error: error instanceof Error ? error.message : String(error),
       });
     }
@@ -136,16 +148,10 @@ export const scheduledAgentServiceTriggerService = {
           store: createD1UnifiedSchedulePorts({
             d1: this.host.bindings.agentDb,
           }).unifiedSchedules,
-          alarms: makeScheduleAlarmsPort(
-            {
-              listSchedules: () => this.host.listSchedules(),
-              getScheduleById: (id) => this.host.getScheduleById(id),
-              cancelSchedule: (id) => this.host.cancelSchedule(id),
-              schedule: (when, callback, payload, options) =>
-                this.host.schedule(when, callback as never, payload, options),
-              scheduleEvery: (intervalSeconds, callback, payload) =>
-                this.host.scheduleEvery(intervalSeconds, callback as never, payload),
-            },
+          alarms: createD1ScheduleAlarms(
+            createD1UnifiedSchedulePorts({
+              d1: this.host.bindings.agentDb,
+            }).unifiedSchedules,
             { resolveFloor: () => floorSeconds },
           ),
         },

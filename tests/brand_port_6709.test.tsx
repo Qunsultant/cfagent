@@ -178,7 +178,7 @@ describe("brand manifest (issue #6709)", () => {
       platform: "Experience platform",
       owner: "CPO",
     });
-    // Unmapped features: 14 with no capability + Stock Hub partial.
+    // Unmapped features: 14 with no capability + Stock Hub partial (#7838: Equity Hub renamed).
     // SecurityHub is NOT listed — SupraSec claims it (see consistency
     // pin below), so the 15-item draft list loses exactly that one.
     expect(manifest.unmappedFeatures.map((feature) => feature.label)).toEqual([
@@ -432,7 +432,7 @@ describe("capability map renders SupraStack + unmapped (issue #6709)", () => {
       expect(text).toContain("SupraExp");
       expect(text).toContain("SupraSec");
       expect(text).toContain("15 capabilities");
-      // Unmapped section: features with no capability + Stock Hub partial.
+      // Unmapped section: features with no capability + Equity Hub partial.
       expect(text).toContain("Agents");
       expect(text).toContain("Voice Trading Desk");
       expect(text).toContain("Stock Hub");

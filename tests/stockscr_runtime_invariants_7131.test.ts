@@ -12,7 +12,7 @@ import { join } from "node:path";
  *      is retired by rename (never deleted, never re-added); the
  *      catalog carries exactly one `job:screener` definition; the
  *      SCREENER_WORKFLOW binding stays retired.
- *   2. Run records live in SupraRec D1 only: GET /api/screener/runs/latest
+ *   2. Run records live in SupraRec D1 only: GET /api/screener/latest
  *      reads the D1 canonical rows (source "screener"), never the
  *      ScreenerAgent DO history; the engine seam reads its history
  *      back from the same D1 rows.
@@ -65,14 +65,15 @@ describe("stockscr runtime invariants (#7131)", () => {
     expect(read("src/workflows/screenDispatch.ts")).not.toContain("ScreenerScreenWorkflow");
   });
 
-  it("run records live in SupraRec D1 only: /api/screener/runs/latest reads D1, never the DO history", () => {
-    const handler = read("src/server/routes/handlers/screenerResearch.ts");
+  it("run records live in SupraRec D1 only: /api/screener/latest reads D1, never the DO history", () => {
+    // #7838: latest/history serve through the SupraRes service;
+    // the one collation read is D1-only.
+    const handler = read("src/supra/suprares/core/screenerCollation.ts");
     const latest = blockBetween(
       handler,
-      '"/screener/runs/latest"',
-      '"/screener/report.pdf"',
+      "export async function latestScreenerRunsFromD1(",
+      "\n}\n",
     );
-    expect(latest).toContain("latestScreenerRunsFromD1");
     expect(latest).not.toContain("getScreenerDoors");
     expect(latest).not.toContain("getHistory");
     // The D1 reader is the canonical-report adapter, source "screener".

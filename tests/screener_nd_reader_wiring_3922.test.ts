@@ -14,8 +14,6 @@
  * - A host whose reader finds no stored value resolves
  *   byte-identically to the env-only resolution (the production
  *   behavior until an operator writes the setting).
- * - The mesh screen door (built from an McpToolContext) refuses
- *   or admits ND by the stored value, before any workflow start.
  * - The REST admission helpers and the workflow-start backstop
  *   take the reader as an optional carrier; without one they
  *   behave exactly as the #2530 suites pin.
@@ -29,21 +27,12 @@ import {
   SCREENER_ND_MODE_SWITCH,
   screenerNdModeSettingKey,
 } from "../src/config/screenerModes";
-import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
-import {
-  meshScreenDoorContextFromMcp,
-  runStockScreenViaDoor,
-  type MeshScreenDoorDeps,
-} from "../src/agents/orchestrator/meshScreenDoor";
 import {
   admitScreenModeSelection,
   screenModeSelectionFromFields,
   tryStartScreenerWorkflow,
 } from "../src/workflows/screenerWorkflowRoutes";
 import type { WorkflowJobCommand } from "../src/workflows/workflowPorts";
-import type { WorkflowPort } from "../src/workflows/workflowPorts";
-import type { McpToolContext } from "../src/patterns/interfaces";
-import { MockSqlStorage } from "./mock-sql";
 
 const ND_INTENT = "momentum names with improving earnings";
 
@@ -123,156 +112,7 @@ describe("resolveScreenerNdGateForHost (#3922)", () => {
   });
 });
 
-/* ------------------------------------------------------------------ */
-/* The mesh screen door: the reader rides the tool context             */
-/* ------------------------------------------------------------------ */
-
-interface DoorHarness {
-  started: WorkflowJobCommand[];
-  ctx: MeshScreenDoorDeps;
-}
-
-function makeDoorHarness(
-  env: Record<string, unknown>,
-  readSettingRaw?: (key: string) => string | null,
-): DoorHarness {
-  const started: WorkflowJobCommand[] = [];
-  const port: WorkflowPort = {
-    start: async (command) => {
-      started.push(command);
-      return {
-        workflowId: `screen-${command.jobId}`,
-        jobId: command.jobId,
-        status: "running",
-        existing: false,
-        statusUrl: `/api/jobs/history?chainId=${encodeURIComponent(command.jobId)}`,
-      };
-    },
-    status: async () => ({ status: "complete" }),
-  };
-  const sql = new MockSqlStorage();
-  const ctx: MeshScreenDoorDeps = {
-    env: env as MeshScreenDoorDeps["env"],
-    ensureTables: () => sql as never,
-    workflowPort: port,
-    readWorkflowJobHistory: async (_tenantId, chainId) => [
-      {
-        jobKey: chainId,
-        resultJson: JSON.stringify({
-          jobId: chainId,
-          workflowId: `screen-${chainId}`,
-          lifecycle: "Failed",
-          qualified: false,
-          coverage: { evaluated: 0, considered: 0, ratio: null },
-          shards: [],
-          lifecycleTransitions: [],
-          stageTransitions: [],
-          reportKeys: [],
-          storedShards: [],
-          deliveredShards: [],
-          error: "test collation",
-        }),
-      } as never,
-    ],
-    workflowPollIntervalMs: 1,
-    workflowAwaitDeadlineMs: 5_000,
-    sleep: async () => {},
-    nowMs: () => Date.now(),
-    ...(readSettingRaw ? { readSettingRaw } : {}),
-  };
-  return { started, ctx };
-}
-
-describe("mesh screen door ND gate with a settings reader (#3922)", () => {
-  it("stored off refuses an ND request even while the env flag is on — before any start", async () => {
-    const h = makeDoorHarness(
-      { SCREENER_ND_MODE: "on" },
-      readerFrom({ [screenerNdModeSettingKey(SCREENER_ND_AGENT_CLASS)]: "off" }),
-    );
-    await expect(
-      runStockScreenViaDoor(undefined, undefined, h.ctx, "alice", {
-        screenMode: "non-deterministic",
-        screenIntent: ND_INTENT,
-      }),
-    ).rejects.toMatchObject({ code: "nd_mode_unavailable" });
-    expect(h.started).toHaveLength(0);
-  });
-
-  it("stored on admits an ND request while the env flag is unset", async () => {
-    const h = makeDoorHarness(
-      // Phase 3 (#6550): monetization is ON via
-      // environment.config.json; the paid gate fails the admitted ND
-      // request with the price-catalogue error before the workflow
-      // starts. This test pins ND admission, not payment, so it stays off.
-      { MONETIZATION_ENABLED: "false" },
-      readerFrom({ screener_nd_mode: "on" }),
-    );
-    await runStockScreenViaDoor(undefined, undefined, h.ctx, "alice", {
-      screenMode: "non-deterministic",
-      screenIntent: ND_INTENT,
-    });
-    expect(h.started).toHaveLength(1);
-    expect(h.started[0].screenMode).toBe("non-deterministic");
-  });
-
-  it("a reader that finds nothing leaves the env resolution exactly as today", async () => {
-    // Phase 3 (#6550): monetization is ON via
-    // environment.config.json; the paid gate fails the admitted ND
-    // request with the price-catalogue error before the workflow
-    // starts. This test pins ND resolution, not payment, so it stays off.
-    const on = makeDoorHarness({ SCREENER_ND_MODE: "on", MONETIZATION_ENABLED: "false" }, () => null);
-    await runStockScreenViaDoor(undefined, undefined, on.ctx, "alice", {
-      screenMode: "non-deterministic",
-      screenIntent: ND_INTENT,
-    });
-    expect(on.started).toHaveLength(1);
-
-    // Phase 3 (#6550): SCREENER_ND_MODE now resolves "on" from
-    // environment.config.json (defaults.agent.screenerNdMode) when
-    // the env is unset and the reader finds nothing, so a bare env
-    // no longer means the gate is closed — the request is admitted
-    // and fails at the paid gate instead. The closed-gate rejection
-    // is pinned with an explicit off.
-    const off = makeDoorHarness({ SCREENER_ND_MODE: "off" }, () => null);
-    await expect(
-      runStockScreenViaDoor(undefined, undefined, off.ctx, "alice", {
-        screenMode: "non-deterministic",
-        screenIntent: ND_INTENT,
-      }),
-    ).rejects.toMatchObject({ code: "nd_mode_unavailable" });
-    expect(off.started).toHaveLength(0);
-  });
-
-  it("the door context built from a tool context carries the tool context's reader", async () => {
-    const readSettingRaw = readerFrom({
-      [screenerNdModeSettingKey(SCREENER_ND_AGENT_CLASS)]: "off",
-    });
-    const sql = new MockSqlStorage();
-    const toolContext = {
-      env: { SCREENER_ND_MODE: "on" },
-      orm: undefined,
-      sessionId: "session-3922",
-      storage: { sql },
-      audit: () => {},
-      readSettingRaw,
-    } as unknown as McpToolContext;
-    const doorCtx = meshScreenDoorContextFromMcp(toolContext);
-    expect(doorCtx.readSettingRaw).toBe(readSettingRaw);
-    // And the carried reader actually governs the door's gate.
-    const harness = makeDoorHarness({ SCREENER_ND_MODE: "on" }, doorCtx.readSettingRaw);
-    await expect(
-      runStockScreenViaDoor(undefined, undefined, harness.ctx, "alice", {
-        screenMode: "non-deterministic",
-        screenIntent: ND_INTENT,
-      }),
-    ).rejects.toBeInstanceOf(MeshDoorError);
-    expect(harness.started).toHaveLength(0);
-  });
-});
-
-/* ------------------------------------------------------------------ */
-/* The REST admission helpers + the workflow-start backstop            */
-/* ------------------------------------------------------------------ */
+/* #7838: mesh-door ND-reader harness retired with the door. */
 
 describe("REST admission with a settings reader (#3922)", () => {
   it("stored off refuses an ND selection while the env flag is on", async () => {

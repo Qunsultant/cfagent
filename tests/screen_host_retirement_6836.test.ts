@@ -122,8 +122,10 @@ describe("#6836 dispatch through the generic host", () => {
     expect(params.jobId).toBe("screen-6836");
     expect(params.trigger).toBe("manual");
     expect(params.userLogin).toBe("owner@example.com");
-    expect(params.__workflowName).toBe("JOB_PIPELINE_WORKFLOW");
-    expect(params.__agentBinding).toBe("ORCHESTRATOR_AGENT");
+    // Plain WorkflowEntrypoint host: no AgentWorkflow stamp.
+    expect(params.__workflowName).toBeUndefined();
+    expect(params.__agentBinding).toBeUndefined();
+    expect(params.__agentName).toBeUndefined();
     expect(params.shards).toBeUndefined();
     expect(params.type).toBeUndefined();
   });

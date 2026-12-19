@@ -14,6 +14,7 @@ import {
   getStoredEmailDestination,
   resolveEmailDestination,
 } from "@supra/pub";
+import { paymentWorkflowBinding } from "../config/envBindings";
 import type { TradingMode } from "../config/modeSwitch";
 import type { Env, ScheduledTaskResult, StageChainConfig, TradeRecord, ScreenedStockItem } from "../types";
 import { DatabaseORM, type SqlStorage } from "../orm";
@@ -1707,20 +1708,12 @@ export class ScheduledTasksService {
         if (monetizationOn) {
           const { createPriceCatalogueAdapter, ensurePriceCatalogueSchema } =
             await import("../data/createPriceCataloguePorts");
-          const priceCatalogue = createPriceCatalogueAdapter(this.env as { AGENT_DB?: unknown });
-          if (!priceCatalogue) {
-            throw new Error(
-              "Price catalogue is unavailable; refusing to route a paid scheduled screen without operator price data.",
-            );
-          }
-          await ensurePriceCatalogueSchema(priceCatalogue.db);
-          const stockPriceUSD = await priceCatalogue.getApprovedPrice("stock");
-          if (stockPriceUSD === null || !Number.isFinite(stockPriceUSD) || stockPriceUSD <= 0) {
-            throw new Error(
-              "No valid approved stored price for family stock: refusing to route a paid scheduled screen (fail-closed).",
-            );
-          }
-          const skipStock = (status: string, reason: string) => {
+          const { createCommercialAdapter, ensureCommercialSchema } =
+            await import("../data/createCommercialPorts");
+          const { createSubscriptionAdapter, ensureSubscriptionSchema } =
+            await import("../data/createSubscriptionPorts");
+          const { submitPaidScreen } = await import("./paidScreenSubmission");
+          const skipStock = (status: string, reason: string, priceUSD: number) => {
             this.audit("stock_screen.skipped_uncovered", {
               universe: options.universe || defaultUniverseId(),
               sector: options.sector || "ALL",
@@ -1728,7 +1721,7 @@ export class ScheduledTasksService {
               trigger: effectiveTrigger,
               status,
               reason,
-              priceUSD: stockPriceUSD,
+              priceUSD,
             });
             return {
               success: true,
@@ -1736,96 +1729,103 @@ export class ScheduledTasksService {
               skipped: true,
               skippedReason: status,
               timestamp,
-              data: { status, reason, priceUSD: stockPriceUSD, universe: options.universe || defaultUniverseId() },
+              data: { status, reason, priceUSD, universe: options.universe || defaultUniverseId() },
             } as any;
           };
-          const { createCommercialAdapter, ensureCommercialSchema } =
-            await import("../data/createCommercialPorts");
-          const { createSubscriptionAdapter, ensureSubscriptionSchema } =
-            await import("../data/createSubscriptionPorts");
-          const {
-            coverageForAccount,
-            resolvePaidScreenAction,
-            resolvePaidScreenAccount,
-            resolveTickTenant,
-          } = await import("./paidScreenSubmission");
-          const commercial = createCommercialAdapter(this.env as { AGENT_DB?: unknown });
-          const subscriptions = createSubscriptionAdapter(this.env as { AGENT_DB?: unknown });
-          if (!commercial || !subscriptions) {
-            throw new Error(
-              "Commercial account store is unavailable; refusing to route a paid scheduled screen without verified coverage.",
-            );
-          }
-          await ensureCommercialSchema(commercial.db);
-          await ensureSubscriptionSchema(subscriptions.db);
-          // Issue #3179: the run tenant is the schedule OWNER's
-          // stored account tenant, never the deployment default â€”
-          // a mismatched default no longer fails owner ticks
-          // closed on the mismatch throw below. No owner row â†’
-          // the explicit, audited env-default fallback.
-          const tickTenant = await resolveTickTenant(commercial, {
-            userId: userLogin,
-            env: this.env,
-          });
-          const tenantId = tickTenant.tenantId;
-          if (tickTenant.usedEnvDefaultFallback) {
-            this.audit("schedule.tick_tenant_env_fallback", {
-              family: "stock",
-              userLogin,
-              tenantId,
-              reason: "no stored account row for schedule owner",
-            });
-          }
-          const { account } = await resolvePaidScreenAccount(
-            { commercial, subscriptions },
-            { userId: userLogin, email: options.emailTo ?? "", tenantId, nowMs: Date.now() },
-          );
-          const coverage = coverageForAccount(account, stockPriceUSD);
-          const scheduleKind = options.scheduleKind ?? "recurring";
-          const action = resolvePaidScreenAction({
-            monetizationOn: true,
+          // The ONE submitPaidScreen door owns price → stores →
+          // tick tenant → account → coverage/action → direct
+          // consume; this adapter supplies composition, audit, and
+          // the consume itself. Covered runs proceed below exactly
+          // as today; skips return audited; refusals throw into
+          // run_failed (coverage unknown is not a skip).
+          let commercialForConsume: ReturnType<typeof createCommercialAdapter> = null;
+          const outcome = await submitPaidScreen({
+            family: "stock",
             trigger: "scheduled",
-            scheduleKind,
-            authorizedAtSubmission: options.authorizedAtSubmission,
-            coverage,
-            priceUSD: stockPriceUSD,
+            userId: userLogin,
+            tenant: {
+              kind: "tick",
+              env: this.env,
+              onEnvDefaultFallback: (tenantId) =>
+                this.audit("schedule.tick_tenant_env_fallback", {
+                  family: "stock",
+                  userLogin,
+                  tenantId,
+                  reason: "no stored account row for schedule owner",
+                }),
+            },
+            pricing: {
+              kind: "catalogue",
+              resolve: async () => {
+                const priceCatalogue = createPriceCatalogueAdapter(this.env as { AGENT_DB?: unknown });
+                if (!priceCatalogue) {
+                  throw new BusinessError(
+                    "Price catalogue is unavailable; refusing to route a paid scheduled screen without operator price data.",
+                  );
+                }
+                await ensurePriceCatalogueSchema(priceCatalogue.db);
+                return priceCatalogue.getApprovedPrice("stock");
+              },
+              invalidCode: "price_unavailable",
+              invalidMessage:
+                "No valid approved stored price for family stock: refusing to route a paid scheduled screen (fail-closed).",
+            },
+            budgetCheck: { kind: "none" },
+            // No checkout contact is needed on this path and none
+            // is invented: emailTo rides account resolution only
+            // as an identity field.
+            emailPolicy: { kind: "identity_only", email: options.emailTo ?? "" },
+            routing: {
+              kind: "scheduled",
+              scheduleKind: options.scheduleKind ?? "recurring",
+              authorizedAtSubmission: options.authorizedAtSubmission,
+              consume: {
+                kind: "direct",
+                consume: async (coverage, priceUSD) => {
+                  if (!commercialForConsume) {
+                    throw new BusinessError("Commercial account store is unavailable; refusing to route a paid scheduled screen without verified coverage.");
+                  }
+                  if (coverage === "subscription_included") {
+                    await commercialForConsume.consumeIncludedRun(userLogin);
+                  } else if (coverage === "credits") {
+                    await commercialForConsume.consumeCredits(userLogin, priceUSD);
+                  }
+                },
+                oneOffUnavailableSkip: {
+                  status: "skipped_one_off_unavailable",
+                  reason:
+                    "One-off checkout is unavailable for scheduled stock screens: the chain/monolithic run cannot ride the payment workflow, so an uncovered one-off scheduled stock run is skipped rather than charged unattended. Run it manually via the paid screen seam or use a covered recurring schedule.",
+                },
+                consumeFailedSkip: (err) => ({
+                  status: "skipped_consume_failed",
+                  reason: `Scheduled stock run coverage could not be consumed (${err instanceof Error ? err.message : String(err)}); skipped rather than running uncovered.`,
+                }),
+              },
+            },
+            stores: async () => {
+              const commercial = createCommercialAdapter(this.env as { AGENT_DB?: unknown });
+              const subscriptions = createSubscriptionAdapter(this.env as { AGENT_DB?: unknown });
+              if (!commercial || !subscriptions) return null;
+              await ensureCommercialSchema(commercial.db);
+              await ensureSubscriptionSchema(subscriptions.db);
+              commercialForConsume = commercial;
+              return { commercial, subscriptions };
+            },
+            storesUnavailable: () => ({
+              code: "commercial_store_unavailable",
+              message:
+                "Commercial account store is unavailable; refusing to route a paid scheduled screen without verified coverage.",
+            }),
+            buildCommand: () => {
+              throw new BusinessError("submitPaidScreen: scheduled stock consume starts no workflow command.");
+            },
+            awaitOutcome: { kind: "none" },
           });
-          if (action.action === "skip") {
-            return skipStock("skipped_uncovered", action.reason);
+          if (outcome.kind === "refused") throw new BusinessError(outcome.message);
+          if (outcome.kind === "skipped") {
+            return skipStock(outcome.status, outcome.reason, outcome.priceUSD);
           }
-          if (!coverage) {
-            // Uncovered one-off authorized: resolvePaidScreenAction
-            // says start_payment, but there is no payment workflow
-            // for a stock chain/monolith to ride, so no checkout can
-            // happen. Skip with an honest explanation â€” this is
-            // the documented #2373 limitation, not a bug to work
-            // around. (The engine cutover (#4280) already moved the
-            // sharded path onto the engine seam, so the remaining
-            // limitation is only the missing payment workflow, not
-            // the screen routing.) (Covered one-off runs take the
-            // consume path below; coverage, not the one-off claim,
-            // is what lets a stock schedule run.)
-            return skipStock(
-              "skipped_one_off_unavailable",
-              "One-off checkout is unavailable for scheduled stock screens: the chain/monolithic run cannot ride the payment workflow, so an uncovered one-off scheduled stock run is skipped rather than charged unattended. Run it manually via the paid screen seam or use a covered recurring schedule.",
-            );
-          }
-          try {
-            // Issue #3245: a grant-covered run consumes nothing â€”
-            // no included run, no credits. Only the two spending
-            // coverages consume here; the old bare `else` would
-            // have charged credits for a free grant run.
-            if (coverage === "subscription_included") {
-              await commercial.consumeIncludedRun(userLogin);
-            } else if (coverage === "credits") {
-              await commercial.consumeCredits(userLogin, stockPriceUSD);
-            }
-          } catch (err) {
-            return skipStock(
-              "skipped_consume_failed",
-              `Scheduled stock run coverage could not be consumed (${err instanceof Error ? err.message : String(err)}); skipped rather than running uncovered.`,
-            );
-          }
+          // Covered (consumed, or grant): proceed with the run below.
         }
       }
       // Issue #1499 (#940-E): a schedule's presetId resolves at RUN time
@@ -2413,158 +2413,126 @@ export class ScheduledTasksService {
           await import("../data/createCommercialPorts");
         const { createSubscriptionAdapter, ensureSubscriptionSchema } =
           await import("../data/createSubscriptionPorts");
-        const {
-          coverageForAccount,
-          resolvePaidScreenAction,
-          resolvePaidScreenAccount,
-          resolveTickTenant,
-          buildPaidScreenSubmission,
-        } = await import("./paidScreenSubmission");
+        const { submitPaidScreen } = await import("./paidScreenSubmission");
         const { buildGoalScreenCommand } = await import("./goalScreenWorkflowSubmission");
-        const { startPaymentWorkflowViaBinding } =
-          await import("./paymentWorkflowSubmission");
-        // Issue #2185: the goal price comes from the operator price
-        // catalogue port, never from a code constant (the old
-        // price table was removed by the catalogue slice). Fail-closed: an
-        // unbound catalogue or a missing/invalid stored price
-        // THROWS into the tick's run_failed path, like the store
-        // failures below â€” coverage unknown is not a skip, and no
-        // price is ever guessed. A fresh store seeds the proposed
-        // goal price at ensure time, so the value is unchanged.
-        // Issue #2373 (slice C): the read is approval-aware
-        // (#2547) â€” getApprovedPrice returns null for a PROPOSED
-        // (unapproved) price exactly like a missing one, so an
-        // unapproved goal price fails closed here instead of
-        // routing to the payment workflow. (The tick previously
-        // read the raw getPrice, bypassing #2547; the workflow's
-        // own gate would still have refused the charge, but the
-        // tick would have reported payment_started for a run that
-        // could never pay.)
         const { createPriceCatalogueAdapter, ensurePriceCatalogueSchema } =
           await import("../data/createPriceCataloguePorts");
-        const priceCatalogue = createPriceCatalogueAdapter(this.env as { AGENT_DB?: unknown });
-        if (!priceCatalogue) {
-          throw new Error(
-            "Price catalogue is unavailable; refusing to route a paid scheduled screen without operator price data.",
-          );
-        }
-        await ensurePriceCatalogueSchema(priceCatalogue.db);
-        const goalScreenPriceUSD = await priceCatalogue.getApprovedPrice("goal");
-        if (goalScreenPriceUSD === null || !Number.isFinite(goalScreenPriceUSD) || goalScreenPriceUSD <= 0) {
-          throw new Error(
-            "No valid approved stored price for family goal: refusing to route a paid scheduled screen (fail-closed).",
-          );
-        }
-        const skipPaid = (status: string, reason: string) => {
+        const skipPaid = (status: string, reason: string, priceUSD: number) => {
           this.audit("goal_screen.skipped_uncovered", {
             goalKind: scenario.goalKind,
             jobId: idempotencyKey,
             trigger,
             status,
             reason,
-            priceUSD: goalScreenPriceUSD,
+            priceUSD,
           });
           return {
             success: true,
             taskType: "goal_screen",
             skipped: true,
             timestamp,
-            data: { taskId: idempotencyKey, status, reason, priceUSD: goalScreenPriceUSD, goalKind: scenario.goalKind },
+            data: { taskId: idempotencyKey, status, reason, priceUSD, goalKind: scenario.goalKind },
           } as any;
         };
-        // Issue #4280 ([One engine] #3550 S5): chain mode rides
-        // the payment workflow now (the paid command carries
-        // stageChain + slackChannel; the payment path passes the
-        // command through unreconstructed) â€” the chain-mode
-        // monetization skip is gone with the direct path.
-        const commercial = createCommercialAdapter(this.env as { AGENT_DB?: unknown });
-        const subscriptions = createSubscriptionAdapter(this.env as { AGENT_DB?: unknown });
-        if (!commercial || !subscriptions) {
-          throw new Error(
-            "Commercial account store is unavailable; refusing to route a paid scheduled screen without verified coverage.",
-          );
-        }
-        await ensureCommercialSchema(commercial.db);
-        await ensureSubscriptionSchema(subscriptions.db);
-        // Issue #3179: the run tenant is the schedule OWNER's
-        // stored account tenant, never the deployment default â€”
-        // a mismatched default no longer fails owner ticks
-        // closed on the mismatch throw below. No owner row â†’
-        // the explicit, audited env-default fallback. The
-        // resolved tenant threads into the paid command and the
-        // payment-workflow submission unchanged below.
-        const tickTenant = await resolveTickTenant(commercial, {
-          userId: userLogin,
-          env: this.env,
-        });
-        const tenantId = tickTenant.tenantId;
-        if (tickTenant.usedEnvDefaultFallback) {
-          this.audit("schedule.tick_tenant_env_fallback", {
-            family: "goal",
-            userLogin,
-            tenantId,
-            reason: "no stored account row for schedule owner",
-          });
-        }
-        const { account } = await resolvePaidScreenAccount(
-          { commercial, subscriptions },
-          { userId: userLogin, email: options.emailTo ?? "", tenantId, nowMs: Date.now() },
-        );
-        const coverage = coverageForAccount(account, goalScreenPriceUSD);
-        const action = resolvePaidScreenAction({
-          monetizationOn: true,
-          trigger: "scheduled",
-          scheduleKind: options.scheduleKind,
-          authorizedAtSubmission: options.authorizedAtSubmission,
-          coverage,
-          priceUSD: goalScreenPriceUSD,
-        });
-        if (action.action === "skip") {
-          return skipPaid("skipped_uncovered", action.reason);
-        }
-        if (!options.emailTo) {
-          return skipPaid(
-            "skipped_no_checkout_contact",
-            "Scheduled goal run has no checkout contact (emailTo); refusing to start a payment workflow with an invented address.",
-          );
-        }
-        const paidCommand = buildGoalScreenCommand({
-          jobId: idempotencyKey,
-          source: "scheduled-tasks",
-          trigger,
-          userLogin,
-          tenantId,
-          scenario,
-          scenarioSource,
-          ...(options.assetClasses ? { assetClasses: options.assetClasses } : {}),
-          ...(options.symbols ? { symbols: options.symbols } : {}),
-          ...(directChannels.length > 0 ? { deliverChannels: directChannels } : {}),
-          ...(options.emailTo ? { emailTo: options.emailTo } : {}),
-          ...(options.environment ? { environment: options.environment } : {}),
-          ...(yahooDataMode ? { provider: "yahoo" as const, yahooDataMode } : {}),
-        });
-        const params = buildPaidScreenSubmission({
-          runRequestId: idempotencyKey,
+        // The ONE submitPaidScreen door owns price → stores →
+        // tick tenant → account → coverage/action → checkout
+        // contact → command → payment-workflow start; this adapter
+        // supplies composition, audit, and skip shaping. Refusals
+        // throw into run_failed (coverage unknown is not a skip).
+        // Issue #2185/#2373: the goal price is the operator
+        // catalogue's APPROVED price (#2547), never a code constant.
+        const outcome = await submitPaidScreen({
           family: "goal",
           trigger: "scheduled",
-          scheduleKind: options.scheduleKind,
-          authorizedAtSubmission: options.authorizedAtSubmission,
-          tenantId,
           userId: userLogin,
-          email: options.emailTo,
-          account,
-          screenerCommand: paidCommand,
-        });
-        const started = await startPaymentWorkflowViaBinding(
-          this.env.PAYMENT_WORKFLOW as unknown as
+          tenant: {
+            kind: "tick",
+            env: this.env,
+            onEnvDefaultFallback: (tenantId) =>
+              this.audit("schedule.tick_tenant_env_fallback", {
+                family: "goal",
+                userLogin,
+                tenantId,
+                reason: "no stored account row for schedule owner",
+              }),
+          },
+          pricing: {
+            kind: "catalogue",
+            resolve: async () => {
+              const priceCatalogue = createPriceCatalogueAdapter(this.env as { AGENT_DB?: unknown });
+              if (!priceCatalogue) {
+                throw new BusinessError(
+                  "Price catalogue is unavailable; refusing to route a paid scheduled screen without operator price data.",
+                );
+              }
+              await ensurePriceCatalogueSchema(priceCatalogue.db);
+              return priceCatalogue.getApprovedPrice("goal");
+            },
+            invalidCode: "price_unavailable",
+            invalidMessage:
+              "No valid approved stored price for family goal: refusing to route a paid scheduled screen (fail-closed).",
+          },
+          budgetCheck: { kind: "none" },
+          emailPolicy: {
+            kind: "scheduled_contact",
+            email: options.emailTo,
+            missingSkip: {
+              status: "skipped_no_checkout_contact",
+              reason:
+                "Scheduled goal run has no checkout contact (emailTo); refusing to start a payment workflow with an invented address.",
+            },
+          },
+          routing: {
+            kind: "scheduled",
+            scheduleKind: options.scheduleKind,
+            authorizedAtSubmission: options.authorizedAtSubmission,
+            consume: { kind: "workflow" },
+          },
+          stores: async () => {
+            const commercial = createCommercialAdapter(this.env as { AGENT_DB?: unknown });
+            const subscriptions = createSubscriptionAdapter(this.env as { AGENT_DB?: unknown });
+            if (!commercial || !subscriptions) return null;
+            await ensureCommercialSchema(commercial.db);
+            await ensureSubscriptionSchema(subscriptions.db);
+            return { commercial, subscriptions };
+          },
+          storesUnavailable: () => ({
+            code: "commercial_store_unavailable",
+            message:
+              "Commercial account store is unavailable; refusing to route a paid scheduled screen without verified coverage.",
+          }),
+          buildCommand: ({ tenantId }) =>
+            buildGoalScreenCommand({
+              jobId: idempotencyKey,
+              source: "scheduled-tasks",
+              trigger,
+              userLogin,
+              tenantId,
+              scenario,
+              scenarioSource,
+              ...(options.assetClasses ? { assetClasses: options.assetClasses } : {}),
+              ...(options.symbols ? { symbols: options.symbols } : {}),
+              ...(directChannels.length > 0 ? { deliverChannels: directChannels } : {}),
+              ...(options.emailTo ? { emailTo: options.emailTo } : {}),
+              ...(options.environment ? { environment: options.environment } : {}),
+              ...(yahooDataMode ? { provider: "yahoo" as const, yahooDataMode } : {}),
+            }),
+          paymentBinding: paymentWorkflowBinding(this.env) as
             | import("./paymentWorkflowSubmission").PaymentWorkflowBinding
             | undefined,
-          params,
-        );
+          awaitOutcome: { kind: "none" },
+        });
+        if (outcome.kind === "refused") throw new BusinessError(outcome.message);
+        if (outcome.kind === "skipped") {
+          return skipPaid(outcome.status, outcome.reason, outcome.priceUSD);
+        }
+        if (outcome.kind !== "started") {
+          throw new BusinessError(`Scheduled goal paid screen ended in unexpected outcome "${outcome.kind}".`);
+        }
         this.audit("goal_screen.payment_started", {
           goalKind: scenario.goalKind,
           jobId: idempotencyKey,
-          workflowId: started.workflowId,
+          workflowId: outcome.workflowId,
           trigger,
         });
         return {
@@ -2574,7 +2542,7 @@ export class ScheduledTasksService {
           data: {
             taskId: idempotencyKey,
             status: "payment_started",
-            workflowId: started.workflowId,
+            workflowId: outcome.workflowId,
             goalKind: scenario.goalKind,
             ...(yahooDataMode ? { yahooDataMode } : {}),
           },

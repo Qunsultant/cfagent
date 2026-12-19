@@ -8,7 +8,7 @@
  * Orders, Ledger, and Revenue stay standalone and are NOT hub tabs.
  *
  * Five tabs, URL-synced on "view" via the shared useUrlSyncedTabs
- * hook + the Tabs/TabPanel primitives, following the StockHub /
+ * hook + the Tabs/TabPanel primitives, following the EquityHub /
  * OptionsHub pattern: panels mount on first visit and stay preserved
  * in the DOM (visitedTabs gating). The panels are reused, not
  * rebuilt: ProductCatalogPanel, the exported SellingSection,

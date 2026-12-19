@@ -68,6 +68,18 @@ export type RouteBadgeType = "pro" | "live" | "ai" | "mcp" | "new" | "neutral";
  */
 export type RouteSurface = "template" | "shell" | "hub" | "exception";
 
+/**
+ * Which persona composition a surface belongs to (#7838): `consumer`
+ * (paid/non-paid end users), `tenant` (tenant admins), `platform`
+ * (platform operators), or `admin` (platform admins). The register
+ * lives in nav-config.json — every route, sub-menu item, synthetic
+ * nav item, and deep-link surface carries one — and the persona
+ * compositions there list, per audience, the availability ids that
+ * audience's menu contains (see navConfig.ts PERSONA_COMPOSITIONS).
+ * Audience is a composition fact, not an authorization gate.
+ */
+export type SurfaceAudience = "consumer" | "tenant" | "platform" | "admin";
+
 export interface NavEntryMeta {
   label: string;
   shortLabel: string;
@@ -99,6 +111,8 @@ export interface RouteDef {
   /** Breadcrumb label. */
   crumb: string;
   category: RouteCategory;
+  /** Persona composition this route belongs to (#7838); every registry route carries one. */
+  audience: SurfaceAudience;
   /** NavIcons key, resolved by NavigationMenu. */
   icon: string;
   description: string;
@@ -169,6 +183,11 @@ export function resolveRouteId(id: string): RouteId | null {
 /** The route's canonical address from the registry, or undefined when the id is unknown. */
 export function getRouteUrl(id: string): string | undefined {
   return getRoute(id)?.url;
+}
+
+/** The route's audience from the registry, or undefined when the id is unknown. */
+export function getRouteAudience(id: string): SurfaceAudience | undefined {
+  return getRoute(id)?.audience;
 }
 
 /** The route's surface from the registry, or undefined when the id is unknown. */

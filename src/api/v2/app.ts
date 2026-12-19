@@ -312,7 +312,16 @@ export async function handleV2HttpRequest(
   // registered by the unified domain apps (doors/iaaaRoutes,
   // doors/authPublicRoutes), not the v2 foundation app — route the
   // sec prefix there first or it would 404 in v2App.
-  if (path === "/api/v2/sec" || path.startsWith("/api/v2/sec/")) {
+  // #7838: the SupraRes screener doors are the same shape —
+  // /api/v2/screener/* is registered by the market-data domain app
+  // (registerScreenerRoutes), not v2App; without this prefix route
+  // every screener door 404s behind the /api/v2/* claim below.
+  if (
+    path === "/api/v2/sec" ||
+    path.startsWith("/api/v2/sec/") ||
+    path === "/api/v2/screener" ||
+    path.startsWith("/api/v2/screener/")
+  ) {
     try {
       const { handleUnifiedDomainRoutes } = await import("./platformApp");
       return await handleUnifiedDomainRoutes(request, env, path, ctx);

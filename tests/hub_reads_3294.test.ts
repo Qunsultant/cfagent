@@ -28,7 +28,7 @@ describe("hub read selectors (#3294)", () => {
 
   it("sends every other broker to the neutral routes", () => {
     expect(statusEndpoint("alpaca")).toBe("/api/broker/status");
-    expect(positionsEndpoint("alpaca")).toBe("/api/broker/positions");
+    expect(positionsEndpoint("alpaca")).toBe("/api/v2/broker/positions");
     expect(quoteEndpoint("alpaca")).toBe("/api/broker/quote");
   });
 

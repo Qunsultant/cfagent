@@ -4,7 +4,7 @@
  *
  *  1. SCHEDULE-CAPTURE GOLDEN: the StrategyDiscoveryPanel "schedule
  *     this view" capture (issue #126) now builds its POST
- *     /api/v2/tik/api_tik_schedule_create body through the S7 payload builders
+ *     /api/schedules/create body through the S7 payload builders
  *     (buildDiscoveryCaptureSubmission) instead of hand-assembling it.
  *     For identical captured state the built body equals the legacy
  *     hand-assembled body (transcribed verbatim from the control
@@ -16,7 +16,7 @@
  *     schedule is unchanged.
  *  2. ONE CONSTRUCTION PATH (source pins): exactly three client files
  *     post schedule creates — the one schedule UI's section, the
- *     discovery capture, and (issue #4432, S4c) the Stock Hub "Schedule
+ *     discovery capture, and (issue #4432, S4c) the Equity Hub "Schedule
  *     this screen" capture — and all three build their bodies through
  *     scheduledOptionsManager/payloadBuilders.
  *  3. HUB INVENTORY COVERAGE (source pins): the one screening hub
@@ -174,19 +174,23 @@ describe("S8 one construction path (source pins)", () => {
   it("exactly three client files post schedule creates, all via the builders", () => {
     // #3123: the create POST itself lives in the one client module
     // (jobsApi's createSchedule); the panels post through it or —
-    // StrategyDiscoveryPanel and StockHub, outside the #3123 T2
+    // StrategyDiscoveryPanel and EquityHub, outside the #3123 T2
     // migration — through the direct fetch the slices did not move.
     // Either way all three files build through the S7 payload builders.
-    // Issue #4432 (S4c) adds the third poster: the Stock Hub capture.
+    // Issue #4432 (S4c) adds the third poster: the Equity Hub capture.
     // Issue #7390 slice 6: the two panels no longer post through the
     // direct fetch — they post the same builder body through the typed
-    // client (`platformApiClient.POST("/api/v2/tik/api_tik_schedule_create"`, same
+    // client (`platformApiClient.POST("/api/schedules/create"`, same
     // URL, same headers). The pin's intent is unchanged: exactly
     // three posters, all through the S7 builders.
+    // #7838: StrategyDiscoveryPanel's create moved to the v2 tik door
+    // (`/api/v2/tik/api_tik_schedule_create`); EquityHub still posts
+    // the legacy create route. Each poster is pinned to its exact
+    // current door — a door move must update this pin, not slip past.
     const posters: Array<[string, string, string]> = [
       ["src/client/ScheduledOptionsManager.tsx", "buildScheduleSubmission", "createSchedule("],
       ["src/client/options/StrategyDiscoveryPanel.tsx", "buildDiscoveryCaptureSubmission", 'platformApiClient.POST("/api/v2/tik/api_tik_schedule_create"'],
-      ["src/client/StockHub.tsx", "buildMarketScreenCaptureSubmission", 'platformApiClient.POST("/api/v2/tik/api_tik_schedule_create"'],
+      ["src/client/EquityHub.tsx", "buildMarketScreenCaptureSubmission", 'platformApiClient.POST("/api/schedules/create"'],
     ];
     for (const [rel, builder, transport] of posters) {
       const src = read(rel);

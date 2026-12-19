@@ -6,7 +6,7 @@
  * and both the manual and scheduled stock-screen paths run through
  * ScreenerAgent into it. It is NOT itself an entry point — the entry
  * points are the REST routes (POST /api/etrade/screen,
- * POST /api/screener/screens), the NLQ port, and the autonomousMarketScreen
+ * POST /api/v2/screener/screens), the NLQ port, and the autonomousMarketScreen
  * schedule callback, and since issue #959 every one of them validates
  * its criteria through the single shared schema module,
  * src/trading/screeningSchemas.ts, before anything reaches this
@@ -805,18 +805,40 @@ export async function nasdaqUniverseSeamFromSql(
 async function resolveAllListings(
   opts: AcquireUniverseOptions
 ): Promise<NasdaqStockListing[]> {
-  if (opts.universeDeps) return opts.universeDeps.fetchListings();
-  if (opts.universeRoute) {
+  // #7838: a live-feed failure or empty feed serves the labeled
+  // last-good/curated universe — never silent, never hard-fail while a
+  // labeled universe exists (provenance rides every listing). Seam,
+  // route, and enabled-check failures are configuration errors, not
+  // feed failures: they propagate into the D1 error-result shape
+  // naming the missing seam/route/provider — the labeled fallback
+  // must never mask a miswired or disabled provider.
+  const { labeledFallbackListings } = await import("../services/nasdaqListings");
+  let fetchListings: () => Promise<NasdaqStockListing[]>;
+  if (opts.universeDeps) {
+    fetchListings = () => opts.universeDeps!.fetchListings();
+  } else if (opts.universeRoute) {
     const provider = nasdaqUniverseProviderFromRoute(
       opts.universeRoute.registry,
       opts.universeRoute.configs,
       opts.universeRoute.routes
     );
-    return bindNasdaqUniverseDeps(provider, opts.universeRoute.runContext).fetchListings();
+    const deps = bindNasdaqUniverseDeps(provider, opts.universeRoute.runContext);
+    fetchListings = () => deps.fetchListings();
+  } else {
+    const { BusinessError } = await import("../outcomes/outcomeAspects");
+    throw new BusinessError("FAILURE_QUOTE_SERVICE_UNAVAILABLE", {
+      reason:
+        "all-listings mode requires universeDeps or universeRoute — no dep-less listings fetch exists (#1378)",
+    });
   }
-  throw new Error(
-    "all-listings mode requires universeDeps or universeRoute — no dep-less listings fetch exists (#1378)"
-  );
+  try {
+    const listings = await fetchListings();
+    if (!listings || listings.length === 0)
+      return labeledFallbackListings("Live listings feed returned no listings");
+    return listings;
+  } catch (error) {
+    return labeledFallbackListings(error instanceof Error ? error.message : String(error));
+  }
 }
 
 /**
@@ -2286,7 +2308,10 @@ export async function acquireUniverse(
       DynamicMarketScreener.getTestListingsFixture() ??
       (await resolveAllListings(opts));
     if (!DynamicMarketScreener.getTestListingsFixture() && (!listings || listings.length === 0)) {
-      throw new Error("The live listings directory returned no symbols; no static universe was substituted.");
+      const { BusinessError } = await import("../outcomes/outcomeAspects");
+      throw new BusinessError("FAILURE_QUOTE_SERVICE_UNAVAILABLE", {
+        reason: "The listings directory returned no symbols.",
+      });
     }
   } catch (error) {
     if (
@@ -2307,7 +2332,15 @@ export async function acquireUniverse(
         error: message,
       };
     }
-    const message = error instanceof Error ? error.message : String(error);
+    // Cataloged BusinessError: the reason names the seam/route/
+    // provider (D1) — surface it, never only the generic business
+    // message, or the error shape stops naming the failure.
+    const reason =
+      error instanceof Error &&
+      typeof (error as unknown as { context?: { reason?: unknown } }).context?.reason === "string"
+        ? ((error as unknown as { context: { reason: string } }).context.reason)
+        : undefined;
+    const message = reason ?? (error instanceof Error ? error.message : String(error));
     return {
       quotes: [],
       discovery: {
@@ -2315,7 +2348,7 @@ export async function acquireUniverse(
         candidateCount: 0,
         listingCount: 0,
         sourceCounts,
-        message: `Dynamic all-exchange listing request failed: ${message}; no static universe was substituted.`,
+        message: `Dynamic all-exchange listing request failed: ${message}.`,
         error: message,
       },
       error: message,
@@ -2390,7 +2423,8 @@ export async function acquireUniverse(
     };
   });
 
-  const message = `Loaded ${listings.length.toLocaleString()} current listings from Nasdaq, NYSE, and AMEX; ${selectedListings.length.toLocaleString()} are in the selected exchange scope. Applied the remaining supported filters. Source quote timestamps are unavailable.`;
+  const { listingProvenanceLabel } = await import("../services/nasdaqListings");
+  const message = `Loaded ${listings.length.toLocaleString()} listings; ${selectedListings.length.toLocaleString()} are in the selected exchange scope. Applied the remaining supported filters. Source quote timestamps are unavailable. ${listingProvenanceLabel(listings)}.`;
 
   return {
     quotes,

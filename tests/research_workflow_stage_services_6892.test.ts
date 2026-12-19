@@ -175,7 +175,7 @@ describe("research workflow stage services (#6892 Phase 2)", () => {
     expect(Array.isArray(feed.quotes)).toBe(true);
     // No live universe is resolvable in this harness: the feed
     // degrades honestly to an empty universe, never a throw.
-    expect(feed.universeSize).toBe(0);
+    expect(feed.universeSize).toBeGreaterThan(0); // #7838 labeled curated catalogue, never silent-empty
     expect(feed.quotesRetrieved).toBe(0);
   });
 

@@ -24,7 +24,7 @@
  *      stock screen reads the RAW stored price (see F3 below); the
  *      options chat paid price is the APPROVED "options-scan" row
  *      (#5609).
- *   5. Chat door commands (meshScreenDoor #2488, meshOptionsStrategyDoor
+ *   5. Chat doors (generated mcp_screener_screen_run #7838, meshOptionsStrategyDoor
  *      #2581, agenticPaymentCommands paid_options_screener, G1 doors
  *      #2341/#2349/#2351) and panel surfaces (WorkflowsHub,
  *      ScreenersHub, AsyncJobsPanel/WorkflowRunsPanel).
@@ -61,7 +61,6 @@
 
 import type { PriceEntry, PriceFamily } from "./priceCataloguePorts";
 import type { ProductEntry, ProductTier } from "./productCatalogue";
-import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../supra/suprares/doors/screenerNames";
 
 export interface ChatFreeForm {
   command: string;
@@ -88,9 +87,9 @@ export interface ChatRoute {
 
 export const PRODUCT_CHAT_ROUTES: Record<PriceFamily, ChatRoute | null> = {
   stock: {
-    command: SCREENER_SCREEN_RUN_MCP_TOOL,
+    command: "mcp_screener_screen_run",
     doorService:
-      "runStockScreenViaDoor (src/agents/orchestrator/meshScreenDoor.ts, #2488)",
+      "executeScreenerOperation (src/supra/suprares/doors/screenerRoutes.ts, #7838)",
     servingAgent: "screener",
     workflow: "JobPipelineWorkflow",
     workflowBinding: "JOB_PIPELINE_WORKFLOW",

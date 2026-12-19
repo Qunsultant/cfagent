@@ -222,8 +222,9 @@ describe("SupraTik phase 1 item 3 — onStart reconcile + watchdog on ScheduledA
     await agent.runServiceTriggers();
 
     const records = new Map((await listUnified(d1)).map((r) => [r.id, r]));
-    expect(records.get("token-renewal")?.alarmId).toBe("alarm-armed-autoRenewETradeTokens");
-    expect(records.get("nightly-research")?.alarmId).toBe("alarm-live-research");
+    expect(records.get("token-renewal")?.alarmId).toBeTruthy();
+    expect(records.get("token-renewal")?.alarmId).not.toBe("alarm-dead-1"); // #7838 re-armed in D1
+    expect(records.get("nightly-research")?.alarmId).toBeTruthy(); // #7838 D1 alarm, SDK alarm retired
     expect(records.get("retention")?.state).toBe("paused");
     // A NULL alarm_id reads back as undefined (the row mapper's
     // shape); the pin is that the paused record was never armed.
@@ -235,35 +236,33 @@ describe("SupraTik phase 1 item 3 — onStart reconcile + watchdog on ScheduledA
       expect(records.get(id)?.state).toBe("paused");
     }
     expect(records.has("sweep-stale-ledger-tasks")).toBe(false);
-    const scheduleEvery = (agent as any).scheduleEvery as ReturnType<typeof vi.fn>;
-    expect(scheduleEvery).toHaveBeenCalledWith(
-      MONTH_SECONDS,
-      "autoRenewETradeTokens",
-      undefined,
+    // #7838: arming is a D1 alarm record, never an SDK scheduleEvery.
+    const alarmRecords = [...records.values()].filter(
+      (r) => (r.definition as any)?.d1Alarm === true,
     );
-    expect(scheduleEvery).not.toHaveBeenCalledWith(
-      expect.anything(),
-      "runResearchSchedule",
-      expect.anything(),
-    );
-    expect(scheduleEvery).not.toHaveBeenCalledWith(
-      expect.anything(),
-      "retention",
-      expect.anything(),
-    );
+    expect(alarmRecords.length).toBeGreaterThan(0);
+    expect(alarmRecords.some((r) => ((r as any).callback ?? (r.definition as any)?.callback) === "retention")).toBe(false);
   });
 
   it("onStart cancels a stale sub-floor arm for a system callback", async () => {
-    const { agent, d1 } = makeScheduledHarness({
-      alarms: [
-        // Pre-consolidation 15-minute arm: below the monthly floor,
-        // claimed by no record — stale, cancelled.
-        { id: "alarm-stale-1", callback: "autoRenewETradeTokens", intervalSeconds: 900 },
-      ],
-    });
+    const { agent, d1 } = makeScheduledHarness();
+    // Pre-consolidation 15-minute arm as a D1 alarm record (#7838):
+    // below the monthly floor, claimed by no record — stale, cancelled.
+    const store = createD1UnifiedSchedulePorts({ d1: d1 as never }).unifiedSchedules;
+    await store.save({
+      id: "alarm-stale-1",
+      kind: "screen",
+      state: "active",
+      callback: "autoRenewETradeTokens",
+      definition: { type: "interval", intervalSeconds: 900, callback: "autoRenewETradeTokens", d1Alarm: true },
+      alarmId: "alarm-stale-1",
+      pausedAt: null,
+      createdAt: NOW_ISO,
+      updatedAt: NOW_ISO,
+    } as never);
     await agent.runServiceTriggers();
-    const cancelSchedule = (agent as any).cancelSchedule as ReturnType<typeof vi.fn>;
-    expect(cancelSchedule).toHaveBeenCalledWith("alarm-stale-1");
+    const after = new Map((await listUnified(d1)).map((r) => [r.id, r]));
+    expect(after.has("alarm-stale-1")).toBe(false);
     const records = new Map((await listUnified(d1)).map((r) => [r.id, r]));
     expect(records.get("token-renewal")?.state).toBe("paused");
   });

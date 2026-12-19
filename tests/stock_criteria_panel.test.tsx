@@ -197,8 +197,8 @@ describe("Issue #1496 — StockCriteriaPanel", () => {
     expect(el.textContent).toMatch(/no run yet/i);
   });
 
-  it("StockHub wires the panel into the stock run form (source pin, #2896)", () => {
-    const src = readFileSync("src/client/StockHub.tsx", "utf8");
+  it("EquityHub wires the panel into the stock run form (source pin, #2896)", () => {
+    const src = readFileSync("src/client/EquityHub.tsx", "utf8");
     expect(src).toContain("StockCriteriaPanel");
     expect(src).toContain("stockCriteriaToFilter(stockCriteria)");
     expect(src).toContain("lastSentStockFilters");

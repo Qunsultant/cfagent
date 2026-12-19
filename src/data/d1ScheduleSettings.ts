@@ -33,3 +33,11 @@ export async function writeScheduleSetting(
     updatedAt: new Date().toISOString(),
   });
 }
+
+/** Every schedule setting as one snapshot map (Worker context preload). */
+export async function readAllScheduleSettings(
+  db: D1ScheduleSettingsDb,
+): Promise<Map<string, string>> {
+  const rows = await settingsDb(db).select().from(unifiedScheduleSettings);
+  return new Map(rows.map((row) => [row.key, row.value]));
+}

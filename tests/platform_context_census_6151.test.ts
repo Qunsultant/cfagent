@@ -65,8 +65,8 @@ type Disposition = "INTEGRATION" | "INTERNAL" | "RESOLVER";
 const BASELINE: Array<[string, string, number, Disposition]> = [
   ["src/supra/supraflo/core/asyncJobs.ts", "resolveTenantBroker", 1, "INTEGRATION"],
   ["src/agents/orchestrator/meshOptionsStrategyDoor.ts", "resolveRunBrokerContext", 1, "INTEGRATION"],
-  ["src/agents/orchestrator/meshScreenDoor.ts", "resolveScreenProviderForRun", 1, "INTEGRATION"],
   ["src/agents/orchestrator/nlqPorts.ts", "resolveScreenProviderForRun", 1, "INTEGRATION"],
+  ["src/supra/suprares/doors/screenerPersona.ts", "resolveEffectiveTier", 1, "INTEGRATION"],
   ["src/supra/suprapub/adapters/researchPublish.ts", "resolveTenantBroker", 1, "INTEGRATION"],
   ["src/server/routes/handlers/adsRevenueReferrals.ts", "resolveEffectiveTier", 1, "INTEGRATION"],
   ["src/server/routes/handlers/agenticPayments.ts", "resolveEffectiveTier", 6, "INTEGRATION"],

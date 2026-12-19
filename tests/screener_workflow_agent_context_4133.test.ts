@@ -1,19 +1,16 @@
 // @vitest-environment node
 /**
- * Issue #4140 — a workflow started outside an agent must still satisfy
- * AgentWorkflow's init.
+ * Issue #4140 — a workflow started outside an agent errored in
+ * AgentWorkflow's `_initAgent` (324 errored screener firings, zero
+ * steps) because the start path passed the bare command as params;
+ * the fix stamped __agentName/__agentBinding/__workflowName.
  *
- * JobPipelineWorkflow extends PortThinkWorkflow, which extends AgentWorkflow.
- * AgentWorkflow's `_initAgent` runs BEFORE `run()` and throws:
- *
- *   "AgentWorkflow requires __agentName, __agentBinding, and __workflowName
- *    in params. Use agent.runWorkflow() to start workflows with proper agent
- *    context."
- *
- * Every screener firing did exactly that — 324 errored instances, zero steps,
- * none complete — because the start path passed the bare command as params.
- * This pin freezes the three keys on the start path, and that the generic
- * payload's id fields survive alongside them (#6836).
+ * SupraFlo host decoupling supersedes that fix: JobPipelineWorkflow
+ * extends PortThinkWorkflow, which now extends plain
+ * WorkflowEntrypoint — there is no agent init to satisfy, so the
+ * stamp is deleted. This pin freezes the stamp's ABSENCE on the
+ * start path, and that the generic payload's id fields ride alone
+ * (#6836).
  */
 import { describe, it, expect } from "vitest";
 import { startWorkflowInstance } from "../src/workflows/cfWorkflowAdapter";
@@ -44,16 +41,16 @@ function captureBinding() {
   return { binding, calls };
 }
 
-describe("workflow start carries AgentWorkflow context (#4140)", () => {
-  it("passes __agentName, __agentBinding and __workflowName alongside the command", async () => {
+describe("workflow start carries no AgentWorkflow stamp (#4140 superseded)", () => {
+  it("passes no __agentName, __agentBinding or __workflowName alongside the command", async () => {
     const { binding, calls } = captureBinding();
     await startWorkflowInstance(binding as never, command());
 
     expect(calls).toHaveLength(1);
     const params = calls[0].params;
-    expect(params.__agentName).toBe("owner@example.com");
-    expect(params.__agentBinding).toBe("ORCHESTRATOR_AGENT");
-    expect(params.__workflowName).toBe("JOB_PIPELINE_WORKFLOW");
+    expect(params.__agentName).toBeUndefined();
+    expect(params.__agentBinding).toBeUndefined();
+    expect(params.__workflowName).toBeUndefined();
 
     // The generic payload carries ids only (#6836 claim-check):
     // the run's identity and idempotency key ride these fields;
@@ -65,18 +62,12 @@ describe("workflow start carries AgentWorkflow context (#4140)", () => {
     expect(params.shards).toBeUndefined();
   });
 
-  it("uses the system instance name when the command has no login, never as the run owner", async () => {
+  it("invents no system identity when the command has no login", async () => {
     const { binding, calls } = captureBinding();
     await startWorkflowInstance(binding as never, command({ userLogin: "" }));
 
-    // run() still refuses an empty login (#1185); this only names the DO.
-    expect(calls[0].params.__agentName).toBe("system");
+    // run() still refuses an empty login (#1185); no stamp names a DO.
+    expect(calls[0].params.__agentName).toBeUndefined();
     expect(calls[0].params.userLogin).toBe("");
-  });
-
-  it("lets a caller name a different workflow binding", async () => {
-    const { binding, calls } = captureBinding();
-    await startWorkflowInstance(binding as never, command(), "OTHER_WORKFLOW");
-    expect(calls[0].params.__workflowName).toBe("OTHER_WORKFLOW");
   });
 });

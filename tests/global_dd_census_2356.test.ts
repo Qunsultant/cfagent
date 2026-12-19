@@ -237,7 +237,7 @@ const STEP4A_DATA_LAYER_FILES: Array<[string, number]> = [
 const STEP4D_SERVICE_FILES = [
   "src/services/scheduledReports.ts",
   "src/agents/orchestrator/autopilot.ts",
-  "src/server/routes/handlers/screenerPresets.ts",
+  "src/supra/suprares/core/screenerPresetService.ts",
   "src/server/routes/handlers/reports.ts",
   "src/server/routes/handlers/autopilot.ts",
   "src/agents/orchestrator/chatTurnHelpers.ts",
@@ -1169,6 +1169,9 @@ const STEP5B_PORT_SITES: Array<[string, string, number]> = [
   ["src/services/providerConnections.ts", "wiredMembershipStore", 1],
   ["src/services/scheduledReports.ts", "wiredAliasKv", 1],
   ["src/supra/supraflo/core/asyncJobs.ts", "wiredAliasKv", 1],
+  // #7838: screener door persona enforcement composes the same
+  // membership factory — no new funnel, no bypass.
+  ["src/supra/suprares/doors/screenerPersona.ts", "wiredMembershipStore", 1],
   ["src/supra/suprasec/core/identity/iaaaLogin.ts", "listSessionFamilyEntries", 2],
   ["src/supra/suprasec/core/identity/iaaaLogin.ts", "wiredMembershipStore", 2],
   ["src/supra/suprasec/core/sessions/session.ts", "listSessionFamilyEntries", 1],

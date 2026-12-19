@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Issue #4433 ([One engine] #3550 S5b): the neutral route runs on the engine.
  *
  * POST /api/broker/screen executes as a JobPipelineWorkflow run through
@@ -26,7 +26,8 @@ vi.mock("../src/services/tenantProviders", async (importOriginal) => {
   return { ...actual, resolveTenantBroker: async () => tenant.broker };
 });
 
-vi.mock("../src/services/nasdaqListings", () => ({
+vi.mock("../src/services/nasdaqListings", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/services/nasdaqListings")>()),
   fetchAllUsStockListings: async () => {
     if (listingsState.fail) throw new Error("listings upstream down");
     return Array.from({ length: listingsState.size }, (_, i) => ({

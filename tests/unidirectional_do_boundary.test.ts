@@ -248,6 +248,10 @@ const ALLOWED_TRANSITIVE: Record<string, AllowEntry> = {
     reason: "Direct gateway import — same documented exception as the call/import entry for this file.",
     owner: "#4237 / #6928",
   },
+  "src/server/routes/workerSchedulesContext.ts": {
+    reason: "#7838 D1-backed schedules context: reaches the gateway only through dispatchScheduleCallbackFromWorker (executeScheduleCallback on the shared orchestrator) — the dispatch leg, no ScheduledAgent reach.",
+    owner: "#7838",
+  },
   "src/server/routes/messaging.ts": {
     reason: "Direct gateway import — same documented exception as the call/import entry for this file.",
     owner: "conversational",

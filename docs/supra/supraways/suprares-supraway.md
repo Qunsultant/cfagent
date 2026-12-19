@@ -397,3 +397,27 @@ migration and schemas, the registry entry, the ledger measures.
 **Enforcement:** barrel/import pins, generated-migration discipline,
 door-schema pins, and the #5828 inventory naming every converted
 variation. Added 2026-12-12 by #5828.
+
+## Direct generated doors (#7838, 2026-12-17)
+
+Caller -> generated door -> service, per suprahub-SW-22. The screener
+registry (`src/supra/suprares/doors/screenerRoutes.ts`) generates
+`/api/v2/screener/<operation>`, `api_screener_<operation>`,
+`mcp_screener_<operation>`, OpenAPI, catalogue registration, and the
+generated EquityHub sections from one field-level Zod schema per
+operation. Execution is SupraFlo workflow consumed directly; DO-free
+everywhere else; no legacy path, platform command, fallback, alias, or
+intermediary. RJSF: `@rjsf/fluentui-rc` declares northstar/React <=17
+peers it does not use at runtime under React 19; `.npmrc`
+`legacy-peer-deps=true` is the recorded install-policy exception for that
+peer-only mismatch, to be removed when the theme updates its peers or the
+seam swaps renderer (supraexp-SW-5 seam keeps the swap one file).
+
+Service completion (same slice): the service is the one
+implementation — doors translate transport to typed input and call
+it; identity is the resolved userLogin parameter, never a header
+read in the core; persona/audience refusal is named and enforced
+server-side before the service runs. Enforcement:
+`tests/screener_service_7838.test.ts` (execute-level per operation,
+audience 403, header spoof, options projection, collation fixture,
+regenerate) plus the thin-router inventory delegations.

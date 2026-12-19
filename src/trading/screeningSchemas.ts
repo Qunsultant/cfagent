@@ -228,7 +228,7 @@ export interface StockScreenRequest {
   patternQualifications?: string[];
   /**
    * Issue #4431 (S5/N3): the run body's provider/broker claims,
-   * sent by the Stock Hub for the tenant-resolved selection.
+   * sent by the Equity Hub for the tenant-resolved selection.
    * Envelope only, split out here; never forwarded into the
    * engine filter. The routes validate them against the
    * tenant-resolved values (resolveManualScreenProviders) and

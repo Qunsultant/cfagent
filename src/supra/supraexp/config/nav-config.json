@@ -11,7 +11,8 @@
       "surface": "shell",
       "surfaceReason": "Renders PageShell; migrates to PageTemplate in S-U4.",
       "surfaceFile": "src/client/chat/tabs/AdsTab.tsx",
-      "surfaceWave": "S-U4"
+      "surfaceWave": "S-U4",
+      "audience": "tenant"
     },
     {
       "id": "agents",
@@ -31,7 +32,8 @@
       "url": "?tab=agents",
       "surface": "template",
       "surfaceReason": "Renders PageTemplate; migrated in Wave 2 W2-2 (7455).",
-      "surfaceFile": "src/client/AgentsPanel.tsx"
+      "surfaceFile": "src/client/AgentsPanel.tsx",
+      "audience": "platform"
     },
     {
       "id": "approvals",
@@ -44,7 +46,8 @@
       "surface": "shell",
       "surfaceReason": "Renders PageShell; migrates to PageTemplate in S-U5.",
       "surfaceFile": "src/client/ApprovalsPanel.tsx",
-      "surfaceWave": "S-U5"
+      "surfaceWave": "S-U5",
+      "audience": "consumer"
     },
     {
       "id": "assets-hub",
@@ -67,7 +70,8 @@
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the assets-hub sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
       "surfaceWave": "S-U6",
-      "defaultView": "forex"
+      "defaultView": "forex",
+      "audience": "consumer"
     },
     {
       "id": "audit-vault",
@@ -88,7 +92,8 @@
       "surface": "template",
       "surfaceReason": "Renders PageTemplate; the Audit & Vault page with its two views (#4575).",
       "surfaceFile": "src/client/AuditVaultPage.tsx",
-      "defaultView": "audit"
+      "defaultView": "audit",
+      "audience": "tenant"
     },
     {
       "id": "autopilot",
@@ -110,7 +115,8 @@
       "surface": "template",
       "surfaceReason": "Renders PageTemplate; migrated in #3140 (Wave 1).",
       "surfaceFile": "src/client/components/AutopilotControlCenter.tsx",
-      "defaultView": "performance"
+      "defaultView": "performance",
+      "audience": "consumer"
     },
     {
       "id": "billing",
@@ -132,7 +138,8 @@
       "surfaceReason": "Renders PageShell; migrates to PageTemplate in S-U4.",
       "surfaceFile": "src/client/BillingServicingPanel.tsx",
       "surfaceWave": "S-U4",
-      "defaultView": "overview"
+      "defaultView": "overview",
+      "audience": "consumer"
     },
     {
       "id": "chat",
@@ -151,7 +158,8 @@
       },
       "url": "?tab=chat",
       "surface": "exception",
-      "surfaceReason": "Conversation UI, not a page — PageTemplate chrome does not apply."
+      "surfaceReason": "Conversation UI, not a page — PageTemplate chrome does not apply.",
+      "audience": "consumer"
     },
     {
       "id": "checkout",
@@ -172,7 +180,8 @@
       "surface": "shell",
       "surfaceReason": "Renders PageShell; no slice owns this surface yet — wave assigned when a migration slice is filed.",
       "surfaceFile": "src/client/CheckoutPanel.tsx",
-      "surfaceWave": "unassigned"
+      "surfaceWave": "unassigned",
+      "audience": "consumer"
     },
     {
       "id": "data-hub",
@@ -193,7 +202,8 @@
       "surface": "template",
       "surfaceReason": "Renders PageTemplate; migrated in #6501.",
       "surfaceFile": "src/client/DataHubHome.tsx",
-      "defaultView": "data-providers"
+      "defaultView": "data-providers",
+      "audience": "tenant"
     },
     {
       "id": "docs",
@@ -213,7 +223,8 @@
       "url": "?tab=docs",
       "surface": "template",
       "surfaceReason": "Renders PageTemplate; migrated in Wave 2 W2-2 (7455).",
-      "surfaceFile": "src/client/DocsAndReportsPanel.tsx"
+      "surfaceFile": "src/client/DocsAndReportsPanel.tsx",
+      "audience": "consumer"
     },
     {
       "id": "endpoints",
@@ -233,7 +244,8 @@
       "url": "?tab=endpoints",
       "surface": "template",
       "surfaceReason": "Renders PageTemplate; migrated in Wave 2 W2-2 (7455).",
-      "surfaceFile": "src/client/chat/tabs/EndpointsTab.tsx"
+      "surfaceFile": "src/client/chat/tabs/EndpointsTab.tsx",
+      "audience": "admin"
     },
     {
       "id": "goal-screen",
@@ -247,7 +259,8 @@
       "surface": "hub",
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the goal-screen sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
-      "surfaceWave": "S-U6"
+      "surfaceWave": "S-U6",
+      "audience": "consumer"
     },
     {
       "id": "ledger",
@@ -269,7 +282,8 @@
       "surface": "hub",
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the ledger sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
-      "surfaceWave": "S-U6"
+      "surfaceWave": "S-U6",
+      "audience": "consumer"
     },
     {
       "id": "marketing-hub",
@@ -292,7 +306,8 @@
       "surfaceReason": "Renders PageShell; migrates to PageTemplate in S-U5.",
       "surfaceFile": "src/client/MarketingHubHome.tsx",
       "surfaceWave": "S-U5",
-      "defaultView": "referrals"
+      "defaultView": "referrals",
+      "audience": "tenant"
     },
     {
       "id": "nav-settings",
@@ -305,7 +320,8 @@
       "surface": "template",
       "surfaceReason": "Renders PageTemplate; the navigation presets + visible-tabs settings page (issues 3696 and 3697).",
       "surfaceFile": "src/client/NavSettingsPage.tsx",
-      "defaultView": "broker"
+      "defaultView": "broker",
+      "audience": "consumer"
     },
     {
       "id": "observability",
@@ -326,7 +342,8 @@
       "surface": "template",
       "surfaceReason": "Renders PageTemplate; migrated in Wave 2 W2-1 (7294).",
       "surfaceFile": "src/client/ObservabilityHome.tsx",
-      "defaultView": "archive"
+      "defaultView": "archive",
+      "audience": "admin"
     },
     {
       "id": "omnichannel",
@@ -348,7 +365,8 @@
       "surface": "hub",
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the omnichannel sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
-      "surfaceWave": "S-U6"
+      "surfaceWave": "S-U6",
+      "audience": "tenant"
     },
     {
       "id": "options",
@@ -362,7 +380,8 @@
       "surface": "template",
       "surfaceReason": "Renders PageTemplate; migrated in #3139 (Wave 1).",
       "surfaceFile": "src/client/OptionsHub.tsx",
-      "defaultView": "strategy-scanner"
+      "defaultView": "strategy-scanner",
+      "audience": "consumer"
     },
     {
       "id": "options-flows",
@@ -375,7 +394,8 @@
       "surface": "shell",
       "surfaceReason": "Renders PageShell; migrates to PageTemplate in S-U8.",
       "surfaceFile": "src/client/options/flows/OptionsFlowsHub.tsx",
-      "surfaceWave": "S-U8"
+      "surfaceWave": "S-U8",
+      "audience": "consumer"
     },
     {
       "id": "options-screener",
@@ -396,7 +416,8 @@
       "surface": "template",
       "surfaceReason": "Renders PageTemplate; migrated in #5185 (S-U8).",
       "surfaceFile": "src/client/OptionsScreenerPage.tsx",
-      "defaultView": "strategy-scanner"
+      "defaultView": "strategy-scanner",
+      "audience": "consumer"
     },
     {
       "id": "order",
@@ -417,7 +438,8 @@
       "url": "?tab=order",
       "surface": "template",
       "surfaceReason": "Renders PageTemplate; migrated in #3138 (Wave 1).",
-      "surfaceFile": "src/client/OrderTicketPanel.tsx"
+      "surfaceFile": "src/client/OrderTicketPanel.tsx",
+      "audience": "consumer"
     },
     {
       "id": "orders",
@@ -431,7 +453,8 @@
       "surface": "hub",
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the orders sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
-      "surfaceWave": "S-U6"
+      "surfaceWave": "S-U6",
+      "audience": "consumer"
     },
     {
       "id": "payment-assurance",
@@ -453,7 +476,8 @@
       "surfaceReason": "Renders PageShell; no slice owns this surface yet — wave assigned when a migration slice is filed.",
       "surfaceFile": "src/client/PaymentWorkflowAssurance.tsx",
       "surfaceWave": "unassigned",
-      "defaultView": "simulation"
+      "defaultView": "simulation",
+      "audience": "admin"
     },
     {
       "id": "payments",
@@ -476,7 +500,8 @@
       "surfaceReason": "Renders PageShell; migrates to PageTemplate in S-U4.",
       "surfaceFile": "src/client/PaymentsPage.tsx",
       "surfaceWave": "S-U4",
-      "defaultView": "gateways"
+      "defaultView": "gateways",
+      "audience": "consumer"
     },
     {
       "id": "platform-admin",
@@ -497,7 +522,8 @@
       "surface": "template",
       "surfaceReason": "Renders PageTemplate; migrated in Wave 2 W2-2 (7455).",
       "surfaceFile": "src/client/PlatformAdminPage.tsx",
-      "defaultView": "ads"
+      "defaultView": "ads",
+      "audience": "admin"
     },
     {
       "id": "portfolio",
@@ -519,7 +545,8 @@
       "surface": "hub",
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the portfolio sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
-      "surfaceWave": "S-U6"
+      "surfaceWave": "S-U6",
+      "audience": "consumer"
     },
     {
       "id": "product-hub",
@@ -540,7 +567,8 @@
       "surface": "template",
       "surfaceReason": "Renders PageTemplate; the Product Hub page (#4530).",
       "surfaceFile": "src/client/ProductHub.tsx",
-      "defaultView": "products"
+      "defaultView": "products",
+      "audience": "tenant"
     },
     {
       "id": "referrals",
@@ -553,7 +581,8 @@
       "surface": "shell",
       "surfaceReason": "Renders PageShell; migrates to PageTemplate in S-U4.",
       "surfaceFile": "src/client/chat/tabs/ReferralsTab.tsx",
-      "surfaceWave": "S-U4"
+      "surfaceWave": "S-U4",
+      "audience": "consumer"
     },
     {
       "id": "reports",
@@ -567,7 +596,8 @@
       "surface": "hub",
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the reports sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
-      "surfaceWave": "S-U6"
+      "surfaceWave": "S-U6",
+      "audience": "consumer"
     },
     {
       "id": "research",
@@ -578,9 +608,10 @@
       "description": "Zero-credential dual market-data feed, fundamental peer comparison. Retired in #4626; redirects to ?tab=stock-hub&view=research.",
       "url": "?tab=research",
       "surface": "hub",
-      "surfaceReason": "Standalone ?tab=research retired in S1 (#4626) to ?tab=stock-hub&view=research; MarketDataResearchHub renders inside StockHub / the trading hub without a nested PageShell (#5185 S-U8).",
+      "surfaceReason": "Standalone ?tab=research retired in S1 (#4626) to ?tab=stock-hub&view=research; MarketDataResearchHub renders inside EquityHub / the trading hub without a nested PageShell (#5185 S-U8).",
       "surfaceFile": "src/client/TradeHub.tsx",
-      "surfaceWave": "S-U6"
+      "surfaceWave": "S-U6",
+      "audience": "consumer"
     },
     {
       "id": "revenue",
@@ -603,7 +634,8 @@
       "surfaceReason": "Renders PageShell; migrates to PageTemplate in S-U4.",
       "surfaceFile": "src/client/chat/tabs/RevenueTab.tsx",
       "surfaceWave": "S-U4",
-      "defaultView": "metrics"
+      "defaultView": "metrics",
+      "audience": "admin"
     },
     {
       "id": "review",
@@ -617,7 +649,8 @@
       "surface": "hub",
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the review sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
-      "surfaceWave": "S-U6"
+      "surfaceWave": "S-U6",
+      "audience": "platform"
     },
     {
       "id": "risk-analysis",
@@ -629,7 +662,8 @@
       "url": "?tab=risk-analysis",
       "surface": "template",
       "surfaceReason": "Renders PageTemplate; the conforming reference page.",
-      "surfaceFile": "src/client/RiskAnalysisPanel.tsx"
+      "surfaceFile": "src/client/RiskAnalysisPanel.tsx",
+      "audience": "consumer"
     },
     {
       "id": "scanner",
@@ -643,7 +677,8 @@
       "surface": "hub",
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the scanner sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
-      "surfaceWave": "S-U6"
+      "surfaceWave": "S-U6",
+      "audience": "consumer"
     },
     {
       "id": "schedules",
@@ -656,7 +691,8 @@
       "surface": "template",
       "surfaceReason": "Renders PageTemplate; migrated in Wave 2 W2-1 (7294).",
       "surfaceFile": "src/client/SchedulesHome.tsx",
-      "defaultView": "list"
+      "defaultView": "list",
+      "audience": "tenant"
     },
     {
       "id": "screeners",
@@ -670,7 +706,8 @@
       "surface": "hub",
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the screeners sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
-      "surfaceWave": "S-U6"
+      "surfaceWave": "S-U6",
+      "audience": "consumer"
     },
     {
       "id": "search",
@@ -692,7 +729,8 @@
       "surfaceReason": "Renders PageShell; no slice owns this surface yet — wave assigned when a migration slice is filed.",
       "surfaceFile": "src/client/search/SearchHub.tsx",
       "surfaceWave": "unassigned",
-      "defaultView": "nlq"
+      "defaultView": "nlq",
+      "audience": "platform"
     },
     {
       "id": "security-hub",
@@ -713,7 +751,8 @@
       "surface": "template",
       "surfaceReason": "Renders PageTemplate; migrated in #6164.",
       "surfaceFile": "src/client/SecurityHubHome.tsx",
-      "defaultView": "iaaa-admin"
+      "defaultView": "iaaa-admin",
+      "audience": "admin"
     },
     {
       "id": "social",
@@ -726,18 +765,19 @@
       "surface": "shell",
       "surfaceReason": "Renders PageShell; migrates to PageTemplate in S-U4.",
       "surfaceFile": "src/client/SocialPostingPanel.tsx",
-      "surfaceWave": "S-U4"
+      "surfaceWave": "S-U4",
+      "audience": "consumer"
     },
     {
       "id": "stock-hub",
       "retain": true,
       "navGroup": "stock-hub",
-      "crumb": "Stock Hub",
+      "crumb": "Equity Hub",
       "category": "Intelligence",
       "icon": "Scanner",
-      "description": "Stock Hub: autonomous stock screens, manual stock screens, and market research",
+      "description": "Equity Hub: autonomous equity screens, manual equity screens, and market research",
       "navEntry": {
-        "label": "Stock Hub",
+        "label": "Equity Hub",
         "shortLabel": "Stocks",
         "navOrder": 5,
         "defaultVisible": true,
@@ -746,10 +786,11 @@
       },
       "url": "?tab=stock-hub",
       "surface": "hub",
-      "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the stock-hub sub-tab migrates in S-U6.",
+      "surfaceReason": "EquityHub renders inside the trading hub's PageShell wrapper at the canonical stock-hub address (#7838).",
       "surfaceFile": "src/client/TradeHub.tsx",
       "surfaceWave": "S-U6",
-      "defaultView": "stocks"
+      "defaultView": "stocks",
+      "audience": "consumer"
     },
     {
       "id": "track-record",
@@ -763,7 +804,8 @@
       "surface": "hub",
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the track-record sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
-      "surfaceWave": "S-U6"
+      "surfaceWave": "S-U6",
+      "audience": "consumer"
     },
     {
       "id": "trading",
@@ -777,7 +819,8 @@
       "surface": "hub",
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the trading sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
-      "surfaceWave": "S-U6"
+      "surfaceWave": "S-U6",
+      "audience": "consumer"
     },
     {
       "id": "voice",
@@ -799,7 +842,8 @@
       "surface": "hub",
       "surfaceReason": "Renders inside the trading hub's PageShell wrapper; migrates when the voice sub-tab migrates in S-U6.",
       "surfaceFile": "src/client/TradeHub.tsx",
-      "surfaceWave": "S-U6"
+      "surfaceWave": "S-U6",
+      "audience": "consumer"
     },
     {
       "id": "workflow-catalog",
@@ -812,7 +856,8 @@
       "surface": "template",
       "surfaceReason": "Renders PageTemplate; migrated in #4575 together with its two sub-tabs.",
       "surfaceFile": "src/client/WorkflowCatalogPage.tsx",
-      "defaultView": "workflows"
+      "defaultView": "workflows",
+      "audience": "platform"
     },
     {
       "id": "workflow-runs",
@@ -834,7 +879,8 @@
       "surfaceReason": "Renders PageShell; migrates to PageTemplate in S-U4.",
       "surfaceFile": "src/client/WorkflowRunsPanel.tsx",
       "surfaceWave": "S-U4",
-      "defaultView": "faq"
+      "defaultView": "faq",
+      "audience": "platform"
     },
     {
       "id": "workflows",
@@ -856,7 +902,8 @@
       "surfaceReason": "Renders PageShell; migrates to PageTemplate in S-U4.",
       "surfaceFile": "src/client/WorkflowsHub.tsx",
       "surfaceWave": "S-U4",
-      "defaultView": "faq"
+      "defaultView": "faq",
+      "audience": "platform"
     }
   ],
   "sections": [
@@ -896,7 +943,8 @@
         "badge": "Stocks",
         "badgeType": "pro",
         "description": "Multi-factor equity screener and fundamental valuation filters",
-        "url": "?tab=stock-hub&view=stocks"
+        "url": "?tab=stock-hub&view=stocks",
+        "audience": "consumer"
       },
       {
         "id": "new-screen",
@@ -906,7 +954,8 @@
         "badge": "New",
         "badgeType": "ai",
         "description": "Execute a manual multi-factor stock screener with customizable criteria and filters",
-        "url": "?tab=stock-hub&view=new-screen"
+        "url": "?tab=stock-hub&view=new-screen",
+        "audience": "consumer"
       },
       {
         "id": "research",
@@ -916,7 +965,8 @@
         "badge": "Feed",
         "badgeType": "new",
         "description": "Zero-credential dual market-data feed, fundamental peer comparison",
-        "url": "?tab=stock-hub&view=research"
+        "url": "?tab=stock-hub&view=research",
+        "audience": "consumer"
       },
       {
         "id": "patterns",
@@ -926,7 +976,8 @@
         "badge": "Patterns",
         "badgeType": "ai",
         "description": "Stock market setup signatures from the setup catalog — read-only, apply one to a new screen",
-        "url": "?tab=stock-hub&view=patterns"
+        "url": "?tab=stock-hub&view=patterns",
+        "audience": "consumer"
       },
       {
         "id": "opportunity-hunt",
@@ -936,7 +987,8 @@
         "badge": "Hunt",
         "badgeType": "ai",
         "description": "Entry signals from the pattern strategies over the tradable universe's daily closes — run it on demand and see the setups",
-        "url": "?tab=stock-hub&view=opportunity-hunt"
+        "url": "?tab=stock-hub&view=opportunity-hunt",
+        "audience": "consumer"
       },
       {
         "id": "presets",
@@ -946,7 +998,8 @@
         "badge": "Presets",
         "badgeType": "ai",
         "description": "Your saved screening configurations, plus proposed starter presets to copy to My Presets",
-        "url": "?tab=stock-hub&view=presets"
+        "url": "?tab=stock-hub&view=presets",
+        "audience": "consumer"
       }
     ],
     "options-screener": [
@@ -958,7 +1011,8 @@
         "badge": "Scan",
         "badgeType": "mcp",
         "description": "Pattern matching, technical breakout, and momentum scans",
-        "url": "?tab=options&view=strategy-scanner"
+        "url": "?tab=options&view=strategy-scanner",
+        "audience": "consumer"
       },
       {
         "id": "options-runs",
@@ -968,7 +1022,8 @@
         "badge": "Runs",
         "badgeType": "neutral",
         "description": "The options run record: manual and scheduled research runs",
-        "url": "?tab=options&view=options-runs"
+        "url": "?tab=options&view=options-runs",
+        "audience": "consumer"
       },
       {
         "id": "discovery",
@@ -978,7 +1033,8 @@
         "badge": "Runs",
         "badgeType": "neutral",
         "description": "The Discovery Scanner view: discovered strategies for a symbol or universe",
-        "url": "?tab=options&view=strategy-discovery&discoveryView=discovery"
+        "url": "?tab=options&view=strategy-discovery&discoveryView=discovery",
+        "audience": "consumer"
       },
       {
         "id": "strategy-panel",
@@ -988,7 +1044,8 @@
         "badge": "Strategy",
         "badgeType": "ai",
         "description": "The Builder / Payoff Analyzer view: build and analyze multi-leg strategies with payoff charts and Greeks",
-        "url": "?tab=options&view=strategy-discovery&discoveryView=builder"
+        "url": "?tab=options&view=strategy-discovery&discoveryView=builder",
+        "audience": "consumer"
       },
       {
         "id": "contracts-screener",
@@ -998,7 +1055,8 @@
         "badge": "Contracts",
         "badgeType": "ai",
         "description": "Directly filter individual Call and Put contracts across symbols, DTE windows, strikes, and Greeks",
-        "url": "?tab=options&view=contracts-screener"
+        "url": "?tab=options&view=contracts-screener",
+        "audience": "consumer"
       },
       {
         "id": "custom-thesis",
@@ -1008,7 +1066,8 @@
         "badge": "Thesis",
         "badgeType": "ai",
         "description": "Declare target prices, target dates, and IV assumptions to filter and rank tailored candidate structures",
-        "url": "?tab=options&view=custom-thesis"
+        "url": "?tab=options&view=custom-thesis",
+        "audience": "consumer"
       },
       {
         "id": "nlq-options",
@@ -1018,7 +1077,8 @@
         "badge": "NLQ",
         "badgeType": "neutral",
         "description": "Natural-language options screen: describe the trade and scan underlyings for it",
-        "url": "?tab=options&view=nlq-options"
+        "url": "?tab=options&view=nlq-options",
+        "audience": "consumer"
       },
       {
         "id": "ai-strategy-ideas",
@@ -1028,7 +1088,8 @@
         "badge": "AI",
         "badgeType": "ai",
         "description": "Multi-stage AI evaluation of option chains against raw market data, with export",
-        "url": "?tab=options&view=ai-strategy-ideas"
+        "url": "?tab=options&view=ai-strategy-ideas",
+        "audience": "consumer"
       },
       {
         "id": "iv-history",
@@ -1038,7 +1099,8 @@
         "badge": "IV",
         "badgeType": "neutral",
         "description": "Historical and implied volatility percentile ranks",
-        "url": "?tab=options&view=iv-history"
+        "url": "?tab=options&view=iv-history",
+        "audience": "consumer"
       },
       {
         "id": "options-flows",
@@ -1048,7 +1110,8 @@
         "badge": "Flows",
         "badgeType": "live",
         "description": "Institutional block trades, sweeps, and dark pool prints",
-        "url": "?tab=options&view=options-flows"
+        "url": "?tab=options&view=options-flows",
+        "audience": "consumer"
       }
     ],
     "assets-hub": [
@@ -1060,7 +1123,8 @@
         "badge": "Planned",
         "badgeType": "neutral",
         "description": "Screen foreign-exchange pairs — planned, no provider adapter yet",
-        "url": "?tab=assets-hub&view=forex"
+        "url": "?tab=assets-hub&view=forex",
+        "audience": "consumer"
       },
       {
         "id": "futures",
@@ -1070,7 +1134,8 @@
         "badge": "Planned",
         "badgeType": "neutral",
         "description": "Screen futures contracts — planned, no provider adapter yet",
-        "url": "?tab=assets-hub&view=futures"
+        "url": "?tab=assets-hub&view=futures",
+        "audience": "consumer"
       },
       {
         "id": "commodities",
@@ -1080,7 +1145,8 @@
         "badge": "Planned",
         "badgeType": "neutral",
         "description": "Screen commodities — planned, no provider adapter yet",
-        "url": "?tab=assets-hub&view=commodities"
+        "url": "?tab=assets-hub&view=commodities",
+        "audience": "consumer"
       },
       {
         "id": "bonds",
@@ -1090,7 +1156,8 @@
         "badge": "Planned",
         "badgeType": "neutral",
         "description": "Screen bonds — planned, no provider adapter yet",
-        "url": "?tab=assets-hub&view=bonds"
+        "url": "?tab=assets-hub&view=bonds",
+        "audience": "consumer"
       }
     ],
     "workflow-runs": [
@@ -1102,7 +1169,8 @@
         "badge": "Docs",
         "badgeType": "pro",
         "description": "Generated options and stock reports with PDF/XLSX/CSV downloads",
-        "url": "?tab=docs"
+        "url": "?tab=docs",
+        "audience": "consumer"
       },
       {
         "id": "workflows",
@@ -1112,7 +1180,8 @@
         "badge": "14 Guides",
         "badgeType": "neutral",
         "description": "Platform architecture guides, strategy playbooks, order mechanics & FAQ",
-        "url": "?tab=workflows"
+        "url": "?tab=workflows",
+        "audience": "platform"
       },
       {
         "id": "workflow-catalog",
@@ -1122,7 +1191,8 @@
         "badge": "Stages",
         "badgeType": "neutral",
         "description": "Every runnable workflow and each stage's modes, artifacts, checkpoint and approval",
-        "url": "?tab=workflow-catalog"
+        "url": "?tab=workflow-catalog",
+        "audience": "platform"
       },
       {
         "id": "reports",
@@ -1132,7 +1202,8 @@
         "badge": "Reports",
         "badgeType": "pro",
         "description": "Comprehensive market screener reports and run details",
-        "url": "?tab=reports"
+        "url": "?tab=reports",
+        "audience": "consumer"
       },
       {
         "id": "review",
@@ -1142,7 +1213,8 @@
         "badge": "Review",
         "badgeType": "ai",
         "description": "Autonomous proposal evaluation and human-in-the-loop approvals",
-        "url": "?tab=review"
+        "url": "?tab=review",
+        "audience": "platform"
       },
       {
         "id": "track-record",
@@ -1152,7 +1224,8 @@
         "badge": "Track",
         "badgeType": "pro",
         "description": "Recommendation track record, hit rates, and historical outcomes",
-        "url": "?tab=track-record"
+        "url": "?tab=track-record",
+        "audience": "consumer"
       }
     ],
     "agents": [
@@ -1164,7 +1237,8 @@
         "badge": "Mesh",
         "badgeType": "ai",
         "description": "Autonomous agents, capabilities, heartbeats, and peer delegations",
-        "url": "?tab=agents"
+        "url": "?tab=agents",
+        "audience": "platform"
       },
       {
         "id": "endpoints",
@@ -1174,7 +1248,8 @@
         "badge": "MCP",
         "badgeType": "mcp",
         "description": "Model Context Protocol tools, OpenAPI schemas, and server endpoints",
-        "url": "?tab=endpoints"
+        "url": "?tab=endpoints",
+        "audience": "admin"
       }
     ],
     "platform-admin": [
@@ -1184,7 +1259,8 @@
         "shortLabel": "Workspace banners and sponsor placements",
         "icon": "Banners",
         "description": "Workspace banners and sponsor placements",
-        "url": "?tab=platform-admin&view=ads"
+        "url": "?tab=platform-admin&view=ads",
+        "audience": "admin"
       },
       {
         "id": "platform-admin:provenance",
@@ -1192,7 +1268,8 @@
         "shortLabel": "DID, MCP client, attestation & ledger",
         "icon": "Provenance",
         "description": "DID, MCP client, attestation & ledger",
-        "url": "?tab=platform-admin&view=provenance"
+        "url": "?tab=platform-admin&view=provenance",
+        "audience": "admin"
       },
       {
         "id": "platform-admin:api-keys",
@@ -1200,7 +1277,8 @@
         "shortLabel": "MCP transport access for external clients",
         "icon": "ApiKeys",
         "description": "MCP transport access for external clients",
-        "url": "?tab=platform-admin&view=api-keys"
+        "url": "?tab=platform-admin&view=api-keys",
+        "audience": "admin"
       },
       {
         "id": "platform-admin:tenants",
@@ -1208,7 +1286,8 @@
         "shortLabel": "Tenant create, list, settings, and members",
         "icon": "Agents",
         "description": "Tenant create, list, settings, and members",
-        "url": "?tab=platform-admin&view=tenants"
+        "url": "?tab=platform-admin&view=tenants",
+        "audience": "admin"
       },
       {
         "id": "platform-admin:channels",
@@ -1216,7 +1295,8 @@
         "shortLabel": "Delivery-channel enablement per tenant",
         "icon": "Omnichannel",
         "description": "Delivery-channel enablement per tenant",
-        "url": "?tab=platform-admin&view=channels"
+        "url": "?tab=platform-admin&view=channels",
+        "audience": "tenant"
       },
       {
         "id": "platform-admin:suprapub",
@@ -1224,7 +1304,8 @@
         "shortLabel": "Delivery channels, doors and send test",
         "icon": "Endpoints",
         "description": "Delivery channels, doors and send test",
-        "url": "?tab=platform-admin&view=suprapub"
+        "url": "?tab=platform-admin&view=suprapub",
+        "audience": "admin"
       },
       {
         "id": "platform-admin:accounts",
@@ -1232,7 +1313,8 @@
         "shortLabel": "Self-service account setup, tier, credits, subscriptions & catalogue",
         "icon": "Contracts",
         "description": "Self-service account setup, tier, credits, subscriptions & catalogue",
-        "url": "?tab=platform-admin&view=accounts"
+        "url": "?tab=platform-admin&view=accounts",
+        "audience": "tenant"
       },
       {
         "id": "platform-admin:engine-tuning",
@@ -1240,7 +1322,8 @@
         "shortLabel": "Configure trade engine, parameters, and safety controls",
         "icon": "Settings",
         "description": "Configure trade engine, parameters, and safety controls",
-        "url": "?tab=platform-admin&view=engine-tuning"
+        "url": "?tab=platform-admin&view=engine-tuning",
+        "audience": "admin"
       },
       {
         "id": "platform-admin:nav-config",
@@ -1248,7 +1331,8 @@
         "shortLabel": "Menu allowances, per-user allow-lists, and persona defaults",
         "icon": "Approvals",
         "description": "Menu allowances, per-user allow-lists, and persona defaults",
-        "url": "?tab=platform-admin&view=nav-config"
+        "url": "?tab=platform-admin&view=nav-config",
+        "audience": "admin"
       }
     ],
     "data-hub": [
@@ -1258,7 +1342,8 @@
         "shortLabel": "Provisioning lifecycle for market-data providers",
         "icon": "DataProviders",
         "description": "Provisioning lifecycle for market-data providers",
-        "url": "?tab=data-hub&view=data-providers"
+        "url": "?tab=data-hub&view=data-providers",
+        "audience": "tenant"
       },
       {
         "id": "data-lifecycle",
@@ -1266,7 +1351,8 @@
         "shortLabel": "Clean state, platform bootstrap & tenant bootstrap",
         "icon": "Database",
         "description": "Clean state, platform bootstrap & tenant bootstrap",
-        "url": "?tab=data-hub&view=data-lifecycle"
+        "url": "?tab=data-hub&view=data-lifecycle",
+        "audience": "tenant"
       },
       {
         "id": "downloads",
@@ -1274,7 +1360,8 @@
         "shortLabel": "Export options datasets, greek chains, and parameters",
         "icon": "Docs",
         "description": "Export options datasets, greek chains, and parameters",
-        "url": "?tab=data-hub&view=downloads"
+        "url": "?tab=data-hub&view=downloads",
+        "audience": "consumer"
       },
       {
         "id": "pipeline-policy",
@@ -1282,7 +1369,8 @@
         "shortLabel": "Retry budgets and notifications for the pipeline",
         "icon": "Workflows",
         "description": "Retry budgets and notifications — per-tenant settings, effective on the next run",
-        "url": "?tab=data-hub&view=pipeline-policy"
+        "url": "?tab=data-hub&view=pipeline-policy",
+        "audience": "admin"
       }
     ],
     "security-hub": [
@@ -1292,7 +1380,8 @@
         "shortLabel": "Memberships, genesis & audit",
         "icon": "IaaaAdmin",
         "description": "Memberships, genesis & audit",
-        "url": "?tab=security-hub&view=iaaa-admin"
+        "url": "?tab=security-hub&view=iaaa-admin",
+        "audience": "admin"
       },
       {
         "id": "users",
@@ -1300,7 +1389,8 @@
         "shortLabel": "User profiles, tenant memberships & account linkage",
         "icon": "Agents",
         "description": "User profiles, tenant memberships & account linkage",
-        "url": "?tab=security-hub&view=users"
+        "url": "?tab=security-hub&view=users",
+        "audience": "consumer"
       },
       {
         "id": "admin-access",
@@ -1308,7 +1398,8 @@
         "shortLabel": "Ask the platform owner for admin rights",
         "icon": "AdminAccess",
         "description": "Ask the platform owner for admin rights",
-        "url": "?tab=security-hub&view=admin-access"
+        "url": "?tab=security-hub&view=admin-access",
+        "audience": "admin"
       },
       {
         "id": "profile",
@@ -1316,7 +1407,8 @@
         "shortLabel": "Your display name and phone",
         "icon": "Agents",
         "description": "Your display name and phone",
-        "url": "?tab=security-hub&view=profile"
+        "url": "?tab=security-hub&view=profile",
+        "audience": "consumer"
       },
       {
         "id": "pdp",
@@ -1324,7 +1416,8 @@
         "shortLabel": "Live policy state: active snapshot, source & obligations",
         "icon": "IaaaAdmin",
         "description": "Live policy state: active snapshot, source & obligations",
-        "url": "?tab=security-hub&view=pdp"
+        "url": "?tab=security-hub&view=pdp",
+        "audience": "admin"
       },
       {
         "id": "pep",
@@ -1332,7 +1425,8 @@
         "shortLabel": "Live enforcement state: gated routes, enforcement & grace",
         "icon": "IaaaAdmin",
         "description": "Live enforcement state: gated routes, enforcement & grace",
-        "url": "?tab=security-hub&view=pep"
+        "url": "?tab=security-hub&view=pep",
+        "audience": "admin"
       },
       {
         "id": "pip",
@@ -1340,7 +1434,8 @@
         "shortLabel": "Live attribute state: schema, sources & your attributes",
         "icon": "IaaaAdmin",
         "description": "Live attribute state: schema, sources & your attributes",
-        "url": "?tab=security-hub&view=pip"
+        "url": "?tab=security-hub&view=pip",
+        "audience": "admin"
       },
       {
         "id": "pap",
@@ -1348,7 +1443,8 @@
         "shortLabel": "Live policy administration: proposals, preview, approval & promotion",
         "icon": "IaaaAdmin",
         "description": "Live policy administration: proposals, preview, approval & promotion",
-        "url": "?tab=security-hub&view=pap"
+        "url": "?tab=security-hub&view=pap",
+        "audience": "admin"
       }
     ],
     "observability": [
@@ -1358,7 +1454,8 @@
         "shortLabel": "Archived OTLP objects in R2",
         "icon": "Database",
         "description": "Archived OTLP objects in R2, by date",
-        "url": "?tab=observability&view=archive"
+        "url": "?tab=observability&view=archive",
+        "audience": "admin"
       }
     ],
     "schedules": [
@@ -1368,7 +1465,8 @@
         "shortLabel": "Schedule list",
         "icon": "Schedules",
         "description": "All schedules — create, pause, and inspect scheduled jobs",
-        "url": "?tab=schedules&view=list"
+        "url": "?tab=schedules&view=list",
+        "audience": "tenant"
       },
       {
         "id": "runs",
@@ -1376,7 +1474,8 @@
         "shortLabel": "Every run with its schedule, async-job, and workflow linkage",
         "icon": "Runs",
         "description": "The one run ledger, on Workflows — every run with its schedule, async-job, and workflow linkage",
-        "url": "?tab=workflow-runs"
+        "url": "?tab=workflow-runs",
+        "audience": "platform"
       },
       {
         "id": "goals",
@@ -1384,7 +1483,8 @@
         "shortLabel": "ScheduledAgent goals, ticks & add-goal form",
         "icon": "ScheduledGoals",
         "description": "ScheduledAgent goals, ticks & add-goal form",
-        "url": "?tab=schedules&view=goals"
+        "url": "?tab=schedules&view=goals",
+        "audience": "tenant"
       },
       {
         "id": "queue",
@@ -1392,7 +1492,8 @@
         "shortLabel": "Admin queue — dump, cancel-all, wipe, and Track 1 recreate",
         "icon": "Jobs",
         "description": "Admin queue — dump, cancel-all, wipe, and Track 1 recreate",
-        "url": "?tab=schedules&view=queue"
+        "url": "?tab=schedules&view=queue",
+        "audience": "admin"
       },
       {
         "id": "background-tasks",
@@ -1400,7 +1501,8 @@
         "shortLabel": "Async jobs & execution queue",
         "icon": "Tasks",
         "description": "Async jobs & execution queue",
-        "url": "?tab=schedules&view=background-tasks"
+        "url": "?tab=schedules&view=background-tasks",
+        "audience": "platform"
       },
       {
         "id": "dead-letter-queue",
@@ -1408,7 +1510,8 @@
         "shortLabel": "Unreplayed records — replay to the source queue",
         "icon": "Jobs",
         "description": "Unreplayed records waiting for a replay to their source queue",
-        "url": "?tab=schedules&view=dead-letter-queue"
+        "url": "?tab=schedules&view=dead-letter-queue",
+        "audience": "admin"
       },
       {
         "id": "flags",
@@ -1416,7 +1519,8 @@
         "shortLabel": "Scheduling-channel flags",
         "icon": "Settings",
         "description": "Scheduling-channel flags — chat and NLQ entry points, one always on",
-        "url": "?tab=schedules&view=flags"
+        "url": "?tab=schedules&view=flags",
+        "audience": "admin"
       }
     ],
     "sandbox": [
@@ -1429,7 +1533,8 @@
         "badgeType": "pro",
         "description": "Demo checkout terminal (public sandbox page)",
         "url": "/checkout/sandbox",
-        "newTab": true
+        "newTab": true,
+        "audience": "consumer"
       }
     ],
     "orders": [
@@ -1441,7 +1546,8 @@
         "badge": "Testnet",
         "badgeType": "pro",
         "description": "Checkout flows",
-        "url": "?tab=checkout"
+        "url": "?tab=checkout",
+        "audience": "consumer"
       },
       {
         "id": "ledger",
@@ -1451,7 +1557,8 @@
         "badge": "AUDIT",
         "badgeType": "pro",
         "description": "Every recorded trade order, with its ledger status",
-        "url": "?tab=ledger"
+        "url": "?tab=ledger",
+        "audience": "consumer"
       }
     ],
     "billing": [
@@ -1461,7 +1568,8 @@
         "shortLabel": "Overview",
         "icon": "Billing",
         "description": "Current tier, subscription, receipts, plans, and referral balance",
-        "url": "?tab=billing&view=overview"
+        "url": "?tab=billing&view=overview",
+        "audience": "consumer"
       },
       {
         "id": "refund-policy",
@@ -1469,7 +1577,8 @@
         "shortLabel": "Refund policy",
         "icon": "Billing",
         "description": "Refund-policy kinds approval (operator)",
-        "url": "?tab=billing&view=refund-policy"
+        "url": "?tab=billing&view=refund-policy",
+        "audience": "consumer"
       },
       {
         "id": "refund-flow",
@@ -1477,7 +1586,8 @@
         "shortLabel": "Refund flow",
         "icon": "Billing",
         "description": "Refund request, approve, execute, and verify",
-        "url": "?tab=billing&view=refund-flow"
+        "url": "?tab=billing&view=refund-flow",
+        "audience": "admin"
       },
       {
         "id": "usage-billing",
@@ -1485,7 +1595,8 @@
         "shortLabel": "Usage",
         "icon": "Billing",
         "description": "Usage and billing",
-        "url": "?tab=billing&view=usage-billing"
+        "url": "?tab=billing&view=usage-billing",
+        "audience": "consumer"
       },
       {
         "id": "referral-codes",
@@ -1493,7 +1604,8 @@
         "shortLabel": "Referral codes",
         "icon": "Billing",
         "description": "Referral codes",
-        "url": "?tab=billing&view=referral-codes"
+        "url": "?tab=billing&view=referral-codes",
+        "audience": "admin"
       },
       {
         "id": "approved-free-quota",
@@ -1501,7 +1613,8 @@
         "shortLabel": "Free quota",
         "icon": "Billing",
         "description": "Approved free quota",
-        "url": "?tab=billing&view=approved-free-quota"
+        "url": "?tab=billing&view=approved-free-quota",
+        "audience": "admin"
       },
       {
         "id": "top-up-limits",
@@ -1509,7 +1622,8 @@
         "shortLabel": "Top-up limits",
         "icon": "Billing",
         "description": "Top-up limits",
-        "url": "?tab=billing&view=top-up-limits"
+        "url": "?tab=billing&view=top-up-limits",
+        "audience": "admin"
       },
       {
         "id": "offer-rules",
@@ -1517,7 +1631,8 @@
         "shortLabel": "Offer rules",
         "icon": "Billing",
         "description": "Offer rules",
-        "url": "?tab=billing&view=offer-rules"
+        "url": "?tab=billing&view=offer-rules",
+        "audience": "admin"
       },
       {
         "id": "plan-stripe-price",
@@ -1525,7 +1640,8 @@
         "shortLabel": "Stripe prices",
         "icon": "Billing",
         "description": "Plan Stripe Price mappings",
-        "url": "?tab=billing&view=plan-stripe-price"
+        "url": "?tab=billing&view=plan-stripe-price",
+        "audience": "admin"
       },
       {
         "id": "billing-policy",
@@ -1533,7 +1649,8 @@
         "shortLabel": "Billing policy",
         "icon": "Billing",
         "description": "Billing policy values: grace, dunning, proration, periods, discount, migration, cfpay price",
-        "url": "?tab=billing&view=billing-policy"
+        "url": "?tab=billing&view=billing-policy",
+        "audience": "admin"
       },
       {
         "id": "support-snapshot",
@@ -1541,7 +1658,8 @@
         "shortLabel": "Support",
         "icon": "Billing",
         "description": "Support snapshot",
-        "url": "?tab=billing&view=support-snapshot"
+        "url": "?tab=billing&view=support-snapshot",
+        "audience": "admin"
       },
       {
         "id": "revenue",
@@ -1551,7 +1669,8 @@
         "badge": "Yield",
         "badgeType": "new",
         "description": "Revenue analytics",
-        "url": "?tab=revenue"
+        "url": "?tab=revenue",
+        "audience": "admin"
       }
     ],
     "product-hub": [
@@ -1563,7 +1682,8 @@
         "badge": "Catalog",
         "badgeType": "neutral",
         "description": "The product catalog as the Phase 2 registry records it, with Phase 3 access parity",
-        "url": "?tab=product-hub&view=products"
+        "url": "?tab=product-hub&view=products",
+        "audience": "consumer"
       },
       {
         "id": "selling-options",
@@ -1571,7 +1691,8 @@
         "shortLabel": "Selling",
         "icon": "Workflows",
         "description": "Subscribe through the Billing checkout and see activation plus purchase receipts",
-        "url": "?tab=product-hub&view=selling-options"
+        "url": "?tab=product-hub&view=selling-options",
+        "audience": "tenant"
       },
       {
         "id": "marketing-draft-preview",
@@ -1579,7 +1700,8 @@
         "shortLabel": "Marketing",
         "icon": "Workflows",
         "description": "Compose channel-formatted promotional snippets directly from catalog records.",
-        "url": "?tab=product-hub&view=marketing-draft-preview"
+        "url": "?tab=product-hub&view=marketing-draft-preview",
+        "audience": "tenant"
       },
       {
         "id": "admin-products",
@@ -1587,7 +1709,8 @@
         "shortLabel": "Admin Products",
         "icon": "Billing",
         "description": "Product and version configuration, bulk moves",
-        "url": "?tab=product-hub&view=admin-products"
+        "url": "?tab=product-hub&view=admin-products",
+        "audience": "admin"
       },
       {
         "id": "free-runs",
@@ -1595,7 +1718,8 @@
         "shortLabel": "Free Runs",
         "icon": "Runs",
         "description": "Free-run allowance per product, per month",
-        "url": "?tab=product-hub&view=free-runs"
+        "url": "?tab=product-hub&view=free-runs",
+        "audience": "admin"
       },
       {
         "id": "create-product",
@@ -1603,7 +1727,8 @@
         "shortLabel": "Create product",
         "icon": "Billing",
         "description": "Add a product (Admin Products)",
-        "url": "?tab=product-hub&view=admin-products&adminTab=create-product"
+        "url": "?tab=product-hub&view=admin-products&adminTab=create-product",
+        "audience": "tenant"
       },
       {
         "id": "create-version",
@@ -1611,7 +1736,8 @@
         "shortLabel": "Create version",
         "icon": "Billing",
         "description": "Add another price — a new version (Admin Products)",
-        "url": "?tab=product-hub&view=admin-products&adminTab=create-version"
+        "url": "?tab=product-hub&view=admin-products&adminTab=create-version",
+        "audience": "tenant"
       }
     ],
     "marketing-hub": [
@@ -1621,7 +1747,8 @@
         "shortLabel": "Referrals",
         "icon": "Referrals",
         "description": "Community referral engine, reward tracking, and social share links",
-        "url": "?tab=marketing-hub&view=referrals"
+        "url": "?tab=marketing-hub&view=referrals",
+        "audience": "consumer"
       },
       {
         "id": "ads",
@@ -1629,7 +1756,8 @@
         "shortLabel": "Deals",
         "icon": "Ads",
         "description": "Curated partner marketplace, developer sponsorships, and deal feed",
-        "url": "?tab=marketing-hub&view=ads"
+        "url": "?tab=marketing-hub&view=ads",
+        "audience": "tenant"
       },
       {
         "id": "social",
@@ -1637,7 +1765,8 @@
         "shortLabel": "Social",
         "icon": "Social",
         "description": "Today's social brief editor, manual daily-post trigger, pending approvals, and per-channel token health",
-        "url": "?tab=marketing-hub&view=social"
+        "url": "?tab=marketing-hub&view=social",
+        "audience": "tenant"
       }
     ],
     "payments": [
@@ -1649,7 +1778,8 @@
         "badge": "x402",
         "badgeType": "neutral",
         "description": "Payments",
-        "url": "?tab=payments"
+        "url": "?tab=payments",
+        "audience": "consumer"
       },
       {
         "id": "payment-assurance",
@@ -1659,7 +1789,8 @@
         "badge": "Test",
         "badgeType": "neutral",
         "description": "Payment assurance",
-        "url": "?tab=payment-assurance"
+        "url": "?tab=payment-assurance",
+        "audience": "admin"
       }
     ],
     "order": [
@@ -1671,7 +1802,8 @@
         "badge": "Stock",
         "badgeType": "neutral",
         "description": "Equity order ticket — build a stock order with broker preview and human approval",
-        "url": "?tab=order&orderTab=stock"
+        "url": "?tab=order&orderTab=stock",
+        "audience": "consumer"
       },
       {
         "id": "options-order",
@@ -1681,7 +1813,8 @@
         "badge": "Options",
         "badgeType": "pro",
         "description": "Manual options order ticket — build a multi-leg strategy with broker preview and human approval",
-        "url": "?tab=order&assetClass=options"
+        "url": "?tab=order&assetClass=options",
+        "audience": "consumer"
       },
       {
         "id": "risk-analysis",
@@ -1691,7 +1824,8 @@
         "badge": "Risk",
         "badgeType": "neutral",
         "description": "Symbol-based risk profile — anatomy, playbook, scenarios, and AI dossier",
-        "url": "?tab=order&orderTab=risk"
+        "url": "?tab=order&orderTab=risk",
+        "audience": "consumer"
       },
       {
         "id": "approvals",
@@ -1701,7 +1835,8 @@
         "badge": "Approvals",
         "badgeType": "pro",
         "description": "Every trade draft awaiting a human decision — the same queue the Approvals page renders",
-        "url": "?tab=order&orderTab=approvals"
+        "url": "?tab=order&orderTab=approvals",
+        "audience": "consumer"
       },
       {
         "id": "nlq-guarantee",
@@ -1711,7 +1846,8 @@
         "badge": "Guarantee",
         "badgeType": "neutral",
         "description": "The HITL safety guarantee behind every order, and the natural-language entry points",
-        "url": "?tab=order&orderTab=nlq-guarantee"
+        "url": "?tab=order&orderTab=nlq-guarantee",
+        "audience": "consumer"
       }
     ],
     "workflow-catalog": [
@@ -1723,7 +1859,8 @@
         "badge": "Catalog",
         "badgeType": "neutral",
         "description": "Every runnable workflow and each stage's modes, artifacts, checkpoint and approval",
-        "url": "?tab=workflow-catalog&view=workflows"
+        "url": "?tab=workflow-catalog&view=workflows",
+        "audience": "platform"
       },
       {
         "id": "define",
@@ -1733,7 +1870,8 @@
         "badge": "Define",
         "badgeType": "neutral",
         "description": "Pick a definition, give it a job id, choose a cadence",
-        "url": "?tab=workflow-catalog&view=define"
+        "url": "?tab=workflow-catalog&view=define",
+        "audience": "platform"
       }
     ],
     "audit-vault": [
@@ -1745,7 +1883,8 @@
         "badge": "Vault",
         "badgeType": "pro",
         "description": "Persistent memory vault and the real-time event log",
-        "url": "?tab=audit-vault&view=audit"
+        "url": "?tab=audit-vault&view=audit",
+        "audience": "tenant"
       },
       {
         "id": "nlq",
@@ -1755,7 +1894,8 @@
         "badge": "NLQ",
         "badgeType": "neutral",
         "description": "Natural-language records analytics, schema inspector and data browser",
-        "url": "?tab=audit-vault&view=nlq"
+        "url": "?tab=audit-vault&view=nlq",
+        "audience": "tenant"
       }
     ],
     "search": [
@@ -1765,7 +1905,8 @@
         "shortLabel": "NLQ",
         "icon": "Search",
         "description": "Records answers over POST /nlq",
-        "url": "?tab=search&view=nlq"
+        "url": "?tab=search&view=nlq",
+        "audience": "consumer"
       },
       {
         "id": "search-agent",
@@ -1773,7 +1914,8 @@
         "shortLabel": "Search Agent",
         "icon": "Search",
         "description": "AI Search instance results",
-        "url": "?tab=search&view=search-agent"
+        "url": "?tab=search&view=search-agent",
+        "audience": "platform"
       },
       {
         "id": "ai-search-agent",
@@ -1781,7 +1923,8 @@
         "shortLabel": "AI Search",
         "icon": "Search",
         "description": "The real AiSearchAgent over its Durable Object binding",
-        "url": "?tab=search&view=ai-search-agent"
+        "url": "?tab=search&view=ai-search-agent",
+        "audience": "platform"
       },
       {
         "id": "semantic-search",
@@ -1789,7 +1932,8 @@
         "shortLabel": "Semantic",
         "icon": "Search",
         "description": "Report search, Vectorize + lexical",
-        "url": "?tab=search&view=semantic-search"
+        "url": "?tab=search&view=semantic-search",
+        "audience": "platform"
       },
       {
         "id": "memory",
@@ -1797,7 +1941,8 @@
         "shortLabel": "Memory",
         "icon": "Search",
         "description": "Agent memory (plans, outcomes)",
-        "url": "?tab=search&view=memory"
+        "url": "?tab=search&view=memory",
+        "audience": "platform"
       },
       {
         "id": "knowledge",
@@ -1805,7 +1950,8 @@
         "shortLabel": "Knowledge",
         "icon": "Search",
         "description": "Platform capability catalog",
-        "url": "?tab=search&view=knowledge"
+        "url": "?tab=search&view=knowledge",
+        "audience": "platform"
       },
       {
         "id": "tools",
@@ -1813,7 +1959,8 @@
         "shortLabel": "Tools",
         "icon": "Search",
         "description": "MCP tool + endpoint catalog",
-        "url": "?tab=search&view=tools"
+        "url": "?tab=search&view=tools",
+        "audience": "admin"
       },
       {
         "id": "mas-search",
@@ -1821,7 +1968,8 @@
         "shortLabel": "MAS Search",
         "icon": "Search",
         "description": "Merged scheduled reports + AI Search results",
-        "url": "?tab=search&view=mas-search"
+        "url": "?tab=search&view=mas-search",
+        "audience": "consumer"
       },
       {
         "id": "corpus",
@@ -1829,7 +1977,8 @@
         "shortLabel": "Corpus",
         "icon": "Search",
         "description": "Corpus integrity, sync, and upload",
-        "url": "?tab=search&view=corpus"
+        "url": "?tab=search&view=corpus",
+        "audience": "platform"
       }
     ],
     "payment-assurance": [
@@ -1839,7 +1988,8 @@
         "shortLabel": "Simulator",
         "icon": "Assurance",
         "description": "Simulated PaymentWorkflow runs with presets",
-        "url": "?tab=payment-assurance&view=simulation"
+        "url": "?tab=payment-assurance&view=simulation",
+        "audience": "admin"
       },
       {
         "id": "live",
@@ -1847,7 +1997,8 @@
         "shortLabel": "Live",
         "icon": "Assurance",
         "description": "Real workflow instance on Cloudflare",
-        "url": "?tab=payment-assurance&view=live"
+        "url": "?tab=payment-assurance&view=live",
+        "audience": "admin"
       },
       {
         "id": "prices",
@@ -1855,7 +2006,8 @@
         "shortLabel": "Prices",
         "icon": "Assurance",
         "description": "Store price families and approvals",
-        "url": "?tab=payment-assurance&view=prices"
+        "url": "?tab=payment-assurance&view=prices",
+        "audience": "admin"
       },
       {
         "id": "operators",
@@ -1863,7 +2015,8 @@
         "shortLabel": "Operators",
         "icon": "Assurance",
         "description": "Store operator allowlist",
-        "url": "?tab=payment-assurance&view=operators"
+        "url": "?tab=payment-assurance&view=operators",
+        "audience": "admin"
       }
     ]
   },
@@ -1913,7 +2066,8 @@
         "futures",
         "commodities",
         "bonds"
-      ]
+      ],
+      "audience": "consumer"
     },
     {
       "surface": "stock-hub",
@@ -1925,8 +2079,10 @@
         "run-screen",
         "research",
         "patterns",
+        "opportunity-hunt",
         "presets"
-      ]
+      ],
+      "audience": "consumer"
     },
     {
       "surface": "options-hub",
@@ -1942,7 +2098,8 @@
         "ai-strategy-ideas",
         "iv-history",
         "options-flows"
-      ]
+      ],
+      "audience": "consumer"
     },
     {
       "surface": "platform-admin",
@@ -1958,7 +2115,8 @@
         "accounts",
         "engine-tuning",
         "nav-config"
-      ]
+      ],
+      "audience": "admin"
     },
     {
       "surface": "data-hub",
@@ -1969,7 +2127,8 @@
         "data-lifecycle",
         "downloads",
         "pipeline-policy"
-      ]
+      ],
+      "audience": "tenant"
     },
     {
       "surface": "security-hub",
@@ -1984,7 +2143,8 @@
         "pep",
         "pip",
         "pap"
-      ]
+      ],
+      "audience": "admin"
     },
     {
       "surface": "observability",
@@ -1992,7 +2152,8 @@
       "param": "view",
       "values": [
         "archive"
-      ]
+      ],
+      "audience": "admin"
     },
     {
       "surface": "payments",
@@ -2004,7 +2165,8 @@
         "ledger",
         "stats",
         "wallet"
-      ]
+      ],
+      "audience": "consumer"
     },
     {
       "surface": "social",
@@ -2017,7 +2179,8 @@
         "goal",
         "posts",
         "tokens"
-      ]
+      ],
+      "audience": "consumer"
     },
     {
       "surface": "ads",
@@ -2027,7 +2190,8 @@
       "values": [
         "offers",
         "submit"
-      ]
+      ],
+      "audience": "tenant"
     },
     {
       "surface": "referrals",
@@ -2039,7 +2203,8 @@
         "community",
         "links",
         "share"
-      ]
+      ],
+      "audience": "consumer"
     },
     {
       "surface": "marketing-hub",
@@ -2049,7 +2214,8 @@
         "referrals",
         "ads",
         "social"
-      ]
+      ],
+      "audience": "tenant"
     },
     {
       "surface": "revenue",
@@ -2061,7 +2227,8 @@
         "metrics",
         "placements",
         "schemas"
-      ]
+      ],
+      "audience": "admin"
     },
     {
       "surface": "workflows",
@@ -2074,7 +2241,8 @@
         "matrix",
         "improvements",
         "capabilities"
-      ]
+      ],
+      "audience": "platform"
     },
     {
       "surface": "checkout",
@@ -2084,7 +2252,8 @@
         "pay",
         "subscriptions",
         "topup"
-      ]
+      ],
+      "audience": "consumer"
     },
     {
       "surface": "iaaa-admin",
@@ -2098,7 +2267,8 @@
         "mcp",
         "iaaa",
         "correlations"
-      ]
+      ],
+      "audience": "admin"
     },
     {
       "surface": "iaaa-admin-sections",
@@ -2115,7 +2285,8 @@
         "deactivate",
         "access-requests",
         "audit-events"
-      ]
+      ],
+      "audience": "admin"
     },
     {
       "surface": "reports-panel",
@@ -2125,7 +2296,8 @@
         "reports",
         "ideas",
         "track"
-      ]
+      ],
+      "audience": "consumer"
     },
     {
       "surface": "risk-analysis",
@@ -2136,7 +2308,8 @@
         "playbook",
         "scenarios",
         "ai"
-      ]
+      ],
+      "audience": "consumer"
     },
     {
       "surface": "autopilot",
@@ -2149,7 +2322,8 @@
         "job-outcomes",
         "actions",
         "policy-decisions"
-      ]
+      ],
+      "audience": "consumer"
     },
     {
       "surface": "schedules",
@@ -2164,7 +2338,8 @@
         "background-tasks",
         "dead-letter-queue",
         "flags"
-      ]
+      ],
+      "audience": "tenant"
     },
     {
       "surface": "workflow-catalog",
@@ -2173,7 +2348,8 @@
       "values": [
         "workflows",
         "define"
-      ]
+      ],
+      "audience": "platform"
     },
     {
       "surface": "audit-vault",
@@ -2182,7 +2358,8 @@
       "values": [
         "audit",
         "nlq"
-      ]
+      ],
+      "audience": "tenant"
     },
     {
       "surface": "options-flows",
@@ -2196,7 +2373,8 @@
         "news",
         "congress",
         "insider"
-      ]
+      ],
+      "audience": "consumer"
     },
     {
       "surface": "research-panel",
@@ -2211,7 +2389,8 @@
         "bars",
         "snapshot",
         "compare"
-      ]
+      ],
+      "audience": "consumer"
     },
     {
       "surface": "order",
@@ -2223,7 +2402,8 @@
         "risk",
         "approvals",
         "nlq-guarantee"
-      ]
+      ],
+      "audience": "consumer"
     },
     {
       "surface": "admin-products",
@@ -2234,7 +2414,8 @@
         "products",
         "create-product",
         "create-version"
-      ]
+      ],
+      "audience": "admin"
     },
     {
       "surface": "search",
@@ -2250,7 +2431,8 @@
         "tools",
         "mas-search",
         "corpus"
-      ]
+      ],
+      "audience": "platform"
     },
     {
       "surface": "payment-assurance",
@@ -2261,7 +2443,8 @@
         "live",
         "prices",
         "operators"
-      ]
+      ],
+      "audience": "admin"
     },
     {
       "surface": "schedules-goals",
@@ -2275,7 +2458,8 @@
         "seed",
         "ticks",
         "runs"
-      ]
+      ],
+      "audience": "tenant"
     },
     {
       "surface": "schedules-queue",
@@ -2287,7 +2471,8 @@
         "cancel",
         "wipe",
         "recreate"
-      ]
+      ],
+      "audience": "admin"
     }
   ],
   "hostedIds": [
@@ -2376,10 +2561,10 @@
     }
   ],
   "personaDefaults": {
-    "platform-admin": "alltabs",
-    "tenant-admin": "alltabs",
-    "paid": "alltabs",
-    "non-paid": "alltabs"
+    "platform-admin": "admin",
+    "tenant-admin": "tenant",
+    "paid": "consumer",
+    "non-paid": "consumer"
   },
   "presetKeys": [
     "alltabs",
@@ -2389,7 +2574,468 @@
     "marketing",
     "platform",
     "minimal",
-    "none"
+    "none",
+    "consumer",
+    "tenant",
+    "platform-composition",
+    "admin"
   ],
-  "productMenuMapping": []
+  "productMenuMapping": [],
+  "syntheticNavItems": [
+    {
+      "id": "goal-screen",
+      "label": "Goal Screen",
+      "shortLabel": "Goal",
+      "category": "Intelligence",
+      "icon": "Goal",
+      "badge": "Goal",
+      "badgeType": "ai",
+      "description": "Goal-driven screening flow with AI-orchestrated criteria",
+      "audience": "consumer",
+      "placement": {
+        "section": "section-intelligence",
+        "insertBefore": "chat"
+      }
+    },
+    {
+      "id": "ooda",
+      "label": "OODA",
+      "shortLabel": "OODA",
+      "category": "Intelligence",
+      "icon": "Research",
+      "badge": "OODA",
+      "badgeType": "ai",
+      "description": "Nightly OODA options research runs, stage detail, and track record",
+      "audience": "consumer",
+      "placement": {
+        "section": "section-intelligence",
+        "insertBefore": "chat"
+      }
+    },
+    {
+      "id": "platform-admin",
+      "label": "Platform Admin",
+      "shortLabel": "Admin",
+      "category": "Platform",
+      "icon": "Settings",
+      "badge": "Admin",
+      "badgeType": "pro",
+      "description": "Ads, tasks, keys, providers & IAAA",
+      "audience": "admin",
+      "placement": {
+        "section": "section-platform",
+        "insertAtStart": true
+      },
+      "subItemsFrom": "platformAdminSections"
+    },
+    {
+      "id": "schedules",
+      "label": "Schedules",
+      "shortLabel": "Schedules",
+      "category": "Platform",
+      "icon": "Schedules",
+      "badge": "Cron",
+      "badgeType": "neutral",
+      "description": "The one scheduling surface for screening runs — create, pause, and inspect scheduled jobs",
+      "audience": "tenant",
+      "placement": {
+        "section": "section-platform",
+        "insertBefore": "workflow-runs"
+      },
+      "subItemsFrom": "schedules"
+    },
+    {
+      "id": "orders",
+      "label": "Orders",
+      "shortLabel": "Orders",
+      "category": "Billing",
+      "icon": "Order",
+      "description": "Checkout and the order history ledger",
+      "audience": "consumer",
+      "placement": {
+        "section": "section-billing",
+        "replaceSection": true
+      },
+      "subItemsFrom": "orders"
+    },
+    {
+      "id": "billing",
+      "label": "Billing",
+      "shortLabel": "Billing",
+      "category": "Billing",
+      "icon": "Billing",
+      "description": "Billing servicing and revenue analytics",
+      "audience": "consumer",
+      "placement": {
+        "section": "section-billing",
+        "replaceSection": true
+      },
+      "subItemsFrom": "billing"
+    },
+    {
+      "id": "payments",
+      "label": "Payments",
+      "shortLabel": "Payments",
+      "category": "Billing",
+      "icon": "Payments",
+      "description": "Payments and payment assurance",
+      "audience": "consumer",
+      "placement": {
+        "section": "section-billing",
+        "replaceSection": true
+      },
+      "subItemsFrom": "payments"
+    },
+    {
+      "id": "sandbox",
+      "label": "Sandbox",
+      "shortLabel": "Sandbox",
+      "category": "Platform",
+      "icon": "Sandbox",
+      "description": "Payment assurance and demo checkout sandbox",
+      "audience": "consumer",
+      "placement": {
+        "section": "section-sandbox",
+        "sectionTitle": "SANDBOX",
+        "pushSection": true
+      },
+      "subItemsFrom": "sandbox"
+    }
+  ],
+  "personaCompositions": {
+    "consumer": [
+      "autopilot",
+      "order",
+      "order:stock-order",
+      "order:options-order",
+      "order:risk-analysis",
+      "order:approvals",
+      "order:nlq-guarantee",
+      "portfolio",
+      "voice",
+      "stock-hub",
+      "stock-hub:screeners",
+      "stock-hub:new-screen",
+      "stock-hub:research",
+      "stock-hub:patterns",
+      "stock-hub:opportunity-hunt",
+      "stock-hub:presets",
+      "options-screener",
+      "options-screener:strategy-scanner",
+      "options-screener:options-runs",
+      "options-screener:discovery",
+      "options-screener:strategy-panel",
+      "options-screener:contracts-screener",
+      "options-screener:custom-thesis",
+      "options-screener:nlq-options",
+      "options-screener:ai-strategy-ideas",
+      "options-screener:iv-history",
+      "options-screener:options-flows",
+      "chat",
+      "assets-hub",
+      "assets-hub:forex",
+      "assets-hub:futures",
+      "assets-hub:commodities",
+      "assets-hub:bonds",
+      "goal-screen",
+      "ooda",
+      "orders",
+      "orders:checkout",
+      "orders:ledger",
+      "billing",
+      "billing:overview",
+      "billing:refund-policy",
+      "billing:usage-billing",
+      "payments",
+      "payments:payments",
+      "sandbox",
+      "sandbox:sandbox-checkout"
+    ],
+    "tenant": [
+      "autopilot",
+      "order",
+      "order:stock-order",
+      "order:options-order",
+      "order:risk-analysis",
+      "order:approvals",
+      "order:nlq-guarantee",
+      "portfolio",
+      "voice",
+      "omnichannel",
+      "stock-hub",
+      "stock-hub:screeners",
+      "stock-hub:new-screen",
+      "stock-hub:research",
+      "stock-hub:patterns",
+      "stock-hub:opportunity-hunt",
+      "stock-hub:presets",
+      "options-screener",
+      "options-screener:strategy-scanner",
+      "options-screener:options-runs",
+      "options-screener:discovery",
+      "options-screener:strategy-panel",
+      "options-screener:contracts-screener",
+      "options-screener:custom-thesis",
+      "options-screener:nlq-options",
+      "options-screener:ai-strategy-ideas",
+      "options-screener:iv-history",
+      "options-screener:options-flows",
+      "chat",
+      "assets-hub",
+      "assets-hub:forex",
+      "assets-hub:futures",
+      "assets-hub:commodities",
+      "assets-hub:bonds",
+      "marketing-hub",
+      "marketing-hub:referrals",
+      "marketing-hub:ads",
+      "marketing-hub:social",
+      "product-hub",
+      "product-hub:products",
+      "product-hub:selling-options",
+      "product-hub:marketing-draft-preview",
+      "product-hub:create-product",
+      "product-hub:create-version",
+      "audit-vault",
+      "audit-vault:audit",
+      "audit-vault:nlq",
+      "data-hub",
+      "data-hub:data-providers",
+      "data-hub:data-lifecycle",
+      "data-hub:downloads",
+      "goal-screen",
+      "ooda",
+      "schedules",
+      "schedules:list",
+      "schedules:goals",
+      "orders",
+      "orders:checkout",
+      "orders:ledger",
+      "billing",
+      "billing:overview",
+      "billing:refund-policy",
+      "billing:usage-billing",
+      "payments",
+      "payments:payments",
+      "sandbox",
+      "sandbox:sandbox-checkout"
+    ],
+    "platform": [
+      "autopilot",
+      "order",
+      "order:stock-order",
+      "order:options-order",
+      "order:risk-analysis",
+      "order:approvals",
+      "order:nlq-guarantee",
+      "portfolio",
+      "voice",
+      "omnichannel",
+      "stock-hub",
+      "stock-hub:screeners",
+      "stock-hub:new-screen",
+      "stock-hub:research",
+      "stock-hub:patterns",
+      "stock-hub:opportunity-hunt",
+      "stock-hub:presets",
+      "options-screener",
+      "options-screener:strategy-scanner",
+      "options-screener:options-runs",
+      "options-screener:discovery",
+      "options-screener:strategy-panel",
+      "options-screener:contracts-screener",
+      "options-screener:custom-thesis",
+      "options-screener:nlq-options",
+      "options-screener:ai-strategy-ideas",
+      "options-screener:iv-history",
+      "options-screener:options-flows",
+      "chat",
+      "search",
+      "search:nlq",
+      "search:search-agent",
+      "search:ai-search-agent",
+      "search:semantic-search",
+      "search:memory",
+      "search:knowledge",
+      "search:mas-search",
+      "search:corpus",
+      "assets-hub",
+      "assets-hub:forex",
+      "assets-hub:futures",
+      "assets-hub:commodities",
+      "assets-hub:bonds",
+      "marketing-hub",
+      "marketing-hub:referrals",
+      "marketing-hub:ads",
+      "marketing-hub:social",
+      "product-hub",
+      "product-hub:products",
+      "product-hub:selling-options",
+      "product-hub:marketing-draft-preview",
+      "product-hub:create-product",
+      "product-hub:create-version",
+      "workflow-runs",
+      "workflow-runs:docs",
+      "workflow-runs:workflows",
+      "workflow-runs:workflow-catalog",
+      "workflow-runs:reports",
+      "workflow-runs:review",
+      "workflow-runs:track-record",
+      "agents",
+      "agents:agents",
+      "audit-vault",
+      "audit-vault:audit",
+      "audit-vault:nlq",
+      "data-hub",
+      "data-hub:data-providers",
+      "data-hub:data-lifecycle",
+      "data-hub:downloads",
+      "goal-screen",
+      "ooda",
+      "schedules",
+      "schedules:list",
+      "schedules:runs",
+      "schedules:goals",
+      "schedules:background-tasks",
+      "orders",
+      "orders:checkout",
+      "orders:ledger",
+      "billing",
+      "billing:overview",
+      "billing:refund-policy",
+      "billing:usage-billing",
+      "payments",
+      "payments:payments",
+      "sandbox",
+      "sandbox:sandbox-checkout"
+    ],
+    "admin": [
+      "autopilot",
+      "order",
+      "order:stock-order",
+      "order:options-order",
+      "order:risk-analysis",
+      "order:approvals",
+      "order:nlq-guarantee",
+      "portfolio",
+      "voice",
+      "omnichannel",
+      "stock-hub",
+      "stock-hub:screeners",
+      "stock-hub:new-screen",
+      "stock-hub:research",
+      "stock-hub:patterns",
+      "stock-hub:opportunity-hunt",
+      "stock-hub:presets",
+      "options-screener",
+      "options-screener:strategy-scanner",
+      "options-screener:options-runs",
+      "options-screener:discovery",
+      "options-screener:strategy-panel",
+      "options-screener:contracts-screener",
+      "options-screener:custom-thesis",
+      "options-screener:nlq-options",
+      "options-screener:ai-strategy-ideas",
+      "options-screener:iv-history",
+      "options-screener:options-flows",
+      "chat",
+      "search",
+      "search:nlq",
+      "search:search-agent",
+      "search:ai-search-agent",
+      "search:semantic-search",
+      "search:memory",
+      "search:knowledge",
+      "search:tools",
+      "search:mas-search",
+      "search:corpus",
+      "assets-hub",
+      "assets-hub:forex",
+      "assets-hub:futures",
+      "assets-hub:commodities",
+      "assets-hub:bonds",
+      "marketing-hub",
+      "marketing-hub:referrals",
+      "marketing-hub:ads",
+      "marketing-hub:social",
+      "product-hub",
+      "product-hub:products",
+      "product-hub:selling-options",
+      "product-hub:marketing-draft-preview",
+      "product-hub:admin-products",
+      "product-hub:free-runs",
+      "product-hub:create-product",
+      "product-hub:create-version",
+      "workflow-runs",
+      "workflow-runs:docs",
+      "workflow-runs:workflows",
+      "workflow-runs:workflow-catalog",
+      "workflow-runs:reports",
+      "workflow-runs:review",
+      "workflow-runs:track-record",
+      "agents",
+      "agents:agents",
+      "agents:endpoints",
+      "audit-vault",
+      "audit-vault:audit",
+      "audit-vault:nlq",
+      "data-hub",
+      "data-hub:data-providers",
+      "data-hub:data-lifecycle",
+      "data-hub:downloads",
+      "data-hub:pipeline-policy",
+      "security-hub",
+      "security-hub:iaaa-admin",
+      "security-hub:users",
+      "security-hub:admin-access",
+      "security-hub:profile",
+      "security-hub:pdp",
+      "security-hub:pep",
+      "security-hub:pip",
+      "security-hub:pap",
+      "observability",
+      "observability:archive",
+      "goal-screen",
+      "ooda",
+      "platform-admin",
+      "platform-admin:ads",
+      "platform-admin:provenance",
+      "platform-admin:api-keys",
+      "platform-admin:tenants",
+      "platform-admin:channels",
+      "platform-admin:accounts",
+      "platform-admin:engine-tuning",
+      "platform-admin:nav-config",
+      "schedules",
+      "schedules:list",
+      "schedules:runs",
+      "schedules:goals",
+      "schedules:queue",
+      "schedules:background-tasks",
+      "schedules:dead-letter-queue",
+      "schedules:flags",
+      "orders",
+      "orders:checkout",
+      "orders:ledger",
+      "billing",
+      "billing:overview",
+      "billing:refund-policy",
+      "billing:refund-flow",
+      "billing:usage-billing",
+      "billing:referral-codes",
+      "billing:approved-free-quota",
+      "billing:top-up-limits",
+      "billing:offer-rules",
+      "billing:plan-stripe-price",
+      "billing:billing-policy",
+      "billing:support-snapshot",
+      "billing:revenue",
+      "payments",
+      "payments:payments",
+      "payments:payment-assurance",
+      "sandbox",
+      "sandbox:sandbox-checkout",
+      "platform-admin:suprapub"
+    ]
+  }
 }

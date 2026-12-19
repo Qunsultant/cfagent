@@ -77,21 +77,11 @@ export interface McpToolContext {
    * instance's mas_settings read, the readSettingRaw idiom),
    * populated by the execution-context owners on the
    * Orchestrator instance (chat turn, async-job executor, /mcp
-   * route). The mesh screen door forwards it so the screener
+   * route). The generated screener door forwards it so the screener
    * ND gate's stored layer (#3741) resolves at the door;
    * unset → that gate stays env-only, exactly as before.
    */
   readSettingRaw?: (key: string) => string | null;
-  /**
-   * #2488: binding-seam overrides for the mesh screen door
-   * (mcp_screener_screen_run), populated ONLY by test harnesses through
-   * the executor-shaped context. Production contexts (turn,
-   * async-job executor, /mcp) never set it: the door then
-   * derives every seam from `env` (see
-   * src/agents/orchestrator/meshScreenDoor.ts,
-   * MeshScreenDoorSeams).
-   */
-  meshScreenDoorSeams?: import("../agents/orchestrator/meshScreenDoor").MeshScreenDoorSeams;
   /**
    * #2581: binding-seam overrides for the mesh options-strategy
    * door (run_options_strategy_screen), populated ONLY by test
@@ -241,8 +231,7 @@ export interface McpToolContext {
    * then resolves the orchestrator door from `env`. A host that can supply
    * neither refuses with `research_dispatch_unavailable` — a dispatch that
    * cannot execute never answers success. Test harnesses set it to drive the
-   * command without a Durable Object binding (the `meshScreenDoorSeams`
-   * discipline).
+   * command without a Durable Object binding (the executor-shaped test-seam discipline).
    */
   researchDispatch?: import("../workflows/researchScreenEngine").ResearchDispatchTarget;
   audit: (type: string, agent: any, payload: Record<string, unknown>) => void;

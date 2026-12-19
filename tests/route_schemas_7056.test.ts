@@ -69,10 +69,19 @@ describe("route schemas generated from zod (#7056)", () => {
 
   it("every generated component equals the frozen served shape", () => {
     const generated = routeComponentSchemas();
-    // StockRow/StockStandout are hoisted $defs of the replay
-    // envelopes; their definitions live in SupraRes doors (#7835).
+    // StockRow/StockStandout and their nested FactorGrades/
+    // ScreenedIndicators/StockTechnicals are hoisted $defs of the
+    // replay envelopes; their definitions live in SupraRes doors
+    // (#7835/#7838 typed rows). 15 registry + 5 hoisted = 20.
     expect(Object.keys(generated).sort()).toEqual(
-      [...EXPECTED_NAMES, "StockRow", "StockStandout"].sort(),
+      [
+        ...EXPECTED_NAMES,
+        "FactorGrades",
+        "ScreenedIndicators",
+        "StockRow",
+        "StockStandout",
+        "StockTechnicals",
+      ].sort(),
     );
     for (const name of EXPECTED_NAMES) {
       expect(
@@ -114,6 +123,9 @@ describe("route schemas generated from zod (#7056)", () => {
       "AdminAuditEventView",
       "StockRow",
       "StockStandout",
+      "FactorGrades",
+      "ScreenedIndicators",
+      "StockTechnicals",
       "ReportListItem",
       "ReplayArtifacts",
       "ReplayProvenance",

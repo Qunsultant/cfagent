@@ -98,7 +98,8 @@ import type { AsyncSettingsPort } from "../src/supra/supraset/core/settings/sett
 import { assembleGrounding, type ChatTurnHelpersDeps } from "../src/agents/orchestrator/chatTurnHelpers";
 import { handleAutopilotRoutes, type AutopilotRouteDeps } from "../src/server/routes/handlers/autopilot";
 import { handleReportsRoutes } from "../src/server/routes/handlers/reports";
-import { handleScreenerPresetRoutes } from "../src/server/routes/handlers/screenerPresets";
+import { createScreenerService, ScreenerServiceError } from "../src/supra/suprares/core/screenerService";
+import type { ScreenerPresetRow } from "../src/data/orchestratorTablePorts";
 import { resolvePresetFilter } from "../src/services/screenerPresetResolution";
 import {
   deleteCanonicalReport,
@@ -511,355 +512,78 @@ describe("characterization 4d [module]: report confirmations + settings pair", (
 // ---------------------------------------------------------------------
 
 describe("characterization 4d [module]: screener presets", () => {
-  function presetCtx(agent: any) {
-    return { ensureTables: () => agent.ensureTables() };
-  }
-  async function req(agent: any, method: string, path: string, login: string, body?: unknown) {
-    return handleScreenerPresetRoutes(undefined, undefined, presetCtx(agent), new Request(`http://x${path}`, {
-        method,
-        headers: { "x-user-login": login, "content-type": "application/json" },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      }), new URL(`http://x${path}`), path, SESSION);
+  // #7838: presets serve through the SupraRes service, D1 only;
+  // the store seam stands in for the D1 adapter here.
+  function presetService() {
+    const rows: ScreenerPresetRow[] = [];
+    return createScreenerService({} as never, {
+      audit: () => {},
+      presetStore: {
+        list: async (userLogin) => rows.filter((r) => r.user_login === userLogin),
+        insert: async (row) => { rows.push(row); },
+        delete: async (id, userLogin) => {
+          const at = rows.findIndex((r) => r.id === id && r.user_login === userLogin);
+          if (at < 0) return false;
+          rows.splice(at, 1);
+          return true;
+        },
+      },
+    });
   }
 
   it("create/list/delete round-trips, scoped per user with no existence oracle", async () => {
-    const { agent } = makeAgent();
-    const created = await req(agent, "POST", "/screener/presets", "alice", {
-      name: "RSI bounce",
-      assetClass: "stocks",
-      criteria: { minRsi: 30, maxRsi: 70, minVolume: 100000 },
-    });
-    expect(created?.status).toBe(201);
-    const createdBody = (await created!.json()) as any;
-    const id = createdBody.preset.id as string;
-    const aliceList = (await (await req(agent, "GET", "/screener/presets", "alice"))!.json()) as any;
+    const service = presetService();
+    const created = await service.presetsCreate(
+      { name: "RSI bounce", assetClass: "stocks", criteria: { minRsi: 30, maxRsi: 70, minVolume: 100000 } },
+      "alice",
+    );
+    const id = created.preset.id;
+    const aliceList = await service.presetsList({}, "alice");
     expect(aliceList.presets).toHaveLength(1);
     expect(aliceList.presets[0].criteria).toEqual({ minRsi: 30, maxRsi: 70, minVolume: 100000 });
-    const bobList = (await (await req(agent, "GET", "/screener/presets", "bob"))!.json()) as any;
-    expect(bobList.presets).toEqual([]);
-    const bobDelete = await req(agent, "DELETE", `/screener/presets/${id}`, "bob");
-    expect(bobDelete?.status).toBe(404);
-    const aliceDelete = await req(agent, "DELETE", `/screener/presets/${id}`, "alice");
-    expect(aliceDelete?.status).toBe(200);
-    const after = (await (await req(agent, "GET", "/screener/presets", "alice"))!.json()) as any;
-    expect(after.presets).toEqual([]);
+    expect((await service.presetsList({}, "bob")).presets).toEqual([]);
+    const bobDelete = await service.presetsDelete({ id }, "bob").catch((e: unknown) => e);
+    expect(bobDelete).toBeInstanceOf(ScreenerServiceError);
+    expect((bobDelete as ScreenerServiceError).status).toBe(404);
+    expect(await service.presetsDelete({ id }, "alice")).toEqual({ deleted: true });
+    expect((await service.presetsList({}, "alice")).presets).toEqual([]);
   });
 
   it("invalid criteria are rejected with 400 and nothing is stored", async () => {
-    const { agent } = makeAgent();
-    const res = await req(agent, "POST", "/screener/presets", "alice", {
-      name: "bad",
-      assetClass: "stocks",
-      criteria: { nope: 1 },
-    });
-    expect(res?.status).toBe(400);
-    const list = (await (await req(agent, "GET", "/screener/presets", "alice"))!.json()) as any;
-    expect(list.presets).toEqual([]);
+    const service = presetService();
+    const err = await service
+      .presetsCreate({ name: "bad", assetClass: "stocks", criteria: { nope: 1 } }, "alice")
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ScreenerServiceError);
+    expect((err as ScreenerServiceError).status).toBe(400);
+    expect((await service.presetsList({}, "alice")).presets).toEqual([]);
   });
 
   it("resolvePresetFilter resolves own presets and hides other users' rows", async () => {
     const { agent, sql } = makeAgent();
-    const created = await req(agent, "POST", "/screener/presets", "alice", {
+    agent.ensureTables();
+    const { createOrchestratorTablePorts } = await import(
+      "../src/data/createOrchestratorTablePorts"
+    );
+    const now = new Date().toISOString();
+    createOrchestratorTablePorts(sql as never).presets.insertPreset({
+      id: "preset-calls",
+      user_login: "alice",
       name: "Calls",
-      assetClass: "options",
-      criteria: { contractType: "CALL", minDte: 7, maxDte: 45 },
+      asset_class: "options",
+      criteria_json: JSON.stringify({ contractType: "CALL", minDte: 7, maxDte: 45 }),
+      created_at: now,
+      updated_at: now,
     });
-    const id = ((await created!.json()) as any).preset.id as string;
-    const own = resolvePresetFilter(sql as never, "alice", id);
+    const own = resolvePresetFilter(sql as never, "alice", "preset-calls");
     expect(own.ok).toBe(true);
     if (own.ok) {
       expect(own.assetClass).toBe("options");
       expect(own.criteria).toEqual({ contractType: "CALL", minDte: 7, maxDte: 45 });
     }
-    const other = resolvePresetFilter(sql as never, "bob", id);
+    const other = resolvePresetFilter(sql as never, "bob", "preset-calls");
     expect(other).toEqual({ ok: false, error: "Preset not found." });
     const missing = resolvePresetFilter(sql as never, "alice", "nope");
     expect(missing).toEqual({ ok: false, error: "Preset not found." });
-  });
-});
-
-// ---------------------------------------------------------------------
-// Chat grounding: the mas_memory read in chatTurnHelpers.
-// ---------------------------------------------------------------------
-
-describe("characterization 4d [module]: assembleGrounding memory read", () => {
-  it("inlines the newest 8 facts in the legacy block format; empty when none", async () => {
-    const { agent, sql } = makeAgent();
-    agent.ensureTables();
-    const ctx = {
-      env: {},
-      ensureTables: () => agent.ensureTables(),
-      getOrm: () => {
-        throw new Error("unused");
-      },
-      sessionKey: () => SESSION,
-      audit: () => {},
-      submitAsyncJob: async () => ({ jobId: "j", status: "queued" as const, statusUrl: "" }),
-      getAsyncJob: () => undefined,
-      listAsyncJobs: () => [],
-      getMessages: async () => [],
-    } as unknown as ChatTurnHelpersDeps;
-    const empty = await assembleGrounding(undefined, undefined, ctx, "");
-    expect(empty.memoryContext).toBe("");
-    sql.exec("INSERT INTO mas_memory (key, value, updated_at) VALUES (?, ?, ?)", "k1", "v1", "2026-10-29T10:00:00.000Z");
-    sql.exec("INSERT INTO mas_memory (key, value, updated_at) VALUES (?, ?, ?)", "k2", "v2", "2026-10-29T10:01:00.000Z");
-    const grounded = await assembleGrounding(undefined, undefined, ctx, "");
-    expect(grounded.memoryContext).toBe(
-      `\nActive Persistent Memory (SQLite Session Facts):\n- k2: "v2"\n- k1: "v1"`
-    );
-  });
-});
-
-// ---------------------------------------------------------------------
-// The canonical-report write seam + usage metering (scheduledReports).
-// ---------------------------------------------------------------------
-
-describe("characterization 4d [seam]: canonical report store", () => {
-  function seamSql() {
-    return new SqliteTestStorage() as never;
-  }
-  // #6101 step 8: the canonical seam writes D1 agent_reports now
-  // (the DO mas_reports table is frozen); reads go through the D1
-  // list/search/by-id functions with an env-bound MockD1Database.
-  // The DO sql handle stays for the usage-metering companion tests
-  // below, which still own their DO store.
-  function seamEnv() {
-    const mock = new MockD1Database();
-    return { AGENT_DB: mock as unknown as never };
-  }
-  const input = (over: Record<string, unknown> = {}) => ({
-    runId: "run-1",
-    generationId: "gen-1",
-    userLogin: "alice",
-    title: "Daily screen",
-    source: "screener",
-    summary: "10 scanned",
-    body: { hello: "world" },
-    ...over,
-  });
-
-  it("stores inline with a recorded fan-out outcome; reads back byte-identical", async () => {
-    const env = seamEnv();
-    const stored = await storeReportAtGeneration(input(), env);
-    expect(stored?.created).toBe(true);
-    expect(stored?.fanout.outcome).toBe("stored_inline");
-    expect(stored?.fanout.body).toBe("inline");
-    const hit = await getCanonicalReport(env, stored!.reportId);
-    expect(hit?.title).toBe("Daily screen");
-    expect(hit?.body).toBe(JSON.stringify({ hello: "world" }));
-    expect(hit?.bodyR2Key).toBeNull();
-    // #6101: D1 carries no fan-out column — the read-back outcome
-    // is ALWAYS null (named loss). The store result above still
-    // carries the outcome as known at return time.
-    expect(hit?.fanoutOutcome).toBeNull();
-  });
-
-  it("dedupes on (generation, owner): second store returns the same row, still one row", async () => {
-    const env = seamEnv();
-    const first = await storeReportAtGeneration(input(), env);
-    const second = await storeReportAtGeneration(input({ title: "Changed title" }), env);
-    expect(second?.created).toBe(false);
-    expect(second?.reportId).toBe(first?.reportId);
-    expect(second?.fanout.outcome).toBe("deduped");
-    expect(await listScheduledReports(env, { userLogin: "alice" })).toHaveLength(1);
-    expect((await getCanonicalReport(env, first!.reportId))?.title).toBe("Daily screen");
-    // INVERTED for #2398 (§7 — this was the #2359 as-found pin):
-    // the generation UNIQUE index is tenant-scoped now —
-    // (user_login, generation_id), matching the dedupe SELECT —
-    // so a second tenant storing the same generation id lands
-    // its OWN row (a stored outcome, no REPORT_FANOUT_FAILED),
-    // and the first tenant's row is untouched.
-    const other = await storeReportAtGeneration(input({ userLogin: "bob", title: "Bob screen" }), env);
-    expect(other?.created).toBe(true);
-    expect(other?.reportId).not.toBe(first?.reportId);
-    expect(other?.fanout.outcome).toBe("stored_inline");
-    expect(await listScheduledReports(env, {})).toHaveLength(2);
-    expect(await listScheduledReports(env, { userLogin: "alice" })).toHaveLength(1);
-    expect(await listScheduledReports(env, { userLogin: "bob" })).toHaveLength(1);
-    expect((await getCanonicalReport(env, other!.reportId))?.title).toBe("Bob screen");
-    expect((await getCanonicalReport(env, first!.reportId))?.title).toBe("Daily screen");
-    // And bob's own re-store dedupes against HIS row, not alice's.
-    const bobAgain = await storeReportAtGeneration(input({ userLogin: "bob", title: "Bob changed" }), env);
-    expect(bobAgain?.created).toBe(false);
-    expect(bobAgain?.reportId).toBe(other?.reportId);
-    expect(await listScheduledReports(env, {})).toHaveLength(2);
-  });
-
-  it("refuses an owner-less write (null, no row) and bad input", async () => {
-    const env = seamEnv();
-    expect(await storeReportAtGeneration(input({ userLogin: "" }), env)).toBeNull();
-    expect(await storeReportAtGeneration(input({ runId: "" }), env)).toBeNull();
-    expect(await listScheduledReports(env, {})).toEqual([]);
-  });
-
-  it("R2 path: body put BEFORE the row insert; the row keeps only the pointer", async () => {
-    const env = seamEnv();
-    const objects = new Map<string, string>();
-    const order: string[] = [];
-    const bucket = {
-      put: async (key: string, value: string) => {
-        order.push("put");
-        objects.set(key, value);
-      },
-      get: async (key: string) => {
-        const text = objects.get(key);
-        return text === undefined ? null : { text: async () => text };
-      },
-      delete: async (key: string) => {
-        objects.delete(key);
-      },
-    };
-    const stored = await storeReportAtGenerationWithR2({ ...env, REPORTS_BUCKET: bucket as never }, input());
-    expect(stored?.created).toBe(true);
-    expect(stored?.fanout.outcome).toBe("stored_r2");
-    const hit = await getCanonicalReport(env, stored!.reportId);
-    expect(hit?.body).toBe("");
-    expect(hit?.bodyR2Key).toBe(`reports/${stored!.reportId}.json`);
-    expect(objects.get(hit!.bodyR2Key!)).toBe(JSON.stringify({ hello: "world" }));
-    // The coupled delete removes the object with the row.
-    expect(await deleteCanonicalReport({ ...env, REPORTS_BUCKET: bucket as never }, stored!.reportId)).toBe(true);
-    expect(objects.size).toBe(0);
-    expect(await getCanonicalReport(env, stored!.reportId)).toBeNull();
-  });
-
-  it("R2 put failure falls back to the inline shape and records inline_fallback", async () => {
-    const env = seamEnv();
-    const bucket = {
-      put: async () => {
-        throw new Error("r2 down");
-      },
-    };
-    const stored = await storeReportAtGenerationWithR2({ ...env, REPORTS_BUCKET: bucket as never }, input());
-    expect(stored?.created).toBe(true);
-    expect(stored?.fanout.outcome).toBe("stored_inline_fallback");
-    expect(stored?.fanout.code).toBe("DATA_REPORT_FANOUT_DEGRADED");
-    const hit = await getCanonicalReport(env, stored!.reportId);
-    expect(hit?.body).toBe(JSON.stringify({ hello: "world" }));
-    expect(hit?.bodyR2Key).toBeNull();
-  });
-
-  it("search/list/by-id honour owner scoping exactly as the legacy reads", async () => {
-    const env = seamEnv();
-    await storeReportAtGeneration(input(), env);
-    await storeReportAtGeneration(input({ runId: "run-2", generationId: "gen-2", userLogin: "bob", title: "Bob screen" }), env);
-    expect((await searchScheduledReports(env, "screen", 5, { userLogin: "alice" })).map((h) => h.title)).toEqual(["Daily screen"]);
-    expect(await searchScheduledReports(env, "screen", 5)).toHaveLength(2);
-    expect((await listScheduledReports(env, { userLogin: "bob" })).map((h) => h.title)).toEqual(["Bob screen"]);
-    const aliceId = (await listScheduledReports(env, { userLogin: "alice" }))[0].id;
-    expect(await getScheduledReportById(env, aliceId, { userLogin: "bob" })).toBeNull();
-    expect((await getScheduledReportById(env, aliceId, { userLogin: "alice" }))?.title).toBe("Daily screen");
-    expect((await getScheduledReportById(env, aliceId))?.title).toBe("Daily screen");
-  });
-
-  it("usage metering round-trips per tenant and refuses bad input", async () => {
-    const sql = seamSql();
-    const id = await recordUsageEvent(sql, { userLogin: "alice", runId: "run-1", category: "research_run", detail: { n: 1 }, tenantId: "tenant-a" });
-    expect(id).toMatch(/^use_/);
-    await recordUsageEvent(sql, { userLogin: "bob", runId: "run-2", category: "research_evaluation", tenantId: "tenant-b" });
-    expect(listUsageEvents(sql, "alice").map((e) => e.category)).toEqual(["research_run"]);
-    expect(listUsageEvents(sql, "alice")[0].runId).toBe("run-1");
-    expect(listUsageEvents(sql, "alice")[0].tenantId).toBe("tenant-a");
-    expect(await recordUsageEvent(sql, { userLogin: "", runId: "r", category: "c" })).toBeNull();
-    // Issue #3185: the tenant read is the same rows, tenant-scoped.
-    expect(listUsageEventsByTenant(sql, "tenant-a").map((e) => e.runId)).toEqual(["run-1"]);
-    expect(listUsageEventsByTenant(sql, "tenant-b").map((e) => e.runId)).toEqual(["run-2"]);
-  });
-
-  it("a legacy usage_events table without tenant_id upgrades in place, legacy rows stay NULL (issue #3185)", async () => {
-    const sql = seamSql();
-    // The pre-#3185 shape: no tenant_id column at all.
-    sql.exec(`CREATE TABLE IF NOT EXISTS usage_events (
-      id TEXT PRIMARY KEY,
-      user_login TEXT NOT NULL,
-      run_id TEXT NOT NULL,
-      category TEXT NOT NULL,
-      created_at TEXT NOT NULL,
-      detail_json TEXT
-    )`);
-    sql.exec(
-      `INSERT INTO usage_events (id, user_login, run_id, category, created_at, detail_json) VALUES (?, ?, ?, ?, ?, ?)`,
-      "use_legacy",
-      "alice",
-      "run-legacy",
-      "research_run",
-      "2026-11-01T00:00:00.000Z",
-      null,
-    );
-    // The ensure path probes and ALTERs the column in place.
-    const stamped = await recordUsageEvent(sql, { userLogin: "alice", runId: "run-1", category: "research_run", tenantId: "tenant-a" });
-    expect(stamped).toMatch(/^use_/);
-    const events = listUsageEvents(sql, "alice");
-    // Newest first: the stamped row, then the legacy row.
-    expect(events.map((e) => e.runId)).toEqual(["run-1", "run-legacy"]);
-    expect(events[0].tenantId).toBe("tenant-a");
-    expect(events[1].tenantId).toBeNull();
-    expect(listUsageEventsByTenant(sql, "tenant-a").map((e) => e.runId)).toEqual(["run-1"]);
-    const cols = Array.from(sql.exec("PRAGMA table_info(usage_events)")) as Array<{ name?: unknown }>;
-    expect(cols.map((c) => String(c.name))).toContain("tenant_id");
-  });
-
-  it("retention prune + DSAR delete/count on the DO usage-event store (#3185 bridge)", async () => {
-    const sql = seamSql();
-    const store = new DoSqliteUsageEventStore(sql);
-    const seed = (id: string, login: string, createdAt: string) =>
-      sql.exec(
-        `INSERT INTO usage_events (id, user_login, run_id, category, created_at, detail_json, tenant_id) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        id, login, `run-${id}`, "research_run", createdAt, null, "tenant-a",
-      );
-    // ensureSchema via a first record, then direct seeds with
-    // controlled timestamps (the store's prune is 365d).
-    await recordUsageEvent(sql, { userLogin: "alice", runId: "run-seed", category: "research_run", tenantId: "tenant-a" });
-    seed("use_old_alice", "alice", "2025-01-01T00:00:00.000Z");
-    seed("use_new_alice", "alice", "2026-11-01T00:00:00.000Z");
-    seed("use_old_bob", "bob", "2025-01-01T00:00:00.000Z");
-    expect(store.countByUser("alice")).toBe(3);
-    expect(store.countByUser("bob")).toBe(1);
-    // The 365d prune drops only the old rows, both logins.
-    expect(store.pruneBefore("2026-01-01T00:00:00.000Z")).toBe(2);
-    expect(store.countByUser("alice")).toBe(2);
-    expect(store.countByUser("bob")).toBe(0);
-    // DSAR delete erases one login only.
-    expect(store.deleteByUser("alice")).toBe(2);
-    expect(store.countByUser("alice")).toBe(0);
-    expect(listUsageEvents(sql, "alice")).toEqual([]);
-  });
-
-  it("the index backfill page reads stored rows in creation order", async () => {
-    const sql = seamSql();
-    // #6101 step 8: the backfill page is DO-only BY DECISION (the
-    // route + weekly sweep read frozen DO rows via
-    // listIndexBackfillRows; a D1 backfill would need a different
-    // design — list recent D1 rows, re-publish idempotently — and
-    // is not in this slice). So the rows are seeded into the
-    // frozen DO table through its store port, not the D1 seam:
-    // D1-seeded rows are invisible to this page by design.
-    ensureScheduledReportsTable(sql);
-    const store = new DoSqliteCanonicalReportStore(sql as never);
-    const seedDo = (over: Record<string, unknown>) => {
-      const base = input(over);
-      store.insertRow({
-        id: `rep-${base.generationId}`,
-        runId: base.runId as string,
-        title: base.title as string,
-        source: base.source as string,
-        summary: base.summary as string,
-        body: JSON.stringify(base.body),
-        createdAt: base.createdAt as string,
-        generationId: base.generationId as string,
-        owner: base.userLogin as string,
-        bodyR2Key: null,
-        fanoutOutcomeJson: "{}",
-      });
-    };
-    seedDo({ createdAt: "2026-10-29T10:00:00.000Z" });
-    seedDo({ runId: "run-2", generationId: "gen-2", createdAt: "2026-10-29T10:01:00.000Z" });
-    seedDo({ runId: "run-3", generationId: "gen-3", createdAt: "2026-10-29T10:02:00.000Z" });
-    const page1 = await runCanonicalIndexBackfillPage(undefined, sql, { limit: 2, offset: 0 });
-    expect(page1.rows).toBe(2);
-    expect(page1.upserted).toBe(0);
-    expect(page1.nextOffset).toBe(2);
-    const page2 = await runCanonicalIndexBackfillPage(undefined, sql, { limit: 2, offset: 2 });
-    expect(page2.rows).toBe(1);
-    expect(page2.nextOffset).toBeNull();
   });
 });

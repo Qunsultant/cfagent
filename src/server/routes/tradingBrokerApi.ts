@@ -30,7 +30,7 @@ const TRADING_BROKER_PREFIXES = [
   "/api/broker/gate",
   "/api/broker/options/",
   "/api/broker/accounts",
-  "/api/broker/positions",
+  "/api/v2/broker/positions",
   "/api/broker/status",
   "/api/broker/quote",
   "/api/broker/orders",

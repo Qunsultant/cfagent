@@ -3985,7 +3985,7 @@ export const BrokerQuoteQuerySchema = z.object({
 });
 
 /**
- * GET /api/broker/accounts + GET /api/broker/positions response.
+ * GET /api/broker/accounts + GET /api/v2/broker/positions response.
  * `result` is the selected platform's account/position list
  * (account/position records, shape-owned by the platform).
  */

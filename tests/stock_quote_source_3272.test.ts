@@ -238,12 +238,15 @@ describe("the neutral stock screen route (#3272)", () => {
 
   it("resolves a default universe rather than demanding symbols", async () => {
     // Since the stock-UI slice, an empty body means "the default universe";
-    // in this hermetic suite the listings feed is blocked, so the honest
-    // answer is a coded 503 — never a curated substitute.
+    // in this hermetic suite the listings feed is blocked, so #7838 serves
+    // the labeled curated catalogue — provenance named, never silent.
     const empty = post({});
     const res = await handleBrokerScreenRoutes(undefined, undefined, ctx(), empty.request, empty.url, empty.url.pathname, "sid");
-    expect(res!.status).toBe(503);
-    expect((await res!.json()).code).toBe("LISTINGS_UNAVAILABLE");
+    expect(res!.status).toBe(200);
+    const body = await res!.json();
+    expect(body.universeProvenance).toMatch(
+      /universe source: (curated index-membership catalogue|last-good listings cached)/
+    );
   });
 
   it("refuses a broker with no quote read, without constructing it", async () => {

@@ -21,6 +21,7 @@
  * catalogue); definitions stay in the catalogue.
  */
 import { pickerEntry } from "../../suprareg/catalogue/index";
+import type { PersonaId } from "./personaSettings";
 
 export interface PlatformBrokerSelection {
   brokerId: string;
@@ -38,6 +39,8 @@ export interface PlatformContext {
     principalId: string;
     principalType: string;
     userLogin?: string;
+    /** #7838: the classified persona (consumer/tenant/platform/admin); part of the stable identity + cache key. */
+    persona?: PersonaId;
     actingLogin?: string;
     delegationId?: string;
     serviceId?: string;

@@ -297,13 +297,18 @@ describe("POST /api/schedules/create (#111)", () => {
     // there, retired by its per-request migration — pinned in the
     // sweep suite, not here); they never live on ScheduledAgent, so
     // they are not in this host's fixture.
-    const schedules = [
-      { id: "legacy-stock-screen", callback: "autonomousMarketScreen", cron: "5 * * * *", payload: { userLogin: authenticatedLogin, trigger: "scheduled", universe: "NASDAQ100", maxItems: 100 } },
-      { id: "legacy-options-screen", callback: "autonomousOptionsAnalysis", cron: "35 * * * *", payload: { userLogin: authenticatedLogin, trigger: "scheduled", pushToSlack: true } },
-    ];
-    const cancelled = new Set<string>();
-    agent.listSchedules = async () => schedules.filter((schedule) => !cancelled.has(schedule.id));
-    agent.cancelSchedule = async (id: string) => { cancelled.add(id); return true; };
+    // #7838: account-owned screens are D1 records now, not SDK alarms.
+    for (const [id, callback, cron, payload] of [
+      ["legacy-stock-screen", "autonomousMarketScreen", "5 * * * *", { userLogin: authenticatedLogin, trigger: "scheduled", universe: "NASDAQ100", maxItems: 100 }],
+      ["legacy-options-screen", "autonomousOptionsAnalysis", "35 * * * *", { userLogin: authenticatedLogin, trigger: "scheduled", pushToSlack: true }],
+    ] as const) {
+      await store.save({
+        id, kind: "screen", state: "active", callback,
+        definition: { type: "cron", cron, callback, payload },
+        ownerLogin: authenticatedLogin, alarmId: null, pausedAt: null,
+        createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+      } as never);
+    }
 
     const response = await agent.onRequest(new Request("https://agent.test/api/schedules", {
       headers: { "x-user-login": authenticatedLogin, "x-environment": "TEST" },
@@ -318,7 +323,7 @@ describe("POST /api/schedules/create (#111)", () => {
     // token-renewal / IV alarms before the list ran; on this host
     // those alarms never exist — see the sweep suite.)
     // #7654 seeding inserts the system schedule rows into the fixture store.
-    expect(body.schedules.map((schedule: any) => schedule.id)).toEqual(["legacy-stock-screen", "legacy-options-screen", "retention", "schedule-watchdog", "sweep-stale-async-jobs", "token-renewal"]);
+    expect(body.schedules.map((schedule: any) => schedule.id)).toEqual(["nightly-research", "retention", "schedule-watchdog", "sweep-stale-async-jobs", "token-renewal", "legacy-stock-screen", "legacy-options-screen"]); // #7838 active D1 records list
   });
 
   it.each([
@@ -440,15 +445,15 @@ describe("POST /api/schedules/create (#111)", () => {
     const stampedPayload = created.body.schedule.definition.payload;
 
     const second = await makeAgent();
-    second.listSchedules = async () => [
-      {
-        id: "existing-1",
-        callback: "autonomousOptionsAnalysis",
-        type: "interval",
-        intervalSeconds: 2_592_000,
-        payload: stampedPayload,
-      },
-    ];
+    // #7838: the existing schedule is a D1 record, not an SDK alarm.
+    const secondStore = createD1UnifiedSchedulePorts({ d1: second.env.AGENT_DB as never }).unifiedSchedules;
+    await secondStore.save({
+      id: "existing-1", kind: "screen", state: "active",
+      callback: "autonomousOptionsAnalysis",
+      definition: { type: "interval", intervalSeconds: 2_592_000, callback: "autonomousOptionsAnalysis", payload: stampedPayload },
+      ownerLogin: authenticatedLogin, alarmId: null, pausedAt: null,
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+    } as never);
     const duplicate = await postCreate(second, body);
 
     expect(duplicate.status).toBe(200);
