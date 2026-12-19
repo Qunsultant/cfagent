@@ -9,8 +9,8 @@
  * DeepLink. Nothing here derives an address from an id by convention.
  *
  * The catalog is keyed by nav-node key, not bare id: the top-level
- * `stock-hub` item and the `screeners` sub-item under it are different
- * nodes with different links (?tab=stock-hub vs ?tab=stock-hub&view=stocks).
+ * `stock-screener-v2` item and the `screeners` sub-item under it are different
+ * nodes with different links (?tab=stock-screener-v2 vs ?tab=stock-screener-v2&view=stocks).
  */
 import {
   DEFAULT_LEFT_NAV_CONFIG,

@@ -99,12 +99,14 @@ hubs/<hub> (existing core/adapters/doors/ports/config retained, one
 home, no duplicates). EquityHub (`hubs/equityhub/`: new-screen,
 run-report, presets, patterns, opportunity-hunt, research) replaces
 the StockHub screener surface complete: `src/client/EquityHub.tsx`
-renders at the canonical `stock-hub` address (rename in place, no
-alias/redirect), its tabs/sections composed from
+renders at its own distinct `?tab=stock-screener-v2` address
+(owner correction 2026-12-18: the agreed additive page, never
+stock-hub; the old stock-hub address redirects there preserving
+view/inner params, no legacy StockHub resurrection), its
+tabs/sections composed from
 `composition/equityHubComposition.ts` accounting all 114 inventory
 rows exactly once (78 EquityHub tabs; 36 ScreenersHub/Reports/Docs
-by reference), and the `stock-screener-v2` pilot id is retired
-(page/model archived mirrored, zero callers). The mesh screen door
+by reference). The mesh screen door
 is likewise archived mirrored with zero src callers; the chat
 screen is the generated `mcp_screener_screen_run` door, discovered
 through the openaimp catalog and queued like a catalog tool, but

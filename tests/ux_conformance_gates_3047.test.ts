@@ -272,7 +272,7 @@ const CONFORMING_ROUTES: Record<string, string> = {
   "payment-assurance": "src/client/PaymentWorkflowAssurance.tsx",
   checkout: "src/client/CheckoutPanel.tsx",
   // #5185 (S-U8): standalone ?tab=research retired in S1 (#4626) to
-  // ?tab=stock-hub&view=research; MarketDataResearchHub renders as an interior
+  // ?tab=stock-screener-v2&view=research; MarketDataResearchHub renders as an interior
   // inside EquityHub/ETradeTradingHub without a nested PageShell.
   search: "src/client/search/SearchHub.tsx",
   "workflow-runs": "src/client/WorkflowRunsPanel.tsx",
@@ -329,7 +329,7 @@ const TRADING_ROUTES = [
   "autopilot",
   "scanner",
   "screeners",
-  "stock-hub",
+  "stock-screener-v2",
   "reports",
   "goal-screen",
   "ooda",
@@ -381,7 +381,7 @@ const EXPECTED_TAB_CONTENT_KEYS = [
   "workflows",
   // Issue #4626 (S1 of #4625): the approvals, options-flows, research
   // and risk-analysis TAB_CONTENT entries retired onto their canonical
-  // homes (order sub-tabs, options nested view, stock-hub research view).
+  // homes (order sub-tabs, options nested view, stock-screener-v2 research view).
   // Issue #3121 S2: schedules renders from the shell — its
   // TAB_CONTENT entry joins the shell-conforming keys.
   "schedules",
@@ -402,7 +402,7 @@ const EXPECTED_SUB_TABS = [
   "scanner",
   // Issue #4626 (S1 of #4625): the screeners sub-tab retired onto
   // assets-hub; the hub renders ScreenersHub on assets-hub only.
-  "stock-hub",
+  "stock-screener-v2",
   "reports",
   "goal-screen",
   "ooda",

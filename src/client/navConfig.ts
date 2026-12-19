@@ -532,7 +532,7 @@ export function isNavItemOrSubItemActive(
       if (typeof window !== "undefined") {
         const view = new URLSearchParams(window.location.search).get("view");
         // Issue #4530: the Product Hub's sub-menu items are views of
-        // the hub tab, like the stock-hub precedent above. Issue #4575
+        // the hub tab, like the stock-screener-v2 precedent above. Issue #4575
         // adds the Audit & Vault host: its two entries are the audit
         // and nlq views of `?tab=audit-vault`. Issue #4638 adds the
         // Billing page the same way: its sub-menu items are the
@@ -548,7 +548,7 @@ export function isNavItemOrSubItemActive(
         // pipeline-policy views of `?tab=data-hub`.
         if (
           (currentTab === "screeners" ||
-            currentTab === "stock-hub" ||
+            currentTab === "stock-screener-v2" ||
             currentTab === "product-hub" ||
             currentTab === "audit-vault" ||
             currentTab === "marketing-hub" ||

@@ -137,6 +137,9 @@ export interface StockScreenRunProvenance {
    * body and shown on replay; never converted into filters.
    */
   patternQualifications?: string[];
+  /** #7838: Yahoo data mode provenance; brokerInvolved=false = Yahoo only, zero broker calls. */
+  dataMode?: "broker-yahoo" | "yahoo-only" | null;
+  brokerInvolved?: boolean;
 }
 
 /**
@@ -213,6 +216,8 @@ export function withRunProvenance(
   if (provenance.patternRef !== undefined) out.patternRef = provenance.patternRef;
   if (provenance.presetRef !== undefined) out.presetRef = provenance.presetRef;
   if (provenance.patternQualifications !== undefined) out.patternQualifications = provenance.patternQualifications;
+  if (provenance.dataMode !== undefined) out.dataMode = provenance.dataMode;
+  if (provenance.brokerInvolved !== undefined) out.brokerInvolved = provenance.brokerInvolved;
   return out;
 }
 
@@ -240,6 +245,8 @@ export function specCanonicalFields(spec: StockScreenRunSpec): Record<string, un
     ...(spec.patternRef !== undefined ? { patternRef: spec.patternRef } : {}),
     ...(spec.presetRef !== undefined ? { presetRef: spec.presetRef } : {}),
     ...(spec.patternQualifications !== undefined ? { patternQualifications: spec.patternQualifications } : {}),
+    ...(spec.dataMode !== undefined ? { dataMode: spec.dataMode } : {}),
+    ...(spec.brokerInvolved !== undefined ? { brokerInvolved: spec.brokerInvolved } : {}),
   };
 }
 

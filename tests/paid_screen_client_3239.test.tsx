@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 /**
- * Issue #3239: the stock-hub new-screen run under monetization ON.
+ * Issue #3239: the stock-screener-v2 new-screen run under monetization ON.
  * The run must go through the payment workflow (async submission with
  * a checkout email) and a 402 must never surface as a raw server code.
  */
@@ -108,7 +108,7 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-describe("stock-hub new-screen paid run (#3239)", () => {
+describe("stock-screener-v2 new-screen paid run (#3239)", () => {
   it("asks for checkout email only after the gate requires payment", async () => {
     const { screenBodies } = installFetch({
       monetization: true,
@@ -227,7 +227,7 @@ describe("stock-hub new-screen paid run (#3239)", () => {
   });
 });
 
-describe("stock-hub new-screen paid run, gate-before-email (#2373 S1b)", () => {
+describe("stock-screener-v2 new-screen paid run, gate-before-email (#2373 S1b)", () => {
   it("runs with NO email when monetization is ON — the gate decides coverage first, and a covered run starts", async () => {
     const { screenBodies } = installFetch({
       monetization: true,

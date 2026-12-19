@@ -226,9 +226,9 @@ describe("shell wiring (issue #2161)", () => {
     expect([...SHELL_RETAINED_PAGES].sort()).toEqual(["marketing-hub", "payments", "revenue"]);
   });
 
-  it("trading set is unchanged by the shell move (#2896 adds stock-hub, #2954 adds assets-hub, #2970 adds goal-screen, review, track-record; #3121 S2 removes schedules — it renders from the shell, not the hub)", () => {
+  it("trading set is unchanged by the shell move (#2896 adds stock-screener-v2, #2954 adds assets-hub, #2970 adds goal-screen, review, track-record; #3121 S2 removes schedules — it renders from the shell, not the hub)", () => {
     expect([...TRADING_TABS].sort()).toEqual(
-      ["assets-hub", "autopilot", "goal-screen", "ledger", "omnichannel", "options", "order", "orders", "portfolio", "reports", "review", "scanner", "screeners", "stock-hub", "track-record", "trading", "voice"].sort(),
+      ["assets-hub", "autopilot", "goal-screen", "ledger", "omnichannel", "options", "order", "orders", "portfolio", "reports", "review", "scanner", "screeners", "stock-screener-v2", "track-record", "trading", "voice"].sort(),
     );
   });
 

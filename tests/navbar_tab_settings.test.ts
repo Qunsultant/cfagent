@@ -85,7 +85,7 @@ describe("Navbar Visible Tabs Settings", () => {
     // Research is the Intelligence section (ooda joined it in #5116,
     // so the decided six-id list is seven on current main).
     for (const id of [
-      "stock-hub",
+      "stock-screener-v2",
       "options-screener",
       "goal-screen",
       "ooda",
@@ -108,7 +108,7 @@ describe("Navbar Visible Tabs Settings", () => {
     ]) {
       expect(NAV_TAB_PRESETS.trading[id]).toBe(true);
     }
-    expect(NAV_TAB_PRESETS.trading["stock-hub"]).toBe(false);
+    expect(NAV_TAB_PRESETS.trading["stock-screener-v2"]).toBe(false);
 
     // Payment is the Billing section plus sandbox.
     for (const id of ["orders", "billing", "payments", "sandbox"]) {
@@ -134,7 +134,7 @@ describe("Navbar Visible Tabs Settings", () => {
       "autopilot",
       "order",
       "portfolio",
-      "stock-hub",
+      "stock-screener-v2",
       "chat",
     ]) {
       expect(NAV_TAB_PRESETS.minimal[id]).toBe(true);
@@ -189,7 +189,7 @@ describe("Navbar Visible Tabs Settings", () => {
     expect(isNavIdVisible("orders", legacy)).toBe(false);
     expect(isNavIdVisible("schedules", legacy)).toBe(false);
     expect(isNavIdVisible("sandbox", legacy)).toBe(false);
-    expect(isNavIdVisible("stock-hub", legacy)).toBe(true);
+    expect(isNavIdVisible("stock-screener-v2", legacy)).toBe(true);
     expect(isNavIdVisible("docs", legacy)).toBe(true);
     // No map at all (tests, unmounted shell) still shows everything.
     expect(isNavIdVisible("goal-screen")).toBe(true);
@@ -259,7 +259,7 @@ describe("Navbar Visible Tabs Settings", () => {
     expect(derivePresetKey(buildPresetMap("none"))).toBe("none");
     const custom = {
       ...buildPresetMap("minimal"),
-      "stock-hub": false,
+      "stock-screener-v2": false,
     };
     expect(derivePresetKey(custom)).toBeNull();
   });
@@ -278,7 +278,7 @@ describe("Navbar Visible Tabs Settings", () => {
     const completed = completeVisibleTabs(legacy, "minimal");
     expect(completed.autopilot).toBe(false);
     expect(completed["goal-screen"]).toBe(false);
-    expect(completed["stock-hub"]).toBe(true);
+    expect(completed["stock-screener-v2"]).toBe(true);
     // Legacy deselect-all (no preset key ever written): stays empty.
     const deselectAll: Record<string, boolean> = {};
     for (const item of NAVIGATION_ITEMS) deselectAll[item.id] = false;

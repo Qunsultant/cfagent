@@ -97,19 +97,19 @@ export const TAB_PARAM_OWNERS: Readonly<Record<string, readonly string[]>> = {
   scheduleId: ["workflow-runs"],
   reports: ["workflow-runs"],
   trigger: ["workflow-runs"],
-  screenerTab: ["options", "stock-hub"],
+  screenerTab: ["options", "stock-screener-v2"],
   research: ["options"],
   discoveryView: ["options"],
   checkoutTab: ["checkout"],
   // Issue #4576: the nested hub panels get their own params, so an inner
   // sub-tab never overwrites the hub tab it is nested inside. `flowsTab`
   // is OptionsFlowsHub's tab set (host: the options hub's `view=options-flows`);
-  // `researchTab` is MarketDataResearchHub's (host: `?tab=stock-hub&view=research`).
+  // `researchTab` is MarketDataResearchHub's (host: `?tab=stock-screener-v2&view=research`).
   // Issue #4626: both standalone hosts are retired — the flows and research
   // addresses redirect onto those nested homes, so the retired ids no
   // longer own their param.
   flowsTab: ["options"],
-  researchTab: ["stock-hub"],
+  researchTab: ["stock-screener-v2"],
   // Issue #3121 S2: the schedules home's deep links — `schedule=<id>`
   // (one schedule) and `run=<id>` (one job's run history) — are owned
   // by the home, so they survive navigation to it and drop on the way
@@ -338,11 +338,26 @@ export function legacyDualHomeRedirect(search: string): LegacyProductRedirect | 
     if (view === "track-record") return { tab: "track-record" };
     return { tab: "assets-hub" };
   }
+  // #7838 follow-on (owner correction 2026-12-18): the new stock
+  // screener lives at its distinct ?tab=stock-screener-v2 address.
+  // The old stock-hub address redirects there preserving view and
+  // inner params; no legacy StockHub surface is resurrected.
+  if (tab === "stock-hub") {
+    const carried: Record<string, string> = {};
+    for (const key of ["researchTab", "screenerTab"]) {
+      const value = params.get(key);
+      if (value) carried[key] = value;
+    }
+    const base: LegacyProductRedirect = view
+      ? { tab: "stock-screener-v2", view }
+      : { tab: "stock-screener-v2" };
+    return Object.keys(carried).length > 0 ? { ...base, params: carried } : base;
+  }
   if (tab === "research") {
     const researchTab = params.get("researchTab") ?? "";
     return researchTab
-      ? { tab: "stock-hub", view: "research", params: { researchTab } }
-      : { tab: "stock-hub", view: "research" };
+      ? { tab: "stock-screener-v2", view: "research", params: { researchTab } }
+      : { tab: "stock-screener-v2", view: "research" };
   }
   if (tab === "options-flows") {
     const flowsTab = params.get("flowsTab") ?? "";

@@ -145,7 +145,7 @@ describe("#2120 slice 1 nav registration (source pins)", () => {
     // the remaining keys; the shell keys pin below.
     // Issue #4575: the two inline entries became the one audit-vault entry
     // (quoted key — the only hyphenated TAB_CONTENT key).
-    // Issue #4626: the research entry retired onto the stock-hub view.
+    // Issue #4626: the research entry retired onto the stock-screener-v2 view.
     expect(chat).toContain('    "audit-vault": (');
     for (const key of ["chat:", "docs:", "endpoints:", "workflows:"]) {
       expect(chat).toContain(`    ${key} (`);

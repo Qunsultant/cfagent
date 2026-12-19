@@ -74,7 +74,7 @@ afterEach(async () => {
 
 describe("Run a new screen dedicated page and left-nav sub-menu (#2746)", () => {
   it("configures 'Run a new screen' as a sub-menu under Equity Hub in navConfig", () => {
-    const stockSubItems = SUB_MENU_CONFIGS["stock-hub"];
+    const stockSubItems = SUB_MENU_CONFIGS["stock-screener-v2"];
     expect(stockSubItems).toBeDefined();
     const ids = stockSubItems.map((s) => s.id);
     expect(ids).toContain("new-screen");
@@ -89,7 +89,7 @@ describe("Run a new screen dedicated page and left-nav sub-menu (#2746)", () => 
       root.render(
         <LeftNavBar
           config={DEFAULT_LEFT_NAV_CONFIG}
-          activeTab="stock-hub"
+          activeTab="stock-screener-v2"
           onSelectTab={onSelectTab}
           collapsed={false}
         />

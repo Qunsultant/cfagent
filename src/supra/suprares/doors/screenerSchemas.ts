@@ -24,7 +24,13 @@ import { z } from "zod";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { masScreenerPresets } from "../../../data/drizzleSchema";
 import { screenerUniverseSpellings } from "../../../config/vocabulary";
-import { optionScreenerFilterFields, stockScreenerFilterFields, UNIVERSES, type UniverseId } from "../../../trading";
+import {
+  optionScreenerFilterFields,
+  stockScreenerFilterFields,
+  UNIVERSES,
+  type UniverseId,
+} from "../../../trading";
+import { STOCK_SCREEN_PROVIDERS } from "../../../shared/stockScreenProviders";
 
 /** Generic coded error envelope every screener operation can answer. */
 export const ScreenerErrorResponseSchema = z.object({
@@ -73,8 +79,15 @@ export const StockScreenRequestSchema = z
       .strictObject({ patternId: z.string().min(1), version: z.string().min(1) })
       .optional(),
     patternQualifications: z.array(z.string().min(1)).optional(),
-    providerId: z.string().optional(),
+    providerId: z
+      .enum(STOCK_SCREEN_PROVIDERS)
+      .describe("Per-run market-data provider option; absent uses the tenant-resolved provider.")
+      .optional(),
     brokerId: z.string().optional(),
+    dataMode: z
+      .enum(["broker-yahoo", "yahoo-only"])
+      .describe("broker-yahoo: Yahoo data with broker execution context. yahoo-only: Yahoo data, no broker involved.")
+      .optional(),
     async: z
       .boolean()
       .describe("True enqueues the screen as a workflow run (202); stripped before spec building.")
@@ -171,6 +184,8 @@ export const StockScreenResponseSchema = z
   .object({
     universe: z.string().optional(),
     provider: z.string().meta({ examples: ["yahoo"] }).optional(),
+    dataMode: z.enum(["broker-yahoo", "yahoo-only"]).nullable().optional(),
+    brokerInvolved: z.boolean().optional(),
     totalScanned: z.number().int().optional(),
     matchedCount: z.number().int().optional(),
     opportunities: z.array(StockStandoutSchema).optional(),

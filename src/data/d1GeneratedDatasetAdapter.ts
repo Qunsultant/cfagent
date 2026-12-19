@@ -21,7 +21,7 @@
  * format bodies the run generated (this family's "rows").
  */
 import { type DrizzleD1Database } from "drizzle-orm/d1";
-import { assertD1ValueSize } from "./d1ValueSize";
+import { decodeArtifactJson, encodeArtifactJson, datasetStoreError } from "./d1ValueSize";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { and, desc, eq, gt, ne } from "drizzle-orm";
 import { jobGeneratedDatasets } from "./drizzleSchema";
@@ -103,7 +103,7 @@ export class D1GeneratedDatasetStore implements GeneratedDatasetStore {
       status: artifact.run.status,
       asOf: artifact.run.finishedAt,
       rowsPersisted: generatedFormatCount(artifact),
-      artifactJson: assertD1ValueSize("artifact_json", JSON.stringify(artifact)),
+      artifactJson: await encodeArtifactJson("artifact_json", artifact),
     });
     // Prune to the newest keepPerJob rows for this job.
     const kept = await this.newestFirst(artifact.jobId, this.keepPerJob);
@@ -123,7 +123,7 @@ export class D1GeneratedDatasetStore implements GeneratedDatasetStore {
     await this.ensure();
     const rows = await this.newestFirst(jobId, 1);
     return rows.length
-      ? (JSON.parse(rows[0].artifactJson) as GeneratedDatasetArtifact)
+      ? (await decodeArtifactJson<GeneratedDatasetArtifact>(rows[0].artifactJson))
       : undefined;
   }
 
@@ -142,13 +142,13 @@ export class D1GeneratedDatasetStore implements GeneratedDatasetStore {
       .orderBy(desc(jobGeneratedDatasets.createdAt), desc(jobGeneratedDatasets.id))
       .limit(1);
     if (!rows.length) return undefined;
-    const artifact = JSON.parse(rows[0].artifactJson) as GeneratedDatasetArtifact;
+    const artifact = await decodeArtifactJson<GeneratedDatasetArtifact>(rows[0].artifactJson);
     return isUsableGeneratedArtifact(artifact) ? artifact : undefined;
   }
 
   async listRuns(jobId: string, limit = 10): Promise<GeneratedDatasetArtifact[]> {
     await this.ensure();
     const rows = await this.newestFirst(jobId, Math.max(0, limit));
-    return rows.map((r) => JSON.parse(r.artifactJson) as GeneratedDatasetArtifact);
+    return Promise.all(rows.map((r) => decodeArtifactJson<GeneratedDatasetArtifact>(r.artifactJson)));
   }
 }

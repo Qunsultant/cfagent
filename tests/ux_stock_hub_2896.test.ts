@@ -35,8 +35,8 @@ const stockHubSrc = readFileSync(join(__dirname, "../src/client/EquityHub.tsx"),
 const tradingHubSrc = readFileSync(join(__dirname, "../src/client/TradeHub.tsx"), "utf8");
 
 describe("Equity Hub split (#2896)", () => {
-  it("adds a stock-hub route with a nav entry and drops the screeners nav entry", () => {
-    const hub = getRoute("stock-hub");
+  it("adds a stock-screener-v2 route with a nav entry and drops the screeners nav entry", () => {
+    const hub = getRoute("stock-screener-v2");
     expect(hub).toBeDefined();
     expect(hasNavEntry(hub!)).toBe(true);
     expect(hub!.navEntry!.label).toBe("Equity Hub");
@@ -66,34 +66,34 @@ describe("Equity Hub split (#2896)", () => {
   });
 
   it("keeps the stock screener menu's sub-menus, repointed at Hub tabs (+ patterns, presets #2954, opportunity-hunt #6273)", () => {
-    const subs = SUB_MENU_CONFIGS["stock-hub"];
+    const subs = SUB_MENU_CONFIGS["stock-screener-v2"];
     expect(subs).toBeDefined();
     expect(subs.map((s) => s.id)).toEqual(["screeners", "new-screen", "research", "patterns", "opportunity-hunt", "presets"]);
     for (const sub of subs) {
       expect(sub.description.length).toBeGreaterThan(0);
       expect(NAV_ICON_MAP[sub.icon!]).toBeDefined();
     }
-    expect(deepLinkForNavNode("stock-hub", "screeners")).toEqual({
-      tab: "stock-hub",
+    expect(deepLinkForNavNode("stock-screener-v2", "screeners")).toEqual({
+      tab: "stock-screener-v2",
       view: "stocks",
     });
-    expect(deepLinkHrefForNavNode("stock-hub", "screeners")).toBe(
-      "?tab=stock-hub&view=stocks",
+    expect(deepLinkHrefForNavNode("stock-screener-v2", "screeners")).toBe(
+      "?tab=stock-screener-v2&view=stocks",
     );
-    expect(deepLinkForNavNode("stock-hub", "new-screen")).toEqual({
-      tab: "stock-hub",
+    expect(deepLinkForNavNode("stock-screener-v2", "new-screen")).toEqual({
+      tab: "stock-screener-v2",
       view: "new-screen",
     });
-    expect(deepLinkForNavNode("stock-hub", "research")).toEqual({
-      tab: "stock-hub",
+    expect(deepLinkForNavNode("stock-screener-v2", "research")).toEqual({
+      tab: "stock-screener-v2",
       view: "research",
     });
-    expect(deepLinkForNavNode("stock-hub", "opportunity-hunt")).toEqual({
-      tab: "stock-hub",
+    expect(deepLinkForNavNode("stock-screener-v2", "opportunity-hunt")).toEqual({
+      tab: "stock-screener-v2",
       view: "opportunity-hunt",
     });
-    expect(deepLinkHrefForNavNode("stock-hub", "opportunity-hunt")).toBe(
-      "?tab=stock-hub&view=opportunity-hunt",
+    expect(deepLinkHrefForNavNode("stock-screener-v2", "opportunity-hunt")).toBe(
+      "?tab=stock-screener-v2&view=opportunity-hunt",
     );
     expect(SUB_MENU_CONFIGS["screeners"]).toBeUndefined();
   });
@@ -119,8 +119,8 @@ describe("Equity Hub split (#2896)", () => {
     expect(stockHubSrc).toContain("<MarketDataResearchHub");
   });
 
-  it("routes ?tab=stock-hub through the trading hub's stock-hub subtab", () => {
-    expect(mapTabToTradingSubTab("stock-hub")).toBe("stock-hub");
-    expect(tradingHubSrc).toContain('effectiveSubTab === "stock-hub"');
+  it("routes ?tab=stock-screener-v2 through the trading hub's stock-screener-v2 subtab", () => {
+    expect(mapTabToTradingSubTab("stock-screener-v2")).toBe("stock-screener-v2");
+    expect(tradingHubSrc).toContain('effectiveSubTab === "stock-screener-v2"');
   });
 });

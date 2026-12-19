@@ -217,7 +217,7 @@ const STOCK_SCREENER: WorkflowDeclaration = {
     "deliver",
   ],
   runnable: true,
-  runPath: "?tab=stock-hub&view=new-screen",
+  runPath: "?tab=stock-screener-v2&view=new-screen",
   stages: [
     stage("feed", { persists: "quotes", publishes: ["plan", "brokerStart", "acquireUniverse", "fetchQuotes"], consumes: null, runtimeStageIds: ["plan", "brokerStart", "acquireUniverse", "fetchQuotes"] }),
     stage("gather", { persists: "enrichment", publishes: ["enrich", "computeIndicatorsAndScores"], consumes: "quotes", runtimeStageIds: ["enrich", "computeIndicatorsAndScores"] }),

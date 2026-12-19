@@ -78,8 +78,24 @@ export interface BrokerScreenRouteDeps {
   runStockScreenViaEngine?: RunStockScreenViaEngine;
 }
 
-/** Hard cap: every symbol is one upstream quote read. */
-export const MAX_SCREEN_SYMBOLS = 25;
+/** Symbols per shard unit: the full universe runs across shards
+ * (25/shard, merged by the engine collation) — never truncated
+ * to one shard (#7963 owner correction). */
+export const SCREEN_SHARD_SYMBOLS = 25;
+export const MAX_SCREEN_SYMBOLS = SCREEN_SHARD_SYMBOLS;
+
+/** Partition listings into shard units covering the FULL set. */
+export function screenShards<T>(listings: readonly T[], universe?: string | null) {
+  const shards: { shardId: string; symbols: T[]; universe?: string }[] = [];
+  for (let i = 0; i < listings.length; i += SCREEN_SHARD_SYMBOLS) {
+    shards.push({
+      shardId: `symbols-${shards.length}`,
+      symbols: listings.slice(i, i + SCREEN_SHARD_SYMBOLS),
+      ...(universe ? { universe } : {}),
+    });
+  }
+  return shards.length ? shards : [{ shardId: "symbols-0", symbols: [], ...(universe ? { universe } : {}) }];
+}
 
 /**
  * Issue #4433: the per-symbol quote failures the engine run
@@ -139,7 +155,7 @@ export async function handleBrokerScreenRoutes(
   if (symbols.length === 0) {
     const id = requestedUniverse ?? defaultUniverseId();
     try {
-      const resolved = await resolveUniverseSymbols(id, MAX_SCREEN_SYMBOLS);
+      const resolved = await resolveUniverseSymbols(id, Number.MAX_SAFE_INTEGER);
       symbols.push(...resolved.symbols);
       universeSize = resolved.universeSize;
       truncated = resolved.truncated;
@@ -161,15 +177,6 @@ export async function handleBrokerScreenRoutes(
   if (symbols.length === 0) {
     return Response.json(
       { code: "invalid_request", message: "No symbols resolved for this universe." },
-      { status: 400 },
-    );
-  }
-  if (symbols.length > MAX_SCREEN_SYMBOLS) {
-    return Response.json(
-      {
-        code: "invalid_request",
-        message: `At most ${MAX_SCREEN_SYMBOLS} symbols per neutral screen (${symbols.length} given); each symbol is one upstream quote read.`,
-      },
       { status: 400 },
     );
   }
@@ -271,13 +278,7 @@ export async function handleBrokerScreenRoutes(
       environment,
       readSettingRaw: readSetting,
       commandOverrides: {
-        shards: [
-          {
-            shardId: "symbols",
-            symbols: listings,
-            ...(universe ? { universe } : {}),
-          },
-        ],
+        shards: screenShards(listings, universe),
         maxItems: symbols.length,
         maxSymbols: symbols.length,
         broker,
