@@ -86,7 +86,7 @@ describe("#7491 Worker schedules host-unavailable error is catalog-coded", () =>
 });
 
 describe("#7491 throw sites carry the catalog code", () => {
-  it("the stubs and the agentCtx proxy throw BusinessError with the code", async () => {
+  it("the Worker context is real: D1 arm/cancel, no agentCtx proxy (#7838)", async () => {
     const { createWorkerSchedulesRouteContext } = await import(
       "../src/server/routes/workerSchedulesContext"
     );
@@ -96,26 +96,11 @@ describe("#7491 throw sites carry the catalog code", () => {
       userLogin: "alice",
       audit: () => {},
     });
-    await expect(ctx.autonomousMarketScreen()).rejects.toMatchObject({
-      name: "BusinessError",
-      code: CODE,
-    });
-    await expect(ctx.autoRenewETradeTokens()).rejects.toMatchObject({
-      name: "BusinessError",
-      code: CODE,
-    });
-    await expect(ctx.cancelSchedule("x")).rejects.toMatchObject({
-      name: "BusinessError",
-      code: CODE,
-    });
-    let caught: unknown;
-    try {
-      (ctx.agentCtx as unknown as { storage: unknown }).storage;
-    } catch (err) {
-      caught = err;
-    }
-    expect(caught).toBeInstanceOf(BusinessError);
-    expect((caught as BusinessError).code).toBe(CODE);
+    expect(ctx.agentCtx).toBeUndefined();
+    expect(await ctx.cancelSchedule("x")).toBe(false);
+    const armed = await ctx.scheduleEvery(2_592_000, "autonomousMarketScreen", {});
+    expect(armed.id).toBeTruthy();
+    expect(await ctx.cancelSchedule(armed.id)).toBe(true);
   });
 
   it("codedMessage renders [CODE] business message for the code", () => {
