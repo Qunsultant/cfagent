@@ -95,3 +95,30 @@ export interface TransactionLedgerPort
    */
   completeById(id: string, updatedAt: string): number;
 }
+
+/**
+ * Issue #7980 (#7456 PR3) — the async (D1) mirror of
+ * TransactionLedgerPort: same vocabulary incl. replace,
+ * findByTenant and the four #2360 status transitions,
+ * Promise-wrapped. Implemented by D1TransactionLedgerAdapter
+ * over mas_transactions in D1. No status guard is added to
+ * any transition (the legacy UPDATEs have none — pinned as
+ * found, exactly as on the DO leg).
+ */
+import type { AsyncFullRepositoryPort } from "./repositoryPorts";
+
+export interface AsyncTransactionLedgerPort
+  extends AsyncFullRepositoryPort<TransactionRecord> {
+  replace(record: TransactionRecord): Promise<TransactionRecord>;
+  findByTenant(tenantId: string): Promise<TransactionRecord[]>;
+  completeWithGateway(
+    id: string,
+    fields: TransactionCompletionFields,
+  ): Promise<number>;
+  rejectWithNote(
+    id: string,
+    fields: TransactionRejectionFields,
+  ): Promise<number>;
+  completeByIdOrGatewayRef(ref: string, updatedAt: string): Promise<number>;
+  completeById(id: string, updatedAt: string): Promise<number>;
+}
