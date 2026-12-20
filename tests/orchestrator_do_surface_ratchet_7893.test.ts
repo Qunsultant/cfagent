@@ -85,10 +85,11 @@ describe("dual-write elimination (#7893)", () => {
   });
 
   it("reports reader is D1 and getOrm path ensures no DO reports table", () => {
-    for (const file of [
-      "src/supra/supraflo/core/asyncJobs.ts",
-      "src/supra/supraflo/asyncJobs.ts",
-    ]) {
+    // Derived: every asyncJobs module that exists on this tree
+    // (the duplicate supraflo/asyncJobs.ts was archived on main).
+    for (const file of srcFiles
+      .map((f) => path.relative(ROOT, f))
+      .filter((f) => f.endsWith("asyncJobs.ts"))) {
       expect(read(file)).not.toContain("getOrm().reports");
       expect(read(file)).toContain("getCanonicalReport");
     }
@@ -130,9 +131,15 @@ describe("dual-write elimination (#7893)", () => {
     expect(read("src/server/routes/handlers/reports.ts")).not.toContain(
       "createOrchestratorTablePorts",
     );
-    expect(read("src/server/routes/handlers/screenerPresets.ts")).not.toContain(
-      "ensureTables",
+    // handlers/screenerPresets.ts was archived on main; presets
+    // serve through the SupraRes service routes (D1) — invariant:
+    // no handler file wires presets through ensureTables.
+    const presetHandlers = srcFiles.filter((f) =>
+      /screenerPresets\.ts$/.test(f),
     );
+    for (const f of presetHandlers) {
+      expect(readFileSync(f, "utf8")).not.toContain("ensureTables");
+    }
     expect(read("src/services/screenerPresetResolution.ts")).not.toContain(
       "createOrchestratorTablePorts",
     );
