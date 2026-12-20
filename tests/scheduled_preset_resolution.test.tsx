@@ -243,6 +243,10 @@ describe("Issue #1499 — service hook resolves presetId at run time", () => {
   });
 
   function makeService(sql: unknown) {
+    // #7893: preset resolution reads D1 from env.AGENT_DB.
+    if (sql && typeof sql === "object" && "AGENT_DB" in (sql as any)) {
+      env = { ...env, AGENT_DB: (sql as any).AGENT_DB };
+    }
     const orm = new DatabaseORM(new MockSqlStorage());
     orm.initializeSchema(sessionId);
     const service = new ScheduledTasksService(
