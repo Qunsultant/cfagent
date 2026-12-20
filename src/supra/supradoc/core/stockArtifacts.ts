@@ -36,7 +36,7 @@
 
 import type { ScreenerRunResult } from "../../suprares/ports/screenerPorts";
 
-import { codedMessage } from "../../../outcomes/outcomeAspects";
+import { BusinessError, codedMessage } from "../../../outcomes/outcomeAspects";
 import { resolvePipelinePolicy } from "@supra/set";
 import { getReportPdf, putReportPdf } from "../../../services/reportBlobStore";
 import { withRetry } from "../../../services/resilience";
@@ -174,7 +174,7 @@ async function generateXlsxLeg(
       if (input.residencyStorage) {
         const stored = await getReportPdf(env as Parameters<typeof getReportPdf>[0], storage, xlsxKey);
         if (!stored) {
-          throw new Error(
+          throw new BusinessError(
             "STOCK_XLSX_RESIDENCY_STORE_UNVERIFIED: workflow-residency XLSX write was not readable back — refusing to claim it generated",
           );
         }
@@ -216,7 +216,7 @@ async function generateCsvLeg(
       if (input.residencyStorage) {
         const stored = await getReportPdf(env as Parameters<typeof getReportPdf>[0], storage, csvKey);
         if (!stored) {
-          throw new Error(
+          throw new BusinessError(
             "STOCK_CSV_RESIDENCY_STORE_UNVERIFIED: workflow-residency CSV write was not readable back — refusing to claim it generated",
           );
         }

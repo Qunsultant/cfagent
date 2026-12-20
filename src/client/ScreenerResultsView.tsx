@@ -18,7 +18,7 @@
  */
 
 
-import { downloadScreenExport } from "../supra/supradoc/client/runExport";
+import { downloadScreenExport } from "@supra/doc/client";
 import { Button, PageSection } from "./components/ui";
 import { EQUITY_REPORT_PRESENTATION, GeneratedTableSection } from "@supra/exp";
 import { RegeneratePdfButton } from "./RegeneratePdfButton";

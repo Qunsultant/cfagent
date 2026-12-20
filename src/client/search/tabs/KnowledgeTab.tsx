@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { platformApiClient } from "../../v2/apiClient";
 import { Button, Select, TextInput } from "../../components/ui";
-import { buildJson, downloadTextFile } from "../../../supra/supradoc/client/runExport";
+import { buildJson, downloadTextFile } from "@supra/doc/client";
 import type { SearchTabProps } from "../searchTabTypes";
 
 // Category filter options DERIVED from src/services/platformKnowledge.ts

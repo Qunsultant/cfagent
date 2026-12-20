@@ -33,6 +33,7 @@
  */
 
 import { scrubFailureMessage } from "../../../trading";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { type ScreenerPdfOptions } from "../index";
 import type { JobRunTrigger } from "../../../data/jobRunRecordPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
@@ -142,7 +143,7 @@ export async function generateReportPdf(
     const { generateDiscoveryReportPdf } = await import("../index");
     return generateDiscoveryReportPdf(result as any);
   }
-  throw new Error(
+  throw new BusinessError(
     `Unknown report type: ${String(type)} — the pipeline dispatches only screener, options, research, opportunity-hunt, goal-screen, and discovery.`
   );
 }
@@ -178,7 +179,7 @@ export async function getReportFileName(
     const { discoveryReportFileName } = await import("../../../trading");
     return discoveryReportFileName(result as any, "pdf");
   }
-  throw new Error(
+  throw new BusinessError(
     `Unknown report type: ${String(type)} — the pipeline dispatches only screener, options, research, opportunity-hunt, goal-screen, and discovery.`
   );
 }
@@ -230,8 +231,9 @@ export async function generateReportStage(
     // rides R2 customMetadata. REPORTS_BUCKET unbound refuses by name:
     // without R2 the legacy base64-in-meta path would silently drop
     // the bytes (the old delegate branch stored them in the agent DO).
-    if (!env.REPORTS_BUCKET) {
-      throw new Error(
+    const { REPORTS_BUCKET } = env;
+    if (!REPORTS_BUCKET) {
+      throw new BusinessError(
         "REPORT_PDF_RESIDENCY_BUCKET_UNBOUND: report PDF generation needs the REPORTS_BUCKET binding — refusing to claim a PDF with nowhere durable to store it",
       );
     }

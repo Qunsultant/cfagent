@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../../apiFetch";
 import { Button, TextInput } from "../../components/ui";
-import { buildJson, downloadTextFile } from "../../../supra/supradoc/client/runExport";
+import { buildJson, downloadTextFile } from "@supra/doc/client";
 import type { SearchTabProps } from "../searchTabTypes";
 
 interface MasChunk {

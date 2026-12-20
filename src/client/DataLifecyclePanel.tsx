@@ -40,7 +40,7 @@ import {
   Table,
   TextInput,
 } from "./components/ui";
-import { downloadTextFile } from "../supra/supradoc/client/runExport";
+import { downloadTextFile } from "@supra/doc/client";
 import { fetchTenants, type TenantListRow } from "./tenantAdminApi";
 import {
   checkPlatformBootstrap,

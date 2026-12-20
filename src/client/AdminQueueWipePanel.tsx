@@ -52,7 +52,7 @@ import {
   resolveScheduleRowColumns,
 } from "../config/scheduleRowModes";
 import { cronToEnglish, scheduleDisplayName, type ScheduleItem } from "./SchedulesPanel";
-import { downloadTextFile } from "../supra/supradoc/client/runExport";
+import { downloadTextFile } from "@supra/doc/client";
 import {
   type CancelAllPreview,
   type CancelAllResult,

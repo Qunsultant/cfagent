@@ -34,3 +34,4 @@ async function dispatch(env: Env, actingLogin: string, op: SupraDocOperation, ra
 export const supraDocV2Door = { operations: Object.keys(SUPRADOC_OPERATIONS), dispatch };
 export const supraDocMcpDoor = { operations: Object.keys(SUPRADOC_OPERATIONS), dispatch };
 export const SUPRADOC_DOORS = [] as const;
+export * from "./mcpTools";

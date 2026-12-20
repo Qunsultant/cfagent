@@ -44,7 +44,7 @@ import {
 } from "./jobStageControlCommands";
 import { SetJobExecutionModeCommand } from "./jobExecutionModeCommands";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
-import { registerSupraDocMcpTools } from "../../supra/supradoc/doors/mcpTools";
+import { registerSupraDocMcpTools } from "@supra/doc";
 import { computeMarketplaceRevenueSummary } from "../../data/marketplacePorts";
 // Issue #5175 slice 5: the resolver reads through slice 2's resolve
 // port (never a second read path); the shared shape is idResolution.
