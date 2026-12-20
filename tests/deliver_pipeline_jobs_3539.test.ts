@@ -46,7 +46,7 @@ import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdap
 import type { MessagingPorts } from "../src/messaging/messagingPorts";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
 import { buildDeliverJobRegistry, DELIVER_APPLY_STEP, DELIVER_PIPELINE_CATALOG, buildAllDeliverPipelineJobDefinitions, buildDeliverJobSurfaceView, ensureDeliverPipelineJobs, resolveDeliverJob, type DeliverStepDeps } from "@supra/pub/jobs";
 import {
   buildFeedJobRegistry as buildFeedRegistry,

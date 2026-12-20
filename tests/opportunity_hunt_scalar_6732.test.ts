@@ -37,7 +37,7 @@ vi.mock("@supra/sec/doors/resolveApiCaller", () => ({
   resolveApiCaller: vi.fn(),
 }));
 
-vi.mock("../src/services/unifiedReportPipeline", () => ({
+vi.mock("@supra/doc", () => ({
   runReportPipeline: vi.fn(),
 }));
 

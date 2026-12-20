@@ -26,7 +26,7 @@ export function registerV2SupraDocRoutes(app: OpenAPIHono<V2HonoEnv>): void {
       return c.json(await supraDocV2Door.dispatch(c.env as never, caller.login??caller.userLogin??"", "list_report_assets", {}) as never,200); });
   app.openapi(createRoute({ method:"get", path:"/api/v2/supradoc/assets/{key}", tags:["SupraDoc"], summary:"Get one report asset by key",
     request:{ params: z.object({ key: z.string() }) },
-    responses:{ 200:{description:"Asset",content:{"application/json":{schema:SupraDocGetResponse}}}, 401:{description:"Authentication required",content:{"application/json":{schema:V2ErrorSchema}}} } }),
+    responses:{ 200:{description:"Asset",content:{"application/json":{schema:SupraDocGetResponse}}}, 404:{description:"Asset not found",content:{"application/json":{schema:SupraDocFailure}}}, 400:{description:"Invalid input",content:{"application/json":{schema:SupraDocFailure}}}, 401:{description:"Authentication required",content:{"application/json":{schema:V2ErrorSchema}}} } }),
     async (c) => { const caller=guard(c as never); if(!caller) return c.json({ok:false as const,code:"unauthenticated",error:"Authentication required."},401);
-      return c.json(await supraDocV2Door.dispatch(c.env as never, caller.login??caller.userLogin??"", "get_report_asset", {key:c.req.param("key")}) as never,200); });
+      const r=await supraDocV2Door.dispatch(c.env as never, caller.login??caller.userLogin??"", "get_report_asset", {key:c.req.param("key")}) as {ok:boolean;code?:string}; return c.json(r as never, r.ok?200:(r.code==="SUPRADOC_ASSET_NOT_FOUND"?404:400)); });
 }

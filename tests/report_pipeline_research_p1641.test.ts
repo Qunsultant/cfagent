@@ -43,7 +43,7 @@ vi.mock("../src/trading", async (importOriginal) => {
   };
 });
 
-import { generateReportStage, runReportPipeline } from "../src/services/unifiedReportPipeline";
+import { generateReportStage, runReportPipeline } from "@supra/doc";
 
 const INPUT = {
   type: "research",

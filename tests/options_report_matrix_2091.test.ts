@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import * as XLSX from "@e965/xlsx";
-import { generateOptionsPdf } from "../src/trading/optionsReportPdf";
+import { generateOptionsPdf } from "@supra/doc";
 import {
   adaptOpportunityScanToOptionScreenResult,
   generateOptionsXlsx,
   parseOptionsXlsx,
-} from "../src/trading/optionsReportXlsx";
-import { generateOptionsCsv } from "../src/trading/screenerReportCsv";
+} from "@supra/doc";
+import { generateOptionsCsv } from "@supra/doc";
 import type { ScanMatrixRow } from "../src/trading/options/opportunityScanner";
 
 const expiryDate = "2026-11-27";

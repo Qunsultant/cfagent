@@ -14,10 +14,10 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { DataLifecyclePanel } from "../src/client/DataLifecyclePanel";
-import { downloadTextFile } from "../src/client/runExport";
+import { downloadTextFile } from "@supra/doc";
 
-vi.mock("../src/client/runExport", async (importOriginal) => {
-  const orig = await importOriginal<typeof import("../src/client/runExport")>();
+vi.mock("@supra/doc", async (importOriginal) => {
+  const orig = await importOriginal<typeof import("@supra/doc")>();
   return { ...orig, downloadTextFile: vi.fn() };
 });
 

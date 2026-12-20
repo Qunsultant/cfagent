@@ -1050,9 +1050,8 @@ export class ResearchAgent extends PortThink {
     const { withRetry } = await import("../services/resilience");
     const { resolvePipelinePolicy } = await import("@supra/set");
     const { putReportPdf } = await import("../services/reportBlobStore");
-    const { generateResearchReportXlsx, generateResearchReportCsv, researchReportFileName } = await import(
-      "../trading"
-    );
+    const { generateResearchReportXlsx, generateResearchReportCsv } = await import("@supra/doc");
+    const { researchReportFileName } = await import("../trading");
     const policy = resolvePipelinePolicy(this.env as unknown as Record<string, unknown>).retry.report;
     const id = crypto.randomUUID().slice(0, 8);
     const outcome: import("../trading").ResearchWorkbookOutcome = {

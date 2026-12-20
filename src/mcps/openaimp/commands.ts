@@ -44,6 +44,7 @@ import {
 } from "./jobStageControlCommands";
 import { SetJobExecutionModeCommand } from "./jobExecutionModeCommands";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
+import { registerSupraDocMcpTools } from "../../supra/supradoc/doors/mcpTools";
 import { computeMarketplaceRevenueSummary } from "../../data/marketplacePorts";
 // Issue #5175 slice 5: the resolver reads through slice 2's resolve
 // port (never a second read path); the shared shape is idResolution.
@@ -167,8 +168,6 @@ import {
   StartTradeApprovalCommand,
   DecideTradeApprovalCommand,
   GetTradeApprovalStatusCommand,
-  ListReportAssetsCommand,
-  GetReportAssetCommand, GenerateReportAssetCommand,
   BrowserSnapTransactionCommand,
   BrowserCapturePageCommand,
   BrowserScrapeTablesCommand,
@@ -1561,9 +1560,7 @@ export const McpToolFactory = PlatformCommandRegistry;
     self.registerTool(new GetTradingAccountsCommand());
     self.registerTool(new GetTradingPositionsCommand());
     self.registerTool(new GetTradingQuoteCommand());
-    self.registerTool(new ListReportAssetsCommand());
-    self.registerTool(new GetReportAssetCommand());
-    self.registerTool(new GenerateReportAssetCommand());
+    registerSupraDocMcpTools((t) => self.registerTool(t)); // #7800 direct registration, no commands
 
     // Agent Mesh S9/G4 (#2375, batch D): the chat turn crosses the
     // TradingAgent approval-door boundary — through the door, not

@@ -10,7 +10,7 @@ export * from "./LlmOptionsIdeasPanel";
 export * from "./LlmStrategyEvalModal";
 export * from "./EtapiConfigModal";
 export * from "./OptionsDataDownloadDropdown";
-export * from "../runExport";
+export * from "../../supra/supradoc/client/runExport";
 export * from "./strategyDiscoveryEngine";
 export * from "./blackScholes";
 export * from "./RiskAnalysisModal";

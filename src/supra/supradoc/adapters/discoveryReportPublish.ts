@@ -10,14 +10,8 @@
  * happened, and its record must land either way.
  */
 
-import {
-  discoveryReportFileName,
-  generateDiscoveryReportCsv,
-  generateDiscoveryReportPdf,
-  generateDiscoveryReportXlsx,
-  type DiscoveryReportArtifactOutcome,
-  type DiscoveryReportInput,
-} from "../../../trading";
+import { discoveryReportFileName, type DiscoveryReportArtifactOutcome, type DiscoveryReportInput } from "../../../trading";
+import { generateDiscoveryReportCsv, generateDiscoveryReportPdf, generateDiscoveryReportXlsx } from "../index";
 import { codedMessage } from "../../../outcomes/outcomeAspects";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";

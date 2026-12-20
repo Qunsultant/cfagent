@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge, Button, Card, CardHeader, Flex, Notice, Stack, Table, type TableColumn } from "./components/ui";
 import { navigateToTab } from "./router";
-import { downloadTextFile } from "./runExport";
+import { downloadTextFile } from "../supra/supradoc/client/runExport";
 import type { BadgeTone } from "./components/ui/Badge";
 import {
   fetchDataProviders,

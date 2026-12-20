@@ -17,6 +17,7 @@
 - [`deprecation-process.md`](deprecation-process.md) — deprecation process.
 - [`documentation-promotion.md`](documentation-promotion.md) — documentation promotion.
 - [`engineering-process.md`](engineering-process.md) — engineering process.
+- [`fleet-memory-consolidation.md`](fleet-memory-consolidation.md) — temporary working document: fleet goal, platform model, and work discipline seeded from lane memory; every lane updates it from its `MEMORY.md`, then it is combined into the owning process documents above and removed.
 - [`governance-checklist.md`](governance-checklist.md) — governance checklist.
 - [`process-decisions.md`](process-decisions.md) — process decisions.
 - [`regression-discipline.md`](regression-discipline.md) — regression discipline.

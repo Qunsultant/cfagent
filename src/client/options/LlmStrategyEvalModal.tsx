@@ -8,7 +8,7 @@ import {
   type OptionsIdeasReportExport,
   type RawOptionsIdeasExport,
   type RetrievedOptionsDataExport,
-} from "../runExport";
+} from "../../supra/supradoc/client/runExport";
 import type { TradeOrderContext, TradeOrderLeg } from "../trading/tradeOrderContext";
 import "./strategyDiscovery.deprecated.css";
 

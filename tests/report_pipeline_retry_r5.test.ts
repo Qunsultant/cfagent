@@ -30,7 +30,7 @@ vi.mock("../src/trading", async (importOriginal) => {
   };
 });
 
-import { runReportPipeline } from "../src/services/unifiedReportPipeline";
+import { runReportPipeline } from "@supra/doc";
 
 const INPUT = {
   type: "screener" as const,

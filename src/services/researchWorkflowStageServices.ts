@@ -71,7 +71,7 @@ import { createReportConfirmationInD1 } from "../data/createReportConfirmationPo
 import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from "@supra/set";
 import { getReportPdf, type BlobStorage } from "./reportBlobStore";
 import { JobStepRegistry, directStepContextFields } from "./jobPipelineSteps";
-import { GenerateJobRegistry } from "./generateJobs";
+import { GenerateJobRegistry } from "@supra/doc";
 import {
   GENERATE_APPLY_STEP,
   registerSupraDocGenerateStep,

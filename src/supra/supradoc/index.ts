@@ -15,3 +15,21 @@ export * from "./doors/index";
 
 // Document publish/index legs (#7579 slice 5) export through
 // @supra/doc/publish (init-cycle precedent), not this barrel.
+export * from "./core/reportPipeline";
+export * from "./core/stockArtifacts";
+export * from "./core/generateJobs";
+export * from "./core/renderers/discoveryReportPdf";
+export * from "./core/renderers/opportunityHuntReportPdf";
+export * from "./core/renderers/optionsReportPdf";
+export * from "./core/renderers/researchReportPdf";
+export * from "./core/renderers/screenerReportPdf";
+export * from "./core/renderers/strategyReport";
+export * from "./core/renderers/discoveryReportXlsx";
+export * from "./core/renderers/researchReportXlsx";
+export * from "./core/renderers/screenerReportXlsx";
+export * from "./core/renderers/optionsReportXlsx";
+export * from "./core/renderers/discoveryReportCsv";
+export * from "./core/renderers/researchReportCsv";
+export * from "./core/renderers/screenerReportCsv";
+export * from "./core/renderers/goalScreenReports";
+export * from "./core/renderers/screenerReportTemplate";

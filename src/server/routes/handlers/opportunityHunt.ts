@@ -338,7 +338,7 @@ export async function handleOpportunityHuntRoutes(
         );
       }
       const { runReportPipeline, storeReportStage } = await import(
-        "../../../services/unifiedReportPipeline"
+        "@supra/doc"
       );
       const timestamp = result.asOf;
       const pipelineResult = await runReportPipeline(

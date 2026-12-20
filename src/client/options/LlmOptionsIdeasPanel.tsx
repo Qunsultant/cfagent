@@ -9,7 +9,7 @@ import {
   type OptionsIdeasReportExport,
   type RawOptionsIdeasExport,
   type RetrievedOptionsDataExport,
-} from "../runExport";
+} from "../../supra/supradoc/client/runExport";
 import "./optionsResearch.deprecated.css";
 
 export interface LlmOptionsIdeasResponse {

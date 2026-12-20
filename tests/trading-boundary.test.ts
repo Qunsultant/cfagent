@@ -33,7 +33,7 @@ function isTradingInternal(spec: string, importerFile: string): string | null {
 /**
  * Issue #7213 — SERVER-ONLY exception to the boundary.
  *
- * `trading/screenerReportCsv` and `trading/optionsReportXlsx` import the
+ * `supra/supradoc/core/renderers/screenerReportCsv` and `supra/supradoc/core/renderers/optionsReportXlsx` import the
  * Node-only csv-stringify (via supra/supradoc/core/tabular.ts). They were
  * removed from the barrel in #7213 because the barrel is imported by
  * client panels, and a barrel re-export dragged csv-stringify into the
@@ -44,8 +44,8 @@ function isTradingInternal(spec: string, importerFile: string): string | null {
  * change: record the reason in the same PR.
  */
 const SERVER_ONLY_MODULES = new Set([
-  "trading/screenerReportCsv",
-  "trading/optionsReportXlsx",
+  "supra/supradoc/core/renderers/screenerReportCsv",
+  "supra/supradoc/core/renderers/optionsReportXlsx",
 ]);
 
 function* sourceFiles(dir: string): Generator<string> {

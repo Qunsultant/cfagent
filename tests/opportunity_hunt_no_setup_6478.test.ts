@@ -21,7 +21,7 @@ import { inflateSync } from "node:zlib";
 import { runOpportunityHunt, type OpportunityHuntResult } from "../src/services/opportunityHunt";
 import { groupHuntSetupsBySymbol } from "../src/client/opportunityHuntView";
 import { OPPORTUNITY_HUNT_CHART_BARS } from "../src/config/opportunityHuntLevels";
-import { generateOpportunityHuntPdf } from "../src/trading/opportunityHuntReportPdf";
+import { generateOpportunityHuntPdf } from "@supra/doc";
 
 const asMap = (entries: Record<string, number[]>) => new Map(Object.entries(entries));
 

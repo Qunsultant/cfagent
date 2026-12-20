@@ -48,7 +48,7 @@ import {
   type GenerateJobDefinition,
   type GenerateJobRegistry,
   type GenerateStatusView,
-} from "./generateJobs";
+} from "@supra/doc";
 import {
   unitPartitionSymbols,
   FEED_PIPELINE_CATALOG,

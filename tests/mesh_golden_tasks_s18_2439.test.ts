@@ -69,7 +69,7 @@ vi.mock("agents", () => {
 // The research publish path's PDF leg is the unified report
 // pipeline (a provider seam); the golden run controls it exactly
 // as tests/research_publish_artifacts.test.ts does.
-vi.mock("../src/services/unifiedReportPipeline", () => ({
+vi.mock("@supra/doc", () => ({
   generateReportStage: vi.fn(async () => ({
     pdfKey: "report:pdf:research:s18",
     pdfStatus: "generated",

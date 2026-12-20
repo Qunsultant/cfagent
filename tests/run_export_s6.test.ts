@@ -3,7 +3,7 @@
  *
  * The five legacy exporter modules (screenerExport, scannerExport,
  * discoveryExport, options/optionsIdeasExport, options/
- * optionsDataExporter) converged into src/client/runExport.ts: a
+ * optionsDataExporter) converged into src/supra/supradoc/client/runExport.ts: a
  * per-kind column-map registry, one CSV builder, one JSON builder,
  * shared filename builders, and the only export download helpers.
  *
@@ -51,7 +51,7 @@ import {
   screenExportFilename,
   screenRunJson,
   screenStandoutsCsv,
-} from "../src/client/runExport";
+} from "@supra/doc";
 import {
   DISCOVERY_FAILED,
   DISCOVERY_NOVIEW,
@@ -276,7 +276,7 @@ describe("one exporter (#1065 source pins)", () => {
     expect(creators).toEqual([
       "src/client/AsyncJobResultViewer.tsx",
       "src/client/ResearchReportActions.tsx",
-      "src/client/runExport.ts",
+      "src/supra/supradoc/client/runExport.ts",
       "src/client/voiceBackend.ts",
     ]);
   });
