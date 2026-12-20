@@ -542,12 +542,11 @@ describe("getIvHistoryEntry — honest warming-up surface", () => {
 // Service wiring
 // ---------------------------------------------------------------------------
 
-// Same date rule as the #533 fixture: the chain expiry must stay in the
-// future relative to the real clock — evaluateContracts drops chains
-// whose selectedExpiry is past, so a hardcoded expiry silently empties
-// the collection once the date passes. 30 days out is inside the
-// collection's DTE window.
-const IV_FIXTURE_EXPIRY_DATE = new Date(Date.now() + 30 * 86_400_000);
+// The describe below fakes the clock to 2026-10-20, so the chain expiry
+// is pinned 30 days after THAT date (inside the collection's DTE
+// window) — a real-clock-relative expiry drifts out of the window as
+// real time passes and silently empties the collection (#7838 shard fix).
+const IV_FIXTURE_EXPIRY_DATE = new Date(Date.parse("2026-10-20T12:00:00.000Z") + 30 * 86_400_000);
 const IV_FIXTURE_EXPIRY = {
   year: IV_FIXTURE_EXPIRY_DATE.getUTCFullYear(),
   month: IV_FIXTURE_EXPIRY_DATE.getUTCMonth() + 1,

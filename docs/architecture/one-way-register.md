@@ -80,7 +80,7 @@ without a recorded disposition in the same PR. Clear entries are zero-tolerance.
 
 ## Surfaces
 
-Routes: 47 registered from the navigation registry
+Routes: 48 registered from the navigation registry
 (`src/supra/supraexp/config/nav-config.json`), each with surface class and surface file.
 Primitives: 39 files registered from
 `src/client/components/ui/` with their barrel exports. Full lists live in the JSON;
