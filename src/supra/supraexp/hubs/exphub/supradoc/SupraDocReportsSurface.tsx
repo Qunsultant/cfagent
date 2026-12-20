@@ -10,6 +10,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Button, Card, MessageBar, MessageBarBody, Spinner, Text } from "../../../seam";
 import { GeneratedFormSection, GeneratedTableSection } from "../../../generated";
 import { bindCatalogueEnum, operationSchemas, rowSchemaOf } from "../../../generated/schemaSections";
+import { BusinessError } from "../../../../../../outcomes/outcomeAspects";
 
 export interface SupraDocAssetMeta { key: string; fileName: string; storedAt: string; }
 type FetchFn = typeof fetch;
@@ -17,7 +18,7 @@ type FetchFn = typeof fetch;
 async function door<T>(fetchFn: FetchFn, url: string, init?: RequestInit): Promise<T> {
   const r = await fetchFn(url, init);
   const body = await r.json().catch(() => null) as ({ ok?: boolean; error?: string; code?: string } & T) | null;
-  if (!r.ok || body?.ok !== true) throw new Error(body?.code ?? body?.error ?? `HTTP ${r.status}`);
+  if (!r.ok || body?.ok !== true) throw new BusinessError(body?.code ?? body?.error ?? "SUPRADOC_DOOR_FAILED", { status: r.status });
   return body;
 }
 export async function listSupraDocAssets(fetchFn: FetchFn = fetch): Promise<SupraDocAssetMeta[]> {
@@ -31,7 +32,7 @@ export async function generateSupraDocAsset(input: unknown, fetchFn: FetchFn = f
 export async function serveSupraDocAsset(key: string, fetchFn: FetchFn = fetch): Promise<{ fileName: string; base64: string }> {
   const body = await door<{ fileName?: string; base64?: string }>(
     fetchFn, `/api/v2/supradoc/assets/${encodeURIComponent(key)}`);
-  if (!body.base64) throw new Error("SUPRADOC_ASSET_NOT_FOUND");
+  if (!body.base64) throw new BusinessError("SUPRADOC_ASSET_NOT_FOUND");
   return { fileName: body.fileName ?? key, base64: body.base64 };
 }
 export interface ExistingRun { id: string; runId: string; title: string; kind?: string; summary?: string; reportId?: string | null; }
@@ -40,7 +41,7 @@ export interface ExistingRun { id: string; runId: string; title: string; kind?: 
 export async function listExistingRuns(fetchFn: FetchFn = fetch): Promise<ExistingRun[]> {
   const r = await fetchFn("/api/runs");
   const body = await r.json().catch(() => null) as { runs?: ExistingRun[] } | null;
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  if (!r.ok) throw new BusinessError("RUNS_READ_FAILED", { status: r.status });
   return body?.runs ?? [];
 }
 const RUN_KIND_TO_TYPE: Record<string, string> = {
@@ -57,7 +58,7 @@ export function existingRunPayload(run: ExistingRun, detail: Record<string, unkn
 export async function generateFromExistingRun(run: ExistingRun, fetchFn: FetchFn = fetch): Promise<unknown> {
   const r = await fetchFn(`/api/runs/details?id=${encodeURIComponent(run.reportId ?? run.id)}`);
   const detail = await r.json().catch(() => null) as Record<string, unknown> | null;
-  if (!r.ok || !detail) throw new Error(`HTTP ${r.status}`);
+  if (!r.ok || !detail) throw new BusinessError("RUN_DETAIL_READ_FAILED", { status: r.status });
   return generateSupraDocAsset(existingRunPayload(run, detail), fetchFn);
 }
 function download(fileName: string, base64: string): void {
