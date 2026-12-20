@@ -126,3 +126,36 @@ export interface RepositoryPort<T extends Record<string, any>> {
   /** #4386: INSERT OR REPLACE the full record; returns the record. */
   createOrReplace(record: T): T;
 }
+
+/**
+ * Issue #7980 (#7456 PR3) — the ASYNC mirror of RepositoryPort's
+ * full 12-method vocabulary, for D1-resident families. D1 is
+ * async-only (Workers D1 has no sync execution), so the sync
+ * contract cannot be implemented over a D1 home — the TradePort
+ * finding (#7221), generalized here so every ORM-core family
+ * shares ONE async contract instead of re-declaring it per
+ * family. Same names, same shapes, same D-E rules (create =
+ * insert-or-throw; update returns the re-read row or null;
+ * delete returns true only when a row was removed;
+ * updateWhere/deleteWhere refuse an empty predicate and return
+ * verified counts; createOrIgnore is first-write-wins;
+ * createOrReplace INSERTs OR REPLACEs), all Promise-wrapped.
+ * The marketplace AsyncRepositoryPort (marketplacePorts.ts) is
+ * the narrower 9-method form with incrementCounter; this is
+ * the full-vocabulary form. Types only (ADR 0022 D-B).
+ */
+export interface AsyncFullRepositoryPort<T extends Record<string, any>> {
+  readonly tableName: string;
+  findMany(options?: RepositoryQueryOptions): Promise<T[]>;
+  findById(id: string): Promise<T | null>;
+  findOne(where: RepositoryWhere): Promise<T | null>;
+  create(record: T): Promise<T>;
+  update(id: string, updates: Partial<T>): Promise<T | null>;
+  upsert(record: T): Promise<T>;
+  delete(id: string): Promise<boolean>;
+  count(where?: RepositoryWhere): Promise<number>;
+  updateWhere(where: RepositoryWhere, set: Partial<T>): Promise<number>;
+  deleteWhere(where: RepositoryWhere): Promise<number>;
+  createOrIgnore(record: T): Promise<boolean>;
+  createOrReplace(record: T): Promise<T>;
+}
