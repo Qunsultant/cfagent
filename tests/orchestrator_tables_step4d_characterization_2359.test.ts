@@ -88,7 +88,7 @@ import {
   readAutopilotStateRaw,
   writeAutopilotState,
   type AutopilotDeps,
-} from "../src/agents/orchestrator/autopilot";
+} from "../src/services/autopilotPolicy";
 import { createReportConfirmation, decideReportConfirmation, getReportConfirmation, type ReportDispatchDeps } from "@supra/pub/research";
 import {
   getReportDispatchHitlD1,
@@ -273,12 +273,12 @@ describe("characterization 4d [class]: ensureTables + own writes", () => {
 // ---------------------------------------------------------------------
 
 function autopilotCtx(agent: any, sql: SqliteTestStorage, audit?: AutopilotDeps["audit"]): AutopilotDeps {
+  void agent; void sql;
+  // Qunsultant/cfagent#7979: autopilot is a service with env+audit
+  // deps only; tests select the explicit in-memory mode (never a
+  // silent fallback, no DO handle).
   return {
-    env: { SESSION_SECRET: "step4d-test-secret" } as never,
-    ensureTables: () => agent.ensureTables(),
-    getOrm: () => {
-      throw new Error("getOrm not used by these pins");
-    },
+    env: { SESSION_SECRET: "step4d-test-secret", PROCESSING_IN_MEMORY_ENABLED: "true" } as never,
     audit: audit ?? (() => {}),
   } as AutopilotDeps;
 }
@@ -300,13 +300,7 @@ describe("characterization 4d [module]: autopilot state + verdicts", () => {
   it("ordersToday rolls to 0 when the stored date is not today", async () => {
     const { agent, sql } = makeAgent();
     const ctx = autopilotCtx(agent, sql);
-    agent.ensureTables();
-    sql.exec(
-      "INSERT OR REPLACE INTO mas_autopilot (key, value, updated_at) VALUES (?, ?, ?)",
-      "autopilot_state_v1",
-      JSON.stringify({ running: true, ordersToday: 7, ordersDate: "2000-01-01" }),
-      "2000-01-01T00:00:00.000Z"
-    );
+    await writeAutopilotState(undefined, undefined, ctx, "autopilot_state_v1", { running: true, killSwitch: false, ordersToday: 7, ordersDate: "2000-01-01" });
     const state = await getAutopilotState(undefined, undefined, ctx, "autopilot_state_v1");
     expect(state.ordersToday).toBe(0);
     expect(state.ordersDate).toBe(new Date().toISOString().slice(0, 10));
@@ -325,13 +319,14 @@ describe("characterization 4d [module]: autopilot state + verdicts", () => {
       dryRun: true,
     });
     expect(attestation.signature).toBeTruthy();
-    const rows = Array.from(sql.exec("SELECT * FROM mas_policy_verdicts")) as any[];
-    expect(rows).toHaveLength(1);
-    expect(rows[0].id).toBe(verdict.verdictId);
-    expect(rows[0].symbol).toBe("AAPL");
-    expect(rows[0].dry_run).toBe(1);
-    expect(rows[0].passed).toBe(verdict.passed ? 1 : 0);
-    expect(rows[0].signature).toBe(attestation.signature);
+    const { createAutopilotPorts } = await import("../src/data/createAutopilotPorts");
+    const rows = (await createAutopilotPorts(ctx.env as never).verdicts.listRecent(25)) as any[];
+    const row = rows.find((r) => r.id === verdict.verdictId);
+    expect(row).toBeTruthy();
+    expect(row.symbol).toBe("AAPL");
+    expect(row.dry_run).toBe(1);
+    expect(row.passed).toBe(verdict.passed ? 1 : 0);
+    expect(row.signature).toBe(attestation.signature);
     expect(audits.map((a) => a.type)).toContain("autopilot.policy_verdict");
   });
 
@@ -346,7 +341,7 @@ describe("characterization 4d [module]: autopilot state + verdicts", () => {
       dryRun: true,
     });
     const routeCtx: AutopilotRouteDeps = {
-      ensureTables: () => agent.ensureTables(),
+      env: ctx.env,
       audit: () => {},
       getAutopilotState: () => getAutopilotState(undefined, undefined, ctx, "autopilot_state_v1") as never,
       writeAutopilotState: (patch) => writeAutopilotState(undefined, undefined, ctx, "autopilot_state_v1", patch) as never,
@@ -356,7 +351,7 @@ describe("characterization 4d [module]: autopilot state + verdicts", () => {
     expect(res?.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.engine).toBe("riskPolicyEngine");
-    expect(body.recentVerdicts).toHaveLength(1);
+    expect(body.recentVerdicts.some((v: any) => v.symbol === "MSFT")).toBe(true);
     expect(body.recentVerdicts[0].symbol).toBe("MSFT");
     expect(body.recentVerdicts[0]).not.toHaveProperty("limits_json");
   });

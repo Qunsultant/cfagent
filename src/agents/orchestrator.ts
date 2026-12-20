@@ -153,7 +153,7 @@ import { type ScreenerRunOutcome, type ScreeningChannel, createFollowupDeliveryP
 import { readSettingRaw, writeSetting, createReportConfirmation, getReportConfirmation, decideReportConfirmation, storeResearchReportCanonicalAsync, confirmationDeliveryMeta, deliverStoredReportEmail, deliverStoredReportWebhook, persistScreenerReportCanonical, persistParentScreenReportCanonical, persistPipelineGenerateReportCanonical, persistOptionsServeReport, refreshCanonicalPdfFields, sendReportEmail, sendReportWebhook, type ReportDispatchDeps, runResearchAndPublish, createScheduledResearchExecute, sendResearchSummaryEmail, type ResearchPublishDeps } from "@supra/pub/research";
 import { deliverWorkflowGoalScreenOutcome as deliverGoalScreenOutcome, persistWorkflowGoalScreenReport, type WorkflowGoalScreenEnvelope } from "@supra/pub/screen";
 import { deliverResearchReport } from "@supra/pub/delivery";
-import { AUTOPILOT_STATE_KEY, marketDateKey, readAutopilotStateRaw, getAutopilotState, writeAutopilotState, incrementAutopilotOrdersToday, fetchBrokerBalanceSnapshot, openNotionalForSymbol, evaluateAndRecordAutopilotVerdict, type AutopilotDeps } from "./orchestrator/autopilot";
+import { AUTOPILOT_STATE_KEY, getAutopilotState } from "../services/autopilotPolicy";
 import { auditReplyCompleteness } from "./orchestrator/replyCompleteness";
 import { extractMessageText, createTurnTools, deriveTurn, assembleGrounding, type ChatTurnHelpersDeps } from "./orchestrator/chatTurnHelpers";
 import { chatNlqTurnGate, computeStockCopilotMcpActivation, STOCK_COPILOT_SOURCE_TAB, type ChatNlqTurnGateResult } from "../services/platformTurnTools";
@@ -1247,15 +1247,6 @@ export class OrchestratorAgent extends PortThink {
             : { error: result.slack.error ?? result.email.error ?? result.code }),
         });
       },
-    };
-  }
-
-  private autopilotContext(): AutopilotDeps {
-    return {
-      env: this.env,
-      ensureTables: () => this.ensureTables(),
-      getOrm: () => this.getOrm(),
-      audit: (type, agent, payload) => this.audit(type, agent, payload),
     };
   }
 
@@ -2534,25 +2525,9 @@ export class OrchestratorAgent extends PortThink {
   // a page reload. Policy decisions are recorded with a server-side signature.
   // ---------------------------------------------------------------------------
 
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (marketDateKey);
-  private marketDateKey(now: Date = new Date()): string {
-    return marketDateKey(now);
-  }
 
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (readAutopilotStateRaw);
-  private async readAutopilotStateRaw(): Promise<Record<string, any>> {
-    return readAutopilotStateRaw(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY);
-  }
 
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (getAutopilotState);
-  private async getAutopilotState() {
-    return getAutopilotState(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY);
-  }
 
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (writeAutopilotState);
-  private async writeAutopilotState(patch: Record<string, unknown>) {
-    return writeAutopilotState(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY, patch);
-  }
 
   // #7577 named exceptions only: screening-flags, ND/NLQ gates (own slices).
   // Issue #992: extracted to ./orchestrator/reportDispatch.ts (readSettingRaw);
@@ -2865,38 +2840,9 @@ export class OrchestratorAgent extends PortThink {
     return sendReportWebhook(undefined, undefined, this.reportDispatchContext(), title, query, sheets, userLogin);
   }
 
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (incrementAutopilotOrdersToday);
-  private async incrementAutopilotOrdersToday(): Promise<void> {
-    return incrementAutopilotOrdersToday(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY);
-  }
 
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (fetchBrokerBalanceSnapshot);
-  private async fetchBrokerBalanceSnapshot(userLogin: string, requestedEnv: unknown): Promise<unknown | null> {
-    return fetchBrokerBalanceSnapshot(undefined, undefined, this.autopilotContext(), userLogin, requestedEnv);
-  }
 
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (openNotionalForSymbol);
-  // async since #7221 — the notional reads the D1 trades home
-  // through the port, scoped by the caller's session key + login.
-  private async openNotionalForSymbol(symbol: string, sessionId: string, userLogin: string): Promise<number | null> {
-    return openNotionalForSymbol(undefined, undefined, this.autopilotContext(), symbol, sessionId, userLogin);
-  }
 
-  // Issue #992: extracted to ./orchestrator/autopilot.ts (evaluateAndRecordAutopilotVerdict);
-  private async evaluateAndRecordAutopilotVerdict(params: {
-    userLogin: string;
-    requestedEnv: unknown;
-    sessionId: string;
-    intent: OrderIntent;
-    draftId?: string | null;
-    dryRun?: boolean;
-    /** Issue #5100 (F3 of #5094): the validated binding resolution,
-     *  recorded on the verdict. (The resolved context, not just the
-     *  tuple — the verdict also carries the binding scope + source.) */
-    binding?: ExecutionAccountContext;
-  }): Promise<{ verdict: PolicyVerdict; attestation: PolicyVerdictAttestation }> {
-    return evaluateAndRecordAutopilotVerdict(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY, params);
-  }
 
   private recordMessage(role: "user" | "assistant" | "system", content: string, agent: AgentName | "orchestrator") {
     try {
@@ -3253,7 +3199,7 @@ export class OrchestratorAgent extends PortThink {
       });
     }
     const chatExecSetting = await this.readSettingRawD1("stock_copilot:chat_execution_mode", userLogin);
-    const apState = await this.getAutopilotState();
+    const apState = await getAutopilotState(undefined, undefined, { env: this.env, audit: (type, agent, payload) => this.audit(type, agent, payload) }, AUTOPILOT_STATE_KEY);
     const copilotExecutionMode: "autonomous" | "hitl" =
       chatExecSetting === "autonomous" || (chatExecSetting !== "hitl" && apState.running && !apState.killSwitch)
         ? "autonomous"

@@ -639,10 +639,10 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     // D1-first autopilot root (createAutopilotPorts) instead of
     // the DO-only family root — the marker's intent is unchanged;
     // the composition moved to the D1 home's root.
-    expect(src("agents/orchestrator/autopilot.ts")).toContain(
+    expect(src("services/autopilotPolicy.ts")).toContain(
       "createAutopilotPorts(",
     );
-    expect(src("agents/orchestrator/autopilot.ts")).toContain(
+    expect(src("services/autopilotPolicy.ts")).toContain(
       ".verdicts",
     );
     expect(src("supra/suprapub/adapters/reportDispatch.ts")).toContain(

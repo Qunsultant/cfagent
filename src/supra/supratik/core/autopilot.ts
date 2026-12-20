@@ -19,8 +19,6 @@
  * — the same string the HTTP version stamped as `requestedBy` —
  * so the verdict row still names its caller.
  */
-import type { AgentContext } from "agents";
-import type { DatabaseORM } from "../../../orm";
 import type { Env } from "../../../types";
 import {
   AUTOPILOT_MONTHLY_EVALUATION_INTENT,
@@ -31,7 +29,7 @@ import {
   AUTOPILOT_STATE_KEY,
   evaluateAndRecordAutopilotVerdict,
   type AutopilotDeps,
-} from "../../../agents/orchestrator/autopilot";
+} from "../../../services/autopilotPolicy";
 import { readTenantBrokerSelection } from "../../../services/providerConnections";
 import { resolveValidatedExecutionAccountContext } from "../../../services/accountBindings";
 import { tradingTypeFor } from "../../../trading";
@@ -41,8 +39,6 @@ export type { AutopilotMonthlyEvaluationResult };
 /** The host surface the direct monthly evaluation needs. */
 export interface DirectAutopilotEvaluationHost {
   env: Env;
-  ensureTables: () => AgentContext["storage"]["sql"];
-  getOrm: () => DatabaseORM;
   audit: AutopilotDeps["audit"];
 }
 
@@ -92,8 +88,6 @@ export async function runAutopilotMonthlyEvaluationDirect(
       undefined,
       {
         env: host.env,
-        ensureTables: host.ensureTables,
-        getOrm: host.getOrm,
         audit: host.audit,
       },
       AUTOPILOT_STATE_KEY,

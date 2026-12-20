@@ -27,7 +27,7 @@
  * social pipeline's stores are SessionQuota DO-backed
  * (src/supra/suprapub/adapters/socialPipeline.ts), and the autopilot evaluate path is
  * an OrchestratorAgent method over DO SQLite state + verdicts
- * (src/agents/orchestrator/autopilot.ts). Those three are open
+ * (src/services/autopilotPolicy.ts). Those three are open
  * decisions on #7218, not exceptions recorded here.
  */
 import type { Env } from "../types";
