@@ -26,6 +26,10 @@
  *   §9 "Process documentation impact:" checklist line, presence only)
  * - (k) out-of-scope line (gitops §5/§9, issue #4099: PR body must carry
  *   the §9 "Out of scope:" line, presence only; "None" is a valid value)
+ * - (n) pin discipline (suprahub-SW-23): literal-count pins and
+ *   hand-maintained expected lists in pin/census suites fail; derived
+ *   invariants (0/1) and named pin-source pass; a new census suite
+ *   must derive from filesystem/registry/catalogue
  * - (l) reuse-class + dependencies lines (gitops §5/§9, issue #5124:
  *   PR body must carry the §9 "Reuse class:" line naming one of reuse /
  *   enhancement / new, and the §9 "Dependencies:" line, presence only;
@@ -1440,5 +1444,80 @@ describe("rewritten wrapper", () => {
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("Policy gate passed");
     expect(res.stdout).not.toContain("(f) stale base reversion");
+  });
+
+  // (n) Pin discipline (suprahub-SW-23): self-contained fixture repos.
+  function pinFixture(files: Record<string, string>): { status: number; stdout: string } {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cfagent-pin-gate-"));
+    try {
+      runGit(dir, ["init", "-b", "main"]);
+      runGit(dir, ["config", "user.email", "test@example.com"]);
+      runGit(dir, ["config", "user.name", "Test Runner"]);
+      fs.mkdirSync(path.join(dir, "tests"), { recursive: true });
+      fs.mkdirSync(path.join(dir, "changelog.d"), { recursive: true });
+      fs.writeFileSync(path.join(dir, "CHANGELOG.md"), "# Changelog\n\n## [Unreleased]\n\n- base\n");
+      fs.writeFileSync(path.join(dir, "tests", "unit.test.ts"), "test('truthy', () => {});\n");
+      runGit(dir, ["add", "-A"]);
+      runGit(dir, ["commit", "-m", "chore: base"]);
+      runGit(dir, ["checkout", "-b", "branch-pin"]);
+      for (const [name, content] of Object.entries(files)) {
+        fs.writeFileSync(path.join(dir, "tests", name), content);
+      }
+      fs.writeFileSync(path.join(dir, "changelog.d", "7800-pin.md"), "### Added\n\n- pin discipline fixture\n");
+      runGit(dir, ["add", "-A"]);
+      runGit(dir, ["commit", "-m", "test: pin fixture"]);
+      return runPolicyGate(
+        {
+          PR_TITLE: "test(pin): fixture",
+          PR_BODY: "Qunsultant/cfagent#7800\n#clo-arsi\nProcess documentation impact: none\nOut of scope: none\nReuse class: enhancement\nDependencies: none\nADD.md conformance: fixture",
+          PR_LABELS: "lane:clo-arsi",
+        },
+        ["--base", "main", "--head", "HEAD"],
+        dir
+      );
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  it("(n) rejects a literal-count pin in a pin suite (SW-23)", () => {
+    const res = pinFixture({
+      "catalogue_pin.test.ts": "import { expect, it } from 'vitest';\nit('size', () => { expect([1,2,3].length).toBe(27); });\n",
+    });
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("(n) pin discipline");
+    expect(res.stdout).toContain("literal-count");
+  });
+
+  it("(n) passes derived invariant pins: 0/1 and source-derived size (SW-23)", () => {
+    const res = pinFixture({
+      "catalogue_pin.test.ts":
+        "import { readdirSync } from 'node:fs';\nimport { expect, it } from 'vitest';\nit('one home', () => { const homes = readdirSync('tests'); expect(homes.filter((f) => f === 'x').length).toBe(1); expect(homes.length).toBe(homes.length); });\n",
+    });
+    expect(res.status).toBe(0);
+    expect(res.stdout).toContain("Policy gate passed");
+  });
+
+  it("(n) rejects a hand-maintained expected list, passes named pin-source (SW-23)", () => {
+    const bad = pinFixture({
+      "things_census.test.ts":
+        "import { readdirSync } from 'node:fs';\nimport { expect, it } from 'vitest';\nconst EXPECTED_THINGS = ['a', 'b', 'c'];\nit('census', () => { expect(readdirSync('tests').sort()).toEqual(EXPECTED_THINGS); });\n",
+    });
+    expect(bad.status).toBe(1);
+    expect(bad.stdout).toContain("hand-maintained");
+    const good = pinFixture({
+      "things_census.test.ts":
+        "// pin-source: fixed protocol vocabulary in docs/supra/supraway.md\nimport { expect, it } from 'vitest';\nconst EXPECTED_THINGS = ['a', 'b', 'c'];\nit('census', () => { expect(EXPECTED_THINGS.length).toBe(3); });\n",
+    });
+    expect(good.status).toBe(0);
+  });
+
+  it("(n) rejects a new census suite with no derivation (SW-23)", () => {
+    const res = pinFixture({
+      "things_census.test.ts":
+        "import { expect, it } from 'vitest';\nit('census', () => { expect('a').toBe('a'); });\n",
+    });
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain("no derivation");
   });
 });
