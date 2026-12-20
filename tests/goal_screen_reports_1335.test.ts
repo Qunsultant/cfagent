@@ -2,7 +2,7 @@
  * Issue #1335 (job-truth program #1332): a completed goal-screen run
  * produces a real report even with 0 records — PDF + CSV + XLSX.
  *
- * Red first: src/services/goalScreenReports.ts does not exist yet.
+ * Red first: src/supra/supradoc/core/renderers/goalScreenReports.ts does not exist yet.
  * The 0-hit fixture mirrors the live 2026-10-24 run (income/bullish,
  * 6604 stocks scanned, 0 hits): the report must still generate in all
  * three formats with 0 data rows, not skip, not fail.
@@ -17,7 +17,7 @@ import {
   goalScreenArtifactKey,
   goalScreenFileName,
   isGoalScreenArtifactKey,
-} from "../src/services/goalScreenReports";
+} from "@supra/doc";
 import { r2KeyForStorageKey } from "../src/services/reportBlobStore";
 import { runSummaryFromReport } from "../src/services/runSummaries";
 import type { GoalDrivenScreenResult } from "../src/services/goalDrivenScreen";
@@ -106,7 +106,7 @@ describe("goal-screen empty reports (#1335)", () => {
 
   it("generate+store round-trips all three artifacts through the blob store", async () => {
     const { generateAndStoreGoalScreenArtifacts } = await import(
-      "../src/services/goalScreenReports"
+      "@supra/doc"
     );
     const { getReportPdf } = await import("../src/services/reportBlobStore");
     const map = new Map<string, unknown>();

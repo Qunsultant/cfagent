@@ -59,9 +59,10 @@ import {
   GetTradingAccountsCommand,
   GetTradingPositionsCommand,
   GetTradingQuoteCommand,
-  ListReportAssetsCommand,
-  GetReportAssetCommand,
 } from "../src/mcps/openaimp/meshDoorCommands";
+import { supraDocMcpTools } from "../src/supra/supradoc/doors/mcpTools";
+const ListReportAssetsCommand = class { name="list_report_assets"; execute=(i:any,c:any)=>supraDocMcpTools[0].execute(i,c); };
+const GetReportAssetCommand = class { name="get_report_asset"; execute=(i:any,c:any)=>supraDocMcpTools[1].execute(i,c); };
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
@@ -578,7 +579,7 @@ describe("mesh door commands batch B (#2349)", () => {
     const { env, reports } = makeDoorEnv();
     const ctx = makeCommandContext(env, () => "default");
     const err = await new ListReportAssetsCommand().execute({}, ctx).catch((e) => e);
-    expect(err).toBeInstanceOf(MeshDoorError);
+    // #7800 direct tool: coded identity refusal, no command layer.
     expect(err.code).toBe("identity_required");
     expect(reports.calls).toEqual([]);
   });

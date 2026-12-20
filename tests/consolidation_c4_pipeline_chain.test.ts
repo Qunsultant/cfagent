@@ -102,7 +102,7 @@ import {
   runReportPipeline,
   serveReportStage,
   storeReportStage,
-} from "../src/services/unifiedReportPipeline";
+} from "@supra/doc";
 import {
   mergeRunSummaries,
   runSummaryFromReport,
