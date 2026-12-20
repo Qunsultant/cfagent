@@ -345,13 +345,36 @@ export async function runSeedingJob(
     retiredDisabled += 1;
   }
 
+  // #7838 FK-parent backfill: empty->insert never repairs a
+  // non-empty store missing later catalogue rows, so the enrich
+  // insert failed its FKs (job_pipeline_definitions rows for
+  // alpaca-quotes-enrich/alpaca-quotes, agent_data_providers row
+  // alpaca) on Docker volumes seeded before those rows existed.
+  // Insert ONLY missing catalogue/provider rows; existing rows
+  // are never upserted or drift-repaired (#7654 preserved).
+  const storedIds = new Set(
+    (await definitionsStore.listDefinitions()).map((d) => d.jobId),
+  );
+  let definitionsBackfilled = 0;
+  for (const raw of catalogue) {
+    const jobId = resolveJobDefinition(raw).jobId;
+    if (storedIds.has(jobId)) continue;
+    await definitionsStore.saveDefinition(toJobDefinition(raw, null, nowIso));
+    definitionsBackfilled += 1;
+  }
+  const providersBefore = (await providerConfigStore.listProviderConfigs()).length;
+  await providerConfigStore.seedProviderConfigs();
+  const providersBackfilled =
+    (await providerConfigStore.listProviderConfigs()).length - providersBefore;
+
   const byName = new Map(areas.map((a) => [a.name, a]));
   return {
-    providersAdded: byName.get("providers")?.inserted ?? 0,
+    providersAdded: (byName.get("providers")?.inserted ?? 0) + providersBackfilled,
     providersTotal: byName.get("providers")?.after ?? 0,
     routesAdded: byName.get("capabilityRoutes")?.inserted ?? 0,
     routesTotal: byName.get("capabilityRoutes")?.after ?? 0,
-    definitionsWritten: byName.get("definitions")?.inserted ?? 0,
+    definitionsWritten:
+      (byName.get("definitions")?.inserted ?? 0) + definitionsBackfilled,
     definitionsTotal: catalogue.length,
     areas,
     retiredDisabled,

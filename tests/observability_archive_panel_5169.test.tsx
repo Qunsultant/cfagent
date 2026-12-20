@@ -45,6 +45,7 @@ import {
 import { DEFAULT_LEFT_NAV_CONFIG } from "../src/client/navConfig";
 import { NAV_ICON_MAP } from "../src/client/components/NavigationMenu";
 import { getRoute } from "../src/client/routes";
+import { navEntryIdsInOrder } from "./navRegistryDerived";
 import {
   DEEP_LINK_OVERRIDES,
   SURFACE_TAB_DEFS,
@@ -111,12 +112,14 @@ describe("5169 view: the Observability tab's views — Archive, Config, SLOs", (
 });
 
 describe("5169 nav: Observability is a Platform nav entry with an Archive sub-item", () => {
-  it("the route exists, is a nav entry at navOrder 27, category Platform", () => {
+  it("the route exists, is the last nav entry, category Platform", () => {
     const route = getRoute("observability");
     expect(route).toBeDefined();
     expect(route!.category).toBe("Platform");
     expect(route!.navEntry).toBeDefined();
-    expect(route!.navEntry!.navOrder).toBe(28);
+    expect(navEntryIdsInOrder[navEntryIdsInOrder.length - 1]).toBe(
+      "observability",
+    );
     expect(route!.navEntry!.label).toBe("Observability");
     expect(route!.navGroup).toBe("observability");
   });

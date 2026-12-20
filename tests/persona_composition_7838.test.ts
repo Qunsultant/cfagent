@@ -24,10 +24,18 @@ import { describe, expect, it } from "vitest";
 import * as navConfigModule from "../src/client/navConfig";
 import {
   DEFAULT_LEFT_NAV_CONFIG,
+  SUB_MENU_CONFIGS,
   builtinPresetKeys,
   enumerateNavAvailabilityIds,
+  navSubItemAvailabilityKey,
   personaDefaultPresetKey,
 } from "../src/client/navConfig";
+import {
+  deepLinkValueCount,
+  registryDeepLinkSurfaces,
+  registryRouteIds,
+  registrySubItems,
+} from "./navRegistryDerived";
 import { NAV_PRESET_KEYS, expandPresetKey } from "../src/client/navPresets";
 import { ROUTES } from "../src/client/routes";
 
@@ -155,28 +163,62 @@ function validateCompositions(
 }
 
 describe("persona composition registry denominators (#7838)", () => {
-  it("re-derives 48 routes / 108 sub-menu items / 32 deep-link surfaces with 161 values", () => {
-    expect(registry.routes).toHaveLength(48);
-    expect(subSurfaces()).toHaveLength(108);
-    expect(registry.deepLinkSurfaces).toHaveLength(32);
+  it("re-derives routes / sub-menu items / deep-link surfaces and values from the registry", () => {
+    // #7838: denominators derive from the registry (navRegistryDerived);
+    // the pins are loader equality + uniqueness, not hand sizes.
+    expect(registry.routes.map((r: any) => r.id)).toEqual(registryRouteIds);
+    expect(ROUTES.map((r) => r.id)).toEqual(registryRouteIds);
+    expect(new Set(registryRouteIds).size).toBe(registryRouteIds.length);
+    const subIds = subSurfaces().map((s) => s.id);
+    expect(subIds).toEqual(
+      registrySubItems.map(({ parent, item }) => subKey(parent, item.id)),
+    );
+    expect(new Set(subIds).size).toBe(subIds.length);
+    expect(
+      registry.deepLinkSurfaces.map((s: any) => s.surface),
+    ).toEqual(registryDeepLinkSurfaces.map((s) => s.surface));
     const deepLinkValues = registry.deepLinkSurfaces.reduce(
       (total: number, surface: any) => total + surface.values.length,
       0,
     );
-    expect(deepLinkValues).toBe(161);
+    expect(deepLinkValues).toBe(deepLinkValueCount);
+    for (const surface of registry.deepLinkSurfaces) {
+      expect(surface.values.length, surface.surface).toBeGreaterThan(0);
+      expect(new Set(surface.values).size, surface.surface).toBe(
+        surface.values.length,
+      );
+    }
     expect(registry.syntheticNavItems).toHaveLength(8);
   });
 
-  it("re-derives 27 built top-level items and 129 availability ids", () => {
+  it("re-derives built top-level items and availability ids from the built nav", () => {
     const builtTops = DEFAULT_LEFT_NAV_CONFIG.sections.flatMap((section) =>
       section.items.map((item) => item.id),
     );
-    expect(builtTops).toHaveLength(27);
-    expect(new Set(builtTops).size).toBe(27);
+    expect(builtTops.length).toBeGreaterThan(0);
+    expect(new Set(builtTops).size).toBe(builtTops.length);
     const availabilityIds = enumerateNavAvailabilityIds();
-    expect(availabilityIds).toHaveLength(129);
-    expect(new Set(availabilityIds).size).toBe(129);
-    expect(availabilityIds.filter((id) => !id.includes(":"))).toHaveLength(27);
+    // Availability = built tops + their sub-items, in built order.
+    const derivedAvailability = DEFAULT_LEFT_NAV_CONFIG.sections.flatMap(
+      (section) =>
+        section.items.flatMap((item) => [
+          item.id,
+          ...(item.subItems ?? []).map((sub) =>
+            navSubItemAvailabilityKey(item.id, sub.id),
+          ),
+        ]),
+    );
+    expect(availabilityIds).toEqual(derivedAvailability);
+    expect(new Set(availabilityIds).size).toBe(availabilityIds.length);
+    expect(availabilityIds.filter((id) => !id.includes(":"))).toEqual(
+      builtTops,
+    );
+    // Every sub availability id's parent is a built top.
+    for (const id of availabilityIds) {
+      if (id.includes(":")) {
+        expect(builtTops, id).toContain(id.split(":")[0]);
+      }
+    }
   });
 
   it("classifies every route/sub/deep-link/synthetic surface with a valid audience", () => {
@@ -202,29 +244,67 @@ describe("persona composition registry denominators (#7838)", () => {
     }
   });
 
-  it("pins classification counts: routes 29/7/6/6, subs 44/14/14/36 (consumer/tenant/platform/admin)", () => {
-    expect(countsByAudience(routeSurfaces())).toEqual({
-      consumer: 29,
-      tenant: 7,
-      platform: 6,
-      admin: 6,
-    });
-    expect(countsByAudience(subSurfaces())).toEqual({
-      consumer: 44,
-      tenant: 14,
-      platform: 14,
-      admin: 36,
-    });
+  it("classification counts derive from the registry and match the loaders", () => {
+    // #7838: no hand counts — registry classification must equal the
+    // runtime route table / built sub-menu loaders, cover every
+    // surface once, and use exactly the four audiences.
+    const routeCounts = countsByAudience(routeSurfaces());
+    expect(routeCounts).toEqual(
+      countsByAudience(
+        ROUTES.map((r: any) => ({ id: r.id, audience: r.audience })),
+      ),
+    );
+    expect(Object.keys(routeCounts).sort()).toEqual([...AUDIENCES].sort());
+    expect(Object.values(routeCounts).reduce((a, b) => a + b, 0)).toBe(
+      routeSurfaces().length,
+    );
+    const subCounts = countsByAudience(subSurfaces());
+    expect(subCounts).toEqual(
+      countsByAudience(
+        Object.entries(SUB_MENU_CONFIGS).flatMap(([parent, items]) =>
+          items.map((item) => ({
+            id: subKey(parent, item.id),
+            audience: item.audience,
+          })),
+        ),
+      ),
+    );
+    expect(Object.keys(subCounts).sort()).toEqual([...AUDIENCES].sort());
+    expect(Object.values(subCounts).reduce((a, b) => a + b, 0)).toBe(
+      subSurfaces().length,
+    );
+    for (const counts of [routeCounts, subCounts]) {
+      for (const audience of AUDIENCES) {
+        expect(counts[audience], audience).toBeGreaterThan(0);
+      }
+    }
   });
 });
 
 describe("persona compositions (#7838)", () => {
-  it("sizes consumer 49 / tenant 70 / platform 90 / admin 129, admin = every availability id", () => {
+  it("each composition derives from audience classification, admin = every availability id", () => {
     const compositions = registryCompositions();
-    expect(compositions.consumer.size).toBe(49);
-    expect(compositions.tenant.size).toBe(70);
-    expect(compositions.platform.size).toBe(90);
-    expect(compositions.admin.size).toBe(129);
+    // #7838: a composition is exactly the availability ids whose
+    // audience is at or below the persona and whose parent top is in
+    // the composition — derived, never a hand-written size.
+    const lookup = audienceLookup();
+    const availabilityIds = enumerateNavAvailabilityIds();
+    AUDIENCES.forEach((audience, index) => {
+      const allowed = new Set<string>(AUDIENCES.slice(0, index + 1));
+      const tops = new Set(
+        availabilityIds.filter(
+          (id) => !id.includes(":") && allowed.has(String(lookup.get(id))),
+        ),
+      );
+      const derived = new Set(
+        availabilityIds.filter(
+          (id) =>
+            allowed.has(String(lookup.get(id))) &&
+            (!id.includes(":") || tops.has(id.split(":")[0])),
+        ),
+      );
+      expect(compositions[audience], audience).toEqual(derived);
+    });
     expect(compositions.admin).toEqual(new Set(enumerateNavAvailabilityIds()));
     // No duplicate ids inside a composition.
     for (const audience of AUDIENCES) {
@@ -356,7 +436,7 @@ describe("persona defaults and preset expansion (#7838)", () => {
     expect([...(NAV_PRESET_KEYS as string[])].sort()).toEqual([...registry.presetKeys].sort());
   });
 
-  it("expandPresetKey('consumer') is exact: true set = consumer composition, keys = all 126", () => {
+  it("expandPresetKey('consumer') is exact: true set = consumer composition, keys = every availability id", () => {
     const compositions = registryCompositions();
     const expanded = expandPresetKey("consumer");
     expect(new Set(Object.keys(expanded))).toEqual(new Set(enumerateNavAvailabilityIds()));

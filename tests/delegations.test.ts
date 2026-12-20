@@ -17,7 +17,7 @@ import {
   type DelegationRouteDeps,
 } from "@supra/sec/doors/delegations";
 import { createMemoryMembershipStore, type Membership, type MembershipStore } from "@supra/sec/authz/authorization";
-import { createDelegation, createMemoryDelegationStore, type DelegationStore } from "@supra/sec/authz/delegation";
+import { createMemoryDelegationStore, type DelegationStore } from "@supra/sec/authz/delegation";
 import { createMemoryAgentGrantStore, type AgentGrantStore } from "@supra/sec/authz/agentAccess";
 import { IAAA_ALIAS_KEY_PREFIX } from "@supra/sec/identity/iaaaMigration";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
@@ -239,6 +239,7 @@ describe("delegation routes (#3153)", () => {
     const bundle = makeCtx({ aliasLogin: CALLER_LOGIN });
     await seedCaller(bundle, "tenant-admin");
     // Seed a delegation owned by someone else directly in the store.
+    const { createDelegation } = await import("@supra/sec");
     await bundle.memberships.put(membership(OTHER_ID, "tenant-admin"));
     const created = await createDelegation(bundle.memberships, bundle.delegations, {
       delegatorInternalUserId: OTHER_ID,

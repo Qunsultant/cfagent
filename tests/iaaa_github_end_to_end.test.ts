@@ -33,7 +33,6 @@ import { buildLoginSuccessAuditEventInput, recordWiredAuthAudit } from "@supra/s
 import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 import type { KvLike } from "@supra/sec/ports/kvResilience";
 import { IAAA_DEFAULT_TENANT_ID, checkRoutePermission, isPdpEnabled, parseBootstrapListWithGenesis, platformGenesisMarkerKey, platformGenesisMarkerKeyForUser, resolveIaaaTenant, runWiredPostLogin, shouldEnforcePdp } from "@supra/sec/doors/iaaaGithubEndToEnd";
-import { provisionBootstrapAdmins } from "@supra/sec/membership/iaaaBootstrap";
 
 /** In-memory KvLike with key inspection. */
 function memoryKv(): KvLike & { keys(): string[] } {
@@ -447,6 +446,9 @@ describe("wired post-login: alias + bootstrap", () => {
 describe("PDP route permission helper", () => {
   it("allows a tenant-admin, denies without membership, denies legacy safely", async () => {
     const store = createMemoryMembershipStore();
+    const { provisionBootstrapAdmins } = await import(
+      "@supra/sec"
+    );
     await provisionBootstrapAdmins(store, {
       tenantId: "primary",
       internalUserIds: [UUID_A],
