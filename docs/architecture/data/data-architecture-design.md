@@ -21,7 +21,57 @@ And it must hold those guarantees in two deployment shapes:
 
 Explicitly **not** a data-layer concern: synchronous versus asynchronous execution. How a caller waits for a result is a property of the layer above. The data layer contract is operations with transactional semantics; it neither requires nor forbids any execution model above it, and no design decision in this layer is justified by one.
 
-## 2. Integrity by design
+## 2. Principles
+
+Principles govern every decision in this layer. A design that violates a principle is wrong even if it works; a conflict between principles is escalated, never silently traded off. The set below applies the TOGAF data architecture principles to this platform, followed by the platform's own data principles. Each principle states its rationale and its implications — what it forces in practice.
+
+### 2.1 TOGAF data principles, applied
+
+**P1. Data is an asset.** Data has value to the enterprise and is managed as an asset.
+- Rationale: accurate, timely data is critical to trading, risk, billing, and audit decisions; its value is realized only when it is correct and complete.
+- Implications: data quality is a design requirement, not a cleanup activity; every entity has an accountable owner capability; integrity (§3) and normalization (§5) are how the asset is protected.
+
+**P2. Data is shared.** Users have access to the data necessary to perform their duties; data is shared across functions and capabilities.
+- Rationale: shared data means one definition, one home, and consistent decisions across the platform; siloed copies diverge.
+- Implications: one home per entity, one writer per table (§3); other capabilities consume through the owner's operations, never through private copies or projections maintained by hand; sharing never means shared write access.
+
+**P3. Data is accessible.** Data is accessible for users to perform their functions, in the form they need.
+- Rationale: data that cannot be reached, queried, or exported does not serve the business.
+- Implications: every capability's data is reachable through its operations and surfaces (UI, API, download); accessibility is provided by the layers above over this contract, never by weakening constraints or exposing raw tables as the interface.
+
+**P4. Data trustee.** Each data entity has a trustee accountable for its quality, definition, and lifecycle.
+- Rationale: shared data without accountable ownership decays; somebody must answer for correctness.
+- Implications: the owning capability is the trustee for its tables — definition, constraints, seed, migration, and retirement; trusteeship is recorded in the census and machine-checked as the writer set.
+
+**P5. Common vocabulary and data definitions.** Data is defined consistently throughout the enterprise, and definitions are understandable and available to all users.
+- Rationale: inconsistent definitions make shared data unusable and decisions incomparable.
+- Implications: one vocabulary per domain as master tables (§5); canonical names platform-wide (e.g. `equity` is the asset vocabulary; a sector is never a universe); definitions live in one standards home, referenced — never restated per issue or per table.
+
+**P6. Data security.** Data is protected from unauthorized use and disclosure, in accordance with policy.
+- Rationale: tenant data, credentials, and trading/billing records require protection by design, not by caller discipline.
+- Implications: tenant isolation is structural (§6); no credentials or secrets are stored as data; access is scoped inside the data layer, fail-closed; audit of consequential operations is data, under the same integrity rules.
+
+**P7. Technology independence.** The data architecture is independent of the technology choices that implement it.
+- Rationale: engines, vendors, and deployment shapes change; the model and its guarantees must survive the change.
+- Implications: portable ANSI/ISO SQL, dialect behind the adapter boundary (§7); guarantees in this document are properties of the design, not of one vendor's engine; no design decision rests on execution model above the layer (§1).
+
+### 2.2 Platform data principles
+
+**P8. Integrity by design.** Invalid state cannot be written; integrity is ensured by schema and statement design, never proven afterwards by audit or repaired by jobs. (Detail: §3.)
+
+**P9. ACID transactional semantics.** Every operation is a unit of work — atomic, consistent, isolated, durable — and idempotent under retry. (Detail: §4.)
+
+**P10. At least 3NF, zero exceptions.** Every fact stored once, in one home; no denormalization; performance from indexes and structure. Integrity over performance. (Detail: §5.)
+
+**P11. Structure before runtime.** The data model is designed and built in 3NF first — entities, keys, constraints, domains, tenant scoping — and only then is the runtime layer built over it to deliver the transactional guarantees. Runtime mechanisms never compensate for a structure that cannot hold integrity; if the structure cannot enforce it, the structure is fixed first. (Detail: §8.)
+
+**P12. One of everything.** One data model, one runtime layer, one transaction mechanism, one id-minting mechanism, one catalogue per domain. Reuse, enhance, and consolidate before building anything new; no per-capability variants of a platform mechanism.
+
+**P13. Multi-tenant and multi-node by construction.** Tenancy and node count are properties the design holds under, not features added later. (Detail: §6, §7.)
+
+**P14. No fabricated or silent state.** No defaults standing in for facts, no sentinels, no silent fallbacks, no partial application. A write that cannot be correct fails visibly and wholly.
+
+## 3. Integrity by design
 
 Integrity is a property of the schema and the write statements, established before any writer runs — not a property verified afterwards by audit, reconciliation, or repair jobs.
 
@@ -31,7 +81,7 @@ Integrity is a property of the schema and the write statements, established befo
 - **One writer per table.** Each table has exactly one owning capability and one write path. Other capabilities read through the owner's operations; they never write the table directly. The writer set is machine-checked (census pin), so a second writer cannot appear silently.
 - **No silent fallback.** A write that cannot satisfy its constraints fails visibly and wholly. The data layer never substitutes, approximates, zero-fills, or partially applies.
 
-## 3. Transactional semantics (ACID)
+## 4. Transactional semantics (ACID)
 
 - **Atomicity — unit of work.** Every operation that changes more than one row executes as one transaction (one batch). There is no sequence of independently-committed statements whose interruption leaves partial state. If any part fails, none of it persists.
 - **Consistency — constraints hold at every commit.** A transaction may pass through no state that violates a constraint at commit time. Referential integrity is enforced by the database on every write, including deletes (restrict or cascade is a declared schema decision per relationship, never implicit).
@@ -43,7 +93,7 @@ Integrity is a property of the schema and the write statements, established befo
 - **Idempotency under retry.** Every write operation is safe to retry after an ambiguous failure (timeout, node death mid-response): replaying it produces the same final state, not a duplicate. Natural unique keys and idempotency keys carried on the operation are the mechanism; the unique constraint is the arbiter.
 - **One store per transaction.** A unit of work never spans two stores. There is no dual-write and no cross-store atomicity pretence: an entity has one home, and its transaction completes there. Anything derived elsewhere is rebuilt from the home, never co-written.
 
-## 4. Normalization (3NF, zero exceptions)
+## 5. Normalization (3NF, zero exceptions)
 
 - Every table is in at least 3NF: atomic values (1NF), every non-key attribute dependent on the whole key (2NF), no transitive dependencies (3NF). The exception list is expected to be empty; a candidate exception gets an elimination path, not an acceptance.
 - **No denormalization.** No copied attributes, no stored aggregates that can be derived, no JSON columns holding structured facts that belong in rows. Performance is achieved with indexes and structure, never by storing a fact twice. Integrity over performance, always.
@@ -51,7 +101,7 @@ Integrity is a property of the schema and the write statements, established befo
 - **Vocabularies are data.** Pickers, statuses, types, and catalogues are master tables seeded from canonical seed, referenced by foreign key — one catalogue per domain, defined once.
 - **History is rows, not overwrites, where the domain requires it** — versioned/audited entities keep their prior states as rows with validity, under the same normalization rules.
 
-## 5. Multi-tenant guarantees
+## 6. Multi-tenant guarantees
 
 The data layer supports a multi-tenant deployment by construction; tenancy is not an application-level filter that a caller can forget.
 
@@ -63,18 +113,42 @@ The data layer supports a multi-tenant deployment by construction; tenancy is no
 - **No cross-tenant operation exists** in the data layer contract. Platform administration across tenants is a separate, explicitly privileged surface, audited as such — not a flag on ordinary operations.
 - **Tenant lifecycle is data:** provisioning seeds the tenant's reference rows from canonical seed idempotently; suspension and erasure are operations on the tenant's rows under the same transactional rules, provable from the data itself.
 
-## 6. Multi-node guarantees
+## 7. Multi-node guarantees
 
 Any number of application nodes may serve the same deployment concurrently. The data layer makes node count and node identity irrelevant to correctness.
 
-- **Nodes are stateless with respect to data.** No node holds authoritative state, in-memory locks, local files, or cached copies that a write depends on. A node can die at any point; the only consequence is an operation that either committed wholly or not at all (§3).
-- **The database is the sole arbiter.** Concurrency control lives in constraints and atomic statements (§3), never in node coordination, leader election in application code, or "only one node runs this" assumptions. Two nodes executing the same operation concurrently produce one correct outcome by construction.
+- **Nodes are stateless with respect to data.** No node holds authoritative state, in-memory locks, local files, or cached copies that a write depends on. A node can die at any point; the only consequence is an operation that either committed wholly or not at all (§4).
+- **The database is the sole arbiter.** Concurrency control lives in constraints and atomic statements (§4), never in node coordination, leader election in application code, or "only one node runs this" assumptions. Two nodes executing the same operation concurrently produce one correct outcome by construction.
 - **Work claiming is a data operation.** Queues, schedules, and leases are rows claimed by conditional update with expiry; a dead node's claim expires and another node takes over. No node-local timers are the record of anything.
 - **Clocks are not trusted for correctness.** Ordering and conflict decisions use database-assigned sequence/version values, not node wall-clocks. Timestamps are recorded facts (ISO 8601, UTC), never concurrency mechanisms.
 - **Schema change is deployment, not runtime.** Schema is created and migrated pre-deploy by the migration mechanism, identically for every node; application code never issues DDL. All nodes run against the same schema version, and a migration is backward-compatible for the duration of a rolling deploy.
 - **Portability:** statements are portable ANSI/ISO SQL (the subset the standard names); dialect specifics live behind the adapter boundary only, so the guarantees above are properties of the design, not of one vendor's engine.
 
-## 7. What conformance means
+## 8. Build order — structure first, then runtime
+
+The layer is built in two phases, in this order, per domain. The order is a principle (P11), not a scheduling preference: transactional guarantees cannot be retrofitted onto a structure that cannot hold integrity, and runtime code written against an unnormalized model encodes the model's defects permanently.
+
+**Phase 1 — structure in 3NF.** Design and build the data model first:
+- entities, relationships, and subject areas from the conceptual model, refined to a logical model in at least 3NF (§5);
+- physical schema: tables, primary keys, foreign keys, unique and check constraints, domains as vocabulary/master tables, tenant scoping as composite keys (§6);
+- one home per entity, one writer per table, recorded in the census;
+- canonical seed for reference data, idempotent and re-runnable, so the structure can be created empty and seeded at any time;
+- schema delivered pre-deploy by the migration mechanism; no runtime DDL.
+
+Phase 1 is complete for a domain when the schema alone — with no application code running — already rejects invalid, cross-tenant, duplicate, and out-of-domain state.
+
+**Phase 2 — runtime layer over the structure.** Build the one runtime layer that delivers the transactional guarantees (§4) over the Phase 1 structure:
+- unit-of-work execution: every multi-row operation submitted as one transaction;
+- atomic statement patterns (conflict-targeted upserts, conditional claims, version-guarded updates) as the only write shapes the runtime offers;
+- idempotency handling: operation keys checked against unique constraints, safe retry after ambiguous failure;
+- tenant-context enforcement: context required, fail-closed, scoping applied inside the layer;
+- typed errors for constraint rejection, concurrency loss, and domain violation — failures visible, never substituted or partially applied.
+
+The runtime is one mechanism platform-wide (P12), reused by every capability; capabilities supply operations, never their own transaction, locking, or retry machinery. The runtime contains no business rules and no execution-model assumptions: how callers wait, schedule, or present results remains above the layer (§1).
+
+A domain's consumers move onto the new structure only when both phases conform for that domain. Structure without runtime is not done; runtime over unnormalized structure is not started.
+
+## 9. What conformance means
 
 A slice conforms when, for every table and operation it touches:
 
@@ -86,12 +160,12 @@ A slice conforms when, for every table and operation it touches:
 
 Conformance is checked by pins over the schema and statement catalogue (writer census, portable-SQL pin, DDL/DML externalization) — the pins guard the design; they are not a substitute for it.
 
-## 8. Known gaps against this contract
+## 10. Known gaps against this contract
 
 Stated honestly, as of 2026-12-20; each closes in its programme slice:
 
 - The model is not yet fully 3NF: JSON columns remain outside the transactional conversion set; counters/aggregates (S5), integrity completion (S6), vocabularies and seed (S7), and EAV elimination (S8) are ahead in #6113.
-- Not every existing write path is yet one transaction or atomic-statement based; write paths are brought under §3 as slices touch them, and no consumer moves onto a write path that does not conform.
+- Not every existing write path is yet one transaction or atomic-statement based; write paths are brought under §4 as slices touch them, and no consumer moves onto a write path that does not conform.
 - Tenant scoping is not yet structural on every tenant-owned table (composite keys including `tenant_id`); it is applied domain by domain with the normalization work.
 - Until the model has one home per entity, cross-store operations exist in the current state; they are migration residue, not design, and disappear with the exit slices.
 
