@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { operationSchemas, rowSchemaOf } from "../src/supra/supraexp/generated/schemaSections";
-import { generateSupraDocAsset, listSupraDocAssets, serveSupraDocAsset } from "../src/supra/supraexp/hubs/exphub/supradoc/SupraDocReportsSurface";
+import { existingRunPayload, generateFromExistingRun, generateSupraDocAsset, listExistingRuns, listSupraDocAssets, serveSupraDocAsset } from "../src/supra/supraexp/hubs/exphub/supradoc/SupraDocReportsSurface";
 
 const surface = readFileSync("src/supra/supraexp/hubs/exphub/supradoc/SupraDocReportsSurface.tsx", "utf8");
 
@@ -32,6 +32,23 @@ describe("SupraDoc reports UI (#7800) — SupraExp composed model", () => {
     const entry = nav.deepLinkSurfaces.find((s: { surface: string }) => s.surface === "reports-panel");
     expect(entry.values).toContain("supradoc");
     expect(entry.audience).toBe("consumer");
+  });
+  it("existing-data picker: runs from the one Runs read, payload passes recorded data through", async () => {
+    expect(surface).toContain("bindCatalogueEnum");
+    expect(surface).toContain("/api/runs");
+    const calls: string[] = [];
+    const fetchFn = vi.fn(async (url: string, init?: { body?: string }) => {
+      calls.push(url);
+      return { ok: true, status: 200, json: async () =>
+        url === "/api/runs" ? { runs: [{ id: "1", runId: "r1", title: "Scan", kind: "options_scanner", summary: "s" }] }
+        : url.startsWith("/api/runs/details") ? { contracts: [{ symbol: "AAPL" }] }
+        : { ok: true, key: "k", echo: JSON.parse(init?.body ?? "{}") } };
+    }) as never;
+    const runs = await listExistingRuns(fetchFn);
+    expect(runs).toHaveLength(1);
+    expect(existingRunPayload(runs[0], { contracts: [] }).type).toBe("options");
+    await generateFromExistingRun(runs[0], fetchFn);
+    expect(calls).toEqual(["/api/runs", "/api/runs/details?id=1", "/api/v2/supradoc/generate"]);
   });
   it("list/generate/serve call the one V2 door; coded failure surfaces", async () => {
     const fetchFn = vi.fn(async (url: string) => ({

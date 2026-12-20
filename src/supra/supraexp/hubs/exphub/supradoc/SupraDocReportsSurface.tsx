@@ -9,7 +9,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Button, Card, MessageBar, MessageBarBody, Spinner, Text } from "../../../seam";
 import { GeneratedFormSection, GeneratedTableSection } from "../../../generated";
-import { operationSchemas, rowSchemaOf } from "../../../generated/schemaSections";
+import { bindCatalogueEnum, operationSchemas, rowSchemaOf } from "../../../generated/schemaSections";
 
 export interface SupraDocAssetMeta { key: string; fileName: string; storedAt: string; }
 type FetchFn = typeof fetch;
@@ -34,6 +34,32 @@ export async function serveSupraDocAsset(key: string, fetchFn: FetchFn = fetch):
   if (!body.base64) throw new Error("SUPRADOC_ASSET_NOT_FOUND");
   return { fileName: body.fileName ?? key, base64: body.base64 };
 }
+export interface ExistingRun { id: string; runId: string; title: string; kind?: string; summary?: string; reportId?: string | null; }
+/** Existing platform data: the one Runs read surface (same as Reports
+ * panel) — no parallel runs/reports list is invented here. */
+export async function listExistingRuns(fetchFn: FetchFn = fetch): Promise<ExistingRun[]> {
+  const r = await fetchFn("/api/runs");
+  const body = await r.json().catch(() => null) as { runs?: ExistingRun[] } | null;
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return body?.runs ?? [];
+}
+const RUN_KIND_TO_TYPE: Record<string, string> = {
+  screener: "screener", options_scanner: "options", discovery: "discovery",
+  research_report: "research", goal_screen: "goal-screen",
+};
+/** Canonical payload from an existing run + its recorded detail: recorded
+ * arrays pass through unchanged; nothing is invented — a run whose detail
+ * lacks the type's required data fails coded at the door. */
+export function existingRunPayload(run: ExistingRun, detail: Record<string, unknown>): Record<string, unknown> {
+  const type = RUN_KIND_TO_TYPE[run.kind ?? ""] ?? "screener";
+  return { type, data: { title: run.title, summary: run.summary, runId: run.runId, ...detail } };
+}
+export async function generateFromExistingRun(run: ExistingRun, fetchFn: FetchFn = fetch): Promise<unknown> {
+  const r = await fetchFn(`/api/runs/details?id=${encodeURIComponent(run.reportId ?? run.id)}`);
+  const detail = await r.json().catch(() => null) as Record<string, unknown> | null;
+  if (!r.ok || !detail) throw new Error(`HTTP ${r.status}`);
+  return generateSupraDocAsset(existingRunPayload(run, detail), fetchFn);
+}
 function download(fileName: string, base64: string): void {
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
   const url = URL.createObjectURL(new Blob([bytes]));
@@ -47,13 +73,14 @@ export function SupraDocReportsSurface() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [openApiDocument, setOpenApiDocument] = useState<unknown>(null);
+  const [runs, setRuns] = useState<ExistingRun[]>([]);
   const refresh = useCallback(async () => {
     setLoading(true); setError(null);
     try { setAssets(await listSupraDocAssets()); }
     catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setLoading(false); }
   }, []);
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => { void refresh(); listExistingRuns().then(setRuns).catch(() => setRuns([])); }, [refresh]);
   useEffect(() => {
     let live = true;
     fetch("/api/v2/openapi.json")
@@ -73,12 +100,28 @@ export function SupraDocReportsSurface() {
     try { const a = await serveSupraDocAsset(key); download(a.fileName, a.base64); }
     catch (e) { setError(e instanceof Error ? e.message : String(e)); }
   };
+  const runPickerSchema = bindCatalogueEnum(
+    { type: "object", properties: { runId: { type: "string", title: "Existing run / report" } }, required: ["runId"] },
+    "runId", runs.map((r) => ({ value: r.runId, label: `${r.title || r.runId} (${r.kind ?? "run"})` })));
+  const onGenerateFromRun = async (fd: Record<string, unknown>) => {
+    const run = runs.find((r) => r.runId === fd.runId);
+    if (!run) { setError("SUPRADOC_RUN_NOT_FOUND"); return; }
+    setError(null); setNotice(null);
+    try { await generateFromExistingRun(run); setNotice("Generated from existing run."); await refresh(); }
+    catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+  };
   return (
     <Card>
       <Text weight="semibold" size={500}>SupraDoc</Text>
       <Text>Generate, list, and download report assets through the one SupraDoc door.</Text>
       {error && <MessageBar intent="error"><MessageBarBody>{error}</MessageBarBody></MessageBar>}
       {notice && <MessageBar intent="success"><MessageBarBody>{notice}</MessageBarBody></MessageBar>}
+      <Text weight="semibold">From existing data</Text>
+      {runs.length
+        ? <GeneratedFormSection sectionId="supradoc-from-run" schema={runPickerSchema}
+            submitLabel="Generate from run" onSubmit={(fd) => void onGenerateFromRun(fd)} />
+        : <Text>No existing runs/reports yet — generate from JSON below, or run a screener first.</Text>}
+      <Text weight="semibold">From JSON</Text>
       {generateSchema
         ? <GeneratedFormSection sectionId="supradoc-generate" schema={generateSchema}
             submitLabel="Generate" onSubmit={(fd) => void onGenerate(fd)} />
