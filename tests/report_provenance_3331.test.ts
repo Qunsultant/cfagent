@@ -16,7 +16,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 
-import { screenerProvenanceLines } from "../src/trading/screenerReportPdf";
+import { screenerProvenanceLines } from "@supra/doc";
 
 describe("the screener artifact names its broker (#3331)", () => {
   it("an Alpaca run says Alpaca, not E*TRADE", () => {
@@ -71,7 +71,7 @@ describe("the screener artifact names its broker (#3331)", () => {
   });
 
   it("the CSV stays provenance-free (a comment line would break parsers)", () => {
-    const source = readFileSync("src/trading/screenerReportCsv.ts", "utf8");
+    const source = readFileSync("src/supra/supradoc/core/renderers/screenerReportCsv.ts", "utf8");
     expect(source).toContain("never in the");
     expect(source).not.toMatch(/screenerProvenanceLines/);
   });
