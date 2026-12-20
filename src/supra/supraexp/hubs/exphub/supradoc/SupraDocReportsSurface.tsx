@@ -10,7 +10,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Button, Card, MessageBar, MessageBarBody, Spinner, Text } from "../../../seam";
 import { GeneratedFormSection, GeneratedTableSection } from "../../../generated";
 import { bindCatalogueEnum, operationSchemas, rowSchemaOf } from "../../../generated/schemaSections";
-import { BusinessError } from "../../../../../../outcomes/outcomeAspects";
+import { BusinessError } from "../../../../../outcomes/outcomeAspects";
 
 export interface SupraDocAssetMeta { key: string; fileName: string; storedAt: string; }
 type FetchFn = typeof fetch;
