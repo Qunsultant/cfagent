@@ -1,7 +1,7 @@
 # Data architecture design — standard data layer
 
 - **Status:** target design, owner-directed 2026-12-20. Parent programme #6113 (ENEO); end-state assembly #6422.
-- **Scope:** the data layer only. This document defines what the data layer guarantees. It does not define how callers execute, wait, schedule, or present results — those belong above the data layer.
+- **Scope:** the data layer only. **This is an OLTP (transactional) data model.** It is not an analytical/OLAP model: dimensional modelling, star schemas, and snowflake schemas are out of scope at this time and enter only when analytics and reporting are built, as derived, rebuildable structures over this model — never as a second home for a fact, and never by denormalizing this model. This document defines what the data layer guarantees. It does not define how callers execute, wait, schedule, or present results — those belong above the data layer.
 - **Relation to other documents:** `conceptual-data-model.md` is the target conceptual shape (subject areas, entities). `data-model.md` is the current-state reference. This document is the design contract both are judged against: integrity, transactional semantics, normalization, tenancy, and multi-node behaviour. Where current state disagrees with this contract, the gap is a defect to close in the programme slices, not an exception.
 
 ## 1. What the data layer is
@@ -158,7 +158,7 @@ A slice conforms when, for every table and operation it touches:
 - no node-local state, lock, timer, or clock participates in correctness;
 - nothing in the slice's justification rests on execution model above the layer.
 
-Conformance is checked by pins over the schema and statement catalogue (writer census, portable-SQL pin, DDL/DML externalization) and against the numbered requirements: design-time (DT-1…DT-10), runtime (RT-1…RT-10), performance (PF-1…PF-6), security (SC-1…SC-7) — the pins guard the design; they are not a substitute for it.
+Conformance is checked by pins over the schema and statement catalogue (writer census, portable-SQL pin, DDL/DML externalization) and against the numbered requirements: design-time (DT-1…DT-13), runtime (RT-1…RT-10), performance (PF-1…PF-6), security (SC-1…SC-7) — the pins guard the design; they are not a substitute for it.
 
 ## 10. Sources — TOGAF and DAMA-DMBOK
 
@@ -178,6 +178,44 @@ Requirements in this document are drawn from two established bodies of practice,
   - *Documents and Content* and *Data Warehousing and Business Intelligence* — applicable only where the platform stores documents or analytical copies; analytical copies, where they exist, are derived and rebuildable, never a second home for a fact (§4).
 - **[Platform]** Owner rulings recorded in the programme: 3NF zero exceptions, integrity over performance, one of everything, structure before runtime, sync/async above the layer.
 
+
+### 10.1 Standards register
+
+Adopted standards govern the requirements tagged with them; reference standards inform design but do not govern. Analytical-modelling standards are explicitly deferred: this is an OLTP model (§1, DT-13).
+
+**Adopted**
+
+| Standard | Governs | Requirements |
+|---|---|---|
+| TOGAF (data architecture) | Principles, model levels, catalogues, governance | §2.1, DT-4, DT-5, DT-9 |
+| DAMA-DMBOK | Knowledge areas: governance, architecture, modelling, storage/operations, security, integration, reference/master, metadata, quality | §10, DT-1…DT-9, RT-4…RT-9 |
+| ISO/IEC 11179 | Metadata registries: definition, naming, administration of data elements | DT-5, P5 |
+| ISO/IEC 25012 | Data-quality characteristics | DT-7, RT-7, PF-5 |
+| ISO/IEC 9075 (SQL, incl. temporal) | Statement language, temporal/history modelling | DT-12, PF-6 |
+| ISO 8601 | Date/time representation | DT-12 |
+| Object-Role Modeling (fact-based) | Conceptual modelling method | DT-12, §8 Phase 1 |
+| FIBO (EDM Council/OMG) | Financial domain concepts and vocabulary | DT-11, P5 |
+| ISDA Common Domain Model | Trading product/event/lifecycle model | DT-11 |
+| ISO 6166 / 17442 / 10383 / 4217 / 3166, FIGI | Securities, entity, exchange, currency, country, instrument identifiers | DT-11, DT-3 |
+| ISO/IEC 27001 + 27701 | Information-security and privacy management controls | SC-1…SC-7 |
+| Privacy regulation (GDPR/CCPA class) | Erasure, export, purpose limitation as design inputs | DT-8, SC-6 |
+
+**Reference only**
+
+| Standard | Use |
+|---|---|
+| Zachman Framework | Completeness checklist across perspectives; TOGAF governs process |
+| DCAM (EDM Council) | Capability-maturity yardstick to score this layer honestly |
+| ISO 20022, FIX | Interface data dictionaries informing entity definitions (DT-11) |
+| RDF/OWL/SKOS, schema.org | Inherited through FIBO; not a storage model |
+
+**Deferred — analytical layer, not this model**
+
+| Standard/technique | When |
+|---|---|
+| Kimball dimensional modelling, star/snowflake schemas | Only when analytics/reporting is built, as a derived OLAP layer over this OLTP model |
+| Data Vault, Anchor Modeling | Analytical/history techniques; auditability ideas may inform history tables, structures do not enter the OLTP model |
+
 ## 11. Design-time requirements
 
 Requirements satisfied when the model and schema are designed, before runtime code exists. Each is checkable from the schema and catalogues alone.
@@ -188,10 +226,13 @@ Requirements satisfied when the model and schema are designed, before runtime co
 - **DT-4 [DMBOK Governance][TOGAF P4]** Every table has a named trustee capability and exactly one writer, recorded in the census and machine-checked.
 - **DT-5 [DMBOK Metadata][TOGAF]** Definitions, ownership, lineage, and entity-to-capability mapping live in catalogues; naming follows the one naming standard; definitions are referenced, never restated.
 - **DT-6 [DMBOK Security][Platform]** Tenant scoping is designed into keys (composite unique/FK including `tenant_id`); data classification (public, internal, tenant-confidential, secret) is assigned per entity at design time (§6, §14).
-- **DT-7 [DMBOK Quality]** Data-quality dimensions per entity are defined at design time — accuracy, completeness, consistency, timeliness — with the constraint or check that enforces each; quality is prevented by design first, measured second.
+- **DT-7 [DMBOK Quality][ISO/IEC 25012]** Data-quality characteristics per entity are defined at design time from ISO/IEC 25012 — accuracy, completeness, consistency, credibility, currentness, accessibility, compliance, confidentiality, efficiency, precision, traceability, understandability, availability, portability, recoverability — with the constraint or check that enforces each applicable characteristic; quality is prevented by design first, measured second.
 - **DT-8 [DMBOK Storage/Operations]** Retention, archival, erasure, and lifecycle are designed per entity, including tenant erasure provable from the data (§6).
 - **DT-9 [TOGAF][Platform]** Schema change is designed as pre-deploy migration, backward-compatible through rolling deploy; no runtime DDL (§7).
 - **DT-10 [Platform]** No design decision rests on execution model above the layer; no structure encodes a single-node or single-tenant assumption.
+- **DT-11 [FIBO][ISDA CDM][ISO identifiers]** Financial entities map to FIBO concepts and, for trading lifecycle, ISDA CDM; external identifiers are ISO-standard identifiers in master tables — ISIN (ISO 6166), LEI (ISO 17442), MIC (ISO 10383), currency (ISO 4217), country (ISO 3166), FIGI — never a provider's private code as the key. ISO 20022 and FIX data dictionaries inform entity definitions at interfaces.
+- **DT-12 [ORM][DMBOK Modeling]** Conceptual modelling is fact-based (Object-Role Modeling): facts, roles, and constraints are verbalized and validated before tables are derived, so the logical model reaches 3NF by construction. Dates/times follow ISO 8601; SQL follows ISO/IEC 9075 including its temporal model where history is required.
+- **DT-13 [Platform]** OLTP only: no dimensional, star, or snowflake structures, no analytical aggregates stored in this model. Analytics/reporting structures, when built, are a separate derived layer over this model.
 
 ## 12. Runtime requirements
 
