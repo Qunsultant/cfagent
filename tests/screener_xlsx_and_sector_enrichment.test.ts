@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateScreenerXlsx, parseScreenerXlsx } from "../src/trading/screenerReportXlsx";
+import { generateScreenerXlsx, parseScreenerXlsx } from "@supra/doc";
 import { DynamicMarketScreener, resolveStockSector } from "../src/trading/screener";
 import type { ScreenedStockItem } from "../src/types";
 import type { ScreenerRunResult } from "../src/supra/suprares/ports/screenerPorts";

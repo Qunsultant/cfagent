@@ -212,6 +212,7 @@
       "@supra/aud": ["./src/supra/supraaud/index.ts"],
       "@supra/pod": ["./src/supra/suprapod/index.ts"],
       "@supra/doc/publish": ["./src/supra/supradoc/publish.ts"],
+      "@supra/doc/client": ["./src/supra/supradoc/client/index.ts"],
       "@supra/doc": ["./src/supra/supradoc/index.ts"]
     }
   },

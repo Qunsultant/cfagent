@@ -40,6 +40,8 @@ function* tsFiles(dir: string): Generator<string> {
 }
 
 /** The pinned boundary surface of src/trading/index.ts, in file order. */
+// #7800 SupraDoc singularity: report renderers moved to SupraDoc home;
+// trading barrel no longer re-exports them.
 const PINNED_STAR_REEXPORTS = [
   "./interfaces",
   "./registry",
@@ -105,18 +107,13 @@ const PINNED_STAR_REEXPORTS = [
   // surface so stored-list code imports it through the barrel (#290).
   "./indexMembership",
   "./screeningSchemas",
-  "./screenerReportPdf",
   // Issue #2088: the PDF template module joins the trading surface.
-  "./screenerReportTemplate",
-  "./screenerReportXlsx",
   // Issue #7213: "./screenerReportCsv" removed from the boundary surface —
   // it imports the Node-only csv-stringify (via tabular.ts), which the
   // barrel dragged into the client bundle and blanked the whole app
   // (`Buffer is not defined` at import time). Server importers use the
   // direct module path now; the module itself is unchanged.
-  "./optionsReportPdf",
   // Issue #2162: the strategy report generator joins the trading surface.
-  "./strategyReport",
   // Issue #7213: "./optionsReportXlsx" removed from the boundary surface —
   // same reason as "./screenerReportCsv" above (Node-only csv-stringify
   // via tabular.ts blanked the app). Server importers use the direct
@@ -124,18 +121,11 @@ const PINNED_STAR_REEXPORTS = [
   // Issue #2583: the options report scope resolver joins the trading surface.
   "./optionsReportScope",
   "./setupCatalog",
-  "./researchReportPdf",
   // Issue #2167: the research workbook/CSV renderers join the trading surface.
   "./researchReportData",
-  "./researchReportXlsx",
-  "./researchReportCsv",
   // Issue #2180: the discovery run-report renderers join the trading surface.
   "./discoveryReportData",
-  "./discoveryReportPdf",
-  "./discoveryReportXlsx",
-  "./discoveryReportCsv",
   // Issue #6403: the opportunity hunt report renderer joins the trading surface.
-  "./opportunityHuntReportPdf",
   "./options",
   "./options/flows",
   "./options/flows/types",
