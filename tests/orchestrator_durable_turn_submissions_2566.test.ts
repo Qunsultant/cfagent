@@ -304,6 +304,7 @@ import {
   createD1AuditEventDb,
   D1AuditEventStore,
 } from "../src/data/d1AuditEventAdapter";
+import { createD1MessageDb, listMessagesBySessionD1 } from "../src/data/d1MessageAdapter";
 
 const SESSION_KEY = "durable-turn-session-1";
 
@@ -326,22 +327,37 @@ function makeCtx() {
   return { ctx, sql, kv };
 }
 
+const d1ByCtx = new WeakMap<object, MockD1Database>();
 function makeAgent(ctx: unknown) {
   // #6102: the turn's audits write to D1 now, resolved from
-  // env.AGENT_DB — a fresh mock per agent (the port is memoized
-  // per env object). The DO mas_events table is frozen history.
-  const d1Mock = new MockD1Database();
+  // env.AGENT_DB. The DO mas_events table is frozen history.
+  // #7977: transcript + message log are D1 too, so a restarted
+  // instance over the same ctx must see the same D1 home —
+  // one mock per ctx, shared across instances.
+  let d1Mock = d1ByCtx.get(ctx as object);
+  if (!d1Mock) {
+    d1Mock = new MockD1Database();
+    d1ByCtx.set(ctx as object, d1Mock);
+  }
   const d1Store = new D1AuditEventStore(createD1AuditEventDb(d1Mock as never));
   const agent = new OrchestratorAgent(ctx as never, { AI: {}, AGENT_DB: d1Mock } as never) as any;
-  return { agent, d1Store };
+  return { agent, d1Store, d1Mock };
 }
 
-function readMessages(sql: MockSqlStorage) {
-  return Array.from(sql.exec("SELECT role, content, agent FROM mas_messages")) as Array<{
-    role: string;
-    content: string;
-    agent: string;
-  }>;
+// #7977: the message log is D1 mas_messages (session-scoped);
+// recordMessage is fire-and-forget, so poll briefly for the
+// expected row count before returning oldest-first rows.
+async function readMessages(d1Mock: MockD1Database, minRows = 0) {
+  const db = createD1MessageDb(d1Mock as never);
+  let rows = await listMessagesBySessionD1(db, SESSION_KEY, 100);
+  for (let i = 0; i < 50 && rows.length < minRows; i++) {
+    await new Promise((r) => setTimeout(r, 20));
+    rows = await listMessagesBySessionD1(db, SESSION_KEY, 100);
+  }
+  return rows
+    .slice()
+    .reverse()
+    .map((r) => ({ role: r.role, content: r.content, agent: r.agent }));
 }
 
 type AuditRow = { type: string; agent: string; payload: any };
@@ -385,14 +401,14 @@ describe("#2566 — chat turn submission through Think's durable submission queu
 
   it("completes a submitted turn and keeps the {result, route} contract with exactly-once side effects", async () => {
     const { ctx, sql } = makeCtx();
-    const { agent, d1Store } = makeAgent(ctx);
+    const { agent, d1Store, d1Mock } = makeAgent(ctx);
     const { result, route } = await agent.runAgenticChatTurn({ ...TURN });
     expect(await result.text).toBe("Stub assistant reply.");
     expect(Object.keys(route).sort()).toEqual(["agent", "confidence", "needsConfirmation", "reason"]);
 
     const session = await agent.getPortMessages();
     expect(session.map((m: any) => m.role)).toEqual(["user", "assistant"]);
-    expect(readMessages(sql).map((m) => m.role)).toEqual(["user", "assistant"]);
+    expect((await readMessages(d1Mock, 2)).map((m) => m.role)).toEqual(["user", "assistant"]);
     const events = await readEvents(d1Store, "response.evaluated");
     expect(events.filter((e) => e.type === "route.decided")).toHaveLength(1);
     expect(events.filter((e) => e.type === "response.evaluated")).toHaveLength(1);
@@ -400,13 +416,13 @@ describe("#2566 — chat turn submission through Think's durable submission queu
 
   it("survives an instance restart: a fresh instance completes the persisted pending turn", async () => {
     const { ctx, sql } = makeCtx();
-    const { agent: first } = makeAgent(ctx);
+    const { agent: first, d1Mock } = makeAgent(ctx);
     const handle = await first.submitChatTurn({ ...TURN });
     // Nothing has executed yet: the submission is a durable row, the
     // user message is in the canonical transcript, no turn ran.
     const pending = await first.inspectSubmission(handle.submissionId);
     expect(pending?.status).toBe("pending");
-    expect(readMessages(sql)).toEqual([]);
+    expect(await readMessages(d1Mock)).toEqual([]);
     expect((await first.getPortMessages()).map((m: any) => m.role)).toEqual(["user"]);
 
     // "Restart": a brand-new agent instance over the same storage.
@@ -415,14 +431,14 @@ describe("#2566 — chat turn submission through Think's durable submission queu
     expect(await result.text).toBe("Stub assistant reply.");
     expect(Object.keys(route).sort()).toEqual(["agent", "confidence", "needsConfirmation", "reason"]);
     expect((await second.getPortMessages()).map((m: any) => m.role)).toEqual(["user", "assistant"]);
-    expect(readMessages(sql).map((m) => m.role)).toEqual(["user", "assistant"]);
+    expect((await readMessages(d1Mock, 2)).map((m) => m.role)).toEqual(["user", "assistant"]);
     const done = await second.inspectSubmission(handle.submissionId);
     expect(done?.status).toBe("completed");
   });
 
   it("duplicate submission under one idempotency key executes exactly one turn", async () => {
     const { ctx, sql } = makeCtx();
-    const { agent, d1Store } = makeAgent(ctx);
+    const { agent, d1Store, d1Mock } = makeAgent(ctx);
     const opts = { ...TURN, submissionKey: "chat-turn:dup-key-1" };
     const first = await agent.runAgenticChatTurn(opts);
     const second = await agent.runAgenticChatTurn(opts);
@@ -432,7 +448,7 @@ describe("#2566 — chat turn submission through Think's durable submission queu
     const session = await agent.getPortMessages();
     expect(session.filter((m: any) => m.role === "user")).toHaveLength(1);
     expect(session.filter((m: any) => m.role === "assistant")).toHaveLength(1);
-    expect(readMessages(sql).filter((m) => m.role === "assistant")).toHaveLength(1);
+    expect((await readMessages(d1Mock, 2)).filter((m) => m.role === "assistant")).toHaveLength(1);
     expect(
       (await readEvents(d1Store, "route.decided")).filter((e) => e.type === "route.decided"),
     ).toHaveLength(1);
@@ -458,30 +474,31 @@ describe("#2566 — chat turn submission through Think's durable submission queu
   });
 
   it("re-send of the history tail runs a fresh turn without duplicating the user message or record", async () => {
-    const { ctx, sql } = makeCtx();
-    const { agent } = makeAgent(ctx);
+    const { ctx } = makeCtx();
+    const { agent, d1Mock } = makeAgent(ctx);
     await agent.runAgenticChatTurn({ ...TURN });
     await agent.runAgenticChatTurn({ ...TURN });
     const session = await agent.getPortMessages();
     expect(session.filter((m: any) => m.role === "user")).toHaveLength(1);
     expect(session.filter((m: any) => m.role === "assistant")).toHaveLength(2);
-    expect(readMessages(sql).filter((m) => m.role === "user")).toHaveLength(1);
-    expect(readMessages(sql).filter((m) => m.role === "assistant")).toHaveLength(2);
+    const logged = await readMessages(d1Mock, 3);
+    expect(logged.filter((m) => m.role === "user")).toHaveLength(1);
+    expect(logged.filter((m) => m.role === "assistant")).toHaveLength(2);
   });
 
   it("a terminally failed turn rethrows the engine error and fires the error aspect exactly once", async () => {
     const { ctx, sql } = makeCtx();
-    const { agent, d1Store } = makeAgent(ctx);
+    const { agent, d1Store, d1Mock } = makeAgent(ctx);
     thinkStubControl.failNext = true;
     await expect(agent.runAgenticChatTurn({ ...TURN })).rejects.toThrow("stub model failure");
     const events = await readEvents(d1Store, "chatstream.uistreamerror.error");
     expect(events.filter((e) => e.type === "chatstream.uistreamerror.error")).toHaveLength(1);
-    expect(readMessages(sql).filter((m) => m.role === "assistant")).toEqual([]);
+    expect((await readMessages(d1Mock)).filter((m) => m.role === "assistant")).toEqual([]);
   });
 
   it("memory reset mid-turn: the cancelled submission lands the aborted shape and no stale side effects", async () => {
     const { ctx, sql } = makeCtx();
-    const { agent, d1Store } = makeAgent(ctx);
+    const { agent, d1Store, d1Mock } = makeAgent(ctx);
     thinkStubControl.entered = false;
     let release!: () => void;
     thinkStubControl.deferred = {
@@ -513,7 +530,7 @@ describe("#2566 — chat turn submission through Think's durable submission queu
       expect(await result.text).toBe("");
       expect(Object.keys(route).sort()).toEqual(["agent", "confidence", "needsConfirmation", "reason"]);
       expect(await agent.getPortMessages()).toEqual([]);
-      expect(readMessages(sql).filter((m) => m.role === "assistant")).toEqual([]);
+      expect((await readMessages(d1Mock)).filter((m) => m.role === "assistant")).toEqual([]);
       const events = await readEvents(d1Store, "route.decided");
       expect(events.filter((e) => e.type === "route.decided")).toHaveLength(1);
       expect(events.filter((e) => e.type === "response.evaluated")).toEqual([]);
