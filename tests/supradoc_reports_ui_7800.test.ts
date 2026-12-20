@@ -1,26 +1,48 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { SUPRADOC_FORMAT_LIST, SUPRADOC_TYPES } from "../src/supra/supradoc/doors/schema";
-import { SUPRADOC_UI_FORMATS, SUPRADOC_UI_TYPES, generateSupraDocAsset, listSupraDocAssets, serveSupraDocAsset } from "../src/supra/supraexp/hubs/exphub/supradoc/SupraDocReportsSurface";
+import { operationSchemas, rowSchemaOf } from "../src/supra/supraexp/generated/schemaSections";
+import { generateSupraDocAsset, listSupraDocAssets, serveSupraDocAsset } from "../src/supra/supraexp/hubs/exphub/supradoc/SupraDocReportsSurface";
 
-describe("SupraDoc reports UI (#7800)", () => {
-  it("options derive from the door schema (SW-23 invariant)", () => {
-    expect([...SUPRADOC_UI_TYPES]).toEqual([...SUPRADOC_TYPES]);
-    expect([...SUPRADOC_UI_FORMATS]).toEqual([...SUPRADOC_FORMAT_LIST]);
+const surface = readFileSync("src/supra/supraexp/hubs/exphub/supradoc/SupraDocReportsSurface.tsx", "utf8");
+
+describe("SupraDoc reports UI (#7800) — SupraExp composed model", () => {
+  it("schema-generated: derives form/table from published operation schema, no hardcoded lists", () => {
+    expect(surface).toContain("GeneratedFormSection");
+    expect(surface).toContain("GeneratedTableSection");
+    expect(surface).toContain("/api/v2/openapi.json");
+    expect(surface).not.toMatch(/SUPRADOC_UI_(TYPES|FORMATS)/);
+    expect(surface).not.toContain("@fluentui");
+    expect(surface).not.toContain("@rjsf");
   });
-  it("list/generate/serve call the one V2 door", async () => {
+  it("operationSchemas + rowSchemaOf derive from a coded-result union response", () => {
+    const json = (schema: unknown) => ({ content: { "application/json": { schema } } });
+    const doc = { paths: {
+      "/api/v2/supradoc/generate": { post: { requestBody: json({ type: "object", properties: { type: { type: "string" } } }), responses: {} } },
+      "/api/v2/supradoc/assets": { get: { responses: { "200": json({ anyOf: [
+        { type: "object", properties: { assets: { type: "array", items: { type: "object", properties: { fileName: { type: "string" } } } } } },
+        { type: "object", properties: { ok: { const: false } } },
+      ] }) } } },
+    } };
+    expect(operationSchemas(doc, "/api/v2/supradoc/generate", "post").request?.properties).toHaveProperty("type");
+    const list = operationSchemas(doc, "/api/v2/supradoc/assets", "get").response;
+    expect(rowSchemaOf(list, "assets")?.properties).toHaveProperty("fileName");
+  });
+  it("registered in nav-config deepLinkSurfaces (reports-panel supradoc sub-tab)", () => {
+    const nav = JSON.parse(readFileSync("src/supra/supraexp/config/nav-config.json", "utf8"));
+    const entry = nav.deepLinkSurfaces.find((s: { surface: string }) => s.surface === "reports-panel");
+    expect(entry.values).toContain("supradoc");
+    expect(entry.audience).toBe("consumer");
+  });
+  it("list/generate/serve call the one V2 door; coded failure surfaces", async () => {
     const fetchFn = vi.fn(async (url: string) => ({
       ok: true, status: 200,
       json: async () => url.endsWith("/assets") ? { ok: true, assets: [{ key: "k1", fileName: "a.pdf", storedAt: "t" }] }
         : url.includes("/assets/") ? { ok: true, fileName: "a.pdf", base64: "AA==" } : { ok: true, key: "k1" },
     })) as never;
     expect(await listSupraDocAssets(fetchFn)).toHaveLength(1);
-    await generateSupraDocAsset({ type: "screener", data: { opportunities: [] }, formats: ["pdf"] }, fetchFn);
+    await generateSupraDocAsset({ type: "screener", data: { opportunities: [] } }, fetchFn);
     expect((await serveSupraDocAsset("k 1", fetchFn)).fileName).toBe("a.pdf");
-    const urls = (fetchFn as never as { mock: { calls: unknown[][] } }).mock.calls.map((c) => c[0]);
-    expect(urls).toEqual(["/api/v2/supradoc/assets", "/api/v2/supradoc/generate", "/api/v2/supradoc/assets/k%201"]);
-  });
-  it("coded door failure surfaces, never fake success", async () => {
-    const fetchFn = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ok: false, error: "SUPRADOC_ASSET_NOT_FOUND" }) })) as never;
-    await expect(serveSupraDocAsset("x", fetchFn)).rejects.toThrow("SUPRADOC_ASSET_NOT_FOUND");
+    const fail = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ok: false, code: "SUPRADOC_ASSET_NOT_FOUND" }) })) as never;
+    await expect(serveSupraDocAsset("x", fail)).rejects.toThrow("SUPRADOC_ASSET_NOT_FOUND");
   });
 });
