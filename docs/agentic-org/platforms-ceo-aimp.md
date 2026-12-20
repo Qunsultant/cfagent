@@ -1,7 +1,7 @@
 # CEO platform — CEO-aimp lane
 
 Owner lane: CEO-aimp (`lane:ceo-aimp`), RSI-CEO coordination agent.
-Companion to the fleet operating plan (`docs/agents/operating-plan.md`);
+Companion to the fleet operating plan (`docs/agentic-org/operating-plan.md`);
 this doc holds the CEO lane's substance so the overall plan holds no
 lane's work.
 
@@ -9,15 +9,15 @@ lane's work.
 
 **The CEO platform.** Coordination across the federated model: one shared
 architecture, one control plane, one evidence plane; each executive lane
-owns its domain outcomes. Owned capability: **SupraDoc** (report
-generation — the one parameterized engine producing reports in different
-formats and types from persisted stage outputs). SupraRes is CIO-owned;
+owns its domain outcomes. SupraDoc (report generation) moved
+TekHub → OpsHub (owner ruling 2026-12-17) and is no longer owned by
+this lane; it is consumed like every other capability. SupraRes is CIO-owned;
 this lane owns its deprecation programme (#5828) as coordinator, consuming
 each lane's piece through ports and duplicating nothing.
 
 ## 2. Capabilities, runtime, dependencies
 
-**Capabilities:** SupraDoc (owned), SupraRes (deprecation programme,
+**Capabilities:** SupraDoc (OpsHub-owned, consumed), SupraRes (deprecation programme,
 CIO-owned), SupraFlo (execution, consumed), SupraTik (scheduling,
 consumed), SupraPub (delivery, CLO programme), SupraRec (one ledger),
 SupraReg (one registry), SupraSet (one configuration), SupraWho
@@ -36,8 +36,9 @@ and runtime capabilities every consumer gets.
   moved into its capability, DO dependency removed completely (logic,
   schema, configuration, usage), thin screener agent shell preserved as
   orchestrator tool delegating to APIs/MCPs.
-- **Building:** SupraDoc report generation on SupraFlo/R2 — reports work
-  off the agent, latest/history from D1 run records, no broken links.
+- **Consuming:** SupraDoc report generation on SupraFlo/R2 (OpsHub) —
+  reports work off the agent, latest/history from D1 run records, no
+  broken links.
 - **Optimizing:** SupraWay catalogue — per-capability ways, cross-cutting
   index series, machine-checkable enforcement (census pins, Policy Gate).
 - **Retiring:** ScreenerAgent DO (rename to `.deprecated.ts`, binding and
