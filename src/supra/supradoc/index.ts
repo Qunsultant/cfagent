@@ -33,3 +33,4 @@ export * from "./core/renderers/researchReportCsv";
 export * from "./core/renderers/screenerReportCsv";
 export * from "./core/renderers/goalScreenReports";
 export * from "./core/renderers/screenerReportTemplate";
+export * from "./client/index";

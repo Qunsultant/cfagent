@@ -116,17 +116,17 @@ export async function generateReportPdf(
   pdfOptions?: ScreenerPdfOptions
 ): Promise<Uint8Array> {
   if (type === "screener") {
-    const { generateScreenerPdf } = await import("../index");
+    const { generateScreenerPdf } = await import("./renderers/screenerReportPdf");
     return generateScreenerPdf(result as any, pdfOptions);
   } else if (type === "research") {
-    const { generateResearchPdf } = await import("../index");
+    const { generateResearchPdf } = await import("./renderers/researchReportPdf");
     return generateResearchPdf(result as any);
   } else if (type === "options") {
-    const { generateOptionsPdf } = await import("../index");
+    const { generateOptionsPdf } = await import("./renderers/optionsReportPdf");
     return generateOptionsPdf(result as any);
   } else if (type === "opportunity-hunt") {
     // Issue 6403: the hunt's report shape — the same output the panel shows.
-    const { generateOpportunityHuntPdf } = await import("../index");
+    const { generateOpportunityHuntPdf } = await import("./renderers/opportunityHuntReportPdf");
     return generateOpportunityHuntPdf(result as any);
   } else if (type === "goal-screen") {
     // Issue #7152: the goal-screen branch — the #1731 bypass retired.
@@ -140,7 +140,7 @@ export async function generateReportPdf(
     // The generator stays the family's own (discoveryReportPdf); the
     // SupraDoc engine registers it as the discovery content renderer
     // (registerDiscoveryContentRenderer).
-    const { generateDiscoveryReportPdf } = await import("../index");
+    const { generateDiscoveryReportPdf } = await import("./renderers/discoveryReportPdf");
     return generateDiscoveryReportPdf(result as any);
   }
   throw new BusinessError(
@@ -159,16 +159,16 @@ export async function getReportFileName(
   result: unknown
 ): Promise<string> {
   if (type === "screener") {
-    const { screenerPdfFileName } = await import("../index");
+    const { screenerPdfFileName } = await import("./renderers/screenerReportPdf");
     return screenerPdfFileName(result as any);
   } else if (type === "research") {
-    const { researchPdfFileName } = await import("../index");
+    const { researchPdfFileName } = await import("./renderers/researchReportPdf");
     return researchPdfFileName(result as any);
   } else if (type === "options") {
-    const { optionsPdfFileName } = await import("../index");
+    const { optionsPdfFileName } = await import("./renderers/optionsReportPdf");
     return optionsPdfFileName(result as any);
   } else if (type === "opportunity-hunt") {
-    const { opportunityHuntPdfFileName } = await import("../index");
+    const { opportunityHuntPdfFileName } = await import("./renderers/opportunityHuntReportPdf");
     return opportunityHuntPdfFileName(result as any);
   } else if (type === "goal-screen") {
     // Issue #7152: the goal-screen branch, alongside generateReportPdf.

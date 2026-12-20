@@ -17,8 +17,8 @@ const hoisted = vi.hoisted(() => ({
   generatorQueue: [] as Array<Uint8Array | Error>,
 }));
 
-vi.mock("../src/trading", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../src/trading")>();
+vi.mock("../src/supra/supradoc/core/renderers/screenerReportPdf", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/supra/supradoc/core/renderers/screenerReportPdf")>();
   return {
     ...actual,
     generateScreenerPdf: vi.fn(async () => {

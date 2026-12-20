@@ -12,8 +12,10 @@ import {
   completeVisibleTabs,
   derivePresetKey,
   leftNavConfigIds,
+  leftNavSectionIds,
 } from "../src/client/navPresets";
 import { TAB_TO_FEATURE_MAP } from "../src/client/featureFlags";
+import { personaCompositionTopIds } from "./navRegistryDerived";
 
 /** Every feature flag on: pins the map/parent behaviour, not the flags. */
 const ALL_FLAGS_ON: Record<string, boolean> = Object.fromEntries(
@@ -54,23 +56,40 @@ describe("Navbar Visible Tabs Settings", () => {
       (NAV_TAB_PRESETS as Record<string, unknown>).traderFocus,
     ).toBeUndefined();
 
-    // Measured on main at build time: 26 left-nav config ids.
+    // #7838: on-counts derive from the built config / registry
+    // compositions, not hand numbers.
     const countOn = (map: Record<string, boolean>) =>
       Object.values(map).filter(Boolean).length;
-    expect(countOn(NAV_TAB_PRESETS.alltabs)).toBe(27); // #7838 v2 own entry
-    expect(countOn(NAV_TAB_PRESETS.research)).toBe(8); // #7838 stock-hub + v2
+    const onIds = (map: Record<string, boolean>) =>
+      Object.entries(map)
+        .filter(([, on]) => on)
+        .map(([id]) => id)
+        .sort();
+    expect(onIds(NAV_TAB_PRESETS.alltabs)).toEqual(
+      [...leftNavConfigIds()].sort(),
+    );
+    expect(onIds(NAV_TAB_PRESETS.research)).toEqual(
+      [...leftNavSectionIds("Intelligence")].sort(),
+    );
     expect(countOn(NAV_TAB_PRESETS.trading)).toBe(6);
     expect(countOn(NAV_TAB_PRESETS.payment)).toBe(4);
     expect(countOn(NAV_TAB_PRESETS.marketing)).toBe(2);
     expect(countOn(NAV_TAB_PRESETS.platform)).toBe(8);
     expect(countOn(NAV_TAB_PRESETS.minimal)).toBe(6);
     expect(countOn(NAV_TAB_PRESETS.none)).toBe(0);
-    // #7838 composition presets: top-level ids of each composition;
-    // admin is the whole menu, so its top map equals alltabs (26).
-    expect(countOn(NAV_TAB_PRESETS.consumer)).toBe(15);
-    expect(countOn(NAV_TAB_PRESETS.tenant)).toBe(21);
-    expect(countOn(NAV_TAB_PRESETS["platform-composition"])).toBe(24);
-    expect(countOn(NAV_TAB_PRESETS.admin)).toBe(27);
+    // #7838 composition presets: exactly the top-level ids of each
+    // registry composition; admin is the whole menu (= alltabs).
+    expect(onIds(NAV_TAB_PRESETS.consumer)).toEqual(
+      [...personaCompositionTopIds("consumer")].sort(),
+    );
+    expect(onIds(NAV_TAB_PRESETS.tenant)).toEqual(
+      [...personaCompositionTopIds("tenant")].sort(),
+    );
+    expect(onIds(NAV_TAB_PRESETS["platform-composition"])).toEqual(
+      [...personaCompositionTopIds("platform")].sort(),
+    );
+    expect(NAV_TAB_PRESETS.admin).toEqual(NAV_TAB_PRESETS.alltabs);
+    expect(countOn(NAV_TAB_PRESETS.admin)).toBe(leftNavConfigIds().length);
 
     // Every preset map is keyed by the config ids, nothing else.
     const configIds = leftNavConfigIds();

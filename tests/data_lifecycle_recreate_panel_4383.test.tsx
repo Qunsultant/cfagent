@@ -25,9 +25,9 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { DataLifecyclePanel } from "../src/client/DataLifecyclePanel";
-import { downloadTextFile } from "@supra/doc";
+import { downloadTextFile } from "@supra/doc/client";
 
-vi.mock("@supra/doc", async (importOriginal) => {
+vi.mock("@supra/doc/client", async (importOriginal) => {
   const orig = await importOriginal<typeof import("@supra/doc")>();
   return { ...orig, downloadTextFile: vi.fn() };
 });

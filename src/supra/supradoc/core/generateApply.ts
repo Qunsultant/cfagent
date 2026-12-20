@@ -92,7 +92,7 @@
 import {
   GENERATE_APPLY_STEP,
   generateNotConfigured,
-} from "../../../services/generatePipelineJobs";
+} from "./generateJobs";
 
 // The step name, re-exported so hosts and tests resolve the step
 // through this module (the registerGenerateStep pattern: tests call

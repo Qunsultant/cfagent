@@ -39,6 +39,7 @@ import {
 import { normalizeScanRunBroker } from "../../../data/scanRunPorts";
 import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import { handleStrategyProfileReads } from "@supra/res";
+import { classifyScreenerCaller } from "../../../supra/suprares/doors/screenerPersona";
 import {
   optionsEngineStoresIfAvailable,
   optionsEngineStoresInMemory,
@@ -529,6 +530,15 @@ export async function handleBrokerOptionsStoredReads(
       environment,
       userLogin,
       d1Bound: Boolean(db),
+      // #7838/#7946 persona door enforcement: internal identity is
+      // the system principal for the resolved login (consumer);
+      // no login keeps the door's 401, never a persona 403.
+      persona: userLogin
+        ? await classifyScreenerCaller(deps.env, {
+            userLogin,
+            principalKind: "system",
+          })
+        : undefined,
     },
     { profiles: wants.profiles, profileId: wants.profileId },
   );

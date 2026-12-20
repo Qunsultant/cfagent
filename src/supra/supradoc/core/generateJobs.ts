@@ -92,6 +92,15 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/generateJobs",
 });
 
+/** The step name a generate job's configuration references (#7800: home is SupraDoc, breaking doc->services cycle). */
+export const GENERATE_APPLY_STEP = "generate.apply";
+export const GENERATE_NOT_CONFIGURED = "GENERATE_JOB_NOT_CONFIGURED";
+export function generateNotConfigured(jobId: string, missing: string): Error {
+  return new Error(
+    `${GENERATE_NOT_CONFIGURED}: generate job "${jobId}" cannot run on this host — ${missing} is not wired. The run was refused rather than reading or writing through an unwired path.`,
+  );
+}
+
 /** Stable coded errors for generate-job outcomes (externalized vocabulary). */
 export const GENERATE_JOB_CODES = {
   jobNotFound: "GENERATE_JOB_NOT_FOUND",

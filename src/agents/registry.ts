@@ -966,6 +966,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "mcp_screener_latest_read",
       "mcp_screener_history_list",
       "mcp_screener_tasks_list",
+      "mcp_screener_run_read",
     ],
     notes:
       "Generated from the one SupraRes operation registry (#7838, suprahub-SW-22): not McpToolFactory/platform commands; caller consumes the generated door directly, service executes, SupraFlo workflow runs the screen.",
