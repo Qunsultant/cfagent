@@ -194,8 +194,8 @@ Adopted standards govern the requirements tagged with them; reference standards 
 | ISO/IEC 9075 (SQL, incl. temporal) | Statement language, temporal/history modelling | DT-12, PF-6 |
 | ISO 8601 | Date/time representation | DT-12 |
 | Object-Role Modeling (fact-based) | Conceptual modelling method | DT-12, §8 Phase 1 |
-| FIBO (EDM Council/OMG) | Financial domain concepts and vocabulary | DT-11, P5 |
-| ISDA Common Domain Model | Trading product/event/lifecycle model | DT-11 |
+| FIBO (EDM Council/OMG) | Reference vocabulary for financial entities only — not the whole model, never imported as schema | DT-11, P5 |
+| ISDA Common Domain Model | Reference model for trading product/event/lifecycle only | DT-11 |
 | ISO 6166 / 17442 / 10383 / 4217 / 3166, FIGI | Securities, entity, exchange, currency, country, instrument identifiers | DT-11, DT-3 |
 | ISO/IEC 27001 + 27701 | Information-security and privacy management controls | SC-1…SC-7 |
 | Privacy regulation (GDPR/CCPA class) | Erasure, export, purpose limitation as design inputs | DT-8, SC-6 |
@@ -216,6 +216,25 @@ Adopted standards govern the requirements tagged with them; reference standards 
 | Kimball dimensional modelling, star/snowflake schemas | Only when analytics/reporting is built, as a derived OLAP layer over this OLTP model |
 | Data Vault, Anchor Modeling | Analytical/history techniques; auditability ideas may inform history tables, structures do not enter the OLTP model |
 
+
+### 10.2 Open / industry data models — adoption assessment
+
+No open data model is adopted wholesale as our implementation schema. None exists that is a complete, production-grade OLTP model for this platform; importing one would import its assumptions and violate P11/P12. Industry models are used as reference vocabulary and pattern sources, scoped to their domain:
+
+| Model | Domain | Disposition |
+|---|---|---|
+| FIBO | Financial concepts | Reference mapping for financial entities only (DT-11) |
+| ISDA CDM | Derivatives/trading lifecycle | Reference mapping for trading entities only (DT-11) |
+| FpML | Derivatives messaging | Interface reference; definitions inform entities, not storage |
+| FIX / ISO 20022 | Trading / financial messaging | Interface dictionaries (DT-11) |
+| MDDL (FISD) | Market-data definitions | Reference for market-data entities |
+| FDX / Open Banking | Consumer financial data sharing | Reference only if/when that surface exists |
+| BIAN | Banking service landscape | Reference for capability boundaries, not data structure |
+| Silverston Universal Data Models; Hay Data Model Patterns; Fowler Analysis Patterns | Generic domains: party, product, order, billing, accounting | Pattern source for Phase 1 design; adapted into our 3NF model, never copied as schema |
+| ACORD, HL7 FHIR, TM Forum SID, ARTS | Insurance, health, telecom, retail | Not applicable — named so the assessment is complete |
+
+Rule: reference models inform definitions and patterns; our model remains one 3NF OLTP model designed under §2 principles. A mapping to a reference concept is recorded in metadata (DT-5); the reference model never becomes a second home, a generated schema, or a runtime dependency.
+
 ## 11. Design-time requirements
 
 Requirements satisfied when the model and schema are designed, before runtime code exists. Each is checkable from the schema and catalogues alone.
@@ -230,7 +249,7 @@ Requirements satisfied when the model and schema are designed, before runtime co
 - **DT-8 [DMBOK Storage/Operations]** Retention, archival, erasure, and lifecycle are designed per entity, including tenant erasure provable from the data (§6).
 - **DT-9 [TOGAF][Platform]** Schema change is designed as pre-deploy migration, backward-compatible through rolling deploy; no runtime DDL (§7).
 - **DT-10 [Platform]** No design decision rests on execution model above the layer; no structure encodes a single-node or single-tenant assumption.
-- **DT-11 [FIBO][ISDA CDM][ISO identifiers]** Financial entities map to FIBO concepts and, for trading lifecycle, ISDA CDM; external identifiers are ISO-standard identifiers in master tables — ISIN (ISO 6166), LEI (ISO 17442), MIC (ISO 10383), currency (ISO 4217), country (ISO 3166), FIGI — never a provider's private code as the key. ISO 20022 and FIX data dictionaries inform entity definitions at interfaces.
+- **DT-11 [FIBO][ISDA CDM][ISO identifiers]** Financial entities only (instruments, trading, positions, market data, corporate actions) map to FIBO reference concepts and, for trading lifecycle, ISDA CDM; FIBO/CDM do not govern the rest of the model (identity, runs, schedules, audit, settings, billing) and are reference vocabularies, never imported as schema; external identifiers are ISO-standard identifiers in master tables — ISIN (ISO 6166), LEI (ISO 17442), MIC (ISO 10383), currency (ISO 4217), country (ISO 3166), FIGI — never a provider's private code as the key. ISO 20022 and FIX data dictionaries inform entity definitions at interfaces.
 - **DT-12 [ORM][DMBOK Modeling]** Conceptual modelling is fact-based (Object-Role Modeling): facts, roles, and constraints are verbalized and validated before tables are derived, so the logical model reaches 3NF by construction. Dates/times follow ISO 8601; SQL follows ISO/IEC 9075 including its temporal model where history is required.
 - **DT-13 [Platform]** OLTP only: no dimensional, star, or snowflake structures, no analytical aggregates stored in this model. Analytics/reporting structures, when built, are a separate derived layer over this model.
 
