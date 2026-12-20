@@ -59,7 +59,8 @@ export const SupraDocGetResponse = z.union([
 
 /** Coded outcome -> HTTP status, defined once in the door schema home.
  * A coded failure is never HTTP 200; unknown codes fail closed as 500. */
-export const SUPRADOC_ERROR_HTTP: Readonly<Record<string, number>> = {
+export type SupraDocHttpStatus = 200 | 400 | 401 | 402 | 404 | 500 | 501;
+export const SUPRADOC_ERROR_HTTP: Readonly<Record<string, SupraDocHttpStatus>> = {
   SUPRADOC_UNAUTHENTICATED: 401,
   SUPRADOC_IDENTITY_REQUIRED: 401,
   SUPRADOC_PAYMENT_REQUIRED: 402,
@@ -73,7 +74,7 @@ export const SUPRADOC_ERROR_HTTP: Readonly<Record<string, number>> = {
   SUPRADOC_QUEUE_NOT_LANDED: 501,
   SUPRADOC_PAYMENT_NOT_LANDED: 501,
 };
-export function supraDocHttpStatus(result: { ok: boolean; code?: string }): number {
+export function supraDocHttpStatus(result: { ok: boolean; code?: string }): SupraDocHttpStatus {
   if (result.ok) return 200;
   return (result.code && SUPRADOC_ERROR_HTTP[result.code]) || 500;
 }
