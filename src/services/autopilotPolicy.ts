@@ -138,7 +138,7 @@ export async function writeAutopilotState(
   deps: AutopilotDeps,
   autopilotStateKey: string,
   patch: Record<string, unknown>,
-) {
+): Promise<Awaited<ReturnType<typeof getAutopilotState>>> {
   void execution;
   void universal;
   const current = await getAutopilotState(execution, universal, deps, autopilotStateKey, );
@@ -155,7 +155,7 @@ export async function writeAutopilotState(
       error: err instanceof Error ? err.message : String(err),
     });
   }
-  return next;
+  return next as Awaited<ReturnType<typeof getAutopilotState>>;
 }
 
 /** Counts a broker submission against today's autonomous order budget. */
