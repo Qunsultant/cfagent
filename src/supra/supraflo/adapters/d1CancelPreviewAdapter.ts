@@ -5,7 +5,13 @@
 import type { SqlStorage } from "../../../orm";
 import type { CancelPreviewRecord, CancelPreviewStore } from "../../../data/cancelPreviewPorts";
 
-export function createD1CancelPreviewStore(db: D1Database): CancelPreviewStore {
+export interface AsyncCancelPreviewStore {
+  save(record: Omit<CancelPreviewRecord, "usedAt">): Promise<void>;
+  find(token: string): Promise<CancelPreviewRecord | null>;
+  markUsed(token: string, usedAt: string): Promise<void>;
+}
+
+export function createD1CancelPreviewStore(db: D1Database): AsyncCancelPreviewStore {
   let ensured = false;
   const ensure = () => {
     if (ensured) return;

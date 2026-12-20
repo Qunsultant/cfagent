@@ -6,7 +6,12 @@
 import type { SqlStorage } from "../../../orm";
 import type { LadderStateStore, StoredLadderRung, StoredLadderState } from "../../../data/ladderStatePorts";
 
-export function createD1LadderStateStore(db: D1Database): LadderStateStore {
+export interface AsyncLadderStateStore {
+  save(state: StoredLadderState): Promise<void>;
+  load(ladderId: string): Promise<StoredLadderState | null>;
+}
+
+export function createD1LadderStateStore(db: D1Database): AsyncLadderStateStore {
   let ensured = false;
   const ensure = () => {
     if (ensured) return;

@@ -51,7 +51,6 @@ export class D1ChallengerStore {
   async ensureSchema(): Promise<void> { /* schema pre-deploy in D1 (#7530) */ }
 
   async getChallenger(userLogin: string, id: string): Promise<Challenger | null> {
-    this.ensureTables();
     const rows = Array.from(
       await this.exec(
         `SELECT * FROM mas_challengers WHERE id = ? AND user_login = ?`,
@@ -63,7 +62,6 @@ export class D1ChallengerStore {
   }
 
   async listChallengers(userLogin: string): Promise<Challenger[]> {
-    this.ensureTables();
     const rows = Array.from(
       await this.exec(
         `SELECT * FROM mas_challengers WHERE user_login = ? ORDER BY created_at DESC LIMIT 200`,
@@ -140,7 +138,6 @@ export class D1ChallengerStore {
   }
 
   async listApprovals(userLogin: string, challengerId: string): Promise<ChallengerApprovalRecord[]> {
-    this.ensureTables();
     const rows = Array.from(
       await this.exec(
         `SELECT * FROM mas_challenger_approvals WHERE challenger_id = ? AND user_login = ? ORDER BY created_at ASC`,
@@ -175,7 +172,6 @@ export class D1ChallengerStore {
   }
 
   async listPromotionRecords(userLogin: string, challengerId: string): Promise<PromotionRecord[]> {
-    this.ensureTables();
     const rows = Array.from(
       await this.exec(
         `SELECT * FROM mas_challenger_promotions WHERE challenger_id = ? AND user_login = ? ORDER BY created_at ASC`,
@@ -193,7 +189,6 @@ export class D1ChallengerStore {
   }
 
   async getActiveStrategySet(userLogin: string): Promise<ActiveStrategySet | null> {
-    this.ensureTables();
     const rows = Array.from(
       await this.exec(
         `SELECT * FROM mas_strategy_bank_active WHERE user_login = ? ORDER BY version DESC LIMIT 1`,

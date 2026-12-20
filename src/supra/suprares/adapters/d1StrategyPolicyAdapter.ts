@@ -18,7 +18,6 @@ export class D1StrategyPolicyStore {
   async ensureSchema(): Promise<void> { /* schema pre-deploy in D1 (#7530) */ }
 
   async getCap(strategy: string): Promise<number | null> {
-    this.ensureTables();
     const rows = Array.from(
       await this.exec(`SELECT cap FROM mas_strategy_weight_caps WHERE strategy = ?`, strategy)
     ) as any[];
@@ -26,7 +25,6 @@ export class D1StrategyPolicyStore {
   }
 
   async getCaps(): Promise<Record<string, number>> {
-    this.ensureTables();
     const rows = Array.from(await this.exec(`SELECT strategy, cap FROM mas_strategy_weight_caps`)) as any[];
     const out: Record<string, number> = {};
     for (const r of rows) out[r.strategy] = r.cap;
@@ -34,7 +32,6 @@ export class D1StrategyPolicyStore {
   }
 
   async setCap(strategy: string, cap: number | null, now: Date = new Date()): Promise<void> {
-    this.ensureTables();
     if (cap === null) {
       await this.exec(`DELETE FROM mas_strategy_weight_caps WHERE strategy = ?`, strategy);
       return;
@@ -48,7 +45,6 @@ export class D1StrategyPolicyStore {
   }
 
   async isGatedOff(strategy: string): Promise<boolean> {
-    this.ensureTables();
     const rows = Array.from(
       await this.exec(`SELECT gated_off FROM mas_strategy_gates WHERE strategy = ?`, strategy)
     ) as any[];
@@ -56,7 +52,6 @@ export class D1StrategyPolicyStore {
   }
 
   async hasGateRow(strategy: string): Promise<boolean> {
-    this.ensureTables();
     const rows = Array.from(
       await this.exec(`SELECT gated_off FROM mas_strategy_gates WHERE strategy = ?`, strategy)
     ) as any[];
@@ -64,7 +59,6 @@ export class D1StrategyPolicyStore {
   }
 
   async getGates(): Promise<Record<string, boolean>> {
-    this.ensureTables();
     const rows = Array.from(await this.exec(`SELECT strategy, gated_off FROM mas_strategy_gates`)) as any[];
     const out: Record<string, boolean> = {};
     for (const r of rows) out[r.strategy] = r.gated_off === 1 || r.gated_off === true;
@@ -72,7 +66,6 @@ export class D1StrategyPolicyStore {
   }
 
   async setGate(strategy: string, gatedOff: boolean | null, now: Date = new Date()): Promise<void> {
-    this.ensureTables();
     if (gatedOff === null) {
       await this.exec(`DELETE FROM mas_strategy_gates WHERE strategy = ?`, strategy);
       return;

@@ -40,6 +40,7 @@ const HIT_COLUMNS =
 
 
 export class D1CanonicalReportStore {
+  private exec = (sql: string, ...p: unknown[]) => execD1(this.db, sql, ...p);
   // #3515 S3 batch 7 — optional sink injection (d1QueryLogger precedent);
   // env-constructed sink from the composition root when it holds env,
   // else the structured console fallback (never a `{}` sink, #5587).
@@ -293,14 +294,14 @@ export class D1CanonicalReportStore {
   async listIndexBackfillRows(
     limit: number,
     offset: number
-  ): Array<{
+  ): Promise<Array<{
     id: string;
     title: string;
     source: string;
     summary: string;
     body: string;
     body_r2_key: string | null;
-  }> {
+  }>> {
     return Array.from(
       await this.exec(
         `SELECT id, title, source, summary, body, body_r2_key FROM ${TABLE} ORDER BY created_at ASC LIMIT ? OFFSET ?`,

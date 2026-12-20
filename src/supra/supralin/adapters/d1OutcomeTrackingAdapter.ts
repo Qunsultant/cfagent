@@ -25,6 +25,7 @@ import {
 import type { TrackRecord } from "../../../services/researchTrackRecord";
 
 export class D1OutcomeTrackingStore {
+  private exec = (sql: string, ...p: unknown[]) => execD1(this.db, sql, ...p);
   constructor(private readonly db: D1Database,
     private readonly goals: GoalScenarioStore,
   ) {}
@@ -61,7 +62,7 @@ export class D1OutcomeTrackingStore {
     userLogin: string,
     recommendationRef: string,
   ): Promise<OutcomeTrackingSummary | null> {
-    const events = await this.readEvents(userLogin).filter(
+    const events = (await this.readEvents(userLogin)).filter(
       (e) => e.recommendationRef === recommendationRef
     );
     return summarizeTrackingEvents(events);
@@ -100,7 +101,7 @@ export class D1OutcomeTrackingStore {
     userLogin: string,
     recommendationRef: string,
     input: RecordOutcomeTerminalInput,
-  ): { appended: boolean; reason?: string } {
+  ): Promise<{ appended: boolean; reason?: string }> {
     const summary = await this.summaryFor(userLogin, recommendationRef);
     if (!summary) return { appended: false, reason: "recommendation is not tracked" };
     if (summary.status !== "open") {
@@ -141,7 +142,7 @@ export class D1OutcomeTrackingStore {
   async expireDue(
     userLogin: string,
     input: { now: Date; finalPnlByRef: Record<string, number> },
-  ): { expired: string[]; awaitingPrice: string[] } {
+  ): Promise<{ expired: string[]; awaitingPrice: string[] }> {
     const expired: string[] = [];
     const awaitingPrice: string[] = [];
     const nowIso = input.now.toISOString();
@@ -166,7 +167,7 @@ export class D1OutcomeTrackingStore {
 
   async buildPath(userLogin: string, track: TrackRecord): Promise<OutcomesPathEntry[]> {
     const tracking = new Map(
-      await this.list(userLogin).map((s) => [s.recommendationRef, s])
+      (await this.list(userLogin)).map((s) => [s.recommendationRef, s])
     );
     return this.goals.listOutcomes(userLogin).map((outcome) => ({
       outcome,

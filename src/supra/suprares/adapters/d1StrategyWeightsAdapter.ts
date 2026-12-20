@@ -29,7 +29,6 @@ export class D1StrategyWeightsStore {
   async ensureSchema(): Promise<void> { /* schema pre-deploy in D1 (#7530) */ }
 
   async currentVersion(): Promise<number> {
-    this.ensureTables();
     const rows = Array.from(
       await this.exec(`SELECT version FROM mas_strategy_weight_versions`)
     ) as any[];
@@ -37,7 +36,6 @@ export class D1StrategyWeightsStore {
   }
 
   async listVersionRecords(limit = 200): Promise<WeightVersionRecord[]> {
-    this.ensureTables();
     const rows = Array.from(
       await this.exec(
         `SELECT * FROM mas_strategy_weight_versions ORDER BY version ASC LIMIT ?`,
@@ -67,7 +65,6 @@ export class D1StrategyWeightsStore {
   }
 
   async getWeights(): Promise<Record<string, number>> {
-    this.ensureTables();
     const rows = Array.from(
       await this.exec(`SELECT strategy, regime, weight FROM mas_strategy_weights_v2`)
     ) as any[];
@@ -77,7 +74,6 @@ export class D1StrategyWeightsStore {
   }
 
   async getWeightsForRegime(regime: string): Promise<Record<string, number>> {
-    this.ensureTables();
     const rows = Array.from(
       await this.exec(`SELECT strategy, weight FROM mas_strategy_weights_v2 WHERE regime = ?`, regime)
     ) as any[];
@@ -87,7 +83,6 @@ export class D1StrategyWeightsStore {
   }
 
   async getWeightsCollapsed(): Promise<Record<string, number>> {
-    this.ensureTables();
     const rows = Array.from(
       await this.exec(`SELECT strategy, weight FROM mas_strategy_weights_v2`)
     ) as any[];

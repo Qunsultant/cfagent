@@ -52,6 +52,7 @@ const CREATE_RUNS_SQL = "";
 const CREATE_RUNS_INDEX_SQL = "";
 
 export class D1EnrichmentStore {
+  private exec = (sql: string, ...p: unknown[]) => execD1(this.db, sql, ...p);
   /** The settings port over the same handle (killswitch key only). */
   private readonly settings: SettingsPort;
   // #3515 S3 batch 7 — optional sink injection (d1QueryLogger precedent);

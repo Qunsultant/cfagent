@@ -58,6 +58,7 @@ function resolveDays(value: number | string | null | undefined): number {
 }
 
 export class D1JobOutcomeStore {
+  private exec = (sql: string, ...p: unknown[]) => execD1(this.db, sql, ...p);
   // #3515 S3 batch 7 — optional sink injection (d1QueryLogger precedent);
   // env-constructed sink from the composition root when it holds env,
   // else the structured console fallback (never a `{}` sink, #5587).
@@ -83,7 +84,6 @@ export class D1JobOutcomeStore {
   }
 
   async record(input: JobOutcomeInput): Promise<JobOutcomeRow> {
-    this.ensureTables();
     const now = new Date().toISOString();
     const existing = Array.from(
       await this.exec("SELECT * FROM mas_job_outcomes WHERE id = ?", input.id)
@@ -127,7 +127,6 @@ export class D1JobOutcomeStore {
   }
 
   async prune(options: PruneJobOutcomesOptions = {}): Promise<PruneJobOutcomesResult> {
-    this.ensureTables();
     const days = resolveDays(options.retentionDays);
     const keep = Math.max(1, Math.floor(options.keepRows ?? JOB_OUTCOMES_KEEP_ROWS));
     let deletedByAge = 0;
@@ -193,7 +192,6 @@ export class D1JobOutcomeStore {
   }
 
   async list(limit = 50): Promise<JobOutcomeRow[]> {
-    this.ensureTables();
     await this.maybePrune();
     const rows = Array.from(
       await this.exec("SELECT * FROM mas_job_outcomes ORDER BY created_at DESC LIMIT ?", limit)

@@ -17,20 +17,10 @@ export interface WorkspaceSqlRow {
   updated_at?: string;
 }
 
-export function ensureWorkspaceSqlSchema(sql?: WorkspaceSqlLike): void {
-  if (!sql?.exec) return;
-  try {
-  } catch {
-    // Best-effort table creation when sql is a minimal mock
-  }
-}
-
 export async function readWorkspaceSqlFile(db: D1Database,
   scopeId: string,
   canonicalPath: string
-): { content: string; updatedAt?: string } | null {
-  if (!sql?.exec) return null;
-  ensureWorkspaceSqlSchema(sql);
+): Promise<{ content: string; updatedAt?: string } | null> {
   try {
     const rows = Array.from(
       await execD1(db, 
@@ -54,9 +44,7 @@ export async function writeWorkspaceSqlFile(db: D1Database,
   content: string,
   size: number,
   updatedAt: string
-): void {
-  if (!sql?.exec) return;
-  ensureWorkspaceSqlSchema(sql);
+): Promise<void> {
   try {
     await execD1(db, 
       `INSERT INTO mas_agent_workspace_files (user_login, path, content, size, updated_at)
@@ -79,9 +67,7 @@ export async function writeWorkspaceSqlFile(db: D1Database,
 export async function deleteWorkspaceSqlFile(db: D1Database,
   scopeId: string,
   canonicalPath: string
-): boolean {
-  if (!sql?.exec) return false;
-  ensureWorkspaceSqlSchema(sql);
+): Promise<boolean> {
   try {
     await execD1(db, 
       `DELETE FROM mas_agent_workspace_files WHERE user_login = ? AND path = ?`,
@@ -96,9 +82,7 @@ export async function deleteWorkspaceSqlFile(db: D1Database,
 
 export async function listWorkspaceSqlFiles(db: D1Database,
   scopeId: string
-): WorkspaceSqlRow[] {
-  if (!sql?.exec) return [];
-  ensureWorkspaceSqlSchema(sql);
+): Promise<WorkspaceSqlRow[]> {
   try {
     const rows = Array.from(
       await execD1(db, 

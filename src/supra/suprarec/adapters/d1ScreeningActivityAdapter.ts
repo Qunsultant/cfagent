@@ -37,6 +37,7 @@ function activityId(): string {
 }
 
 export class D1ScreeningActivityStore {
+  private exec = (sql: string, ...p: unknown[]) => execD1(this.db, sql, ...p);
   // #3515 S3 batch 7 — optional sink injection (d1QueryLogger precedent);
   // env-constructed sink from the composition root when it holds env,
   // else the structured console fallback (never a `{}` sink, #5587).
