@@ -136,22 +136,35 @@ function screenRunFromParentReportRow(
   const trigger =
     b.trigger === "manual" || b.trigger === "scheduled" ? b.trigger : undefined;
   const success = b.success === true;
-  const pdfStatus: D1ScreenRun["pdfStatus"] = pdfKey
-    ? "generated"
-    : typeof b.pdfStatus === "string" &&
-        (b.pdfStatus === "generated" || b.pdfStatus === "failed" || b.pdfStatus === "skipped")
-      ? b.pdfStatus
-      : success
-        ? "skipped"
-        : "failed";
-  const xlsxStatus: D1ScreenRun["xlsxStatus"] = xlsxKey
-    ? "generated"
-    : typeof b.xlsxStatus === "string" &&
-        (b.xlsxStatus === "generated" || b.xlsxStatus === "failed" || b.xlsxStatus === "skipped")
-      ? b.xlsxStatus
-      : success
-        ? "skipped"
-        : "failed";
+  // #7146 artifact honesty: "generated" only with a stored key.
+  // A recorded "generated" with no key reads as a named failure.
+  const honestStatus = (
+    key: string | undefined,
+    recorded: unknown,
+  ): D1ScreenRun["pdfStatus"] =>
+    key
+      ? "generated"
+      : recorded === "generated"
+        ? "failed"
+        : recorded === "failed" || recorded === "skipped"
+          ? recorded
+          : success
+            ? "skipped"
+            : "failed";
+  const pdfStatus = honestStatus(pdfKey, b.pdfStatus);
+  const xlsxStatus = honestStatus(xlsxKey, b.xlsxStatus);
+  const pdfError =
+    typeof b.pdfError === "string" && b.pdfError
+      ? b.pdfError
+      : pdfStatus === "failed" && b.pdfStatus === "generated"
+        ? "ARTIFACT_KEY_MISSING: the pdf artifact has no stored artifact key."
+        : undefined;
+  const xlsxError =
+    typeof b.xlsxError === "string" && b.xlsxError
+      ? b.xlsxError
+      : xlsxStatus === "failed" && b.xlsxStatus === "generated"
+        ? "ARTIFACT_KEY_MISSING: the xlsx artifact has no stored artifact key."
+        : undefined;
   return {
     timestamp,
     ...(pdfKey
@@ -161,10 +174,10 @@ function screenRunFromParentReportRow(
         }
       : {}),
     pdfStatus,
-    ...(typeof b.pdfError === "string" && b.pdfError ? { pdfError: b.pdfError } : {}),
+    ...(pdfError ? { pdfError } : {}),
     ...(xlsxKey ? { xlsxKey } : {}),
     xlsxStatus,
-    ...(typeof b.xlsxError === "string" && b.xlsxError ? { xlsxError: b.xlsxError } : {}),
+    ...(xlsxError ? { xlsxError } : {}),
     ...(csvKey ? { csvKey } : {}),
     ...(trigger ? { trigger } : {}),
     ...(universe ? { universe } : {}),
