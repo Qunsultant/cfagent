@@ -1,0 +1,8 @@
+{
+  "ctx.storage": 34,
+  "storage.sql": 21,
+  "ensureTables": 22,
+  "getOrm": 32,
+  "createOrmPorts": 5,
+  "_generated": "Derived census: regenerate by counting pattern occurrences in src/agents/orchestrator.ts; do not hand-edit counts. Ratchet rule: a regenerated census may only decrease per pattern; increases require design review, never a pin flip."
+}
