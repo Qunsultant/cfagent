@@ -52,7 +52,7 @@ import {
   getTableColumns,
   gt,
   gte,
-  sql,
+  like,
   lt,
   lte,
   or,
@@ -188,9 +188,14 @@ export class D1RepositoryAdapter<T extends Record<string, any>>
             reason: "Repository where $like pattern must be a string",
           });
         }
-        // SQLite/D1 has no ILIKE: lower(col) LIKE lower(pattern),
-        // the DO leg's exact form (#4751).
-        conditions.push(sql`lower(${column}) like ${bound.toLowerCase()}`);
+        // Case-insensitive $like (#4751): SQLite LIKE folds
+        // ASCII case on both sides, and the pattern is lowered
+        // at bind time exactly as the DO leg binds it — the
+        // same result as lower(col) LIKE ? without an inline
+        // sql template tag (banned in d1*.ts by the DML
+        // catalogue pin, #4384; drizzle's ilike emits a literal
+        // ILIKE, which SQLite/D1 rejects).
+        conditions.push(like(column, bound.toLowerCase()));
       }
     }
     if (conditions.length === 0) return undefined;
