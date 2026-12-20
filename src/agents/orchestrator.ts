@@ -12,7 +12,7 @@ import type {
   TurnContext,
   UiChatMessage,
 } from "../actors/actorPorts";
-import { recordMessageD1, requireMessageDb, resolveD1ActorSession } from "../data/d1MessageAdapter";
+import { recordMessageD1, requireMessageDb, createD1ActorSessionFromEnv } from "../data/d1MessageAdapter";
 import { PortThink, createThinkActorTurn, type SkillSource, type ThinkScheduledTaskContext, type ThinkScheduledTasks } from "../actors/thinkAdapter";
 import type { ActorSessionPort, ActorTurnHooks, ActorTurnPort, ActorEmailEvent } from "../actors/actorPorts";
 import type { ToolSet } from "ai";
@@ -374,7 +374,7 @@ export class OrchestratorAgent extends PortThink {
   private getActorSession(): ActorSessionPort {
     // #7977: transcript lives in D1 mas_messages, session-scoped,
     // fail-closed when AGENT_DB is unbound — no DO KV fallback.
-    return (this.actorSession ??= resolveD1ActorSession(this.env, this.sessionKey()));
+    return (this.actorSession ??= createD1ActorSessionFromEnv(this.env, this.sessionKey()));
   }
 
   /**

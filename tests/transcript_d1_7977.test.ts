@@ -14,7 +14,7 @@ import {
   listMessagesBySessionD1,
   recordMessageD1,
   requireMessageDb,
-  resolveD1ActorSession,
+  createD1ActorSessionFromEnv,
   type MessageD1Db,
 } from "../src/data/d1MessageAdapter";
 import type { UiChatMessage } from "../src/actors/actorPorts";
@@ -90,15 +90,19 @@ describe("D1 actor session (#7977)", () => {
   });
 
   it("unbound AGENT_DB fails closed, never a DO/in-memory fallback", () => {
-    expect(() => requireMessageDb({})).toThrow(/AGENT_DB/);
-    expect(() => resolveD1ActorSession({}, "sess-a")).toThrow(/AGENT_DB/);
+    expect(() => requireMessageDb({})).toThrowError(
+      expect.objectContaining({ name: "BusinessError" }),
+    );
+    expect(() => createD1ActorSessionFromEnv({}, "sess-a")).toThrowError(
+      expect.objectContaining({ name: "BusinessError" }),
+    );
   });
 });
 
 describe("pin: no DO transcript/session path in the Orchestrator (#7977)", () => {
   const orchestrator = readFileSync("src/agents/orchestrator.ts", "utf8");
   it("actor session composes from D1, not ctx.storage KV", () => {
-    expect(orchestrator).toContain("resolveD1ActorSession(this.env, this.sessionKey())");
+    expect(orchestrator).toContain("createD1ActorSessionFromEnv(this.env, this.sessionKey())");
     expect(orchestrator).not.toContain("createCfActorSession");
     expect(orchestrator).not.toContain("actor:session:");
   });

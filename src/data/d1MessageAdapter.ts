@@ -33,6 +33,7 @@ import {
   type UiChatMessage,
 } from "../actors/actorPorts";
 import type { MessageRecord } from "../types";
+import { BusinessError } from "../outcomes/outcomeAspects";
 
 export const ACTOR_SESSION_AGENT = "actor-session";
 
@@ -48,9 +49,9 @@ export function createD1MessageDb(d1: D1Database): MessageD1Db {
 export function requireMessageDb(env: { AGENT_DB?: unknown }): MessageD1Db {
   const d1 = env?.AGENT_DB as D1Database | undefined;
   if (!d1 || typeof (d1 as D1Database).prepare !== "function") {
-    throw new Error(
-      "transcript/message service requires the AGENT_DB D1 binding (fail closed, no DO fallback)",
-    );
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", {
+      reason: "transcript/message service requires AGENT_DB D1 binding, fail closed, no DO fallback (#7977)",
+    });
   }
   return createD1MessageDb(d1);
 }
@@ -184,7 +185,7 @@ export function createD1ActorSession(
 }
 
 /** Compose the actor session for one Orchestrator instance, fail-closed. */
-export function resolveD1ActorSession(
+export function createD1ActorSessionFromEnv(
   env: { AGENT_DB?: unknown },
   sessionId: string,
 ): ActorSessionPort {
