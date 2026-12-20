@@ -109,7 +109,7 @@ async function runSupraDocResearchGenerate(
   opts: { trigger: "manual" | "scheduled"; userLogin: string },
 ): Promise<ResearchPublication> {
   const { JobStepRegistry, directStepContextFields } = await import("../../../services/jobPipelineSteps");
-  const { GenerateJobRegistry } = await import("../../../services/generateJobs");
+  const { GenerateJobRegistry } = await import("@supra/doc");
   const { GENERATE_APPLY_STEP, registerSupraDocGenerateStep } = await import(
     "@supra/doc"
   );

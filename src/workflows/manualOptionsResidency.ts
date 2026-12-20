@@ -66,7 +66,7 @@ import {
   getCfpayConfig,
 } from "../services/cfpayA2A";
 import { JobPipelineError } from "../supra/supraflo/config/jobPipelineConfig";
-import type { CanonicalReportStoreSeam } from "../services/generateJobs";
+import type { CanonicalReportStoreSeam } from "@supra/doc";
 import type { Env, OptionScreenerFilter } from "../types";
 import type {
   OptionsDeliverFn,
@@ -186,7 +186,7 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
     let pdfError: string | undefined;
     let reportUrl: string | undefined;
     try {
-      const { runReportPipeline } = await import("../services/unifiedReportPipeline");
+      const { runReportPipeline } = await import("@supra/doc");
       const pipelineResult = await runReportPipeline(
         env as never,
         null as never,
@@ -247,7 +247,7 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
         const reportRetry = resolvePipelinePolicy(env as unknown as Record<string, unknown>).retry.report;
         const key = `${OPTIONS_XLSX_KEY_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
         await withRetry(async () => {
-          const { generateOptionsXlsx, optionsXlsxFileName } = await import("../trading/optionsReportXlsx");
+          const { generateOptionsXlsx, optionsXlsxFileName } = await import("@supra/doc");
           const { putReportPdf } = await import("../services/reportBlobStore");
           const bytes = generateOptionsXlsx(result as never);
           const fileName = optionsXlsxFileName(result as never);
@@ -281,7 +281,7 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
         const reportRetry = resolvePipelinePolicy(env as unknown as Record<string, unknown>).retry.report;
         const key = `${OPTIONS_CSV_KEY_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
         await withRetry(async () => {
-          const { generateOptionsCsv, optionsCsvFileName } = await import("../trading/screenerReportCsv");
+          const { generateOptionsCsv, optionsCsvFileName } = await import("@supra/doc");
           const { putReportPdf } = await import("../services/reportBlobStore");
           const bytes = new TextEncoder().encode(generateOptionsCsv(result as never));
           const fileName = optionsCsvFileName(result as never);

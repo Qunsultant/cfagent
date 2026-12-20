@@ -9,8 +9,8 @@
  * module — or in the engine it types — calls, reads, or runs on a
  * Durable Object, and no agent is involved in generation.
  */
-import type { GenerateJobDefinition } from "../../../services/generateJobs";
-import type { ScreenerPdfOptions } from "../../../trading";
+import type { GenerateJobDefinition } from "./generateJobs";
+import type { ScreenerPdfOptions } from "../index";
 
 /** The six report types (supradoc.md §2; registry.ts states them once). */
 export type SupraDocReportType =
