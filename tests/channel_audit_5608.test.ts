@@ -26,10 +26,8 @@ import { InMemoryTenantChannelAdapter } from "../src/data/inMemoryTenantChannelA
 import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 import { InMemoryTenantDirectoryAdapter } from "../src/data/inMemoryTenantDirectoryAdapter";
 import { DEFAULT_TENANT_CHANNELS } from "../src/data/tenantChannelPorts";
-import {
-  executeBizCopilotChannelIntent,
-  runBizCopilotChannelBranch,
-} from "../src/services/bizCopilotChannels";
+import { executeBizCopilotChannelIntent } from "../src/services/bizCopilotChannels";
+import { ManageChannelsCommand } from "../src/mcps/openaimp/bizCopilotChannelCommands";
 
 const OPERATOR = "op";
 const BIZCOPILOT_OPERATOR = "op@example.com";
@@ -268,17 +266,20 @@ describe("channel audit funnel: BizCopilot path (#5608)", () => {
   it("a BizCopilot mutation emits BOTH the route record and the turn event", async () => {
     const w = bizWorld();
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
-    const context = await runBizCopilotChannelBranch({
-      sourceTab: "BizCopilot",
-      userText: "Disable slack for tenant acme",
-      env: {},
-      userLogin: BIZCOPILOT_OPERATOR,
-      audit: (type, payload) => audits.push({ type, payload }),
+    const context = await new ManageChannelsCommand({
       auditStore: w.auditStore,
       channels: w.channels,
       directory: w.directory,
       operators: w.operators,
-    });
+    }).execute(
+      { action: "disable", tenantId: "acme", channel: "slack" },
+      {
+        env: {},
+        actingLogin: () => BIZCOPILOT_OPERATOR,
+        audit: (type: string, _category: string, payload: Record<string, unknown>) =>
+          audits.push({ type, payload }),
+      } as never,
+    );
     expect(context.startsWith("BIZCOPILOT_CHANNEL_RESULT: ")).toBe(true);
     expect(audits).toHaveLength(2);
     // The route record fires first (during execution), the turn event second.
@@ -288,7 +289,7 @@ describe("channel audit funnel: BizCopilot path (#5608)", () => {
     });
     expect(audits[1]).toMatchObject({
       type: "bizcopilot.channel_action_executed",
-      payload: { sourceTab: "BizCopilot", action: "disable", tenantId: "acme", channel: "slack" },
+      payload: { action: "disable", tenantId: "acme", channel: "slack", via: "mcp_tool" },
     });
     // Regression: the mutation itself is unchanged.
     expect(await w.channels.getTenantChannels("acme")).toEqual({
@@ -300,17 +301,20 @@ describe("channel audit funnel: BizCopilot path (#5608)", () => {
   it("a BizCopilot read emits only the turn event — no route record", async () => {
     const w = bizWorld();
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
-    const context = await runBizCopilotChannelBranch({
-      sourceTab: "BizCopilot",
-      userText: "Show channels for tenant acme",
-      env: {},
-      userLogin: BIZCOPILOT_OPERATOR,
-      audit: (type, payload) => audits.push({ type, payload }),
+    const context = await new ManageChannelsCommand({
       auditStore: w.auditStore,
       channels: w.channels,
       directory: w.directory,
       operators: w.operators,
-    });
+    }).execute(
+      { action: "show", tenantId: "acme" },
+      {
+        env: {},
+        actingLogin: () => BIZCOPILOT_OPERATOR,
+        audit: (type: string, _category: string, payload: Record<string, unknown>) =>
+          audits.push({ type, payload }),
+      } as never,
+    );
     expect(context.startsWith("BIZCOPILOT_CHANNEL_RESULT: ")).toBe(true);
     expect(audits).toHaveLength(1);
     expect(audits[0]?.type).toBe("bizcopilot.channel_action_executed");

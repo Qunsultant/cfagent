@@ -227,6 +227,8 @@ import {
   ManagePipelineChainCommand,
 } from "./chainJobCommands";
 import { ManageTenantsCommand } from "./bizCopilotTenantCommands";
+import { ManageAccountsCommand } from "./bizCopilotAccountCommands";
+import { ManageChannelsCommand } from "./bizCopilotChannelCommands";
 
 import { searchPlatformKnowledge } from "../../services/platformKnowledge";
 // Issue #3342: the "search" contract's AI-search attempt reads the
@@ -1355,11 +1357,13 @@ export const McpToolFactory = PlatformCommandRegistry;
     self.registerTool(new GetRevenueSummaryCommand());
     self.registerTool(new ManageSessionMemoryCommand());
     self.registerTool(new GetAuditEventsCommand());
-    // Issue #4741 (BizCopilot, umbrella #4514): the tenant-administration
-    // tool — the MCP primary path through chat via the LLM; the
-    // deterministic branch in src/services/bizCopilotTenants.ts stays
-    // as the option for exact commands.
+    // Issue #7466 (BizCopilot out of Orchestrator, parent #7456): the
+    // tenant/account/channel administration tools — the only chat path
+    // via the LLM; the deterministic branches in the Orchestrator turn
+    // are deleted, executors reused verbatim.
     self.registerTool(new ManageTenantsCommand());
+    self.registerTool(new ManageAccountsCommand());
+    self.registerTool(new ManageChannelsCommand());
 
     // E*TRADE Trading & Screening Commands
     self.registerTool(new ETradeMarketScanCommand());

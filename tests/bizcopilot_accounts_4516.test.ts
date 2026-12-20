@@ -17,10 +17,9 @@ import { describe, it, expect, vi } from "vitest";
 import {
   BIZCOPILOT_ACCOUNTS_PAGE_URL,
   executeBizCopilotAccountIntent,
-  parseBizCopilotAccountIntent,
-  runBizCopilotAccountBranch,
   type BizCopilotAccountIntent,
 } from "../src/services/bizCopilotAccounts";
+import { buildAccountIntent } from "../src/mcps/openaimp/bizCopilotAccountCommands";
 import {
   createD1CommercialDb,
   D1CommercialAdapter,
@@ -196,230 +195,6 @@ function auditTypes(audit: ReturnType<typeof vi.fn>): string[] {
   return audit.mock.calls.map((call) => String(call[0]));
 }
 
-describe("parseBizCopilotAccountIntent (#4516)", () => {
-  it("parses lookup commands", () => {
-    expect(parseBizCopilotAccountIntent(`Show account ${ALICE}`)).toEqual({
-      action: "lookup",
-      userId: ALICE,
-    });
-    expect(parseBizCopilotAccountIntent(`look up account ${ALICE}`)).toEqual({
-      action: "lookup",
-      userId: ALICE,
-    });
-    expect(
-      parseBizCopilotAccountIntent(`Show subscriptions for ${ALICE}`),
-    ).toEqual({ action: "lookup", userId: ALICE });
-  });
-
-  it("parses the operator subscription grant by plan name", () => {
-    expect(
-      parseBizCopilotAccountIntent(`Grant Basic subscription to ${ALICE}`),
-    ).toEqual({
-      action: "grant-subscription",
-      userId: ALICE,
-      planRef: "Basic",
-    });
-    expect(
-      parseBizCopilotAccountIntent(`Grant subscription Premium to ${ALICE}`),
-    ).toEqual({
-      action: "grant-subscription",
-      userId: ALICE,
-      planRef: "Premium",
-    });
-  });
-
-  it("parses unlimited-free grant/revoke, with and without reason and expiry", () => {
-    expect(
-      parseBizCopilotAccountIntent(
-        `Grant unlimited free to ${ALICE} because approved by the tenant admin`,
-      ),
-    ).toEqual({
-      action: "grant-unlimited-free",
-      userId: ALICE,
-      expiresRaw: null,
-      reason: "approved by the tenant admin",
-    });
-    expect(
-      parseBizCopilotAccountIntent(
-        `Grant unlimited free to ${ALICE} until 2027-01-01 because approved for a trial`,
-      ),
-    ).toEqual({
-      action: "grant-unlimited-free",
-      userId: ALICE,
-      expiresRaw: "2027-01-01",
-      reason: "approved for a trial",
-    });
-    expect(
-      parseBizCopilotAccountIntent(`Grant unlimited free to ${ALICE}`),
-    ).toEqual({
-      action: "grant-unlimited-free",
-      userId: ALICE,
-      expiresRaw: null,
-      reason: null,
-    });
-    expect(
-      parseBizCopilotAccountIntent(`Revoke unlimited free from ${ALICE}`),
-    ).toEqual({ action: "revoke-unlimited-free", userId: ALICE });
-  });
-
-  it("parses free-access grant/revoke, lifetime and limited", () => {
-    expect(
-      parseBizCopilotAccountIntent(
-        `Grant free access lifetime to ${ALICE} because approved by the tenant admin`,
-      ),
-    ).toEqual({
-      action: "grant-free-access",
-      userId: ALICE,
-      kind: "lifetime",
-      expiresRaw: null,
-      reason: "approved by the tenant admin",
-    });
-    expect(
-      parseBizCopilotAccountIntent(
-        `Grant free access limited to ${ALICE} until 2027-01-01 because approved for a trial`,
-      ),
-    ).toEqual({
-      action: "grant-free-access",
-      userId: ALICE,
-      kind: "limited",
-      expiresRaw: "2027-01-01",
-      reason: "approved for a trial",
-    });
-    expect(
-      parseBizCopilotAccountIntent(`Revoke free access from ${ALICE}`),
-    ).toEqual({ action: "revoke-free-access", userId: ALICE });
-  });
-
-  it("parses grant history and the per-customer version move", () => {
-    expect(
-      parseBizCopilotAccountIntent(`Show grants for ${ALICE}`),
-    ).toEqual({ action: "grant-history", userId: ALICE });
-    expect(
-      parseBizCopilotAccountIntent(`Show grant history for ${ALICE}`),
-    ).toEqual({ action: "grant-history", userId: ALICE });
-    expect(
-      parseBizCopilotAccountIntent(`Move ${ALICE} to current pricing`),
-    ).toEqual({
-      action: "move-current-pricing",
-      userId: ALICE,
-      reason: null,
-    });
-    expect(
-      parseBizCopilotAccountIntent(
-        `Move account ${ALICE} to current pricing because prices changed`,
-      ),
-    ).toEqual({
-      action: "move-current-pricing",
-      userId: ALICE,
-      reason: "prices changed",
-    });
-  });
-
-  it("asks for the login on a recognizable-but-incomplete command (#4701)", () => {
-    expect(parseBizCopilotAccountIntent("Show account")).toEqual({
-      action: "needs-identifier",
-      command: "lookup",
-      userId: null,
-    });
-    expect(parseBizCopilotAccountIntent("Look up account")).toEqual({
-      action: "needs-identifier",
-      command: "lookup",
-      userId: null,
-    });
-    expect(parseBizCopilotAccountIntent("Show subscriptions")).toEqual({
-      action: "needs-identifier",
-      command: "lookup",
-      userId: null,
-    });
-    expect(parseBizCopilotAccountIntent("Show grants")).toEqual({
-      action: "needs-identifier",
-      command: "grant-history",
-      userId: null,
-    });
-    expect(parseBizCopilotAccountIntent("Show grant history for")).toEqual({
-      action: "needs-identifier",
-      command: "grant-history",
-      userId: null,
-    });
-    expect(parseBizCopilotAccountIntent("Grant unlimited free")).toEqual({
-      action: "needs-identifier",
-      command: "grant-unlimited-free",
-      userId: null,
-    });
-    expect(parseBizCopilotAccountIntent("Grant unlimited-free to")).toEqual({
-      action: "needs-identifier",
-      command: "grant-unlimited-free",
-      userId: null,
-    });
-    expect(parseBizCopilotAccountIntent("Revoke unlimited free")).toEqual({
-      action: "needs-identifier",
-      command: "revoke-unlimited-free",
-      userId: null,
-    });
-    expect(parseBizCopilotAccountIntent("Grant free access")).toEqual({
-      action: "needs-identifier",
-      command: "grant-free-access",
-      userId: null,
-    });
-    expect(parseBizCopilotAccountIntent("Grant free access lifetime")).toEqual({
-      action: "needs-identifier",
-      command: "grant-free-access",
-      userId: null,
-      kind: "lifetime",
-    });
-    expect(parseBizCopilotAccountIntent("Grant free access limited to")).toEqual({
-      action: "needs-identifier",
-      command: "grant-free-access",
-      userId: null,
-      kind: "limited",
-    });
-    expect(parseBizCopilotAccountIntent("Revoke free access")).toEqual({
-      action: "needs-identifier",
-      command: "revoke-free-access",
-      userId: null,
-    });
-    expect(parseBizCopilotAccountIntent("Grant Basic subscription")).toEqual({
-      action: "needs-identifier",
-      command: "grant-subscription",
-      userId: null,
-      planRef: "Basic",
-    });
-    expect(
-      parseBizCopilotAccountIntent("Grant subscription Premium to"),
-    ).toEqual({
-      action: "needs-identifier",
-      command: "grant-subscription",
-      userId: null,
-      planRef: "Premium",
-    });
-    expect(parseBizCopilotAccountIntent("Grant subscription")).toEqual({
-      action: "needs-identifier",
-      command: "grant-subscription",
-      userId: null,
-    });
-    expect(parseBizCopilotAccountIntent("Move to current pricing")).toEqual({
-      action: "needs-identifier",
-      command: "move-current-pricing",
-      userId: null,
-    });
-  });
-
-  it("returns null for anything that is not an explicit account command", () => {
-    expect(parseBizCopilotAccountIntent("")).toBeNull();
-    expect(parseBizCopilotAccountIntent("Hello")).toBeNull();
-    // Credit adjustment is NOT a #4516 activity — the turn
-    // proceeds normally, never guesses a money write.
-    expect(
-      parseBizCopilotAccountIntent(`Add 10 credits to ${ALICE}`),
-    ).toBeNull();
-    // The tenant-admin grant path is out of scope — no parse.
-    expect(
-      parseBizCopilotAccountIntent(
-        `Grant unlimited free to ${ALICE} as tenant admin`,
-      ),
-    ).toBeNull();
-  });
-});
 
 describe("executeBizCopilotAccountIntent (#4516)", () => {
   it("lookup returns the account fields and links the Accounts page", async () => {
@@ -428,9 +203,7 @@ describe("executeBizCopilotAccountIntent (#4516)", () => {
     await seedAccount(store, ALICE);
     const { plan } = await seedPlan(subs, products, "Basic", 49.99, now - 1000);
     await seedSubscription(subs, "sub-1", ALICE, plan.id, now + DAY);
-    const intent = parseBizCopilotAccountIntent(
-      `Show account ${ALICE}`,
-    ) as BizCopilotAccountIntent;
+    const intent = buildAccountIntent({ action: "lookup", userId: ALICE });
     const context = await executeBizCopilotAccountIntent(intent, deps(OPERATOR));
     expect(context.startsWith("BIZCOPILOT_ACCOUNT_RESULT: ")).toBe(true);
     const payload = parseContext(context);
@@ -448,9 +221,7 @@ describe("executeBizCopilotAccountIntent (#4516)", () => {
 
   it("lookup of an unknown login reports no account, still a result", async () => {
     const { deps } = await setup();
-    const intent = parseBizCopilotAccountIntent(
-      `Show account ${ALICE}`,
-    ) as BizCopilotAccountIntent;
+    const intent = buildAccountIntent({ action: "lookup", userId: ALICE });
     const context = await executeBizCopilotAccountIntent(intent, deps(OPERATOR));
     expect(context.startsWith("BIZCOPILOT_ACCOUNT_RESULT: ")).toBe(true);
     const payload = parseContext(context);
@@ -461,9 +232,7 @@ describe("executeBizCopilotAccountIntent (#4516)", () => {
   it("a non-operator lookup is refused by the same gate as the page", async () => {
     const { store, deps } = await setup();
     await seedAccount(store, ALICE);
-    const intent = parseBizCopilotAccountIntent(
-      `Show account ${ALICE}`,
-    ) as BizCopilotAccountIntent;
+    const intent = buildAccountIntent({ action: "lookup", userId: ALICE });
     const context = await executeBizCopilotAccountIntent(
       intent,
       deps(NON_OPERATOR),
@@ -477,9 +246,7 @@ describe("executeBizCopilotAccountIntent (#4516)", () => {
     const now = Date.now();
     await seedAccount(store, ALICE);
     const { plan } = await seedPlan(subs, products, "Basic", 49.99, now - 1000);
-    const intent = parseBizCopilotAccountIntent(
-      `Grant Basic subscription to ${ALICE}`,
-    ) as BizCopilotAccountIntent;
+    const intent = buildAccountIntent({ action: "grant-subscription", userId: ALICE, planRef: "Basic" });
     const context = await executeBizCopilotAccountIntent(intent, deps(OPERATOR));
     expect(context.startsWith("BIZCOPILOT_ACCOUNT_RESULT: ")).toBe(true);
     const payload = parseContext(context);
@@ -496,9 +263,7 @@ describe("executeBizCopilotAccountIntent (#4516)", () => {
     const now = Date.now();
     await seedAccount(store, ALICE);
     await seedPlan(subs, products, "Basic", 49.99, now - 1000);
-    const intent = parseBizCopilotAccountIntent(
-      `Grant Basic subscription to ${ALICE}`,
-    ) as BizCopilotAccountIntent;
+    const intent = buildAccountIntent({ action: "grant-subscription", userId: ALICE, planRef: "Basic" });
     const context = await executeBizCopilotAccountIntent(
       intent,
       deps(NON_OPERATOR),
@@ -514,9 +279,7 @@ describe("executeBizCopilotAccountIntent (#4516)", () => {
     const now = Date.now();
     await seedAccount(store, ALICE);
     await seedPlan(subs, products, "Basic", 49.99, now - 1000);
-    const intent = parseBizCopilotAccountIntent(
-      `Grant Deluxe subscription to ${ALICE}`,
-    ) as BizCopilotAccountIntent;
+    const intent = buildAccountIntent({ action: "grant-subscription", userId: ALICE, planRef: "Deluxe" });
     const context = await executeBizCopilotAccountIntent(intent, deps(OPERATOR));
     expect(context.startsWith("BIZCOPILOT_ACCOUNT_ERROR: ")).toBe(true);
     const payload = parseContext(context);
@@ -529,9 +292,7 @@ describe("executeBizCopilotAccountIntent (#4516)", () => {
     const { subs, products, deps } = await setup();
     const now = Date.now();
     await seedPlan(subs, products, "Basic", 49.99, now - 1000);
-    const intent = parseBizCopilotAccountIntent(
-      `Grant Basic subscription to ${ALICE}`,
-    ) as BizCopilotAccountIntent;
+    const intent = buildAccountIntent({ action: "grant-subscription", userId: ALICE, planRef: "Basic" });
     const context = await executeBizCopilotAccountIntent(intent, deps(OPERATOR));
     expect(context.startsWith("BIZCOPILOT_ACCOUNT_ERROR: ")).toBe(true);
     expect(parseContext(context).error.error).toContain("No commercial account");
@@ -541,9 +302,7 @@ describe("executeBizCopilotAccountIntent (#4516)", () => {
   it("unlimited-free grant writes the grant with the operator as grantedBy", async () => {
     const { store, audit, deps } = await setup();
     await seedAccount(store, ALICE);
-    const intent = parseBizCopilotAccountIntent(
-      `Grant unlimited free to ${ALICE} because approved by the tenant admin`,
-    ) as BizCopilotAccountIntent;
+    const intent = buildAccountIntent({ action: "grant-unlimited-free", userId: ALICE, reason: "approved by the tenant admin" });
     const context = await executeBizCopilotAccountIntent(intent, deps(OPERATOR));
     expect(context.startsWith("BIZCOPILOT_ACCOUNT_RESULT: ")).toBe(true);
     const account = await store.getAccount(ALICE);
@@ -560,9 +319,7 @@ describe("executeBizCopilotAccountIntent (#4516)", () => {
   it("unlimited-free grant without a reason is refused and writes nothing", async () => {
     const { store, deps } = await setup();
     await seedAccount(store, ALICE);
-    const intent = parseBizCopilotAccountIntent(
-      `Grant unlimited free to ${ALICE}`,
-    ) as BizCopilotAccountIntent;
+    const intent = buildAccountIntent({ action: "grant-unlimited-free", userId: ALICE });
     const context = await executeBizCopilotAccountIntent(intent, deps(OPERATOR));
     expect(context.startsWith("BIZCOPILOT_ACCOUNT_ERROR: ")).toBe(true);
     expect(parseContext(context).error.error).toContain("needs a reason");
@@ -572,9 +329,7 @@ describe("executeBizCopilotAccountIntent (#4516)", () => {
   it("unlimited-free grant with a past expiry is refused and writes nothing", async () => {
     const { store, deps } = await setup();
     await seedAccount(store, ALICE);
-    const intent = parseBizCopilotAccountIntent(
-      `Grant unlimited free to ${ALICE} until 2020-01-01 because approved`,
-    ) as BizCopilotAccountIntent;
+    const intent = buildAccountIntent({ action: "grant-unlimited-free", userId: ALICE, reason: "approved", expiresRaw: "2020-01-01" });
     const context = await executeBizCopilotAccountIntent(intent, deps(OPERATOR));
     expect(context.startsWith("BIZCOPILOT_ACCOUNT_ERROR: ")).toBe(true);
     expect(parseContext(context).error.error).toContain("in the past");
@@ -584,16 +339,12 @@ describe("executeBizCopilotAccountIntent (#4516)", () => {
   it("unlimited-free revoke clears the grant; revoking none is an error", async () => {
     const { store, audit, deps } = await setup();
     await seedAccount(store, ALICE);
-    const grant = parseBizCopilotAccountIntent(
-      `Grant unlimited free to ${ALICE} because approved by the tenant admin`,
-    ) as BizCopilotAccountIntent;
+    const grant = buildAccountIntent({ action: "grant-unlimited-free", userId: ALICE, reason: "approved by the tenant admin" });
     await executeBizCopilotAccountIntent(grant, deps(OPERATOR));
     expect(
       (await store.getAccount(ALICE))?.unlimitedFreeGrant,
     ).not.toBeNull();
-    const revoke = parseBizCopilotAccountIntent(
-      `Revoke unlimited free from ${ALICE}`,
-    ) as BizCopilotAccountIntent;
+    const revoke = buildAccountIntent({ action: "revoke-unlimited-free", userId: ALICE });
     const context = await executeBizCopilotAccountIntent(revoke, deps(OPERATOR));
     expect(context.startsWith("BIZCOPILOT_ACCOUNT_RESULT: ")).toBe(true);
     expect((await store.getAccount(ALICE))?.unlimitedFreeGrant).toBeNull();
@@ -609,9 +360,7 @@ describe("executeBizCopilotAccountIntent (#4516)", () => {
     const { store, freeAccess, audit, deps } = await setup();
     const now = Date.now();
     await seedAccount(store, ALICE);
-    const lifetime = parseBizCopilotAccountIntent(
-      `Grant free access lifetime to ${ALICE} because approved by the tenant admin`,
-    ) as BizCopilotAccountIntent;
+    const lifetime = buildAccountIntent({ action: "grant-free-access", userId: ALICE, kind: "lifetime", reason: "approved by the tenant admin" });
     const context = await executeBizCopilotAccountIntent(lifetime, deps(OPERATOR));
     expect(context.startsWith("BIZCOPILOT_ACCOUNT_RESULT: ")).toBe(true);
     expect(parseContext(context).result.granted.kind).toBe("lifetime");
@@ -619,9 +368,7 @@ describe("executeBizCopilotAccountIntent (#4516)", () => {
     expect(auditTypes(audit)).toContain("commercial.free_access.granted");
 
     await seedAccount(store, BOB);
-    const limitedNoExpiry = parseBizCopilotAccountIntent(
-      `Grant free access limited to ${BOB} because approved for a trial`,
-    ) as BizCopilotAccountIntent;
+    const limitedNoExpiry = buildAccountIntent({ action: "grant-free-access", userId: BOB, kind: "limited", reason: "approved for a trial" });
     const refused = await executeBizCopilotAccountIntent(
       limitedNoExpiry,
       deps(OPERATOR),
@@ -630,9 +377,7 @@ describe("executeBizCopilotAccountIntent (#4516)", () => {
     expect(parseContext(refused).error.error).toContain("needs an expiry date");
     expect(await freeAccess.getActiveGrant(BOB, now)).toBeNull();
 
-    const limited = parseBizCopilotAccountIntent(
-      `Grant free access limited to ${BOB} until 2027-01-01 because approved for a trial`,
-    ) as BizCopilotAccountIntent;
+    const limited = buildAccountIntent({ action: "grant-free-access", userId: BOB, kind: "limited", reason: "approved for a trial", expiresRaw: "2027-01-01" });
     const granted = await executeBizCopilotAccountIntent(limited, deps(OPERATOR));
     expect(granted.startsWith("BIZCOPILOT_ACCOUNT_RESULT: ")).toBe(true);
     expect(parseContext(granted).result.granted.kind).toBe("limited");
@@ -643,15 +388,11 @@ describe("executeBizCopilotAccountIntent (#4516)", () => {
     const { store, freeAccess, deps } = await setup();
     const now = Date.now();
     await seedAccount(store, ALICE);
-    const revoke = parseBizCopilotAccountIntent(
-      `Revoke free access from ${ALICE}`,
-    ) as BizCopilotAccountIntent;
+    const revoke = buildAccountIntent({ action: "revoke-free-access", userId: ALICE });
     const none = await executeBizCopilotAccountIntent(revoke, deps(OPERATOR));
     expect(none.startsWith("BIZCOPILOT_ACCOUNT_ERROR: ")).toBe(true);
     expect(parseContext(none).status).toBe(404);
-    const grant = parseBizCopilotAccountIntent(
-      `Grant free access lifetime to ${ALICE} because approved by the tenant admin`,
-    ) as BizCopilotAccountIntent;
+    const grant = buildAccountIntent({ action: "grant-free-access", userId: ALICE, kind: "lifetime", reason: "approved by the tenant admin" });
     await executeBizCopilotAccountIntent(grant, deps(OPERATOR));
     expect(await freeAccess.getActiveGrant(ALICE, now)).not.toBeNull();
     const context = await executeBizCopilotAccountIntent(revoke, deps(OPERATOR));
@@ -665,17 +406,11 @@ describe("executeBizCopilotAccountIntent (#4516)", () => {
     await seedAccount(store, ALICE);
     const { plan } = await seedPlan(subs, products, "Basic", 49.99, now - 1000);
     await seedSubscription(subs, "sub-1", ALICE, plan.id, now + DAY);
-    const grantFree = parseBizCopilotAccountIntent(
-      `Grant free access lifetime to ${ALICE} because approved by the tenant admin`,
-    ) as BizCopilotAccountIntent;
+    const grantFree = buildAccountIntent({ action: "grant-free-access", userId: ALICE, kind: "lifetime", reason: "approved by the tenant admin" });
     await executeBizCopilotAccountIntent(grantFree, deps(OPERATOR));
-    const grantUnlimited = parseBizCopilotAccountIntent(
-      `Grant unlimited free to ${ALICE} because approved by the tenant admin`,
-    ) as BizCopilotAccountIntent;
+    const grantUnlimited = buildAccountIntent({ action: "grant-unlimited-free", userId: ALICE, reason: "approved by the tenant admin" });
     await executeBizCopilotAccountIntent(grantUnlimited, deps(OPERATOR));
-    const history = parseBizCopilotAccountIntent(
-      `Show grants for ${ALICE}`,
-    ) as BizCopilotAccountIntent;
+    const history = buildAccountIntent({ action: "grant-history", userId: ALICE });
     const context = await executeBizCopilotAccountIntent(history, deps(OPERATOR));
     expect(context.startsWith("BIZCOPILOT_ACCOUNT_RESULT: ")).toBe(true);
     const payload = parseContext(context);
@@ -698,9 +433,7 @@ describe("executeBizCopilotAccountIntent (#4516)", () => {
     await seedSubscription(subs, "sub-alice", ALICE, v1.id, now + DAY);
     await seedSubscription(subs, "sub-bob", BOB, v2.id, now + DAY);
     await seedSubscription(subs, "sub-carol", CAROL, v1.id, now - 1000, now - 2 * DAY);
-    const intent = parseBizCopilotAccountIntent(
-      `Move ${ALICE} to current pricing because prices changed`,
-    ) as BizCopilotAccountIntent;
+    const intent = buildAccountIntent({ action: "move-current-pricing", userId: ALICE, reason: "prices changed" });
     const context = await executeBizCopilotAccountIntent(intent, deps(OPERATOR));
     expect(context.startsWith("BIZCOPILOT_ACCOUNT_RESULT: ")).toBe(true);
     const payload = parseContext(context);
@@ -718,25 +451,19 @@ describe("executeBizCopilotAccountIntent (#4516)", () => {
     const moved = await subs.getSubscription("sub-alice");
     expect(moved?.planId).toBe(v2.id);
 
-    const bobIntent = parseBizCopilotAccountIntent(
-      `Move ${BOB} to current pricing`,
-    ) as BizCopilotAccountIntent;
+    const bobIntent = buildAccountIntent({ action: "move-current-pricing", userId: BOB });
     const bobContext = await executeBizCopilotAccountIntent(bobIntent, deps(OPERATOR));
     expect(parseContext(bobContext).result.moves[0].outcome).toBe("already-current");
     expect(parseContext(bobContext).result.moves[0].moved).toBe(false);
 
-    const carolIntent = parseBizCopilotAccountIntent(
-      `Move ${CAROL} to current pricing`,
-    ) as BizCopilotAccountIntent;
+    const carolIntent = buildAccountIntent({ action: "move-current-pricing", userId: CAROL });
     const carolContext = await executeBizCopilotAccountIntent(carolIntent, deps(OPERATOR));
     expect(parseContext(carolContext).result.moves[0].outcome).toBe("skipped-not-live");
   });
 
   it("a version move for a login with no account is refused before any write", async () => {
     const { deps } = await setup();
-    const intent = parseBizCopilotAccountIntent(
-      `Move ${ALICE} to current pricing`,
-    ) as BizCopilotAccountIntent;
+    const intent = buildAccountIntent({ action: "move-current-pricing", userId: ALICE });
     const context = await executeBizCopilotAccountIntent(intent, deps(OPERATOR));
     expect(context.startsWith("BIZCOPILOT_ACCOUNT_ERROR: ")).toBe(true);
     expect(parseContext(context).error.error).toContain("No commercial account");
@@ -808,59 +535,3 @@ describe("executeBizCopilotAccountIntent (#4516)", () => {
   });
 });
 
-describe("runBizCopilotAccountBranch (#4516)", () => {
-  it("runs on a BizCopilot turn and audits the execution", async () => {
-    const { store, audit, deps } = await setup();
-    await seedAccount(store, ALICE);
-    const context = await runBizCopilotAccountBranch({
-      sourceTab: "BizCopilot",
-      userText: `Show account ${ALICE}`,
-      env: deps(OPERATOR).env,
-      userLogin: OPERATOR,
-      getOrm: () => ({}) as DatabaseORM,
-      audit,
-    });
-    expect(context.startsWith("BIZCOPILOT_ACCOUNT_RESULT: ")).toBe(true);
-    expect(parseContext(context).pageUrl).toBe(BIZCOPILOT_ACCOUNTS_PAGE_URL);
-    expect(auditTypes(audit)).toContain("bizcopilot.account_action_executed");
-  });
-
-  it("returns empty on a non-BizCopilot tab and on unrecognized text", async () => {
-    const { deps, audit } = await setup();
-    const branchDeps = (sourceTab: string, userText: string) => ({
-      sourceTab,
-      userText,
-      env: deps(OPERATOR).env,
-      userLogin: OPERATOR,
-      getOrm: () => ({}) as DatabaseORM,
-      audit,
-    });
-    expect(
-      await runBizCopilotAccountBranch(
-        branchDeps("Stock Copilot", `Show account ${ALICE}`),
-      ),
-    ).toBe("");
-    expect(
-      await runBizCopilotAccountBranch(branchDeps("BizCopilot", "Hello")),
-    ).toBe("");
-    expect(auditTypes(audit)).not.toContain("bizcopilot.account_action_executed");
-  });
-
-  it("answers a bare account command with the ask outcome instead of falling through (#4701)", async () => {
-    const { deps, audit } = await setup();
-    const context = await runBizCopilotAccountBranch({
-      sourceTab: "BizCopilot",
-      userText: "Show account",
-      env: deps(OPERATOR).env,
-      userLogin: OPERATOR,
-      getOrm: () => ({}) as DatabaseORM,
-      audit,
-    });
-    expect(context.startsWith("BIZCOPILOT_ACCOUNT_RESULT: ")).toBe(true);
-    const payload = parseContext(context);
-    expect(payload.needsIdentifier).toBe(true);
-    expect(payload.command).toBe("lookup");
-    expect(payload.pageUrl).toBe(BIZCOPILOT_ACCOUNTS_PAGE_URL);
-    expect(auditTypes(audit)).toContain("bizcopilot.account_action_executed");
-  });
-});
