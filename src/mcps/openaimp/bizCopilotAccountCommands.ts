@@ -41,7 +41,7 @@ export const BIZCOPILOT_ACCOUNT_TOOL_ACTIONS = [
 export type BizCopilotAccountToolAction =
   (typeof BIZCOPILOT_ACCOUNT_TOOL_ACTIONS)[number];
 
-const ManageAccountsInputSchema = z.object({
+export const ManageAccountsInputSchema = z.object({
   action: z
     .enum(BIZCOPILOT_ACCOUNT_TOOL_ACTIONS)
     .describe("Account administration operation (the eight BizCopilot account activities)"),
@@ -66,23 +66,28 @@ const ManageAccountsInputSchema = z.object({
     .string()
     .optional()
     .describe("Grant expiry date as the operator stated it (e.g. 2027-01-31)."),
+}).superRefine((input, ctx) => {
+  if (!input.userId.trim()) {
+    ctx.addIssue({ code: "custom", path: ["userId"], message: `userId is required for action '${input.action}'` });
+  }
+  if (input.action === "grant-subscription" && !input.planRef?.trim()) {
+    ctx.addIssue({ code: "custom", path: ["planRef"], message: "planRef is required for action 'grant-subscription'" });
+  }
+  if (input.action === "grant-free-access" && !input.kind) {
+    ctx.addIssue({ code: "custom", path: ["kind"], message: "kind is required for action 'grant-free-access'" });
+  }
 });
 
 type ManageAccountsInput = z.infer<typeof ManageAccountsInputSchema>;
 
 /** Exported for tests — a pure function. */
 export function buildAccountIntent(input: ManageAccountsInput): BizCopilotAccountIntent {
-  const userId = input.userId?.trim() ?? "";
-  if (!userId) {
-    throw new Error(`userId is required for action '${input.action}'`);
-  }
+  const userId = input.userId.trim();
   switch (input.action) {
     case "lookup":
       return { action: "lookup", userId };
     case "grant-subscription": {
-      const planRef = input.planRef?.trim() ?? "";
-      if (!planRef) throw new Error("planRef is required for action 'grant-subscription'");
-      return { action: "grant-subscription", userId, planRef };
+      return { action: "grant-subscription", userId, planRef: (input.planRef ?? "").trim() };
     }
     case "grant-unlimited-free":
       return {
@@ -94,11 +99,10 @@ export function buildAccountIntent(input: ManageAccountsInput): BizCopilotAccoun
     case "revoke-unlimited-free":
       return { action: "revoke-unlimited-free", userId };
     case "grant-free-access": {
-      if (!input.kind) throw new Error("kind is required for action 'grant-free-access'");
       return {
         action: "grant-free-access",
         userId,
-        kind: input.kind,
+        kind: input.kind as "lifetime" | "limited", // schema superRefine requires kind
         reason: input.reason?.trim() ? input.reason.trim() : null,
         expiresRaw: input.expiresRaw?.trim() ? input.expiresRaw.trim() : null,
       };

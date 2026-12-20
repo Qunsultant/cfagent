@@ -9,10 +9,12 @@ import { describe, it, expect } from "vitest";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import {
   ManageAccountsCommand,
+  ManageAccountsInputSchema,
   buildAccountIntent,
 } from "../src/mcps/openaimp/bizCopilotAccountCommands";
 import {
   ManageChannelsCommand,
+  ManageChannelsInputSchema,
   buildChannelIntent,
 } from "../src/mcps/openaimp/bizCopilotChannelCommands";
 import { MCP_TOOL_SCOPES } from "../src/supra/suprasec/core/authz/mcpPermissionPorts";
@@ -48,13 +50,13 @@ describe("BizCopilot account/channel MCP tools (#7466)", () => {
       reason: null,
       expiresRaw: null,
     });
-    expect(() => buildAccountIntent({ action: "lookup", userId: " " })).toThrow(/userId is required/);
-    expect(() =>
-      buildAccountIntent({ action: "grant-subscription", userId: "a@example.com" }),
-    ).toThrow(/planRef is required/);
-    expect(() =>
-      buildAccountIntent({ action: "grant-free-access", userId: "a@example.com" }),
-    ).toThrow(/kind is required/);
+    expect(ManageAccountsInputSchema.safeParse({ action: "lookup", userId: " " }).success).toBe(false);
+    expect(
+      ManageAccountsInputSchema.safeParse({ action: "grant-subscription", userId: "a@example.com" }).success,
+    ).toBe(false);
+    expect(
+      ManageAccountsInputSchema.safeParse({ action: "grant-free-access", userId: "a@example.com" }).success,
+    ).toBe(false);
   });
 
   it("builds channel intents and refuses missing identifiers", () => {
@@ -67,10 +69,8 @@ describe("BizCopilot account/channel MCP tools (#7466)", () => {
       tenantId: "acme",
       channel: "slack",
     });
-    expect(() => buildChannelIntent({ action: "show", tenantId: "" })).toThrow(/tenantId is required/);
-    expect(() => buildChannelIntent({ action: "enable", tenantId: "acme" })).toThrow(
-      /channel is required/,
-    );
+    expect(ManageChannelsInputSchema.safeParse({ action: "show", tenantId: "" }).success).toBe(false);
+    expect(ManageChannelsInputSchema.safeParse({ action: "enable", tenantId: "acme" }).success).toBe(false);
   });
 
   it("manage_channels fails closed with no acting login", async () => {

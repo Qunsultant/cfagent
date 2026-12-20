@@ -41,7 +41,7 @@ export type BizCopilotChannelToolAction =
 
 const CHANNEL_IDS = ["email", "slack", "webhook", "copilot", "docs"] as const;
 
-const ManageChannelsInputSchema = z.object({
+export const ManageChannelsInputSchema = z.object({
   action: z
     .enum(BIZCOPILOT_CHANNEL_TOOL_ACTIONS)
     .describe("Channel administration operation: show, enforcement state, enable, or disable"),
@@ -54,6 +54,13 @@ const ManageChannelsInputSchema = z.object({
     .enum(CHANNEL_IDS)
     .optional()
     .describe("Channel id — required for enable/disable, optional for enforcement. 'copilot' is the Copilot card."),
+}).superRefine((input, ctx) => {
+  if (!input.tenantId.trim()) {
+    ctx.addIssue({ code: "custom", path: ["tenantId"], message: `tenantId is required for action '${input.action}'` });
+  }
+  if ((input.action === "enable" || input.action === "disable") && !input.channel) {
+    ctx.addIssue({ code: "custom", path: ["channel"], message: `channel is required for action '${input.action}'` });
+  }
 });
 
 type ManageChannelsInput = z.infer<typeof ManageChannelsInputSchema>;
@@ -68,10 +75,7 @@ export interface ManageChannelsCommandSeams {
 
 /** Exported for tests — a pure function. */
 export function buildChannelIntent(input: ManageChannelsInput): BizCopilotChannelIntent {
-  const tenantId = input.tenantId?.trim() ?? "";
-  if (!tenantId) {
-    throw new Error(`tenantId is required for action '${input.action}'`);
-  }
+  const tenantId = input.tenantId.trim();
   const channel = input.channel as TenantChannelId | undefined;
   switch (input.action) {
     case "show":
@@ -81,10 +85,9 @@ export function buildChannelIntent(input: ManageChannelsInput): BizCopilotChanne
         ? { action: "enforcement", tenantId, channel }
         : { action: "enforcement", tenantId };
     case "enable":
-    case "disable": {
-      if (!channel) throw new Error(`channel is required for action '${input.action}'`);
-      return { action: input.action, tenantId, channel };
-    }
+    case "disable":
+      // schema superRefine requires channel for enable/disable
+      return { action: input.action, tenantId, channel: channel as TenantChannelId };
   }
 }
 
