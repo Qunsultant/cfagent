@@ -22,6 +22,7 @@
  * SERVER-ONLY: the D1 adapters' graph is server-only.
  * Client-reachable modules import port TYPES only.
  */
+import { BusinessError } from "../outcomes/outcomeAspects";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import {
   masEvents,
@@ -69,9 +70,10 @@ export function createOrmFamilyPorts(env: {
 }): OrmFamilyPorts {
   const binding = env?.AGENT_DB as D1Database | undefined;
   if (!binding) {
-    throw new Error(
-      "ORM-family storage requires the D1 AGENT_DB binding (fail closed, no DO fallback, #7980)",
-    );
+    throw new BusinessError("FAILURE_SETTINGS_STORE_UNAVAILABLE", {
+      reason:
+        "ORM-family storage requires the D1 AGENT_DB binding (fail closed, no DO fallback, #7980)",
+    });
   }
   const key = binding as unknown as object;
   let ports = cache.get(key);

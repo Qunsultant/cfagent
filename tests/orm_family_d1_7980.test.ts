@@ -61,10 +61,16 @@ function tx(id: string, over: Partial<TransactionRecord> = {}): TransactionRecor
 
 describe("orm family D1 composition (#7980)", () => {
   it("fails closed when AGENT_DB is unbound", () => {
-    expect(() => createOrmFamilyPorts({})).toThrow(/AGENT_DB/);
-    expect(() => createOrmFamilyPorts({ AGENT_DB: undefined })).toThrow(
-      /fail closed/,
-    );
+    for (const env of [{}, { AGENT_DB: undefined }]) {
+      try {
+        createOrmFamilyPorts(env);
+        expect.unreachable("unbound AGENT_DB must throw");
+      } catch (err) {
+        const e = err as { code?: string; context?: { reason?: string } };
+        expect(e.code).toBe("FAILURE_SETTINGS_STORE_UNAVAILABLE");
+        expect(e.context?.reason).toMatch(/AGENT_DB.*fail closed/);
+      }
+    }
   });
 
   it("memoizes per binding and derives a distinct-table census", () => {
@@ -113,10 +119,14 @@ describe("memory D1 adapter (#7980)", () => {
     expect(await memory.count()).toBe(3);
     expect(await memory.delete("missing")).toBe(false);
     expect(await memory.delete("k3")).toBe(true);
-    await expect(memory.deleteWhere({})).rejects.toThrow(/empty predicate/);
-    await expect(memory.updateWhere({}, { value: "x" })).rejects.toThrow(
-      /empty predicate/,
-    );
+    await expect(memory.deleteWhere({})).rejects.toMatchObject({
+      code: "FAILURE_UNEXPECTED_ERROR",
+      context: { reason: expect.stringMatching(/empty predicate/) },
+    });
+    await expect(memory.updateWhere({}, { value: "x" })).rejects.toMatchObject({
+      code: "FAILURE_UNEXPECTED_ERROR",
+      context: { reason: expect.stringMatching(/empty predicate/) },
+    });
     expect(await memory.clear()).toBe(2);
     expect(await memory.count()).toBe(0);
   });

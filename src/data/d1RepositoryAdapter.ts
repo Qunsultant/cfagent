@@ -59,6 +59,7 @@ import {
   type AnyColumn,
   type SQL,
 } from "drizzle-orm";
+import { BusinessError } from "../outcomes/outcomeAspects";
 import type {
   AsyncFullRepositoryPort,
   RepositoryQueryOptions,
@@ -67,7 +68,7 @@ import type {
 
 /** The drizzle D1 database handle the engine runs over (structural). */
 export interface D1RepositoryDb {
-  select: (...args: never[]) => any;
+  select: (...args: any[]) => any;
   insert: (table: any) => any;
   update: (table: any) => any;
   delete: (table: any) => any;
@@ -115,9 +116,9 @@ export class D1RepositoryAdapter<T extends Record<string, any>>
   protected columnFor(key: string): AnyColumn {
     const column = this.columnsByKey[key];
     if (!column) {
-      throw new Error(
-        `D1RepositoryAdapter: unknown ${this.tableName} column '${key}'`,
-      );
+      throw new BusinessError("FAILURE_UNEXPECTED_ERROR", {
+        reason: `D1RepositoryAdapter: unknown ${this.tableName} column '${key}'`,
+      });
     }
     return column;
   }
@@ -160,9 +161,9 @@ export class D1RepositoryAdapter<T extends Record<string, any>>
     for (const [prop, value] of Object.entries(updates)) {
       if (prop === this.config.idField || value === undefined) continue;
       if (!this.tableProps.includes(prop)) {
-        throw new Error(
-          `D1RepositoryAdapter: unknown ${this.tableName} field '${prop}'`,
-        );
+        throw new BusinessError("FAILURE_UNEXPECTED_ERROR", {
+          reason: `D1RepositoryAdapter: unknown ${this.tableName} field '${prop}'`,
+        });
       }
       const serialize = this.config.serialize?.[prop as keyof T & string];
       set[prop] = serialize ? serialize(value) : value;
@@ -183,7 +184,9 @@ export class D1RepositoryAdapter<T extends Record<string, any>>
       else if (op === "$gte") conditions.push(gte(column, bound as never));
       else if (op === "$like") {
         if (typeof bound !== "string") {
-          throw new Error("Repository where $like pattern must be a string");
+          throw new BusinessError("FAILURE_UNEXPECTED_ERROR", {
+            reason: "Repository where $like pattern must be a string",
+          });
         }
         // SQLite/D1 has no ILIKE: lower(col) LIKE lower(pattern),
         // the DO leg's exact form (#4751).
@@ -203,7 +206,9 @@ export class D1RepositoryAdapter<T extends Record<string, any>>
       if (value === undefined || value === null) continue;
       if (key === "$or") {
         if (!Array.isArray(value)) {
-          throw new Error("Repository where $or must be an array of where objects");
+          throw new BusinessError("FAILURE_UNEXPECTED_ERROR", {
+            reason: "Repository where $or must be an array of where objects",
+          });
         }
         const branches = (value as unknown[])
           .filter(
@@ -237,9 +242,9 @@ export class D1RepositoryAdapter<T extends Record<string, any>>
 
   async findMany(options: RepositoryQueryOptions = {}): Promise<T[]> {
     if (options.raw) {
-      throw new Error(
-        `D1RepositoryAdapter: the raw read option is not implemented on the D1 leg for ${this.tableName} (no consumer uses it)`,
-      );
+      throw new BusinessError("FAILURE_UNEXPECTED_ERROR", {
+        reason: `D1RepositoryAdapter: the raw read option is not implemented on the D1 leg for ${this.tableName} (no consumer uses it)`,
+      });
     }
     const query = this.db.select().from(this.config.table);
     const condition = this.whereCondition(options.where);
@@ -306,9 +311,9 @@ export class D1RepositoryAdapter<T extends Record<string, any>>
           value,
         )
       ) {
-        throw new Error(
-          `D1RepositoryAdapter.update verification failed on ${this.tableName}: field ${prop} did not read back as written`,
-        );
+        throw new BusinessError("FAILURE_UNEXPECTED_ERROR", {
+          reason: `D1RepositoryAdapter.update verification failed on ${this.tableName}: field ${prop} did not read back as written`,
+        });
       }
     }
     return after;
@@ -347,9 +352,9 @@ export class D1RepositoryAdapter<T extends Record<string, any>>
   ): Promise<number> {
     const condition = this.whereCondition(where);
     if (!condition) {
-      throw new Error(
-        `D1RepositoryAdapter.updateWhere refused on ${this.tableName}: an empty predicate would update every row`,
-      );
+      throw new BusinessError("FAILURE_UNEXPECTED_ERROR", {
+        reason: `D1RepositoryAdapter.updateWhere refused on ${this.tableName}: an empty predicate would update every row`,
+      });
     }
     const setRow = this.toSet(set);
     if (Object.keys(setRow).length === 0) return 0;
@@ -382,9 +387,9 @@ export class D1RepositoryAdapter<T extends Record<string, any>>
   async deleteWhere(where: RepositoryWhere): Promise<number> {
     const condition = this.whereCondition(where);
     if (!condition) {
-      throw new Error(
-        `D1RepositoryAdapter.deleteWhere refused on ${this.tableName}: an empty predicate would delete every row`,
-      );
+      throw new BusinessError("FAILURE_UNEXPECTED_ERROR", {
+        reason: `D1RepositoryAdapter.deleteWhere refused on ${this.tableName}: an empty predicate would delete every row`,
+      });
     }
     const before = await this.count(where);
     await this.db.delete(this.config.table).where(condition);
