@@ -88,7 +88,11 @@ function stripComments(src: string): string {
   return out;
 }
 const STRIPPED = new Map(SRC_FILES.map((f) => [f, stripComments(TEXT.get(f)!)]));
-const isAboveLayer = (f: string): boolean => !f.startsWith("src/data/");
+// #7530 DO-exit: capability adapter homes are data layer too —
+// adapters land under src/supra/<capability>/adapters/ and speak
+// D1 there; above-layer means outside both homes.
+const isAboveLayer = (f: string): boolean =>
+  !f.startsWith("src/data/") && !/^src\/supra\/[^/]+\/adapters\//.test(f);
 
 const STORAGE_EXEC_PATTERN =
   /(?:\bsql|\bstorage|this\.sql|ctx\.storage(?:\.sql)?|\.sql)\s*\.\s*exec\s*\(/g;
@@ -588,7 +592,7 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   unified_schedules: {
     layer: ["src/data/doSqliteUnifiedScheduleAdapter.ts"],
   },
-  mas_enrichment_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
+  mas_enrichment_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/supra/supratap/adapters/d1EnrichmentAdapter.ts"] },
   mas_messages: {
     layer: ["src/data/schemaComponent/doDmlEntries.ts"],
   },
@@ -611,18 +615,18 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_referrals: { layer: [] },
   webhook_replay_nonces: { layer: [] },
   mas_options_chain_cache: { layer: [] },
-  mas_reports: { layer: ["src/data/doSqliteCanonicalReportStoreAdapter.ts"] },
-  mas_goals: { layer: ["src/data/doSqliteGoalScenarioAdapter.ts"] },
-  mas_scenarios: { layer: ["src/data/doSqliteGoalScenarioAdapter.ts"] },
-  mas_outcomes: { layer: ["src/data/doSqliteGoalScenarioAdapter.ts"] },
+  mas_reports: { layer: ["src/data/doSqliteCanonicalReportStoreAdapter.ts", "src/supra/suprakno/adapters/d1CanonicalReportStoreAdapter.ts"] },
+  mas_goals: { layer: ["src/data/doSqliteGoalScenarioAdapter.ts", "src/supra/suprares/adapters/d1GoalScenarioAdapter.ts"] },
+  mas_scenarios: { layer: ["src/data/doSqliteGoalScenarioAdapter.ts", "src/supra/suprares/adapters/d1GoalScenarioAdapter.ts"] },
+  mas_outcomes: { layer: ["src/data/doSqliteGoalScenarioAdapter.ts", "src/supra/suprares/adapters/d1GoalScenarioAdapter.ts"] },
   mas_job_outcomes: {
-    layer: ["src/data/doSqliteJobOutcomeAdapter.ts"],
+    layer: ["src/data/doSqliteJobOutcomeAdapter.ts", "src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts"],
   },
   mas_job_outcomes_meta: {
-    layer: ["src/data/doSqliteJobOutcomeAdapter.ts", "src/data/schemaComponent/doDmlEntries.ts"],
+    layer: ["src/data/doSqliteJobOutcomeAdapter.ts", "src/data/schemaComponent/doDmlEntries.ts", "src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts"],
   },
-  mas_strategy_reviews: { layer: ["src/data/doSqliteStrategyReviewAdapter.ts"] },
-  mas_outcome_tracking: { layer: ["src/data/doSqliteOutcomeTrackingAdapter.ts"] },
+  mas_strategy_reviews: { layer: ["src/data/doSqliteStrategyReviewAdapter.ts", "src/supra/suprares/adapters/d1StrategyReviewAdapter.ts"] },
+  mas_outcome_tracking: { layer: ["src/data/doSqliteOutcomeTrackingAdapter.ts", "src/supra/supralin/adapters/d1OutcomeTrackingAdapter.ts"] },
   mas_comparison_arm_outcomes: { layer: ["src/data/doSqliteComparisonLedgerAdapter.ts"] },
   mas_screening_activity: { layer: ["src/data/doSqliteScreeningActivityAdapter.ts"] },
   mas_challengers: { layer: ["src/data/doSqliteChallengerAdapter.ts"] },
