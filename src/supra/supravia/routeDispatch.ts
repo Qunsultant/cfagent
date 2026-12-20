@@ -32,7 +32,6 @@ import { type ReportDispatchDeps } from "@supra/pub/research";
 import type { ResearchExecutionPath } from "../../services/researchTaskLedger";
 import type { ReportsRouteDeps } from "../../server/routes/handlers/reports";
 import type { McpChatNlqRouteDeps } from "../../server/routes/handlers/mcpChatNlq";
-import type { AutopilotRouteDeps } from "../../server/routes/handlers/autopilot";
 import type { SchedulesRouteDeps } from "../../server/routes/handlers/schedules";
 import type { EtradeBrokerRouteDeps } from "../../server/routes/handlers/etradeBroker";
 import { handleReportsRoutes, makeSubmitFollowupDelivery } from "../../server/routes/handlers/reports";

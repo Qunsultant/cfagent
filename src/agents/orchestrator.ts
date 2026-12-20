@@ -41,11 +41,6 @@ import { DatabaseORM } from "../orm";
 import { PaymentGatewayService, normalizeGateway, isWebhookGateway, isSupportedGateway, SUPPORTED_GATEWAYS, type SupportedGateway } from "../services/payments";
 import { computePortfolioRisk, aggregatePortfolioRisk, resolvePositionsSnapshot, evaluatePostTradeTotals, type CandidateGreekContribution } from "../services/portfolioRisk";
 import { ETradeThinkHarness } from "../services/thinkHarness";
-import {
-  type OrderIntent,
-  type PolicyVerdict,
-  type PolicyVerdictAttestation,
-} from "../services/riskPolicyEngine";
 import { assessPortfolioConcentration } from "../services/portfolioConcentration";
 import { sizeCandidateAgainstPortfolio, type SizingCandidate } from "../services/positionSizing";
 import { generateHedgeProposals } from "../services/hedgeProposals";
@@ -74,7 +69,7 @@ import {
 import type { PaymentsFlowScopedModes } from "../config/paymentsFlowModes";
 import { BROKER_CATALOG, brokerCopilotCapability, isCopilotBroker, type AccountBindingTuple } from "../trading";
 import { maskAccountId } from "../config/accountBindings";
-import { accountBindingAuditFields, resolveValidatedExecutionAccountContext, type ExecutionAccountContext } from "../services/accountBindings";
+import { accountBindingAuditFields, resolveValidatedExecutionAccountContext } from "../services/accountBindings";
 import { buildOptionsDiscoveryPorts, createOptionsDiscoveryPorts } from "../data/createOptionsDiscoveryPorts";
 import { createReportConfirmationAdapter } from "../data/createReportConfirmationPorts";
 import { createD1UnifiedSchedulePorts } from "../data/createUnifiedSchedulePorts";

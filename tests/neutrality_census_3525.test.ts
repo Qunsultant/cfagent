@@ -1565,7 +1565,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/orchestrator.ts", "etrade", 20],
   ["src/supra/supraflo/core/asyncJobs.ts", "etrade", 12],
   ["src/supra/suprareg/core/capabilityRoutes.ts", "alpaca", 2],
-  ["src/agents/orchestrator/autopilot.ts", "etrade", 7],
+  // #7979: autopilot policy moved agent folder -> service; same 7 matching lines, row follows the file.
+  ["src/services/autopilotPolicy.ts", "etrade", 7],
   ["src/supra/suprapub/doors/goalScreenDispatch.ts", "yahoo", 1],
   ["src/agents/orchestrator/meshDoors.ts", "alpaca", 12],
   ["src/agents/orchestrator/meshDoors.ts", "etrade", 30],

@@ -29,7 +29,7 @@ import {
   createD1SessionDb,
 } from "../src/data/d1SessionAdapter";
 import { ScheduledTasksService } from "../src/services/scheduledTasks";
-import { fetchBrokerBalanceSnapshot } from "../src/agents/orchestrator/autopilot";
+import { fetchBrokerBalanceSnapshot } from "../src/services/autopilotPolicy";
 import { handleEtradeDiagnostics } from "../src/server/routes/handlers/etradeBrokerDiagnostics";
 import { renewAllStoredETradeTokens, getStoredTokens, getMidnightEtUtcMs } from "@supra/sec/identity/etradeOAuth";
 import { ETradeRestClient } from "../src/trading";

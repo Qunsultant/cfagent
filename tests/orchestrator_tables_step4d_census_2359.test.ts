@@ -185,7 +185,7 @@ describe("4d family census: surface-1 execution sites", () => {
       "src/services/scheduledReports.ts",
       "src/services/reportSemanticIndex.ts",
       "src/services/screenerPresetResolution.ts",
-      "src/agents/orchestrator/autopilot.ts",
+      "src/services/autopilotPolicy.ts",
       "src/agents/orchestrator/chatTurnHelpers.ts",
       "src/server/routes/handlers/autopilot.ts",
       "src/supra/suprares/core/screenerPresetService.ts",

@@ -112,7 +112,6 @@ describe("Issue #5061 — autopilot verdict trend", () => {
       verdict(true, null),
     ];
     const ctx = {
-      ensureTables: () => ({}),
       env: {} as any,
       audit: () => {},
       getAutopilotState: async () => ({ running: true, killSwitch: false }),

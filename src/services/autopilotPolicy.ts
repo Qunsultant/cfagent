@@ -25,6 +25,7 @@ import type { AgentName, Env } from "../types";
 import { getValidTokens, etradeIdentityFromLogin } from "@supra/sec/identity/etradeOAuth";
 import { ETradeRestClient } from "../trading";
 import { maskAccountId } from "../config/accountBindings";
+import { resolveSessionSecret } from "../config/sessionSecret";
 import type { ExecutionAccountContext } from "../services/accountBindings";
 import { AGENT_DIDS } from "../agents/did";
 import {
@@ -307,7 +308,7 @@ export async function evaluateAndRecordAutopilotVerdict(
   });
 
   const attestation = await attestVerdict(verdict, {
-    signingKey: deps.env.SESSION_SECRET,
+    signingKey: resolveSessionSecret(deps.env),
     authorizerDid: state.running ? AGENT_DIDS.ORCHESTRATOR : "did:user:pending-human-authorization",
   });
 
