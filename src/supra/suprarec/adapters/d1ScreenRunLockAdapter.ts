@@ -8,9 +8,6 @@
  * why synchronous) lives on the port in screenRunLockPorts.ts.
  */
 import type { SchemaMigrationMode } from "../../../config/schemaMigrationModes";
-import { applyDoSchemaMigrations } from "../../../data/doSchemaMigrations";
-import { externalDropTableSql } from "../../../data/externalDdl";
-import type { DoSchemaMigration } from "../../../ports/schemaMigration";
 import {
   SCREEN_RUN_LOCK_STALE_MS,
   type ScreenRunLockAcquisition,
@@ -26,21 +23,6 @@ type Row = Record<string, unknown>;
  * exact statement, so the two modes can never drift apart.
  */
 
-/**
- * #1767 (parent #1717): the screen-run-lock store's first
- * framework migration. v1 is the table exactly as the legacy
- * path creates it — IF NOT EXISTS, so an instance whose table
- * was created by the legacy path converges on first managed
- * ensure (ledger row recorded, no DDL error, no data loss).
- * A future lock-schema change rides as v2, never as an edit
- * to this migration's `up` (applied instances never re-run v1).
- */
-export const SCREEN_RUN_LOCK_SCHEMA_MIGRATION: DoSchemaMigration = {
-  version: 1,
-  name: "0001_screen_run_locks",
-  up: [SCREEN_RUN_LOCK_TABLE_DDL],
-  down: [externalDropTableSql("screen_run_locks")],
-};
 
 /** Options for the #1767 framework wiring; unset = legacy. */
 export interface D1ScreenRunLockOptions {
@@ -48,6 +30,7 @@ export interface D1ScreenRunLockOptions {
 }
 
 export class D1ScreenRunLock {
+  private exec = (sql: string, ...p: unknown[]) => execD1(this.db, sql, ...p);
   constructor(private readonly db: D1Database,
     private readonly options: D1ScreenRunLockOptions = {},
   ) {}
@@ -58,7 +41,7 @@ export class D1ScreenRunLock {
     userLogin: string,
     universe: string,
     now: number = Date.now()
-  ): ScreenRunLockAcquisition {
+  ): Promise<ScreenRunLockAcquisition> {
     
     const token = crypto.randomUUID();
     await this.exec(
@@ -130,7 +113,7 @@ export class D1ScreenRunLock {
     userLogin: string,
     universe: string,
     now: number = Date.now()
-  ): { running: boolean; startedAt: number | null } {
+  ): Promise<{ running: boolean; startedAt: number | null }> {
     
     const rows = Array.from(
       await this.exec(

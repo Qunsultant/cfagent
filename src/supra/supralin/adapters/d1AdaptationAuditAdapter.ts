@@ -9,7 +9,7 @@ import type {
 } from "../../../data/adaptationAuditPorts";
 
 export interface AsyncAdaptationAuditStore {
-  async insert(
+  insert(
     rec: AdaptationRecord,
     status: "applied" | "blocked",
     blockReason: string | null,

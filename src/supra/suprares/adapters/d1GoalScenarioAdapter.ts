@@ -97,7 +97,6 @@ export class D1GoalScenarioStore {
   async ensureSchema(): Promise<void> { /* schema pre-deploy in D1 (#7530) */ }
 
   async createGoal(input: CreateGoalInput): Promise<GoalRecord> {
-    this.ensureTables();
     const now = new Date().toISOString();
     const goal: GoalRecord = {
       id: newId("goal"),
@@ -120,7 +119,6 @@ export class D1GoalScenarioStore {
   }
 
   async getGoal(userLogin: string, id: string): Promise<GoalRecord | null> {
-    this.ensureTables();
     const rows = Array.from(
       await this.exec(`SELECT * FROM mas_goals WHERE id = ? AND user_login = ?`, id, userLogin)
     ) as any[];
@@ -128,7 +126,6 @@ export class D1GoalScenarioStore {
   }
 
   async listGoals(userLogin: string, status?: GoalStatus): Promise<GoalRecord[]> {
-    this.ensureTables();
     const rows = status
       ? (Array.from(
           await this.exec(
@@ -143,7 +140,6 @@ export class D1GoalScenarioStore {
   }
 
   async updateGoalStatus(userLogin: string, id: string, status: GoalStatus): Promise<boolean> {
-    this.ensureTables();
     // Tenant check first: MockSqlStorage and real SqlStorage differ in what
     // an UPDATE result reports, so existence is proven by a scoped read.
     if (!await this.getGoal(userLogin, id)) return false;
@@ -155,7 +151,6 @@ export class D1GoalScenarioStore {
   }
 
   async createScenario(input: CreateScenarioInput): Promise<ScenarioRecord | null> {
-    this.ensureTables();
     const userLogin = input.userLogin || "default";
     // No orphan scenarios, and no attaching to another tenant's goal.
     if (!await this.getGoal(userLogin, input.goalId)) return null;
@@ -182,7 +177,6 @@ export class D1GoalScenarioStore {
   }
 
   async getScenario(userLogin: string, id: string): Promise<ScenarioRecord | null> {
-    this.ensureTables();
     const rows = Array.from(
       await this.exec(`SELECT * FROM mas_scenarios WHERE id = ? AND user_login = ?`, id, userLogin)
     ) as any[];
@@ -190,7 +184,6 @@ export class D1GoalScenarioStore {
   }
 
   async listScenarios(userLogin: string, goalId: string): Promise<ScenarioRecord[]> {
-    this.ensureTables();
     const rows = Array.from(
       await this.exec(
         `SELECT * FROM mas_scenarios WHERE user_login = ? AND goal_id = ? ORDER BY created_at DESC LIMIT 100`,
@@ -201,7 +194,6 @@ export class D1GoalScenarioStore {
   }
 
   async recordOutcome(input: RecordOutcomeInput): Promise<OutcomeRecord | null> {
-    this.ensureTables();
     const userLogin = input.userLogin || "default";
     // Referential honesty: a named parent must exist for THIS tenant.
     if (input.scenarioId && !await this.getScenario(userLogin, input.scenarioId)) return null;
@@ -231,7 +223,6 @@ export class D1GoalScenarioStore {
     userLogin: string,
     filter?: { scenarioId?: string; goalId?: string }
   ): Promise<OutcomeRecord[]> {
-    this.ensureTables();
     let rows: any[];
     if (filter?.scenarioId) {
       rows = Array.from(

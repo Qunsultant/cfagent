@@ -52,6 +52,7 @@ const CREATE_RUNS_SQL = "";
 const CREATE_RUNS_INDEX_SQL = "";
 
 export class D1EnrichmentStore {
+  private exec = (sql: string, ...p: unknown[]) => execD1(this.db, sql, ...p);
   /** The settings port over the same handle (killswitch key only). */
   private readonly settings: SettingsPort;
   // #3515 S3 batch 7 — optional sink injection (d1QueryLogger precedent);
@@ -64,7 +65,7 @@ export class D1EnrichmentStore {
   ) {
     this.log = createStructuredLogger(
       options?.sink ?? new ConsoleObservabilitySink(),
-      { component: "supra/supratap/d1EnrichmentAdapter" },
+      { component: "data/doSqliteEnrichmentAdapter" },
     );
     this.settings = { get: () => null, set: () => {} } as never;
   }
@@ -101,7 +102,7 @@ export class D1EnrichmentStore {
       if (value === null) return "clear";
       return parseKillswitchValue(value);
     } catch (err) {
-      this.log.error("d1EnrichmentAdapter.killswitch_read_failed", {
+      this.log.error("doSqliteEnrichmentAdapter.killswitch_read_failed", {
         message: "[Enrichment] Killswitch read failed; halting enrichment (fail-closed):",
         error: err instanceof Error ? err.message : String(err),
       });
@@ -122,7 +123,7 @@ export class D1EnrichmentStore {
     // both the sync throw and the async rejection land in the same
     // ignored-error log.
     const auditFailed = (err: unknown) => {
-      this.log.error("d1EnrichmentAdapter.killswitch_audit_failed", {
+      this.log.error("doSqliteEnrichmentAdapter.killswitch_audit_failed", {
         message: "[Enrichment] Killswitch audit failed (ignored):",
         error: err instanceof Error ? err.message : String(err),
         state,

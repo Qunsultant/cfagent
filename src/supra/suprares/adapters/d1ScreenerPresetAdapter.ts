@@ -60,7 +60,7 @@ export class D1ScreenerPresetStore {
   async getResolutionRow(
     id: string,
     userLogin: string
-  ): { asset_class: unknown; criteria_json: unknown } | null {
+  ): Promise<{ asset_class: unknown; criteria_json: unknown } | null> {
     const rows = Array.from(
       await this.exec(
         "SELECT asset_class, criteria_json FROM mas_screener_presets WHERE id = ? AND user_login = ?",

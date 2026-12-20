@@ -3,9 +3,15 @@
  * Issue #5034 — DO SQLite adapter for `mas_ladder_states` (#3887);
  * a rung is recorded only after the broker returned an id.
  */
+import type { SqlStorage } from "../../../orm";
 import type { LadderStateStore, StoredLadderRung, StoredLadderState } from "../../../data/ladderStatePorts";
 
-export function createD1LadderStateStore(db: D1Database): LadderStateStore {
+export interface AsyncLadderStateStore {
+  save(state: StoredLadderState): Promise<void>;
+  load(ladderId: string): Promise<StoredLadderState | null>;
+}
+
+export function createD1LadderStateStore(db: D1Database): AsyncLadderStateStore {
   let ensured = false;
   const ensure = () => {
     if (ensured) return;
