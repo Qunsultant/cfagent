@@ -158,9 +158,80 @@ A slice conforms when, for every table and operation it touches:
 - no node-local state, lock, timer, or clock participates in correctness;
 - nothing in the slice's justification rests on execution model above the layer.
 
-Conformance is checked by pins over the schema and statement catalogue (writer census, portable-SQL pin, DDL/DML externalization) — the pins guard the design; they are not a substitute for it.
+Conformance is checked by pins over the schema and statement catalogue (writer census, portable-SQL pin, DDL/DML externalization) and against the numbered requirements: design-time (DT-1…DT-10), runtime (RT-1…RT-10), performance (PF-1…PF-6), security (SC-1…SC-7) — the pins guard the design; they are not a substitute for it.
 
-## 10. Known gaps against this contract
+## 10. Sources — TOGAF and DAMA-DMBOK
+
+Requirements in this document are drawn from two established bodies of practice, plus platform rulings where they are stricter. Every requirement in §11–§14 carries its source tag; a requirement with no source is not added.
+
+- **[TOGAF]** TOGAF data architecture principles (§2.1) and its data architecture discipline: conceptual/logical/physical models, data entity and component catalogues, matrices of entity-to-capability and entity-to-application, and architecture governance over change.
+- **[DMBOK]** DAMA-DMBOK knowledge areas, applied as follows:
+  - *Data Governance* — ownership/trusteeship, stewardship, policy and standards enforcement (§2 P4, §11).
+  - *Data Architecture* — models at conceptual, logical, physical levels; one architecture, governed evolution (§8, §11).
+  - *Data Modeling and Design* — normalization, keys, constraints, naming and definition standards (§5, §11).
+  - *Data Storage and Operations* — availability, backup/recovery, retention, lifecycle, performance management (§12–§13).
+  - *Data Security* — classification, access control, protection of sensitive data, audit (§14).
+  - *Data Integration and Interoperability* — one definition shared across capabilities; integration through owner operations, not copies (§2 P2/P5).
+  - *Reference and Master Data* — vocabularies and master entities as governed data (§5, §6).
+  - *Metadata* — definitions, lineage, and catalogues as first-class, machine-checked where possible (§11).
+  - *Data Quality* — accuracy, completeness, consistency, timeliness measured against defined dimensions; defects prevented by design, measured by checks (§11, §12).
+  - *Documents and Content* and *Data Warehousing and Business Intelligence* — applicable only where the platform stores documents or analytical copies; analytical copies, where they exist, are derived and rebuildable, never a second home for a fact (§4).
+- **[Platform]** Owner rulings recorded in the programme: 3NF zero exceptions, integrity over performance, one of everything, structure before runtime, sync/async above the layer.
+
+## 11. Design-time requirements
+
+Requirements satisfied when the model and schema are designed, before runtime code exists. Each is checkable from the schema and catalogues alone.
+
+- **DT-1 [DMBOK Modeling][Platform]** Every domain has conceptual, logical, and physical models; the logical model is in at least 3NF, zero exceptions (§5).
+- **DT-2 [DMBOK Modeling]** Every entity has a defined primary key, foreign keys for every relationship, unique constraints for every natural key, and check constraints or vocabulary foreign keys for every domain (§3).
+- **DT-3 [DMBOK Reference/Master][TOGAF P5]** Vocabularies, statuses, and catalogues are master tables with canonical seed; one definition per concept platform-wide.
+- **DT-4 [DMBOK Governance][TOGAF P4]** Every table has a named trustee capability and exactly one writer, recorded in the census and machine-checked.
+- **DT-5 [DMBOK Metadata][TOGAF]** Definitions, ownership, lineage, and entity-to-capability mapping live in catalogues; naming follows the one naming standard; definitions are referenced, never restated.
+- **DT-6 [DMBOK Security][Platform]** Tenant scoping is designed into keys (composite unique/FK including `tenant_id`); data classification (public, internal, tenant-confidential, secret) is assigned per entity at design time (§6, §14).
+- **DT-7 [DMBOK Quality]** Data-quality dimensions per entity are defined at design time — accuracy, completeness, consistency, timeliness — with the constraint or check that enforces each; quality is prevented by design first, measured second.
+- **DT-8 [DMBOK Storage/Operations]** Retention, archival, erasure, and lifecycle are designed per entity, including tenant erasure provable from the data (§6).
+- **DT-9 [TOGAF][Platform]** Schema change is designed as pre-deploy migration, backward-compatible through rolling deploy; no runtime DDL (§7).
+- **DT-10 [Platform]** No design decision rests on execution model above the layer; no structure encodes a single-node or single-tenant assumption.
+
+## 12. Runtime requirements
+
+Requirements the one runtime layer (§8 Phase 2) must satisfy for every operation, every capability, every node.
+
+- **RT-1 [Platform][DMBOK Storage/Operations]** ACID unit of work: multi-row operations execute as one transaction; partial application is impossible (§4).
+- **RT-2 [Platform]** Atomic write shapes only: conflict-targeted upserts, conditional claims, version-guarded updates; no check-then-write (§4).
+- **RT-3 [Platform][DMBOK Quality]** Idempotency: every operation safe to retry after ambiguous failure; duplicates prevented by unique constraints, not by caller memory.
+- **RT-4 [DMBOK Security][Platform]** Tenant context required and fail-closed on every operation; scoping enforced inside the layer (§6).
+- **RT-5 [DMBOK Governance]** Constraint, domain, and concurrency failures surface as typed, visible errors; no silent fallback, substitution, or zero-fill (P14).
+- **RT-6 [DMBOK Storage/Operations]** Availability and recovery: acknowledged writes are durable; backup and restore are defined operations with tested recovery; a restored database is seedable/consistent to a known point, never hand-repaired into correctness.
+- **RT-7 [DMBOK Metadata][DMBOK Quality]** Lineage and audit: consequential operations record who/what/when as data under the same integrity rules; data-quality checks run as scheduled operations over the model, reporting violations of DT-7 dimensions.
+- **RT-8 [Platform]** Multi-node correctness: no node-local state, lock, timer, or clock participates in correctness; work claiming by conditional-update lease with expiry (§7).
+- **RT-9 [DMBOK Integration]** Integration through owner operations only; no direct cross-capability table access, no dual-write, no hand-maintained copies (§4).
+- **RT-10 [Platform]** The runtime is one mechanism platform-wide (P12); capabilities supply operations, never their own transaction, locking, or retry machinery.
+
+## 13. Performance requirements
+
+Performance is achieved within the integrity design, never by trading it away (P10: integrity over performance).
+
+- **PF-1 [Platform][DMBOK Storage/Operations]** Indexes on foreign-key and access-path columns are part of the physical design; query plans for defined access paths are reviewed at design time, not after slowdowns.
+- **PF-2 [Platform]** No denormalization, stored aggregate, or JSON shortcut for speed; a measured performance problem is solved by index, structure, or access-path redesign — or escalated as a principle conflict, never silently excepted.
+- **PF-3 [DMBOK Storage/Operations]** Workload characteristics per domain (volume, growth, read/write mix, latency need) are stated at design time; capacity and retention (DT-8) are sized from them.
+- **PF-4 [Platform]** Transactions are short and bounded: a unit of work touches the rows its operation owns, holds no transaction open across caller interaction, and never locks beyond its statement/transaction scope.
+- **PF-5 [DMBOK Quality]** Timeliness is a quality dimension (DT-7): freshness requirements per entity are defined, and staleness is visible, never presented as current.
+- **PF-6 [Platform][TOGAF P7]** Portable SQL only; performance features specific to one engine are used, if at all, behind the adapter boundary and never change semantics.
+
+## 14. Security requirements
+
+Data is secure by design: classification, isolation, access, and audit are properties of the layer, not of caller discipline.
+
+- **SC-1 [DMBOK Security][TOGAF P6]** Classification per entity at design time (DT-6) drives handling: tenant-confidential data is tenant-scoped structurally (§6); secrets and credentials are never stored as data.
+- **SC-2 [DMBOK Security][Platform]** Least-privilege access: each capability's operations reach only its own tables; cross-capability access goes through owner operations (RT-9); platform administration across tenants is a separate privileged, audited surface (§6).
+- **SC-3 [DMBOK Security]** Authentication and authorization context is required for every operation and enforced inside the layer together with tenant context (RT-4); absence fails closed.
+- **SC-4 [DMBOK Security][DMBOK Governance]** Auditability: consequential reads/writes are recorded as integrity-protected data (RT-7); audit records are append-only under the same constraint rules.
+- **SC-5 [DMBOK Security]** Protection in transit and at rest is a deployment requirement of the store; the layer never weakens it by copying sensitive data into logs, errors, or derived stores. Logs and errors carry no credentials, secrets, or tenant-confidential payloads.
+- **SC-6 [DMBOK Security][Platform]** Erasure and retention (DT-8) are enforceable operations: tenant erasure removes or irreversibly anonymizes that tenant's rows provably, without affecting other tenants.
+- **SC-7 [TOGAF P6][Platform]** No security decision rests on obscurity of identifiers; unguessable ids are not an access control. Access control is SC-2/SC-3, enforced on every operation.
+
+## 15. Known gaps against this contract
 
 Stated honestly, as of 2026-12-20; each closes in its programme slice:
 
@@ -168,5 +239,7 @@ Stated honestly, as of 2026-12-20; each closes in its programme slice:
 - Not every existing write path is yet one transaction or atomic-statement based; write paths are brought under §4 as slices touch them, and no consumer moves onto a write path that does not conform.
 - Tenant scoping is not yet structural on every tenant-owned table (composite keys including `tenant_id`); it is applied domain by domain with the normalization work.
 - Until the model has one home per entity, cross-store operations exist in the current state; they are migration residue, not design, and disappear with the exit slices.
+- Classification (DT-6/SC-1), per-entity quality dimensions (DT-7), retention/erasure design (DT-8/SC-6), and workload statements (PF-3) are not yet recorded for every domain; they are completed domain by domain in Phase 1 (§8).
+- Backup/restore as a tested operation (RT-6) and scheduled data-quality checks (RT-7) are not yet uniformly in place.
 
 #CDO-mha7
