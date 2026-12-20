@@ -46,7 +46,7 @@ import {
   buildReportDocument,
   renderReportFormat,
   type GenerateReportDocument,
-} from "../../../services/generateJobs";
+} from "./generateJobs";
 import { base64ToBytes } from "../../../services/reportBlobStore";
 import {
   SUPRADOC_UNSUPPORTED_FORMAT,
@@ -322,7 +322,7 @@ function pdfThunk(
     // consolidation slice owns widening that parameter to the
     // registry type.
     const { getReportFileName } = await import(
-      "../../../services/unifiedReportPipeline"
+      "./reportPipeline"
     );
     return {
       bytes: normalized,
@@ -340,7 +340,7 @@ async function screenerContent(
 ): Promise<SupraDocContent> {
   void artifact;
   return baseContent(request.type, request, pdfThunk(request.type, request, async (result) => {
-    const { generateReportPdf } = await import("../../../services/unifiedReportPipeline");
+    const { generateReportPdf } = await import("./reportPipeline");
     return generateReportPdf("screener", result, request.config?.pdfOptions);
   }));
 }
@@ -352,18 +352,18 @@ async function optionsContent(
   void artifact;
   const result = request.result ?? request.analyzedArtifact;
   return baseContent(request.type, request, pdfThunk(request.type, request, async (r) => {
-    const { generateReportPdf } = await import("../../../services/unifiedReportPipeline");
+    const { generateReportPdf } = await import("./reportPipeline");
     return generateReportPdf("options", r);
   }), {
     renderTabularCsv: async () => {
-      const { generateOptionsCsv, optionsCsvFileName } = await import("../../../trading/screenerReportCsv");
+      const { generateOptionsCsv, optionsCsvFileName } = await import("./renderers/screenerReportCsv");
       return {
         text: generateOptionsCsv(result as never),
         fileName: optionsCsvFileName(result as never),
       };
     },
     renderTabularXlsx: async () => {
-      const { generateOptionsXlsx, optionsXlsxFileName } = await import("../../../trading/optionsReportXlsx");
+      const { generateOptionsXlsx, optionsXlsxFileName } = await import("./renderers/optionsReportXlsx");
       return {
         bytes: generateOptionsXlsx(result as never),
         fileName: optionsXlsxFileName(result as never),
@@ -378,7 +378,7 @@ async function researchContent(
 ): Promise<SupraDocContent> {
   void artifact;
   return baseContent(request.type, request, pdfThunk(request.type, request, async (r) => {
-    const { generateReportPdf } = await import("../../../services/unifiedReportPipeline");
+    const { generateReportPdf } = await import("./reportPipeline");
     return generateReportPdf("research", r);
   }));
 }
@@ -389,7 +389,7 @@ async function opportunityHuntContent(
 ): Promise<SupraDocContent> {
   void artifact;
   return baseContent(request.type, request, pdfThunk(request.type, request, async (r) => {
-    const { generateReportPdf } = await import("../../../services/unifiedReportPipeline");
+    const { generateReportPdf } = await import("./reportPipeline");
     return generateReportPdf("opportunity-hunt", r);
   }));
 }
@@ -401,12 +401,12 @@ async function goalScreenContent(
   void artifact;
   const result = request.result ?? request.analyzedArtifact;
   return baseContent(request.type, request, pdfThunk(request.type, request, async (r) => {
-    const { generateReportPdf } = await import("../../../services/unifiedReportPipeline");
+    const { generateReportPdf } = await import("./reportPipeline");
     return generateReportPdf("goal-screen", r);
   }), {
     renderTabularCsv: async () => {
       const { generateGoalScreenCsv, goalScreenFileName } = await import(
-        "../../../services/goalScreenReports"
+        "./renderers/goalScreenReports"
       );
       return {
         text: generateGoalScreenCsv(result as never),
@@ -415,7 +415,7 @@ async function goalScreenContent(
     },
     renderTabularXlsx: async () => {
       const { generateGoalScreenXlsx, goalScreenFileName } = await import(
-        "../../../services/goalScreenReports"
+        "./renderers/goalScreenReports"
       );
       return {
         bytes: generateGoalScreenXlsx(result as never),
@@ -431,7 +431,7 @@ async function discoveryContent(
 ): Promise<SupraDocContent> {
   void artifact;
   return baseContent(request.type, request, pdfThunk(request.type, request, async (r) => {
-    const { generateReportPdf } = await import("../../../services/unifiedReportPipeline");
+    const { generateReportPdf } = await import("./reportPipeline");
     return generateReportPdf("discovery", r);
   }));
 }

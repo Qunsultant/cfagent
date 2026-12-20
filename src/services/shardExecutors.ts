@@ -923,8 +923,8 @@ async function generatePdf(
 ): Promise<{ format: string; key: string; fileName: string } | { format: string; status: "failed"; error: string }> {
   const dataset = await siblingResult(deps, chain.chainId, "generate", "assemble");
   if (!dataset) throw new Error("Generate shard pdf blocked: assemble shard has no completed result.");
-  const { runReportPipeline } = await import("./unifiedReportPipeline");
-  const { screenerPdfFileName, optionsPdfFileName } = await import("../trading");
+  const { runReportPipeline } = await import("@supra/doc");
+  const { screenerPdfFileName, optionsPdfFileName } = await import("@supra/doc");
   // PDF generation is owned by the pipeline's ONE dispatch
   // (#680/#914, in-process since #6935 S1): this shard
   // delegates to runReportPipeline, it never calls the
@@ -1115,20 +1115,20 @@ export async function executeShardJob(
               // (#2621), not a second stock path.
               if (fmt === "xlsx") {
                 if (chain.screenType === "options") {
-                  const { generateOptionsXlsx, optionsXlsxFileName, adaptOpportunityScanToOptionScreenResult } = await import("../trading/optionsReportXlsx");
+                  const { generateOptionsXlsx, optionsXlsxFileName, adaptOpportunityScanToOptionScreenResult } = await import("@supra/doc");
                   const adapted = adaptOpportunityScanToOptionScreenResult(ds as any);
                   return { fileName: optionsXlsxFileName(adapted), bytes: generateOptionsXlsx(adapted) };
                 }
-                const { generateStockTabularBytes } = await import("./stockReportArtifacts");
+                const { generateStockTabularBytes } = await import("@supra/doc");
                 return generateStockTabularBytes("xlsx", ds as never);
               }
               if (chain.screenType === "options") {
-                const { generateOptionsCsv, optionsCsvFileName } = await import("../trading/screenerReportCsv");
-                const { adaptOpportunityScanToOptionScreenResult } = await import("../trading/optionsReportXlsx");
+                const { generateOptionsCsv, optionsCsvFileName } = await import("@supra/doc");
+                const { adaptOpportunityScanToOptionScreenResult } = await import("@supra/doc");
                 const adapted = adaptOpportunityScanToOptionScreenResult(ds as any);
                 return { fileName: optionsCsvFileName(adapted), bytes: new TextEncoder().encode(generateOptionsCsv(adapted)) };
               }
-              const { generateStockTabularBytes } = await import("./stockReportArtifacts");
+              const { generateStockTabularBytes } = await import("@supra/doc");
               return generateStockTabularBytes("csv", ds as never);
             },
             policy,
