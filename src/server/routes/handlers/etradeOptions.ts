@@ -35,25 +35,8 @@ import { unauthenticatedResponse } from "./routeIdentity";
 import { executeOptionsRegenerate } from "./optionsRegenerate";
 import type { AgentContext } from "agents";
 import { ETradeService } from "../../../services/etrade";
-import {
-  DynamicOptionsScreener,
-  buildStrategyReportInput,
-  strategyReportArtifactLinks,
-  createOptionsScreeningProvider,
-  OPTIONS_SCREENING_PROVIDER_ID,
-  recommendOptionStrategies,
-  validateStrategyRequest,
-  validateStrategyProfile,
-  describeLlmInput,
-  OptionsDataAgent,
-  RecommendationAgent,
-  StrategyRiskAgent,
-  TradingPlatformRegistry,
-  platformChainSource,
-  type RiskProfile,
-  type StrategyScreenFilter,
-  type StrategyRequest,
-} from "../../../trading";
+import { DynamicOptionsScreener, createOptionsScreeningProvider, OPTIONS_SCREENING_PROVIDER_ID, recommendOptionStrategies, validateStrategyRequest, validateStrategyProfile, describeLlmInput, OptionsDataAgent, RecommendationAgent, StrategyRiskAgent, TradingPlatformRegistry, platformChainSource, type RiskProfile, type StrategyScreenFilter, type StrategyRequest } from "../../../trading";
+import { buildStrategyReportInput, strategyReportArtifactLinks } from "@supra/doc";
 import {
   parseOptionsDiscoveryRequest,
   parseOptionsScreenRequest,
