@@ -549,6 +549,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/client/screeningAdapters.ts", "resolveInitialScreeningProviderId", "standalone", 1, "CANONICAL"],
   ["src/client/viewResolution.ts", "resolveView", "standalone", 1, "CANONICAL"],
   ["src/config/adsRevenueModes.ts", "resolveAdsRevenueMode", "standalone", 1, "CANONICAL"],
+  ["src/config/legacyOnStartLegs.ts", "resolveLegacyOnStartLegsEnabled", "standalone", 1, "CANONICAL"],
   ["src/config/agenticPaymentsModes.ts", "resolveAgenticWalletMode", "standalone", 1, "CANONICAL"],
   ["src/config/agenticPaymentsModes.ts", "resolvePaymentsConfirmMode", "standalone", 1, "CANONICAL"],
   ["src/config/agenticPaymentsModes.ts", "resolvePaymentsCreateMode", "standalone", 1, "CANONICAL"],
@@ -1618,8 +1619,8 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  656 → 657. #7385 net +2 (3 extracted, 2 deleted, 1 renamed):
     //  657 → 659. #7743 adds ONE row (`resolveNamedProvider`): 659 → 660.
     //  #7577 adds SEVEN rows: 660 → 667. Implied copies: 667 − 318 = 349 … 667 − 283 = 384.
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(355); // #7857 +1, #7890 +3, #7894 +1
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(390); // #7857 +1, #7890 +3, #7894 +1
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(356); // #7857 +1, #7890 +3, #7894 +1, #7893 +1
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(391); // #7857 +1, #7890 +3, #7894 +1, #7893 +1
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1680,12 +1681,12 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(673); // #7894 +1 resolveScreenerNdGateForHostSync // #7890 +3 (669 → 672): resolveTenantChannelGateForTenant, resolveDeliveryRetryPolicy, resolvePubRetryPolicy — CANONICAL, one question each (gate-by-tenant, shared retry-policy read, pub.retry stored-value resolution). // #7543 +1, #7523 +4 (651 → 656), #7627 +1 (656 → 657), #7385 net +2 (657 → 659), #7743 +1 (659 → 660), #7577 +7 (660 → 667), #7631 +1 resolvePlatformWorker (667 → 668), #7857 +1 resolveStartupGateConfig (668 → 669).
+    expect(baselineTotal).toBe(674); // #7893 +1 resolveLegacyOnStartLegsEnabled; #7894 +1 resolveScreenerNdGateForHostSync // #7890 +3 (669 → 672): resolveTenantChannelGateForTenant, resolveDeliveryRetryPolicy, resolvePubRetryPolicy — CANONICAL, one question each (gate-by-tenant, shared retry-policy read, pub.retry stored-value resolution). // #7543 +1, #7523 +4 (651 → 656), #7627 +1 (656 → 657), #7385 net +2 (657 → 659), #7743 +1 (659 → 660), #7577 +7 (660 → 667), #7631 +1 resolvePlatformWorker (667 → 668), #7857 +1 resolveStartupGateConfig (668 → 669).
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(638); // #7894 +1 standalone // #7890 +3 standalone // #7857 +1 standalone // prior rows + #7543 1 + #7523 4 + #7627 1 + #7385 net 2 + #7577 7 standalone rows
+    expect(byKind.get("standalone")).toBe(639); // #7893 +1 standalone; #7894 +1 standalone // #7890 +3 standalone // #7857 +1 standalone // prior rows + #7543 1 + #7523 4 + #7627 1 + #7385 net 2 + #7577 7 standalone rows
     expect(byKind.get("class-method")).toBe(21); // #7743 +1 class-method row.
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);
