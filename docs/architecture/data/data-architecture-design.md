@@ -235,6 +235,31 @@ No open data model is adopted wholesale as our implementation schema. None exist
 
 Rule: reference models inform definitions and patterns; our model remains one 3NF OLTP model designed under §2 principles. A mapping to a reference concept is recorded in metadata (DT-5); the reference model never becomes a second home, a generated schema, or a runtime dependency.
 
+**Leveraging, not just referencing.** Where a proven specification already defines a concept we need, we leverage it — we do not redefine it locally and we do not leave the specification unused:
+
+- **Definition alignment:** a financial entity's definition is taken from FIBO/CDM where one exists; a local definition that differs must state the difference and why, in metadata. Silence means the specification's definition applies.
+- **Vocabulary from specification:** enumerated values that a specification enumerates (instrument types, corporate-action types, order/event types, identifier schemes) are seeded from that enumeration into the vocabulary master (DT-3), extended only by governed addition.
+- **Mapping recorded and checked:** every financial entity records its FIBO/CDM concept mapping (DT-5); Phase 1 design review checks the mapping exists and the structure can represent the specification's distinctions (e.g. option contract vs option position vs exercise event are different entities because the specification distinguishes them).
+- **Identifier schemes from specification:** external identifiers use the ISO schemes (DT-11); provider codes are stored as provider-scoped aliases mapped to the standard identifier, never as the entity key.
+- **Pattern reuse:** generic-domain structures (party, product, order, billing) start from the proven pattern (Silverston/Hay/Fowler) and adapt; starting from a blank page where a proven pattern exists requires justification.
+
+
+### 10.3 Governance and operations frameworks — ITIL, COBIT, and related
+
+Data design alone does not keep data correct in production; governance and operations frameworks supply that discipline. Each is applied scoped to what it actually governs — none replaces TOGAF/DMBOK for the model itself.
+
+| Framework | What it governs here | Applied as |
+|---|---|---|
+| **COBIT 2019** | Governance and management of enterprise IT | APO14 *Managed Data* is the direct objective: data governance, architecture, quality, and lifecycle under COBIT control objectives; EDM (evaluate/direct/monitor) for principle conflicts escalated under §2; APO12 risk, APO13 security, BAI06 change, DSS01 operations, DSS05 security services, MEA01 performance monitoring, MEA03 compliance map to RT/SC requirements |
+| **ITIL 4** | Service management practices around the data layer | Incident/problem management for data defects (a data-quality violation is an incident with problem record, not a silent fix); change enablement for schema migration (DT-9); service configuration management — the census/catalogues are the configuration record; monitoring and event management for RT-7 quality checks; capacity/availability management for PF-3/RT-6; release management for rolling deploy (§7); service continuity for backup/restore (RT-6) |
+| **BCBS 239** (Basel risk-data aggregation) | Risk data aggregation and reporting principles for banks | Applied as design discipline for risk/trading data: accuracy and integrity, completeness, timeliness, adaptability, governance — mapped into DT-7 quality characteristics for risk entities |
+| **DCAM / CDMC** (EDM Council) | Data-management capability maturity, incl. cloud | Maturity scoring of this layer; gaps in §15 tracked as capability gaps |
+| **NIST CSF / SP 800-53** | Cybersecurity controls | Control mapping behind SC-1…SC-7 alongside ISO/IEC 27001/27701 |
+| **IT4IT** | IT value-chain reference architecture | Reference for how data operations fit the wider IT operating model; not a data standard |
+| **SOX ITGC** (where applicable) | Financial-reporting IT controls | Change/access/operations controls over billing and ledger data if/when in scope |
+
+Rule: frameworks govern process and control; they never override §2 principles or the model requirements. A framework practice that conflicts with a principle is escalated under §2, not adopted silently.
+
 ## 11. Design-time requirements
 
 Requirements satisfied when the model and schema are designed, before runtime code exists. Each is checkable from the schema and catalogues alone.
