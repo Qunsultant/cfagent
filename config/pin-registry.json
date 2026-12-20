@@ -411,6 +411,15 @@
    ]
   },
   {
+   "test": "tests/platform_context_catalogue_census_7758.test.ts",
+   "kind": "census",
+   "triggers": [
+    "src",
+    "src/supra/suprareg/catalogue",
+    "tests/platform_context_catalogue_census_7758.json"
+   ]
+  },
+  {
    "test": "tests/platform_context_census_6151.test.ts",
    "kind": "census",
    "triggers": [
