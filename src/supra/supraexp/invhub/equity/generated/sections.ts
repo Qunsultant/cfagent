@@ -105,8 +105,11 @@ const WIRING: Record<EquityHubTabId, SectionWiring> = {
   },
 };
 
+// Rendered tabs only: run-screen is a view alias of new-screen
+// (rendered: false in the composition) — including it duplicated
+// the "Run a New Screen" tab on the v2 surface.
 export const EQUITY_GENERATED_SECTIONS: ReadonlyArray<GeneratedSectionDescriptor> =
-  EQUITYHUB_TABS_COMPOSITION.map((tab) => ({
+  EQUITYHUB_TABS_COMPOSITION.filter((tab) => tab.rendered).map((tab) => ({
     id: `invhub.equity.${tab.id}`,
     area: "equity" as const,
     title: tab.label,

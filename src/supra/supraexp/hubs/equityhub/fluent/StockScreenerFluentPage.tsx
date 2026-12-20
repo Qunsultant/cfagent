@@ -41,6 +41,31 @@ export const RUN_SCHEMA = bindCatalogueEnum(
 
 const RUN_FORM_DATA = { universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only" };
 
+/** History door rows (ScreenerRunResult) -> Recent runs table rows.
+ * Field names are the door's: matchedCount (not matched), success/
+ * error (not status), runId/timestamp (not id). Scanned derives
+ * from the persisted stock rows when totalScanned was recorded 0. */
+export function mapRecentRunRows(list: Array<any>): Array<Record<string, unknown>> {
+  return list.slice(0, 100).map((x: any) => ({
+    run: String(x.runId ?? x.id ?? x.timestamp ?? ""),
+    universe: String(x.universe ?? x.label ?? ""),
+    status: String(x.status ?? (x.error ? "failed" : x.success === true ? "completed" : x.success === false ? "failed" : "")),
+    scanned: x.totalScanned || x.allStocks?.length || x.stocks?.length || x.opportunities?.length || 0,
+    matched: x.matchedCount ?? x.matched ?? x.opportunities?.length ?? "",
+  }));
+}
+
+/** Screen-run response -> result rows + counts. The door answers
+ * stocks (alias results) / opportunities at top level. */
+export function mapScreenRunResult(d: any): { rows: Array<Record<string, unknown>>; scanned: number; matched: number } {
+  const stocks = d?.stocks ?? d?.results ?? d?.allStocks ?? d?.opportunities ?? d?.result?.stocks ?? [];
+  return {
+    rows: stocks.slice(0, 100).map((x: any) => ({ symbol: x.symbol, company: x.companyName ?? "", signal: x.signal ?? "", score: x.momentumScore ?? "", price: x.lastPrice ?? "", changePct: x.changePercent ?? "" })),
+    scanned: d?.totalScanned || stocks.length,
+    matched: d?.matchedCount ?? d?.opportunities?.length ?? stocks.length,
+  };
+}
+
 export function StockScreenerV2FluentSurface() {
   const [rows, setRows] = useState<Array<Record<string, unknown>>>([]);
   const [status, setStatus] = useState("Ready");
@@ -69,9 +94,9 @@ export function StockScreenerV2FluentSurface() {
         body: JSON.stringify({ universe: String(fd.universe), dataMode, providerId: dataMode === "yahoo-only" ? "yahoo" : String(fd.providerId ?? "yahoo"), pushToSlack: false, generatePdf: false }) });
       const d: any = await r.json().catch(() => ({}));
       if (!r.ok) { setRunError(outcomeMessage(d, "Screening request failed. Try again later.")); setStatus("Run failed"); return; }
-      const stocks = d.stocks ?? d.opportunities ?? d.result?.stocks ?? [];
-      setResultRows(stocks.slice(0, 100).map((x: any) => ({ symbol: x.symbol, company: x.companyName ?? "", signal: x.signal ?? "", score: x.momentumScore ?? "", price: x.lastPrice ?? "", changePct: x.changePercent ?? "" })));
-      setStatus(`Completed ${String(fd.universe)}: ${d.totalScanned ?? stocks.length} scanned · ${d.matchedCount ?? stocks.length} matched`);
+      const mapped = mapScreenRunResult(d);
+      setResultRows(mapped.rows);
+      setStatus(`Completed ${String(fd.universe)}: ${mapped.scanned} scanned · ${mapped.matched} matched`);
       load();
     } catch { setRunError("Screening request failed. Try again later."); setStatus("Run failed"); }
     finally { clearInterval(tick); setRunning(false); }
@@ -82,7 +107,7 @@ export function StockScreenerV2FluentSurface() {
       const d: any = await r.json().catch(() => ({}));
       if (!r.ok) { setError(outcomeMessage(d, "Run history could not be loaded. Try again later.")); return; }
       const list = d?.ok === true && Array.isArray(d.result) ? d.result : [];
-      setRows(list.slice(0, 100).map((x: any) => ({ run: String(x.id ?? x.runId ?? ""), universe: String(x.universe ?? x.label ?? ""), status: String(x.status ?? ""), scanned: x.totalScanned ?? x.scanned ?? "", matched: x.matched ?? "" })));
+      setRows(mapRecentRunRows(list));
     }).catch(() => setError("Run history could not be loaded. Try again later."))
       .finally(() => setLoading(false));
   };
@@ -110,7 +135,7 @@ export function StockScreenerV2FluentSurface() {
         </div>
         {view === "screener" && <EquityGeneratedSurface openApiDocument={openApiDocument} running={running} onRun={run}
           formData={RUN_FORM_DATA}
-          rowsBySection={{ stocks: resultRows, "new-screen": resultRows, "run-screen": resultRows, research: rows }}
+          rowsBySection={{ stocks: resultRows, "new-screen": resultRows, research: rows }}
           unpublishedFallback={<GeneratedFormSection sectionId="fluent-run" schema={RUN_SCHEMA as any} formData={RUN_FORM_DATA} submitLabel="Run screen"
             onSubmit={run} disabled={running} />} />}
         {running && <Spinner label={`Running screen… ${elapsed}s`} style={{ marginTop: tokens.spacingVerticalL }} />}

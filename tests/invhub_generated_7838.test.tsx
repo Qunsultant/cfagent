@@ -122,7 +122,6 @@ describe("InvHub generated registry (#7838)", () => {
     expect(EQUITY_GENERATED_SECTIONS.map((section) => section.id)).toEqual([
       "invhub.equity.stocks",
       "invhub.equity.new-screen",
-      "invhub.equity.run-screen",
       "invhub.equity.research",
       "invhub.equity.patterns",
       "invhub.equity.opportunity-hunt",
@@ -184,6 +183,11 @@ describe("InvHub generated Fluent rendering (#7838)", () => {
     }
     expect(html).toContain("Nasdaq-100");
     expect(html).toContain("Yahoo Finance");
+    // No duplicate sections: run-screen alias must not render a
+    // second "Run a New Screen" tab (tab + active h2 = 2 mentions).
+    expect(html.split("Run a New Screen").length - 1).toBe(2);
+    const titles = EQUITY_GENERATED_SECTIONS.map((section) => section.title);
+    expect(new Set(titles).size).toBe(titles.length);
   });
 
   it("renders stocks table rows + typed digest/KPI placeholders", () => {
