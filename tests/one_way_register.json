@@ -1599,9 +1599,14 @@
         "surfaceFile": "src/client/SocialPostingPanel.tsx"
       },
       {
-        "id": "stock-screener-v2",
+        "id": "stock-hub",
         "surface": "hub",
         "surfaceFile": "src/client/TradeHub.tsx"
+      },
+      {
+        "id": "stock-screener-v2",
+        "surface": "hub",
+        "surfaceFile": "src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx"
       },
       {
         "id": "track-record",

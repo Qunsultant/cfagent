@@ -464,7 +464,7 @@ describe("4585-P06 the homes render their tabs and mount the panels (#4585)", ()
 });
 
 describe("4585-P07 nav counts move (#4585)", () => {
-  it("routes 48, navOrders 0..27, sub-menu groups 21, surfaces 31", () => {
+  it("routes 48, navOrders 0..28, sub-menu groups 22, surfaces 32", () => {
     const routes = navConfigData.routes as {
       id: string;
       navEntry?: { navOrder: number };
@@ -472,7 +472,7 @@ describe("4585-P07 nav counts move (#4585)", () => {
     // Issue 4682: the Marketing Hub route joins the table; 44 → 45.
     // Issue #5169: the Observability route joins the table; 45 → 46.
     // PR #5256 (#3696): the nav-settings route joins the table; 46 → 47.
-    expect(routes).toHaveLength(47); // #7838 v2 retired
+    expect(routes).toHaveLength(48); // #7838 stock-hub + v2
     const orders = routes
       .filter((r) => r.navEntry)
       .map((r) => r.navEntry!.navOrder)
@@ -481,14 +481,14 @@ describe("4585-P07 nav counts move (#4585)", () => {
     // Issue 4682 retires the referrals, ads, and social nav entries
     // into the one Marketing Hub route: 29 -> 27.
     // Issue #5169 adds the Observability nav entry: 27 -> 28.
-    expect(orders).toEqual(Array.from({ length: 28 }, (_, i) => i));
+    expect(orders).toEqual(Array.from({ length: 29 }, (_, i) => i));
     const dataHub = routes.find((r) => r.id === "data-hub");
     const securityHub = routes.find((r) => r.id === "security-hub");
-    expect(dataHub?.navEntry?.navOrder).toBe(25);
-    expect(securityHub?.navEntry?.navOrder).toBe(26);
-    expect(Object.keys(navConfigData.subMenus as Record<string, unknown>)).toHaveLength(21);
+    expect(dataHub?.navEntry?.navOrder).toBe(26);
+    expect(securityHub?.navEntry?.navOrder).toBe(27);
+    expect(Object.keys(navConfigData.subMenus as Record<string, unknown>)).toHaveLength(22); // #7838 stock-hub group
     // Issue #6164: iaaa-admin-sections adds the 31st surface.
-    expect(SURFACE_TAB_DEFS).toHaveLength(31);
+    expect(SURFACE_TAB_DEFS).toHaveLength(32); // #7838 stock-hub surface
     const platformAdmin = SURFACE_TAB_DEFS.find((d) => d.surface === "platform-admin");
     expect([...platformAdmin!.values]).toEqual([...REMAINING_PLATFORM_ADMIN]);
   });

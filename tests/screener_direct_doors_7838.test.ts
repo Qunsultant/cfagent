@@ -187,29 +187,30 @@ describe("EquityHub composition (#7838)", () => {
     ]);
   });
 
-  it("stock-screener-v2 distinct address renders EquityHub; stock-hub id retired everywhere in nav/persona/deep links", () => {
+  it("stock-hub renders EquityHub untouched; stock-screener-v2 is its own Fluent entry (#7838)", () => {
     const nav = navConfigData as any;
-    const route = nav.routes.find((r: any) => r.id === "stock-screener-v2");
-    expect(route.url).toBe("?tab=stock-screener-v2");
-    expect(route.navEntry.label).toBe("Equity Hub");
-    expect(route.crumb).toBe("Equity Hub");
-    const legacyId = ["stock", "hub"].join("-");
-    expect(nav.routes.some((r: any) => r.id === legacyId)).toBe(false);
-    expect(nav.subMenus[legacyId]).toBeUndefined();
-    for (const composition of Object.values(nav.personaCompositions) as string[][]) {
-      expect(composition).toContain("stock-screener-v2");
-      expect(composition.some((id) => id === legacyId || id.startsWith(`${legacyId}:`))).toBe(false);
-    }
-    const deep = nav.deepLinkSurfaces.find((s: any) => s.surface === "stock-screener-v2");
-    expect(deep.values).toEqual([
-      "stocks", "new-screen", "run-screen", "research",
-      "patterns", "opportunity-hunt", "presets",
+    const hub = nav.routes.find((r: any) => r.id === "stock-hub");
+    expect(hub.url).toBe("?tab=stock-hub");
+    expect(hub.navEntry.label).toBe("Equity Hub");
+    expect(hub.crumb).toBe("Equity Hub");
+    const v2 = nav.routes.find((r: any) => r.id === "stock-screener-v2");
+    expect(v2.url).toBe("?tab=stock-screener-v2");
+    expect(v2.navEntry.label).toBe("Stock Screener v2");
+    expect(v2.crumb).toBe("Stock Screener v2");
+    expect(nav.subMenus["stock-hub"].map((x: any) => x.id)).toEqual([
+      "screeners", "new-screen", "research", "patterns", "opportunity-hunt", "presets",
     ]);
+    expect(nav.subMenus["stock-screener-v2"].map((x: any) => x.id)).toEqual(["screener", "runs"]);
+    for (const composition of Object.values(nav.personaCompositions) as string[][]) {
+      expect(composition).toContain("stock-hub");
+      expect(composition).toContain("stock-screener-v2");
+    }
+    const deep = nav.deepLinkSurfaces.find((x: any) => x.surface === "stock-screener-v2");
+    expect(deep.values).toEqual(["screener", "runs"]);
     const tradeHub = readFileSync("src/client/TradeHub.tsx", "utf8");
     expect(tradeHub).toContain('import { EquityHub } from "./EquityHub"');
-    expect(tradeHub).toContain('effectiveSubTab === "stock-screener-v2" && renderEquityHub()');
-    const chat = readFileSync("src/client/Chat.tsx", "utf8");
-    expect(chat).not.toContain(`"${legacyId}":`);
+    expect(tradeHub).toContain('effectiveSubTab === "stock-hub" && renderEquityHub()');
+    expect(tradeHub).toContain('effectiveSubTab === "stock-screener-v2" && renderStockScreenerV2()');
   });
 });
 

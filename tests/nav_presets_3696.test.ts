@@ -107,7 +107,7 @@ describe("nav presets pin (#3696/#3697)", () => {
     // Measured on this tree: autopilot, order, orders, voice, and
     // payments are flag-gated off under the test-env defaults, so the
     // page renders 21 pills, not 26.
-    expect(rendered.length).toBe(21);
+    expect(rendered.length).toBe(22); // #7838 v2 own entry
     expect([...rendered].sort()).toEqual([...expected].sort());
     for (const id of rendered) {
       expect(leftNavConfigIds()).toContain(id);

@@ -5,10 +5,10 @@
   "gate": "tests/wcag_gate_3830.test.ts",
   "auditDoc": "docs/plans/UX/baseline/wcag-3830-audit.md",
   "inventory": {
-    "routes": 47,
+    "routes": 48,
     "template": 17,
     "shell": 14,
-    "hub": 15,
+    "hub": 16,
     "exception": 1
   },
   "chatStream": {

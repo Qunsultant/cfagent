@@ -154,12 +154,12 @@ describe("Deep-link catalog (issue #2776)", () => {
     });
     // #2896: the screeners menu became the Equity Hub menu, so the
     // stocks specials resolve under the stock-screener-v2 parent now.
-    expect(deepLinkForNavNode("stock-screener-v2", "new-screen")).toEqual({
-      tab: "stock-screener-v2",
+    expect(deepLinkForNavNode("stock-hub", "new-screen")).toEqual({
+      tab: "stock-hub",
       view: "new-screen",
     });
-    expect(deepLinkForNavNode("stock-screener-v2", "screeners")).toEqual({
-      tab: "stock-screener-v2",
+    expect(deepLinkForNavNode("stock-hub", "screeners")).toEqual({
+      tab: "stock-hub",
       view: "stocks",
     });
     // Issue #2954: the options-screener scanner sub is the copy hub's

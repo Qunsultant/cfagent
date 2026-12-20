@@ -116,7 +116,7 @@ describe("5169 nav: Observability is a Platform nav entry with an Archive sub-it
     expect(route).toBeDefined();
     expect(route!.category).toBe("Platform");
     expect(route!.navEntry).toBeDefined();
-    expect(route!.navEntry!.navOrder).toBe(27);
+    expect(route!.navEntry!.navOrder).toBe(28);
     expect(route!.navEntry!.label).toBe("Observability");
     expect(route!.navGroup).toBe("observability");
   });

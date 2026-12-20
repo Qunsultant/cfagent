@@ -1,4 +1,4 @@
-/** v2 itself Fluent-based (#7838 owner 2026-12-19): no second URL. */
+/** v2 own entry, Fluent page only (#7838 owner 2026-12-19). */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import React from "react";
@@ -25,6 +25,18 @@ describe("stock-screener-v2 Fluent surface", () => {
     expect(seam).toContain("ensureResizeObserver");
     expect(seam).toContain("NoopResizeObserver");
     expect(typeof (globalThis as any).ResizeObserver).toBe("function");
+  });
+  it("consumes canonical SupraReg pickers, own sub-tabs, rendered labels", () => {
+    const src = readFileSync("src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx","utf8");
+    expect(src).toContain('from "@supra/reg/client"');
+    expect(src).toContain("UNIVERSES"); expect(src).toContain("PROVIDERS");
+    expect(src).toContain("bindCatalogueEnum");
+    expect(src).not.toContain('enum: ["NASDAQ100"');
+    expect(src).toContain("<TabList"); expect(src).toContain('value="screener"'); expect(src).toContain('value="runs"');
+    const html = renderToString(<StockScreenerV2FluentSurface />);
+    expect(html).toContain("Stock Screener v2");
+    expect(html).toContain("Nasdaq-100"); expect(html).toContain("Yahoo Finance");
+    expect(html).toContain("Yahoo only (no broker)");
   });
   it("mounted at v2 in TradeHub, EquityHub retained", () => {
     const t = readFileSync("src/client/TradeHub.tsx","utf8");

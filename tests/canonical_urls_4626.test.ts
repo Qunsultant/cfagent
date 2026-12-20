@@ -9,7 +9,7 @@
  * - screeners -> assets-hub (view=forex|futures|commodities|bonds carried;
  *   view=reports/goal-screen/review/track-record map to their own homes;
  *   view=schedules stays owned by legacySchedulesRedirect, which runs first)
- * - research -> stock-screener-v2&view=research (researchTab carried)
+ * - research -> stock-hub&view=research (researchTab carried)
  * - options-flows -> options&view=options-flows (flowsTab carried)
  * - risk-analysis -> order&orderTab=risk (riskTab carried)
  * - approvals -> order&orderTab=approvals (reverses #4538; supersedes
@@ -87,11 +87,11 @@ describe("legacyDualHomeRedirect (#4626)", () => {
 
   it("retires ?tab=research onto the Equity Hub research view, carrying researchTab", () => {
     expect(legacyDualHomeRedirect("?tab=research")).toEqual({
-      tab: "stock-screener-v2",
+      tab: "stock-hub",
       view: "research",
     });
     expect(legacyDualHomeRedirect("?tab=research&researchTab=bars")).toEqual({
-      tab: "stock-screener-v2",
+      tab: "stock-hub",
       view: "research",
       params: { researchTab: "bars" },
     });
@@ -133,7 +133,7 @@ describe("legacyDualHomeRedirect (#4626)", () => {
       "?tab=order&orderTab=approvals",
       "?tab=order&orderTab=risk",
       "?tab=options&view=options-flows",
-      "?tab=stock-screener-v2&view=research",
+      "?tab=stock-hub&view=research",
       "?tab=assets-hub&view=forex",
       "?tab=autopilot",
       "?tab=reports",
@@ -229,8 +229,8 @@ describe("legacyMarketingHubRedirect (issue 4682)", () => {
 });
 
 describe("retired params narrow to their canonical owner (#4626)", () => {
-  it("researchTab is owned by stock-screener-v2 only", () => {
-    expect(TAB_PARAM_OWNERS.researchTab).toEqual(["stock-screener-v2"]);
+  it("researchTab is owned by stock-hub only", () => {
+    expect(TAB_PARAM_OWNERS.researchTab).toEqual(["stock-hub"]);
   });
 
   it("riskTab is owned by order only", () => {
@@ -262,12 +262,12 @@ describe("deep-link surfaces follow the canonical home (#4626)", () => {
     expect(surfaceTabHref(def, "forex")).toBe("?tab=assets-hub&view=forex");
   });
 
-  it("research-panel lives on stock-screener-v2 under view=research", () => {
+  it("research-panel lives on stock-hub under view=research", () => {
     const def = SURFACE_TAB_DEFS.find((d) => d.surface === "research-panel")!;
-    expect(def.page).toBe("stock-screener-v2");
+    expect(def.page).toBe("stock-hub");
     expect(def.pageView).toBe("research");
     expect(surfaceTabHref(def, "screener")).toBe(
-      "?tab=stock-screener-v2&view=research&researchTab=screener",
+      "?tab=stock-hub&view=research&researchTab=screener",
     );
   });
 
@@ -361,7 +361,7 @@ describe("nav-config keeps the retired routes, drops their nav entries (#4626)",
     // Issue #5169: the Observability route joins the table; 45 → 46.
     // Issues 3696/3697: the Navigation Settings route joins the table; 46 → 47.
     // Issue #7788: Stock Screener v2 joins the table; 47 → 48.
-    expect(data.routes).toHaveLength(47); // #7838 v2 retired
+    expect(data.routes).toHaveLength(48); // #7838 stock-hub + v2 separate
     const byId = new Map(data.routes.map((r) => [r.id, r]));
     for (const id of ["screeners", "research", "options-flows", "risk-analysis", "approvals"]) {
       expect(byId.has(id)).toBe(true);
@@ -379,9 +379,9 @@ describe("nav-config keeps the retired routes, drops their nav entries (#4626)",
     const orders = data.routes
       .filter((r) => r.navEntry)
       .map((r) => (r.navEntry as { navOrder: number }).navOrder);
-    expect(orders).toHaveLength(28);
+    expect(orders).toHaveLength(29);
     expect([...orders].sort((a, b) => a - b)).toEqual(
-      Array.from({ length: 28 }, (_, i) => i),
+      Array.from({ length: 29 }, (_, i) => i),
     );
   });
 });

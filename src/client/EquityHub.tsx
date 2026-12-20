@@ -65,7 +65,7 @@ import { EQUITYHUB_TABS_COMPOSITION } from "@supra/exp";
 import "./optionsResearch.deprecated.css";
 
 /** EquityHub (#7838, ex-StockHub #2896): the equity screener surface
- *  at its distinct `?tab=stock-screener-v2` address, composed from
+ *  at its distinct `?tab=stock-hub` address, composed from
  *  EQUITYHUB_TABS_COMPOSITION,
  *  composed from the shared Tabs and UI primitives. The autonomous
  *  run history, manual screen form, research, patterns, opportunity
@@ -278,7 +278,7 @@ export function EquityHub({
       param: "view",
       aliases: ["screenerTab", "tab"],
       isValid: isValidEquityHubTab,
-      registryTab: "stock-screener-v2",
+      registryTab: "stock-hub",
       initialTab: initialTab ?? null,
       onTabChange,
     });
@@ -1043,7 +1043,7 @@ export function EquityHub({
 
       {unknownView !== null && (
         <UnknownView
-          routeId="stock-screener-v2"
+          routeId="stock-hub"
           view={unknownView}
           defaultView={hubTab}
           defaultViewLabel={screenerTabs.find((t) => t.id === hubTab)?.label}
@@ -1214,7 +1214,7 @@ export function EquityHub({
               </Stack>
             )}
           </Card>
-          {/* Issue #2746: One-shot manual screen moved to its own page / view (?tab=stock-screener-v2&view=new-screen). */}
+          {/* Issue #2746: One-shot manual screen moved to its own page / view (?tab=stock-hub&view=new-screen). */}
           <Stack gap="2">
             <Card>
               <CardHeader
@@ -1643,7 +1643,7 @@ export function EquityHub({
               const resolved = pattern ?? stockPatternById(patternId);
               if (resolved) {
                 navigateToTab(
-                  "stock-screener-v2",
+                  "stock-hub",
                   "new-screen",
                   buildAppliedPatternParams(resolved),
                 );

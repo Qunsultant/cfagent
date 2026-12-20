@@ -46,7 +46,7 @@ const sectionItems: any[] = (navConfig.platformAdminSections as any[]).flatMap((
 
 describe("registry: every entry carries an explicit url (#7320)", () => {
   it("every route's url is exactly ?tab=<its own id>", () => {
-    expect(routes.length).toBe(47); // #7838 v2 retired; 48 → 47
+    expect(routes.length).toBe(48); // #7838 stock-hub + v2 separate
     for (const route of routes) {
       expect(typeof route.url).toBe("string");
       expect(route.url).toBe(`?tab=${route.id}`);
@@ -54,7 +54,7 @@ describe("registry: every entry carries an explicit url (#7320)", () => {
   });
 
   it("every sub-menu item carries a url (a ?tab= address, or a new-tab path)", () => {
-    expect(subItems.length).toBe(106); // #7838 v2 sub-item retired
+    expect(subItems.length).toBe(108); // #7838 v2 own sub-menu (2)
     for (const { parent, item } of subItems) {
       expect(typeof item.url).toBe("string");
       const isTabAddress = item.url.startsWith("?tab=");
@@ -110,10 +110,10 @@ describe("registry: surface register (#7320)", () => {
     }
   });
 
-  it("surface counts match the register (template 17 / shell 14 / hub 15 / exception 1)", () => {
+  it("surface counts match the register (template 17 / shell 14 / hub 16 / exception 1)", () => {
     const counts = new Map<string, number>();
     for (const route of routes) counts.set(route.surface, (counts.get(route.surface) ?? 0) + 1);
-    expect(Object.fromEntries(counts)).toEqual({ template: 17, shell: 14, hub: 15, exception: 1 }) // #7788 template +1;
+    expect(Object.fromEntries(counts)).toEqual({ template: 17, shell: 14, hub: 16, exception: 1 }) // #7788 template +1;
   });
 });
 
@@ -127,7 +127,7 @@ describe("registry: default views (#7320)", () => {
       if (!viewsByRoute.has(routeId)) viewsByRoute.set(routeId, new Set());
       viewsByRoute.get(routeId)!.add(view);
     }
-    expect(viewsByRoute.size).toBe(15);
+    expect(viewsByRoute.size).toBe(16);
     for (const [routeId, views] of viewsByRoute) {
       const route = routeById.get(routeId);
       expect(route, `route ${routeId}`).toBeDefined();
@@ -137,7 +137,7 @@ describe("registry: default views (#7320)", () => {
   });
 
   it("23 routes carry a defaultView", () => {
-    expect(routes.filter((r: any) => typeof r.defaultView === "string").length).toBe(22); // #7838 stock-screener-v2 retired
+    expect(routes.filter((r: any) => typeof r.defaultView === "string").length).toBe(23); // #7838 stock-hub + v2
   });
 });
 

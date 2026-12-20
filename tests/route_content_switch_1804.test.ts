@@ -74,6 +74,7 @@ const HISTORICAL_TRADING_IDS = [
   "review",
   "scanner",
   "screeners",
+  "stock-hub",
   "stock-screener-v2",
   "track-record",
   "trading",

@@ -155,28 +155,28 @@ function validateCompositions(
 }
 
 describe("persona composition registry denominators (#7838)", () => {
-  it("re-derives 47 routes / 106 sub-menu items / 31 deep-link surfaces with 159 values", () => {
-    expect(registry.routes).toHaveLength(47);
-    expect(subSurfaces()).toHaveLength(106);
-    expect(registry.deepLinkSurfaces).toHaveLength(31);
+  it("re-derives 48 routes / 108 sub-menu items / 32 deep-link surfaces with 161 values", () => {
+    expect(registry.routes).toHaveLength(48);
+    expect(subSurfaces()).toHaveLength(108);
+    expect(registry.deepLinkSurfaces).toHaveLength(32);
     const deepLinkValues = registry.deepLinkSurfaces.reduce(
       (total: number, surface: any) => total + surface.values.length,
       0,
     );
-    expect(deepLinkValues).toBe(159);
+    expect(deepLinkValues).toBe(161);
     expect(registry.syntheticNavItems).toHaveLength(8);
   });
 
-  it("re-derives 26 built top-level items and 126 availability ids", () => {
+  it("re-derives 27 built top-level items and 129 availability ids", () => {
     const builtTops = DEFAULT_LEFT_NAV_CONFIG.sections.flatMap((section) =>
       section.items.map((item) => item.id),
     );
-    expect(builtTops).toHaveLength(26);
-    expect(new Set(builtTops).size).toBe(26);
+    expect(builtTops).toHaveLength(27);
+    expect(new Set(builtTops).size).toBe(27);
     const availabilityIds = enumerateNavAvailabilityIds();
-    expect(availabilityIds).toHaveLength(126);
-    expect(new Set(availabilityIds).size).toBe(126);
-    expect(availabilityIds.filter((id) => !id.includes(":"))).toHaveLength(26);
+    expect(availabilityIds).toHaveLength(129);
+    expect(new Set(availabilityIds).size).toBe(129);
+    expect(availabilityIds.filter((id) => !id.includes(":"))).toHaveLength(27);
   });
 
   it("classifies every route/sub/deep-link/synthetic surface with a valid audience", () => {
@@ -202,15 +202,15 @@ describe("persona composition registry denominators (#7838)", () => {
     }
   });
 
-  it("pins classification counts: routes 28/7/6/6, subs 42/14/14/36 (consumer/tenant/platform/admin)", () => {
+  it("pins classification counts: routes 29/7/6/6, subs 44/14/14/36 (consumer/tenant/platform/admin)", () => {
     expect(countsByAudience(routeSurfaces())).toEqual({
-      consumer: 28,
+      consumer: 29,
       tenant: 7,
       platform: 6,
       admin: 6,
     });
     expect(countsByAudience(subSurfaces())).toEqual({
-      consumer: 42,
+      consumer: 44,
       tenant: 14,
       platform: 14,
       admin: 36,
@@ -219,12 +219,12 @@ describe("persona composition registry denominators (#7838)", () => {
 });
 
 describe("persona compositions (#7838)", () => {
-  it("sizes consumer 46 / tenant 67 / platform 87 / admin 126, admin = every availability id", () => {
+  it("sizes consumer 49 / tenant 70 / platform 90 / admin 129, admin = every availability id", () => {
     const compositions = registryCompositions();
-    expect(compositions.consumer.size).toBe(46);
-    expect(compositions.tenant.size).toBe(67);
-    expect(compositions.platform.size).toBe(87);
-    expect(compositions.admin.size).toBe(126);
+    expect(compositions.consumer.size).toBe(49);
+    expect(compositions.tenant.size).toBe(70);
+    expect(compositions.platform.size).toBe(90);
+    expect(compositions.admin.size).toBe(129);
     expect(compositions.admin).toEqual(new Set(enumerateNavAvailabilityIds()));
     // No duplicate ids inside a composition.
     for (const audience of AUDIENCES) {

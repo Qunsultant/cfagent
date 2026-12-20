@@ -103,7 +103,7 @@ describe("shell-retain routing (#2149)", () => {
     expect([...TRADING_TABS].sort()).toEqual(
       [
         "assets-hub", "autopilot", "goal-screen", "ledger", "omnichannel", "options", "order", "orders",
-        "portfolio", "reports", "review", "scanner", "screeners", "stock-screener-v2", "track-record", "trading", "voice",
+        "portfolio", "reports", "review", "scanner", "screeners", "stock-hub", "stock-screener-v2", "track-record", "trading", "voice",
       ].sort(),
     );
   });

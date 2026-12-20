@@ -36,7 +36,7 @@ const tradingHubSrc = readFileSync(join(__dirname, "../src/client/TradeHub.tsx")
 
 describe("Equity Hub split (#2896)", () => {
   it("adds a stock-screener-v2 route with a nav entry and drops the screeners nav entry", () => {
-    const hub = getRoute("stock-screener-v2");
+    const hub = getRoute("stock-hub");
     expect(hub).toBeDefined();
     expect(hasNavEntry(hub!)).toBe(true);
     expect(hub!.navEntry!.label).toBe("Equity Hub");
@@ -54,7 +54,7 @@ describe("Equity Hub split (#2896)", () => {
     // Issue 4682 retires the referrals, ads, and social nav entries
     // into the one Marketing Hub entry: 29 → 27.
     // Issue #5169 adds the Observability nav entry: 27 → 28.
-    expect(ROUTES.filter(hasNavEntry)).toHaveLength(28);
+    expect(ROUTES.filter(hasNavEntry)).toHaveLength(29); // #7838 v2 own entry
   });
 
   it("defines the Hub tab set: stocks, new-screen (+run-screen alias), research (+ patterns, presets #2954, opportunity-hunt #6273)", () => {
@@ -66,34 +66,34 @@ describe("Equity Hub split (#2896)", () => {
   });
 
   it("keeps the stock screener menu's sub-menus, repointed at Hub tabs (+ patterns, presets #2954, opportunity-hunt #6273)", () => {
-    const subs = SUB_MENU_CONFIGS["stock-screener-v2"];
+    const subs = SUB_MENU_CONFIGS["stock-hub"];
     expect(subs).toBeDefined();
     expect(subs.map((s) => s.id)).toEqual(["screeners", "new-screen", "research", "patterns", "opportunity-hunt", "presets"]);
     for (const sub of subs) {
       expect(sub.description.length).toBeGreaterThan(0);
       expect(NAV_ICON_MAP[sub.icon!]).toBeDefined();
     }
-    expect(deepLinkForNavNode("stock-screener-v2", "screeners")).toEqual({
-      tab: "stock-screener-v2",
+    expect(deepLinkForNavNode("stock-hub", "screeners")).toEqual({
+      tab: "stock-hub",
       view: "stocks",
     });
-    expect(deepLinkHrefForNavNode("stock-screener-v2", "screeners")).toBe(
-      "?tab=stock-screener-v2&view=stocks",
+    expect(deepLinkHrefForNavNode("stock-hub", "screeners")).toBe(
+      "?tab=stock-hub&view=stocks",
     );
-    expect(deepLinkForNavNode("stock-screener-v2", "new-screen")).toEqual({
-      tab: "stock-screener-v2",
+    expect(deepLinkForNavNode("stock-hub", "new-screen")).toEqual({
+      tab: "stock-hub",
       view: "new-screen",
     });
-    expect(deepLinkForNavNode("stock-screener-v2", "research")).toEqual({
-      tab: "stock-screener-v2",
+    expect(deepLinkForNavNode("stock-hub", "research")).toEqual({
+      tab: "stock-hub",
       view: "research",
     });
-    expect(deepLinkForNavNode("stock-screener-v2", "opportunity-hunt")).toEqual({
-      tab: "stock-screener-v2",
+    expect(deepLinkForNavNode("stock-hub", "opportunity-hunt")).toEqual({
+      tab: "stock-hub",
       view: "opportunity-hunt",
     });
-    expect(deepLinkHrefForNavNode("stock-screener-v2", "opportunity-hunt")).toBe(
-      "?tab=stock-screener-v2&view=opportunity-hunt",
+    expect(deepLinkHrefForNavNode("stock-hub", "opportunity-hunt")).toBe(
+      "?tab=stock-hub&view=opportunity-hunt",
     );
     expect(SUB_MENU_CONFIGS["screeners"]).toBeUndefined();
   });

@@ -24,7 +24,7 @@
       "navEntry": {
         "label": "Agents",
         "shortLabel": "Agents",
-        "navOrder": 16,
+        "navOrder": 17,
         "defaultVisible": true,
         "badge": "Registry",
         "badgeType": "neutral"
@@ -60,7 +60,7 @@
       "navEntry": {
         "label": "Assets Hub",
         "shortLabel": "Assets",
-        "navOrder": 24,
+        "navOrder": 25,
         "defaultVisible": true,
         "badge": "Assets",
         "badgeType": "pro"
@@ -83,7 +83,7 @@
       "navEntry": {
         "label": "Audit & Vault",
         "shortLabel": "Audit & Vault",
-        "navOrder": 17,
+        "navOrder": 18,
         "defaultVisible": true,
         "badge": "Vault",
         "badgeType": "pro"
@@ -128,7 +128,7 @@
       "navEntry": {
         "label": "Billing",
         "shortLabel": "Billing",
-        "navOrder": 23,
+        "navOrder": 24,
         "defaultVisible": true,
         "badge": "Billing",
         "badgeType": "neutral"
@@ -151,7 +151,7 @@
       "navEntry": {
         "label": "Copilot Ideas",
         "shortLabel": "Copilot",
-        "navOrder": 7,
+        "navOrder": 8,
         "defaultVisible": true,
         "badge": "AI",
         "badgeType": "ai"
@@ -171,7 +171,7 @@
       "navEntry": {
         "label": "Checkout",
         "shortLabel": "Checkout",
-        "navOrder": 14,
+        "navOrder": 15,
         "defaultVisible": true,
         "badge": "Testnet",
         "badgeType": "pro"
@@ -193,7 +193,7 @@
       "navEntry": {
         "label": "DataHub",
         "shortLabel": "DataHub",
-        "navOrder": 25,
+        "navOrder": 26,
         "defaultVisible": true,
         "badge": "Data",
         "badgeType": "neutral"
@@ -215,7 +215,7 @@
       "navEntry": {
         "label": "Docs & Reports",
         "shortLabel": "Docs",
-        "navOrder": 20,
+        "navOrder": 21,
         "defaultVisible": true,
         "badge": "PDF",
         "badgeType": "neutral"
@@ -236,7 +236,7 @@
       "navEntry": {
         "label": "Developer & MCP",
         "shortLabel": "Endpoints",
-        "navOrder": 19,
+        "navOrder": 20,
         "defaultVisible": true,
         "badge": "MCP",
         "badgeType": "mcp"
@@ -273,7 +273,7 @@
       "navEntry": {
         "label": "Order History Ledger",
         "shortLabel": "Ledger",
-        "navOrder": 13,
+        "navOrder": 14,
         "defaultVisible": true,
         "badge": "AUDIT",
         "badgeType": "pro"
@@ -296,7 +296,7 @@
       "navEntry": {
         "label": "Marketing Hub",
         "shortLabel": "Marketing",
-        "navOrder": 10,
+        "navOrder": 11,
         "defaultVisible": true,
         "badge": "Marketing",
         "badgeType": "neutral"
@@ -333,7 +333,7 @@
       "navEntry": {
         "label": "Observability",
         "shortLabel": "Observability",
-        "navOrder": 27,
+        "navOrder": 28,
         "defaultVisible": true,
         "badge": "Archive",
         "badgeType": "neutral"
@@ -407,7 +407,7 @@
       "navEntry": {
         "label": "Options Screener",
         "shortLabel": "Options",
-        "navOrder": 6,
+        "navOrder": 7,
         "defaultVisible": true,
         "badge": "Options",
         "badgeType": "ai"
@@ -466,7 +466,7 @@
       "navEntry": {
         "label": "Payment Assurance",
         "shortLabel": "Assurance",
-        "navOrder": 21,
+        "navOrder": 22,
         "defaultVisible": true,
         "badge": "Test",
         "badgeType": "neutral"
@@ -490,7 +490,7 @@
       "navEntry": {
         "label": "Payments",
         "shortLabel": "Payments",
-        "navOrder": 11,
+        "navOrder": 12,
         "defaultVisible": true,
         "badge": "x402",
         "badgeType": "neutral"
@@ -513,7 +513,7 @@
       "navEntry": {
         "label": "Platform Admin",
         "shortLabel": "Admin",
-        "navOrder": 15,
+        "navOrder": 16,
         "defaultVisible": true,
         "badge": "Admin",
         "badgeType": "neutral"
@@ -558,7 +558,7 @@
       "navEntry": {
         "label": "Product Hub",
         "shortLabel": "Product Hub",
-        "navOrder": 22,
+        "navOrder": 23,
         "defaultVisible": true,
         "badge": "Catalog",
         "badgeType": "neutral"
@@ -601,14 +601,14 @@
     },
     {
       "id": "research",
-      "navGroup": "stock-screener-v2",
+      "navGroup": "stock-hub",
       "crumb": "Research",
       "category": "Intelligence",
       "icon": "Research",
-      "description": "Zero-credential dual market-data feed, fundamental peer comparison. Retired in #4626; redirects to ?tab=stock-screener-v2&view=research.",
+      "description": "Zero-credential dual market-data feed, fundamental peer comparison. Retired in #4626; redirects to ?tab=stock-hub&view=research.",
       "url": "?tab=research",
       "surface": "hub",
-      "surfaceReason": "Standalone ?tab=research retired in S1 (#4626) to ?tab=stock-screener-v2&view=research; MarketDataResearchHub renders inside EquityHub / the trading hub without a nested PageShell (#5185 S-U8).",
+      "surfaceReason": "Standalone ?tab=research retired in S1 (#4626) to ?tab=stock-hub&view=research; MarketDataResearchHub renders inside EquityHub / the trading hub without a nested PageShell (#5185 S-U8).",
       "surfaceFile": "src/client/TradeHub.tsx",
       "surfaceWave": "S-U6",
       "audience": "consumer"
@@ -624,7 +624,7 @@
       "navEntry": {
         "label": "Revenue Analytics",
         "shortLabel": "Revenue",
-        "navOrder": 12,
+        "navOrder": 13,
         "defaultVisible": true,
         "badge": "Yield",
         "badgeType": "new"
@@ -719,7 +719,7 @@
       "navEntry": {
         "label": "Search",
         "shortLabel": "Search",
-        "navOrder": 8,
+        "navOrder": 9,
         "defaultVisible": true,
         "badge": "Hub",
         "badgeType": "mcp"
@@ -742,7 +742,7 @@
       "navEntry": {
         "label": "SecurityHub",
         "shortLabel": "SecurityHub",
-        "navOrder": 26,
+        "navOrder": 27,
         "defaultVisible": true,
         "badge": "Security",
         "badgeType": "pro"
@@ -769,9 +769,9 @@
       "audience": "consumer"
     },
     {
-      "id": "stock-screener-v2",
+      "id": "stock-hub",
       "retain": true,
-      "navGroup": "stock-screener-v2",
+      "navGroup": "stock-hub",
       "crumb": "Equity Hub",
       "category": "Intelligence",
       "icon": "Scanner",
@@ -784,12 +784,36 @@
         "badge": "Stocks",
         "badgeType": "pro"
       },
-      "url": "?tab=stock-screener-v2",
+      "url": "?tab=stock-hub",
       "surface": "hub",
-      "surfaceReason": "EquityHub renders inside the trading hub's PageShell wrapper at the canonical stock-screener-v2 address (#7838).",
+      "surfaceReason": "Original EquityHub/StockHub untouched at its own stock-hub address (#7838 owner correction).",
       "surfaceFile": "src/client/TradeHub.tsx",
       "surfaceWave": "S-U6",
       "defaultView": "stocks",
+      "audience": "consumer"
+    },
+    {
+      "id": "stock-screener-v2",
+      "retain": true,
+      "navGroup": "stock-screener-v2",
+      "crumb": "Stock Screener v2",
+      "category": "Intelligence",
+      "icon": "FluentScreener",
+      "description": "Stock Screener v2: generated Fluent screener with canonical SupraReg pickers",
+      "navEntry": {
+        "label": "Stock Screener v2",
+        "shortLabel": "Screener v2",
+        "navOrder": 6,
+        "defaultVisible": true,
+        "badge": "Fluent",
+        "badgeType": "ai"
+      },
+      "url": "?tab=stock-screener-v2",
+      "surface": "hub",
+      "surfaceReason": "Generated Fluent screener page only, own sub-menu entry and sub-tab separate from EquityHub (#7838).",
+      "surfaceFile": "src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx",
+      "surfaceWave": "S-U6",
+      "defaultView": "screener",
       "audience": "consumer"
     },
     {
@@ -869,7 +893,7 @@
       "navEntry": {
         "label": "Workflows",
         "shortLabel": "Workflows",
-        "navOrder": 9,
+        "navOrder": 10,
         "defaultVisible": true,
         "badge": "Trace",
         "badgeType": "neutral"
@@ -892,7 +916,7 @@
       "navEntry": {
         "label": "Workflows & FAQ",
         "shortLabel": "Guides",
-        "navOrder": 18,
+        "navOrder": 19,
         "defaultVisible": true,
         "badge": "14 Guides",
         "badgeType": "neutral"
@@ -936,6 +960,30 @@
   "subMenus": {
     "stock-screener-v2": [
       {
+        "id": "screener",
+        "label": "Stock Screener v2",
+        "shortLabel": "Screener v2",
+        "icon": "Screeners",
+        "badge": "Fluent",
+        "badgeType": "ai",
+        "description": "Generated Fluent stock screener with canonical SupraReg pickers",
+        "url": "?tab=stock-screener-v2&view=screener",
+        "audience": "consumer"
+      },
+      {
+        "id": "runs",
+        "label": "Recent runs",
+        "shortLabel": "Runs",
+        "icon": "Screeners",
+        "badge": "Runs",
+        "badgeType": "pro",
+        "description": "Recent screener runs on the Fluent surface",
+        "url": "?tab=stock-screener-v2&view=runs",
+        "audience": "consumer"
+      }
+    ],
+    "stock-hub": [
+      {
         "id": "screeners",
         "label": "Stock Screener",
         "shortLabel": "Stocks",
@@ -943,7 +991,7 @@
         "badge": "Stocks",
         "badgeType": "pro",
         "description": "Multi-factor equity screener and fundamental valuation filters",
-        "url": "?tab=stock-screener-v2&view=stocks",
+        "url": "?tab=stock-hub&view=stocks",
         "audience": "consumer"
       },
       {
@@ -954,7 +1002,7 @@
         "badge": "New",
         "badgeType": "ai",
         "description": "Execute a manual multi-factor stock screener with customizable criteria and filters",
-        "url": "?tab=stock-screener-v2&view=new-screen",
+        "url": "?tab=stock-hub&view=new-screen",
         "audience": "consumer"
       },
       {
@@ -965,7 +1013,7 @@
         "badge": "Feed",
         "badgeType": "new",
         "description": "Zero-credential dual market-data feed, fundamental peer comparison",
-        "url": "?tab=stock-screener-v2&view=research",
+        "url": "?tab=stock-hub&view=research",
         "audience": "consumer"
       },
       {
@@ -976,7 +1024,7 @@
         "badge": "Patterns",
         "badgeType": "ai",
         "description": "Stock market setup signatures from the setup catalog — read-only, apply one to a new screen",
-        "url": "?tab=stock-screener-v2&view=patterns",
+        "url": "?tab=stock-hub&view=patterns",
         "audience": "consumer"
       },
       {
@@ -987,7 +1035,7 @@
         "badge": "Hunt",
         "badgeType": "ai",
         "description": "Entry signals from the pattern strategies over the tradable universe's daily closes — run it on demand and see the setups",
-        "url": "?tab=stock-screener-v2&view=opportunity-hunt",
+        "url": "?tab=stock-hub&view=opportunity-hunt",
         "audience": "consumer"
       },
       {
@@ -998,7 +1046,7 @@
         "badge": "Presets",
         "badgeType": "ai",
         "description": "Your saved screening configurations, plus proposed starter presets to copy to My Presets",
-        "url": "?tab=stock-screener-v2&view=presets",
+        "url": "?tab=stock-hub&view=presets",
         "audience": "consumer"
       }
     ],
@@ -2070,8 +2118,8 @@
       "audience": "consumer"
     },
     {
-      "surface": "stock-screener-v2",
-      "page": "stock-screener-v2",
+      "surface": "stock-hub",
+      "page": "stock-hub",
       "param": "view",
       "values": [
         "stocks",
@@ -2081,6 +2129,16 @@
         "patterns",
         "opportunity-hunt",
         "presets"
+      ],
+      "audience": "consumer"
+    },
+    {
+      "surface": "stock-screener-v2",
+      "page": "stock-screener-v2",
+      "param": "view",
+      "values": [
+        "screener",
+        "runs"
       ],
       "audience": "consumer"
     },
@@ -2378,7 +2436,7 @@
     },
     {
       "surface": "research-panel",
-      "page": "stock-screener-v2",
+      "page": "stock-hub",
       "pageView": "research",
       "param": "researchTab",
       "values": [
@@ -2714,12 +2772,15 @@
       "portfolio",
       "voice",
       "stock-screener-v2",
-      "stock-screener-v2:screeners",
-      "stock-screener-v2:new-screen",
-      "stock-screener-v2:research",
-      "stock-screener-v2:patterns",
-      "stock-screener-v2:opportunity-hunt",
-      "stock-screener-v2:presets",
+      "stock-screener-v2:screener",
+      "stock-screener-v2:runs",
+      "stock-hub",
+      "stock-hub:screeners",
+      "stock-hub:new-screen",
+      "stock-hub:research",
+      "stock-hub:patterns",
+      "stock-hub:opportunity-hunt",
+      "stock-hub:presets",
       "options-screener",
       "options-screener:strategy-scanner",
       "options-screener:options-runs",
@@ -2763,12 +2824,15 @@
       "voice",
       "omnichannel",
       "stock-screener-v2",
-      "stock-screener-v2:screeners",
-      "stock-screener-v2:new-screen",
-      "stock-screener-v2:research",
-      "stock-screener-v2:patterns",
-      "stock-screener-v2:opportunity-hunt",
-      "stock-screener-v2:presets",
+      "stock-screener-v2:screener",
+      "stock-screener-v2:runs",
+      "stock-hub",
+      "stock-hub:screeners",
+      "stock-hub:new-screen",
+      "stock-hub:research",
+      "stock-hub:patterns",
+      "stock-hub:opportunity-hunt",
+      "stock-hub:presets",
       "options-screener",
       "options-screener:strategy-scanner",
       "options-screener:options-runs",
@@ -2832,12 +2896,15 @@
       "voice",
       "omnichannel",
       "stock-screener-v2",
-      "stock-screener-v2:screeners",
-      "stock-screener-v2:new-screen",
-      "stock-screener-v2:research",
-      "stock-screener-v2:patterns",
-      "stock-screener-v2:opportunity-hunt",
-      "stock-screener-v2:presets",
+      "stock-screener-v2:screener",
+      "stock-screener-v2:runs",
+      "stock-hub",
+      "stock-hub:screeners",
+      "stock-hub:new-screen",
+      "stock-hub:research",
+      "stock-hub:patterns",
+      "stock-hub:opportunity-hunt",
+      "stock-hub:presets",
       "options-screener",
       "options-screener:strategy-scanner",
       "options-screener:options-runs",
@@ -2921,12 +2988,15 @@
       "voice",
       "omnichannel",
       "stock-screener-v2",
-      "stock-screener-v2:screeners",
-      "stock-screener-v2:new-screen",
-      "stock-screener-v2:research",
-      "stock-screener-v2:patterns",
-      "stock-screener-v2:opportunity-hunt",
-      "stock-screener-v2:presets",
+      "stock-screener-v2:screener",
+      "stock-screener-v2:runs",
+      "stock-hub",
+      "stock-hub:screeners",
+      "stock-hub:new-screen",
+      "stock-hub:research",
+      "stock-hub:patterns",
+      "stock-hub:opportunity-hunt",
+      "stock-hub:presets",
       "options-screener",
       "options-screener:strategy-scanner",
       "options-screener:options-runs",

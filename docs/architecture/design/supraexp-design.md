@@ -99,10 +99,10 @@ hubs/<hub> (existing core/adapters/doors/ports/config retained, one
 home, no duplicates). EquityHub (`hubs/equityhub/`: new-screen,
 run-report, presets, patterns, opportunity-hunt, research) replaces
 the StockHub screener surface complete: `src/client/EquityHub.tsx`
-renders at its own distinct `?tab=stock-screener-v2` address
-(owner correction 2026-12-18: the agreed additive page, never
-stock-hub; the old stock-hub address redirects there preserving
-view/inner params, no legacy StockHub resurrection), its
+renders untouched at `?tab=stock-hub`; Stock Screener v2 is a
+separate own sub-menu entry + sub-tab at `?tab=stock-screener-v2`
+rendering the generated Fluent page only with canonical SupraReg
+pickers (owner correction 2026-12-19), its
 tabs/sections composed from
 `composition/equityHubComposition.ts` accounting all 114 inventory
 rows exactly once (78 EquityHub tabs; 36 ScreenersHub/Reports/Docs
