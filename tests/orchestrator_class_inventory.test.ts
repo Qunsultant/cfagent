@@ -507,15 +507,9 @@ const DELEGATED_METHODS = [
   // orchestrator/asyncJobs.ts (sweepStaleAsyncJobs), armed from
   // onStart beside the #618 ledger sweep.
   "sweepStaleAsyncJobs",
-  // autopilot
-  "marketDateKey",
-  "readAutopilotStateRaw",
-  "getAutopilotState",
-  "writeAutopilotState",
-  "incrementAutopilotOrdersToday",
-  "fetchBrokerBalanceSnapshot",
-  "openNotionalForSymbol",
-  "evaluateAndRecordAutopilotVerdict",
+  // autopilot: wrappers deleted #7979 — policy is the service
+  // src/services/autopilotPolicy.ts, consumed directly by Worker
+  // route dispatch / SupraTik evaluation; no class delegation remains.
   // reportDispatch
   "readSettingRaw",
   "writeSetting",
