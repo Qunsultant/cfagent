@@ -9,7 +9,7 @@ import { join } from "node:path";
 const ROOT = join(process.cwd(), "src/supra/supraexp");
 const TOP_DIRS = [
   "adapters", "composition", "config", "core", "doors", "generated",
-  "hubs", "ports", "registry", "seam", "shell",
+  "hubs", "invhub", "ports", "registry", "seam", "shell",
 ].sort();
 const EQUITYHUB_DIRS = [
   "fluent", "new-screen", "opportunity-hunt", "patterns", "presets", "research", "run-report",

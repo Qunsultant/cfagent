@@ -56,6 +56,40 @@ export function personaForNavPersona(navPersona: NavPersona): PersonaId {
     : "consumer";
 }
 
+/**
+ * The minimum persona for one nav surface, derived from the ONE
+ * composition registry (nav-config.json personaCompositions):
+ * the lowest persona (consumer < tenant < platform < admin)
+ * whose composition contains the surface id. Consumer surfaces
+ * are research/execution only; schedules/jobs surfaces first
+ * appear in tenant, workflow/agent surfaces in platform, and
+ * platform-admin/security surfaces in admin — the door audience
+ * is that derivation, never a hand-carried literal. An unknown
+ * surface yields null and every caller is refused (fail closed).
+ */
+export function minimumPersonaForSurface(surfaceId: string): PersonaId | null {
+  const compositions = navConfigData.personaCompositions as unknown as Record<
+    string,
+    readonly string[]
+  >;
+  for (const persona of PERSONA_IDS) {
+    if (compositions[persona]?.includes(surfaceId)) return persona;
+  }
+  return null;
+}
+
+/** The coded 403 body every screener/InvHub door refuses with. */
+export function audienceRefusalBody(
+  operationName: string,
+  audience: PersonaId,
+  persona: PersonaId | null,
+): { error: string; code: string } {
+  return {
+    error: `Forbidden: operation ${operationName} requires the ${audience} audience; the caller's persona is ${persona ?? "unclassified"}.`,
+    code: SCREENER_AUDIENCE_FORBIDDEN,
+  };
+}
+
 /** Audience minimum check: persona rank must meet the operation's. */
 export function personaMeetsAudience(
   persona: PersonaId | null,

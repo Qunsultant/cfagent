@@ -1,5 +1,5 @@
 /**
- * Issue #7838 — the SupraRes screener service: the 12 screener
+ * Issue #7838 — the SupraRes screener service: the 13 screener
  * operations' deterministic home. Generated doors (REST + MCP)
  * and the remaining legacy callers (routeDispatch,
  * brokerScreenerWorkerApi) call these typed methods directly —
@@ -207,6 +207,97 @@ export function createScreenerService(env: Env, deps: ScreenerServiceDeps) {
       userLogin: string,
     ): Promise<D1ScreenRun[]> {
       return collation(userLogin, input.limit);
+    },
+
+    /**
+     * Parameterized run lookup (#7838): status/stages/error/results
+     * for one runId from the ledger. The runId is the task-ledger
+     * id (stask-…) while a run is in flight, or the canonical
+     * `screener:<timestamp>` / bare timestamp once recorded. Both
+     * reads are owner-filtered, so another owner's run answers
+     * exactly like a missing one: coded 404 SCREENER_RUN_NOT_FOUND.
+     */
+    async runRead(input: { runId: string }, userLogin: string) {
+      const runId = (input.runId ?? "").trim();
+      const notFound = () =>
+        new ScreenerServiceError(404, `Screener run not found: ${runId}`, {
+          code: "SCREENER_RUN_NOT_FOUND",
+          details: { runId },
+        });
+      if (!runId) throw notFound();
+      const doorSet = doors() as Partial<ScreenerDoors>;
+      let task = null;
+      try {
+        task =
+          typeof doorSet.getScreenerTask === "function"
+            ? await doorSet.getScreenerTask(userLogin, runId)
+            : null;
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        const code = (err as { code?: unknown })?.code;
+        throw new ScreenerServiceError(
+          code === "SUPRADOC_NOT_CONFIGURED" ? 503 : 500,
+          message,
+          ...(typeof code === "string" ? [{ code }] : []),
+        );
+      }
+      // Results: the collated canonical run, matched by the task's
+      // run timestamp or by the runId itself.
+      const runs = await collation(userLogin).catch((err: unknown) => {
+        if (task) return [] as D1ScreenRun[];
+        throw err;
+      });
+      const wantedTimestamp =
+        task?.runTimestamp ??
+        (runId.startsWith("screener:") ? runId.slice("screener:".length) : runId);
+      const results =
+        runs.find((run) => run.timestamp === wantedTimestamp) ?? null;
+      if (!task && !results) throw notFound();
+      if (task) {
+        return {
+          runId,
+          status: task.status,
+          stages: task.history.map((stage) => ({
+            status: stage.status,
+            at: stage.at,
+            ...(stage.note ? { note: stage.note } : {}),
+          })),
+          error: task.error ?? results?.error ?? null,
+          universe: task.universe,
+          sector: task.sector,
+          trigger: task.trigger,
+          createdAt: task.createdAt,
+          updatedAt: task.updatedAt,
+          ...(task.totalScanned !== undefined
+            ? { totalScanned: task.totalScanned }
+            : results
+              ? { totalScanned: results.totalScanned }
+              : {}),
+          ...(task.matchedCount !== undefined
+            ? { matchedCount: task.matchedCount }
+            : results
+              ? { matchedCount: results.matchedCount }
+              : {}),
+          results,
+        };
+      }
+      const run = results as D1ScreenRun;
+      return {
+        runId,
+        status: run.success ? "completed" : "failed",
+        stages: [
+          { status: run.success ? "completed" : "failed", at: run.timestamp },
+        ],
+        error: run.error ?? null,
+        ...(run.universe ? { universe: run.universe } : {}),
+        sector: run.sector,
+        ...(run.trigger ? { trigger: run.trigger } : {}),
+        createdAt: run.timestamp,
+        updatedAt: run.timestamp,
+        totalScanned: run.totalScanned,
+        matchedCount: run.matchedCount,
+        results: run,
+      };
     },
 
     /** Screener tasks from the D1 task ledger, owner-filtered. */

@@ -40,6 +40,7 @@ describe("resource-path grammar (#7925)", () => {
       "GET /api/v2/screener/report.xlsx",
       "GET /api/v2/screener/report.csv",
       "GET /api/v2/screener/runs/latest",
+      "GET /api/v2/screener/runs/{runId}",
       "GET /api/v2/screener/runs",
       "GET /api/v2/screener/tasks",
     ]);

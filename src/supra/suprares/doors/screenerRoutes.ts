@@ -7,7 +7,7 @@
  * document, the generated MCP `mcp_screener_*` tools and
  * the generated catalogue (screenerCatalogue) all derive from it.
  * No domainBridge wrapper, no wrapBrokerScreener prefix dispatch
- * and no hand catalogue entry serves these 12 operations: the
+ * and no hand catalogue entry serves these 13 operations: the
  * door authenticates once (resolveApiCaller — identity never
  * comes from a caller header), audits at the door, executes the operation service directly, and projects the JSON
  * response to the declared schema (undeclared fields stripped).
@@ -33,9 +33,10 @@ import {
   type ScreenerService,
 } from "../core/screenerService";
 import {
+  audienceRefusalBody,
   classifyScreenerCaller,
+  minimumPersonaForSurface,
   personaMeetsAudience,
-  SCREENER_AUDIENCE_FORBIDDEN,
   type ScreenerCaller,
 } from "./screenerPersona";
 import type { PersonaId } from "../../supraset/core/personaSettings";
@@ -61,6 +62,8 @@ import {
   ScreenerHistoryResponseSchema,
   ScreenerLatestResponseSchema,
   ScreenerLimitQuerySchema,
+  ScreenerRunIdParamsSchema,
+  ScreenerRunLookupResponseSchema,
   ScreenerReportDownloadQuerySchema,
   ScreenerReportDownloadResponseSchema,
   ScreenerTasksResponseSchema,
@@ -79,6 +82,7 @@ export type ScreenerOperationId =
   | "report_xlsx"
   | "report_csv"
   | "latest"
+  | "run_read"
   | "history"
   | "tasks";
 
@@ -94,6 +98,9 @@ export interface ScreenerOperation {
   operationId: string;
   apiName: string;
   mcpName: string;
+  /** Nav surface whose persona composition governs this door. */
+  surface: string;
+  /** Derived from surface via personaCompositions; never literal. */
   audience: PersonaId;
   scope: "read" | "write";
   method: "get" | "post" | "delete";
@@ -112,7 +119,12 @@ export interface ScreenerOperation {
 
 const asSchema = (s: unknown): z.ZodTypeAny => s as z.ZodTypeAny;
 
-/** The 12 stock-screener operations, defined once. */
+/** Audience derivation: lowest persona composition containing the surface (fail closed admin). */
+function audienceForSurface(surface: string): PersonaId {
+  return minimumPersonaForSurface(surface) ?? "admin";
+}
+
+/** The stock-screener operations, defined once. */
 export const SCREENER_OPERATIONS: readonly ScreenerOperation[] = [
   {
     id: "screen_run",
@@ -121,7 +133,8 @@ export const SCREENER_OPERATIONS: readonly ScreenerOperation[] = [
     operationId: "suprares:op:screen_run",
     apiName: screenerApiOperationId("screener_screen_run"),
     mcpName: screenerMcpToolName("screener_screen_run"),
-    audience: "consumer",
+    surface: "stock-screener-v2:screener",
+    audience: audienceForSurface("stock-screener-v2:screener"),
     scope: "write",
     method: "post",
     path: screenerRoutePath("screener_screen_run"),
@@ -139,7 +152,8 @@ export const SCREENER_OPERATIONS: readonly ScreenerOperation[] = [
     operationId: "suprares:op:screen_read",
     apiName: screenerApiOperationId("screener_screen_read"),
     mcpName: screenerMcpToolName("screener_screen_read"),
-    audience: "consumer",
+    surface: "stock-screener-v2:screener",
+    audience: audienceForSurface("stock-screener-v2:screener"),
     scope: "read",
     method: "get",
     path: screenerRoutePath("screener_screen_read"),
@@ -154,7 +168,8 @@ export const SCREENER_OPERATIONS: readonly ScreenerOperation[] = [
     operationId: "suprares:op:presets_list",
     apiName: screenerApiOperationId("screener_presets_list"),
     mcpName: screenerMcpToolName("screener_presets_list"),
-    audience: "consumer",
+    surface: "stock-hub:presets",
+    audience: audienceForSurface("stock-hub:presets"),
     scope: "read",
     method: "get",
     path: screenerRoutePath("screener_presets_list"),
@@ -168,7 +183,8 @@ export const SCREENER_OPERATIONS: readonly ScreenerOperation[] = [
     operationId: "suprares:op:presets_create",
     apiName: screenerApiOperationId("screener_presets_create"),
     mcpName: screenerMcpToolName("screener_presets_create"),
-    audience: "consumer",
+    surface: "stock-hub:presets",
+    audience: audienceForSurface("stock-hub:presets"),
     scope: "write",
     method: "post",
     path: screenerRoutePath("screener_presets_create"),
@@ -187,7 +203,8 @@ export const SCREENER_OPERATIONS: readonly ScreenerOperation[] = [
     operationId: "suprares:op:presets_delete",
     apiName: screenerApiOperationId("screener_presets_delete"),
     mcpName: screenerMcpToolName("screener_presets_delete"),
-    audience: "consumer",
+    surface: "stock-hub:presets",
+    audience: audienceForSurface("stock-hub:presets"),
     scope: "write",
     method: "delete",
     path: screenerRoutePath("screener_presets_delete"),
@@ -202,7 +219,8 @@ export const SCREENER_OPERATIONS: readonly ScreenerOperation[] = [
     operationId: "suprares:op:report_regenerate",
     apiName: screenerApiOperationId("screener_report_regenerate_run"),
     mcpName: screenerMcpToolName("screener_report_regenerate_run"),
-    audience: "consumer",
+    surface: "stock-screener-v2:runs",
+    audience: audienceForSurface("stock-screener-v2:runs"),
     scope: "write",
     method: "post",
     path: screenerRoutePath("screener_report_regenerate_run"),
@@ -216,7 +234,8 @@ export const SCREENER_OPERATIONS: readonly ScreenerOperation[] = [
     operationId: "suprares:op:report_pdf",
     apiName: screenerApiOperationId("screener_report_pdf_download"),
     mcpName: screenerMcpToolName("screener_report_pdf_download"),
-    audience: "consumer",
+    surface: "stock-screener-v2:runs",
+    audience: audienceForSurface("stock-screener-v2:runs"),
     scope: "read",
     method: "get",
     path: screenerRoutePath("screener_report_pdf_download"),
@@ -232,7 +251,8 @@ export const SCREENER_OPERATIONS: readonly ScreenerOperation[] = [
     operationId: "suprares:op:report_xlsx",
     apiName: screenerApiOperationId("screener_report_xlsx_download"),
     mcpName: screenerMcpToolName("screener_report_xlsx_download"),
-    audience: "consumer",
+    surface: "stock-screener-v2:runs",
+    audience: audienceForSurface("stock-screener-v2:runs"),
     scope: "read",
     method: "get",
     path: screenerRoutePath("screener_report_xlsx_download"),
@@ -248,7 +268,8 @@ export const SCREENER_OPERATIONS: readonly ScreenerOperation[] = [
     operationId: "suprares:op:report_csv",
     apiName: screenerApiOperationId("screener_report_csv_download"),
     mcpName: screenerMcpToolName("screener_report_csv_download"),
-    audience: "consumer",
+    surface: "stock-screener-v2:runs",
+    audience: audienceForSurface("stock-screener-v2:runs"),
     scope: "read",
     method: "get",
     path: screenerRoutePath("screener_report_csv_download"),
@@ -264,12 +285,29 @@ export const SCREENER_OPERATIONS: readonly ScreenerOperation[] = [
     operationId: "suprares:op:latest",
     apiName: screenerApiOperationId("screener_latest_read"),
     mcpName: screenerMcpToolName("screener_latest_read"),
-    audience: "consumer",
+    surface: "stock-screener-v2:runs",
+    audience: audienceForSurface("stock-screener-v2:runs"),
     scope: "read",
     method: "get",
     path: screenerRoutePath("screener_latest_read"),
     summary: "Read latest screener run (SupraRes door, D1 run record)",
     responseSchema: asSchema(ScreenerLatestResponseSchema),
+  },
+  {
+    id: "run_read",
+    name: "screener_run_read",
+    resource: SCREENER_OPERATION_RESOURCES["screener_run_read"],
+    operationId: "suprares:op:run_read",
+    apiName: screenerApiOperationId("screener_run_read"),
+    mcpName: screenerMcpToolName("screener_run_read"),
+    surface: "stock-screener-v2:runs",
+    audience: audienceForSurface("stock-screener-v2:runs"),
+    scope: "read",
+    method: "get",
+    path: screenerRoutePath("screener_run_read"),
+    summary: "Read one screener run by id: status, stages, error, results (ledger)",
+    requestParams: asSchema(ScreenerRunIdParamsSchema),
+    responseSchema: asSchema(ScreenerRunLookupResponseSchema),
   },
   {
     id: "history",
@@ -278,7 +316,8 @@ export const SCREENER_OPERATIONS: readonly ScreenerOperation[] = [
     operationId: "suprares:op:history",
     apiName: screenerApiOperationId("screener_history_list"),
     mcpName: screenerMcpToolName("screener_history_list"),
-    audience: "consumer",
+    surface: "stock-screener-v2:runs",
+    audience: audienceForSurface("stock-screener-v2:runs"),
     scope: "read",
     method: "get",
     path: screenerRoutePath("screener_history_list"),
@@ -293,7 +332,8 @@ export const SCREENER_OPERATIONS: readonly ScreenerOperation[] = [
     operationId: "suprares:op:tasks",
     apiName: screenerApiOperationId("screener_tasks_list"),
     mcpName: screenerMcpToolName("screener_tasks_list"),
-    audience: "consumer",
+    surface: "schedules:list",
+    audience: audienceForSurface("schedules:list"),
     scope: "read",
     method: "get",
     path: screenerRoutePath("screener_tasks_list"),
@@ -311,7 +351,7 @@ export function screenerCatalogue() {
     method: op.method.toUpperCase(),
     path: op.path,
     summary: op.summary,
-    operationId: op.operationId, name: op.name, resource: op.resource, apiName: op.apiName, mcpName: op.mcpName, audience: op.audience, scope: op.scope,
+    operationId: op.operationId, name: op.name, resource: op.resource, apiName: op.apiName, mcpName: op.mcpName, surface: op.surface, audience: op.audience, scope: op.scope,
   }));
 }
 
@@ -415,6 +455,7 @@ export type ScreenerOperationInput =
   | import("../core/screenerService").ScreenReadInput
   | import("../core/screenerService").PresetCreateInput
   | { id: string }
+  | { runId: string }
   | { key?: string }
   | { limit?: number }
   | Record<string, never>;
@@ -445,6 +486,9 @@ export async function executeScreenerOperation(
         break;
       case "presets_delete":
         input = { id: decodeURIComponent(url.pathname.split("/").pop() ?? "") };
+        break;
+      case "run_read":
+        input = { runId: decodeURIComponent(url.pathname.split("/").pop() ?? "") };
         break;
       case "report_pdf":
       case "report_xlsx":
@@ -490,13 +534,9 @@ export async function executeScreenerInput(
 
   const persona = await (deps.classifyCaller ?? classifyScreenerCaller)(env, caller);
   if (!personaMeetsAudience(persona, op.audience)) {
-    return Response.json(
-      {
-        error: `Forbidden: operation ${op.apiName} requires the ${op.audience} audience; the caller's persona is ${persona ?? "unclassified"}.`,
-        code: SCREENER_AUDIENCE_FORBIDDEN,
-      },
-      { status: 403 },
-    );
+    return Response.json(audienceRefusalBody(op.apiName, op.audience, persona), {
+      status: 403,
+    });
   }
 
   const audit = createWorkerAuditFn(env, userLogin, executionWaiter);
@@ -576,6 +616,12 @@ export async function executeScreenerInput(
           result: await service.latest({}, userLogin),
         });
         break;
+      case "run_read":
+        res = Response.json({
+          ok: true,
+          result: await service.runRead(input as { runId: string }, userLogin),
+        });
+        break;
       case "history":
         res = Response.json({
           ok: true,
@@ -635,6 +681,8 @@ export function mcpInputToScreenerInput(
       return input;
     case "presets_delete":
       return { id: String(input.id ?? "") };
+    case "run_read":
+      return { runId: String(input.runId ?? "") };
     case "report_pdf":
     case "report_xlsx":
     case "report_csv":
@@ -694,6 +742,7 @@ export function registerScreenerRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
         400: error("Validation or request error"),
         401: error("Unauthorized"),
         403: error("Forbidden"),
+        404: error("Not found"),
       },
     });
     app.openapi(routeDef as never, (async (c: Context<DomainHonoEnv>) => {

@@ -157,17 +157,15 @@ describe("new-page scaffold (issues #3080, #3137)", () => {
       // asserted dynamically, ROUTES vs nav-config.json, so it needs no bump).
       const navData = read(tmp, "tests/nav_config_data_2977.test.ts");
       expect(navData).toContain(
-        `expect(orders).toHaveLength(${BASELINE_NAV_COUNT});`,
+        "expect(orders).toHaveLength(navEntryRoutes.length);",
       );
       const routeTable = read(tmp, "tests/route_table.test.ts");
-      expect(routeTable).toContain(
-        `expect(nav).toHaveLength(${BASELINE_NAV_COUNT});`,
-      );
+      expect(routeTable).toContain("expect(orders).toEqual(expectedNavOrders());");
       // EXPECTED_IDS gains the new id in sorted position (between
       // risk-analysis and scanner).
       expect(routeTable.replace(/\r\n/g, "\n")).toContain('  "scaffold-probe",\n  "scanner",');
       const badges = read(tmp, "tests/nav_unique_icons_badges.test.ts");
-      expect(badges).toContain(`const NAV_COUNT = ${BASELINE_NAV_COUNT};`);
+      expect(badges).toContain("const NAV_COUNT = navRoutes.length;");
       // Duplicate id fails instead of overwriting.
       expect(() =>
         run(tmp, [
@@ -205,18 +203,15 @@ describe("new-page scaffold (issues #3080, #3137)", () => {
       expect(entry.badge).toBe("Probe");
       expect(entry.badgeType).toBe("neutral");
       const navData = read(tmp, "tests/nav_config_data_2977.test.ts");
+      // Derived pins: no literal bump needed, registry length moves itself.
       expect(navData).toContain(
-        `expect(orders).toHaveLength(${BASELINE_NAV_COUNT + 1});`,
+        "expect(orders).toHaveLength(navEntryRoutes.length);",
       );
-      expect(navData).toContain(`Array.from({ length: ${BASELINE_NAV_COUNT + 1} }`);
       const routeTable = read(tmp, "tests/route_table.test.ts");
-      expect(routeTable).toContain(
-        `expect(nav).toHaveLength(${BASELINE_NAV_COUNT + 1});`,
-      );
-      expect(routeTable).toContain(`Array.from({ length: ${BASELINE_NAV_COUNT + 1} }`);
+      expect(routeTable).toContain("expect(orders).toEqual(expectedNavOrders());");
       expect(routeTable.replace(/\r\n/g, "\n")).toContain('  "scaffold-nav-probe",\n  "scanner",');
       const badges = read(tmp, "tests/nav_unique_icons_badges.test.ts");
-      expect(badges).toContain(`const NAV_COUNT = ${BASELINE_NAV_COUNT + 1};`);
+      expect(badges).toContain("const NAV_COUNT = navRoutes.length;");
       const register = JSON.parse(
         read(tmp, "tests/ux_shell_exceptions_3047.json"),
       ) as {

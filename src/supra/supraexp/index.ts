@@ -19,3 +19,4 @@ export * from "./seam";
 export * from "./generated";
 export * from "./composition";
 export * from "./hubs";
+export * from "./invhub";

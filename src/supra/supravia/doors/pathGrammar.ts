@@ -103,6 +103,8 @@ export function checkPathGrammar(path: string, resource?: ResourceDecl): string[
   if (levels.length > 2) violations.push(`depth ${levels.length} > 2 resource levels`);
 
   for (const seg of rest) {
+    // Path params ({runId}) are identifiers, not kebab segments.
+    if (seg.startsWith("{")) continue;
     const [base, custom] = seg.split(":");
     const name = base.replace(/\.(pdf|xlsx|csv|json)$/, "");
     if (custom !== undefined && !CUSTOM_METHOD_ALLOWLIST.includes(custom)) {

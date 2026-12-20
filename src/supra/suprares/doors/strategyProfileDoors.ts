@@ -21,6 +21,15 @@
 import type { BrokerId } from "../../../trading";
 import { unauthenticatedResponse } from "../../../server/routes/handlers/routeIdentity";
 import type { StrategyProfileStore } from "../ports/strategyProfilePorts";
+import {
+  audienceRefusalBody,
+  minimumPersonaForSurface,
+  personaMeetsAudience,
+} from "./screenerPersona";
+import type { PersonaId } from "../../supraset/core/personaSettings";
+
+/** InvHub surface governing these doors; audience derived from personaCompositions. */
+export const STRATEGY_PROFILE_SURFACE = "options-screener:strategy-panel";
 
 /** The coded answer for a failed profiles read (SW-54: a named 502, never a raw 500). */
 export const STRATEGY_PROFILES_FAILED_CODE = "BROKER_STRATEGY_PROFILES_FAILED";
@@ -35,6 +44,13 @@ export interface StrategyProfileDoorDeps {
   userLogin: string;
   /** False when the D1 binding is absent: the doors fail closed before any read. */
   d1Bound: boolean;
+  /**
+   * The caller's classified persona (#7838/#7946). Undefined only
+   * for internal callers that already enforced; a classified or
+   * unclassified (null) persona below the surface audience is a
+   * coded 403 before any store read.
+   */
+  persona?: PersonaId | null;
 }
 
 /** Reasons already end with a full stop when they come from the adapter, so
@@ -66,6 +82,15 @@ export async function handleStrategyProfileReads(
   wants: { profiles: boolean; profileId: string | null },
 ): Promise<Response | null> {
   const { store, broker, environment, userLogin, d1Bound } = deps;
+  if (deps.persona !== undefined && (wants.profiles || wants.profileId !== null)) {
+    const audience = minimumPersonaForSurface(STRATEGY_PROFILE_SURFACE) ?? "admin";
+    if (!personaMeetsAudience(deps.persona, audience)) {
+      return Response.json(
+        audienceRefusalBody("api_screener_strategy_profiles_read", audience, deps.persona),
+        { status: 403 },
+      );
+    }
+  }
 
   if (wants.profiles) {
     if (!userLogin) return unauthenticatedResponse();
