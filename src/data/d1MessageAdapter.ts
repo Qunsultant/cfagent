@@ -87,7 +87,7 @@ export async function listMessagesBySessionD1(
     )
     .orderBy(desc(masMessages.createdAt), desc(sql`rowid`))
     .limit(limit);
-  return rows as MessageRecord[];
+  return rows as unknown as MessageRecord[];
 }
 
 /** Purge every row of one session, both streams; returns rows removed. */
@@ -120,7 +120,7 @@ export function createD1ActorSession(
     eq(masMessages.sessionId, sessionId),
     eq(masMessages.agent, ACTOR_SESSION_AGENT),
   );
-  return {
+  const session: ActorSessionPort = {
     async getMessages(): Promise<UiChatMessage[]> {
       const rows = await db
         .select({ content: masMessages.content })
@@ -172,7 +172,7 @@ export function createD1ActorSession(
         );
     },
     async migrateLegacyRows(rows: LegacyChatRow[]): Promise<void> {
-      await this.appendMessages(
+      await session.appendMessages(
         (rows ?? []).map(legacyRowToSessionMessage),
       );
     },
@@ -180,6 +180,7 @@ export function createD1ActorSession(
       await db.delete(masMessages).where(actorRows);
     },
   };
+  return session;
 }
 
 /** Compose the actor session for one Orchestrator instance, fail-closed. */
