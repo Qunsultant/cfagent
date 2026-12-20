@@ -82,3 +82,15 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+## Chat transcripts and message log (#7977)
+
+Chat transcripts are records and live in D1 behind the message
+service (`src/data/d1MessageAdapter.ts`) over the existing
+`mas_messages` table — not in a Durable Object. The actor
+transcript (UiChatMessage JSON, `agent = actor-session`) and the
+message log (text rows per recording agent) share the table,
+separated by the `agent` column, every operation scoped by
+session id, fail-closed when `AGENT_DB` is unbound. Retention
+already prunes this table from D1. Remaining DO message writers
+(ScheduledTasksService) are named in issue #7977's PR body.

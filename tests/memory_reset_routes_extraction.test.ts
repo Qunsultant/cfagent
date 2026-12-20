@@ -26,6 +26,8 @@ import {
   handleMemoryResetRoutes,
   type MemoryResetRouteDeps,
 } from "../src/server/routes/handlers/memoryReset";
+import { MockD1Database } from "./mock-d1";
+import { createD1MessageDb, recordMessageD1, listMessagesBySessionD1 } from "../src/data/d1MessageAdapter";
 
 const src = (rel: string) => readFileSync(`src/${rel}`, "utf8");
 
@@ -178,16 +180,14 @@ describe("handleMemoryResetRoutes behavior", () => {
   });
 
   it("POST /reset purges history by default: exact abort reason, history.purged audit", async () => {
-    const seen: Array<{ q: string; p: unknown[] }> = [];
-    const ctx = baseCtx({
-      ensureTables: () =>
-        makeSql({
-          mas_messages: (q: string, ...p: unknown[]) => {
-            seen.push({ q, p });
-            return [];
-          },
-        }),
+    // #7977: purge deletes the session's D1 mas_messages rows.
+    const mock = new MockD1Database();
+    const db = createD1MessageDb(mock as unknown as D1Database);
+    await recordMessageD1(db, {
+      id: "log-1", sessionId: "sess-1", role: "user", content: "hi",
+      agent: "orchestrator", createdAt: "2026-12-20T00:00:00.000Z",
     });
+    const ctx = baseCtx({ env: { AGENT_DB: mock } });
     const res = await handleMemoryResetRoutes(undefined, undefined, ctx, req("POST", "/api/reset"), urlOf("/api/reset"), "/api/reset", "sess-1");
     expect(res).not.toBeNull();
     const body = await res!.json();
@@ -196,7 +196,7 @@ describe("handleMemoryResetRoutes behavior", () => {
     expect(ctx.abortAllRequests).toHaveBeenCalledWith("Session reset requested by user");
     expect(ctx.resetTurnState).toHaveBeenCalled();
     expect(ctx.clearConversationMessages).toHaveBeenCalled();
-    expect(seen.some((s) => s.q.includes("DELETE FROM mas_messages") && s.p[0] === "sess-1")).toBe(true);
+    expect(await listMessagesBySessionD1(db, "sess-1", 100)).toEqual([]);
     expect(ctx.audit).toHaveBeenCalledWith("history.purged", "orchestrator", {});
   });
 
@@ -220,7 +220,7 @@ describe("handleMemoryResetRoutes behavior", () => {
   });
 
   it("GET /clear matches too (method set preserved verbatim)", async () => {
-    const ctx = baseCtx();
+    const ctx = baseCtx({ env: { AGENT_DB: new MockD1Database() } });
     const res = await handleMemoryResetRoutes(undefined, undefined, ctx, req("GET", "/api/clear"), urlOf("/api/clear"), "/api/clear", "sess-1");
     expect(res).not.toBeNull();
     expect((await res!.json()).success).toBe(true);
