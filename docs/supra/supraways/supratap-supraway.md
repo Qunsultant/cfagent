@@ -18,3 +18,9 @@ Seed data lives in seed FILES, one per seed area, under the owning capability; o
 The way is defined by ADR 0047; its mechanism lands with #7523. Added 2026-12-10 by #7523.
 
 **Enforcement:** the seeding job is the only writer of seed rows (runtime seeding writes are removed and pinned absent); the drift pin proves seeded rows match the deploy-time DDL rows; one SupraRec ledger row per run carries per-area counts. Added 2026-12-10 by #7523; renumbered from the former global SW-59 under the per-capability catalogue (owner direction 2026-12-11).
+
+### The DO-exit adapter way (supratap-SW-DOEXIT)
+
+SupraTap persistence adapters live in `src/supra/supratap/adapters/`, speak portable ANSI/ISO SQL only (no `INSERT OR IGNORE`/`REPLACE`, no SQLite functions, no `PRAGMA`, no runtime DDL — schema is pre-deploy), and store nothing in Durable Objects. Landed under #7530: `src/supra/supratap/adapters/d1EnrichmentAdapter.ts`.
+
+**Enforcement:** #7533 pin (zero DO data/logic, zero SQLite-specific SQL); consumer async-ification moves callers, #7531 retires the DO adapters.
