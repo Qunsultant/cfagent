@@ -179,7 +179,7 @@ import {
 import {
   buildGenerateJobRegistry,
   createTenantAwareCanonicalReportStore,
-} from "../services/generateJobs";
+} from "@supra/doc";
 import {
   buildGenerateJobSurfaceView,
   ensureGeneratePipelineJobs,

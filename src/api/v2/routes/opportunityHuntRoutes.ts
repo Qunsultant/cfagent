@@ -20,7 +20,7 @@ import { jobRunRecorderFromEnv } from "../../../data/createJobRunRecordPorts";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { getReportPdf, r2OnlyBlobMetaStorage } from "../../../services/reportBlobStore";
-import { runReportPipeline } from "../../../services/unifiedReportPipeline";
+import { runReportPipeline } from "@supra/doc";
 import { storeReportAtGeneration } from "../../../services/scheduledReports";
 import {
   OpportunityHuntErrorSchema,
