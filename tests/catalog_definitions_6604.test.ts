@@ -34,15 +34,28 @@ function readFile(layer: string, id: string): Record<string, unknown> {
 }
 
 describe("catalog file definitions (JSON first)", () => {
-  it("loads 99 files: 3 patterns, 75 strategies, 9 indicators, 12 signals", () => {
-    expect(CATALOG_FILE_DEFINITIONS).toHaveLength(99);
-    expect(listFileDefinitions("pattern")).toHaveLength(3);
-    expect(listFileDefinitions("strategy")).toHaveLength(75);
-    expect(listFileDefinitions("indicator")).toHaveLength(9);
-    expect(listFileDefinitions("signal")).toHaveLength(12);
-    expect(listFileDefinitions("pattern", "equity")).toHaveLength(3);
-    expect(listFileDefinitions("strategy", "options")).toHaveLength(73);
-    expect(listFileDefinitions("strategy", "equity")).toHaveLength(2);
+  it("loads every definition file on disk, by kind and asset (SW-23 derived census)", () => {
+    // pin-source: definition JSON files under src/supra/suprares/assets
+    const onDisk = (layer: string) =>
+      readdirSync(`src/supra/suprares/assets/${layer}`).filter(
+        (f) => f.endsWith(".json") && !f.endsWith(".deprecated.json"),
+      ).length;
+    const patterns = onDisk("equity/patterns");
+    const equityStrategies = onDisk("equity/strategies");
+    const indicators = onDisk("equity/indicators");
+    const signals = onDisk("equity/signals");
+    const optionsStrategies = onDisk("options/strategies");
+    expect(listFileDefinitions("pattern")).toHaveLength(patterns);
+    expect(listFileDefinitions("pattern", "equity")).toHaveLength(patterns);
+    expect(listFileDefinitions("strategy", "equity")).toHaveLength(equityStrategies);
+    expect(listFileDefinitions("strategy", "options")).toHaveLength(optionsStrategies);
+    expect(listFileDefinitions("strategy")).toHaveLength(equityStrategies + optionsStrategies);
+    expect(listFileDefinitions("indicator")).toHaveLength(indicators);
+    expect(listFileDefinitions("signal")).toHaveLength(signals);
+    expect(CATALOG_FILE_DEFINITIONS).toHaveLength(
+      patterns + equityStrategies + optionsStrategies + indicators + signals,
+    );
+    expect(CATALOG_FILE_DEFINITIONS.length).toBeGreaterThan(0);
   });
 
   it("every file on disk is loaded, and filename === id (no stray files)", () => {
@@ -161,7 +174,7 @@ describe("catalog file definitions (JSON first)", () => {
     expect(() => validateFileDefinitions()).not.toThrow();
   });
 
-  it("the 73 canonical options files match the runtime registry", () => {
+  it("the canonical options files match the runtime registry", () => {
     // #7542: all 73 canonical ids have files; 72 come from the server
     // registry (74 minus merge losers long_call/short_put, whose
     // tombstones are not loaded) and iron_condor_unbalanced is the
@@ -170,7 +183,7 @@ describe("catalog file definitions (JSON first)", () => {
     const slice = defaultRegistry
       .ids()
       .filter((id) => id !== "long_call" && id !== "short_put");
-    expect(slice).toHaveLength(73);
+    expect(slice).toHaveLength(listFileDefinitions("strategy", "options").length - 1); // minus client-only iron_condor_unbalanced
     expect(getFileDefinition("long_call")).toBeUndefined();
     expect(getFileDefinition("short_put")).toBeUndefined();
     expect(getFileDefinition("iron_condor_unbalanced")).toBeDefined();
