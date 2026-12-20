@@ -1,0 +1,162 @@
+/**
+ * InvHub generated surface derivation (#7838) — the shared
+ * descriptor types and schema derivation for every InvHub area surface under src/supra/supraexp/invhub/<area>/.
+ *
+ * Each area declares only a descriptor: which published operation
+ * (endpoint Zod, published as OpenAPI) backs the section, which form
+ * properties the surface presents, which SupraReg picker kind binds
+ * each choice property, and which response array the table renders.
+ * Form schema, table row schema and run wiring are DERIVED here from
+ * the operation schema (generated/schemaSections) plus the canonical
+ * SupraReg pickers — no area hand-builds a form, table or option
+ * list. When an operation is not published yet (operation: null, or
+ * absent from the document) derivation yields null schemas and the
+ * view renders an honest not-published state; no field is invented.
+ *
+ * Custom sections are the only non-generated kind and are limited to
+ * chart / digest / KPI placeholders (typed below); everything else
+ * on an InvHub surface is generated.
+ */
+import { pickerEntries, type PickerKind } from "@supra/reg/client";
+import {
+  bindCatalogueEnum,
+  operationSchemas,
+  rowSchemaOf,
+  type JsonSchema,
+  type PresentationColumn,
+} from "../generated/schemaSections";
+
+/** The 21 InvHub areas, in surface order. Folder per area. */
+export const INVHUB_AREAS = [
+  "equity", "options", "forex", "futures", "commodities", "bonds",
+  "crypto", "etf", "opphunt", "goal-screen", "market-screen", "ooda",
+  "discovery", "planning", "risk", "capital", "simulation",
+  "evaluation", "trading", "feed", "sandbox",
+] as const;
+export type InvHubAreaId = (typeof INVHUB_AREAS)[number];
+
+/** Bind one form property to a canonical SupraReg picker kind. */
+export interface PickerBinding {
+  property: string;
+  kind: PickerKind;
+  /** Door value spelling: catalogue id as-is, or upper-cased. */
+  valueCase?: "id" | "upper";
+  /** Narrow the canonical list to these catalogue ids (door subset). */
+  includeIds?: ReadonlyArray<string>;
+}
+
+export interface GeneratedSectionDescriptor {
+  id: string;
+  area: InvHubAreaId;
+  title: string;
+  kind: "generated";
+  /** Published operation backing this section; null = not published yet. */
+  operation: { path: string; method: "get" | "post" | "delete" } | null;
+  form?: {
+    submitLabel: string;
+    /** Presentation subset of the operation request properties. */
+    pickProperties?: ReadonlyArray<string>;
+    pickers?: ReadonlyArray<PickerBinding>;
+    defaults?: Record<string, unknown>;
+  };
+  table?: {
+    /** Response array property whose items are the table rows. */
+    rowProperty: string;
+    ariaLabel: string;
+    emptyText: string;
+    presentation?: ReadonlyArray<PresentationColumn>;
+  };
+}
+
+/** Custom is chart/digest/KPI only — typed placeholders, no fake data. */
+export type CustomSectionKind = "chart" | "digest" | "kpi";
+export interface CustomSectionDescriptor {
+  id: string;
+  area: InvHubAreaId;
+  title: string;
+  kind: "custom";
+  customKind: CustomSectionKind;
+}
+
+export interface InvHubAreaSurface {
+  area: InvHubAreaId;
+  generated: ReadonlyArray<GeneratedSectionDescriptor>;
+  custom: ReadonlyArray<CustomSectionDescriptor>;
+}
+
+export interface DerivedGeneratedSection {
+  descriptor: GeneratedSectionDescriptor;
+  /** Request schema with SupraReg pickers bound; null if unpublished. */
+  formSchema: JsonSchema | null;
+  /** Response row schema for the table; null derives from row keys. */
+  rowSchema: JsonSchema | null;
+  /** Run wiring derived from the operation; null if unpublished. */
+  run: { path: string; method: string; submitLabel: string } | null;
+}
+
+function pickProperties(schema: JsonSchema, pick: ReadonlyArray<string>): JsonSchema {
+  const properties = schema.properties;
+  if (typeof properties !== "object" || properties === null) return schema;
+  const picked: Record<string, unknown> = {};
+  for (const name of pick) {
+    if (name in (properties as Record<string, unknown>)) {
+      picked[name] = (properties as Record<string, unknown>)[name];
+    }
+  }
+  if (Object.keys(picked).length === 0) return schema;
+  const required = Array.isArray(schema.required)
+    ? schema.required.filter((name) => typeof name === "string" && name in picked)
+    : undefined;
+  return { ...schema, properties: picked, ...(required ? { required } : {}) };
+}
+
+/**
+ * Derive one generated section from the published OpenAPI document:
+ * form schema (presentation subset, SupraReg picker labels bound),
+ * table row schema, and run wiring (operation path/method + submit
+ * label). A schema change regenerates the section with no area code
+ * change; an unpublished operation derives nulls, never inventions.
+ */
+export function deriveGeneratedSection(
+  openApiDocument: unknown,
+  descriptor: GeneratedSectionDescriptor,
+): DerivedGeneratedSection {
+  if (!descriptor.operation) {
+    return { descriptor, formSchema: null, rowSchema: null, run: null };
+  }
+  const { request, response } = operationSchemas(
+    openApiDocument,
+    descriptor.operation.path,
+    descriptor.operation.method,
+  );
+  let formSchema: JsonSchema | null = null;
+  if (descriptor.form && request) {
+    formSchema = descriptor.form.pickProperties
+      ? pickProperties(request, descriptor.form.pickProperties)
+      : request;
+    for (const binding of descriptor.form.pickers ?? []) {
+      const options = pickerEntries(binding.kind)
+        .filter((entry) => !binding.includeIds || binding.includeIds.includes(entry.id))
+        .map((entry) => ({
+          value: binding.valueCase === "upper" ? entry.id.toUpperCase() : entry.id,
+          label: entry.shortName,
+        }));
+      if (options.length > 0) {
+        formSchema = bindCatalogueEnum(formSchema, binding.property, options);
+      }
+    }
+  }
+  return {
+    descriptor,
+    formSchema,
+    rowSchema: descriptor.table ? rowSchemaOf(response, descriptor.table.rowProperty) : null,
+    run: descriptor.form
+      ? {
+          path: descriptor.operation.path,
+          method: descriptor.operation.method.toUpperCase(),
+          submitLabel: descriptor.form.submitLabel,
+        }
+      : null,
+  };
+}
+

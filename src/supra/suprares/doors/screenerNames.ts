@@ -56,6 +56,7 @@ export const SCREENER_OPERATION_NAMES = [
   "screener_report_xlsx_download",
   "screener_report_csv_download",
   "screener_latest_read",
+  "screener_run_read",
   "screener_history_list",
   "screener_tasks_list",
 ] as const;
@@ -86,6 +87,7 @@ export const SCREENER_OPERATION_RESOURCES: Record<
   screener_report_xlsx_download: { collection: "report", singleton: true, format: "xlsx" },
   screener_report_csv_download: { collection: "report", singleton: true, format: "csv" },
   screener_latest_read: { collection: "runs", namedInstance: "latest" },
+  screener_run_read: { collection: "runs", instanceId: "runId" },
   screener_history_list: { collection: "runs" },
   screener_tasks_list: { collection: "tasks" },
 };
@@ -105,6 +107,7 @@ export const SCREENER_OPERATION_SCOPES: Record<
   screener_report_xlsx_download: "read",
   screener_report_csv_download: "read",
   screener_latest_read: "read",
+  screener_run_read: "read",
   screener_history_list: "read",
   screener_tasks_list: "read",
 };

@@ -38,6 +38,10 @@ import {
   getNavGroup,
   hasNavEntry,
 } from "../src/client/routes";
+import {
+  expectedNavOrders,
+  navEntryIdsInOrder,
+} from "./navRegistryDerived";
 
 const EXPECTED_IDS = [
   "ads",
@@ -136,14 +140,16 @@ describe("route table", () => {
     }
   });
 
-  it("has exactly 29 nav entries with unique 0..28 display order", () => {
+  it("nav entries match the registry, unique contiguous display order", () => {
     const nav = ROUTES.filter(hasNavEntry);
-    // Issue 4682: the referrals, ads, and social nav entries retired
-    // into the one Marketing Hub route; 29 → 27 entries.
-    // Issue #5169: the Observability nav entry joins the table; 27 → 28.
-    expect(nav).toHaveLength(29); // #7838 v2 own entry
+    // #7838: entry set/order derive from the registry (navRegistryDerived).
+    expect(
+      [...nav]
+        .sort((a, b) => a.navEntry.navOrder - b.navEntry.navOrder)
+        .map((r) => r.id),
+    ).toEqual(navEntryIdsInOrder);
     const orders = nav.map((r) => r.navEntry.navOrder).sort((a, b) => a - b);
-    expect(orders).toEqual(Array.from({ length: 29 }, (_, i) => i));
+    expect(orders).toEqual(expectedNavOrders());
     for (const r of nav) {
       expect(r.navEntry.label.length).toBeGreaterThan(0);
       expect(r.navEntry.shortLabel.length).toBeGreaterThan(0);
@@ -158,7 +164,7 @@ describe("route table", () => {
     }
   });
 
-  it("derives visibility defaults: the 29 nav entries, all visible", () => {
+  it("derives visibility defaults: every nav entry, all visible", () => {
     const navIds = ROUTES.filter(hasNavEntry).map((r) => r.id).sort();
     expect(Object.keys(DEFAULT_VISIBLE_NAV_TABS).sort()).toEqual(navIds);
     expect(Object.values(DEFAULT_VISIBLE_NAV_TABS).every((v) => v === true)).toBe(true);

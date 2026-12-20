@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from "react";
 import { SupraExpThemeProvider, Text, Card, MessageBar, MessageBarBody, Spinner, Button, Badge, Tab, TabList, tokens } from "../../../seam";
 import { GeneratedFormSection, GeneratedTableSection, bindCatalogueEnum } from "../../../generated";
+import { EquityGeneratedSurface } from "../../../invhub/equity/generated";
 import { UNIVERSES, PROVIDERS } from "@supra/reg/client";
 import { STOCK_SCREEN_PROVIDERS } from "../../../../../shared/stockScreenProviders";
 import { codedMessage, resolveOutcome } from "../../../../../outcomes/outcomeAspects";
@@ -38,6 +39,8 @@ export const RUN_SCHEMA = bindCatalogueEnum(
     .map((e) => ({ value: e.id, label: e.shortName })),
 );
 
+const RUN_FORM_DATA = { universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only" };
+
 export function StockScreenerV2FluentSurface() {
   const [rows, setRows] = useState<Array<Record<string, unknown>>>([]);
   const [status, setStatus] = useState("Ready");
@@ -48,6 +51,7 @@ export function StockScreenerV2FluentSurface() {
   const [resultRows, setResultRows] = useState<Array<Record<string, unknown>>>([]);
   const [elapsed, setElapsed] = useState(0);
   const [page, setPage] = useState(0);
+  const [openApiDocument, setOpenApiDocument] = useState<unknown>(null);
   const [view, setView] = useState(() =>
     typeof window !== "undefined" && new URLSearchParams(window.location.search).get("view") === "runs" ? "runs" : "screener");
   const run = async (fd: Record<string, unknown>) => {
@@ -83,6 +87,14 @@ export function StockScreenerV2FluentSurface() {
       .finally(() => setLoading(false));
   };
   useEffect(load, []);
+  // Generated equity surface derives from the published operation
+  // schemas; until the document loads (or if it is unavailable) the
+  // run sections render the fallback form below, never invented fields.
+  useEffect(() => {
+    let live = true;
+    fetch("/api/v2/openapi.json").then(async r => { if (live && r.ok) setOpenApiDocument(await r.json().catch(() => null)); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
   return (
     <SupraExpThemeProvider theme="light">
       <main data-page-root="stock-screener-v2" data-surface="stock-screener-v2" data-fluent-surface="true" style={{ padding: tokens.spacingVerticalXXL, background: tokens.colorNeutralBackground1, color: tokens.colorNeutralForeground1, minHeight: "100%" }}>
@@ -96,14 +108,13 @@ export function StockScreenerV2FluentSurface() {
           <Badge appearance="tint" color={running ? "warning" : runError ? "danger" : "success"}>{running ? "Running" : runError ? "Failed" : "Ready"}</Badge>
           <Button appearance="secondary" onClick={load} disabled={loading}>Refresh runs</Button>
         </div>
-        {view === "screener" && <Card style={{ padding: tokens.spacingVerticalL, marginTop: tokens.spacingVerticalL }}>
-          <GeneratedFormSection sectionId="fluent-run" schema={RUN_SCHEMA as any} formData={{ universe: "NASDAQ100", providerId: "yahoo", dataMode: "yahoo-only" }} submitLabel="Run screen"
-            onSubmit={run} disabled={running} />
-        </Card>}
+        {view === "screener" && <EquityGeneratedSurface openApiDocument={openApiDocument} running={running} onRun={run}
+          formData={RUN_FORM_DATA}
+          rowsBySection={{ stocks: resultRows, "new-screen": resultRows, "run-screen": resultRows, research: rows }}
+          unpublishedFallback={<GeneratedFormSection sectionId="fluent-run" schema={RUN_SCHEMA as any} formData={RUN_FORM_DATA} submitLabel="Run screen"
+            onSubmit={run} disabled={running} />} />}
         {running && <Spinner label={`Running screen… ${elapsed}s`} style={{ marginTop: tokens.spacingVerticalL }} />}
         <MessageBar intent={runError ? "error" : "info"} style={{ marginTop: tokens.spacingVerticalL }}><MessageBarBody>{runError ?? status}</MessageBarBody></MessageBar>
-        {resultRows.length > 0 && <Card style={{ padding: tokens.spacingVerticalL, marginTop: tokens.spacingVerticalL }}><Text as="h2" size={400} weight="semibold" block>Results</Text>
-          <GeneratedTableSection sectionId="fluent-results" ariaLabel="Screener results" rowSchema={null} rows={resultRows} emptyText="No matches." /></Card>}
         {view === "runs" && <Card style={{ padding: tokens.spacingVerticalL, marginTop: tokens.spacingVerticalL }}>
           <Text as="h2" size={400} weight="semibold" block>Recent runs</Text>
           {loading ? <Spinner label="Loading runs" /> : error ? <><MessageBar intent="error"><MessageBarBody>{error}</MessageBarBody></MessageBar><Button onClick={load}>Retry</Button></> :

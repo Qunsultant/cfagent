@@ -40,14 +40,15 @@ const EXPECTED = [
   "GET /api/v2/screener/report.xlsx",
   "GET /api/v2/screener/report.csv",
   "GET /api/v2/screener/runs/latest",
+  "GET /api/v2/screener/runs/{runId}",
   "GET /api/v2/screener/runs",
   "GET /api/v2/screener/tasks",
 ];
 
 describe("screener reference implementation (#7835)", () => {
-  it("defines exactly the 12 operations once, in SupraRes doors", () => {
+  it("defines exactly the 13 operations once, in SupraRes doors", () => {
     expect(SCREENER_OPERATIONS.map((o) => `${o.method.toUpperCase()} ${o.path}`)).toEqual(EXPECTED);
-    expect(new Set(SCREENER_OPERATIONS.map((o) => o.id)).size).toBe(12);
+    expect(new Set(SCREENER_OPERATIONS.map((o) => o.id)).size).toBe(13);
   });
 
   it("generated catalogue is the definitions, nothing hand-added", () => {

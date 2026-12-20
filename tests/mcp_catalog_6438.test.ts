@@ -8,7 +8,7 @@
  * the completeness contract for that move:
  *
  *  1. The served tools ARE the MCP_TOOLS discovery registry exactly —
- *     factory commands plus the 12 generated SupraRes tools (which are
+ *     factory commands plus the generated SupraRes tools (which are
  *     deliberately not platform commands, #7793); no missing, no orphan.
  *  2. Every served tool carries its permission scope (the scope is the
  *     catalogue's grouping; the 14 hand-written client categories retire).
@@ -33,6 +33,7 @@ import {
   MCP_SERVER_INFO,
   MCP_TOOLS,
 } from "../src/mcps/openaimp/index";
+import { SCREENER_OPERATIONS } from "../src/supra/suprares/doors/screenerRoutes";
 import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import {
   buildMcpCatalog,
@@ -127,8 +128,8 @@ describe("mcp catalog 6438 — the served catalogue is the served registry", () 
       sortedNames(MCP_TOOLS.map((t) => t.name)),
     );
     // Factory commands are a strict subset; the remainder is exactly
-    // the 12 generated screener tools, never platform commands.
-    expect(GENERATED_SCREENER_TOOLS).toHaveLength(12);
+    // the generated screener tools (count derived from SCREENER_OPERATIONS), never platform commands.
+    expect(GENERATED_SCREENER_TOOLS).toHaveLength(SCREENER_OPERATIONS.length);
     expect(
       sortedNames(catalog.tools.map((t) => t.name).filter(
         (n) => !factory.some((t) => t.name === n),
