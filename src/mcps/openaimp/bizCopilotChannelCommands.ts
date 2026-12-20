@@ -23,8 +23,7 @@ import {
   executeBizCopilotChannelIntent,
   type BizCopilotChannelIntent,
 } from "../../services/bizCopilotChannels";
-import type { TenantChannelId } from "../../data/tenantChannelPorts";
-import type { TenantChannelStore } from "../../data/tenantChannelPorts";
+import type { TenantChannelId, TenantChannelStore } from "../../data/tenantChannelPorts";
 import type { TenantDirectory } from "../../data/tenantDirectoryPorts";
 import type { StoreOperators } from "../../data/storeOperatorsPorts";
 import type { AuditStore } from "@supra/sec/audit/iaaaAudit";
