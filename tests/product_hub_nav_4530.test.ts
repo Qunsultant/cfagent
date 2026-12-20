@@ -33,7 +33,7 @@ describe("Product Hub nav (#4530)", () => {
     // Issue 4682: the Marketing Hub route joins the table; 44 → 45.
     // Issue #5169: the Observability route joins the table; 45 → 46.
     // Issues 3696/3697: the Navigation Settings route joins the table; 46 → 47.
-    expect(ids.length).toBe(47); // #7838 v2 retired
+    expect(ids.length).toBe(48); // #7838 stock-hub restored + v2 own entry
     const hub = routes.find((r) => r.id === "product-hub")!;
     expect(hub.navGroup).toBe("product-hub");
     // #4574 retired the queues route (navOrders 12..30 down one) and #4575
@@ -46,13 +46,13 @@ describe("Product Hub nav (#4530)", () => {
     // the hub keeps the products route's slot, now 22 in a 0..26 run.
     // Issue #5169 adds the Observability entry (navOrder 27) — the hub
     // keeps its slot, now 22 in a 0..27 run.
-    expect(hub.navEntry?.navOrder).toBe(22);
+    expect(hub.navEntry?.navOrder).toBe(23); // #7838 v2 entry shifts later orders +1
     // Nav entries are 28 with orders exactly 0..27.
     const orders = routes
       .filter((r) => r.navEntry !== undefined)
       .map((r) => r.navEntry!.navOrder)
       .sort((a, b) => a - b);
-    expect(orders).toEqual(Array.from({ length: 28 }, (_, i) => i));
+    expect(orders).toEqual(Array.from({ length: 29 }, (_, i) => i));
   });
 
   it("nav-config carries a product-hub sub-menu with the five hub tabs plus the two admin sub-tabs (#4689)", () => {

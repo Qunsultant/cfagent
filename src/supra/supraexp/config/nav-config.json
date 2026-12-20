@@ -798,7 +798,7 @@
       "navGroup": "stock-screener-v2",
       "crumb": "Stock Screener v2",
       "category": "Intelligence",
-      "icon": "Scanner",
+      "icon": "FluentScreener",
       "description": "Stock Screener v2: generated Fluent screener with canonical SupraReg pickers",
       "navEntry": {
         "label": "Stock Screener v2",
@@ -2118,8 +2118,8 @@
       "audience": "consumer"
     },
     {
-      "surface": "stock-screener-v2",
-      "page": "stock-screener-v2",
+      "surface": "stock-hub",
+      "page": "stock-hub",
       "param": "view",
       "values": [
         "stocks",
@@ -2129,6 +2129,16 @@
         "patterns",
         "opportunity-hunt",
         "presets"
+      ],
+      "audience": "consumer"
+    },
+    {
+      "surface": "stock-screener-v2",
+      "page": "stock-screener-v2",
+      "param": "view",
+      "values": [
+        "screener",
+        "runs"
       ],
       "audience": "consumer"
     },

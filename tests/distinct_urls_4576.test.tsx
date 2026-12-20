@@ -247,9 +247,10 @@ describe("catalog coverage (#4576)", () => {
     }
   });
 
-  it("covers the checkout topup and the stock-screener-v2 run-screen tabs", () => {
+  it("covers the checkout topup and the stock-hub run-screen / v2 screener tabs", () => {
     expect(surface("checkout").values).toContain("topup");
-    expect(surface("stock-screener-v2").values).toContain("run-screen");
+    expect(surface("stock-hub").values).toContain("run-screen");
+    expect(surface("stock-screener-v2").values).toEqual(["screener", "runs"]);
   });
 
   it("keeps every surface value addressable and every page a route", () => {

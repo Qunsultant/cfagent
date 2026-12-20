@@ -52,10 +52,10 @@ const navRoutes = ROUTES.filter(hasNavEntry);
 // Issue 4682: the referrals, ads, and social nav entries retired into
 // the one Marketing Hub route; 29 → 27 entries.
 // Issue #5169: the Observability nav entry; 27 → 28 entries.
-const NAV_COUNT = 28;
+const NAV_COUNT = 29; // #7838 v2 own entry
 
 describe("left-nav unique icons and badges", () => {
-  it("has the full 28-item nav", () => {
+  it("has the full 29-item nav", () => {
     expect(navRoutes).toHaveLength(NAV_COUNT);
     expect(NAVIGATION_ITEMS).toHaveLength(NAV_COUNT);
   });
@@ -103,21 +103,21 @@ describe("left-nav unique icons and badges", () => {
     expect(byId.get("platform-admin")!.navEntry.badge).toBe("Admin");
     expect(byId.get("billing")!.icon).toBe("Billing");
     expect(byId.get("billing")!.navEntry.badge).toBe("Billing");
-    expect(byId.get("billing")!.navEntry.navOrder).toBe(23);
+    expect(byId.get("billing")!.navEntry.navOrder).toBe(24);
     expect(byId.get("assets-hub")!.icon).toBe("Screeners");
     expect(byId.get("assets-hub")!.navEntry.badge).toBe("Assets");
-    expect(byId.get("assets-hub")!.navEntry.navOrder).toBe(24);
+    expect(byId.get("assets-hub")!.navEntry.navOrder).toBe(25);
     // Issue 4682: the Marketing Hub took the referrals slot at
     // navOrder 10; the freed Earn/Partners/Daily badges went to its
     // sub-menu items, so the hub carries the neutral Marketing badge.
     expect(byId.get("marketing-hub")!.icon).toBe("Banners");
     expect(byId.get("marketing-hub")!.navEntry.badge).toBe("Marketing");
-    expect(byId.get("marketing-hub")!.navEntry.navOrder).toBe(10);
+    expect(byId.get("marketing-hub")!.navEntry.navOrder).toBe(11);
     // Issue #5169: the Observability nav entry (R2 archive file
     // browser) takes the last slot; its icon is Reports — Audit is
     // already the Audit & Vault nav icon, so it cannot be reused.
     expect(byId.get("observability")!.icon).toBe("Reports");
     expect(byId.get("observability")!.navEntry.badge).toBe("Archive");
-    expect(byId.get("observability")!.navEntry.navOrder).toBe(27);
+    expect(byId.get("observability")!.navEntry.navOrder).toBe(28);
   });
 });

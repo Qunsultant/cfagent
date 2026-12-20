@@ -329,6 +329,7 @@ const TRADING_ROUTES = [
   "autopilot",
   "scanner",
   "screeners",
+  "stock-hub",
   "stock-screener-v2",
   "reports",
   "goal-screen",
@@ -402,6 +403,7 @@ const EXPECTED_SUB_TABS = [
   "scanner",
   // Issue #4626 (S1 of #4625): the screeners sub-tab retired onto
   // assets-hub; the hub renders ScreenersHub on assets-hub only.
+  "stock-hub",
   "stock-screener-v2",
   "reports",
   "goal-screen",
@@ -618,6 +620,7 @@ const INTERIOR_SURFACE_FILES: string[] = [
   "src/client/OptionsHub.tsx",
   "src/client/ScreenersHub.tsx",
   "src/client/EquityHub.tsx",
+  "src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx",
   // Hub views.
   "src/client/IvHistoryPanel.tsx",
   "src/client/ScannerPanel.tsx",

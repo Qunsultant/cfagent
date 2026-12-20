@@ -112,7 +112,7 @@ describe("#2120 slice 1 nav registration (source pins)", () => {
     expect(search).toBeDefined();
     expect(search?.category).toBe("Intelligence");
     expect(search?.icon).toBe("Search");
-    expect(search?.navEntry?.navOrder).toBe(8);
+    expect(search?.navEntry?.navOrder).toBe(9); // #7838 v2 entry shifts +1
     expect(search?.navEntry?.defaultVisible).toBe(true);
   });
 

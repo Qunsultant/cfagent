@@ -213,7 +213,7 @@ describe("options screener navigation (issue #2596)", () => {
   });
 
   it("houses options under Options Screener, leaving Equity Hub with screeners and research (#2685, #2896)", () => {
-    const screeners = findNavItemConfig(DEFAULT_LEFT_NAV_CONFIG, "stock-screener-v2")!;
+    const screeners = findNavItemConfig(DEFAULT_LEFT_NAV_CONFIG, "stock-hub")!;
     expect(screeners.subItems!.map((s) => s.id)).not.toContain("options");
     expect(screeners.subItems!.map((s) => s.id)).toContain("screeners");
     expect(screeners.subItems!.map((s) => s.id)).toContain("research");

@@ -87,6 +87,7 @@ const EXPECTED_IDS = [
   "search",
   "security-hub",
   "social",
+  "stock-hub",
   "stock-screener-v2",
   // Issue #7788: Stock Screener v2 (Fluent pilot), grouped under
   // stock-screener-v2 with no navEntry of its own; 47 → 48 routes.
@@ -135,14 +136,14 @@ describe("route table", () => {
     }
   });
 
-  it("has exactly 28 nav entries with unique 0..27 display order", () => {
+  it("has exactly 29 nav entries with unique 0..28 display order", () => {
     const nav = ROUTES.filter(hasNavEntry);
     // Issue 4682: the referrals, ads, and social nav entries retired
     // into the one Marketing Hub route; 29 → 27 entries.
     // Issue #5169: the Observability nav entry joins the table; 27 → 28.
-    expect(nav).toHaveLength(28);
+    expect(nav).toHaveLength(29); // #7838 v2 own entry
     const orders = nav.map((r) => r.navEntry.navOrder).sort((a, b) => a - b);
-    expect(orders).toEqual(Array.from({ length: 28 }, (_, i) => i));
+    expect(orders).toEqual(Array.from({ length: 29 }, (_, i) => i));
     for (const r of nav) {
       expect(r.navEntry.label.length).toBeGreaterThan(0);
       expect(r.navEntry.shortLabel.length).toBeGreaterThan(0);
@@ -157,7 +158,7 @@ describe("route table", () => {
     }
   });
 
-  it("derives visibility defaults: the 28 nav entries, all visible", () => {
+  it("derives visibility defaults: the 29 nav entries, all visible", () => {
     const navIds = ROUTES.filter(hasNavEntry).map((r) => r.id).sort();
     expect(Object.keys(DEFAULT_VISIBLE_NAV_TABS).sort()).toEqual(navIds);
     expect(Object.values(DEFAULT_VISIBLE_NAV_TABS).every((v) => v === true)).toBe(true);
@@ -175,7 +176,8 @@ describe("route table", () => {
     expect(getCrumb("order")).toBe("Order Ticket");
     expect(getCrumb("orders")).toBe("Order Ticket");
     expect(getCrumb("screeners")).toBe("Screeners");
-    expect(getCrumb("stock-screener-v2")).toBe("Equity Hub");
+    expect(getCrumb("stock-hub")).toBe("Equity Hub");
+    expect(getCrumb("stock-screener-v2")).toBe("Stock Screener v2");
     expect(getCrumb("scanner")).toBe("Strategy/Symbol Scanner");
     expect(getCrumb("reports")).toBe("Reports");
     expect(getCrumb("docs")).toBe("Docs & Reports");
@@ -195,6 +197,7 @@ describe("route table", () => {
     expect(getNavGroup("order")).toBe("order");
     expect(getNavGroup("orders")).toBe("order");
     expect(getNavGroup("screeners")).toBe("screeners");
+    expect(getNavGroup("stock-hub")).toBe("stock-hub");
     expect(getNavGroup("stock-screener-v2")).toBe("stock-screener-v2");
     expect(getNavGroup("scanner")).toBe("options-screener");
     expect(getNavGroup("reports")).toBe("workflow-runs");

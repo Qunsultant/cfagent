@@ -126,8 +126,8 @@ describe("sub-menu mapping (#2954)", () => {
     expect(workflowIds).not.toContain("workflow-runs");
   });
 
-  it("adds patterns + presets to the stock-screener-v2 menu and the 4 asset subs to assets-hub (#6248 removes registry + binding)", () => {
-    expect(SUB_MENU_CONFIGS["stock-screener-v2"].map((s) => s.id)).toEqual([
+  it("adds patterns + presets to the stock-hub menu and the 4 asset subs to assets-hub (#6248 removes registry + binding)", () => {
+    expect(SUB_MENU_CONFIGS["stock-hub"].map((s) => s.id)).toEqual([
       "screeners",
       "new-screen",
       "research",
