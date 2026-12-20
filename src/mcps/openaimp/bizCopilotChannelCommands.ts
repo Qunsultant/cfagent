@@ -95,7 +95,7 @@ export class ManageChannelsCommand implements IMcpToolCommand<ManageChannelsInpu
   readonly name = "manage_channels";
   readonly description =
     "Tenant channel administration through BizCopilot chat — show channel config, enforcement state, enable/disable a channel (email, slack, webhook, copilot card, docs) — via the Channels page's own routes, with the same store-operator gate, session-scoped identity, and audit as the page path. Every action needs a tenant id: ask the user for it when it is missing. Copilot card and Docs flags are configuration only, no dispatch exists — never imply a message was sent. Report the outcome with the Channels page link from the result.";
-  readonly zodSchema = ManageChannelsInputSchema;
+  readonly zodSchema = ManageChannelsInputSchema as unknown as z.ZodType<ManageChannelsInput>;
 
   constructor(private readonly seams: ManageChannelsCommandSeams = {}) {}
 

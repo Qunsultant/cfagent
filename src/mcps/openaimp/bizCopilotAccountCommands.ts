@@ -124,7 +124,7 @@ export class ManageAccountsCommand implements IMcpToolCommand<ManageAccountsInpu
   readonly name = "manage_accounts";
   readonly description =
     "Account administration through BizCopilot chat — lookup, subscription grant, unlimited-free and free-access grant/revoke, grant history, move to current pricing — via the Accounts page's own routes, with the same store-operator gate, session-scoped identity, and audit as the page path. Every action needs the account login: ask the user for it when it is missing. Never invent a grant reason or expiry. Report the outcome with the Accounts page link from the result.";
-  readonly zodSchema = ManageAccountsInputSchema;
+  readonly zodSchema = ManageAccountsInputSchema as unknown as z.ZodType<ManageAccountsInput>;
 
   async execute(input: unknown, context: McpToolContext): Promise<string> {
     const parsed = ManageAccountsInputSchema.parse(input ?? {});
