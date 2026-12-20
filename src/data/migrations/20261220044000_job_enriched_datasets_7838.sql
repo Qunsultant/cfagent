@@ -6,8 +6,8 @@
 -- that baseline (or lost the table to a partial apply) has no
 -- table for the enrich insert (feed arrived 25/25, persist
 -- failed), and a non-empty definitions/providers store missing
--- later catalogue rows (alpaca-quotes-enrich / alpaca-quotes /
--- alpaca) fails the FK — seeding is empty->insert, so it never
+-- later catalogue rows (the quotes enrich/feed jobs and their
+-- provider row) fails the FK — seeding is empty->insert, so it never
 -- backfilled them. This migration restores the table + indexes
 -- idempotently (DDL-only, #7654: no seed DML in migrations);
 -- the FK parent rows are backfilled insert-missing by the one

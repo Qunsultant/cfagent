@@ -348,8 +348,8 @@ export async function runSeedingJob(
   // #7838 FK-parent backfill: empty->insert never repairs a
   // non-empty store missing later catalogue rows, so the enrich
   // insert failed its FKs (job_pipeline_definitions rows for
-  // alpaca-quotes-enrich/alpaca-quotes, agent_data_providers row
-  // alpaca) on Docker volumes seeded before those rows existed.
+  // the quotes enrich/feed jobs, agent_data_providers provider
+  // row) on Docker volumes seeded before those rows existed.
   // Insert ONLY missing catalogue/provider rows; existing rows
   // are never upserted or drift-repaired (#7654 preserved).
   const storedIds = new Set(

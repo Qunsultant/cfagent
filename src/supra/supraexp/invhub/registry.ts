@@ -31,6 +31,7 @@ import { EVALUATION_CUSTOM_SECTIONS, EVALUATION_GENERATED_SECTIONS } from "./eva
 import { TRADING_CUSTOM_SECTIONS, TRADING_GENERATED_SECTIONS } from "./trading";
 import { FEED_CUSTOM_SECTIONS, FEED_GENERATED_SECTIONS } from "./feed";
 import { SANDBOX_CUSTOM_SECTIONS, SANDBOX_GENERATED_SECTIONS } from "./sandbox";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 
 /** The generated surface registry: every area, generated + custom. */
 export const INVHUB_SURFACE_REGISTRY: ReadonlyArray<InvHubAreaSurface> = [
@@ -59,7 +60,7 @@ export const INVHUB_SURFACE_REGISTRY: ReadonlyArray<InvHubAreaSurface> = [
 
 export function invHubAreaSurface(area: InvHubAreaId): InvHubAreaSurface {
   const surface = INVHUB_SURFACE_REGISTRY.find((entry) => entry.area === area);
-  if (!surface) throw new Error(`InvHub area not registered: ${area}`);
+  if (!surface) throw new BusinessError("FAILURE_INVHUB_AREA_NOT_REGISTERED", { area });
   return surface;
 }
 

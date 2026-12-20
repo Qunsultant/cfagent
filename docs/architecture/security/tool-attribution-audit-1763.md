@@ -178,6 +178,7 @@ other doors. Scope column is #1843's declaration, consumed here.
 | `mcp_screener_latest_read` | mcp:read | Generated SupraRes door (#7838) — acting identity required, fail-closed; scope derived from the one operation definition |
 | `mcp_screener_history_list` | mcp:read | Generated SupraRes door (#7838) — acting identity required, fail-closed; scope derived from the one operation definition |
 | `mcp_screener_tasks_list` | mcp:read | Generated SupraRes door (#7838) — acting identity required, fail-closed; scope derived from the one operation definition |
+| `mcp_screener_run_read` | mcp:read | Generated SupraRes door (#7838) — parameterized run lookup, acting identity required, fail-closed; scope derived from the one operation definition |
 | `run_options_strategy_screen` | mcp:write | L via door 2 only — acting identity required (#2581); refused on doors 1/3 (no acting-identity carrier there) |
 | `options_copilot_stage_control` | mcp:write | L via door 2 only — acting identity required (#4066); refused on doors 1/3 (no acting-identity carrier there). Drives one stage of one options run through the engine control plane; control-plane refusals surface as named errors, never as success |
 | `stock_copilot_control` | mcp:write | L via door 2 only — acting identity required (#3513); refused on doors 1/3 (no acting-identity carrier there). Updates loop pause/resume and enabled sessions |
