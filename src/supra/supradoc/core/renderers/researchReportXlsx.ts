@@ -28,7 +28,7 @@ import {
   researchSummaryRows,
   researchTradeCardRows,
   researchWatchlistRows,
-} from "../../../../trading/researchReportData";
+} from "../../../../trading";
 
 const LEG_COLUMNS = [
   "idea_rank",

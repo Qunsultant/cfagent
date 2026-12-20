@@ -9,7 +9,7 @@
  */
 
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
-import { discoverySymbolRows, type DiscoveryReportInput } from "../../../../trading/discoveryReportData";
+import { discoverySymbolRows, type DiscoveryReportInput } from "../../../../trading";
 import { cleanForPdf } from "./pdfText";
 
 const MARGIN = 48;

@@ -13,7 +13,7 @@ import {
   discoverySummaryRows,
   discoverySymbolRows,
   type DiscoveryReportInput,
-} from "../../../../trading/discoveryReportData";
+} from "../../../../trading";
 
 const LEG_COLUMNS = ["symbol", "side", "quantity", "option_type", "strike", "expiry", "price"] as const;
 

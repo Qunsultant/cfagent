@@ -9,7 +9,7 @@
 
 import * as XLSX from "@e965/xlsx";
 import type { ScreenerRunResult } from "../../../suprares/ports/screenerPorts";
-import type { ScannedStock } from "../../../../trading/screenerPipeline";
+import type { ScannedStock } from "../../../../trading";
 
 export interface ColumnFormulaDocumentation {
   columnName: string;

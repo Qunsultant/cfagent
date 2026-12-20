@@ -7,7 +7,7 @@
  */
 
 import type { ResearchReport } from "../../../../services/researchPipeline";
-import { RESEARCH_CSV_COLUMNS, RESEARCH_IDEA_COLUMNS, RESEARCH_SYMBOL_EVALUATION_COLUMNS, researchIdeaRows, researchSymbolEvaluationRows } from "../../../../trading/researchReportData";
+import { RESEARCH_CSV_COLUMNS, RESEARCH_IDEA_COLUMNS, RESEARCH_SYMBOL_EVALUATION_COLUMNS, researchIdeaRows, researchSymbolEvaluationRows } from "../../../../trading";
 
 function csvEscape(value: string | number | boolean | null): string {
   const text = value === null || value === undefined ? "" : String(value);

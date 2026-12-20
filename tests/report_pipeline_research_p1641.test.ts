@@ -26,8 +26,12 @@ const hoisted = vi.hoisted(() => ({
   optionsCalls: 0,
 }));
 
-vi.mock("../src/trading", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../src/trading")>();
+// Issue #7800: the generators live in the SupraDoc home and
+// reportPipeline dynamic-imports them from core/renderers/*, so
+// those modules are the controllable seams (one mock per renderer;
+// every other export stays real).
+vi.mock("../src/supra/supradoc/core/renderers/researchReportPdf", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/supra/supradoc/core/renderers/researchReportPdf")>();
   return {
     ...actual,
     generateResearchPdf: vi.fn(async (result: unknown) => {
@@ -36,6 +40,13 @@ vi.mock("../src/trading", async (importOriginal) => {
       if (next instanceof Error) throw next;
       return next ?? new Uint8Array([0x25, 0x50, 0x44, 0x46]);
     }),
+  };
+});
+
+vi.mock("../src/supra/supradoc/core/renderers/optionsReportPdf", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/supra/supradoc/core/renderers/optionsReportPdf")>();
+  return {
+    ...actual,
     generateOptionsPdf: vi.fn(async () => {
       hoisted.optionsCalls++;
       return new Uint8Array([0x25, 0x50, 0x44, 0x46]);

@@ -11,7 +11,12 @@
  */
 
 import { discoveryReportFileName, type DiscoveryReportArtifactOutcome, type DiscoveryReportInput } from "../../../trading";
-import { generateDiscoveryReportCsv, generateDiscoveryReportPdf, generateDiscoveryReportXlsx } from "../index";
+// Direct renderer imports, never the own barrel: the barrel exports
+// the tabular (csv-stringify) leg, and this adapter is reachable from
+// the client graph via scheduledReports (#7213 Buffer invariant).
+import { generateDiscoveryReportCsv } from "../core/renderers/discoveryReportCsv";
+import { generateDiscoveryReportPdf } from "../core/renderers/discoveryReportPdf";
+import { generateDiscoveryReportXlsx } from "../core/renderers/discoveryReportXlsx";
 import { codedMessage } from "../../../outcomes/outcomeAspects";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";

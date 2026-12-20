@@ -102,6 +102,14 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "Client progress display, not a scheduler: it never starts work.",
   },
   {
+    file: "src/supra/supradoc/client/runExport.ts",
+    kind: "timer",
+    count: 1,
+    disposition: "declared-consumer",
+    what: "Browser download spacing delay between consecutive export downloads so popup blockers do not suppress the second file; moved out of src/client into the SupraDoc client entry in #7800, which brought it inside this census scan.",
+    supratikPath: "A client-side awaitable delay inside one download action: it starts no work and arms nothing.",
+  },
+  {
     file: "src/supra/supratik/core/asyncJobsHost.ts",
     kind: "sdk-schedule",
     count: 1,

@@ -47,7 +47,11 @@ vi.mock("../src/services/eventCalendar", async (importOriginal) => {
   };
 });
 
-vi.mock("@supra/doc", () => ({
+// Spread the real barrel (#7800): this suite also exercises the real
+// generateOptionsCsv / adaptOpportunityScanToOptionScreenResult from
+// @supra/doc; only runReportPipeline is stubbed.
+vi.mock("@supra/doc", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@supra/doc")>()),
   runReportPipeline: vi.fn(async () => ({
     pdfStatus: "failed",
     pdfError: "mocked",

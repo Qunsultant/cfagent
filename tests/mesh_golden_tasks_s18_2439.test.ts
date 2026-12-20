@@ -69,7 +69,11 @@ vi.mock("agents", () => {
 // The research publish path's PDF leg is the unified report
 // pipeline (a provider seam); the golden run controls it exactly
 // as tests/research_publish_artifacts.test.ts does.
-vi.mock("@supra/doc", () => ({
+// Spread the real barrel (#7800): pipeline modules in the golden
+// graph now read other SupraDoc exports (generate registry, store
+// seams) through @supra/doc; only generateReportStage is stubbed.
+vi.mock("@supra/doc", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@supra/doc")>()),
   generateReportStage: vi.fn(async () => ({
     pdfKey: "report:pdf:research:s18",
     pdfStatus: "generated",

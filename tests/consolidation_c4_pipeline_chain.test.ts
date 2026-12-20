@@ -43,11 +43,13 @@ const hoisted = vi.hoisted(() => ({
 }));
 
 // Issue #6935 S1 (D32): the pipeline generates in-process via
-// generateReportPdf (dynamic import of ../trading), so the generator
-// — not the ReportAssetAgent — is the controllable seam. The mock
-// keeps every other ../trading export real.
-vi.mock("../src/trading", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../src/trading")>();
+// generateReportPdf, so the generator — not the ReportAssetAgent —
+// is the controllable seam. Issue #7800: the generator lives in the
+// SupraDoc home and reportPipeline dynamic-imports it from
+// core/renderers/screenerReportPdf, so that module is the seam. The
+// mock keeps every other renderer export real.
+vi.mock("../src/supra/supradoc/core/renderers/screenerReportPdf", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/supra/supradoc/core/renderers/screenerReportPdf")>();
   return {
     ...actual,
     generateScreenerPdf: vi.fn(async () => {

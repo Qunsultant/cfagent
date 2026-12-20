@@ -16,9 +16,9 @@ import * as XLSX from "@e965/xlsx";
 import type { OptionScreenResult, ScreenedOptionContractItem } from "../../../../types";
 // Type-only: the adapter maps the opportunity-scan shape to the workbook
 // shape, so importing the scanner module here costs nothing at runtime.
-import type { OpportunityScanResult } from "../../../../trading/options/opportunityScanner";
-import type { StrategyCandidate } from "../../../../trading/options/strategyEngine";
-import { buildNamesByStrategyRows } from "../../../../trading/optionsReportMatrix";
+import type { OpportunityScanResult } from "../../../../trading";
+import type { StrategyCandidate } from "../../../../trading";
+import { buildNamesByStrategyRows } from "../../../../trading";
 import { buildOptionsTable } from "./screenerReportCsv";
 import { renderTabularXlsx } from "@supra/doc";
 

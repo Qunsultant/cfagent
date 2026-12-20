@@ -19,7 +19,7 @@ import type {
   WatchlistEntry,
   RejectedEntry,
 } from "../../../../services/researchPipeline";
-import { researchLegLine, researchReportFileName } from "../../../../trading/researchReportData";
+import { researchLegLine, researchReportFileName } from "../../../../trading";
 import { cleanForPdf } from "./pdfText";
 
 /** Print palette — same scale as the screener PDFs (#473). */

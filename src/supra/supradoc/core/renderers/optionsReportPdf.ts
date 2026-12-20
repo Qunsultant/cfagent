@@ -11,8 +11,8 @@
 
 import { PDFDocument, PDFFont, PDFPage, rgb, StandardFonts } from "pdf-lib";
 import type { OptionScreenResult, ScreenedOptionContractItem } from "../../../../types";
-import type { OptionsPartialQualification } from "../../../../trading/options/opportunityScanner";
-import { buildNamesByStrategyRows, buildStrategiesByNameRows } from "../../../../trading/optionsReportMatrix";
+import type { OptionsPartialQualification } from "../../../../trading";
+import { buildNamesByStrategyRows, buildStrategiesByNameRows } from "../../../../trading";
 import { cleanForPdf } from "./pdfText";
 
 

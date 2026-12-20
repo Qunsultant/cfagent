@@ -20,14 +20,14 @@
 
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import * as XLSX from "@e965/xlsx";
-import type { RankedStrategy } from "../../../../trading/options/recommendationAgent";
-import type { StrategyLeg } from "../../../../trading/options/strategyEngine";
-import { defaultRegistry } from "../../../../trading/options/strategies";
+import type { RankedStrategy } from "../../../../trading";
+import type { StrategyLeg } from "../../../../trading";
+import { defaultRegistry } from "../../../../trading";
 import {
   describeReportScope,
   resolveOptionsReportScope,
   type ResolvedOptionsReportScope,
-} from "../../../../trading/optionsReportScope";
+} from "../../../../trading";
 
 export type StrategyReportFormat = "pdf" | "xlsx" | "csv";
 

@@ -120,6 +120,10 @@ const PINNED_STAR_REEXPORTS = [
   // module path now; the module itself is unchanged.
   // Issue #2583: the options report scope resolver joins the trading surface.
   "./optionsReportScope",
+  // Issue #7800: the options report matrix builders join the boundary
+  // surface — the SupraDoc renderers read them through this index,
+  // never a trading-internal path (issue #290).
+  "./optionsReportMatrix",
   "./setupCatalog",
   // Issue #2167: the research workbook/CSV renderers join the trading surface.
   "./researchReportData",

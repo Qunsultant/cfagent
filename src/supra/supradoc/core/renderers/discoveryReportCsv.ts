@@ -7,7 +7,7 @@ import {
   DISCOVERY_SYMBOL_COLUMNS,
   discoverySymbolRows,
   type DiscoveryReportInput,
-} from "../../../../trading/discoveryReportData";
+} from "../../../../trading";
 
 function csvEscape(value: string | number | null): string {
   const text = value === null || value === undefined ? "" : String(value);
