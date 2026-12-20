@@ -30,3 +30,17 @@ export interface MemoryPort extends RepositoryPort<MemoryRecord> {
   /** Newest-first facts, ≤ limit. */
   listRecent(limit: number): MemoryRecord[];
 }
+
+/**
+ * Issue #7980 (#7456 PR3) — the async (D1) mirror of MemoryPort:
+ * same vocabulary, Promise-wrapped (AsyncFullRepositoryPort).
+ * Implemented by D1MemoryAdapter over mas_memory in D1.
+ */
+import type { AsyncFullRepositoryPort } from "./repositoryPorts";
+
+export interface AsyncMemoryPort extends AsyncFullRepositoryPort<MemoryRecord> {
+  clear(): Promise<number>;
+  keysUpdatedBefore(cutoffIso: string, limit: number): Promise<string[]>;
+  search(term: string, limit: number): Promise<MemoryRecord[]>;
+  listRecent(limit: number): Promise<MemoryRecord[]>;
+}
