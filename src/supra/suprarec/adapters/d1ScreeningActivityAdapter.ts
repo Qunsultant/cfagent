@@ -46,7 +46,7 @@ export class D1ScreeningActivityStore {
   ) {
     this.log = createStructuredLogger(
       options?.sink ?? new ConsoleObservabilitySink(),
-      { component: "data/doSqliteScreeningActivityAdapter" },
+      { component: "supra/suprarec/d1ScreeningActivityAdapter" },
     );
   }
 
@@ -70,7 +70,7 @@ export class D1ScreeningActivityStore {
       );
       return id;
     } catch (err) {
-      this.log.error("doSqliteScreeningActivityAdapter.record_failed", {
+      this.log.error("d1ScreeningActivityAdapter.record_failed", {
         message: `[screeningActivity] record failed for ${input?.userLogin ?? "?"}: ${err instanceof Error ? err.message : String(err)}`,
         error: err instanceof Error ? err.message : String(err),
         userLogin: input?.userLogin ?? null,
@@ -113,7 +113,7 @@ export class D1ScreeningActivityStore {
         };
       });
     } catch (err) {
-      this.log.error("doSqliteScreeningActivityAdapter.list_failed", {
+      this.log.error("d1ScreeningActivityAdapter.list_failed", {
         message: `[screeningActivity] list failed for ${userLogin}: ${err instanceof Error ? err.message : String(err)}`,
         error: err instanceof Error ? err.message : String(err),
         userLogin,

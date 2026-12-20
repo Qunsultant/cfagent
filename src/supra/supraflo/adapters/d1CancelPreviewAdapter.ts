@@ -2,7 +2,6 @@
 /**
  * Issue #5034 — DO SQLite adapter for `mas_cancel_previews` (#3885).
  */
-import type { SqlStorage } from "../../../orm";
 import type { CancelPreviewRecord, CancelPreviewStore } from "../../../data/cancelPreviewPorts";
 
 export function createD1CancelPreviewStore(db: D1Database): CancelPreviewStore {

@@ -49,7 +49,7 @@ export class D1CanonicalReportStore {
   ) {
     this.log = createStructuredLogger(
       options?.sink ?? new ConsoleObservabilitySink(),
-      { component: "data/doSqliteCanonicalReportStoreAdapter" },
+      { component: "supra/suprakno/d1CanonicalReportStoreAdapter" },
     );
   }
 
@@ -84,7 +84,7 @@ export class D1CanonicalReportStore {
         await this.deleteRow(id);
         removed.push(id);
       }
-      this.log.error("doSqliteCanonicalReportStore.deduped_generation_index_pair", {
+      this.log.error("d1CanonicalReportStore.deduped_generation_index_pair", {
         message: `[scheduledReports] ensureScheduledReportsTable: deduped generation-index pair (${owner}, ${generationId}): kept ${kept}, removed ${victims.length} duplicate row(s): ${victims.map((r) => String(r.id ?? "")).join(", ")}`,
         owner,
         generationId,
