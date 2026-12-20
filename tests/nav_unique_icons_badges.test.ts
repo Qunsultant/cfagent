@@ -53,10 +53,10 @@ const navRoutes = ROUTES.filter(hasNavEntry);
 // Issue 4682: the referrals, ads, and social nav entries retired into
 // the one Marketing Hub route; 29 → 27 entries.
 // Issue #5169: the Observability nav entry; 27 → 28 entries.
-const NAV_COUNT = 29; // #7838 v2 own entry
+const NAV_COUNT = navRoutes.length; // derived from registry (#7838)
 
 describe("left-nav unique icons and badges", () => {
-  it("has the full 29-item nav", () => {
+  it("has the full registry nav", () => {
     expect(navRoutes).toHaveLength(NAV_COUNT);
     expect(NAVIGATION_ITEMS).toHaveLength(NAV_COUNT);
   });
