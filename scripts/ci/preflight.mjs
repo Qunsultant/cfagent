@@ -12,7 +12,9 @@ import { classify, pinImpact, selectAffected, fullThreshold } from "./select-aff
 //      base is the top first-attempt killer (dirty PR, pin drift).
 //   2. pin impact preview — which pin/census suites this diff triggers
 //      (config/pin-registry.json), shown before any test runs.
-//   3. affected-test replication — same classify/select as CI; full
+//   3. pin discipline — Policy Gate check (n) (suprahub-SW-23) runs in
+//      the fast gates below: literal-count/hand-list pins rejected.
+//   4. affected-test replication — same classify/select as CI; full
 //      shards only when CI would run full (or --full).
 // Flags: --base <ref> --pr <n> --full --preview-only --allow-stale
 //        --no-fetch
