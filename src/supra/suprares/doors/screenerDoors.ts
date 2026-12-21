@@ -76,19 +76,12 @@ import {
 import {
   generateOptionsXlsx,
   optionsXlsxFileName,
-} from "../../../trading/optionsReportXlsx";
+} from "@supra/doc";
 import {
   generateOptionsCsv,
   optionsCsvFileName,
-} from "../../../trading/screenerReportCsv";
-import {
-  generateStrategyReportCsv,
-  generateStrategyReportPdf,
-  generateStrategyReportXlsx,
-  strategyReportFileName,
-  type StrategyReportArtifactOutcome,
-  type StrategyReportInput,
-} from "../../../trading";
+} from "@supra/doc";
+import { generateStrategyReportCsv, generateStrategyReportPdf, generateStrategyReportXlsx, strategyReportFileName, type StrategyReportArtifactOutcome, type StrategyReportInput } from "@supra/doc";
 import type { OptionScreenResult } from "../../../types";
 import type { ScreenerRunResult } from "../ports/screenerPorts";
 import type { PlatformContext } from "../../supraset/core/platformContext";

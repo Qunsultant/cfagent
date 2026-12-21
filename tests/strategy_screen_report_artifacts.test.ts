@@ -23,7 +23,7 @@ import {
   strategyReportArtifactLinks,
   strategyReportFileName,
   type StrategyReportInput,
-} from "../src/trading/strategyReport";
+} from "@supra/doc";
 import { createScreenerDoors, type ScreenerDoors } from "../src/supra/suprares/doors/screenerDoors";
 import { runSummaryFromReport } from "../src/services/runSummaries";
 import { scheduledReportPdfUrl } from "../src/services/scheduledReports";

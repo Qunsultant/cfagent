@@ -157,7 +157,7 @@ import {
   ANALYZE_PIPELINE_CATALOG,
   type AnalyzeJobSurfaceView,
 } from "../../../services/analyzePipelineJobs";
-import { GENERATE_JOB_CODES } from "../../../services/generateJobs";
+import { GENERATE_JOB_CODES } from "@supra/doc";
 import {
   GENERATE_PIPELINE_CATALOG,
   type GenerateJobSurfaceView,

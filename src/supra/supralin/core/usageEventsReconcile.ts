@@ -79,7 +79,7 @@ import {
 import { createUsageEventProjector } from "../../../data/usageEventProjection";
 import { DoSqliteTransactionLedgerAdapter } from "../../../data/doSqliteOrmAdapters";
 import { DoSqliteUsageEventStore, USAGE_EVENTS_RETENTION_MAX_AGE_DAYS } from "../../../data/doSqliteUsageEventAdapter";
-import type { UsageEventDetailRow } from "../../../data/canonicalReportStorePorts";
+import type { UsageEventDetailRow } from "@supra/doc/storage";
 import type { SqlStorage } from "../../../orm";
 import type { Env } from "../../../types";
 

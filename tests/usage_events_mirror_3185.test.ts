@@ -49,7 +49,7 @@ import {
   resolveBackfillTenant,
 } from "@supra/lin";
 import { DoSqliteUsageEventStore } from "../src/data/doSqliteUsageEventAdapter";
-import { InMemoryUsageEventStore } from "../src/data/inMemoryCanonicalReportStoreAdapters";
+import { InMemoryUsageEventStore } from "@supra/doc/storage";
 import {
   METER_RECEIPTS_BY_TENANT_SQL,
   METER_RECEIPTS_SQL,
@@ -59,7 +59,7 @@ import {
 import { computeRevenueSummaryFromRows } from "../src/data/marketplacePorts";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
-import type { UsageEventDetailRow } from "../src/data/canonicalReportStorePorts";
+import type { UsageEventDetailRow } from "@supra/doc/storage";
 import { createD1CommercialDb, D1CommercialAdapter, ensureCommercialSchema } from "../src/data/d1CommercialAdapter";
 import { parseArgs, summarizeInstance } from "../scripts/backfill-usage-events-mirror.mjs";
 

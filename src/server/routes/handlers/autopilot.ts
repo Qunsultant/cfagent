@@ -116,7 +116,7 @@ export async function handleAutopilotRoutes(
         // Issue #7223: the read serves through the D1-first
         // autopilot ports (same projection, same newest-first
         // order) instead of the DO-only family root.
-        recentVerdicts = (await createAutopilotPorts(deps.env ?? {}, (deps.ensureTables?.() as any) as never)
+        recentVerdicts = (await createAutopilotPorts(deps.env ?? {})
           .verdicts.listRecent(25)) as unknown as Array<Record<string, unknown>>;
       } catch {
         recentVerdicts = [];

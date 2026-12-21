@@ -51,7 +51,7 @@ import type { MeteredGateOptions } from "../src/services/meteredPaymentGate";
 import { buildCoveredCallEvent } from "../src/services/meteredPaymentGate";
 import { premiumMeteredGateOptions, type PremiumRouteDeps } from "../src/server/routes/handlers/premium";
 import type { X402ClaimVerifier } from "../src/services/x402Verifier";
-import type { UsageEventPort, InsertUsageEventRow } from "../src/data/canonicalReportStorePorts";
+import type { UsageEventPort, InsertUsageEventRow } from "@supra/doc/storage";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import {

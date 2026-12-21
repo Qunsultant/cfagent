@@ -67,8 +67,9 @@ stage and the ooda view (PRD-OODA, live, A3 J1). Opportunity hunt is job
 Index lists are one artifact per (index, snapshotDate) in `mas_index_lists`,
 refreshed through the feed job's universe-hydration step
 (`executeIndexListRefreshJob`). Wikipedia lists hydrate today; Russell
-(holdings) hydration waits on the holdings fetcher (in flight as the
-index-refresh feed-job slice).
+(holdings) lists hydrate through the iShares holdings adapter in
+SupraTap (`src/supra/supratap/adapters/providers/ishares/`, #8032),
+bound in both live feed paths, floors respected, failures named.
 
 ### Multi-asset screening
 
@@ -117,8 +118,6 @@ as `screener`.
 - #5828 — bespoke screener step-family deletion; blocked on #4437 generic
   redefinition.
 - #6448 — OODA universe/sector pickers use the platform-wide standard picker.
-- Holdings fetcher for Russell index lists (in flight as the index-refresh
-  feed-job slice); until it lands, Russell lists do not hydrate.
 
 ## Platform qualities, products, and features
 
@@ -141,7 +140,7 @@ that reader's validation, not copied into this document as a second list.
 | OODA research | `analyze.ooda` + evaluate stage; ooda view | Job `research`/`oodares`, PRD-OODA live |
 | Opportunity hunt | Feed → evaluate → generate → deliver | `src/services/opportunityHunt.ts`, PRD-OPPHUNT live |
 | Discovery | Setup/strategy discovery runs | `discoveryService`, PRD-DISC live |
-| Index lists | One artifact per (index, snapshotDate); feed-job hydration; Wikipedia bound, holdings fetcher in flight | `mas_index_lists`, `executeIndexListRefreshJob` |
+| Index lists | One artifact per (index, snapshotDate); feed-job hydration; Wikipedia + iShares holdings bound (#8032) | `mas_index_lists`, `executeIndexListRefreshJob` |
 | Multi-asset screening | Screeners-hub view (forex, futures, commodities, bonds) | TradeHub `renderScreenersHub`, feature flag `screener` |
 
 **Qualities:** loosely coupled through named ports/doors/records, highly cohesive
@@ -184,3 +183,28 @@ audience minimum is enforced in `executeScreenerInput` with a named
 403 (`SCREENER_AUDIENCE_FORBIDDEN`); service-token callers classify
 as tenant. The retired presets handler is archived at
 `archive/src/server/routes/handlers/screenerPresets.deprecated.ts`.
+
+## Stock Screener v2 E2E run leg (#8018, 2026-12-20)
+
+The v2 page run failed before any screen started: the body carries
+the `dataMode` envelope claim (declared on the door schema), but the
+one strict request parser (`parseStockScreenRequest`) did not declare
+it, so every run refused 400 unknown-field — hidden behind a generic
+Failed banner because most run-path codes were absent from the outcome
+catalog. The parser now declares/splits `dataMode` like
+`providerId`/`brokerId`; every run-path failure (audience, ledger,
+provider, quota, already-running, paid seam, broker listings/support)
+carries a catalogued code the page surfaces by name. Delivery is no
+longer hardcoded off: defaults live in
+`config/stock-screener-delivery.json` (leaf
+`src/config/stockScreenerDelivery.ts`), the form carries the UX
+selection, and the server resolves envelope > settings > env > policy
+default (#6761) on both the v2 door and the broker screen route. The
+page calls through one client seam
+(`stockScreenerV2Client.ts`) until the generated typed client (CLO
+#8005) replaces it. Proof: `tests/stock_screener_v2_e2e_8018.test.ts`
+(authenticated dispatch, recorded history, report download, delivery
+spec, coded legs). Live localhost proof owed (deploys paused);
+paid-mode UX on the v2 page remains the commercial boundary — with
+monetization on, a sync run refuses coded 402 by name.
+**DO-exit D1 adapters (#7530):** `src/supra/suprares/adapters/d1ChallengerAdapter.ts`, `src/supra/suprares/adapters/d1GoalScenarioAdapter.ts`, `src/supra/suprares/adapters/d1ReselectionAdapter.ts`, `src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts`, `src/supra/suprares/adapters/d1StrategyPolicyAdapter.ts`, `src/supra/suprares/adapters/d1StrategyReviewAdapter.ts`, `src/supra/suprares/adapters/d1StrategyWeightsAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.

@@ -2,7 +2,7 @@
  * SupraDoc fetch (#7152) — the one fetch by key: R2 bytes + D1 row.
  *
  * Thin seam over the existing R2 fetch (`getReportPdf`,
- * src/services/reportBlobStore.ts) and a caller-supplied canonical-row
+ * src/supra/supradoc/adapters/reportBlobStore.ts) and a caller-supplied canonical-row
  * lookup (the caller owns the D1 port — the engine never reads D1
  * directly). Reuse, don't rewrite: the blob layout, the R2-first
  * read, and the legacy-DO lazy migration inside getReportPdf are
@@ -23,7 +23,7 @@
  * (record at write), the writer (record on the row), and serve
  * (verify) all use — WebCrypto, Workers/workerd-safe.
  */
-import { getReportPdf, r2OnlyBlobMetaStorage } from "../../../services/reportBlobStore";
+import { getReportPdf, r2OnlyBlobMetaStorage } from "./reportBlobStore";
 
 /**
  * The blob meta storage shape (reportBlobStore's local BlobStorage,

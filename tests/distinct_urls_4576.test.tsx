@@ -55,7 +55,7 @@ describe("reports panel address (#4576)", () => {
     expect(def.page).toBe("reports");
     expect(def.pageView).toBeUndefined();
     expect(def.param).toBe("reportsTab");
-    expect(def.values).toEqual(["reports", "ideas", "track"]);
+    expect(def.values).toEqual(["reports", "ideas", "track", "supradoc"]);
   });
 
   it("gives the MorningDigest button that address", () => {

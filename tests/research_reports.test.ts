@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as XLSX from "@e965/xlsx";
-import { createResearchWorkbook } from "../src/client/researchReports";
+import { createResearchWorkbook } from "@supra/doc";
 
 describe("research workbook export", () => {
   it("creates named sheets with all supplied report data", async () => {

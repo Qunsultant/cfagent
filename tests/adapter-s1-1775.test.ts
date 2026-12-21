@@ -31,7 +31,7 @@ import { verifyWithLLM } from "../src/models/verifier";
 import {
   indexReport,
   semanticSearchReports,
-} from "../src/services/reportSemanticIndex";
+} from "@supra/doc/storage";
 import { fetchStaticAsset, serveStaticAsset } from "@supra/sec/doors/staticAssets";
 import type { Env } from "../src/types";
 

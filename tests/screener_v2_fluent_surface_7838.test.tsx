@@ -49,8 +49,12 @@ describe("stock-screener-v2 Fluent surface", () => {
 describe("fluent run wiring + enrich root", () => {
   it("posts real manual run, Yahoo modes, progress/error", () => {
     const src = readFileSync("src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx","utf8");
-    expect(src).toContain("getScreeningProviders"); expect(src).toContain('method: "POST"');
-    expect(src).toContain("yahoo-finance"); expect(src).toContain("selected-broker");
+    // #8018: run wiring lives in the one client seam; the page
+    // consumes it and never hardcodes delivery off.
+    const seam = readFileSync("src/supra/supraexp/hubs/equityhub/fluent/stockScreenerV2Client.ts","utf8");
+    expect(src).toContain("runStockScreen"); expect(src).not.toContain("pushToSlack: false");
+    expect(seam).toContain("getScreeningProviders"); expect(seam).toContain('method: "POST"');
+    expect(seam).toContain("yahoo-finance"); expect(seam).toContain("selected-broker");
     expect(src).toContain("Running screen"); expect(src).toContain('intent={runError ? "error"');
     expect(src).toContain("disabled={running}");
   });

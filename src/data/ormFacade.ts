@@ -40,11 +40,10 @@ import type {
 } from "../types";
 import {
   storeReportAtGeneration,
-  ensureScheduledReportsTable,
   type ScheduledReportInput,
   type CanonicalStoreResult,
 } from "../services/scheduledReports";
-import type { IndexEnv } from "../services/reportSemanticIndex";
+import type { IndexEnv } from "@supra/doc/storage";
 import { ensureSharedTable, ensureAttributionEnvelopeColumns, ensureAuditChainColumns, ensurePromotionsIndex, ensureTransactionTenantColumn } from "./ormSchema";
 import { ormTableSql } from "./schemaComponent/ormCatalogue.deprecated";
 import { DO_DML_CATALOGUE } from "./schemaComponent/doDmlCatalogue";
@@ -72,11 +71,10 @@ import type { MemoryPort } from "./memoryPorts";
 import type { TransactionLedgerPort } from "./transactionLedgerPorts";
 import type {
   CanonicalReportPort,
-} from "./canonicalReportPorts";
-import type { UsageEventPort } from "./canonicalReportStorePorts";
+} from "@supra/doc/storage";
+import type { UsageEventPort } from "@supra/doc/storage";
 import { DoSqliteUsageEventStore } from "./doSqliteUsageEventAdapter";
 import {
-  marketplaceSeedData,
   type MarketplacePorts,
 } from "./marketplacePorts";
 import { buildMarketplacePorts } from "./buildMarketplacePorts";
@@ -322,7 +320,7 @@ export class DatabaseORM {
     // DDL lives in src/data/schemaComponent/doCatalogue.ts and includes
     // the migration-safe PRAGMA check for generation_id before creating
     // the unique index. Never duplicate this DDL here.
-    ensureScheduledReportsTable(this.sql);
+    // #7893: mas_reports DO ensure removed — reports are D1 agent_reports only; no DO table is created on the getOrm path.
 
     // 9. Trades & E*TRADE Orders Table
     this.sql.exec(ormTableSql("mas_trades"));
@@ -406,35 +404,7 @@ export class DatabaseORM {
     ensureSharedTable(this.sql, "mas_promotions");
     ensurePromotionsIndex(this.sql);
 
-    // Seed Categories if table is empty
-    if (this.categories.count() === 0) {
-      const now = new Date().toISOString();
-      const seedCategories = marketplaceSeedData(now).categories;
-
-      for (const cat of seedCategories) {
-        this.categories.create(cat);
-      }
-    }
-
-    // Seed External Ads if table is empty
-    if (this.externalAds.count() === 0) {
-      const now = new Date().toISOString();
-      const seedExternalAds = marketplaceSeedData(now).externalAds;
-
-      for (const extAd of seedExternalAds) {
-        this.externalAds.create(extAd);
-      }
-    }
-
-    // Seed Sponsored Marketplace Ads if table is empty
-    if (this.ads.count() === 0) {
-      const now = new Date().toISOString();
-      const seedAds = marketplaceSeedData(now).ads;
-
-      for (const ad of seedAds) {
-        this.ads.create(ad);
-      }
-    }
+    // #7893: DO marketplace seeding deleted — D1 ensureD1Marketplace seeds the fleet tables; seeding DO rows while reads serve D1 was a dual write.
   }
 
   /**

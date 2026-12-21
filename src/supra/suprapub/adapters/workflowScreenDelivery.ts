@@ -54,7 +54,7 @@ import {
   type FollowupChainPorts,
 } from "./followupChainServices";
 import { createFollowupDeliveryPort } from "./screenerFollowupDelivery";
-import { getReportPdf } from "../../../services/reportBlobStore";
+import { getReportPdf } from "@supra/doc/storage";
 import { type AsyncDeliverySuppressor } from "../ports/claimStorePorts";
 import { fetchSlackPost, type SlackDeliveryEnv } from "./socialDelivery";
 import { maybeAlertServeFailure } from "../../../observability/alertingList";

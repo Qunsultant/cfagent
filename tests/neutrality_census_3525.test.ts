@@ -1784,7 +1784,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/portfolioRiskApi.ts", "alpaca", 1],
   ["src/client/portfolioRiskApi.ts", "etrade", 14],
   ["src/client/router.ts", "etrade", 2],
-  ["src/client/runExport.ts", "etrade", 9],
+  ["src/supra/supradoc/client/runExport.ts", "etrade", 9],
   // #7402 S3: the scan-history legs went neutral, so the two remaining
   // lines are the saved-profiles surface, which stays on its legacy
   // path until the profiles store gains a D1 home.
@@ -1857,8 +1857,8 @@ const BASELINE: Array<[string, string, number]> = [
   // the hardcoded platform name inside the provider. This is the value that
   // replaces a hardcode, so the row is a replacement, not a new brand use.
   ["src/config/researchJobConfig.ts", "etrade", 1],
-  ["src/config/reportGeneratorModes.ts", "etrade", 1],
-  ["src/config/reportGeneratorModes.ts", "yahoo", 3],
+  ["src/supra/supradoc/config/reportGeneratorModes.ts", "etrade", 1],
+  ["src/supra/supradoc/config/reportGeneratorModes.ts", "yahoo", 3],
   ["src/config/restTwinsModes.ts", "alpaca", 1],
   ["src/config/restTwinsModes.ts", "etrade", 3],
   // #7221 INTEGRATION: the trades in-memory mode resolver names the
@@ -2146,7 +2146,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/goalDrivenScreen.ts", "yahoo", 1],
   ["src/services/goalGather.ts", "etrade", 10],
   ["src/services/goalGather.ts", "yahoo", 19],
-  ["src/services/goalScreenReports.ts", "yahoo", 2],
+  ["src/supra/supradoc/core/renderers/goalScreenReports.ts", "yahoo", 2],
   ["src/services/goalScreenWorkflowSubmission.ts", "etrade", 1],
   ["src/services/goalScreenWorkflowSubmission.ts", "yahoo", 2],
   ["src/services/hedgeProposals.ts", "etrade", 10],
@@ -2337,8 +2337,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/trading/options/strategyEngine.ts", "yahoo", 1],
   ["src/trading/options/syntheticChains.ts", "etrade", 7],
   ["src/trading/options/unifiedOptionsService.ts", "etrade", 40],
-  ["src/trading/optionsReportPdf.ts", "etrade", 2],
-  ["src/trading/optionsReportXlsx.ts", "etrade", 1],
+  ["src/supra/supradoc/core/renderers/optionsReportPdf.ts", "etrade", 2],
+  ["src/supra/supradoc/core/renderers/optionsReportXlsx.ts", "etrade", 1],
   ["src/trading/optionsScreener.ts", "etrade", 17],
   ["src/trading/platformHistory.ts", "yahoo", 24],
   ["src/trading/quotePolicies.ts", "etrade", 6],
@@ -2358,18 +2358,18 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/shared/stockScreenProviders.ts", "alpaca", 1],
   ["src/shared/stockScreenProviders.ts", "nasdaq", 1],
   ["src/trading/screenerPipeline.ts", "yahoo", 83],
-  ["src/trading/screenerReportCsv.ts", "etrade", 1],
-  ["src/trading/screenerReportPdf.ts", "alpaca", 3],
-  ["src/trading/screenerReportPdf.ts", "etrade", 7],
-  ["src/trading/screenerReportPdf.ts", "yahoo", 13],
-  ["src/trading/screenerReportTemplate.ts", "etrade", 1],
-  ["src/trading/screenerReportXlsx.ts", "etrade", 6],
-  ["src/trading/screenerReportXlsx.ts", "yahoo", 7],
+  ["src/supra/supradoc/core/renderers/screenerReportCsv.ts", "etrade", 1],
+  ["src/supra/supradoc/core/renderers/screenerReportPdf.ts", "alpaca", 3],
+  ["src/supra/supradoc/core/renderers/screenerReportPdf.ts", "etrade", 7],
+  ["src/supra/supradoc/core/renderers/screenerReportPdf.ts", "yahoo", 13],
+  ["src/supra/supradoc/core/renderers/screenerReportTemplate.ts", "etrade", 1],
+  ["src/supra/supradoc/core/renderers/screenerReportXlsx.ts", "etrade", 6],
+  ["src/supra/supradoc/core/renderers/screenerReportXlsx.ts", "yahoo", 7],
   ["src/trading/screeningIndicators.ts", "etrade", 3],
   ["src/trading/screeningProvider.ts", "etrade", 10],
   ["src/trading/screeningProvider.ts", "yahoo", 9],
   ["src/trading/screeningSchemas.ts", "etrade", 4],
-  ["src/trading/screeningSchemas.ts", "yahoo", 3],
+  ["src/trading/screeningSchemas.ts", "yahoo", 5], // #8018 INTEGRATION: dataMode envelope enum/type name the mode ids verbatim (vocabulary owned by stream B)
   ["src/trading/slack/agent.ts", "etrade", 62],
   ["src/trading/slack/agent.ts", "yahoo", 2],
   ["src/trading/stockQuoteSource.ts", "alpaca", 1],
@@ -2835,7 +2835,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/trading/options/flows/flowService.ts", "nasdaq", 2],
   ["src/trading/platformHistory.ts", "nasdaq", 1],
   ["src/trading/screenerPipeline.ts", "nasdaq", 32],
-  ["src/trading/screenerReportXlsx.ts", "nasdaq", 3],
+  ["src/supra/supradoc/core/renderers/screenerReportXlsx.ts", "nasdaq", 3],
   ["src/trading/screeningProvider.ts", "nasdaq", 1],
   ["src/trading/screeningSchemas.ts", "nasdaq", 2],
   ["src/trading/universes.ts", "nasdaq", 3],
@@ -3851,6 +3851,9 @@ const BASELINE: Array<[string, string, number]> = [
   // Yahoo-only modes on the Fluent screener surface name the data
   // provider verbatim (mode ids + labels); naming it is the feature.
   ["src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx", "yahoo", 15],
+  // #8018 INTEGRATION: the v2 client seam carries the same mode ids +
+  // variant id verbatim; naming the provider is the mode vocabulary.
+  ["src/supra/supraexp/hubs/equityhub/fluent/stockScreenerV2Client.ts", "yahoo", 3],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
