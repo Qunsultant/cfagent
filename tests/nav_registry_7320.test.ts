@@ -28,6 +28,12 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, dirname } from "node:path";
 import { TAB_PARAM_OWNERS } from "../src/client/router";
+import { ROUTES } from "../src/client/routes";
+import {
+  registryRouteIds,
+  registrySubItems,
+  surfaceKindCounts,
+} from "./navRegistryDerived";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CLIENT = join(ROOT, "src", "client");
@@ -46,7 +52,11 @@ const sectionItems: any[] = (navConfig.platformAdminSections as any[]).flatMap((
 
 describe("registry: every entry carries an explicit url (#7320)", () => {
   it("every route's url is exactly ?tab=<its own id>", () => {
-    expect(routes.length).toBe(48); // #7838 stock-hub + v2 separate
+    // #7838: count derives from the registry; the loader table must
+    // carry exactly the registry ids, unique and in registry order.
+    expect(routes.map((r: any) => r.id)).toEqual(registryRouteIds);
+    expect(ROUTES.map((r) => r.id)).toEqual(registryRouteIds);
+    expect(new Set(registryRouteIds).size).toBe(registryRouteIds.length);
     for (const route of routes) {
       expect(typeof route.url).toBe("string");
       expect(route.url).toBe(`?tab=${route.id}`);
@@ -54,7 +64,10 @@ describe("registry: every entry carries an explicit url (#7320)", () => {
   });
 
   it("every sub-menu item carries a url (a ?tab= address, or a new-tab path)", () => {
-    expect(subItems.length).toBe(108); // #7838 v2 own sub-menu (2)
+    expect(subItems).toHaveLength(registrySubItems.length);
+    expect(
+      new Set(subItems.map(({ parent, item }) => `${parent}:${item.id}`)).size,
+    ).toBe(subItems.length);
     for (const { parent, item } of subItems) {
       expect(typeof item.url).toBe("string");
       const isTabAddress = item.url.startsWith("?tab=");
@@ -110,10 +123,18 @@ describe("registry: surface register (#7320)", () => {
     }
   });
 
-  it("surface counts match the register (template 17 / shell 14 / hub 16 / exception 1)", () => {
-    const counts = new Map<string, number>();
-    for (const route of routes) counts.set(route.surface, (counts.get(route.surface) ?? 0) + 1);
-    expect(Object.fromEntries(counts)).toEqual({ template: 17, shell: 14, hub: 16, exception: 1 }) // #7788 template +1;
+  it("surface counts match the register (derived, kinds exhaustive)", () => {
+    const counts = surfaceKindCounts(routes);
+    // Registry file and loader table classify identically; every route
+    // is counted once; the four kinds are exactly the register's.
+    expect(counts).toEqual(surfaceKindCounts(ROUTES as { surface?: string }[]));
+    expect(Object.keys(counts).sort()).toEqual(
+      ["exception", "hub", "shell", "template"],
+    );
+    expect(Object.values(counts).reduce((a, b) => a + b, 0)).toBe(routes.length);
+    for (const kind of Object.keys(counts)) expect(counts[kind]).toBeGreaterThan(0);
+    // The one exception surface is a semantic invariant, not a size pin.
+    expect(counts.exception).toBe(1);
   });
 });
 
@@ -127,7 +148,12 @@ describe("registry: default views (#7320)", () => {
       if (!viewsByRoute.has(routeId)) viewsByRoute.set(routeId, new Set());
       viewsByRoute.get(routeId)!.add(view);
     }
-    expect(viewsByRoute.size).toBe(16);
+    // Derived: exactly the routes whose sub-items carry views, and
+    // every such route is a registry route (checked per-route below).
+    expect(viewsByRoute.size).toBeGreaterThan(0);
+    for (const routeId of viewsByRoute.keys()) {
+      expect(registryRouteIds).toContain(routeId);
+    }
     for (const [routeId, views] of viewsByRoute) {
       const route = routeById.get(routeId);
       expect(route, `route ${routeId}`).toBeDefined();
@@ -136,8 +162,23 @@ describe("registry: default views (#7320)", () => {
     }
   });
 
-  it("23 routes carry a defaultView", () => {
-    expect(routes.filter((r: any) => typeof r.defaultView === "string").length).toBe(23); // #7838 stock-hub + v2
+  it("defaultView routes derive from the registry and match the loader", () => {
+    const withDefault = routes.filter(
+      (r: any) => typeof r.defaultView === "string",
+    );
+    expect(withDefault.length).toBeGreaterThan(0);
+    for (const route of withDefault) {
+      expect(route.defaultView.length, route.id).toBeGreaterThan(0);
+    }
+    // Loader and registry agree on which routes carry a defaultView,
+    // and on the value each carries.
+    expect(
+      withDefault.map((r: any) => [r.id, r.defaultView]),
+    ).toEqual(
+      ROUTES.filter((r: any) => typeof r.defaultView === "string").map(
+        (r: any) => [r.id, r.defaultView],
+      ),
+    );
   });
 });
 

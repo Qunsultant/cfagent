@@ -12,3 +12,13 @@ import type { RepositoryPort } from "./repositoryPorts";
 
 export interface OptionsChainCachePort
   extends RepositoryPort<OptionsChainCacheRecord> {}
+
+/**
+ * Issue #7980 (#7456 PR3) — the async (D1) mirror of
+ * OptionsChainCachePort. Implemented by
+ * D1OptionsChainCacheAdapter over mas_options_chain_cache in D1.
+ */
+import type { AsyncFullRepositoryPort } from "./repositoryPorts";
+
+export interface AsyncOptionsChainCachePort
+  extends AsyncFullRepositoryPort<OptionsChainCacheRecord> {}
