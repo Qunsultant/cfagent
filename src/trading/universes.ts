@@ -11,16 +11,20 @@
  */
 
 import type { NasdaqStockListing } from "../services/nasdaqListings";
+import {
+  UNIVERSES as CATALOGUE_UNIVERSES,
+  type UniverseSlug,
+} from "../supra/suprareg/catalogue/universes";
 import { DEFAULT_SCREENER_CONFIG, type ScreenerConfig } from "./screenerConfig";
 
-export type UniverseId =
-  | "NASDAQ100"
-  | "SP100"
-  | "SP500"
-  | "RUSSELL2000"
-  | "ETF"
-  | "LEV_ETF"
-  | "ALL";
+/**
+ * Issue #8016 — the universe definition (id, name, description) lives
+ * once in the SupraReg catalogue; this registry derives its table
+ * from it and keeps only the selector/shard logic, which is unique
+ * code that consumes the catalogue ids. The historical upper-case
+ * spelling is the case fold of the catalogue id.
+ */
+export type UniverseId = Uppercase<UniverseSlug>;
 
 export interface UniverseDef {
   id: UniverseId;
@@ -33,58 +37,23 @@ export interface UniverseDef {
 }
 
 function buildUniverses(): Record<UniverseId, UniverseDef> {
-  const d = DEFAULT_SCREENER_CONFIG.universes.defaultMaxSymbols;
-  return {
-  NASDAQ100: {
-    id: "NASDAQ100",
-    name: "Nasdaq-100",
-    description: "Top 100 Nasdaq listings by market cap",
-    defaultMaxSymbols: d.NASDAQ100,
-    shardable: true,
-  },
-  SP100: {
-    id: "SP100",
-    name: "S&P 100",
-    description: "Top 100 US listings by market cap (mega-cap)",
-    defaultMaxSymbols: d.SP100,
-    shardable: true,
-  },
-  SP500: {
-    id: "SP500",
-    name: "S&P 500",
-    description: "Top 500 US listings by market cap",
-    defaultMaxSymbols: d.SP500,
-    shardable: true,
-  },
-  RUSSELL2000: {
-    id: "RUSSELL2000",
-    name: "Russell 2000",
-    description: "US small-caps: market-cap ranks 1001–3000",
-    defaultMaxSymbols: d.RUSSELL2000,
-    shardable: true,
-  },
-  ETF: {
-    id: "ETF",
-    name: "ETFs",
-    description: "Exchange-traded funds",
-    defaultMaxSymbols: d.ETF,
-    shardable: true,
-  },
-  LEV_ETF: {
-    id: "LEV_ETF",
-    name: "Leveraged ETFs",
-    description: "2x/3x leveraged index, sector, and vol products",
-    defaultMaxSymbols: d.LEV_ETF,
-    shardable: true,
-  },
-  ALL: {
-    id: "ALL",
-    name: "All universes",
-    description: "Auto-sharded into parallel per-universe runs",
-    defaultMaxSymbols: d.ALL,
-    shardable: false,
-  },
-  };
+  const caps = DEFAULT_SCREENER_CONFIG.universes.defaultMaxSymbols;
+  return Object.fromEntries(
+    CATALOGUE_UNIVERSES.map((entry) => {
+      const id = entry.id.toUpperCase() as UniverseId;
+      return [
+        id,
+        {
+          id,
+          name: entry.shortName,
+          description: entry.description,
+          defaultMaxSymbols: caps[id],
+          // ALL is a shard plan over the other universes, not shardable itself.
+          shardable: entry.id !== "all",
+        },
+      ];
+    }),
+  ) as Record<UniverseId, UniverseDef>;
 }
 
 export const UNIVERSES: Record<UniverseId, UniverseDef> = buildUniverses();

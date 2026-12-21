@@ -11,7 +11,7 @@ import type { StockScreenerFilter, StockScreenResult, ScreenedStockItem, ETradeQ
 import type { IMarketScreener } from "./interfaces";
 import { type NasdaqStockListing } from "../services/nasdaqListings";
 import { acquireUniverse, type NasdaqUniverseSeam } from "./screenerPipeline";
-import { SECTOR_GICS_NAME, type SectorId } from "../data/sectorIds";
+import { SECTOR_GICS_NAME, type SectorId } from "../supra/suprareg/catalogue/sectors";
 
 import {
   CURATED_STOCK_UNIVERSE,
