@@ -37,7 +37,7 @@ import {
   isAnalysisDoneStageMessage,
   publishAnalysisDone,
 } from "../src/workflows/stageQueueTransport";
-import { stageMessage } from "../src/workflows/stageMessage";
+import { stageMessage } from "../src/supra/supraflo/core/stageMessage";
 import { consumeAnalysisDoneMessage } from "../src/workflows/stageReportProduction";
 import { consumeAnalysisDone } from "../src/workflows/stageReportConsumer";
 import worker from "../src/server";

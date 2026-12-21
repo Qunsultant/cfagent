@@ -167,7 +167,7 @@ import {
 import {
   OPTIONS_PIPELINE_STAGES,
   type OptionsPipelineStage,
-} from "../../workflows/stageRuntimeIds";
+} from "../../supra/supraflo/core/stageRuntimeIds";
 import {
   getStockCopilotStatusViaDoor,
   controlStockCopilotViaDoor,

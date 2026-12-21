@@ -60,12 +60,12 @@ import {
   type PersistedAnalysis,
   type StageClaimStore,
 } from "./stageReportConsumer";
-import { stageIdempotencyKey, stageMessage } from "./stageMessage";
+import { stageIdempotencyKey, stageMessage } from "../supra/supraflo/core/stageMessage";
 // Re-exported from the pure-data runtime ids (see the note there):
 // stageQueueTransport needs only the key, not this module. The
 // local import serves this file's own internal use.
-import { stageAnalysisKey } from "./stageRuntimeIds";
-export { STAGE_ANALYSIS_KEY_PREFIX, stageAnalysisKey } from "./stageRuntimeIds";
+import { stageAnalysisKey } from "../supra/supraflo/core/stageRuntimeIds";
+export { STAGE_ANALYSIS_KEY_PREFIX, stageAnalysisKey } from "../supra/supraflo/core/stageRuntimeIds";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
@@ -155,7 +155,7 @@ export async function consumeAnalysisDoneMessage(args: {
   storage: StagePdfBlobStore;
   sql?: SqlStorage;
   claims?: StageClaimStore;
-  message: import("./stageMessage").StageMessage;
+  message: import("../supra/supraflo/core/stageMessage").StageMessage;
   userLogin: string;
   attempt?: number;
   generate?: StagePdfGenerate;

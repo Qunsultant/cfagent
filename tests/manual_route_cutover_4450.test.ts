@@ -59,7 +59,7 @@ import {
   startOptionsScreenWorkflow,
 } from "../src/workflows/optionsWorkflowHost";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
-import { OPTIONS_PIPELINE_STAGES } from "../src/workflows/stageRuntimeIds";
+import { OPTIONS_PIPELINE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 import {
   manualScreenDispatchRoute,
   manualScreenResponseBody,

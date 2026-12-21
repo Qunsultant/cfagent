@@ -25,7 +25,7 @@ import type {
   JobRunKind,
   JobRunTrigger,
 } from "../data/jobRunRecordPorts";
-import type { StageUnitRefs } from "../workflows/stageRunnerPorts";
+import type { StageUnitRefs } from "../supra/supraflo/ports/stageRunnerPorts";
 
 export interface JobStepContext {
   jobId: string;

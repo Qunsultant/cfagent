@@ -35,7 +35,7 @@ import {
 import { createBuiltinStepRegistry, type JobStepContext } from "../src/services/jobPipelineSteps";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import type { MessageEnvelope, MessagingPorts } from "../src/messaging/messagingPorts";
-import { OPTIONS_ADDRESSABLE_STAGES } from "../src/workflows/stageRuntimeIds";
+import { OPTIONS_ADDRESSABLE_STAGES } from "../src/supra/supraflo/core/stageRuntimeIds";
 
 interface Harness {
   control: JobPipelineControl;

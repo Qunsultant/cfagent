@@ -202,8 +202,8 @@ describe("5175 slice 4 — no minting elsewhere", () => {
   it("P02 job: goal-run descriptors + stage addresses only (10)", () => {
     // - src/agents/scheduled-agent.ts:2527, 2561, 3617 — descriptors
     //   `job:${job.jobId}` (the async job's own id, not a mint).
-    // - src/workflows/stageRunnerPorts.ts:137 — the JobStageId type.
-    // - src/workflows/stageRunnerPorts.ts:141 — the node address
+    // - src/supra/supraflo/ports/stageRunnerPorts.ts:137 — the JobStageId type.
+    // - src/supra/supraflo/ports/stageRunnerPorts.ts:141 — the node address
     //   `job:${nodePath}` (root is the plain string "job:root").
     // - src/services/unifiedScheduleManagement.ts:186, 194 — the
     //   #5890 list-collapse key `job:${catalogueId}` (a grouping key
