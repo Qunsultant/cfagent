@@ -3,7 +3,9 @@ import { readdirSync } from "node:fs";
 
 /**
  * #7531 retire shrink pin: the live DO adapter set may only shrink.
- * Baseline derived 2026-12-20 on the #8011 tree (46 adapters).
+ * Baseline derived 2026-12-20 on the #8011 tree; the canonical-report
+ * adapter retired on main (#8089 SupraDoc singularity) and its row is
+ * deleted here per the shrink rule, leaving 45.
  * A new doSqlite adapter fails; retiring one (deprecate-by-rename +
  * archive per gitops §22, after its consumers move) must delete its
  * baseline row in the same PR. Done when this list is empty.
@@ -13,7 +15,6 @@ const BASELINE = new Set([
   "src/data/doSqliteAnalyzedDatasetAdapter.ts",
   "src/data/doSqliteAutopilotStateAdapter.ts",
   "src/data/doSqliteCancelPreviewAdapter.ts",
-  "src/data/doSqliteCanonicalReportStoreAdapter.ts",
   "src/data/doSqliteChallengerAdapter.ts",
   "src/data/doSqliteComparisonLedgerAdapter.ts",
   "src/data/doSqliteDeliveryDatasetAdapter.ts",
