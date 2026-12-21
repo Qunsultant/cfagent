@@ -24,7 +24,7 @@ import { DEFAULT_TENANT_CHANNELS } from "../src/data/tenantChannelPorts";
 import { createMemoryAuditStore } from "@supra/sec/audit/iaaaAudit";
 import { type AuditStore } from "@supra/sec/audit/iaaaAudit";
 import { executeBizCopilotChannelIntent } from "../src/services/bizCopilotChannels";
-import { ManageChannelsCommand } from "../src/mcps/openaimp/bizCopilotChannelCommands";
+import { ManageChannelsCommand } from "../src/supra/suprasoc/doors/bizCopilotMcpTools";
 
 const OPERATOR = "op";
 const BIZCOPILOT_OPERATOR = "op@example.com";

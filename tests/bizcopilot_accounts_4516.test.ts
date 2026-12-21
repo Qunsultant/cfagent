@@ -19,7 +19,7 @@ import {
   executeBizCopilotAccountIntent,
   type BizCopilotAccountIntent,
 } from "../src/services/bizCopilotAccounts";
-import { buildAccountIntent } from "../src/mcps/openaimp/bizCopilotAccountCommands";
+import { buildAccountIntent } from "../src/supra/suprasoc/doors/bizCopilotMcpTools";
 import {
   createD1CommercialDb,
   D1CommercialAdapter,

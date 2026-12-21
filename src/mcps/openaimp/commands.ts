@@ -227,8 +227,6 @@ import {
   ManagePipelineChainCommand,
 } from "./chainJobCommands";
 import { ManageTenantsCommand } from "./bizCopilotTenantCommands";
-import { ManageAccountsCommand } from "./bizCopilotAccountCommands";
-import { ManageChannelsCommand } from "./bizCopilotChannelCommands";
 
 import { searchPlatformKnowledge } from "../../services/platformKnowledge";
 // Issue #3342: the "search" contract's AI-search attempt reads the
@@ -1357,13 +1355,15 @@ export const McpToolFactory = PlatformCommandRegistry;
     self.registerTool(new GetRevenueSummaryCommand());
     self.registerTool(new ManageSessionMemoryCommand());
     self.registerTool(new GetAuditEventsCommand());
-    // Issue #7466 (BizCopilot out of Orchestrator, parent #7456): the
-    // tenant/account/channel administration tools — the only chat path
+    // Issue #7466 (BizCopilot out of Orchestrator, parent #7456):
+    // tenant administration via manage_tenants — the only chat path
     // via the LLM; the deterministic branches in the Orchestrator turn
-    // are deleted, executors reused verbatim.
+    // are deleted, executors reused verbatim. Account/channel
+    // administration (manage_accounts/manage_channels) is NOT
+    // registered here: #7793 shrink-only — those operations live in
+    // the SupraSoc capability service with direct doors
+    // (src/supra/suprasoc/doors/bizCopilotMcpTools.ts).
     self.registerTool(new ManageTenantsCommand());
-    self.registerTool(new ManageAccountsCommand());
-    self.registerTool(new ManageChannelsCommand());
 
     // E*TRADE Trading & Screening Commands
     self.registerTool(new ETradeMarketScanCommand());

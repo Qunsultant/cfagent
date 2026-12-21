@@ -8,32 +8,35 @@
 import { describe, it, expect } from "vitest";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import {
-  ManageAccountsCommand,
   ManageAccountsInputSchema,
-  buildAccountIntent,
-} from "../src/mcps/openaimp/bizCopilotAccountCommands";
-import {
   ManageChannelsCommand,
   ManageChannelsInputSchema,
+  SUPRASOC_BIZCOPILOT_OPERATIONS,
+  SUPRASOC_MCP_TOOL_METADATA,
+  buildAccountIntent,
   buildChannelIntent,
-} from "../src/mcps/openaimp/bizCopilotChannelCommands";
+} from "../src/supra/suprasoc/doors/bizCopilotMcpTools";
 import { MCP_TOOL_SCOPES } from "../src/supra/suprasec/core/authz/mcpPermissionPorts";
 import { MCP_TOOLS } from "../src/mcps/openaimp";
 import { buildMcpCatalog } from "../src/mcps/openaimp/catalog";
 import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
 
 describe("BizCopilot account/channel MCP tools (#7466)", () => {
-  it("registers manage_accounts and manage_channels exactly once", () => {
-    const names = McpToolFactory.getAllTools().map((t) => t.name);
+  it("registers manage_accounts and manage_channels exactly once, as SupraSoc doors not platform commands", () => {
+    // #7793 shrink-only: no McpToolFactory / command-registry
+    // registration — the tools live in the SupraSoc capability
+    // service and join catalog/chat discovery from its registry.
+    const factoryNames = McpToolFactory.getAllTools().map((t) => t.name);
     for (const name of ["manage_accounts", "manage_channels"]) {
-      expect(names.filter((n) => n === name)).toHaveLength(1);
-      expect(MCP_TOOLS.map((t) => t.name)).toContain(name);
-      expect(buildMcpCatalog().tools.map((t) => t.name)).toContain(name);
+      expect(factoryNames.filter((n) => n === name)).toHaveLength(0);
+      expect(MCP_TOOLS.map((t) => t.name).filter((n) => n === name)).toHaveLength(1);
+      expect(buildMcpCatalog().tools.map((t) => t.name).filter((n) => n === name)).toHaveLength(1);
+      expect(buildMcpCatalog().tools.find((t) => t.name === name)?.scope).toBe("mcp:admin");
       expect(MCP_TOOL_SCOPES[name]).toBe("mcp:admin");
       expect(isSynchronousMcpTool(name)).toBe(true);
+      expect(SUPRASOC_BIZCOPILOT_OPERATIONS.map((op) => op.name).filter((n) => n === name)).toHaveLength(1);
+      expect(SUPRASOC_MCP_TOOL_METADATA.map((t) => t.name).filter((n) => n === name)).toHaveLength(1);
     }
-    expect(McpToolFactory.getTool("manage_accounts")).toBeInstanceOf(ManageAccountsCommand);
-    expect(McpToolFactory.getTool("manage_channels")).toBeInstanceOf(ManageChannelsCommand);
   });
 
   it("builds account intents and refuses missing identifiers", () => {
