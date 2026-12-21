@@ -67,7 +67,7 @@ import { buildAnalyzeJobRegistry } from "../services/analyzeJobs";
 import {
   buildGenerateJobRegistry,
   createTenantAwareCanonicalReportStore,
-} from "../services/generateJobs";
+} from "@supra/doc";
 import type { GenerateStepDeps } from "../services/generatePipelineJobs";
 import { buildDeliverJobRegistry, createDeliverChannelSenders } from "@supra/pub/jobs";
 import { createD1DeliverySuppressor } from "@supra/pub/screen";
