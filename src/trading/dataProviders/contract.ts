@@ -71,34 +71,31 @@ import type {
   MarketDataResearchCompanyFundamentals,
 } from "../../types";
 import type { NasdaqStockListing } from "../../services/nasdaqListings";
-
-/** The five owner-set provider ids, in owner precedence order. */
-export const DATA_PROVIDER_IDS = [
-  "alpaca",
-  "etrade",
-  "public",
-  "yahoo",
-  "nasdaq",
-] as const;
-export type DataProviderId = (typeof DATA_PROVIDER_IDS)[number];
+import { BROKERS } from "../../supra/suprareg/catalogue/brokers";
+import { DATASETS, type DatasetId } from "../../supra/suprareg/catalogue/capabilities";
+import { PROVIDERS } from "../../supra/suprareg/catalogue/providers";
+import { PROVIDER_DATASETS } from "../../supra/suprareg/catalogue/vocabulary";
 
 /**
- * Issue #3990 — the taxonomy split. A data provider is either a
- * BROKER (etrade, public, alpaca: quote data AND trading — a broker
- * may also be a data source, registered with its declared
- * capabilities) or PURE (yahoo, nasdaq: symbols, delayed quotes,
- * technicals, fundamentals, sentiment — no trading). The two lists
- * are derived from this map, never hand-maintained twice: a sixth
- * provider adds one line here and appears in exactly one list.
+ * Issue #8016 — provider identity is defined once in the SupraReg
+ * catalogue. The data-provider ids are the dataset-serving providers
+ * named by the catalogue provider x dataset matrix, in catalogue
+ * precedence order (Alpaca paper precedence first); kinds derive
+ * from broker membership; capabilities are the catalogue dataset
+ * axis. This contract keeps the normalized shapes and routing
+ * semantics — it no longer restates the vocabulary.
  */
+export const DATA_PROVIDER_IDS: readonly string[] = PROVIDERS.filter((provider) =>
+  PROVIDER_DATASETS.some((pair) => pair.provider === provider.id),
+).map((provider) => provider.id);
+export type DataProviderId = (typeof DATA_PROVIDER_IDS)[number];
+
 export type DataProviderKind = "broker" | "pure";
-export const DATA_PROVIDER_KINDS: Record<DataProviderId, DataProviderKind> = {
-  etrade: "broker",
-  public: "broker",
-  yahoo: "pure",
-  nasdaq: "pure",
-  alpaca: "broker",
-} as const;
+const brokerIdSet = new Set<string>(BROKERS.map((broker) => broker.id));
+export const DATA_PROVIDER_KINDS: Record<DataProviderId, DataProviderKind> =
+  Object.fromEntries(
+    DATA_PROVIDER_IDS.map((id) => [id, brokerIdSet.has(id) ? "broker" : "pure"]),
+  ) as Record<DataProviderId, DataProviderKind>;
 export const BROKER_DATA_PROVIDER_IDS = DATA_PROVIDER_IDS.filter(
   (id) => DATA_PROVIDER_KINDS[id] === "broker",
 );
@@ -106,16 +103,11 @@ export const PURE_DATA_PROVIDER_IDS = DATA_PROVIDER_IDS.filter(
   (id) => DATA_PROVIDER_KINDS[id] === "pure",
 );
 
-/** The capability vocabulary every provider declares from. */
-export const DATA_PROVIDER_CAPABILITIES = [
-  "quotes",
-  "optionsChains",
-  "screenUniverse",
-  "historicalBars",
-  "fundamentals",
-  "news",
-] as const;
-export type DataProviderCapability = (typeof DATA_PROVIDER_CAPABILITIES)[number];
+/** The capability vocabulary every provider declares from (catalogue datasets). */
+export const DATA_PROVIDER_CAPABILITIES: readonly DatasetId[] = DATASETS.map(
+  (dataset) => dataset.id,
+);
+export type DataProviderCapability = DatasetId;
 
 /**
  * Offering tiers (E5, issue #1202). A capability ROUTE carries the
