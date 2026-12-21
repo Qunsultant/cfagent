@@ -3,8 +3,8 @@
  * capability-service MCP doors for account (#4742) and channel (#4743)
  * administration through BizCopilot chat.
  *
- * These tools are NOT platform commands: no McpToolFactory /
- * command-registry registration (#7793 shrink-only pin — new
+ * These tools are NOT platform commands: no command-registry
+ * registration (#7793 shrink-only pin — new
  * operations land in their capability service with direct
  * server.registerTool doors, the SupraPub/SupraTik/SupraRes pattern).
  * One operations registry below generates every surface:
@@ -334,7 +334,7 @@ export function isSupraSocBizCopilotTool(name: string): boolean {
  * Direct dispatch for the openaimp catalog/chat path (executeMCPTool):
  * caller -> SupraSoc door -> executor. Scope authorization is the
  * caller's gate (authorizeMcpToolCall with the static mcp:admin
- * declaration), exactly as for factory commands.
+ * declaration), exactly as for catalog tools.
  */
 export async function executeSupraSocBizCopilotTool(
   name: string,
