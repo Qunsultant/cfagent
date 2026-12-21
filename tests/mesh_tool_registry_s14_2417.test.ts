@@ -134,7 +134,7 @@ const EXPECTED_STATUS: Record<string, MeshToolFamilyStatus> = {
   "cloudflare-agent-mcp-commands": "live",
   "etrade-mcp-commands": "live",
   "agentic-payment-mcp-commands": "live",
-  "goal-chain-mcp-commands": "live",
+  "suprarsi-direct-doors": "live",
   "market-data-mcp-commands": "live",
   "agentdb-read-mcp-commands": "live",
   "mesh-door-mcp-commands": "live",
