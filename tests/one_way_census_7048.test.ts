@@ -308,7 +308,7 @@ describe("One-Way register — doors completeness (#7610)", () => {
     }
   });
 
-  it("capability descriptors validate against the one SupraReg Zod schema", { timeout: TEST_TIMEOUTS.oneWayCapabilityDescriptorsMs }, async () => {
+  it("capability descriptors validate against the one SupraReg Zod schema", { timeout: TEST_TIMEOUTS.oneWayCensusDescriptorsMs }, async () => {
     const { CapabilityDescriptorSchema } = await import("@supra/reg");
     for (const c of caps) {
       const parsed = CapabilityDescriptorSchema.parse({
