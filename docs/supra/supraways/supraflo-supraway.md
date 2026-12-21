@@ -173,3 +173,9 @@ intermediary. RJSF core with native Fluent v9 widgets/templates in the
 seam (#7960): no `@rjsf/fluentui-rc` theme, no migration/northstar peer
 chain, no `.npmrc` legacy-peer-deps exception — clean `npm ci` and
 Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
+
+### The DO-exit adapter way (supraflo-SW-DOEXIT)
+
+SupraFlo persistence adapters live in `src/supra/supraflo/adapters/`, speak portable ANSI/ISO SQL only (no `INSERT OR IGNORE`/`REPLACE`, no SQLite functions, no `PRAGMA`, no runtime DDL — schema is pre-deploy), and store nothing in Durable Objects. Landed under #7530: `src/supra/supraflo/adapters/d1CancelPreviewAdapter.ts`.
+
+**Enforcement:** #7533 pin (zero DO data/logic, zero SQLite-specific SQL); consumer async-ification moves callers, #7531 retires the DO adapters.
