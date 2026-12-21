@@ -271,14 +271,14 @@ describe("mesh remnants zero + archive zero-caller (#7838)", () => {
 });
 
 describe("#7793 registry shrink-only pins, exact (#7838)", () => {
-  it("registrations 166, consumer import files 8, agent imports 0, direct-execution sites 8; screener adds zero", () => {
+  it("registrations 113 (#7793 market/broker slice: 166 - 53), consumer import files 8, agent imports 0, direct-execution sites 8; screener adds zero", () => {
     const commands = readFileSync("src/mcps/openaimp/commands.ts", "utf8");
     const commandRegistrations = (commands.match(/self\.registerTool\(new /g) ?? []).length;
     const domain = readFileSync("src/services/platformDomainCommands.ts", "utf8");
     const bootstrapRegistrations = (domain.match(/^registerBootstrapDomainCommand\(/gm) ?? []).length;
-    expect(commandRegistrations).toBe(157);
+    expect(commandRegistrations).toBe(104);
     expect(bootstrapRegistrations).toBe(9);
-    expect(commandRegistrations + bootstrapRegistrations).toBe(166);
+    expect(commandRegistrations + bootstrapRegistrations).toBe(113);
 
     const consumerFiles: string[] = [];
     let agentImports = 0;

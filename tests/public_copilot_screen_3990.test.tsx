@@ -232,7 +232,7 @@ function ctx(orm: DatabaseORM, readSettingRaw?: (key: string) => string | null):
 }
 
 async function previewDraft(orm: DatabaseORM): Promise<string> {
-  const tool = McpToolFactory.getTool("public_preview_order")!;
+  const tool = supraMktOperationBody("mcp_mkt_public_preview_order")!;
   const result = await tool.execute(
     { symbol: "AAPL", quantity: 1, side: "buy", type: "limit", limitPrice: 342.37 },
     ctx(orm),
@@ -295,7 +295,7 @@ describe("public_preview_order (#3990 Slice D)", () => {
     installFakeMcp(calls);
     const orm = makeOrm();
     const context = ctx(orm);
-    const tool = McpToolFactory.getTool("public_preview_order")!;
+    const tool = supraMktOperationBody("mcp_mkt_public_preview_order")!;
     const result = await tool.execute(
       { symbol: "AAPL", quantity: 1, side: "buy", type: "limit", limitPrice: 342.37 },
       context,
@@ -322,7 +322,7 @@ describe("public_place_order (#3990 Slice D)", () => {
     const orm = makeOrm();
     const orderId = await previewDraft(orm);
     const callsBeforePlace = calls.length;
-    const result = await McpToolFactory.getTool("public_place_order")!.execute(
+    const result = await supraMktOperationBody("mcp_mkt_public_place_order")!.execute(
       { orderId },
       ctx(orm),
     );
@@ -336,7 +336,7 @@ describe("public_place_order (#3990 Slice D)", () => {
     const calls: RpcCall[] = [];
     installFakeMcp(calls);
     const orm = makeOrm();
-    const result = await McpToolFactory.getTool("public_place_order")!.execute(
+    const result = await supraMktOperationBody("mcp_mkt_public_place_order")!.execute(
       { symbol: "AAPL", quantity: 1, side: "buy", type: "market" },
       ctx(orm),
     );
@@ -350,7 +350,7 @@ describe("public_place_order (#3990 Slice D)", () => {
     installFakeMcp(calls);
     const orm = makeOrm();
     const orderId = await previewDraft(orm);
-    const result = await McpToolFactory.getTool("public_place_order")!.execute(
+    const result = await supraMktOperationBody("mcp_mkt_public_place_order")!.execute(
       { orderId },
       ctx(orm, (key) => (key === "etrade:environment" ? "PROD" : null)),
     );
@@ -368,7 +368,7 @@ describe("public_orders + public_cancel_order (#3990 Slice D)", () => {
     const calls: RpcCall[] = [];
     installFakeMcp(calls);
     const orm = makeOrm();
-    const result = await McpToolFactory.getTool("public_orders")!.execute({ status: "all" }, ctx(orm));
+    const result = await supraMktOperationBody("mcp_mkt_public_orders")!.execute({ status: "all" }, ctx(orm));
     expect(result.success).toBe(true);
     expect(result.orders).toHaveLength(1);
     expect(result.orders[0].status).toBe("EXECUTED");
@@ -383,7 +383,7 @@ describe("public_orders + public_cancel_order (#3990 Slice D)", () => {
     const calls: RpcCall[] = [];
     installFakeMcp(calls);
     const orm = makeOrm();
-    const result = await McpToolFactory.getTool("public_cancel_order")!.execute({ order_id: "ord-1" }, ctx(orm));
+    const result = await supraMktOperationBody("mcp_mkt_public_cancel_order")!.execute({ order_id: "ord-1" }, ctx(orm));
     expect(result.success).toBe(false);
     expect(String(result.message ?? "")).toContain("FAILURE_PUBLIC_NO_PAPER_MODE");
     expect(calls.some((c) => c.tool === "cancel_order")).toBe(false);
@@ -393,7 +393,7 @@ describe("public_orders + public_cancel_order (#3990 Slice D)", () => {
     const calls: RpcCall[] = [];
     installFakeMcp(calls);
     const orm = makeOrm();
-    const result = await McpToolFactory.getTool("public_cancel_order")!.execute(
+    const result = await supraMktOperationBody("mcp_mkt_public_cancel_order")!.execute(
       { order_id: "ord-1" },
       ctx(orm, (key) => (key === "etrade:environment" ? "PROD" : null)),
     );
