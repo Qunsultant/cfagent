@@ -397,6 +397,7 @@ describe("issue #876 — persist seams surface the real error", () => {
         return [];
       },
     } as unknown as SqlStorage;
+    // #7893: D1-only — no env fails closed by name, DO sql untouched.
     expect(
       await recordUsageEvent(throwingSql, {
         userLogin: "trader1",
@@ -404,11 +405,11 @@ describe("issue #876 — persist seams surface the real error", () => {
         category: "research_run",
       })
     ).toBeNull();
-    const failed = structuredEvents().find((e) => e.operation === "recordUsageEvent.failed");
+    const failed = structuredEvents().find((e) => e.operation === "recordUsageEvent.d1_unbound");
     expect(failed).toBeDefined();
     expect(failed?.level).toBe("error");
-    expect(String(failed?.fields.message ?? "")).toContain("recordUsageEvent");
-    expect(String(failed?.fields.error ?? "")).toContain("SQLITE_BUSY");
+    expect(String(failed?.fields.message ?? "")).toContain("usage event");
+    expect(String(failed?.fields.message ?? "")).toContain("D1");
   });
 
   it("healthy D1 store: persist returns the id, row reads back, store dedupes, NO error logged (characterization)", async () => {
