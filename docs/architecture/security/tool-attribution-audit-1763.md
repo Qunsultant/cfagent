@@ -117,7 +117,7 @@ other doors. Scope column is #1843's declaration, consumed here.
 | `public_account` | mcp:read | L (I / R on other doors) — the connected Public account read (#4048): accounts, buying power and open positions, with the credential source (the caller's own token vs the deployment key shared by every tenant) in both the result and the `public.account_read` audit row; read-only, live-only, and the answer to "what is my balance" without sending the user to another app |
 | `alpaca_get_option_chain` | mcp:read | L (I / R on other doors) — the broker's own live option chain (#4014): expiry dates + contracts with bid/ask, greeks and IV when sent; refuses with an explicit unavailable error instead of inventing prices, and is the chain source for multi-leg strategies (PMCC) when the tenant's data provider has no optionsChains |
 | `public_get_quote` | mcp:read | L (I / R on other doors) — live quote with provenance from the Public MCP data allow-list (#3990); the copilot's quote tool for its broker |
-| `browser_inspect_page` | mcp:read | L (I / R on other doors) |
+| `mcp_rsi_browser_inspect_page` | mcp:read | Generated SupraRSI door (#7793) — direct registration from the capability home, scope carried over exactly from the retired `browser_inspect_page` command; identity from the verified caller, fail-closed where the operation is identity-gated |
 | `web_fetch` | mcp:read | L (I / R on other doors) — the standalone unrendered page fetch (#2760, tracker #2708 A3): acting login carried in the tool audit from context only (no identity argument); failures propagate as named `web_fetch_*` errors, never fabricated content |
 | `get_feed_job_status` | mcp:read | L via door 2 only — acting identity required (#3535); refused on doors 1/3 (no acting-identity carrier there) |
 | `list_feed_jobs` | mcp:read | L via door 2 only — acting identity required (#3535); refused on doors 1/3 (no acting-identity carrier there) |
@@ -160,8 +160,8 @@ other doors. Scope column is #1843's declaration, consumed here.
 | `manage_referrals` | mcp:write | L (I / R on other doors) |
 | `manage_external_ads` | mcp:write | L (I / R on other doors) |
 | `manage_session_memory` | mcp:write | L (I / R on other doors) |
-| `goal.compile` | mcp:write | L (I / R on other doors) |
-| `goal.schedule` | mcp:write | L (I / R on other doors) |
+| `mcp_rsi_goal_compile` | mcp:write | Generated SupraRSI door (#7793) — direct registration from the capability home, scope carried over exactly from the retired `goal.compile` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_rsi_goal_schedule` | mcp:write | Generated SupraRSI door (#7793) — direct registration from the capability home, scope carried over exactly from the retired `goal.schedule` command; identity from the verified caller, fail-closed where the operation is identity-gated |
 | `trigger_scheduled_goal` | mcp:write | L via door 2 only — acting identity required (#2341); refused on doors 1/3 (no acting-identity carrier there) |
 | `browser_snap_transaction` | mcp:write | L via door 2 only — acting identity required (#2351); refused on doors 1/3 (no acting-identity carrier there) |
 | `browser_capture_page` | mcp:write | L via door 2 only — acting identity required (#2351); refused on doors 1/3 (no acting-identity carrier there) |
@@ -196,21 +196,21 @@ other doors. Scope column is #1843's declaration, consumed here.
 | `manage_deliver_job` | mcp:write | L via door 2 only — acting identity required (#3539); refused on doors 1/3 (no acting-identity carrier there) |
 | `run_pipeline_chain` | mcp:write | L via door 2 only — acting identity required (#3540); refused on doors 1/3 (no acting-identity carrier there) |
 | `manage_pipeline_chain` | mcp:write | L via door 2 only — acting identity required (#3540); refused on doors 1/3 (no acting-identity carrier there) |
-| `run_research_job` | mcp:write | L via door 2 only — acting identity required (#5117); dispatches `research:<runId>` or controls `(runId, stageId)` |
-| `define_pipeline_chain` | mcp:write | L via door 2 only — acting identity required (#5117); defines declarative pipeline chains on `JobPipelineControl` |
-| `research_config` | mcp:write | L via door 2 only — acting identity required (#5976); `get` reads the effective OODA configuration, `update` applies validated changes through the same door the settings page uses |
+| `mcp_rsi_run_research_job` | mcp:write | Generated SupraRSI door (#7793) — direct registration from the capability home, scope carried over exactly from the retired `run_research_job` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_rsi_define_pipeline_chain` | mcp:write | Generated SupraRSI door (#7793) — direct registration from the capability home, scope carried over exactly from the retired `define_pipeline_chain` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_rsi_research_config` | mcp:write | Generated SupraRSI door (#7793) — direct registration from the capability home, scope carried over exactly from the retired `research_config` command; identity from the verified caller, fail-closed where the operation is identity-gated |
 
 ### mcp:execute (7)
 
 | Tool | Scope | /mcp verdict |
 |---|---|---|
 | `execute_nlq` | mcp:execute | L (I / R on other doors) |
-| `chain.run` | mcp:execute | L (I / R on other doors) |
-| `run_sandbox_command` | mcp:execute | L (I / R on other doors) |
-| `run_quant_backtest` | mcp:execute | L (I / R on other doors) |
-| `dispatch_trading_webhook` | mcp:execute | L (I / R on other doors) |
-| `think_trade_validation` | mcp:execute | L (I / R on other doors) |
-| `browser_screenshot` | mcp:execute | L (I / R on other doors) |
+| `mcp_rsi_chain_run` | mcp:execute | Generated SupraRSI door (#7793) — direct registration from the capability home, scope carried over exactly from the retired `chain.run` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_rsi_run_sandbox_command` | mcp:execute | Generated SupraRSI door (#7793) — direct registration from the capability home, scope carried over exactly from the retired `run_sandbox_command` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_rsi_run_quant_backtest` | mcp:execute | Generated SupraRSI door (#7793) — direct registration from the capability home, scope carried over exactly from the retired `run_quant_backtest` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_rsi_dispatch_trading_webhook` | mcp:execute | Generated SupraRSI door (#7793) — direct registration from the capability home, scope carried over exactly from the retired `dispatch_trading_webhook` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_rsi_think_trade_validation` | mcp:execute | Generated SupraRSI door (#7793) — direct registration from the capability home, scope carried over exactly from the retired `think_trade_validation` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_rsi_browser_screenshot` | mcp:execute | Generated SupraRSI door (#7793) — direct registration from the capability home, scope carried over exactly from the retired `browser_screenshot` command; identity from the verified caller, fail-closed where the operation is identity-gated |
 
 ### mcp:payments (10)
 
@@ -250,7 +250,7 @@ other doors. Scope column is #1843's declaration, consumed here.
 | `public_cancel_order` | mcp:trade | L (I / R on other doors) — cancels one order via the Public `cancel_order` tool; no cancel-all on the Public surface (#3990) |
 | `broker_account_binding` | mcp:write | L (control-plane account binding `{ broker, mode, accountType, accountId }` per user, #5111) |
 | `foss_alpaca_place_order` (deprecated #1906 alias of `alpaca_place_order`, same scope) | mcp:trade | L (I / R on other doors) |
-| `execute_durable_twap` | mcp:trade | L (I / R on other doors) |
+| `mcp_rsi_execute_durable_twap` | mcp:trade | Generated SupraRSI door (#7793) — direct registration from the capability home, scope carried over exactly from the retired `execute_durable_twap` command; identity from the verified caller, fail-closed where the operation is identity-gated |
 | `propose_stock_trade` | mcp:trade | L via door 2 only — acting identity required (#2349); refused on doors 1/3 (no acting-identity carrier there). Preview only: the result is a pending-approval proposal; no order is placed |
 | `propose_options_trade` | mcp:trade | L via door 2 only — acting identity required (#2349); refused on doors 1/3 (no acting-identity carrier there). Preview only: the result is a pending-approval proposal; no order is placed |
 | `slack_send_pre_trade_approval` | mcp:trade | L via door 2 only — acting identity required (#2351); refused on doors 1/3 (no acting-identity carrier there). Ticket only: posts the HITL approval gate card; it approves and executes nothing |
