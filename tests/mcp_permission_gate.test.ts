@@ -139,8 +139,9 @@ describe("factory choke point (#1744)", () => {
     expect(auditLogs.some((l) => l.type === "mcp.permission_denied")).toBe(true);
   });
 
-  it("allows a held scope through the factory", async () => {
-    const out = await McpToolFactory.executeTool("list_database_tables", {}, {
+  it("allows a held scope through the SupraRec door (#7793)", async () => {
+    const { executeMCPTool } = await import("../src/mcps/openaimp/index");
+    const out = await executeMCPTool("mcp_rec_list_database_tables", {}, {
       env: mockEnv,
       orm,
       sessionId: "session_1",
@@ -218,7 +219,7 @@ describe("agent-turn adapter choke point (#1744)", () => {
         overrides: new Map<string, readonly McpScope[]>([["agent-turn:", ["mcp:read"]]]),
       }),
     });
-    // manage_session_memory declares mcp:write (its most privileged
+    // mcp_rec_manage_session_memory declares mcp:write (its most privileged
     // action); a read-only turn principal cannot use it, even for list.
     await expect(tools["recallFacts"].execute({})).rejects.toMatchObject({
       code: MCP_PERMISSION_DENIED_CODE,
@@ -228,7 +229,7 @@ describe("agent-turn adapter choke point (#1744)", () => {
   it("allows a held scope through the adapter", async () => {
     const { McpAgentToolAdapter } = await import("../src/agents/mcpAdapter");
     const { McpSystemFacade } = await import("../src/patterns/facade");
-    const tool = McpAgentToolAdapter.adapt(McpToolFactory.getTool("list_database_tables")!, {
+    const tool = McpAgentToolAdapter.adapt(McpToolFactory.getTool("draft_payment")!, {
       env: mockEnv,
       orm,
       sessionId: "session_1",
@@ -237,8 +238,12 @@ describe("agent-turn adapter choke point (#1744)", () => {
       principal: { kind: "agent-turn", login: null },
       permissionPort: createInMemoryMcpPermissionPort(),
     });
-    const out = (await tool.execute({})) as { tables: Array<{ name: string }> };
-    expect(out.tables.some((t) => t.name === "mas_categories")).toBe(true);
+    const out = (await tool.execute({
+      amount: 10,
+      customer: "Gate Co",
+      gateway: "stripe",
+    })) as { status: string };
+    expect(out.status).toBe("awaiting_confirmation");
   });
 });
 

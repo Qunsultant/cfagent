@@ -46,7 +46,7 @@ import {
   jobsToMcpResult,
   auditToMcpResult,
   reportsToMcpResult,
-} from "../src/mcps/openaimp/agentDbReadCommands";
+} from "@supra/rec";
 import { buildMcpCatalog } from "../src/mcps/openaimp/catalog";
 import {
   API_ENDPOINT_CATALOG,
@@ -300,20 +300,19 @@ async function callToolError(
 }
 
 const NEW_TOOLS = [
-  "agentdb.chain.status",
-  "agentdb.jobs.history",
-  "agentdb.audit.history",
-  "agentdb.reports.list",
+  "mcp_rec_agentdb_chain_status",
+  "mcp_rec_agentdb_jobs_history",
+  "mcp_rec_agentdb_audit_history",
+  "mcp_rec_agentdb_reports_list",
 ];
 
 describe("registration (#1697)", () => {
-  it("registers exactly the four new read tools, each once", () => {
+  it("registers exactly the four read doors, each once, off the command registry (#7793)", () => {
     for (const name of NEW_TOOLS) {
-      const tool = McpToolFactory.getTool(name);
-      expect(tool, `${name} registered`).toBeDefined();
-      expect(tool!.name).toBe(name);
+      // SupraRec doors, not PlatformCommandRegistry commands.
+      expect(McpToolFactory.getTool(name), `${name} not a command`).toBeUndefined();
     }
-    const names = McpToolFactory.getAllTools().map((t) => t.name);
+    const names = MCP_TOOLS.map((t) => t.name);
     for (const name of NEW_TOOLS) {
       expect(names.filter((n) => n === name)).toHaveLength(1);
     }
@@ -342,9 +341,9 @@ describe("registration (#1697)", () => {
 describe("validation (#1697)", () => {
   it("chain-scoped tools require a non-empty chainId", async () => {
     for (const name of [
-      "agentdb.chain.status",
-      "agentdb.jobs.history",
-      "agentdb.audit.history",
+      "mcp_rec_agentdb_chain_status",
+      "mcp_rec_agentdb_jobs_history",
+      "mcp_rec_agentdb_audit_history",
     ]) {
       const err = await callToolError(name, { chainId: "" });
       expect(err.message).toMatch(/chainId/);
@@ -356,7 +355,7 @@ describe("validation (#1697)", () => {
   it("reports.list accepts an absent reportId", async () => {
     const { mock } = await seed();
     const result = await callTool(
-      "agentdb.reports.list",
+      "mcp_rec_agentdb_reports_list",
       {},
       { AGENT_DB: mock as any, IAAA_TENANT_ID: TENANT },
     );
@@ -368,10 +367,10 @@ describe("validation (#1697)", () => {
 describe("unbound store (#1697)", () => {
   it("yields a clean unavailable error, never a crash", async () => {
     for (const [name, args] of [
-      ["agentdb.chain.status", { chainId: "c1" }],
-      ["agentdb.jobs.history", { chainId: "c1" }],
-      ["agentdb.audit.history", { chainId: "c1" }],
-      ["agentdb.reports.list", {}],
+      ["mcp_rec_agentdb_chain_status", { chainId: "c1" }],
+      ["mcp_rec_agentdb_jobs_history", { chainId: "c1" }],
+      ["mcp_rec_agentdb_audit_history", { chainId: "c1" }],
+      ["mcp_rec_agentdb_reports_list", {}],
     ] as const) {
       const err = await callToolError(name, args);
       expect(err.message).toMatch(/unavailable/i);
@@ -384,7 +383,7 @@ describe("bound reads (#1697)", () => {
   it("chain.status mirrors the route shape from the projection", async () => {
     const { mock } = await seed();
     const result = await callTool(
-      "agentdb.chain.status",
+      "mcp_rec_agentdb_chain_status",
       { chainId: "c1" },
       { AGENT_DB: mock as any, IAAA_TENANT_ID: TENANT },
     );
@@ -411,7 +410,7 @@ describe("bound reads (#1697)", () => {
   it("chain.status reports unprojected chains as not projected", async () => {
     const { mock } = await seed();
     const result = await callTool(
-      "agentdb.chain.status",
+      "mcp_rec_agentdb_chain_status",
       { chainId: "missing" },
       { AGENT_DB: mock as any, IAAA_TENANT_ID: TENANT },
     );
@@ -421,7 +420,7 @@ describe("bound reads (#1697)", () => {
   it("jobs.history returns the mapped job rows", async () => {
     const { mock } = await seed();
     const result = await callTool(
-      "agentdb.jobs.history",
+      "mcp_rec_agentdb_jobs_history",
       { chainId: "c1" },
       { AGENT_DB: mock as any, IAAA_TENANT_ID: TENANT },
     );
@@ -440,7 +439,7 @@ describe("bound reads (#1697)", () => {
   it("audit.history returns the mapped event rows", async () => {
     const { mock } = await seed();
     const result = await callTool(
-      "agentdb.audit.history",
+      "mcp_rec_agentdb_audit_history",
       { chainId: "c1" },
       { AGENT_DB: mock as any, IAAA_TENANT_ID: TENANT },
     );
@@ -458,7 +457,7 @@ describe("bound reads (#1697)", () => {
   it("reports.list excludes bodies and filters by reportId", async () => {
     const { mock } = await seed();
     const all = await callTool(
-      "agentdb.reports.list",
+      "mcp_rec_agentdb_reports_list",
       {},
       { AGENT_DB: mock as any, IAAA_TENANT_ID: TENANT },
     );
@@ -472,13 +471,13 @@ describe("bound reads (#1697)", () => {
       source: "mas_reports",
     });
     const one = await callTool(
-      "agentdb.reports.list",
+      "mcp_rec_agentdb_reports_list",
       { reportId: "r1" },
       { AGENT_DB: mock as any, IAAA_TENANT_ID: TENANT },
     );
     expect(one.reports).toHaveLength(1);
     const none = await callTool(
-      "agentdb.reports.list",
+      "mcp_rec_agentdb_reports_list",
       { reportId: "missing" },
       { AGENT_DB: mock as any, IAAA_TENANT_ID: TENANT },
     );
@@ -493,10 +492,10 @@ describe("bound reads (#1697)", () => {
       events: await seeded.auditStore.listAuditForChain(TENANT, "c1"),
       reports: await seeded.auditStore.listReports(TENANT),
     };
-    await callTool("agentdb.chain.status", { chainId: "c1" }, env);
-    await callTool("agentdb.jobs.history", { chainId: "c1" }, env);
-    await callTool("agentdb.audit.history", { chainId: "c1" }, env);
-    await callTool("agentdb.reports.list", {}, env);
+    await callTool("mcp_rec_agentdb_chain_status", { chainId: "c1" }, env);
+    await callTool("mcp_rec_agentdb_jobs_history", { chainId: "c1" }, env);
+    await callTool("mcp_rec_agentdb_audit_history", { chainId: "c1" }, env);
+    await callTool("mcp_rec_agentdb_reports_list", {}, env);
     expect(await seeded.jobStore.listJobsForChain(TENANT, "c1")).toEqual(before.jobs);
     expect(await seeded.auditStore.listAuditForChain(TENANT, "c1")).toEqual(before.events);
     expect(await seeded.auditStore.listReports(TENANT)).toEqual(before.reports);
@@ -507,33 +506,33 @@ describe("tenancy (#1697, R7)", () => {
   it("cross-tenant reads return nothing", async () => {
     const { mock } = await seed();
     const env = { AGENT_DB: mock as any, IAAA_TENANT_ID: OTHER_TENANT };
-    expect(await callTool("agentdb.chain.status", { chainId: "c1" }, env)).toEqual({
+    expect(await callTool("mcp_rec_agentdb_chain_status", { chainId: "c1" }, env)).toEqual({
       projected: false,
       chain: null,
       schedule: null,
     });
-    expect((await callTool("agentdb.jobs.history", { chainId: "c1" }, env)).jobs).toEqual([]);
-    expect((await callTool("agentdb.audit.history", { chainId: "c1" }, env)).events).toEqual([]);
-    expect((await callTool("agentdb.reports.list", {}, env)).reports).toEqual([]);
+    expect((await callTool("mcp_rec_agentdb_jobs_history", { chainId: "c1" }, env)).jobs).toEqual([]);
+    expect((await callTool("mcp_rec_agentdb_audit_history", { chainId: "c1" }, env)).events).toEqual([]);
+    expect((await callTool("mcp_rec_agentdb_reports_list", {}, env)).reports).toEqual([]);
   });
 
   it("a caller-supplied tenant in the arguments is ignored", async () => {
     const { mock } = await seed();
     const env = { AGENT_DB: mock as any, IAAA_TENANT_ID: TENANT };
     const forged = await callTool(
-      "agentdb.chain.status",
+      "mcp_rec_agentdb_chain_status",
       { chainId: "c1", tenantId: "evil" },
       env,
     );
-    const plain = await callTool("agentdb.chain.status", { chainId: "c1" }, env);
+    const plain = await callTool("mcp_rec_agentdb_chain_status", { chainId: "c1" }, env);
     expect(forged).toEqual(plain);
     expect(forged.chain.chainId).toBe("c1");
   });
 
   it("tool input schemas carry no tenant field", () => {
     for (const name of NEW_TOOLS) {
-      const tool = McpToolFactory.getTool(name)!;
-      expect(Object.keys((zodSchemaToJsonSchema(tool.zodSchema) as any).properties)).not.toContain("tenantId");
+      const tool = MCP_TOOLS.find((t) => t.name === name)!;
+      expect(Object.keys(tool.inputSchema.properties)).not.toContain("tenantId");
     }
   });
 });
@@ -582,7 +581,7 @@ describe("dashboard routes already exist (#1697)", () => {
 describe("port purity (#1697, R1/R9)", () => {
   it("the MCP read module never imports a store client, writes SQL, or touches auth material", () => {
     const text = readFileSync(
-      resolve(__dirname, "../src/mcps/openaimp/agentDbReadCommands.ts"),
+      resolve(__dirname, "../src/supra/suprarec/core/agentDbReads.ts"),
       "utf8",
     );
     expect(text).not.toMatch(/drizzle-orm/);

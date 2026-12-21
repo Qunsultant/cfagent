@@ -86,7 +86,7 @@ describe("Decoupled Worker MCP services (#6769)", () => {
 
   it("unifies McpToolFactory and PlatformCommandRegistry as a single GoF Command registry", () => {
     expect(McpToolFactory).toBe(PlatformCommandRegistry);
-    expect(PlatformCommandRegistry.getTool("list_database_tables")).toBeDefined();
+    expect(PlatformCommandRegistry.getTool("list_database_tables")).toBeUndefined(); // #7793 SupraRec door
     expect(PlatformCommandRegistry.getTool("get_payment_gateways")).toBeDefined();
     expect(PlatformCommandRegistry.getTool("manage_categories")).toBeDefined();
   });
@@ -97,7 +97,7 @@ describe("Decoupled Worker MCP services (#6769)", () => {
     const audit = () => {};
 
     const tablesResult = await executeMCPTool(
-      "list_database_tables",
+      "mcp_rec_list_database_tables",
       {},
       { env, sessionId: "worker-stateless", audit },
     );

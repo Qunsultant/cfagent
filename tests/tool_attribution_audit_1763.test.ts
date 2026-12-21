@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { SCREENER_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/screenerRoutes";
+import { SUPRAREC_MCP_TOOL_METADATA } from "@supra/rec";
 
 describe("Tool-attribution audit coverage (#1763)", () => {
   it("every factory tool declares exactly one scope, and every scope names a live tool (#3917)", () => {
@@ -25,7 +26,11 @@ describe("Tool-attribution audit coverage (#1763)", () => {
     // #7838: the 12 mcp_screener_* tools are generated door tools, not
     // factory commands; their scope declarations derive from the one
     // operation definition and the v2 MCP server registers them.
-    const generated = SCREENER_MCP_TOOL_METADATA.map((t) => t.name);
+    // #7793: same for the 9 mcp_rec_* SupraRec door tools.
+    const generated = [
+      ...SCREENER_MCP_TOOL_METADATA.map((t) => t.name),
+      ...SUPRAREC_MCP_TOOL_METADATA.map((t) => t.name),
+    ];
     expect([...factory, ...generated].sort()).toEqual(declared);
   });
 

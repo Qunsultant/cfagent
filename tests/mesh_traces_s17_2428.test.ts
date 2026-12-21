@@ -368,7 +368,7 @@ describe("issue #2428 — A2A trace propagation", () => {
 
 describe("issue #2428 — agentdb.trace.get read surface", () => {
   it("assembles a trace from the hop store + job history, tenant-scoped", async () => {
-    const { traceForMcp } = await import("../src/mcps/openaimp/agentDbReadCommands");
+    const { traceForMcp } = await import("@supra/rec");
     const traceStore = new InMemoryMeshTraceStore();
     const trace = newTraceContext();
     const jobId = "screener:chat:NASDAQ100:2026-10-30T00:00:00.000Z:abcd1234";
@@ -398,7 +398,7 @@ describe("issue #2428 — agentdb.trace.get read surface", () => {
   });
 
   it("hides hops recorded under another tenant (tenancy at the repository boundary)", async () => {
-    const { traceForMcp } = await import("../src/mcps/openaimp/agentDbReadCommands");
+    const { traceForMcp } = await import("@supra/rec");
     const traceStore = new InMemoryMeshTraceStore();
     const trace = newTraceContext();
     await traceStore.record({
@@ -421,9 +421,12 @@ describe("issue #2428 — agentdb.trace.get read surface", () => {
   it("is registered in the catalog with exactly one read scope", async () => {
     const { McpToolFactory } = await import("../src/mcps/openaimp/commands");
     const { MCP_TOOL_SCOPES } = await import("@supra/sec/authz/mcpPermissionPorts");
+    const { MCP_TOOLS } = await import("../src/mcps/openaimp/index");
     const names = McpToolFactory.getAllTools().map((t) => t.name);
-    expect(names).toContain("agentdb.trace.get");
-    expect(MCP_TOOL_SCOPES["agentdb.trace.get"]).toBe("mcp:read");
+    // #7793: direct SupraRec door, no longer a factory command.
+    expect(names).not.toContain("agentdb.trace.get");
+    expect(MCP_TOOLS.map((t) => t.name)).toContain("mcp_rec_agentdb_trace_get");
+    expect(MCP_TOOL_SCOPES["mcp_rec_agentdb_trace_get"]).toBe("mcp:read");
   });
 });
 
@@ -463,9 +466,9 @@ describe("issue #2428 — registry spine + migration pins", () => {
     expect(new Set(versions).size).toBe(versions.length);
   });
 
-  it("the agentdb-read family records the new command", async () => {
+  it("the generated-rec-doors family records the trace door (#7793)", async () => {
     const { getToolFamily } = await import("../src/agents/registry");
-    const family = getToolFamily("agentdb-read-mcp-commands");
-    expect(family?.commands).toContain("agentdb.trace.get");
+    const family = getToolFamily("generated-rec-doors");
+    expect(family?.toolNames).toContain("mcp_rec_agentdb_trace_get");
   });
 });

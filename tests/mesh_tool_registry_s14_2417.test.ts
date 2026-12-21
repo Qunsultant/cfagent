@@ -136,7 +136,7 @@ const EXPECTED_STATUS: Record<string, MeshToolFamilyStatus> = {
   "agentic-payment-mcp-commands": "live",
   "goal-chain-mcp-commands": "live",
   "market-data-mcp-commands": "live",
-  "agentdb-read-mcp-commands": "live",
+  "generated-rec-doors": "live", // #7793 SupraRec direct doors
   "mesh-door-mcp-commands": "live",
   "mas-tools": "live",
   "remote-mcp-servers": "live",

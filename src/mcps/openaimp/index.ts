@@ -40,6 +40,11 @@ import {
   type ToolPermissionPort,
 } from "@supra/sec/authz/mcpPermissionPorts";
 import {
+  SUPRAREC_DOOR_OPERATIONS,
+  executeSupraRecOperation,
+  isSupraRecTool,
+} from "@supra/rec";
+import {
   SCREENER_OPERATIONS,
   executeScreenerInput,
   mcpInputToScreenerInput,
@@ -155,9 +160,28 @@ export function isGeneratedScreenerTool(name: string): boolean {
   return SCREENER_OPERATIONS.some((op) => op.mcpName === name);
 }
 
+/**
+ * #7793: the generated SupraRec tools (mcp_rec_*) join the openaimp
+ * catalog from the one SupraRec registry — the chat turn discovers
+ * them through this server exactly like every catalog tool, but
+ * they are NOT platform commands: no McpToolFactory /
+ * PlatformCommandRegistry registration, and executeMCPTool
+ * dispatches them directly to the generated door. Scopes are the
+ * static mcp_rec_* declarations in mcpPermissionPorts (admin
+ * preserved for schema/audit reads).
+ */
+export const GENERATED_REC_TOOLS: MCPToolDefinition[] = SUPRAREC_DOOR_OPERATIONS.map((op) => ({
+  name: op.mcpName,
+  description: op.description,
+  inputSchema: zodSchemaToJsonSchema(op.inputSchema as never) as MCPToolDefinition["inputSchema"],
+}));
+
+export { isSupraRecTool };
+
 export const MCP_TOOLS: MCPToolDefinition[] = [
   ...(McpToolFactory.getToolDefinitions() as MCPToolDefinition[]),
   ...GENERATED_SCREENER_TOOLS,
+  ...GENERATED_REC_TOOLS,
 ];
 
 /**
@@ -340,6 +364,25 @@ export async function executeMCPTool(
     listJobs?: () => unknown[] | Promise<unknown[]>;
   }
 ): Promise<any> {
+  if (isSupraRecTool(toolName)) {
+    // Direct consumption (#7793): caller -> generated SupraRec door
+    // -> core. Same permission gate the command registry applied.
+    const port = context.permissionPort ?? createProductionMcpPermissionPort();
+    const principal = context.principal ?? { kind: "system" as const, login: null };
+    await authorizeMcpToolCall(port, principal, toolName, {
+      sessionId: context.sessionId,
+      audit: context.audit,
+      decisionSink: context.permissionDecisionSink ?? createObservabilitySink(context.env),
+      executionContext: context.executionContext,
+    });
+    return executeSupraRecOperation(toolName, args ?? {}, {
+      env: context.env,
+      orm: context.orm,
+      sessionId: context.sessionId,
+      audit: context.audit,
+      scopedMemoryModes: context.scopedMemoryModes,
+    });
+  }
   const screenerOp = SCREENER_OPERATIONS.find((op) => op.mcpName === toolName);
   if (screenerOp) {
     // Direct consumption (#7838): caller -> generated door -> service.

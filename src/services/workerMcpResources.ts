@@ -3,7 +3,7 @@
  * Worker-safe D1 marketplace ports and D1 schema metadata helpers so
  * Worker-hosted MCP tools and resources (`sqlite://categories/list`,
  * `sqlite://external-ads/inventory`, `sqlite://revenue/summary`,
- * `sqlite://schema/tables`, `list_database_tables`) operate over D1
+ * `sqlite://schema/tables`, `mcp_rec_list_database_tables`) operate over D1
  * (`AGENT_DB`) without requiring a Durable Object `DatabaseORM`.
  */
 import {

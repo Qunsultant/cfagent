@@ -14,12 +14,12 @@ import { DatabaseORM } from "../src/orm";
 import type { Env } from "../src/types";
 import {
   McpToolFactory,
-  ListDatabaseTablesCommand,
   GetRevenueSummaryCommand,
   ManageCategoriesCommand,
   DraftPaymentCommand,
   ConfirmPaymentDraftCommand,
 } from "../src/mcps/openaimp/commands";
+import { executeListDatabaseTables } from "@supra/rec";
 import { McpAgentToolAdapter, createAgentMcpTools } from "../src/agents/mcpAdapter";
 import { McpSystemFacade } from "../src/patterns/facade";
 import {
@@ -91,7 +91,9 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
         audit: auditMock,
       };
 
-      // Verify all 14 canonical MCP tools adapt into agent tools
+      // Verify all 10 remaining canonical MCP commands adapt into agent tools
+      // (#7793: the 4 records/data tools are SupraRec doors, discovered
+      // as mcp_rec_* — pinned in tests/suprarec_direct_doors_7793.test.ts)
       const expectedMcpTools = [
         "knowledge_search",
         "draft_payment",
@@ -99,14 +101,10 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
         "get_payment_gateways",
         "get_transactions",
         "execute_nlq",
-        "list_database_tables",
-        "query_table_data",
         "manage_categories",
         "manage_referrals",
         "manage_external_ads",
         "get_revenue_summary",
-        "manage_session_memory",
-        "get_audit_events",
       ];
 
       for (const toolName of expectedMcpTools) {
@@ -139,12 +137,12 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
         audit: auditMock,
       };
       const agentTools: Record<string, ReturnType<typeof McpAgentToolAdapter.adapt>> = {};
-      for (const toolName of ["list_database_tables", "get_revenue_summary", "manage_categories"]) {
+      for (const toolName of ["get_revenue_summary", "manage_categories"]) {
         agentTools[toolName] = McpAgentToolAdapter.adapt(McpToolFactory.getTool(toolName)!, context);
       }
 
-      // Agent dogfoods list_database_tables
-      const tablesResult = await agentTools["list_database_tables"].execute({});
+      // Agent dogfoods the SupraRec table door core
+      const tablesResult = await executeListDatabaseTables({}, context);
       expect(tablesResult.count).toBe(11); // mas_reports added (#278)
       expect(tablesResult.tables.some((t: any) => t.name === "mas_categories")).toBe(true);
       expect(tablesResult.tables.some((t: any) => t.name === "mas_trades")).toBe(true);
@@ -178,12 +176,11 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
         audit: auditMock,
       };
 
-      const listTablesCmd = new ListDatabaseTablesCommand();
       const revenueCmd = new GetRevenueSummaryCommand();
       const categoriesCmd = new ManageCategoriesCommand();
 
       // Table command handles schema introspection only
-      const tables = await listTablesCmd.execute({}, context);
+      const tables = await executeListDatabaseTables({}, context);
       expect(tables.tables.length).toBe(11); // mas_reports added (#278)
 
       // Revenue command handles financial metrics only
@@ -242,16 +239,19 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
         audit: auditMock,
       };
 
-      const commands: IMcpToolCommand[] = [
-        new ListDatabaseTablesCommand(),
-        new GetRevenueSummaryCommand(),
+      const commands: Array<{ cmd: IMcpToolCommand; input: Record<string, unknown> }> = [
+        { cmd: new GetRevenueSummaryCommand(), input: {} },
+        {
+          cmd: new DraftPaymentCommand(),
+          input: { amount: 10, customer: "LSP Co", gateway: "stripe" },
+        },
       ];
 
       // Polymorphically execute through the base interface
-      for (const cmd of commands) {
+      for (const { cmd, input } of commands) {
         expect(cmd.name).toBeDefined();
         expect(cmd.description).toBeDefined();
-        const res = await cmd.execute({}, context);
+        const res = await cmd.execute(input, context);
         expect(res).toBeDefined();
       }
 
@@ -276,7 +276,7 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
       expect(typeof observer.onAuditEvent).toBe("function");
 
       // Commands do not have unwanted lifecycle methods forced upon them
-      const cmd = new ListDatabaseTablesCommand();
+      const cmd = new GetRevenueSummaryCommand();
       expect(cmd.execute).toBeDefined();
       expect((zodSchemaToJsonSchema(cmd.zodSchema) as any)).toBeDefined();
       expect(cmd.zodSchema).toBeDefined();
@@ -331,16 +331,15 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
     });
 
     it("Adapter Pattern: McpAgentToolAdapter adapts MCP command into AI SDK tool", async () => {
-      const listTablesCmd = new ListDatabaseTablesCommand();
+      const revenueCmd = new GetRevenueSummaryCommand();
       const context: McpToolContext = { env: mockEnv, orm, sessionId, audit: auditMock };
 
       // Adapt command to AI SDK tool
-      const adaptedTool = McpAgentToolAdapter.adapt(listTablesCmd, context);
-      expect(adaptedTool.description).toBe(listTablesCmd.description);
+      const adaptedTool = McpAgentToolAdapter.adapt(revenueCmd, context);
+      expect(adaptedTool.description).toBe(revenueCmd.description);
 
       const result = await adaptedTool.execute({});
-      expect(result.count).toBe(11); // mas_reports added (#278)
-      expect(result.tables.length).toBe(11); // mas_reports added (#278)
+      expect(result.grossRevenue).toBeGreaterThan(0);
     });
 
     it("Strategy Pattern: Dynamic payment gateway execution across providers and dual protocol support", async () => {
@@ -475,10 +474,9 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
 
     it("Protected Variations: IMcpToolCommand contract shields caller from underlying DB changes", async () => {
       const context: McpToolContext = { env: mockEnv, orm, sessionId, audit: auditMock };
-      const cmd = new ListDatabaseTablesCommand();
-
-      // Caller invokes command without any knowledge of internal SQLite execution
-      const result = await cmd.execute({}, context);
+      // Caller invokes the SupraRec door core without any knowledge
+      // of internal SQLite execution (#7793: no command class).
+      const result = await executeListDatabaseTables({}, context);
       expect(Array.isArray(result.tables)).toBe(true);
     });
   });

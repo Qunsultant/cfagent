@@ -19,7 +19,7 @@
 
 import type { DatabaseORM } from "../../../orm";
 import type { AgentName } from "../../../types";
-import { runRestTool } from "./restToolBridge";
+import { executeSupraRecOperation } from "@supra/rec";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
@@ -53,11 +53,11 @@ export async function handleSchemaRoutes(
   void execution;
   void universal;
   // Schema Introspection & Database Tables via ORM
-  // #1644: executed through the list_database_tables command — the route
+  // #1644: executed through the SupraRec door mcp_rec_list_database_tables (#7793; formerly the list_database_tables command) — the route
   // keeps only its response shape and error mapping.
   if (path.endsWith("/schema/tables") && request.method === "GET") {
     try {
-      const out = await runRestTool("list_database_tables", {}, {
+      const out = await executeSupraRecOperation("mcp_rec_list_database_tables", {}, {
         orm: deps.getOrm?.(),
         env: deps.env,
         sessionId,
@@ -70,7 +70,7 @@ export async function handleSchemaRoutes(
   }
 
   // Direct Table Query Execution via ORM
-  // #1644: executed through the query_table_data command. The route keeps
+  // #1644: executed through the SupraRec door mcp_rec_query_table_data (#7793; formerly the query_table_data command). The route keeps
   // its mas_categories default and error mapping; limit/offset clamps live
   // in the ORM call the command owns.
   if (path.endsWith("/schema/query") && request.method === "POST") {
@@ -82,7 +82,7 @@ export async function handleSchemaRoutes(
         offset?: number;
       };
       const table = body.table || "mas_categories";
-      const data = await runRestTool("query_table_data", {
+      const data = await executeSupraRecOperation("mcp_rec_query_table_data", {
         tableName: table,
         search: body.search,
         limit: body.limit,

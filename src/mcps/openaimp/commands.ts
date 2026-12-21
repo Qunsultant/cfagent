@@ -15,16 +15,11 @@ import { z } from "zod";
 import { requireOrm } from "../../data/ormFacade";
 import { PlatformCommandRegistry } from "../../services/platformCommandRegistry";
 import {
-  ALLOWED_QUERY_TABLES,
   executeConfirmPaymentDraft,
   executeDraftPayment,
-  executeGetAuditEvents,
   executeGetPaymentGateways,
   executeGetRevenueSummary,
   executeGetTransactions,
-  executeListDatabaseTables,
-  executeManageSessionMemory,
-  executeQueryTableData,
 } from "../../services/platformDomainCommands";
 import { getMarketplacePortsForMcp } from "../../services/workerMcpResources";
 import { auditEventPort } from "../../data/createAuditEventPorts";
@@ -145,13 +140,6 @@ import {
   GoalScheduleCommand,
 } from "./goalChainCommands";
 import { WebFetchCommand } from "./webFetchCommands";
-import {
-  AgentDbAuditHistoryCommand,
-  AgentDbChainStatusCommand,
-  AgentDbJobsHistoryCommand,
-  AgentDbReportsListCommand,
-  AgentDbTraceGetCommand,
-} from "./agentDbReadCommands";
 import { WebSearchCommand } from "./webSearchCommands";
 import {
   ListScheduledGoalsCommand,
@@ -869,44 +857,6 @@ export class ListAsyncJobsCommand implements IMcpToolCommand<{ envelope?: string
 }
 
 /**
- * 7. List Database Tables Command
- */
-export class ListDatabaseTablesCommand implements IMcpToolCommand<{}> {
-  readonly name = "list_database_tables";
-  readonly description = "Introspect relational SQLite database schema, table definitions, row counts, and column metadata via DatabaseORM.";
-  readonly zodSchema = z.object({});
-
-  async execute(_input: any, context: McpToolContext) {
-    return executeListDatabaseTables(_input, context);
-  }
-}
-
-export { ALLOWED_QUERY_TABLES };
-
-/**
- * 8. Query Table Data Command
- */
-export class QueryTableDataCommand implements IMcpToolCommand<{
-  tableName: string;
-  search?: string;
-  limit?: number;
-  offset?: number;
-}> {
-  readonly name = "query_table_data";
-  readonly description = "Query rows from allow-listed SQLite tables (mas_categories, mas_referrals, mas_ads, mas_external_ads, mas_reports, mas_watchlists, mas_learnings, mas_jobs, mas_async_jobs, mas_job_outcomes) with optional filtering and pagination via ORM.";
-  readonly zodSchema = z.object({
-    tableName: z.string().min(1).describe("Table name to query (e.g. mas_categories)"),
-    search: z.string().optional().describe("Optional search keyword"),
-    limit: z.number().optional().default(50).describe("Maximum records to return"),
-    offset: z.number().optional().default(0).describe("Offset for pagination"),
-  });
-
-  async execute(input: { tableName: string; search?: string; limit?: number; offset?: number }, context: McpToolContext) {
-    return executeQueryTableData(input, context);
-  }
-}
-
-/**
  * 9. Manage Categories Command
  * #1721: value contract switched by CATEGORIES_MODE (default route).
  * Audit parity: this command audits category.created/updated/deleted
@@ -1249,48 +1199,6 @@ export class GetRevenueSummaryCommand implements IMcpToolCommand<{}> {
   }
 }
 
-/**
- * 13. Manage Session Memory Command
- */
-export class ManageSessionMemoryCommand implements IMcpToolCommand<{
-  action: "list" | "remember" | "delete" | "clear";
-  key?: string;
-  value?: string;
-  mode?: string;
-}> {
-  readonly name = "manage_session_memory";
-  readonly description = "Read, persist, or clear persistent grounding session facts stored in mas_memory SQLite key-value store.";
-  readonly zodSchema = z.object({
-    action: z.enum(["list", "remember", "delete", "clear"]).describe("Memory action"),
-    key: z.string().optional().describe("Memory key"),
-    value: z.string().optional().describe("Memory value fact"),
-    mode: z.string().optional().describe("MEMORY_READ_MODE run override, list only"),
-  });
-
-  async execute(input: any, context: McpToolContext) {
-    return executeManageSessionMemory(input, context);
-  }
-}
-
-/**
- * 14. Get Audit Events Command
- */
-export class GetAuditEventsCommand implements IMcpToolCommand<{ limit?: number; type?: string; agent?: string; before?: string; after?: string }> {
-  readonly name = "get_audit_events";
-  readonly description = "Query real-time observability events stream (routing decisions, judge evaluations, payment lifecycle, errors) from mas_events.";
-  readonly zodSchema = z.object({
-    limit: z.number().optional().default(50).describe("Maximum events to return"),
-    type: z.string().optional().describe("Exact event type to match"),
-    agent: z.string().optional().describe("Exact agent to match"),
-    before: z.string().optional().describe("Exclusive upper bound (ISO timestamp)"),
-    after: z.string().optional().describe("Exclusive lower bound (ISO timestamp)"),
-  });
-
-  async execute(input: { limit?: number; type?: string; agent?: string; before?: string; after?: string }, context: McpToolContext) {
-    return executeGetAuditEvents(input, context);
-  }
-}
-
 const defaultPermissionPort = createProductionMcpPermissionPort();
 PlatformCommandRegistry.setScopeDeclarator((toolName, scope) =>
   declareToolScope(toolName, scope as McpScope),
@@ -1347,14 +1255,10 @@ export const McpToolFactory = PlatformCommandRegistry;
     self.registerTool(new BrokerOrderCreateCommand());
     self.registerTool(new BrokerOrdersListCommand());
     self.registerTool(new SetJobExecutionModeCommand());
-    self.registerTool(new ListDatabaseTablesCommand());
-    self.registerTool(new QueryTableDataCommand());
     self.registerTool(new ManageCategoriesCommand());
     self.registerTool(new ManageReferralsCommand());
     self.registerTool(new ManageExternalAdsCommand());
     self.registerTool(new GetRevenueSummaryCommand());
-    self.registerTool(new ManageSessionMemoryCommand());
-    self.registerTool(new GetAuditEventsCommand());
     // Issue #4741 (BizCopilot, umbrella #4514): the tenant-administration
     // tool — the MCP primary path through chat via the LLM; the
     // deterministic branch in src/services/bizCopilotTenants.ts stays
@@ -1465,19 +1369,9 @@ export const McpToolFactory = PlatformCommandRegistry;
     self.registerTool(new GoalScheduleCommand());
     self.registerTool(new ChainRunCommand());
 
-    // AgentDB projection reads (#1546 slice 4, #1697): read-only
-    // tools over the slices 1–3 projections. Registered here so
-    // they appear in tools/list and — through SDK discovery
-    // (#2496) — in the chat turn automatically; they ride the
-    // same /mcp auth path as every other tool in the factory.
-    self.registerTool(new AgentDbChainStatusCommand());
-    self.registerTool(new AgentDbJobsHistoryCommand());
-    self.registerTool(new AgentDbAuditHistoryCommand());
-    self.registerTool(new AgentDbReportsListCommand());
-    // Agent Mesh S17 (#2428, G13a): the unified-trace read
-    // surface, in this same AgentDB-read family (see
-    // agentDbReadCommands.ts header).
-    self.registerTool(new AgentDbTraceGetCommand());
+    // #7793: AgentDB projection reads + records/data tools are
+    // SupraRec doors (mcp_rec_*), registered directly from
+    // @supra/rec — no command registration here.
 
     // Web search (#2731, tracker #2708 item A2): the web-search
     // family's command, over the named-provider seam in

@@ -285,10 +285,11 @@ describe("registry vs MCP catalog (#2322)", () => {
   it("every McpToolFactory tool is accounted for by exactly one registry family, and vice versa", () => {
     const factoryNames = McpToolFactory.getAllTools().map((t) => t.name).sort();
     const owners = mcpCommandOwners();
-    // #7838: generated screener doors are catalog tools owned by the
-    // generated-screener-doors family (toolNames), not factory commands.
+    // #7838/#7793: generated screener + SupraRec doors are catalog
+    // tools owned by their generated-*-doors families (toolNames),
+    // not factory commands.
     const generated = MESH_TOOL_FAMILIES.filter(
-      (f) => f.id === "generated-screener-doors",
+      (f) => f.id === "generated-screener-doors" || f.id === "generated-rec-doors",
     ).flatMap((f) => f.toolNames ?? []);
     expect([...owners.keys()].sort()).toEqual(
       [...factoryNames, ...generated].sort(),

@@ -247,11 +247,12 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   browser_inspect_page: "mcp:read",
   ai_search_financial_docs: "mcp:read",
   ai_search_agent_search: "mcp:read",
-  "agentdb.chain.status": "mcp:read",
-  "agentdb.jobs.history": "mcp:read",
-  "agentdb.audit.history": "mcp:read",
-  "agentdb.reports.list": "mcp:read",
-  "agentdb.trace.get": "mcp:read",
+  // #7793: AgentDB reads are SupraRec doors now (mcp_rec_agentdb_*).
+  mcp_rec_agentdb_chain_status: "mcp:read",
+  mcp_rec_agentdb_jobs_history: "mcp:read",
+  mcp_rec_agentdb_audit_history: "mcp:read",
+  mcp_rec_agentdb_reports_list: "mcp:read",
+  mcp_rec_agentdb_trace_get: "mcp:read",
   // #2341 (mesh S5): the ScheduledAgent door's read — a pure list/inspect.
   list_scheduled_goals: "mcp:read",
   // #3535: the ScheduledAgent pipeline door's reads — feed-job
@@ -307,7 +308,7 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   manage_categories: "mcp:write",
   manage_referrals: "mcp:write",
   manage_external_ads: "mcp:write",
-  manage_session_memory: "mcp:write",
+  mcp_rec_manage_session_memory: "mcp:write",
   "goal.compile": "mcp:write",
   "goal.schedule": "mcp:write",
   // #2341 (mesh S5): firing a goal changes state (and is budget-gated
@@ -462,9 +463,9 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   start_trade_approval: "mcp:trade",
   decide_trade_approval: "mcp:trade",
   // admin (5)
-  get_audit_events: "mcp:admin",
-  list_database_tables: "mcp:admin",
-  query_table_data: "mcp:admin",
+  mcp_rec_get_audit_events: "mcp:admin",
+  mcp_rec_list_database_tables: "mcp:admin",
+  mcp_rec_query_table_data: "mcp:admin",
   get_revenue_summary: "mcp:admin",
   // Issue #4741 (BizCopilot): tenant administration — platform-wide
   // reads + writes (create, settings-update) through the Tenants page's

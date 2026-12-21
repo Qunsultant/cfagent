@@ -27,6 +27,14 @@ import {
   executePlatformCommand,
 } from "./platformCommandRegistry";
 import type { McpToolContext } from "../patterns/interfaces";
+import {
+  SUPRAREC_DOOR_OPERATIONS,
+  executeSupraRecOperation,
+} from "@supra/rec";
+import {
+  authorizeMcpToolCall,
+  createProductionMcpPermissionPort,
+} from "@supra/sec/authz/mcpPermissionPorts";
 
 export const OPENAIMP_MCP_TOOL_PREFIX = "tool_openaimp_";
 export const OPENAIMP_NLQ_TOOL_KEY = `${OPENAIMP_MCP_TOOL_PREFIX}execute_nlq`;
@@ -89,6 +97,10 @@ export function computeStockCopilotMcpActivation(deps: {
  * Builds the `tool_openaimp_<name>` ToolSet directly from
  * `PlatformCommandRegistry` for in-process chat-turn execution, without
  * `this.mcp` (`cf_agents_mcp_servers` SQLite table) or `/mcp` HTTP loopback.
+ * #7793: the generated SupraRec door tools (mcp_rec_*) join the same
+ * catalog from the one SupraRec registry — they were catalog commands
+ * before the move, so the turn surface is preserved; execution goes
+ * caller -> generated door -> core, never the command registry.
  */
 export function createPlatformCatalogTurnTools(
   baseContext: Omit<McpToolContext, "facade" | "executionId" | "principal">,
@@ -119,6 +131,38 @@ export function createPlatformCatalogTurnTools(
           getJob: baseContext.getJob,
           listJobs: baseContext.listJobs,
           audit: baseContext.audit,
+        });
+      },
+    });
+  }
+  for (const op of SUPRAREC_DOOR_OPERATIONS) {
+    const key = `${OPENAIMP_MCP_TOOL_PREFIX}${op.mcpName}`;
+    tools[key] = tool({
+      description: op.description,
+      inputSchema: op.inputSchema,
+      execute: async (input: Record<string, unknown>) => {
+        const login = baseContext.actingLogin?.()?.trim() || undefined;
+        if (!login) {
+          throw new Error(
+            `${MESH_MCP_IDENTITY_REQUIRED}: turn tool '${op.mcpName}' requires an active turn identity.`,
+          );
+        }
+        await authorizeMcpToolCall(
+          baseContext.permissionPort ?? createProductionMcpPermissionPort(),
+          { kind: "session", login },
+          op.mcpName,
+          {
+            sessionId: baseContext.sessionId,
+            audit: baseContext.audit,
+            decisionSink: baseContext.permissionDecisionSink,
+          },
+        );
+        return executeSupraRecOperation(op.mcpName, input ?? {}, {
+          env: baseContext.env,
+          orm: baseContext.orm,
+          sessionId: baseContext.sessionId,
+          audit: baseContext.audit,
+          scopedMemoryModes: baseContext.scopedMemoryModes,
         });
       },
     });

@@ -112,11 +112,8 @@ import {
   jobsToMcpResult,
   auditToMcpResult,
   reportsToMcpResult,
-  AgentDbChainStatusCommand,
-  AgentDbJobsHistoryCommand,
-  AgentDbAuditHistoryCommand,
-  AgentDbReportsListCommand,
-} from "../src/mcps/openaimp/agentDbReadCommands";
+  SUPRAREC_DOOR_OPERATIONS,
+} from "@supra/rec";
 import { handleChainStatusRoute } from "../src/data/chainStatusRoute";
 import { handleJobHistoryRoute } from "../src/data/shardJobRoute";
 import {
@@ -431,19 +428,21 @@ describe("G01/G04 no-new-surface pins (#1729)", () => {
   });
 
   it("no tool schema in this slice carries a tenant field", () => {
-    for (const tool of [
-      new GoalCompileCommand(),
-      new GoalScheduleCommand(),
-      new ChainRunCommand(),
-      new AgentDbChainStatusCommand(),
-      new AgentDbJobsHistoryCommand(),
-      new AgentDbAuditHistoryCommand(),
-      new AgentDbReportsListCommand(),
-    ]) {
-      expect(Object.keys((zodSchemaToJsonSchema(tool.zodSchema) as any).properties)).not.toContain("tenantId");
-      expect(Object.keys((zodSchemaToJsonSchema(tool.zodSchema) as any).properties)).not.toContain("tenant");
+    // #7793: AgentDB reads are SupraRec doors; their one schemas
+    // carry no tenant field, same pin as the retired commands.
+    const schemas = [
+      new GoalCompileCommand().zodSchema,
+      new GoalScheduleCommand().zodSchema,
+      new ChainRunCommand().zodSchema,
+      ...SUPRAREC_DOOR_OPERATIONS.filter((op) => op.operation.startsWith("agentdb_")).map(
+        (op) => op.inputSchema,
+      ),
+    ];
+    for (const schema of schemas) {
+      expect(Object.keys((zodSchemaToJsonSchema(schema as never) as any).properties)).not.toContain("tenantId");
+      expect(Object.keys((zodSchemaToJsonSchema(schema as never) as any).properties)).not.toContain("tenant");
     }
-    const agentDb = readFileSync(resolve(__dirname, "../src/mcps/openaimp/agentDbReadCommands.ts"), "utf8");
+    const agentDb = readFileSync(resolve(__dirname, "../src/supra/suprarec/core/agentDbReads.ts"), "utf8");
     expect(agentDb).toContain("resolveIaaaTenant");
     expect(agentDb).not.toContain("input.tenantId");
   });
@@ -597,7 +596,7 @@ describe("G04 pinned: MCP mapper === REST route body for the same projection row
       readFileSync(resolve(__dirname, "../src/server/routes/privacy.ts"), "utf8");
     expect(server).toContain('path === "/api/audit/history"');
     expect(server).toContain('path === "/api/reports/list"');
-    const agentDb = readFileSync(resolve(__dirname, "../src/mcps/openaimp/agentDbReadCommands.ts"), "utf8");
+    const agentDb = readFileSync(resolve(__dirname, "../src/supra/suprarec/core/agentDbReads.ts"), "utf8");
     expect(agentDb).toContain("projection only");
     expect(agentDb).not.toContain("mas_events");
   });

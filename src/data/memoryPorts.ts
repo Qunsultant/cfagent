@@ -6,7 +6,7 @@
  * Beyond the generic contract (id field = key), the port
  * carries the three operations that used to run as raw
  * statements above the layer:
- *  - clear(): the MCP manage_session_memory "clear" action's
+ *  - clear(): the MCP mcp_rec_manage_session_memory "clear" action's
  *    whole-table DELETE (was `(orm as any).sql.exec(...)`);
  *    returns the number of rows removed;
  *  - keysUpdatedBefore: the retention selector (#786) — was

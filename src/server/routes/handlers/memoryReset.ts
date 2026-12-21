@@ -26,7 +26,7 @@
 import type { AgentName } from "../../../types";
 import { DatabaseORM, type SqlStorage } from "../../../orm";
 import type { MemoryRecord } from "../../../types";
-import { runRestTool } from "./restToolBridge";
+import { executeSupraRecOperation } from "@supra/rec";
 import {
   MEMORY_READ_MODE_SWITCH,
   applyMemoryReadCap,
@@ -129,8 +129,8 @@ export async function handleMemoryResetRoutes(
 ): Promise<Response | null> {
   void execution;
   // Persistent Memory facts endpoint
-  // #1644: memory reads/writes execute through the manage_session_memory
-  // command. The route keeps its contract as presentation: the read cap
+  // #1644: memory reads/writes execute through the SupraRec door
+  // mcp_rec_manage_session_memory (#7793; formerly the command). The route keeps its contract as presentation: the read cap
   // and row mapping on GET, and its memory.deleted / memory.cleared audits
   // plus {success:true} shapes on DELETE.
   // #1723: GET resolves MEMORY_READ_MODE at the route (run = `?mode=`
@@ -151,7 +151,7 @@ export async function handleMemoryResetRoutes(
     };
     if (request.method === "GET") {
       try {
-        const out = (await runRestTool("manage_session_memory", { action: "list" }, toolParts)) as {
+        const out = (await executeSupraRecOperation("mcp_rec_manage_session_memory", { action: "list" }, toolParts)) as {
           memories: Array<{ key: string; value: string; updatedAt: string }>;
         };
         const resolved = memoryReadModeFromSection(
@@ -174,10 +174,10 @@ export async function handleMemoryResetRoutes(
       try {
         const key = url.searchParams.get("key");
         if (key) {
-          await runRestTool("manage_session_memory", { action: "delete", key }, toolParts);
+          await executeSupraRecOperation("mcp_rec_manage_session_memory", { action: "delete", key }, toolParts);
           deps.audit("memory.deleted", "memory", { key });
         } else {
-          await runRestTool("manage_session_memory", { action: "clear" }, toolParts);
+          await executeSupraRecOperation("mcp_rec_manage_session_memory", { action: "clear" }, toolParts);
           deps.audit("memory.cleared", "memory", {});
         }
         return Response.json({ success: true });
@@ -188,7 +188,7 @@ export async function handleMemoryResetRoutes(
 
     // #1723: POST /memory closes the M09 gap — REST could list and
     // delete facts it could not create. This is transport + envelope
-    // ONLY: it reuses the same manage_session_memory command (same
+    // ONLY: it reuses the same SupraRec door mcp_rec_manage_session_memory (same
     // mas_memory store, same upsert-by-key, same non-empty key+value
     // validation) and adds NO new store or engine. The MCP write path
     // is NOT removed. Validation failures map to 400 (transport
@@ -212,7 +212,7 @@ export async function handleMemoryResetRoutes(
         return Response.json({ error: "key and value are required to remember fact" }, { status: 400 });
       }
       try {
-        const out = (await runRestTool("manage_session_memory", { action: "remember", key, value }, toolParts)) as {
+        const out = (await executeSupraRecOperation("mcp_rec_manage_session_memory", { action: "remember", key, value }, toolParts)) as {
           success: boolean;
           stored: boolean;
           key: string;

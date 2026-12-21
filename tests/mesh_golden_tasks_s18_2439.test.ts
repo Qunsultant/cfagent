@@ -402,7 +402,7 @@ import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapte
 import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
 import { InMemoryMeshTraceStore } from "../src/data/inMemoryMeshTraceAdapter";
 import { recordWorkflowTraceHop } from "../src/observability/meshTrace";
-import { traceForMcp } from "../src/mcps/openaimp/agentDbReadCommands";
+import { traceForMcp } from "@supra/rec";
 import { newTraceContext, formatTraceparent } from "../src/observability/observabilityPorts";
 import type {
   ScreenerWorkflowDeps,

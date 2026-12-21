@@ -318,7 +318,7 @@ describe("MCP tools/call delivery mode", () => {
   };
   const callTables = (extra: Record<string, unknown> = {}) =>
     handleMCPRequest(
-      { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_database_tables", arguments: {} } },
+      { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "mcp_rec_list_database_tables", arguments: {} } },
       { env: mockEnv, orm, sessionId: "session_1", audit: auditMock, ...extra } as any
     );
 
@@ -333,7 +333,7 @@ describe("MCP tools/call delivery mode", () => {
     const resp = await callTables({ submitJob });
     expect(submitJob).toHaveBeenCalledWith({
       capability: "mcp.tool",
-      payload: { toolName: "list_database_tables", arguments: {} },
+      payload: { toolName: "mcp_rec_list_database_tables", arguments: {} },
       // Issue #3810: the handler stamps the agent trigger at queue time.
       trigger: "agent",
     });
@@ -469,7 +469,7 @@ describe("J01 system 1: mas_async_jobs contracts", () => {
   it("submit returns {jobId job:<uuid>, status queued, statusUrl /api/jobs/{id}} and audits async_job.queued", async () => {
     const sql = new FakeAsyncSql();
     const { ctx, audit } = makeAsyncCtx(sql);
-    const out = await submitAsyncJob(undefined, undefined, ctx, { capability: "mcp.tool", payload: { toolName: "list_database_tables", arguments: {} } });
+    const out = await submitAsyncJob(undefined, undefined, ctx, { capability: "mcp.tool", payload: { toolName: "mcp_rec_list_database_tables", arguments: {} } });
     // Issue #5175 slice 3: job ids mint as `job:<uuid>` through the
     // one leaf minter (was a bare UUID).
     expect(out.jobId).toMatch(/^job:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);

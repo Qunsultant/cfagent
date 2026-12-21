@@ -15,6 +15,33 @@ export {
   type DeliveryOutcomeStatus,
   type DeliveryRetryPayload,
 } from "./ports/deliveryOutcome";
+// Records/data doors + core (#7793): moved off PlatformCommandRegistry.
+export * from "./doors/operations";
+export {
+  ALLOWED_QUERY_TABLES,
+  computeMemoryReadCapMode,
+  executeGetAuditEvents,
+  executeListDatabaseTables,
+  executeManageSessionMemory,
+  executeQueryTableData,
+} from "./core/recordsData";
+export {
+  auditHistoryForMcp,
+  auditToMcpResult,
+  chainStatusForMcp,
+  chainStatusToMcpResult,
+  jobsHistoryForMcp,
+  jobsToMcpResult,
+  reportsListForMcp,
+  reportsToMcpResult,
+  traceForMcp,
+  type AgentDbAuditHistoryResult,
+  type AgentDbChainStatusResult,
+  type AgentDbJobsHistoryResult,
+  type AgentDbReportsListResult,
+  type AgentDbTraceGetResult,
+  type TraceForMcpDeps,
+} from "./core/agentDbReads";
 export {
   DELIVERY_OUTCOME_EVENT_TYPE,
   createDeliveryOutcomeStore,

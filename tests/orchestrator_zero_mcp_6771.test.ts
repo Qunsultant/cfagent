@@ -45,11 +45,11 @@ describe("DO MCP removal (#6771)", () => {
       audit: () => {},
     }) as Record<string, { execute: (input: never, opts: never) => Promise<unknown> }>;
 
-    expect(tools[`${OPENAIMP_MCP_TOOL_PREFIX}list_database_tables`]).toBeDefined();
+    expect(tools[`${OPENAIMP_MCP_TOOL_PREFIX}mcp_rec_list_database_tables`]).toBeDefined();
     expect(tools[`${OPENAIMP_MCP_TOOL_PREFIX}stock_copilot_status`]).toBeDefined();
 
     await expect(
-      tools[`${OPENAIMP_MCP_TOOL_PREFIX}list_database_tables`].execute(
+      tools[`${OPENAIMP_MCP_TOOL_PREFIX}mcp_rec_list_database_tables`].execute(
         {} as never,
         { toolCallId: "c1", messages: [] } as never,
       ),

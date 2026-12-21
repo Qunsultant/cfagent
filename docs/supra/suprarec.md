@@ -219,3 +219,20 @@ on failed records only) and its event-log adapter
 (`suprapub.delivery_outcome` over mas_events — the existing audit
 port, no new table). SupraPub records through the port; the queue
 retry consumer reads the claim-check record back by id.
+
+## Records/data doors (#7793)
+
+SupraRec owns the records/data door operations moved off
+`PlatformCommandRegistry` on 2026-12-20: database-table
+introspection, allow-listed table query, session-memory
+management, audit-event query, and the five AgentDB projection
+reads (chain status, jobs history, audit history, reports list,
+trace get). One registry (`src/supra/suprarec/doors/operations.ts`,
+slug `rec`) generates both surfaces from one schema per operation:
+`api_rec_<operation>` at `/api/v2/rec/api_rec_<operation>` and
+`mcp_rec_<operation>`, registered directly on the MCP server from
+this home (`@supra/rec`). Scopes are preserved from the retired
+commands (admin for schema/table/audit, write for session memory,
+read for AgentDB). The emptied
+`src/mcps/openaimp/agentDbReadCommands.ts` is archived
+path-mirrored; no command, alias or fallback remains.

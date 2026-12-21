@@ -52,6 +52,11 @@ import { enforceOwnerDispatch } from "@supra/sec/authz/runRevocationGate";
 import { wiredAliasKv } from "@supra/sec/sessions/session";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
 import { executePlatformCommand } from "../../../services/platformCommandRegistry";
+import { executeSupraRecOperation, isSupraRecTool } from "@supra/rec";
+import {
+  authorizeMcpToolCall,
+  createProductionMcpPermissionPort,
+} from "@supra/sec/authz/mcpPermissionPorts";
 import "../../../services/platformDomainCommands";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../../observability/meshTrace";
@@ -2584,8 +2589,29 @@ async function executeMcpToolCapability(
   }
   const toolName = String(payload.toolName || "");
   const args = (payload.arguments || {}) as Record<string, unknown>;
-  result = await Promise.race([
-    executePlatformCommand(toolName, args, {
+  // #7793: queued SupraRec door calls (mcp_rec_*) execute through
+  // the generated door, never the command registry; the execution
+  // gate re-runs here exactly as the registry gate did.
+  const runTool = async (): Promise<unknown> => {
+    if (isSupraRecTool(toolName)) {
+      await authorizeMcpToolCall(
+        createProductionMcpPermissionPort(),
+        { kind: "system", login: null },
+        toolName,
+        {
+          sessionId: ctx.sessionKey(),
+          audit: (type, agent, detail) => ctx.audit(type, agent, detail),
+          decisionSink: createObservabilitySink(ctx.env),
+        },
+      );
+      return executeSupraRecOperation(toolName, args, {
+        env: ctx.env,
+        orm: ctx.getOrm(),
+        sessionId: ctx.sessionKey(),
+        audit: (type, agent, detail) => ctx.audit(type, agent, detail),
+      });
+    }
+    return executePlatformCommand(toolName, args, {
       env: ctx.env,
       orm: ctx.getOrm(),
     sessionId: ctx.sessionKey(),
@@ -2625,7 +2651,10 @@ async function executeMcpToolCapability(
     // Issue #3922: the settings reader carrier (see the
     // AsyncJobsContext field) for the ND gate's stored layer.
     ...(ctx.readSettingRaw ? { readSettingRaw: ctx.readSettingRaw } : {}),
-    }),
+    });
+  };
+  result = await Promise.race([
+    runTool(),
     executionDeadline.promise,
   ]);
   return { result, ...(responseStatus !== undefined ? { responseStatus } : {}) };

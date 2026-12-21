@@ -1399,3 +1399,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: none — zero callers both ways in `src/` at archive time.
 - Archived: `archive/src/server/routes/handlers/screenerPresets.deprecated.ts` (path mirrored).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-20 — Records/data commands to SupraRec doors (#7793)
+
+- Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/mcps/openaimp/agentDbReadCommands.ts` → `archive/src/mcps/openaimp/agentDbReadCommands.deprecated.ts`. The four records/data command classes in `src/mcps/openaimp/commands.ts` and their executors/bootstrap registrations in `src/services/platformDomainCommands.ts` were removed in place (files not emptied; payments/revenue bootstrap commands remain for their owner slices).
+- Date: 2026-12-20
+- Reason: #7793 command-registry retirement — records/data operations belong to the SupraRec capability home behind generated doors, not a duplicate command catalogue.
+- Replacement: `src/supra/suprarec/{core/recordsData,core/agentDbReads,doors/operations}.ts` via `@supra/rec` (`api_rec_*` / `mcp_rec_*`).
+- Consumers at deprecation: none for the archived file — REST routes, agent memory helpers, openaimp catalog/dispatch and the queued mcp.tool executor rerouted to the door in the same PR.
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
