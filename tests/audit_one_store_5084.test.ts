@@ -11,8 +11,7 @@
  * flag-ON composition root) and the AUDIT_PORTS_ENABLED flag are
  * gone; there is no second composition left to cross-read.
  *
- * NOT a duplicate (recorded in docs/architecture/security/
- * audit-canonical-store-5084.md): the #1688 audit REPORT family
+ * NOT a duplicate (recorded in docs/architecture/security/sechub-architecture.md): the #1688 audit REPORT family
  * (src/data/auditReportPorts.ts) projects DIFFERENT events (agent
  * chain lifecycle rows in D1); and the Audit Vault page
  * (?tab=audit-vault) reads the older mas_events table, a third
