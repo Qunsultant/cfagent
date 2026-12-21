@@ -1222,6 +1222,48 @@ const MAS_EVENTS_ENTRIES: DmlCatalogueEntry[] = [
 ];
 
 /* ------------------------------------------------------------------ */
+/* mas_messages — D1 message adapter (#7977)                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * #7977 — transcript/message-log reads order by rowid (insertion
+ * order; upsert-by-id preserves the first-insert rowid). The
+ * builder cannot express rowid, so both reads live here per the
+ * #4384 pin, exactly as the mas_events chain reads do.
+ */
+function masMessagesReadActorTranscript(params: DmlParams): SQL {
+  const sessionId = reqString(params, "sessionId");
+  const agent = reqString(params, "agent");
+  return sql`SELECT content FROM mas_messages WHERE session_id = ${sessionId} AND agent = ${agent} ORDER BY rowid ASC`;
+}
+
+function masMessagesReadHistory(params: DmlParams): SQL {
+  const sessionId = reqString(params, "sessionId");
+  const agent = reqString(params, "agent");
+  const limit = reqNumber(params, "limit");
+  return sql`SELECT id, session_id, role, content, agent, created_at FROM mas_messages WHERE session_id = ${sessionId} AND agent <> ${agent} ORDER BY created_at DESC, rowid DESC LIMIT ${limit}`;
+}
+
+const MAS_MESSAGES_ENTRIES: DmlCatalogueEntry[] = [
+  {
+    code: "dml.d1.mas_messages.read_actor_transcript",
+    table: "mas_messages",
+    operation: "read",
+    form: "build",
+    mode: "all",
+    build: masMessagesReadActorTranscript,
+  },
+  {
+    code: "dml.d1.mas_messages.read_history",
+    table: "mas_messages",
+    operation: "read",
+    form: "build",
+    mode: "all",
+    build: masMessagesReadHistory,
+  },
+];
+
+/* ------------------------------------------------------------------ */
 /* Fragments — SQL shapes the builder cannot express, resolved by     */
 /* code and passed into the adapter's own builder call.               */
 /* ------------------------------------------------------------------ */
@@ -1443,6 +1485,7 @@ export const DML_CATALOGUE_ENTRIES: DmlCatalogueEntry[] = [
   ...BATCH_ENTRIES,
   ...MARKETPLACE_ENTRIES,
   ...MAS_EVENTS_ENTRIES,
+  ...MAS_MESSAGES_ENTRIES,
   ...MAS_ASYNC_JOB_ENTRIES,
   ...USER_REQUEST_QUOTA_ENTRIES,
   ...FRAGMENT_ENTRIES,

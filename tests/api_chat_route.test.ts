@@ -44,6 +44,7 @@ vi.mock("@cloudflare/ai-chat", () => {
 
 import { OrchestratorAgent } from "../src/agents/orchestrator";
 import { MockSqlStorage } from "./mock-sql";
+import { MockD1Database } from "./mock-d1";
 
 /**
  * Issue #312 — POST /api/chat was advertised in WorkflowsHub.tsx and
@@ -90,7 +91,8 @@ describe("POST /api/chat (#312) — orchestrator route", () => {
     } as any;
     const agent: any = Object.create(OrchestratorAgent.prototype);
     agent.ctx = ctx;
-    agent.env = { APP_ENV: "TEST" } as any;
+    // #7977: transcript/message log compose fail-closed from AGENT_DB (D1).
+    agent.env = { APP_ENV: "TEST", AGENT_DB: new MockD1Database() } as any;
     const turnCalls: any[] = [];
     agent.runAgenticChatTurn = async (opts: any) => {
       turnCalls.push(opts);

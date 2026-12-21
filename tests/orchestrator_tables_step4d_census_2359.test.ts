@@ -274,6 +274,9 @@ describe("4d family census: writer sets", () => {
     expect(writerSet("mas_screener_presets")).toEqual([
       "src/data/doSqliteScreenerPresetAdapter.ts",
       "src/data/migrations/0000_initial_schema.sql",
+      // #7530 DO-exit: D1 adapter is the successor writer; DO
+      // adapter retires under #7531 once consumers move.
+      "src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts",
     ]);
   });
 
@@ -282,11 +285,16 @@ describe("4d family census: writer sets", () => {
     expect(writerSet("mas_reports")).toEqual([
       "src/data/doSqliteCanonicalReportStoreAdapter.ts",
       "src/data/migrations/0000_initial_schema.sql",
+      // #7530 DO-exit: D1 adapter is the successor writer; DO
+      // adapter retires under #7531 once consumers move.
+      "src/supra/suprakno/adapters/d1CanonicalReportStoreAdapter.ts",
     ]);
     expect(writerSet("usage_events")).toEqual([
       "src/data/ddl/do/do_legacy_compat.sql",
       "src/data/doSqliteUsageEventAdapter.ts",
       "src/data/migrations/0000_initial_schema.sql",
+      // #7530 DO-exit successor writer (see mas_reports above).
+      "src/supra/supralin/adapters/d1UsageEventAdapter.ts",
     ]);
   });
 

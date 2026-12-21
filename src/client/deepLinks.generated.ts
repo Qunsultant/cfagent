@@ -100,6 +100,7 @@ export const DEEP_LINK_ACTIONS = {
   "referrals:referralsTab:share": {"surface":"referrals","page":"marketing-hub","pageView":"referrals","param":"referralsTab","value":"share"},
   "reports-panel:reportsTab:ideas": {"surface":"reports-panel","page":"reports","param":"reportsTab","value":"ideas"},
   "reports-panel:reportsTab:reports": {"surface":"reports-panel","page":"reports","param":"reportsTab","value":"reports"},
+  "reports-panel:reportsTab:supradoc": {"surface":"reports-panel","page":"reports","param":"reportsTab","value":"supradoc"},
   "reports-panel:reportsTab:track": {"surface":"reports-panel","page":"reports","param":"reportsTab","value":"track"},
   "research-panel:researchTab:bars": {"surface":"research-panel","page":"stock-hub","pageView":"research","param":"researchTab","value":"bars"},
   "research-panel:researchTab:compare": {"surface":"research-panel","page":"stock-hub","pageView":"research","param":"researchTab","value":"compare"},

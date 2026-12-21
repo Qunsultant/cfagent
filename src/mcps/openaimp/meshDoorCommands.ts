@@ -150,7 +150,7 @@ import {
 } from "../../agents/orchestrator/meshDoors";
 import { recordTraceHopBestEffort } from "../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../observability/meshTrace";
-import { createSettingsPort } from "../../data/createSettingsPorts";
+import { readActingLoginSetting, writeActingLoginSetting } from "@supra/set"; // #7893 D1 settings
 import { resolveTenantBrokerSelection } from "../../services/tenantProviders";
 import {
   meshOptionsStrategyDoorContextFromMcp,
@@ -1129,26 +1129,22 @@ export function meshStockCopilotDoorContextFromMcp(context: McpToolContext): Sto
       "Stock Copilot door cannot access SQLite: executing context carries no instance SQL storage.",
     );
   }
-  const settings = createSettingsPort(sql);
   return {
     env: context.env,
     sql: sql,
-    readSettingRaw: (key: string) => {
+    // #7893: SupraSet D1 settings only — no DO mas_settings port.
+    readSettingRaw: (key: string) =>
+      readActingLoginSetting(context.env as never, async () => context.actingLogin?.(), key),
+    writeSetting: async (key: string, value: string) => {
       try {
-        return settings.get(key);
-      } catch {
-        return null;
-      }
-    },
-    writeSetting: (key: string, value: string) => {
-      try {
-        settings.set(key, value);
+        await writeActingLoginSetting(context.env as never, async () => context.actingLogin?.(), key, value);
       } catch (e) {
         structuredLog.error("stock_copilot.setting_write_failed", {
           message: "Failed to write setting via MCP door",
           key,
           error: e instanceof Error ? e.message : String(e),
         });
+        throw e;
       }
     },
     audit: (type, agent, payload) => {
@@ -1363,19 +1359,13 @@ export class StockCopilotRemediateGapsCommand implements IMcpToolCommand<{ pipel
     const actingLogin = context.actingLogin?.();
     await recordDoorHop(context, this.name, "OrchestratorAgent");
     const sql = context.orm?.getSql?.() ?? (context.storage as any)?.sql;
-    const settings = sql ? createSettingsPort(sql) : null;
     const result = await remediatePlatformGaps({
       env: context.env,
       userLogin: actingLogin ?? "owner",
       sql,
       sessionId: context.sessionId,
-      readSettingRaw: (key: string) => {
-        try {
-          return settings?.get(key) ?? null;
-        } catch {
-          return null;
-        }
-      },
+      readSettingRaw: (key: string) =>
+        readActingLoginSetting(context.env as never, async () => actingLogin, key),
       pipelineChainSource: input.pipelineChainSource,
     });
     context.audit("stock_copilot_remediate_gaps", "mcp", {
