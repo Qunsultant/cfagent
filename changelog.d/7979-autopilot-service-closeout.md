@@ -1,0 +1,2 @@
+### Changed
+- #7979 Orchestrator extraction PR5: autopilot policy envelope moved out of the agent folder to `src/services/autopilotPolicy.ts` (env+audit deps only, D1 ports env-only fail-closed, no DO fallback); Orchestrator wrappers deleted, Worker route dispatch and SupraTik monthly evaluation call the service directly; old module archived per section 22. Close-out ratchet pin records exact remaining DO counts; alarm forwarding shims stay until the #7506/#7897 post-deploy inventory proof exists — Orchestrator not yet deletable.
