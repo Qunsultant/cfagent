@@ -5,7 +5,6 @@ import {
   RunResearchJobCommand,
   SUPRARSI_DOOR_OPERATIONS,
 } from "@supra/rsi";
-import { codedMessage } from "../src/outcomes/outcomeAspects";
 import { MockD1Database } from "./mock-d1";
 
 describe("Issue #5117 (Sub-issue 5 of #5109) — Research MCP Endpoints", () => {
@@ -69,7 +68,7 @@ describe("Issue #5117 (Sub-issue 5 of #5109) — Research MCP Endpoints", () => 
 
     await expect(
       runCmd.execute({ trigger: "manual" }, { actingLogin: () => undefined, audit: () => {}, env: {} } as any),
-    ).rejects.toThrow(codedMessage("FAILURE_RESEARCH_OWNER_MISSING"));
+    ).rejects.toThrow(/FAILURE_RESEARCH_OWNER_MISSING/);
 
     const defineCmd = new DefinePipelineChainCommand();
     const defined = await defineCmd.execute(

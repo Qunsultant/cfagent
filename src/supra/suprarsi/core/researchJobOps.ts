@@ -14,6 +14,7 @@
  */
 import type { Env } from "../../../types";
 import { z } from "zod";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { SupraRsiDoorContext } from "../ports/context";
 import {
   dispatchResearchEngineRun,
@@ -35,7 +36,6 @@ import {
 } from "../../../services/researchPipelineJobs";
 import { createJobPipelineControl } from "../../../services/jobPipelineControlFactory";
 import { createBuiltinStepRegistry } from "../../../services/jobPipelineSteps";
-import { codedMessage } from "../../../outcomes/outcomeAspects";
 import { JOB_RUN_TRIGGERS, type JobRunTrigger } from "../../../data/jobRunRecordPorts";
 import type { SqlStorage } from "../../../orm";
 import { ResearchConfigService, type ResearchConfig } from "../../../services/researchConfig";
@@ -68,7 +68,7 @@ export class RunResearchJobCommand {
   async execute(input: RunResearchJobInput, context: SupraRsiDoorContext) {
     const actingLogin = context.actingLogin?.()?.trim() || "";
     if (!actingLogin || actingLogin === "default") {
-      throw new Error(codedMessage("FAILURE_RESEARCH_OWNER_MISSING"));
+      throw new BusinessError("FAILURE_RESEARCH_OWNER_MISSING");
     }
 
     const sql = context.orm as unknown as SqlStorage | undefined;
@@ -195,7 +195,7 @@ export class DefinePipelineChainCommand {
   async execute(input: DefinePipelineChainInput, context: SupraRsiDoorContext) {
     const actingLogin = context.actingLogin?.()?.trim() || "";
     if (!actingLogin || actingLogin === "default") {
-      throw new Error(codedMessage("FAILURE_RESEARCH_OWNER_MISSING"));
+      throw new BusinessError("FAILURE_RESEARCH_OWNER_MISSING");
     }
 
     const envRecord = context.env as unknown as Record<string, string | undefined> | undefined;
@@ -310,10 +310,10 @@ export class ResearchConfigCommand {
   async execute(input: ResearchConfigInput, context: SupraRsiDoorContext) {
     const actingLogin = context.actingLogin?.()?.trim() || "";
     if (!actingLogin || actingLogin === "default") {
-      throw new Error(codedMessage("FAILURE_RESEARCH_OWNER_MISSING"));
+      throw new BusinessError("FAILURE_RESEARCH_OWNER_MISSING");
     }
     if (input.action === "update" && !input.patch) {
-      throw new Error(
+      throw new BusinessError(
         "research_config_patch_missing: an update must name the settings to change; nothing was written.",
       );
     }

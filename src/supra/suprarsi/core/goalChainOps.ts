@@ -106,7 +106,7 @@ function validBudgetCents(value: unknown): value is number {
 function asBudgetCap(value: unknown): number | null {
   if (value === undefined || value === null) return null;
   if (!validBudgetCents(value)) {
-    throw new Error("budgetCapCents must be a non-negative integer or null.");
+    throw new BusinessError("budgetCapCents must be a non-negative integer or null.");
   }
   return value;
 }
@@ -146,10 +146,10 @@ export async function compileGoalForMcp(
   opts: { compileMode?: GoalCompileMode } = {},
 ): Promise<GoalCompileResult> {
   if (typeof goal !== "string" || goal.trim().length === 0) {
-    throw new Error("goal.compile: goal is required.");
+    throw new BusinessError("goal.compile: goal is required.");
   }
   if (!validBudgetCents(budgetCents)) {
-    throw new Error("goal.compile: budgetCents must be a non-negative integer.");
+    throw new BusinessError("goal.compile: budgetCents must be a non-negative integer.");
   }
   const effectiveMemory = opts.compileMode === "fresh" ? null : memory;
   const { chain, reuse } = effectiveMemory
@@ -221,11 +221,11 @@ export class GoalCompileCommand {
     // compileGoalForMcp) — deterministic fresh compile.
     const env = (context.env ?? {}) as unknown as Record<string, unknown>;
     const memory =
-      env.AI !== undefined &&
-      env.AI !== null &&
-      env.VECTOR_MEMORY !== undefined &&
-      env.VECTOR_MEMORY !== null
-        ? vectorMemoryForEnv(env, env.VECTOR_MEMORY)
+      env["AI"] !== undefined &&
+      env["AI"] !== null &&
+      env["VECTOR_MEMORY"] !== undefined &&
+      env["VECTOR_MEMORY"] !== null
+        ? vectorMemoryForEnv(env, env["VECTOR_MEMORY"])
         : null;
     const result = await compileGoalForMcp(
       input.goal,
@@ -268,7 +268,7 @@ export function synthesizePendingForMcp(
 ): GoalScheduleResult {
   const record = synthesizeSchedule(chain, opts);
   if (record.status !== "pending") {
-    throw new Error("goal.schedule refused: synthesis returned a non-pending record.");
+    throw new BusinessError("goal.schedule refused: synthesis returned a non-pending record.");
   }
   return {
     record,
@@ -313,10 +313,10 @@ export class GoalScheduleCommand {
     let chain = input.chain ?? null;
     if (!chain) {
       if (typeof input.goal !== "string" || input.goal.trim().length === 0) {
-        throw new Error("goal.schedule: supply a compiled chain or a goal to compile.");
+        throw new BusinessError("goal.schedule: supply a compiled chain or a goal to compile.");
       }
       if (!validBudgetCents(input.budgetCents)) {
-        throw new Error(
+        throw new BusinessError(
           "goal.schedule: budgetCents must be a non-negative integer when compiling from a goal.",
         );
       }
@@ -325,7 +325,7 @@ export class GoalScheduleCommand {
         budgetCapCents: asBudgetCap(input.budgetCapCents),
       });
       if (!chain) {
-        throw new Error(
+        throw new BusinessError(
           "goal.schedule: goal was not recognized as a compilable chain; nothing was synthesized.",
         );
       }
@@ -367,7 +367,7 @@ export class ChainRunCommand {
     context: SupraRsiDoorContext,
   ): Promise<ChainRunResult> {
     if (!input.chain || typeof input.chain !== "object") {
-      throw new Error("chain.run: a compiled chain is required.");
+      throw new BusinessError("chain.run: a compiled chain is required.");
     }
     // Deliberately no executor: the MCP command context carries no
     // DO/SQL runtime for the existing stage executors, and invoking
