@@ -143,7 +143,7 @@ export const ManageExternalAdsInputSchema = z.object({
 
 export const GetRevenueSummaryInputSchema = z.object({});
 
-export async function manageCategories(input: any, context: SocDoorContext) {
+export async function manageCategories(input: any, context: SocDoorContext): Promise<any> {
   const action = input.action;
   const mode = resolveCommandMode(context, "categories", input.mode);
   // #2345: categories live behind the marketplace ports
@@ -212,7 +212,7 @@ export async function manageCategories(input: any, context: SocDoorContext) {
   throw new BusinessError(`Unsupported action: ${action}`);
 }
 
-export async function manageReferrals(input: any, context: SocDoorContext) {
+export async function manageReferrals(input: any, context: SocDoorContext): Promise<any> {
   const action = input.action;
   const mode = resolveCommandMode(context, "referrals", input.mode);
   // #2345: referrals live behind the marketplace ports.
@@ -275,7 +275,7 @@ export async function manageReferrals(input: any, context: SocDoorContext) {
   throw new BusinessError(`Unsupported action: ${action}`);
 }
 
-export async function manageExternalAds(input: any, context: SocDoorContext) {
+export async function manageExternalAds(input: any, context: SocDoorContext): Promise<any> {
   const action = input.action;
   const mode = resolveCommandMode(context, "externalAds", input.mode);
   // #2345: external ads live behind the marketplace ports.
@@ -366,7 +366,7 @@ const EMPTY_LEDGER_PORT = {
 } as any;
 
 /** Moved from platformDomainCommands.executeGetRevenueSummary. */
-export async function getRevenueSummary(context: SocDoorContext) {
+export async function getRevenueSummary(context: SocDoorContext): Promise<any> {
   const mp = await getMarketplacePortsForMcp(context.env ?? ({} as Env), context.orm);
   return computeMarketplaceRevenueSummary(
     mp,
