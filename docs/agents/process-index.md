@@ -18,6 +18,7 @@
 - [`documentation-promotion.md`](documentation-promotion.md) — documentation promotion.
 - [`engineering-process.md`](engineering-process.md) — engineering process.
 - [`fleet-memory-consolidation-review-plan.md`](fleet-memory-consolidation-review-plan.md) — temporary review/combine plan for the fleet memory consolidation working document; removed with it in the combine PR.
+- [`fleet-memory/cto-mbshr.md`](fleet-memory/cto-mbshr.md) — CTO-mbshr lane input to the fleet-memory consolidation (#8004 shape); temporary, folds into owning process documents and is removed with the consolidation document.
 - [`governance-checklist.md`](governance-checklist.md) — governance checklist.
 - [`process-decisions.md`](process-decisions.md) — process decisions.
 - [`regression-discipline.md`](regression-discipline.md) — regression discipline.
