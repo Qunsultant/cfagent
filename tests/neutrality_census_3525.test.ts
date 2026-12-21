@@ -3849,6 +3849,11 @@ const BASELINE: Array<[string, string, number]> = [
   // Yahoo-only modes on the Fluent screener surface name the data
   // provider verbatim (mode ids + labels); naming it is the feature.
   ["src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx", "yahoo", 15],
+  // #8015 INTEGRATION: the generated criteria form's exchange
+  // descriptor carries the server filter enum value verbatim
+  // (exchange: ALL/NASDAQ/NYSE/AMEX in screeningSchemas.ts);
+  // naming the exchange is the field's job.
+  ["src/supra/suprares/components/screenerFilterFields.ts", "nasdaq", 1],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
