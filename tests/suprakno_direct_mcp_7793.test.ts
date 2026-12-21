@@ -10,7 +10,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import {
-  SUPRAKNO_DOOR_CATALOGUE,
   SUPRAKNO_DOOR_OPERATIONS,
   SUPRAKNO_MCP_TOOL_METADATA,
   knoApiNameFor,
@@ -39,7 +38,7 @@ describe("SupraKno direct registration (#7793)", () => {
       expect(op.apiName.replace("api_kno_", "")).toBe(op.mcpName.replace("mcp_kno_", ""));
       expect(op.path).toBe("/api/v2/kno/" + op.apiName);
     }
-    expect(SUPRAKNO_DOOR_CATALOGUE).toHaveLength(7);
+    expect(SUPRAKNO_DOOR_OPERATIONS).toHaveLength(7);
     expect(SUPRAKNO_MCP_TOOL_METADATA.map((m) => m.name)).toEqual(
       EXPECTED.map((o) => "mcp_kno_" + o),
     );

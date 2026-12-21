@@ -181,16 +181,6 @@ export const SUPRAKNO_DOOR_OPERATIONS: KnoDoorOperation[] = [
   ),
 ];
 
-export const SUPRAKNO_DOOR_CATALOGUE = SUPRAKNO_DOOR_OPERATIONS.map((op) => ({
-  operation: op.operation,
-  apiName: op.apiName,
-  mcpName: op.mcpName,
-  method: op.method,
-  path: op.path,
-  scope: op.scope,
-  description: op.description,
-}));
-
 export const SUPRAKNO_MCP_TOOL_METADATA = SUPRAKNO_DOOR_OPERATIONS.map((op) => ({
   name: op.mcpName,
   scope: op.scope,

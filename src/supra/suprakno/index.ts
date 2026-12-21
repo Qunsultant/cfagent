@@ -16,7 +16,6 @@ export { SUPRAKNO_IDENTITY } from "./core/identity";
 export {
   SUPRAKNO_SLUG,
   SUPRAKNO_DOOR_OPERATIONS,
-  SUPRAKNO_DOOR_CATALOGUE,
   SUPRAKNO_MCP_TOOL_METADATA,
   knoApiNameFor,
   knoMcpNameFor,
