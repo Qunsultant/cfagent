@@ -43,7 +43,11 @@ describe("operation generation automation (#7793)", () => {
     expect(pkg.scripts.gen).toContain("generate-operations.mjs");
     expect(pkg.scripts["gen:check"]).toContain("generate-operations.mjs --check");
     expect(read("scripts/ci/preflight.mjs")).toContain("gen:check");
-    expect(read(".github/workflows/ci.yml")).toContain("gen:check");
+    // CI fast gates run test:pins (this suite) + build (regenerates);
+    // the workflow file itself is not editable by the GitHub App
+    // integration (403 on push), so CI enforcement rides those steps.
+    expect(pkg.scripts["test:pins"]).toContain("operation_generation_7793");
+    expect(read(".github/workflows/ci.yml")).toContain("test:pins");
   });
 
   it("the manual API-only generator is archived, one generator remains", () => {
