@@ -68,7 +68,7 @@ export class D1JobOutcomeStore {
   ) {
     this.log = createStructuredLogger(
       options?.sink ?? new ConsoleObservabilitySink(),
-      { component: "data/doSqliteJobOutcomeAdapter" },
+      { component: "supra/suprarec/d1JobOutcomeAdapter" },
     );
   }
 
@@ -168,7 +168,7 @@ export class D1JobOutcomeStore {
     try {
       await this.prune({ now: () => nowMs });
     } catch (err) {
-      this.log.warn("doSqliteJobOutcomeAdapter.prune_failed", {
+      this.log.warn("d1JobOutcomeAdapter.prune_failed", {
         message: "[job-outcomes] prune failed:",
         error: err instanceof Error ? err.message : String(err),
       });
