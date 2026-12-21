@@ -257,7 +257,7 @@ export function mapLegacyGenerateReportKindToSupraDocType(kind: string): string 
   if (!mapped) {
     throw new GenerateJobError(
       GENERATE_JOB_CODES.reportUnknown,
-      `Unknown generate report kind "${kind}"../../../services/. Known report kinds: ${GENERATE_ALL_REPORT_KINDS.join(", ")}.`,
+      `Unknown generate report kind "${kind}". Known report kinds: ${GENERATE_ALL_REPORT_KINDS.join(", ")}.`,
     );
   }
   return mapped;
@@ -305,7 +305,7 @@ export function mapLegacyGenerateFormatToSupraDocFormat(format: string): string 
   if (!(GENERATE_ALL_FORMATS as readonly string[]).includes(format)) {
     throw new GenerateJobError(
       GENERATE_JOB_CODES.formatUnknown,
-      `Unknown generate format "${format}"../../../services/. Known formats: ${GENERATE_ALL_FORMATS.join(", ")}.`,
+      `Unknown generate format "${format}". Known formats: ${GENERATE_ALL_FORMATS.join(", ")}.`,
     );
   }
   return format;
@@ -328,7 +328,7 @@ export function validateGenerateReportKinds(kinds: readonly string[]): string[] 
     if (!GENERATE_ALL_REPORT_KINDS.includes(kind)) {
       throw new GenerateJobError(
         GENERATE_JOB_CODES.reportUnknown,
-        `Unknown generate report kind "${kind}"../../../services/. Known report kinds: ${GENERATE_ALL_REPORT_KINDS.join(", ")}.`,
+        `Unknown generate report kind "${kind}". Known report kinds: ${GENERATE_ALL_REPORT_KINDS.join(", ")}.`,
       );
     }
     if (!out.includes(kind)) out.push(kind);
@@ -344,7 +344,7 @@ export function validateGenerateFormats(formats: readonly string[]): string[] {
     if (!GENERATE_ALL_FORMATS.includes(format)) {
       throw new GenerateJobError(
         GENERATE_JOB_CODES.formatUnknown,
-        `Unknown generate format "${format}"../../../services/. Known formats: ${GENERATE_ALL_FORMATS.join(", ")}.`,
+        `Unknown generate format "${format}". Known formats: ${GENERATE_ALL_FORMATS.join(", ")}.`,
       );
     }
     if (!out.includes(format)) out.push(format);
