@@ -132,7 +132,7 @@ export function taskScanLimit(capped: number): number {
 }
 
 /** Tasks answering for one owner, capped. */
-export function filterTasksForOwner<T extends { userLogin: string }>(
+export function filterTasksForOwner<T extends { userLogin?: string }>(
   tasks: ReadonlyArray<T>,
   login: string,
   capped: number,
@@ -141,7 +141,7 @@ export function filterTasksForOwner<T extends { userLogin: string }>(
 }
 
 /** A task only when it belongs to the resolved owner. */
-export function ownerCheckedTask<T extends { userLogin: string }>(
+export function ownerCheckedTask<T extends { userLogin?: string }>(
   task: T | null,
   login: string,
 ): T | null {
