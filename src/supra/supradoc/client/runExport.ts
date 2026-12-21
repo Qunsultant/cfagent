@@ -16,8 +16,9 @@
  *    legacy filename scheme as registry-level behaviour, including
  *    the legacy invalid-timestamp fallbacks;
  *  - the only export download helpers (downloadTextFile /
- *    downloadBytesFile): every export blob URL in the client is
- *    created here.
+ *    downloadBytesFile, in the shared leaf src/shared/downloadFile.ts
+ *    and re-exported here): every export blob URL in the client is
+ *    created there.
  *
  * Byte-equivalence with the legacy builders is pinned by
  * tests/run_export_s6.test.ts against tests/run_export_goldens.json
@@ -51,6 +52,12 @@ import type { DiscoveryConstraintSet, StoredDiscoveryRun } from "../../../client
 import { NO_VIEW_DEFAULT_MIN_PROBABILITY_OF_PROFIT } from "../../../trading";
 import type { ETradeOptionChainContract } from "../../../types";
 import { apiFetch as fetch } from "../../../client/apiFetch";
+import { downloadBytesFile, downloadTextFile } from "../../../shared/downloadFile";
+
+// The download machinery lives in the shared leaf (#7800, cycle-free
+// for SupraExp surfaces); re-exported here so every existing exporter
+// call site keeps importing the one exporter module.
+export { downloadBytesFile, downloadTextFile };
 
 // ------------------------------------------------------------- machinery ---
 
@@ -108,30 +115,6 @@ export function utcRunStamp(value: string, fallback: "raw" | "trimmed"): string 
   }
   const replaced = value.replace(/[^0-9A-Za-z]+/g, "-");
   return fallback === "raw" ? replaced : replaced.replace(/^-+|-+$/g, "") || "undated";
-}
-
-/** The one text download helper (Blob + anchor click + revoke). */
-export function downloadTextFile(filename: string, content: string, mimeType: string): void {
-  const blobUrl = URL.createObjectURL(new Blob([content], { type: mimeType }));
-  const anchor = document.createElement("a");
-  anchor.href = blobUrl;
-  anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(blobUrl);
-}
-
-/** The one binary download helper (the legacy .xls path: bytes are
- *  copied into a fresh ArrayBuffer before the Blob is created). */
-export function downloadBytesFile(filename: string, bytes: Uint8Array, mimeType: string): void {
-  const buffer = new ArrayBuffer(bytes.byteLength);
-  new Uint8Array(buffer).set(bytes);
-  const blob = new Blob([buffer], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
 }
 
 /** Legacy .xls filename scheme: <prefix>_<YYYY-MM-DD>.xls, dated by

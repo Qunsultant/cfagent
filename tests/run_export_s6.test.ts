@@ -262,8 +262,11 @@ describe("one exporter (#1065 source pins)", () => {
     // AsyncJobResultViewer (a job's result JSON — #3605 extracted the
     // download out of AsyncJobsPanel into the shared viewer) and
     // ResearchReportActions (a server-generated workbook). Every EXPORT
-    // blob URL — text or .xls — is created by runExport's download
-    // helpers only. #3773 adds one more non-exporter: voiceBackend.ts
+    // blob URL — text or .xls — is created by the download helpers
+    // only (shared leaf src/shared/downloadFile.ts since #7800,
+    // re-exported by runExport, so SupraExp surfaces reuse the one
+    // machinery without an import cycle). #3773 adds one more
+    // non-exporter: voiceBackend.ts
     // creates a blob URL solely to PLAY the TTS endpoint's audio in an
     // Audio element (revoked on end) — not a download or an export.
     const creators = srcFiles
@@ -274,7 +277,7 @@ describe("one exporter (#1065 source pins)", () => {
       "src/client/AsyncJobResultViewer.tsx",
       "src/client/ResearchReportActions.tsx",
       "src/client/voiceBackend.ts",
-      "src/supra/supradoc/client/runExport.ts",
+      "src/shared/downloadFile.ts",
     ]);
   });
 });
