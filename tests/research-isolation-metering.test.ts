@@ -98,104 +98,59 @@ describe("#584 report isolation (EP-003)", () => {
   });
 });
 
-describe("#584 usage metering (EP-009)", () => {
-  it("records a research run usage event attributed to the user", async () => {
-    const sql = new MockSqlStorage();
-    await recordUsageEvent(sql, {
-      userLogin: "alice",
-      runId: "run-1",
-      category: "research_run",
-      tenantId: "tenant-a",
-    });
-    const events = listUsageEvents(sql, "alice");
-    expect(events.length).toBe(1);
-    expect(events[0].runId).toBe("run-1");
-    expect(events[0].category).toBe("research_run");
-    // Issue #3185: the stamp rides the event through the service seam.
-    expect(events[0].tenantId).toBe("tenant-a");
-  });
-
-  it("usage events are scoped per user", async () => {
-    const sql = new MockSqlStorage();
-    await recordUsageEvent(sql, {
-      userLogin: "alice",
-      runId: "run-1",
-      category: "research_run",
-      tenantId: "tenant-a",
-    });
-    await recordUsageEvent(sql, {
-      userLogin: "bob",
-      runId: "run-2",
-      category: "research_evaluation",
-      tenantId: "tenant-b",
-    });
-    expect(listUsageEvents(sql, "alice").length).toBe(1);
-    expect(listUsageEvents(sql, "bob").length).toBe(1);
-    expect(listUsageEvents(sql, "carol").length).toBe(0);
-  });
-
-  it("usage events are scoped per tenant, and an absent stamp matches no tenant (issue #3185)", async () => {
-    const sql = new MockSqlStorage();
-    await recordUsageEvent(sql, {
-      userLogin: "alice",
-      runId: "run-1",
-      category: "research_run",
-      tenantId: "tenant-a",
-    });
-    await recordUsageEvent(sql, {
-      userLogin: "alice",
-      runId: "run-2",
-      category: "research_evaluation",
-      tenantId: "tenant-a",
-    });
-    await recordUsageEvent(sql, {
-      userLogin: "bob",
-      runId: "run-3",
-      category: "research_run",
-      tenantId: "tenant-b",
-    });
-    // No tenantId: legacy / unattributed — visible by login, invisible by tenant.
-    await recordUsageEvent(sql, {
-      userLogin: "carol",
-      runId: "run-4",
-      category: "research_run",
-    });
-    expect(listUsageEventsByTenant(sql, "tenant-a").map((e) => e.runId).sort()).toEqual([
-      "run-1",
-      "run-2",
-    ]);
-    expect(listUsageEventsByTenant(sql, "tenant-b").map((e) => e.runId)).toEqual(["run-3"]);
-    expect(listUsageEventsByTenant(sql, "tenant-none")).toEqual([]);
-    expect(listUsageEventsByTenant(sql, "")).toEqual([]);
-    expect(listUsageEvents(sql, "carol")[0].tenantId).toBeNull();
-  });
-
-  it("the ResearchAgent half (research_evaluation, sync write) reaches the mirror only through the reconcile sweep (#3185 bridge)", async () => {
-    const sql = new MockSqlStorage();
-    // The sync recordUsageEvent site carries no env and never calls
-    // the live hook — the row exists only in this instance until
-    // the sweep projects it.
-    await recordUsageEvent(sql, {
-      userLogin: "alice",
-      runId: "run-eval-1",
-      category: "research_evaluation",
-      tenantId: "tenant-a",
-    });
+describe("#584 usage metering (EP-009) — D1 only (#7893)", () => {
+  async function world() {
     const mock = new MockD1Database();
     const mirror = new D1UsageEventMirrorAdapter(createD1UsageEventMirrorDb(mock as never));
     await ensureUsageEventMirrorSchema(mirror.db);
-    expect(await mirror.listByTenant("tenant-a")).toEqual([]);
+    return { env: { AGENT_DB: mock as never }, mirror, sql: new MockSqlStorage() };
+  }
+
+  it("records a research run usage event attributed to the user in D1, no DO row", async () => {
+    const { env, mirror, sql } = await world();
+    const id = await recordUsageEvent(sql, {
+      userLogin: "alice", runId: "run-1", category: "research_run", tenantId: "tenant-a",
+    }, env);
+    expect(id).toMatch(/^use_/);
+    const row = await mirror.getUsageEvent(id!);
+    expect(row?.runId).toBe("run-1");
+    expect(row?.category).toBe("research_run");
+    expect(row?.tenantId).toBe("tenant-a");
+    expect(listUsageEvents(sql, "alice")).toHaveLength(0);
+  });
+
+  it("usage events are scoped per user in D1", async () => {
+    const { env, mirror, sql } = await world();
+    await recordUsageEvent(sql, { userLogin: "alice", runId: "run-1", category: "research_run", tenantId: "tenant-a" }, env);
+    await recordUsageEvent(sql, { userLogin: "bob", runId: "run-2", category: "research_evaluation", tenantId: "tenant-b" }, env);
+    expect(await mirror.countByUser("alice")).toBe(1);
+    expect(await mirror.countByUser("bob")).toBe(1);
+    expect(await mirror.countByUser("carol")).toBe(0);
+  });
+
+  it("usage events are scoped per tenant, and an absent stamp matches no tenant (issue #3185)", async () => {
+    const { env, mirror, sql } = await world();
+    await recordUsageEvent(sql, { userLogin: "alice", runId: "run-1", category: "research_run", tenantId: "tenant-a" }, env);
+    await recordUsageEvent(sql, { userLogin: "alice", runId: "run-2", category: "research_evaluation", tenantId: "tenant-a" }, env);
+    await recordUsageEvent(sql, { userLogin: "bob", runId: "run-3", category: "research_run", tenantId: "tenant-b" }, env);
+    await recordUsageEvent(sql, { userLogin: "carol", runId: "run-4", category: "research_run" }, env);
+    expect((await mirror.listByTenant("tenant-a")).map((e) => e.runId).sort()).toEqual(["run-1", "run-2"]);
+    expect((await mirror.listByTenant("tenant-b")).map((e) => e.runId)).toEqual(["run-3"]);
+    expect(await mirror.listByTenant("tenant-none")).toEqual([]);
+    expect(listUsageEventsByTenant(sql, "tenant-a")).toEqual([]); // no DO leg
+  });
+
+  it("without env the write fails closed — no DO row for a sweep to find (#7893)", async () => {
+    const { env, mirror, sql } = await world();
+    const id = await recordUsageEvent(sql, {
+      userLogin: "alice", runId: "run-eval-1", category: "research_evaluation", tenantId: "tenant-a",
+    });
+    expect(id).toBeNull();
     const result = await reconcileUsageEventsProjection({
-      env: { AGENT_DB: mock as never },
-      sql: sql as never,
-      sourceInstance: "research:alice",
+      env, sql: sql as never, sourceInstance: "research:alice",
       nowMs: Date.parse("2026-11-20T00:00:00.000Z"),
     });
-    expect(result.errors).toEqual([]);
-    expect(result.reconciled).toBe(1);
-    const mirrored = await mirror.listByTenant("tenant-a");
-    expect(mirrored.map((r) => r.runId)).toEqual(["run-eval-1"]);
-    expect(mirrored[0].category).toBe("research_evaluation");
-    expect(mirrored[0].sourceInstance).toBe("research:alice");
+    expect(result.reconciled).toBe(0);
+    expect(await mirror.listByTenant("tenant-a")).toEqual([]);
   });
 });

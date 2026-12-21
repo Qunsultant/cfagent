@@ -37,6 +37,7 @@ export {
 } from "./core/suppression";
 export {
   createSupraPubSuppressor,
+  createLazySupraPubSuppressor,
   hasDurableClaimStore,
 } from "./core/suppressor";
 export {
