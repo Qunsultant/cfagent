@@ -12,6 +12,7 @@
  *      reason (through the `trading_limits` introspection).
  */
 import { describe, it, expect } from "vitest";
+import { supraMktOperationBody } from "@supra/mkt";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { readFileSync } from "node:fs";
 import {
@@ -170,7 +171,7 @@ describe("#3892 — the copilot enumerates per broker", () => {
   });
 
   it("the trading_limits tool returns the enumeration", async () => {
-    const tool = McpToolFactory.getTool("trading_limits")!;
+    const tool = supraMktOperationBody("mcp_mkt_trading_limits")!;
     const payload = (await tool.execute(
       {},
       { env: {} as any, orm: { getSql: () => new MockSqlStorage() } as any, sessionId: "s1" } as any,
@@ -180,7 +181,7 @@ describe("#3892 — the copilot enumerates per broker", () => {
   });
 
   it("the placeable-type enum is DERIVED from the registry, not a second list", () => {
-    const tool = McpToolFactory.getTool("alpaca_place_order")!;
+    const tool = supraMktOperationBody("mcp_mkt_alpaca_place_order")!;
     const enumValues = ((zodSchemaToJsonSchema(tool.zodSchema) as any).properties as Record<string, any>).type.enum as string[];
     const expected = ADVANCED_ORDER_TYPES.filter(
       (entry) =>

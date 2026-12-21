@@ -12,6 +12,7 @@
  *  - 5767C-P07 the command audits.
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { supraMktOperationBody } from "@supra/mkt";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 
 const h = vi.hoisted(() => ({
@@ -35,9 +36,9 @@ vi.mock("../src/agents/orchestrator/meshDoors", async (importOriginal) => {
 });
 
 import { createOrderViaSelectedBroker } from "../src/services/brokerOrderCreate";
-import { BrokerOrderCreateCommand } from "../src/mcps/openaimp/brokerOrderCommands";
+import { BrokerOrderCreateCommand } from "../src/supra/supramkt/core/brokerOrder";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES, resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { SYNCHRONOUS_MCP_TOOLS } from "../src/config/asyncJobModes";
 
 const base = {
@@ -56,11 +57,11 @@ beforeEach(() => {
 
 describe("5767C-P01 the tool is available and synchronous", () => {
   it("is registered, gated as a trade, and never queued", () => {
-    const tool = McpToolFactory.getTool("broker_order_create");
+    const tool = supraMktOperationBody("mcp_mkt_broker_order_create");
     expect(tool).toBeDefined();
     expect(tool!.name).toBe("broker_order_create");
-    expect(MCP_TOOL_SCOPES.broker_order_create).toBe("mcp:trade");
-    expect(SYNCHRONOUS_MCP_TOOLS.has("broker_order_create")).toBe(true);
+    expect(resolveToolScope("mcp_mkt_broker_order_create")).toBe("mcp:trade");
+    expect(SYNCHRONOUS_MCP_TOOLS.has("mcp_mkt_broker_order_create")).toBe(true);
     expect(((zodSchemaToJsonSchema(tool!.zodSchema) as any) as any).required).toEqual(["symbol", "action", "quantity"]);
   });
 });

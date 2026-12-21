@@ -53,11 +53,11 @@ describe("Issue #3624: Synchronous MCP tools classification", () => {
     expect(isSynchronousMcpTool("stock_copilot_remediate_gaps")).toBe(true);
     expect(isSynchronousMcpTool("get_payment_budget")).toBe(true);
     expect(isSynchronousMcpTool("check_payment_budget")).toBe(true);
-    expect(isSynchronousMcpTool("alpaca_place_order")).toBe(true);
-    expect(isSynchronousMcpTool("alpaca_preview_order")).toBe(true);
-    expect(isSynchronousMcpTool("alpaca_get_quote")).toBe(true);
-    expect(isSynchronousMcpTool("alpaca_orders")).toBe(true);
-    expect(isSynchronousMcpTool("alpaca_positions")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_mkt_alpaca_place_order")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_mkt_alpaca_preview_order")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_mkt_alpaca_get_quote")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_mkt_alpaca_orders")).toBe(true);
+    expect(isSynchronousMcpTool("mcp_mkt_alpaca_positions")).toBe(true);
   });
 
   it("keeps heavy/batch capabilities asynchronous", () => {

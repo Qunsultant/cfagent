@@ -1,8 +1,9 @@
 import { describe, it, expect } from "vitest";
+import { supraMktOperationBody } from "@supra/mkt";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { MockD1Database } from "./mock-d1";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { BrokerAccountBindingCommand } from "../src/mcps/openaimp/accountBindingCommands";
+import { MCP_TOOLS } from "../src/mcps/openaimp/index";
+import { BrokerAccountBindingCommand } from "../src/supra/supramkt/core/accountBinding";
 import { maskAccountId } from "../src/config/accountBindings";
 import type { BrokerAccountRecordLike } from "../src/trading/accountBindings";
 import type { Env } from "../src/types";
@@ -18,19 +19,18 @@ const ENUMERATED_ACCOUNTS: BrokerAccountRecordLike[] = [
 ];
 
 describe("Issue #5111 (Sub-issue 2 of #5094) — Chat & Copilot account binding tool", () => {
-  it("registers broker_account_binding in McpToolFactory and exposes its tool definition", () => {
-    const cmd = McpToolFactory.getTool("broker_account_binding");
+  it("registers mcp_mkt_broker_account_binding as a direct door and exposes its tool definition", () => {
+    const cmd = supraMktOperationBody("mcp_mkt_broker_account_binding");
     expect(cmd).toBeDefined();
     expect(cmd?.description).toContain("account binding");
 
-    const defs = McpToolFactory.getToolDefinitions();
-    const bindingTool = defs.find((t) => t.name === "broker_account_binding");
+    const bindingTool = MCP_TOOLS.find((t) => t.name === "mcp_mkt_broker_account_binding");
     expect(bindingTool).toBeDefined();
     expect(bindingTool?.description).toContain("account binding");
   });
 
   it("exposes every action in the model-visible schema (issue #5101: one zod schema)", () => {
-    const cmd = McpToolFactory.getTool("broker_account_binding")!;
+    const cmd = supraMktOperationBody("mcp_mkt_broker_account_binding")!;
     expect((zodSchemaToJsonSchema(cmd.zodSchema) as any).properties.action.enum).toEqual(
       expect.arrayContaining(["list", "get", "set", "clear", "validate", "registry_get", "registry_update"]),
     );

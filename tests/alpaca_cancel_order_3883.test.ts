@@ -17,6 +17,7 @@
  *      confirms.
  */
 import { describe, it, expect, vi } from "vitest";
+import { supraMktOperationBody } from "@supra/mkt";
 import { readFileSync } from "node:fs";
 import { cancelSingleOrder, recordCancelOutcome, type CancelBrokerPort } from "../src/services/orderCancellation";
 import {
@@ -282,9 +283,9 @@ describe("#3883 — the ledger records every cancel", () => {
 
 describe("#3883 — the tool and the route share one implementation", () => {
   it("registers alpaca_cancel_order on the trade scope", () => {
-    const tool = McpToolFactory.getTool("alpaca_cancel_order");
+    const tool = supraMktOperationBody("mcp_mkt_alpaca_cancel_order");
     expect(tool).toBeDefined();
-    expect(resolveToolScope("alpaca_cancel_order")).toBe("mcp:trade");
+    expect(resolveToolScope("mcp_mkt_alpaca_cancel_order")).toBe("mcp:trade");
     expect(tool!.description).toContain("bracket");
   });
 
@@ -298,7 +299,7 @@ describe("#3883 — the tool and the route share one implementation", () => {
 
   it("the tool audits the attempt with what it targeted", async () => {
     const audits: any[] = [];
-    const tool = McpToolFactory.getTool("alpaca_cancel_order")!;
+    const tool = supraMktOperationBody("mcp_mkt_alpaca_cancel_order")!;
     // A tool call with no reachable broker must still answer, not throw.
     const receipt = (await tool.execute(
       { orderId: "ord-missing" },

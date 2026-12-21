@@ -33,15 +33,15 @@ describe("final-reply contract applies to every agent (pin 5899-P01)", () => {
 
 describe("assessReplyCompleteness & synthesizeToolTurnSummary (pin 5899-P02)", () => {
   const tool1 = {
-    type: "tool-tool_openaimp_alpaca_place_order",
+    type: "tool-tool_openaimp_mcp_mkt_alpaca_place_order",
     output: { success: true, orderId: "ord-1", symbol: "NVDA", side: "sell", qty: 10, type: "limit", limit_price: 182, status: "accepted" },
   };
   const tool2 = {
-    type: "tool-tool_openaimp_alpaca_place_order",
+    type: "tool-tool_openaimp_mcp_mkt_alpaca_place_order",
     output: { success: true, orderId: "ord-2", symbol: "AAPL", side: "sell", qty: 5, type: "limit", limit_price: 299, status: "accepted" },
   };
   const tool3 = {
-    type: "tool-tool_openaimp_alpaca_place_order",
+    type: "tool-tool_openaimp_mcp_mkt_alpaca_place_order",
     output: { success: false, orderId: "ord-3", symbol: "MSFT", side: "sell", qty: 3, type: "limit", limit_price: 520, status: "rejected", message: "insufficient shares" },
   };
 
@@ -85,10 +85,10 @@ describe("assessReplyCompleteness & synthesizeToolTurnSummary (pin 5899-P02)", (
     expect(assessReplyCompleteness(null).complete).toBe(true);
   });
 
-  it("ToolResultView renders a structured execution card for tool_openaimp_alpaca_place_order instead of raw 🔧 Tool Call fallback", () => {
+  it("ToolResultView renders a structured execution card for tool_openaimp_mcp_mkt_alpaca_place_order instead of raw 🔧 Tool Call fallback", () => {
     const html = ReactDOMServer.renderToString(
       React.createElement(ToolResultView, {
-        toolType: "tool-tool_openaimp_alpaca_place_order",
+        toolType: "tool-tool_openaimp_mcp_mkt_alpaca_place_order",
         data: tool1.output,
       }),
     );

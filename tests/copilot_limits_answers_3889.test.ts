@@ -152,7 +152,7 @@ describe("#3889 — the prompt asks for the same behaviour", () => {
 
   it("states the never-invent rule and names the tool", () => {
     expect(prompt).toContain("LIMITS AND REFUSALS COME FROM CONFIGURATION (#3889)");
-    expect(prompt).toContain("tool_openaimp_trading_limits");
+    expect(prompt).toContain("tool_openaimp_mcp_mkt_trading_limits");
     expect(prompt).toContain("NEVER state a limit the tool did not return");
     expect(prompt).toContain("never estimated");
   });

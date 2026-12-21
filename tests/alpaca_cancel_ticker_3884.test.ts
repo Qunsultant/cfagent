@@ -13,6 +13,7 @@
  *      de-risking ticker cancel (stated asymmetry vs cancel-all).
  */
 import { describe, it, expect } from "vitest";
+import { supraMktOperationBody } from "@supra/mkt";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { readFileSync } from "node:fs";
 import { cancelTickerOrders, recordScopedCancelOutcome } from "../src/services/orderCancellation";
@@ -172,9 +173,9 @@ describe("#3884 — records and surfaces", () => {
   });
 
   it("the tool is registered on the trade scope and declares the shared filter", () => {
-    const tool = McpToolFactory.getTool("alpaca_cancel_ticker");
+    const tool = supraMktOperationBody("mcp_mkt_alpaca_cancel_ticker");
     expect(tool).toBeDefined();
-    expect(resolveToolScope("alpaca_cancel_ticker")).toBe("mcp:trade");
+    expect(resolveToolScope("mcp_mkt_alpaca_cancel_ticker")).toBe("mcp:trade");
     const properties = Object.keys((zodSchemaToJsonSchema(tool!.zodSchema) as any).properties);
     for (const key of ["symbol", "orderClass", "orderSide", "ladderId", "placedAfter", "dryRun"]) {
       expect(properties).toContain(key);
@@ -195,7 +196,7 @@ describe("#3884 — records and surfaces", () => {
   });
 
   it("the tool resolves limits from the caller's own settings, not a literal", () => {
-    const source = readFileSync("src/mcps/openaimp/cancelOrderCommands.ts", "utf8");
+    const source = readFileSync("src/supra/supramkt/core/cancelOrder.ts", "utf8");
     expect(source).toContain("readLimitsFor(context, symbol)");
     expect(source).toContain("resolveTradingLimits");
   });

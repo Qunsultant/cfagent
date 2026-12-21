@@ -192,58 +192,24 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // Issue #5739 — whole-job control rides the same scope as the stage tool.
   stock_copilot_job_control: "mcp:write",
   // Issue #5765 — cancelling an order is a trade action on the trade tier.
-  broker_order_cancel: "mcp:trade",
   // Issue #5806 — scoped cancel-ticker and cancel-all on the trade tier.
-  broker_order_cancel_ticker: "mcp:trade",
-  broker_order_cancel_all: "mcp:trade",
   // Issue #5766 — replacing an open order is a trade action too.
-  broker_order_replace: "mcp:trade",
   // Issue #5767 — a broker-side preview moves no money; trade tier anyway.
-  broker_order_preview: "mcp:trade",
   // Issue #5767 — creating a proposal is a trade action.
-  broker_order_create: "mcp:trade",
   // Issue #5806 — listing orders on the selected broker is a read.
-  broker_orders_list: "mcp:read",
   set_job_execution_mode: "mcp:write",
   list_async_jobs: "mcp:read",
-  etrade_get_quote: "mcp:read",
-  etrade_get_positions: "mcp:read",
-  etrade_auth_status: "mcp:read",
-  etrade_account_discovery: "mcp:read",
-  etrade_market_scan: "mcp:read",
   // Issue #4660 (matrix gap 8): listing orders is a read, like alpaca_orders
   // and public_orders above.
-  etrade_orders: "mcp:read",
-  market_data_get_quote: "mcp:read",
-  market_data_company_fundamentals: "mcp:read",
-  market_data_historical_bars: "mcp:read",
-  market_data_research: "mcp:read",
-  alpaca_snapshot: "mcp:read",
-  alpaca_account: "mcp:read",
-  alpaca_positions: "mcp:read",
-  alpaca_orders: "mcp:read",
   // Issue #3990: the Public orders read, like the Alpaca read above.
-  public_orders: "mcp:read",
   // Issue #3782: the Alpaca quote tool is a read, like the other
   // Alpaca reads above.
-  alpaca_get_quote: "mcp:read",
-  alpaca_get_option_chain: "mcp:read",
   // Issue #3990: the Public quote tool is a read, like the Alpaca
   // read above.
-  public_get_quote: "mcp:read",
   // Issue #4048: the account read is a read too — it never trades.
-  public_account: "mcp:read",
   // #1906: deprecated aliases for the renamed market-data tools above;
   // same scopes as their canonical tools. Use canonical names instead.
   // Removal is a follow-up slice.
-  foss_get_quote: "mcp:read",
-  foss_company_fundamentals: "mcp:read",
-  foss_historical_bars: "mcp:read",
-  foss_market_research: "mcp:read",
-  foss_alpaca_snapshot: "mcp:read",
-  foss_alpaca_account: "mcp:read",
-  foss_alpaca_positions: "mcp:read",
-  foss_alpaca_orders: "mcp:read",
   browser_inspect_page: "mcp:read",
   ai_search_financial_docs: "mcp:read",
   ai_search_agent_search: "mcp:read",
@@ -322,7 +288,6 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // write on the same control plane as managing its runs.
   set_feed_job_schedule: "mcp:write",
   // Issue #5111 (Sub-issue 2 of #5094): account binding configuration changes control-plane state only.
-  broker_account_binding: "mcp:write",
   run_enrich_job: "mcp:write",
   manage_enrich_job: "mcp:write",
   // #3537: the analyze-job writes — running an analyze job
@@ -372,6 +337,10 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
       SCREENER_OPERATION_SCOPES[name] === "write" ? "mcp:write" : "mcp:read",
     ]),
   ),
+  // #7793: the 44 generated SupraMkt tools (mcp_mkt_*) declare
+  // their scopes dynamically via declareToolScope from the one
+  // SupraMkt operations registry (read/write/trade preserved);
+  // the unprefixed legacy names and 9 foss_* aliases are gone.
   // #2581: the mesh options-strategy door — runs the options
   // evaluation engine over a universe batch (a read-shaped
   // scan that persists nothing itself and moves no money; the
@@ -409,41 +378,23 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   get_payment_budget: "mcp:payments",
   get_payments_overview: "mcp:payments",
   // trade (11)
-  etrade_preview_order: "mcp:trade",
-  etrade_execute_order: "mcp:trade",
   // Issue #4660 (matrix gap 8): cancelling one order changes broker state —
   // the same scope as placing one, and the same as public_cancel_order.
-  etrade_cancel_order: "mcp:trade",
-  alpaca_place_order: "mcp:trade",
-  alpaca_execute_order: "mcp:trade",
   // Issue #3782: the Alpaca preview tool is a trade-scope draft
   // (a proposal, never a placed order), alongside etrade_preview_order.
-  alpaca_preview_order: "mcp:trade",
-  alpaca_place_bracket_ladder: "mcp:trade",
-  alpaca_cancel_bracket_ladder: "mcp:trade",
   // Issue #3883: cancelling one order changes broker state — same scope
   // as placing one.
-  alpaca_cancel_order: "mcp:trade",
   // Issue #4670 (matrix gap 16): replacing one order changes broker state — the
   // same scope as placing or cancelling one.
-  alpaca_replace_order: "mcp:trade",
-  alpaca_exercise_option: "mcp:trade",
   // Issue #3884: cancelling a ticker's open orders is a broker-state change.
-  alpaca_cancel_ticker: "mcp:trade",
   // Issue #3885: “cancel everything” is a trade-scope act with its own
   // two-step gate (preview token + configured cap).
-  alpaca_cancel_all: "mcp:trade",
   // Issue #3990: the Public order tools are trade-scope, mirroring
   // Alpaca's — preview is a trade-scope draft (a proposal, never a
   // placed order), placing and cancelling change broker state.
-  public_preview_order: "mcp:trade",
-  public_place_order: "mcp:trade",
-  public_cancel_order: "mcp:trade",
   // Issue #3888: the externalized limits. Reading them is trade-scope
   // data (the same values every order engine enforces), and a change
   // moves a risk ceiling, so it belongs behind the same scope.
-  trading_limits: "mcp:trade",
-  foss_alpaca_place_order: "mcp:trade", // #1906 deprecated alias, same scope as canonical
   execute_durable_twap: "mcp:trade",
   // #2349 (mesh S6): the TradingAgent door's proposal commands —
   // preview-only (a proposal is a pending-approval preview, never a

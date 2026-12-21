@@ -26,6 +26,7 @@ import {
   createInMemoryMcpPermissionPort,
   createProductionMcpPermissionPort,
   declareToolScope,
+  resolveToolScope,
   type McpPrincipal,
   type McpScope,
   type ToolPermissionPort,
@@ -69,8 +70,9 @@ describe("MCP tool scope declarations (#1744)", () => {
   });
 
   it("declarations cover the sensitive tools with their strict scopes", () => {
-    expect(MCP_TOOL_SCOPES["etrade_execute_order"]).toBe("mcp:trade");
-    expect(MCP_TOOL_SCOPES["alpaca_place_order"]).toBe("mcp:trade");
+    // #7793: mcp_mkt_* scopes are declared dynamically via declareToolScope.
+    expect(resolveToolScope("mcp_mkt_etrade_execute_order")).toBe("mcp:trade");
+    expect(resolveToolScope("mcp_mkt_alpaca_place_order")).toBe("mcp:trade");
     expect(MCP_TOOL_SCOPES["execute_durable_twap"]).toBe("mcp:trade");
     expect(MCP_TOOL_SCOPES["draft_payment"]).toBe("mcp:payments");
     expect(MCP_TOOL_SCOPES["confirm_payment_draft"]).toBe("mcp:payments");
@@ -81,7 +83,7 @@ describe("MCP tool scope declarations (#1744)", () => {
     expect(MCP_TOOL_SCOPES["execute_nlq"]).toBe("mcp:execute");
     expect(MCP_TOOL_SCOPES["manage_session_memory"]).toBe("mcp:write");
     expect(MCP_TOOL_SCOPES["agentdb.reports.list"]).toBe("mcp:read");
-    expect(MCP_TOOL_SCOPES["etrade_get_quote"]).toBe("mcp:read");
+    expect(resolveToolScope("mcp_mkt_etrade_get_quote")).toBe("mcp:read");
   });
 });
 
@@ -108,10 +110,10 @@ function runScopeResolutionContract(makePort: () => ToolPermissionPort, label: s
 
     it("authorize allows a held scope and denies a missing one", async () => {
       const port = makePort();
-      const allowed = await port.authorize(SESSION, "etrade_get_quote");
+      const allowed = await port.authorize(SESSION, "mcp_mkt_etrade_get_quote");
       expect(allowed.allowed).toBe(true);
       expect(allowed.scope).toBe("mcp:read");
-      const denied = await port.authorize(SCANNER, "etrade_execute_order");
+      const denied = await port.authorize(SCANNER, "mcp_mkt_etrade_execute_order");
       expect(denied.allowed).toBe(false);
       expect(denied.scope).toBe("mcp:trade");
       expect(denied.reason).toMatch(/scope/);
@@ -137,8 +139,8 @@ function runIsolationContract(makePort: () => ToolPermissionPort, label: string)
   describe(`execution isolation (${label})`, () => {
     it("two executions get distinct ids and distinct keys", () => {
       const port = makePort();
-      const a = port.beginExecution(SESSION, "etrade_get_quote");
-      const b = port.beginExecution(SESSION, "etrade_get_quote");
+      const a = port.beginExecution(SESSION, "mcp_mkt_etrade_get_quote");
+      const b = port.beginExecution(SESSION, "mcp_mkt_etrade_get_quote");
       expect(a.executionId).not.toBe(b.executionId);
       expect(a.executionKey).not.toBe(b.executionKey);
       expect(a.executionKey).toMatch(/^[0-9a-f]{64}$/);
@@ -148,8 +150,8 @@ function runIsolationContract(makePort: () => ToolPermissionPort, label: string)
 
     it("opening requires the exact key: wrong key and other execution keys fail", () => {
       const port = makePort();
-      const a = port.beginExecution(SESSION, "etrade_get_quote");
-      const b = port.beginExecution(SESSION, "market_data_get_quote");
+      const a = port.beginExecution(SESSION, "mcp_mkt_etrade_get_quote");
+      const b = port.beginExecution(SESSION, "mcp_mkt_market_data_get_quote");
       expect(port.openExecution(a.executionId, a.executionKey)).not.toBeNull();
       expect(port.openExecution(a.executionId, b.executionKey)).toBeNull();
       expect(port.openExecution(a.executionId, "0".repeat(64))).toBeNull();
@@ -160,9 +162,9 @@ function runIsolationContract(makePort: () => ToolPermissionPort, label: string)
 
     it("an opened record carries the principal and tool, never the key", () => {
       const port = makePort();
-      const seal = port.beginExecution(SESSION, "etrade_get_quote");
+      const seal = port.beginExecution(SESSION, "mcp_mkt_etrade_get_quote");
       const record = port.openExecution(seal.executionId, seal.executionKey);
-      expect(record?.toolName).toBe("etrade_get_quote");
+      expect(record?.toolName).toBe("mcp_mkt_etrade_get_quote");
       expect(record?.principal).toEqual(SESSION);
       expect(JSON.stringify(record)).not.toContain(seal.executionKey);
       port.endExecution(seal.executionId, seal.executionKey);
@@ -170,7 +172,7 @@ function runIsolationContract(makePort: () => ToolPermissionPort, label: string)
 
     it("ending destroys the record: post-end opens fail, even with the right key", () => {
       const port = makePort();
-      const seal = port.beginExecution(SESSION, "etrade_get_quote");
+      const seal = port.beginExecution(SESSION, "mcp_mkt_etrade_get_quote");
       expect(port.endExecution(seal.executionId, seal.executionKey)).toBe(true);
       expect(port.openExecution(seal.executionId, seal.executionKey)).toBeNull();
       expect(port.endExecution(seal.executionId, seal.executionKey)).toBe(false);
@@ -178,7 +180,7 @@ function runIsolationContract(makePort: () => ToolPermissionPort, label: string)
 
     it("ending with the wrong key does not destroy the record", () => {
       const port = makePort();
-      const seal = port.beginExecution(SESSION, "etrade_get_quote");
+      const seal = port.beginExecution(SESSION, "mcp_mkt_etrade_get_quote");
       expect(port.endExecution(seal.executionId, "f".repeat(64))).toBe(false);
       expect(port.openExecution(seal.executionId, seal.executionKey)).not.toBeNull();
       expect(port.endExecution(seal.executionId, seal.executionKey)).toBe(true);
@@ -199,7 +201,7 @@ describe("dynamic scope declarations (#1744, factory OCP)", () => {
   });
 
   it("refuses to weaken a statically declared tool's scope", () => {
-    expect(() => declareToolScope("etrade_execute_order", "mcp:read")).toThrow(/static scope/);
+    expect(() => declareToolScope("execute_nlq", "mcp:read")).toThrow(/static scope/);
     expect(() => declareToolScope("dynamic_bad_scope_tool", "mcp:everything" as McpScope)).toThrow(
       /unknown scope/
     );
@@ -225,7 +227,7 @@ describe("in-memory adapter (#1744)", () => {
     expect(await port.scopesFor({ kind: "session", login: "bob" })).toEqual([...ALL_SCOPES]);
     const denied = await port.authorize({ kind: "session", login: "alice" }, "draft_payment");
     expect(denied.allowed).toBe(false);
-    const allowed = await port.authorize({ kind: "session", login: "alice" }, "etrade_get_quote");
+    const allowed = await port.authorize({ kind: "session", login: "alice" }, "mcp_mkt_etrade_get_quote");
     expect(allowed.allowed).toBe(true);
   });
 });

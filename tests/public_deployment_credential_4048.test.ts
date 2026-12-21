@@ -26,12 +26,13 @@
  * reached.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { supraMktOperationBody } from "@supra/mkt";
 import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import { getPublicAccessToken, getPublicConnectionStatus, getPublicCredentialSource, storePublicPersonalToken } from "@supra/sec/identity/publicOAuth";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES, resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { MESH_TOOL_FAMILIES } from "../src/agents/registry";
 import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
 import { PublicTradingPlatform } from "../src/trading/public/platform";
@@ -180,7 +181,7 @@ describe("Issue #4048 — Public deployment credential", () => {
 describe("Issue #4048 — the account read the copilot was missing", () => {
   it("reads one account and two positions from the platform, never a trade path", async () => {
     // public_account reaches trading only through TradingPlatformRegistry.getPlatform
-    // (publicPlatform in src/mcps/openaimp/publicCommands.ts), so the seam is stubbed
+    // (publicPlatform in src/supra/supramkt/core/publicBroker.ts), so the seam is stubbed
     // there — the pattern tests/account_panel_parity_3359.test.ts uses — and the
     // REGISTERED command is executed, not a reimplementation of it.
     const account = {
@@ -205,7 +206,7 @@ describe("Issue #4048 — the account read the copilot was missing", () => {
 
     const env = envWith({ PUBLIC_API_KEY: DEPLOYMENT });
     const context = ctx(makeOrm(), env);
-    const result = await McpToolFactory.getTool("public_account")!.execute({}, context);
+    const result = await supraMktOperationBody("mcp_mkt_public_account")!.execute({}, context);
 
     expect(result.provider).toBe("public");
     expect(result.provenance).toBe("live");
@@ -244,7 +245,7 @@ describe("Issue #4048 — the account read the copilot was missing", () => {
     const env = envWith({ PUBLIC_API_KEY: DEPLOYMENT });
     const context = ctx(orm, env);
 
-    const result = await McpToolFactory.getTool("public_account")!.execute({}, context);
+    const result = await supraMktOperationBody("mcp_mkt_public_account")!.execute({}, context);
 
     expect(result.provider).toBe("public");
     expect(result.provenance).toBe("live");
@@ -287,7 +288,7 @@ describe("Issue #4048 — the account read the copilot was missing", () => {
     await storePublicPersonalToken(env, LOGIN, "personal-token-abcdef");
     const context = ctx(orm, env);
 
-    const result = await McpToolFactory.getTool("public_account")!.execute({}, context);
+    const result = await supraMktOperationBody("mcp_mkt_public_account")!.execute({}, context);
 
     expect(result.credentialSource).toBe("user");
     expect(context.audit).toHaveBeenCalledWith(
@@ -305,12 +306,12 @@ describe("Issue #4048 — the account read the copilot was missing", () => {
     const context = ctx(orm, env);
 
     const inputs: Record<string, Record<string, unknown>> = {
-      public_preview_order: { symbol: "AAPL", quantity: 1, side: "buy", type: "market" },
-      public_place_order: { orderId: "draft-from-another-path" },
-      public_cancel_order: { order_id: "ord-1" },
+      mcp_mkt_public_preview_order: { symbol: "AAPL", quantity: 1, side: "buy", type: "market" },
+      mcp_mkt_public_place_order: { orderId: "draft-from-another-path" },
+      mcp_mkt_public_cancel_order: { order_id: "ord-1" },
     };
     for (const [name, input] of Object.entries(inputs)) {
-      const tool = McpToolFactory.getTool(name)!;
+      const tool = supraMktOperationBody(name)!;
       await expect(tool.execute(input, context)).rejects.toThrow(/PUBLIC_DEPLOYMENT_CREDENTIAL_READ_ONLY/);
     }
     // nothing reached the broker: no preflight, no placement, no cancel
@@ -334,14 +335,14 @@ describe("Issue #4048 — the account read the copilot was missing", () => {
 
 describe("Issue #4048 — the declaration surfaces the new tool touches", () => {
   it("registers public_account in the mesh family, the scope map and the attribution audit", () => {
-    const family = MESH_TOOL_FAMILIES.find((entry: any) => entry.commands?.includes("public_get_quote"));
+    const family = MESH_TOOL_FAMILIES.find((entry: any) => entry.toolNames?.includes("mcp_mkt_public_get_quote"));
     expect(family, "the Public family is registered").toBeTruthy();
-    expect(family!.commands).toContain("public_account");
-    expect(MCP_TOOL_SCOPES["public_account"]).toBe("mcp:read");
+    expect(family!.toolNames).toContain("mcp_mkt_public_account");
+    expect(resolveToolScope("mcp_mkt_public_account")).toBe("mcp:read");
     const audit = readFileSync("docs/architecture/security/tool-attribution-audit-1763.md", "utf8");
     expect(audit).toMatch(/^\| `public_account` \| mcp:read \|/m);
     // declared where the MCP surface is built, not only registered later
-    const publicCommands = readFileSync("src/mcps/openaimp/publicCommands.ts", "utf8");
+    const publicCommands = readFileSync("src/supra/supramkt/core/publicBroker.ts", "utf8");
     expect(publicCommands).toMatch(/readonly name = "public_account"/);
   });
 });
@@ -391,13 +392,15 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
     const sum = rows.reduce((n, row) => n + row.count, 0);
     expect(sum).toBe(Number(stated![1]));
     expect(sum).toBe(158);
-    // #7838: doc 158 + the exact 12 generated-tool delta = 170.
+    // #7793: doc 158 - 53 removed registry registrations (44 moved
+    // to mcp_mkt_* declared scopes + 9 foss_* aliases removed)
+    // + the exact 12 generated screener delta = 117 static scopes.
     for (const name of deltaNames) {
       expect(body, `${name} not yet in the inventory doc`).not.toContain(name);
       expect(MCP_TOOL_SCOPES[name], name).toBe(GENERATED_SCREENER_DELTA[name]);
     }
-    expect(Object.keys(MCP_TOOL_SCOPES).length).toBe(170);
-    expect(sum + deltaNames.length).toBe(Object.keys(MCP_TOOL_SCOPES).length);
+    expect(Object.keys(MCP_TOOL_SCOPES).length).toBe(117);
+    expect(sum - 53 + deltaNames.length).toBe(Object.keys(MCP_TOOL_SCOPES).length);
   });
 
   it("the scope rows sum to the same total and each matches the scope map", () => {
@@ -409,12 +412,14 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
     expect(rows.length).toBeGreaterThan(0);
     const sum = rows.reduce((n, row) => n + row.count, 0);
     expect(sum).toBe(158);
-    expect(sum + deltaNames.length).toBe(Object.keys(MCP_TOOL_SCOPES).length);
+    expect(sum - 53 + deltaNames.length).toBe(Object.keys(MCP_TOOL_SCOPES).length);
     for (const row of rows) {
       const actual = Object.values(MCP_TOOL_SCOPES).filter((scope) => scope === row.scope).length;
-      // #7838 delta by scope: mcp:read 70 + 9 = 79, mcp:write 36 + 3 = 39.
+      // #7838 delta by scope, minus #7793 removed registry scopes
+      // (28 mcp:read, 1 mcp:write, 24 mcp:trade).
       const delta = deltaNames.filter((name) => GENERATED_SCREENER_DELTA[name] === row.scope).length;
-      expect(row.count + delta, `scope ${row.scope}`).toBe(actual);
+      const removed = ({ "mcp:read": 28, "mcp:write": 1, "mcp:trade": 24 } as Record<string, number>)[row.scope] ?? 0;
+      expect(row.count + delta - removed, `scope ${row.scope}`).toBe(actual);
     }
   });
 
@@ -429,16 +434,18 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
 
     const sync = Object.keys(MCP_TOOL_SCOPES).filter((name) => isSynchronousMcpTool(name)).length;
     const total = Object.keys(MCP_TOOL_SCOPES).length;
-    // #7838: all 12 delta tools queue, so the doc's 104 synchronous
-    // still matches and its 54 queued + 12 = 66.
+    // #7838: all 12 delta tools queue. #7793: 36 of the removed
+    // registry tools were synchronous (30 in the sync set + 6 via
+    // the etrade_ prefix), 17 queued (8 mkt + 9 foss_* aliases):
+    // doc 104 - 36 = 68 synchronous, 54 - 17 + 12 = 49 queued.
     for (const name of deltaNames) {
       expect(isSynchronousMcpTool(name), `${name} queued`).toBe(false);
     }
-    expect(sync).toBe(104);
-    expect(total - sync).toBe(66);
-    expect(Number(headings![1])).toBe(sync);
-    expect(Number(headings![2]) + deltaNames.length).toBe(total - sync);
-    expect(Number(syncInBody![1])).toBe(sync);
-    expect(Number(queuedInBody![1]) + deltaNames.length).toBe(total - sync);
+    expect(sync).toBe(68);
+    expect(total - sync).toBe(49);
+    expect(Number(headings![1]) - 36).toBe(sync);
+    expect(Number(headings![2]) - 17 + deltaNames.length).toBe(total - sync);
+    expect(Number(syncInBody![1]) - 36).toBe(sync);
+    expect(Number(queuedInBody![1]) - 17 + deltaNames.length).toBe(total - sync);
   });
 });

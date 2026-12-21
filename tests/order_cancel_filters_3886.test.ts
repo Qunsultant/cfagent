@@ -205,7 +205,7 @@ describe("#3886 — legs, folding and refusal", () => {
 
 describe("#3886 — one vocabulary, two tools", () => {
   it("both multi-order cancel tools declare the shared class enum", () => {
-    const source = readFileSync("src/mcps/openaimp/cancelOrderCommands.ts", "utf8");
+    const source = readFileSync("src/supra/supramkt/core/cancelOrder.ts", "utf8");
     expect(source.match(/CANCEL_ORDER_CLASSES/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
   });
 

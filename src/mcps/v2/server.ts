@@ -31,6 +31,7 @@ import {
 } from "@supra/set";
 import { registerSupraSetMcpTools } from "@supra/set";
 import { registerSupraTikMcpTools, SUPRATIK_MCP_TOOL_METADATA } from "@supra/tik";
+import { registerSupraMktMcpTools, SUPRAMKT_MCP_TOOL_METADATA } from "@supra/mkt";
 import {
   SUPRASEC_MCP_TOOL_METADATA,
   registerSupraSecMcpTools,
@@ -61,7 +62,7 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
   // SupraPub pub_* metadata derived from the operations registry.
   ...SUPRAPUB_MCP_TOOL_METADATA,
   // SupraSec mcp_sec_* metadata derived from its operations registry (#7780).
-  ...SUPRASEC_MCP_TOOL_METADATA, ...SUPRATIK_MCP_TOOL_METADATA, ...SCREENER_MCP_TOOL_METADATA,
+  ...SUPRASEC_MCP_TOOL_METADATA, ...SUPRATIK_MCP_TOOL_METADATA, ...SUPRAMKT_MCP_TOOL_METADATA, ...SCREENER_MCP_TOOL_METADATA,
   {
     name: "flo_async_jobs_catalogue",
     scope: "mcp:read",
@@ -257,6 +258,8 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
   registerSupraPubMcpTools(server, env, caller);
   // SupraTik mcp_tik_* tools generated from the one-schema registry (#7853).
   registerSupraTikMcpTools(server, env);
+  // SupraMkt mcp_mkt_* tools generated from the one registry (#7793).
+  registerSupraMktMcpTools(server, env, caller);
 
   server.registerTool(
     "flo_async_jobs_catalogue",

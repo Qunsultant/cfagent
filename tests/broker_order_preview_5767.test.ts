@@ -12,6 +12,7 @@
  *  - 5767-P07 the command audits.
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { supraMktOperationBody } from "@supra/mkt";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 
 const h = vi.hoisted(() => ({
@@ -34,9 +35,9 @@ vi.mock("../src/trading", async (importOriginal) => {
 });
 
 import { previewOrderViaSelectedBroker } from "../src/services/brokerOrderPreview";
-import { BrokerOrderPreviewCommand } from "../src/mcps/openaimp/brokerOrderCommands";
+import { BrokerOrderPreviewCommand } from "../src/supra/supramkt/core/brokerOrder";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES, resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { SYNCHRONOUS_MCP_TOOLS } from "../src/config/asyncJobModes";
 
 const base = {
@@ -59,11 +60,11 @@ beforeEach(() => {
 
 describe("5767-P01 the tool is available and synchronous", () => {
   it("is registered, gated as a trade, and never queued", () => {
-    const tool = McpToolFactory.getTool("broker_order_preview");
+    const tool = supraMktOperationBody("mcp_mkt_broker_order_preview");
     expect(tool).toBeDefined();
     expect(tool!.name).toBe("broker_order_preview");
-    expect(MCP_TOOL_SCOPES.broker_order_preview).toBe("mcp:trade");
-    expect(SYNCHRONOUS_MCP_TOOLS.has("broker_order_preview")).toBe(true);
+    expect(resolveToolScope("mcp_mkt_broker_order_preview")).toBe("mcp:trade");
+    expect(SYNCHRONOUS_MCP_TOOLS.has("mcp_mkt_broker_order_preview")).toBe(true);
     expect(((zodSchemaToJsonSchema(tool!.zodSchema) as any) as any).required).toEqual([
       "symbol",
       "orderAction",

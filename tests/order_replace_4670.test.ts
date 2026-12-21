@@ -15,6 +15,7 @@
  *  - the agent tool exists with the trade scope, on the same platform method.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { supraMktOperationBody } from "@supra/mkt";
 
 const tenant = vi.hoisted(() => ({ broker: "alpaca" as "etrade" | "alpaca" | "public" }));
 
@@ -25,7 +26,7 @@ vi.mock("../src/services/tenantProviders", async (importOriginal) => {
 
 import { AlpacaTradingPlatform } from "../src/trading/alpaca/platform";
 import { TradingPlatformRegistry } from "../src/trading";
-import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES, resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { handleBrokerOrderRoutes, type BrokerOrderRouteDeps } from "../src/server/routes/handlers/brokerOrders";
 import { MockSqlStorage } from "./mock-sql";
@@ -188,8 +189,7 @@ describe("#4670 — the neutral route serves the selected broker", () => {
 
 describe("#4670 — the agent tool rides the same platform method", () => {
   it("is registered with the trade scope", () => {
-    const names = McpToolFactory.getAllTools().map((tool) => tool.name);
-    expect(names).toContain("alpaca_replace_order");
-    expect(MCP_TOOL_SCOPES.alpaca_replace_order).toBe("mcp:trade");
+    expect(supraMktOperationBody("mcp_mkt_alpaca_replace_order")).toBeDefined();
+    expect(resolveToolScope("mcp_mkt_alpaca_replace_order")).toBe("mcp:trade");
   });
 });

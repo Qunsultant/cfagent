@@ -40701,6 +40701,3265 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/mkt/api_mkt_market_data_get_quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve market quote, bid/ask spread, 24h change, and volume using market-data engines (Yahoo Finance or Alpaca Market Data v2). Live-only (#923): the result carries `provenance` 'live'; when a live fetch fails the command throws an explicit unavailable error — no static or generated substitute is served. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Retrieve market quote, bid/ask spread, 24h change, and volume using market-data engines (Yahoo Finance or Alpaca Market Data v2). Live-only (#923): the result carries `provenance` 'live'; when a live fetch fails the command throws an explicit unavailable error — no static or generated substitute is served. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_market_data_company_fundamentals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Extract comprehensive company fundamentals, valuation ratios (P/E, PEG, Price-to-Book, Beta), 52-week statistics, and analyst targets via Yahoo Finance. Live-only (#923): the result carries `provenance` 'live'; when live fundamentals cannot be fetched the command throws an explicit unavailable error — no profile or formula-estimated analyst fields are served. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Extract comprehensive company fundamentals, valuation ratios (P/E, PEG, Price-to-Book, Beta), 52-week statistics, and analyst targets via Yahoo Finance. Live-only (#923): the result carries `provenance` 'live'; when live fundamentals cannot be fetched the command throws an explicit unavailable error — no profile or formula-estimated analyst fields are served. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_market_data_historical_bars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Query historical OHLCV pricing bars, VWAP, and volume series for equities and crypto. Live-only (#923): every bar carries `provenance` 'live'; when the provider fetch fails the command throws an explicit unavailable error — no synthetic bars are served. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Query historical OHLCV pricing bars, VWAP, and volume series for equities and crypto. Live-only (#923): every bar carries `provenance` 'live'; when the provider fetch fails the command throws an explicit unavailable error — no synthetic bars are served. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_market_data_research": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Generate an autonomous equity research report synthesizing quoting, valuation, technical RSI/MACD indicators, analyst targets, and cryptographic W3C Agent DID attestation. Live-only (#923): the report carries `provenance` 'live' and its attestation binds that provenance into the signed payload; when any live input cannot be fetched the command throws an explicit unavailable error — no non-live report is assembled. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Generate an autonomous equity research report synthesizing quoting, valuation, technical RSI/MACD indicators, analyst targets, and cryptographic W3C Agent DID attestation. Live-only (#923): the report carries `provenance` 'live' and its attestation binds that provenance into the signed payload; when any live input cannot be fetched the command throws an explicit unavailable error — no non-live report is assembled. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_alpaca_snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Query real-time Level 1/2 market snapshot, NBBO bid/ask prices, trade prints, and daily volume via Alpaca Market Data v2. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Query real-time Level 1/2 market snapshot, NBBO bid/ask prices, trade prints, and daily volume via Alpaca Market Data v2. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_alpaca_account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Query Alpaca Securities brokerage account details, cash balance, buying power, and portfolio equity with agentic DID audit tracing. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Query Alpaca Securities brokerage account details, cash balance, buying power, and portfolio equity with agentic DID audit tracing. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_alpaca_positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Query open equity and crypto portfolio positions from Alpaca Securities with agentic DID audit tracing. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Query open equity and crypto portfolio positions from Alpaca Securities with agentic DID audit tracing. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_alpaca_orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Query active and filled orders from Alpaca Securities with status filter and agentic DID audit tracing. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Query active and filled orders from Alpaca Securities with status filter and agentic DID audit tracing. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_alpaca_place_order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Place a stock, ETF, or crypto order on Alpaca Securities with Agent DID attestation and audit tracing. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Optional previewed draft id to execute */
+                        orderId?: string;
+                        /**
+                         * @description Approval decision for an orderId execution
+                         * @enum {string}
+                         */
+                        decision?: "approved" | "rejected";
+                        /** @description Ticker symbol */
+                        symbol: string;
+                        /** @description Order quantity (qty or quantity) */
+                        qty?: number;
+                        /**
+                         * @description Order side
+                         * @enum {string}
+                         */
+                        side: "buy" | "sell";
+                        /**
+                         * @description Order execution type
+                         * @default market
+                         * @enum {string}
+                         */
+                        type?: "market" | "limit" | "stop" | "stop_limit" | "trailing_stop" | "trailing_stop_limit";
+                        /** @description Issue #3892: trailing-stop dollar distance */
+                        trail_price?: number;
+                        /** @description Issue #3892: trailing-stop percent distance */
+                        trail_percent?: number;
+                        /** @description Issue #3892: notional sizing instead of qty */
+                        notional?: number;
+                        /** @description Issue #3892: GTD expiry instant */
+                        good_till_date?: string;
+                        /** @description Limit price */
+                        limit_price?: number;
+                        /** @description Issue #4657: stop trigger price for stop / stop_limit */
+                        stop_price?: number;
+                        /**
+                         * @description Time in force (opg/cls are the auction values: MOO/MOC with market, LOO/LOC with limit)
+                         * @default day
+                         * @enum {string}
+                         */
+                        time_in_force?: "day" | "gtc" | "ioc" | "fok" | "opg" | "cls" | "gtd";
+                        /** @description Allow extended-hours execution */
+                        extended_hours?: boolean;
+                        /**
+                         * @description Order class ('bracket' for parent orders with TP/SL legs)
+                         * @enum {string}
+                         */
+                        order_class?: "simple" | "bracket" | "oco" | "oto";
+                        /** @description Take-profit bracket leg */
+                        take_profit?: {
+                            /** @description Limit price for take-profit leg */
+                            limit_price: number;
+                        };
+                        /** @description Take-profit limit price */
+                        take_profit_limit_price?: number;
+                        /** @description Stop-loss bracket leg */
+                        stop_loss?: {
+                            /** @description Stop trigger price for stop-loss leg */
+                            stop_price: number;
+                            /** @description Optional limit price for stop-loss limit leg */
+                            limit_price?: number;
+                        };
+                        /** @description Stop-loss stop price */
+                        stop_loss_stop_price?: number;
+                        /** @description Stop-loss limit price */
+                        stop_loss_limit_price?: number;
+                        /** @description Issue #3812: take-profit distance in percent from limit_price (e.g. 4) */
+                        take_profit_pct?: number;
+                        /** @description Issue #3812: stop-loss distance in percent from limit_price (e.g. 2) */
+                        stop_loss_pct?: number;
+                        /** @description Alias for qty, accepted in every mode */
+                        quantity?: number;
+                        /** @description Alias for side, accepted in every mode */
+                        orderAction?: string;
+                        /** @description Alias for type, accepted in every mode */
+                        orderType?: string;
+                        /** @description Alias for limit_price, accepted in every mode */
+                        limitPrice?: number;
+                        /** @description #1727 run-level ALPACA_ORDER_MODE override (mcp | market-data | trading) */
+                        mode?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Place a stock, ETF, or crypto order on Alpaca Securities with Agent DID attestation and audit tracing. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_alpaca_execute_order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Execute a previewed Alpaca order draft by orderId after explicit human approval. Settles the stored draft through the same placement client as alpaca_place_order; no draft, no placement. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description The previewed draft id */
+                        orderId: string;
+                        /**
+                         * @description Human decision
+                         * @default approved
+                         * @enum {string}
+                         */
+                        decision?: "approved" | "rejected";
+                    };
+                };
+            };
+            responses: {
+                /** @description Execute a previewed Alpaca order draft by orderId after explicit human approval. Settles the stored draft through the same placement client as alpaca_place_order; no draft, no placement. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_alpaca_place_bracket_ladder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Place a multi-tier bracket ladder (grid / scale-in / scale-out) on Alpaca with step increments and paired take-profit and stop-loss exits for each tier. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Ticker symbol */
+                        symbol: string;
+                        /**
+                         * @description Order side
+                         * @enum {string}
+                         */
+                        side: "buy" | "sell";
+                        /** @description Base price */
+                        base_price?: number;
+                        /** @description Base price alias */
+                        basePrice?: number;
+                        /** @description Step increment */
+                        step_increment?: number;
+                        /** @description Step increment alias */
+                        stepIncrement?: number;
+                        /** @description Number of tiers */
+                        tiers: number;
+                        /** @description Quantity per tier */
+                        qty_per_tier?: number;
+                        /** @description Quantity per tier alias */
+                        quantityPerTier?: number;
+                        /** @description Quantities per rung */
+                        quantities?: number[];
+                        /** @description Take-profit offset */
+                        take_profit_delta?: number;
+                        /** @description Take-profit offset alias */
+                        takeProfitDelta?: number;
+                        /** @description Profit target as a percent of the tier entry (e.g. 4 for +4%); converted to an absolute delta */
+                        take_profit_pct?: number;
+                        /** @description CamelCase alias for take_profit_pct */
+                        takeProfitPct?: number;
+                        /** @description Stop-loss offset */
+                        stop_loss_delta?: number;
+                        /** @description Stop-loss offset alias */
+                        stopLossDelta?: number;
+                        /** @description Protective stop as a percent of the tier entry (e.g. 2 for -2%); converted to an absolute delta */
+                        stop_loss_pct?: number;
+                        /** @description CamelCase alias for stop_loss_pct */
+                        stopLossPct?: number;
+                        /**
+                         * @description Tier direction ('ascending' steps up, 'descending' steps down)
+                         * @default ascending
+                         * @enum {string}
+                         */
+                        direction?: "ascending" | "descending";
+                        /**
+                         * @description Time in force ('day' or 'gtc')
+                         * @default day
+                         * @enum {string}
+                         */
+                        time_in_force?: "day" | "gtc";
+                        /** @description Allow extended-hours execution */
+                        extended_hours?: boolean;
+                        /**
+                         * @description Issue #3887: 'fixedGrid' (default, all rungs at once — #3673) or 'baseBreakout' (rung 1 on base confirmation, then one rung per continuation step, inside the configured budget and caps)
+                         * @enum {string}
+                         */
+                        entry_mode?: "fixedGrid" | "baseBreakout";
+                        /** @enum {string} */
+                        entryMode?: "fixedGrid" | "baseBreakout";
+                        /** @description baseBreakout: return the rung plan and place nothing */
+                        dry_run?: boolean;
+                        dryRun?: boolean;
+                        /** @description baseBreakout: money budget for the ladder (USD notional); the configured maxNotionalPerTicker can only lower it */
+                        budget?: number;
+                        /** @description baseBreakout: the caller's own rung ceiling; the configured maxRungsPerLadder can only lower it */
+                        max_rungs?: number;
+                        maxRungs?: number;
+                        /** @description baseBreakout: price advance from the last rung needed to place the next one */
+                        continuation_increment?: number;
+                        continuationIncrement?: number;
+                        /** @description baseBreakout: the price observed now (defaults to the confirmation close) */
+                        step_price?: number;
+                        stepPrice?: number;
+                        /** @description baseBreakout: resume this ladder (from a previous call's ladderId) */
+                        ladder_id?: string;
+                        ladderId?: string;
+                        /** @description Retry key: the same key reuses the ladder id and its client order ids, so a retry cannot place a second ladder */
+                        idempotency_key?: string;
+                        /** @description CamelCase alias for idempotency_key */
+                        idempotencyKey?: string;
+                        /** @description baseBreakout: minutes after midnight ET, for the session window check */
+                        minute_et?: number;
+                        /** @description baseBreakout: how a base is defined */
+                        base?: {
+                            /** @description Base window length in bars (default 20) */
+                            bars?: number;
+                            /** @description Coiling ceiling: the window range as a percent of its close (default 4) */
+                            max_range_percent?: number;
+                            maxRangePercent?: number;
+                            /** @description Confirmation volume vs the window average (default 1) */
+                            min_volume_ratio?: number;
+                            minVolumeRatio?: number;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Place a multi-tier bracket ladder (grid / scale-in / scale-out) on Alpaca with step increments and paired take-profit and stop-loss exits for each tier. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_alpaca_cancel_bracket_ladder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel all unfilled orders in a bracket ladder batch by ladder ID or symbol. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Ladder ID prefix to cancel */
+                        ladder_id?: string;
+                        /** @description CamelCase alias for ladder_id */
+                        ladderId?: string;
+                        /** @description Symbol to cancel open orders for */
+                        symbol?: string;
+                        /** @description Exact list of order IDs to cancel */
+                        order_ids?: string[];
+                        /** @description CamelCase alias for order_ids */
+                        orderIds?: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Cancel all unfilled orders in a bracket ladder batch by ladder ID or symbol. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_alpaca_get_quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve a live market quote (price, bid/ask, volume, OHLC) for an equity ticker from Alpaca Market Data v2. Live-only: the result carries provider 'alpaca', provenance 'live', and a timestamp; when Alpaca cannot serve a live quote the command throws an explicit unavailable error — no static or generated substitute is served. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Retrieve a live market quote (price, bid/ask, volume, OHLC) for an equity ticker from Alpaca Market Data v2. Live-only: the result carries provider 'alpaca', provenance 'live', and a timestamp; when Alpaca cannot serve a live quote the command throws an explicit unavailable error — no static or generated substitute is served. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_alpaca_get_option_chain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a live Alpaca option chain for one underlying: expiry dates plus contracts with bid/ask, last price, and greeks/IV when Alpaca sends them. Live-only — when Alpaca serves no chain the command throws an explicit unavailable error instead of inventing prices. Use it to price multi-leg strategies (e.g. PMCC: buy a far-dated call, sell a near-dated call) before alpaca_preview_order. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Read a live Alpaca option chain for one underlying: expiry dates plus contracts with bid/ask, last price, and greeks/IV when Alpaca sends them. Live-only — when Alpaca serves no chain the command throws an explicit unavailable error instead of inventing prices. Use it to price multi-leg strategies (e.g. PMCC: buy a far-dated call, sell a near-dated call) before alpaca_preview_order. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_alpaca_preview_order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview an Alpaca equity or options order draft (BUY, SELL, BUY_TO_COVER, SELL_SHORT) with Agent Decentralized Identifier (DID) cryptographic attestation. Safety guarantee: NO SHARES ARE BOUGHT OR SOLD. Awaiting human confirmation — place via alpaca_place_order only on explicit approval. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Stock ticker symbol */
+                        symbol: string;
+                        /**
+                         * @description Order action
+                         * @enum {string}
+                         */
+                        action: "BUY" | "SELL" | "BUY_TO_COVER" | "SELL_SHORT";
+                        /** @description Number of shares */
+                        quantity: number;
+                        /**
+                         * @description Order type
+                         * @default MARKET
+                         * @enum {string}
+                         */
+                        orderType?: "MARKET" | "LIMIT" | "STOP" | "STOP_LIMIT";
+                        /** @description Limit price */
+                        limitPrice?: number;
+                        /** @description Stop price */
+                        stopPrice?: number;
+                        /**
+                         * @description Order class
+                         * @enum {string}
+                         */
+                        orderClass?: "simple" | "bracket" | "oco" | "oto";
+                        /** @description Take-profit bracket leg */
+                        takeProfit?: {
+                            /** @description Limit price for take-profit leg */
+                            limitPrice: number;
+                        };
+                        /** @description Stop-loss bracket leg */
+                        stopLoss?: {
+                            /** @description Stop trigger price for stop-loss leg */
+                            stopPrice: number;
+                            /** @description Optional limit price for stop-loss limit leg */
+                            limitPrice?: number;
+                        };
+                        /** @description Issue #3812: take-profit distance in percent from the entry (e.g. 4) */
+                        takeProfitPercent?: number;
+                        /** @description Issue #3812: stop-loss distance in percent from the entry (e.g. 2) */
+                        stopLossPercent?: number;
+                        /**
+                         * @description Asset class
+                         * @enum {string}
+                         */
+                        assetClass?: "equity" | "options";
+                        /** @description Option legs */
+                        optionLegs?: unknown[];
+                        /** @description Net strategy price */
+                        strategyNetDebit?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Preview an Alpaca equity or options order draft (BUY, SELL, BUY_TO_COVER, SELL_SHORT) with Agent Decentralized Identifier (DID) cryptographic attestation. Safety guarantee: NO SHARES ARE BOUGHT OR SOLD. Awaiting human confirmation — place via alpaca_place_order only on explicit approval. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_etrade_market_scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Screen all current Nasdaq, NYSE, and AMEX listings using price, exchange, market cap, daily change, and ticker/company search filters. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Screen all current Nasdaq, NYSE, and AMEX listings using price, exchange, market cap, daily change, and ticker/company search filters. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_etrade_get_quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fetch a live market quote, bid/ask depth, daily and average volume, valuation fields, and 52-week range for an equity ticker. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Fetch a live market quote, bid/ask depth, daily and average volume, valuation fields, and 52-week range for an equity ticker. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_etrade_preview_order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview an E*TRADE equity order draft (BUY, SELL, BUY_TO_COVER, SELL_SHORT) with Agent Decentralized Identifier (DID) cryptographic attestation. Safety guarantee: NO SHARES ARE BOUGHT OR SOLD. Awaiting human confirmation. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Stock ticker symbol */
+                        symbol: string;
+                        /**
+                         * @description Order action
+                         * @enum {string}
+                         */
+                        action: "BUY" | "SELL" | "BUY_TO_COVER" | "SELL_SHORT";
+                        /** @description Number of shares */
+                        quantity: number;
+                        /**
+                         * @description Order type
+                         * @default MARKET
+                         * @enum {string}
+                         */
+                        orderType?: "MARKET" | "LIMIT" | "STOP" | "STOP_LIMIT";
+                        /** @description Limit price */
+                        limitPrice?: number;
+                        /** @description Trade notes */
+                        notes?: string;
+                        /** @description #1726 run-level ETRADE_PREVIEW_MODE override (local | broker) */
+                        mode?: string;
+                        /** @description Broker-mode stop price (rejected in local mode) */
+                        stopPrice?: number;
+                        /** @description Broker-mode asset class (equity | options; rejected in local mode) */
+                        assetClass?: string;
+                        /** @description Broker-mode strategy net debit/credit */
+                        strategyNetDebit?: number;
+                        /** @description Broker-mode option legs (rejected in local mode) */
+                        optionLegs?: unknown[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Preview an E*TRADE equity order draft (BUY, SELL, BUY_TO_COVER, SELL_SHORT) with Agent Decentralized Identifier (DID) cryptographic attestation. Safety guarantee: NO SHARES ARE BOUGHT OR SOLD. Awaiting human confirmation. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_etrade_execute_order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Authorize and execute a previously previewed E*TRADE order draft (etrade_ord_xxxx) using explicit Human-in-the-Loop confirmation with authorizer DID verification. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Order draft ID (etrade_ord_xxxx) */
+                        orderId: string;
+                        /**
+                         * @description Human confirmation decision
+                         * @enum {string}
+                         */
+                        decision: "approved" | "rejected";
+                        /** @description Review note */
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Authorize and execute a previously previewed E*TRADE order draft (etrade_ord_xxxx) using explicit Human-in-the-Loop confirmation with authorizer DID verification. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_etrade_get_positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Query open E*TRADE brokerage account balances, purchasing power, active stock positions, and unrealized profit/loss metrics. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Query open E*TRADE brokerage account balances, purchasing power, active stock positions, and unrealized profit/loss metrics. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_etrade_auth_status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check E*TRADE 3-legged OAuth 1.0a authentication status, midnight ET expiration cutoff, token renewal eligibility, and active environment (TEST/PROD). */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Check E*TRADE 3-legged OAuth 1.0a authentication status, midnight ET expiration cutoff, token renewal eligibility, and active environment (TEST/PROD). */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_etrade_account_discovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Discover and inspect active E*TRADE brokerage accounts by dynamically calling GET /v1/accounts/list to resolve authentic accountIdKey values. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Discover and inspect active E*TRADE brokerage accounts by dynamically calling GET /v1/accounts/list to resolve authentic accountIdKey values. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_etrade_orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Query active and filled E*TRADE orders with a status filter and agentic DID audit tracing. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Query active and filled E*TRADE orders with a status filter and agentic DID audit tracing. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_etrade_cancel_order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel one open E*TRADE order by order ID. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Order ID to cancel */
+                        order_id?: string;
+                        /** @description CamelCase alias for order_id */
+                        orderId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Cancel one open E*TRADE order by order ID. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_public_get_quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retrieve a live market quote (price, bid/ask, volume, OHLC) for an equity ticker from Public.com. Live-only: the result carries provider 'public', provenance 'live', and a timestamp; when Public cannot serve a live quote the command throws an explicit unavailable error — no static or generated substitute is served. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Retrieve a live market quote (price, bid/ask, volume, OHLC) for an equity ticker from Public.com. Live-only: the result carries provider 'public', provenance 'live', and a timestamp; when Public cannot serve a live quote the command throws an explicit unavailable error — no static or generated substitute is served. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_public_account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the connected Public account: account id(s), cash available / buying power, and every open position with quantity, average cost and unrealized P&L when Public sends them. Read-only — it never places, previews or cancels an order. Live-only, as Public has no paper mode. credentialSource names whose credential served the read: 'user' is your own stored token, 'deployment' is the operator's PUBLIC_API_KEY — one account shared by every tenant on this deployment, so say so rather than presenting its balance as the user's own. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Read the connected Public account: account id(s), cash available / buying power, and every open position with quantity, average cost and unrealized P&L when Public sends them. Read-only — it never places, previews or cancels an order. Live-only, as Public has no paper mode. credentialSource names whose credential served the read: 'user' is your own stored token, 'deployment' is the operator's PUBLIC_API_KEY — one account shared by every tenant on this deployment, so say so rather than presenting its balance as the user's own. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_public_preview_order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview a Public.com equity or options order draft (BUY, SELL, BUY_TO_COVER, SELL_SHORT) with Agent Decentralized Identifier (DID) cryptographic attestation. Safety guarantee: NO SHARES ARE BOUGHT OR SOLD. Awaiting human confirmation — place via public_place_order only on explicit approval. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Stock ticker symbol */
+                        symbol: string;
+                        /**
+                         * @description Order action
+                         * @enum {string}
+                         */
+                        action?: "BUY" | "SELL" | "BUY_TO_COVER" | "SELL_SHORT";
+                        /** @description Alias for action (buy/sell) */
+                        side?: string;
+                        /** @description Alias for action */
+                        orderAction?: string;
+                        /** @description Number of shares */
+                        quantity: number;
+                        /**
+                         * @description Order type
+                         * @enum {string}
+                         */
+                        orderType?: "MARKET" | "LIMIT" | "STOP" | "STOP_LIMIT";
+                        /** @description Alias for orderType */
+                        type?: string;
+                        /** @description Limit price */
+                        limitPrice?: number;
+                        /** @description Stop price */
+                        stopPrice?: number;
+                        /**
+                         * @description Order class
+                         * @enum {string}
+                         */
+                        orderClass?: "simple" | "bracket" | "oco" | "oto";
+                        /** @description Take-profit bracket leg */
+                        takeProfit?: {
+                            /** @description Limit price for take-profit leg */
+                            limitPrice: number;
+                        };
+                        /** @description Stop-loss bracket leg */
+                        stopLoss?: {
+                            /** @description Stop trigger price for stop-loss leg */
+                            stopPrice: number;
+                            /** @description Optional limit price for stop-loss limit leg */
+                            limitPrice?: number;
+                        };
+                        /** @description Issue #3812: take-profit distance in percent from the entry (e.g. 4) */
+                        takeProfitPercent?: number;
+                        /** @description Issue #3812: stop-loss distance in percent from the entry (e.g. 2) */
+                        stopLossPercent?: number;
+                        /**
+                         * @description Asset class
+                         * @enum {string}
+                         */
+                        assetClass?: "equity" | "options";
+                        /** @description Option legs */
+                        optionLegs?: unknown[];
+                        /** @description Net strategy price */
+                        strategyNetDebit?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Preview a Public.com equity or options order draft (BUY, SELL, BUY_TO_COVER, SELL_SHORT) with Agent Decentralized Identifier (DID) cryptographic attestation. Safety guarantee: NO SHARES ARE BOUGHT OR SOLD. Awaiting human confirmation — place via public_place_order only on explicit approval. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_public_place_order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Place a Public.com order from a stored preview draft (orderId from public_preview_order). Preview-first: a call without an orderId is refused — preview the order first. In TEST mode placement is refused with FAILURE_PUBLIC_NO_PAPER_MODE (Public.com has no paper trading); in PROD the stored draft is placed as the user's explicit live act. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Draft order ID from public_preview_order */
+                        orderId?: string;
+                        /**
+                         * @description Approval decision
+                         * @enum {string}
+                         */
+                        decision?: "approved" | "rejected";
+                        /** @description Accepted alias; ignored — the stored draft's terms win */
+                        symbol?: string;
+                        /** @description Accepted alias; ignored — the stored draft's terms win */
+                        quantity?: number;
+                        /** @description Accepted alias; ignored — the stored draft's terms win */
+                        side?: string;
+                        /** @description Accepted alias; ignored — the stored draft's terms win */
+                        orderAction?: string;
+                        /** @description Accepted alias; ignored — the stored draft's terms win */
+                        orderType?: string;
+                        /** @description Accepted alias; ignored — the stored draft's terms win */
+                        type?: string;
+                        /** @description Accepted alias; ignored — the stored draft's terms win */
+                        limitPrice?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Place a Public.com order from a stored preview draft (orderId from public_preview_order). Preview-first: a call without an orderId is refused — preview the order first. In TEST mode placement is refused with FAILURE_PUBLIC_NO_PAPER_MODE (Public.com has no paper trading); in PROD the stored draft is placed as the user's explicit live act. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_public_orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Query active and filled orders from Public.com with status filter and agentic DID audit tracing. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Query active and filled orders from Public.com with status filter and agentic DID audit tracing. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_public_cancel_order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel one open Public.com order by order ID. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Order ID to cancel */
+                        order_id?: string;
+                        /** @description CamelCase alias for order_id */
+                        orderId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Cancel one open Public.com order by order ID. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_alpaca_cancel_order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel ONE Alpaca order by id. A bracket/OCO/OTO parent cancels its held legs too and the receipt counts them; cancelling a single leg is allowed and reports the parent that survived. An already-filled or otherwise final order refuses with cancel_not_possible naming its status — it never claims a cancel that did not happen. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description The broker order id to cancel */
+                        orderId: string;
+                        /** @description Caller's reason, recorded in the audit trail */
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Cancel ONE Alpaca order by id. A bracket/OCO/OTO parent cancels its held legs too and the receipt counts them; cancelling a single leg is allowed and reports the parent that survived. An already-filled or otherwise final order refuses with cancel_not_possible naming its status — it never claims a cancel that did not happen. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_alpaca_replace_order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace ONE open Alpaca order in place (PATCH /v2/orders/{id}): quantity, limit price, stop price, time-in-force or trail. Only the fields you state are sent, so an unstated term keeps its broker value. A bracket/OCO/OTO parent and an order that is no longer open are refused by name — nothing is cancelled and re-placed behind your back. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description The broker order id to replace */
+                        orderId: string;
+                        /** @description New quantity (omit to keep) */
+                        quantity?: number;
+                        /** @description New limit price (omit to keep) */
+                        limit_price?: number;
+                        /** @description New stop trigger (omit to keep) */
+                        stop_price?: number;
+                        /**
+                         * @description New time-in-force (omit to keep)
+                         * @enum {string}
+                         */
+                        time_in_force?: "day" | "gtc" | "ioc" | "fok" | "opg" | "cls";
+                        /** @description New trail distance in dollars (omit to keep) */
+                        trail_price?: number;
+                        /** @description New trail distance in percent (omit to keep) */
+                        trail_percent?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Replace ONE open Alpaca order in place (PATCH /v2/orders/{id}): quantity, limit price, stop price, time-in-force or trail. Only the fields you state are sent, so an unstated term keeps its broker value. A bracket/OCO/OTO parent and an order that is no longer open are refused by name — nothing is cancelled and re-placed behind your back. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_alpaca_exercise_option": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exercise an open long option contract position (POST /v2/positions/{symbol_or_contract_id}/exercise). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description OCC option symbol or contract id */
+                        symbolOrContractId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Exercise an open long option contract position (POST /v2/positions/{symbol_or_contract_id}/exercise). */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_alpaca_cancel_ticker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel every open order for ONE symbol, optionally narrowed by order class (simple/market/limit/stop/stop_limit/bracket/oco/oto), side, ladder id or placement time. Returns a per-order receipt (id, class, status before/after). A dry run lists the targets and cancels nothing. A filter that matches nothing refuses with no_orders_matched rather than reporting zero cancels. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Ticker to cancel */
+                        symbol: string;
+                        /**
+                         * @description Only cancels matching this class (a bracket parent is a bracket, not a limit order)
+                         * @enum {string}
+                         */
+                        orderClass?: "simple" | "market" | "limit" | "stop" | "stop_limit" | "bracket" | "oco" | "oto";
+                        /**
+                         * @description Only cancels orders on this side
+                         * @enum {string}
+                         */
+                        orderSide?: "buy" | "sell";
+                        /** @description Only cancels this ladder batch's rungs (lad_…) */
+                        ladderId?: string;
+                        /** @description Only cancels orders placed at/after this instant (ISO timestamp or epoch ms) */
+                        placedAfter?: string | number;
+                        /** @description List the targets and cancel nothing */
+                        dryRun?: boolean;
+                        /** @description Why the caller is cancelling (audited, never sent to the broker) */
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Cancel every open order for ONE symbol, optionally narrowed by order class (simple/market/limit/stop/stop_limit/bracket/oco/oto), side, ladder id or placement time. Returns a per-order receipt (id, class, status before/after). A dry run lists the targets and cancels nothing. A filter that matches nothing refuses with no_orders_matched rather than reporting zero cancels. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_alpaca_cancel_all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel EVERY open Alpaca order, always in two steps. The first call returns a preview (count, symbols, classes, oldest/newest) and a single-use token; nothing is cancelled. The second call with that token cancels exactly the orders the preview listed. Refuses above the configured cancelMaxCount (reporting the real count) and refuses when no cap is configured. Tokens are single-use and expire. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description The preview token returned by the first call. Omit to get a preview. */
+                        confirm?: string;
+                        /** @description Return the preview and issue no token; cancels nothing */
+                        dryRun?: boolean;
+                        /** @description Why the caller is cancelling (audited, never sent to the broker) */
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Cancel EVERY open Alpaca order, always in two steps. The first call returns a preview (count, symbols, classes, oldest/newest) and a single-use token; nothing is cancelled. The second call with that token cancels exactly the orders the preview listed. Refuses above the configured cancelMaxCount (reporting the real count) and refuses when no cap is configured. Tokens are single-use and expire. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_broker_order_cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel ONE open order on whichever broker holds it, chosen by the platform's broker selection — never by the caller. Works for any routed broker that declares order cancellation; a broker without the capability refuses by name and no other broker is asked to cancel it. Where the platform has its own cancellation engine, that engine runs (bracket/OCO family and leg semantics; a filled order refuses). The receipt names the broker and its reported status. Synchronous: the call returns the definitive outcome, not a queue receipt. Requires the chat turn's acting identity. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description The broker order id to cancel */
+                        orderId: string;
+                        /** @description Optional note explaining the cancel; audited, never sent to the broker */
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Cancel ONE open order on whichever broker holds it, chosen by the platform's broker selection — never by the caller. Works for any routed broker that declares order cancellation; a broker without the capability refuses by name and no other broker is asked to cancel it. Where the platform has its own cancellation engine, that engine runs (bracket/OCO family and leg semantics; a filled order refuses). The receipt names the broker and its reported status. Synchronous: the call returns the definitive outcome, not a queue receipt. Requires the chat turn's acting identity. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_broker_order_replace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace ONE open order in place on whichever broker holds it, chosen by the platform's broker selection — never by the caller. Only the fields you state are sent, so an unstated term keeps its broker value; at least one change is required. A broker that cannot replace an open order refuses by name — nothing is cancelled and re-placed (that would drop queue position and detach bracket legs). A compound parent and an order that is no longer open are refused by name. Synchronous: the call returns the definitive outcome, not a queue receipt. Requires the chat turn's acting identity. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description The broker order id to replace */
+                        orderId: string;
+                        /** @description New quantity (omit to keep) */
+                        quantity?: number;
+                        /** @description New limit price (omit to keep) */
+                        limit_price?: number;
+                        /** @description New stop trigger (omit to keep) */
+                        stop_price?: number;
+                        /** @description New time-in-force (omit to keep) */
+                        time_in_force?: string;
+                        /** @description New trail distance in dollars (omit to keep) */
+                        trail_price?: number;
+                        /** @description New trail distance in percent (omit to keep) */
+                        trail_percent?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Replace ONE open order in place on whichever broker holds it, chosen by the platform's broker selection — never by the caller. Only the fields you state are sent, so an unstated term keeps its broker value; at least one change is required. A broker that cannot replace an open order refuses by name — nothing is cancelled and re-placed (that would drop queue position and detach bracket legs). A compound parent and an order that is no longer open are refused by name. Synchronous: the call returns the definitive outcome, not a queue receipt. Requires the chat turn's acting identity. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_broker_order_preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview an order at a broker and return the broker's own computed terms: symbol, action, quantity, order type, optional limit/stop, time-in-force, equity or options legs. The broker may be named or omitted (omitted = the platform's selected broker). PLACES NOTHING and stores no draft — this is a dry run. An order that a broker cannot preview refuses by name, an unconfigured broker returns its connect-flow code, and an invalid term (action, type, quantity, price, time-in-force, asset class/legs) is refused before the broker is called. To create an approvable order, use propose_stock_trade and the approval flow. Requires the chat turn's acting identity. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Ticker symbol (equity) or underlying (options) */
+                        symbol: string;
+                        /** @enum {string} */
+                        orderAction: "BUY" | "SELL" | "BUY_TO_COVER" | "SELL_SHORT";
+                        /** @description Positive whole number of shares/contracts */
+                        quantity: number;
+                        /** @enum {string} */
+                        orderType: "MARKET" | "LIMIT" | "STOP" | "STOP_LIMIT";
+                        /** @description Optional routed broker; omit for the selected broker */
+                        broker?: string;
+                        /** @description Limit price for LIMIT/STOP_LIMIT */
+                        limit_price?: number;
+                        /** @description Stop trigger for STOP/STOP_LIMIT */
+                        stop_price?: number;
+                        /** @description Optional time-in-force (DAY, GTC, ...) */
+                        time_in_force?: string;
+                        /** @enum {string} */
+                        asset_class?: "equity" | "options";
+                        /** @description Option contract legs (options only) */
+                        option_legs?: {
+                            [key: string]: unknown;
+                        }[];
+                        /** @description Optional net debit for a multi-leg strategy */
+                        strategy_net_debit?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Preview an order at a broker and return the broker's own computed terms: symbol, action, quantity, order type, optional limit/stop, time-in-force, equity or options legs. The broker may be named or omitted (omitted = the platform's selected broker). PLACES NOTHING and stores no draft — this is a dry run. An order that a broker cannot preview refuses by name, an unconfigured broker returns its connect-flow code, and an invalid term (action, type, quantity, price, time-in-force, asset class/legs) is refused before the broker is called. To create an approvable order, use propose_stock_trade and the approval flow. Requires the chat turn's acting identity. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_broker_order_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a stock order on the platform-selected broker (or a named one) and submit it for approval, in one synchronous call. Returns the broker's pending-approval proposal and the approval run's id. PLACES NOTHING: a human decides the approval and the workflow's settle step executes; no order reaches the broker for execution from this tool. An invalid action/quantity/price is refused before the broker is called, and a broker that returns no proposal is reported with its status instead of an invented success. Requires the chat turn's acting identity. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Ticker symbol */
+                        symbol: string;
+                        /** @enum {string} */
+                        action: "BUY" | "SELL" | "BUY_TO_COVER" | "SELL_SHORT";
+                        /** @description Positive share quantity */
+                        quantity: number;
+                        /** @enum {string} */
+                        order_type?: "MARKET" | "LIMIT" | "STOP" | "STOP_LIMIT";
+                        /** @description Limit price for LIMIT/STOP_LIMIT */
+                        limit_price?: number;
+                        /** @description Stop trigger for STOP/STOP_LIMIT */
+                        stop_price?: number;
+                        /** @description Optional routed broker; omit for the selected broker */
+                        provider?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Create a stock order on the platform-selected broker (or a named one) and submit it for approval, in one synchronous call. Returns the broker's pending-approval proposal and the approval run's id. PLACES NOTHING: a human decides the approval and the workflow's settle step executes; no order reaches the broker for execution from this tool. An invalid action/quantity/price is refused before the broker is called, and a broker that returns no proposal is reported with its status instead of an invented success. Requires the chat turn's acting identity. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_broker_orders_list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List open or all orders on the platform's selected broker (never caller-supplied). Optional symbol filter returns matching orders only. Requires the chat turn's acting identity. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List open or all orders on the platform's selected broker (never caller-supplied). Optional symbol filter returns matching orders only. Requires the chat turn's acting identity. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_broker_order_cancel_ticker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel open orders for ONE ticker symbol on the platform's selected broker. A broker without orderCancel refuses by name. Supports dry_run and optional filters (order_class, order_side, ladder_id, placed_after). Requires the chat turn's acting identity. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Ticker symbol whose open orders should be cancelled */
+                        symbol: string;
+                        /** @description Optional order class filter */
+                        order_class?: string;
+                        /** @description Optional order side filter */
+                        order_side?: string;
+                        /** @description Optional ladder id filter */
+                        ladder_id?: string;
+                        /** @description Optional ISO timestamp filter */
+                        placed_after?: string;
+                        /** @description If true, previews matching orders without cancelling */
+                        dry_run?: boolean;
+                        /** @description Optional audit note */
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Cancel open orders for ONE ticker symbol on the platform's selected broker. A broker without orderCancel refuses by name. Supports dry_run and optional filters (order_class, order_side, ladder_id, placed_after). Requires the chat turn's acting identity. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_broker_order_cancel_all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel EVERY open order on the platform's selected broker in two steps: a bare call returns a preview and single-use confirm token and cancels NOTHING; a second call with confirm=<token> executes the cancellations. Requires the chat turn's acting identity. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Single-use confirmation token from the preview call */
+                        confirm?: string;
+                        /** @description If true, returns the preview without cancelling */
+                        dry_run?: boolean;
+                        /** @description Optional audit note */
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Cancel EVERY open order on the platform's selected broker in two steps: a bare call returns a preview and single-use confirm token and cancels NOTHING; a second call with confirm=<token> executes the cancellations. Requires the chat turn's acting identity. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_broker_account_binding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Inspect, bind, or clear the active { broker, mode, accountType, accountId } account binding for the signed-in user across tenant, autopilot, copilot, or schedule scopes. Results never carry a full account id — bindings and accounts are masked. Set validates against the broker's real accounts (server-fetched); switch by account label (accountName) without holding an id. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Operation to perform (default: list).
+                         * @default list
+                         * @enum {string}
+                         */
+                        action?: "list" | "get" | "set" | "clear" | "validate" | "registry_get" | "registry_update";
+                        /** @description Configured broker identifier. */
+                        broker?: string;
+                        /**
+                         * @description Trading mode.
+                         * @enum {string}
+                         */
+                        mode?: "paper" | "live";
+                        /**
+                         * @description Account asset class/type.
+                         * @enum {string}
+                         */
+                        accountType?: "stock" | "options" | "forex" | "futures" | "crypto" | "ira" | "margin" | "cash";
+                        /**
+                         * @description Binding scope.
+                         * @enum {string}
+                         */
+                        scope?: "tenant" | "autopilot" | "copilot" | "schedule" | "ux" | "audit";
+                        /** @description Specific account ID at the broker (required for action='set' unless accountName names the account). */
+                        accountId?: string;
+                        /** @description Human-readable account label — switch by label without holding the account id (action='set'). */
+                        accountName?: string;
+                        availableAccounts?: {
+                            [key: string]: unknown;
+                        }[];
+                        registryPatch?: {
+                            upsertBroker?: {
+                                id: string;
+                                label?: string;
+                                icon?: string;
+                                enabled?: boolean;
+                                modes?: ("paper" | "live")[];
+                                assetTypes?: string[];
+                            };
+                            removeBrokerId?: string;
+                            addAssetType?: string;
+                            removeAssetType?: string;
+                            addAccountType?: string;
+                            removeAccountType?: string;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Inspect, bind, or clear the active { broker, mode, accountType, accountId } account binding for the signed-in user across tenant, autopilot, copilot, or schedule scopes. Results never carry a full account id — bindings and accounts are masked. Set validates against the broker's real accounts (server-fetched); switch by account label (accountName) without holding an id. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/mkt/api_mkt_trading_limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report the externalized trading limits — money budget, open-order caps, ladder rung cap, daily counters, cancel-all cap and session window — with where each value came from (ticker override, setting, env, or unset), plus the order types each broker can actually place (and why one cannot). Also applies one recorded change when given `apply`. An unset limit is reported as unset, never as unlimited. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Ticker whose overrides apply */
+                        symbol?: string;
+                        /** @description Apply one change to the persisted configuration */
+                        apply?: {
+                            /**
+                             * @description The limit to change
+                             * @enum {string}
+                             */
+                            key: "maxNotionalPerTicker" | "maxOpenOrdersPerTicker" | "maxOpenOrdersTotal" | "maxRungsPerLadder" | "maxDailyOrders" | "maxDailyNotional" | "cancelMaxCount";
+                            /** @description New value; null removes the value (which makes the operation refuse with limit_not_configured) */
+                            value?: number | null;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Report the externalized trading limits — money budget, open-order caps, ladder rung cap, daily counters, cancel-all cap and session window — with where each value came from (ticker override, setting, env, or unset), plus the order types each broker can actually place (and why one cannot). Also applies one recorded change when given `apply`. An unset limit is reported as unset, never as unlimited. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/supradoc/generate": {
         parameters: {
             query?: never;
@@ -40720,6 +43979,19 @@ export interface paths {
             };
             requestBody?: {
                 content: {
+                    /**
+                     * @example {
+                     *       "type": "screener",
+                     *       "formats": [
+                     *         "pdf",
+                     *         "markdown"
+                     *       ],
+                     *       "data": {
+                     *         "title": "Daily screener",
+                     *         "opportunities": []
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         /** @enum {string} */
                         type: "screener";
@@ -40964,25 +44236,110 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["SupraDocGenerateResponse"];
+                        "application/json": ({
+                            /** @enum {boolean} */
+                            ok: true;
+                            key: string;
+                            fileName: string;
+                            outcomes?: {
+                                format: string;
+                                status: string;
+                                key?: string;
+                                fileName?: string;
+                                error?: string;
+                            }[];
+                        } & {
+                            [key: string]: unknown;
+                        }) | {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
                     };
                 };
-                /** @description Invalid input */
+                /** @description Invalid input (SUPRADOC_INPUT_INVALID / SUPRADOC_INVALID_JSON / SUPRADOC_FORMAT_NOT_IN_CATALOGUE) */
                 400: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["V2Error"];
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
                     };
                 };
-                /** @description Authentication required */
+                /** @description Authentication/identity required (SUPRADOC_UNAUTHENTICATED / SUPRADOC_IDENTITY_REQUIRED) */
                 401: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["V2Error"];
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Payment required (SUPRADOC_PAYMENT_REQUIRED) */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Asset not found (SUPRADOC_ASSET_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Generation failed (SUPRADOC_GENERATION_FAILED) */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Capability not landed, coded refusal (SUPRADOC_*_NOT_LANDED) */
+                501: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
                     };
                 };
             };
@@ -41016,16 +44373,106 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["SupraDocListResponse"];
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            assets: ({
+                                key: string;
+                                fileName: string;
+                                storedAt: string;
+                            } & {
+                                [key: string]: unknown;
+                            })[];
+                        } | {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
                     };
                 };
-                /** @description Authentication required */
+                /** @description Invalid input (SUPRADOC_INPUT_INVALID / SUPRADOC_INVALID_JSON / SUPRADOC_FORMAT_NOT_IN_CATALOGUE) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Authentication/identity required (SUPRADOC_UNAUTHENTICATED / SUPRADOC_IDENTITY_REQUIRED) */
                 401: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["V2Error"];
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Payment required (SUPRADOC_PAYMENT_REQUIRED) */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Asset not found (SUPRADOC_ASSET_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Generation failed (SUPRADOC_GENERATION_FAILED) */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Capability not landed, coded refusal (SUPRADOC_*_NOT_LANDED) */
+                501: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
                     };
                 };
             };
@@ -41063,16 +44510,102 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["SupraDocGetResponse"];
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: true;
+                            fileName: string;
+                            byteLength: number;
+                            base64: string;
+                        } | {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
                     };
                 };
-                /** @description Authentication required */
+                /** @description Invalid input (SUPRADOC_INPUT_INVALID / SUPRADOC_INVALID_JSON / SUPRADOC_FORMAT_NOT_IN_CATALOGUE) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Authentication/identity required (SUPRADOC_UNAUTHENTICATED / SUPRADOC_IDENTITY_REQUIRED) */
                 401: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["V2Error"];
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Payment required (SUPRADOC_PAYMENT_REQUIRED) */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Asset not found (SUPRADOC_ASSET_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Generation failed (SUPRADOC_GENERATION_FAILED) */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
+                    };
+                };
+                /** @description Capability not landed, coded refusal (SUPRADOC_*_NOT_LANDED) */
+                501: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {boolean} */
+                            ok: false;
+                            code: string;
+                            error: string;
+                        };
                     };
                 };
             };
@@ -43735,43 +47268,6 @@ export interface components {
             error: string;
             details?: unknown;
         };
-        SupraDocGenerateResponse: {
-            /** @enum {boolean} */
-            ok: true;
-            key: string;
-            fileName: string;
-            outcomes?: components["schemas"]["SupraDocOutcome"][];
-        } | components["schemas"]["SupraDocFailure"];
-        SupraDocOutcome: {
-            format: string;
-            status: string;
-            key?: string;
-            fileName?: string;
-            error?: string;
-        };
-        SupraDocFailure: {
-            /** @enum {boolean} */
-            ok: false;
-            code: string;
-            error: string;
-        };
-        SupraDocListResponse: {
-            /** @enum {boolean} */
-            ok: true;
-            assets: components["schemas"]["SupraDocAssetMeta"][];
-        } | components["schemas"]["SupraDocFailure"];
-        SupraDocAssetMeta: {
-            key: string;
-            fileName: string;
-            storedAt: string;
-        };
-        SupraDocGetResponse: {
-            /** @enum {boolean} */
-            ok: true;
-            fileName: string;
-            byteLength: number;
-            base64: string;
-        } | components["schemas"]["SupraDocFailure"];
         V2MeResponse: {
             authenticated: boolean;
             userLogin: string | null;

@@ -23,14 +23,14 @@ export type BrokerGenericCapability =
 
 /** Neutral MCP tool per generic capability, without the `tool_openaimp_` prefix. */
 export const NEUTRAL_BROKER_TOOL_NAMES: Record<BrokerGenericCapability, string> = {
-  quote: "market_data_get_quote",
+  quote: "mcp_mkt_market_data_get_quote",
   positions: "get_trading_positions",
   accounts: "get_trading_accounts",
-  preview: "broker_order_preview",
-  orders: "broker_orders_list",
-  cancel: "broker_order_cancel",
-  cancel_ticker: "broker_order_cancel_ticker",
-  cancel_all: "broker_order_cancel_all",
+  preview: "mcp_mkt_broker_order_preview",
+  orders: "mcp_mkt_broker_orders_list",
+  cancel: "mcp_mkt_broker_order_cancel",
+  cancel_ticker: "mcp_mkt_broker_order_cancel_ticker",
+  cancel_all: "mcp_mkt_broker_order_cancel_all",
 };
 
 /**
@@ -39,25 +39,25 @@ export const NEUTRAL_BROKER_TOOL_NAMES: Record<BrokerGenericCapability, string> 
  * that already call it.
  */
 export const BROKER_TOOL_TO_GENERIC_CAPABILITY: Record<string, BrokerGenericCapability> = {
-  etrade_get_quote: "quote",
-  alpaca_get_quote: "quote",
-  public_get_quote: "quote",
-  etrade_get_positions: "positions",
-  alpaca_positions: "positions",
-  alpaca_account: "accounts",
-  public_account: "accounts",
-  etrade_preview_order: "preview",
-  alpaca_preview_order: "preview",
-  public_preview_order: "preview",
-  etrade_orders: "orders",
-  alpaca_orders: "orders",
-  public_orders: "orders",
-  etrade_cancel_order: "cancel",
-  alpaca_cancel_order: "cancel",
-  alpaca_cancel_bracket_ladder: "cancel",
-  alpaca_cancel_ticker: "cancel_ticker",
-  public_cancel_order: "cancel",
-  alpaca_cancel_all: "cancel_all",
+  mcp_mkt_etrade_get_quote: "quote",
+  mcp_mkt_alpaca_get_quote: "quote",
+  mcp_mkt_public_get_quote: "quote",
+  mcp_mkt_etrade_get_positions: "positions",
+  mcp_mkt_alpaca_positions: "positions",
+  mcp_mkt_alpaca_account: "accounts",
+  mcp_mkt_public_account: "accounts",
+  mcp_mkt_etrade_preview_order: "preview",
+  mcp_mkt_alpaca_preview_order: "preview",
+  mcp_mkt_public_preview_order: "preview",
+  mcp_mkt_etrade_orders: "orders",
+  mcp_mkt_alpaca_orders: "orders",
+  mcp_mkt_public_orders: "orders",
+  mcp_mkt_etrade_cancel_order: "cancel",
+  mcp_mkt_alpaca_cancel_order: "cancel",
+  mcp_mkt_alpaca_cancel_bracket_ladder: "cancel",
+  mcp_mkt_alpaca_cancel_ticker: "cancel_ticker",
+  mcp_mkt_public_cancel_order: "cancel",
+  mcp_mkt_alpaca_cancel_all: "cancel_all",
 };
 
 /** The neutral tool for a broker-named generic tool; unknown tools pass through. */

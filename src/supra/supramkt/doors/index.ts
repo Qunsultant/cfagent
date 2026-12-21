@@ -1,7 +1,22 @@
 /**
- * SupraMkt doors — empty by design (issue #7631 structure). Capability
- * code converges here; until then this module declares the boundary
- * and exports nothing else. Outside code imports SupraMkt only through
- * the @supra/mkt barrel.
+ * SupraMkt doors (#7793) — generated from the one operations
+ * registry in ./operations.ts. Outside code imports SupraMkt
+ * only through the @supra/mkt barrel.
  */
-export const SUPRAMKT_DOORS = [] as const;
+export {
+  SUPRAMKT_SLUG,
+  SUPRAMKT_DOOR_CATALOGUE,
+  SUPRAMKT_DOOR_OPERATIONS,
+  SUPRAMKT_MCP_TOOL_METADATA,
+  apiNameFor,
+  declareSupraMktToolScopes,
+  mcpNameFor,
+  mktOutputSchema,
+  registerSupraMktMcpTools,
+  supraMktOperation,
+  supraMktOperationBody,
+  type MktDoorOperation,
+  type MktOutput,
+} from "./operations";
+
+export const SUPRAMKT_DOORS = ["api_mkt_*", "mcp_mkt_*"] as const;

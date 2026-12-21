@@ -19,7 +19,7 @@ vi.mock("../src/trading", async (importOriginal) => {
   };
 });
 
-import { AlpacaGetOptionChainCommand } from "../src/mcps/openaimp/marketDataCommands";
+import { AlpacaGetOptionChainCommand } from "../src/supra/supramkt/core/marketData";
 
 function context() {
   const audit = vi.fn();

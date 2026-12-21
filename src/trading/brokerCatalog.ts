@@ -281,14 +281,14 @@ export const BROKER_CATALOG = {
       percentBrackets: true,
       barsProvider: "yfinance",
       tools: {
-        quote: "etrade_get_quote",
-        preview: "etrade_preview_order",
-        place: "etrade_execute_order",
+        quote: "mcp_mkt_etrade_get_quote",
+        preview: "mcp_mkt_etrade_preview_order",
+        place: "mcp_mkt_etrade_execute_order",
         // Issue #4660 (matrix gap 8): E*TRADE now has the order read and the
         // one-order cancel the other two brokers already had, so the copilot
         // can list and cancel on it too.
-        orders: "etrade_orders",
-        cancel: "etrade_cancel_order",
+        orders: "mcp_mkt_etrade_orders",
+        cancel: "mcp_mkt_etrade_cancel_order",
       },
     },
   },
@@ -353,11 +353,11 @@ export const BROKER_CATALOG = {
       percentBrackets: true,
       barsProvider: "alpaca",
       tools: {
-        quote: "alpaca_get_quote",
-        preview: "alpaca_preview_order",
-        place: "alpaca_place_order",
-        orders: "alpaca_orders",
-        cancel: "alpaca_cancel_bracket_ladder",
+        quote: "mcp_mkt_alpaca_get_quote",
+        preview: "mcp_mkt_alpaca_preview_order",
+        place: "mcp_mkt_alpaca_place_order",
+        orders: "mcp_mkt_alpaca_orders",
+        cancel: "mcp_mkt_alpaca_cancel_bracket_ladder",
       },
     },
   },
@@ -440,11 +440,11 @@ export const BROKER_CATALOG = {
       // facade (alpaca by default), so the copilot provider is hybrid.
       barsProvider: "hybrid",
       tools: {
-        quote: "public_get_quote",
-        preview: "public_preview_order",
-        place: "public_place_order",
-        orders: "public_orders",
-        cancel: "public_cancel_order",
+        quote: "mcp_mkt_public_get_quote",
+        preview: "mcp_mkt_public_preview_order",
+        place: "mcp_mkt_public_place_order",
+        orders: "mcp_mkt_public_orders",
+        cancel: "mcp_mkt_public_cancel_order",
       },
     },
   },

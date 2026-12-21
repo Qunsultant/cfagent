@@ -85,7 +85,7 @@ describe("permission gate helper (#1744)", () => {
     const out = await executeWithPermissionGate({
       port,
       principal: FULL_SESSION,
-      toolName: "etrade_get_quote",
+      toolName: "mcp_mkt_etrade_get_quote",
       sessionId: "session_1",
       audit: vi.fn(),
       run: async (executionId) => {
@@ -99,11 +99,11 @@ describe("permission gate helper (#1744)", () => {
 
   it("authorizeMcpToolCall throws on deny and returns the decision on allow", async () => {
     await expect(
-      authorizeMcpToolCall(READ_ONLY, READ_ONLY_SESSION, "etrade_execute_order", {
+      authorizeMcpToolCall(READ_ONLY, READ_ONLY_SESSION, "mcp_mkt_etrade_execute_order", {
         audit: vi.fn(),
       })
     ).rejects.toBeInstanceOf(BusinessError);
-    const decision = await authorizeMcpToolCall(READ_ONLY, READ_ONLY_SESSION, "etrade_get_quote", {
+    const decision = await authorizeMcpToolCall(READ_ONLY, READ_ONLY_SESSION, "mcp_mkt_etrade_get_quote", {
       audit: vi.fn(),
     });
     expect(decision.allowed).toBe(true);

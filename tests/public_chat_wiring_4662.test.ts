@@ -17,11 +17,11 @@ describe("Gap 9 — Public chat wiring (#4662)", () => {
         brokerLabel: "Public.com",
         modeId: "live",
         modeLabel: "Live",
-        quoteTool: "tool_openaimp_market_data_get_quote",
-        previewTool: "tool_openaimp_broker_order_preview",
-        executeTool: "tool_openaimp_public_place_order",
-        ordersTool: "tool_openaimp_broker_orders_list",
-        cancelBracketTool: "tool_openaimp_broker_order_cancel",
+        quoteTool: "tool_openaimp_mcp_mkt_market_data_get_quote",
+        previewTool: "tool_openaimp_mcp_mkt_broker_order_preview",
+        executeTool: "tool_openaimp_mcp_mkt_public_place_order",
+        ordersTool: "tool_openaimp_mcp_mkt_broker_orders_list",
+        cancelBracketTool: "tool_openaimp_mcp_mkt_broker_order_cancel",
         executionPolicy: "hitl",
       });
     }
@@ -38,9 +38,9 @@ describe("Gap 9 — Public chat wiring (#4662)", () => {
       activeMode: "live",
     });
     expect(prompt).toContain("Broker-Neutral Trading & Market Screening (Public.com Live)");
-    expect(prompt).toContain("tool_openaimp_broker_order_preview");
-    expect(prompt).toContain("tool_openaimp_public_place_order");
-    expect(prompt).not.toContain("tool_openaimp_alpaca_place_order");
-    expect(prompt).not.toContain("tool_openaimp_etrade_execute_order");
+    expect(prompt).toContain("tool_openaimp_mcp_mkt_broker_order_preview");
+    expect(prompt).toContain("tool_openaimp_mcp_mkt_public_place_order");
+    expect(prompt).not.toContain("tool_openaimp_mcp_mkt_alpaca_place_order");
+    expect(prompt).not.toContain("tool_openaimp_mcp_mkt_etrade_execute_order");
   });
 });

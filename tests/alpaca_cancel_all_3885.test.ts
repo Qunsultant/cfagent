@@ -16,6 +16,7 @@
  *      and refreshes the table only after a completed cancel.
  */
 import { describe, it, expect } from "vitest";
+import { supraMktOperationBody } from "@supra/mkt";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { readFileSync } from "node:fs";
 import { cancelAllOrders, recordScopedCancelOutcome } from "../src/services/orderCancellation";
@@ -222,9 +223,9 @@ describe("#3885 — records and surfaces", () => {
   });
 
   it("the tool is registered on the trade scope with a confirm token", () => {
-    const tool = McpToolFactory.getTool("alpaca_cancel_all");
+    const tool = supraMktOperationBody("mcp_mkt_alpaca_cancel_all");
     expect(tool).toBeDefined();
-    expect(resolveToolScope("alpaca_cancel_all")).toBe("mcp:trade");
+    expect(resolveToolScope("mcp_mkt_alpaca_cancel_all")).toBe("mcp:trade");
     expect(Object.keys((zodSchemaToJsonSchema(tool!.zodSchema) as any).properties)).toContain("confirm");
     expect(tool!.description).toContain("two steps");
   });

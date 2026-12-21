@@ -44,6 +44,10 @@ import {
   executeScreenerInput,
   mcpInputToScreenerInput,
 } from "../../supra/suprares/doors/screenerRoutes";
+import {
+  SUPRAMKT_DOOR_OPERATIONS,
+  declareSupraMktToolScopes,
+} from "@supra/mkt";
 import { zodSchemaToJsonSchema } from "../../api/commercialSchemas";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { McpSystemFacade } from "../../patterns/facade";
@@ -155,9 +159,35 @@ export function isGeneratedScreenerTool(name: string): boolean {
   return SCREENER_OPERATIONS.some((op) => op.mcpName === name);
 }
 
+/**
+ * #7793: the generated SupraMkt tools (mcp_mkt_*) join the
+ * openaimp catalog from the one SupraMkt registry — the chat
+ * turn discovers them through this server exactly like every
+ * catalog tool, but they are NOT platform commands: no
+ * McpToolFactory / PlatformCommandRegistry registration, and
+ * executeMCPTool dispatches them directly to the generated
+ * door. The 9 foss_* aliases and the unprefixed legacy names
+ * are gone, not renamed.
+ */
+declareSupraMktToolScopes();
+
+export const GENERATED_MKT_TOOLS: MCPToolDefinition[] =
+  SUPRAMKT_DOOR_OPERATIONS.map((op) => ({
+    name: op.mcpName,
+    description: op.description,
+    inputSchema: zodSchemaToJsonSchema(
+      op.inputSchema as never,
+    ) as MCPToolDefinition["inputSchema"],
+  }));
+
+export function isGeneratedMktTool(name: string): boolean {
+  return SUPRAMKT_DOOR_OPERATIONS.some((op) => op.mcpName === name);
+}
+
 export const MCP_TOOLS: MCPToolDefinition[] = [
   ...(McpToolFactory.getToolDefinitions() as MCPToolDefinition[]),
   ...GENERATED_SCREENER_TOOLS,
+  ...GENERATED_MKT_TOOLS,
 ];
 
 /**
@@ -390,6 +420,51 @@ export async function executeMCPTool(
       throw err;
     }
     return screenerOp.binary ? { httpStatus: res.status, contentType: res.headers.get("content-type") } : body;
+  }
+  const mktOp = SUPRAMKT_DOOR_OPERATIONS.find(
+    (op) => op.mcpName === toolName,
+  );
+  if (mktOp) {
+    // Direct consumption (#7793): caller -> generated door -> core.
+    // Identity fails closed: the acting login carrier (or the
+    // session login) is the only identity source, never tool
+    // arguments. Tenant/broker/user stay distinct inside the core.
+    const actingLogin =
+      context.actingLogin?.()?.trim() || context.sessionId?.trim();
+    if (!actingLogin) {
+      const err = new Error(
+        `${toolName} refused: no acting identity on this call (identity_required). No market/broker operation ran.`,
+      ) as Error & { code: string };
+      err.code = "identity_required";
+      throw err;
+    }
+    const input = mktOp.inputSchema.parse(args ?? {}) as Record<
+      string,
+      unknown
+    >;
+    const output = await mktOp.handler(
+      context.env,
+      input,
+      {
+        userLogin: actingLogin,
+        principalKind: context.principal?.kind ?? "session",
+      },
+      {
+        sessionId: context.sessionId,
+        audit: context.audit,
+        principal: context.principal,
+        actingLogin: context.actingLogin,
+        traceparent: context.traceparent,
+        permissionPort: context.permissionPort,
+        permissionDecisionSink: context.permissionDecisionSink,
+        executionContext: context.executionContext,
+        orm: context.orm,
+        storage: context.storage,
+        asyncJobId: context.asyncJobId,
+        signal: context.signal,
+      },
+    );
+    return output.data;
   }
   return executePlatformCommand(toolName, args, context);
 }

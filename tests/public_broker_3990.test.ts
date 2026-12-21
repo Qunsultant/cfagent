@@ -476,11 +476,11 @@ describe("Slice C — catalog, registry, presentation, identities carry public",
     expect(entry.statusVocabulary.protocol).toBe("mcp_json_rpc");
     expect(entry.copilot.supported).toBe(true);
     expect(entry.copilot.bracketOrders).toBe("native");
-    expect(entry.copilot.tools.quote).toBe("public_get_quote");
-    expect(entry.copilot.tools.preview).toBe("public_preview_order");
-    expect(entry.copilot.tools.place).toBe("public_place_order");
-    expect(entry.copilot.tools.orders).toBe("public_orders");
-    expect(entry.copilot.tools.cancel).toBe("public_cancel_order");
+    expect(entry.copilot.tools.quote).toBe("mcp_mkt_public_get_quote");
+    expect(entry.copilot.tools.preview).toBe("mcp_mkt_public_preview_order");
+    expect(entry.copilot.tools.place).toBe("mcp_mkt_public_place_order");
+    expect(entry.copilot.tools.orders).toBe("mcp_mkt_public_orders");
+    expect(entry.copilot.tools.cancel).toBe("mcp_mkt_public_cancel_order");
   });
 
   it("the credential guidance for personal_token names the paste, not a key pair", () => {
@@ -539,7 +539,7 @@ describe("Slice C — catalog, registry, presentation, identities carry public",
     // FAILURE_IDENTITY_READ_FAILED) + 4 (#5119 research codes) + 2
     // (#5229: SUCCESS_REFERRAL_RULES_READ +
     // SUCCESS_REFERRAL_RULES_UPDATED).
-    expect(Object.keys((outcomeCatalog as { outcomes: Record<string, unknown> }).outcomes)).toHaveLength(330); // #7523 (#7413): +24 FAILURE_FEED_* outcomes; #5607 (G-5/G-6): +7 payment-assurance / commercial codes; +1 (#5867: FAILURE_COMMERCIAL_AUDIT_REQUIRED); +1 (#3571 residual: SUCCESS_TOP_UP_CLAIMED); +6 (#5098 tuple model: the six FAILURE_TUPLE_* validation codes); +7 (#5160 IDP profile codes); +1 (#6773: FAILURE_MCP_SCANNER_RECEIPT_REQUIRED); +1 (#6798: SUCCESS_LIFECYCLE_DIGEST_QUEUED); +1 (#7491: FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE); +1 (#7790 FAILURE_AUDIT_STORE_UNAVAILABLE); +1 (#7780: FAILURE_MCP_TOOL_SCOPE_INVALID); +5 (#7577 FAILURE_SETTINGS_*); +1 (#7743: FAILURE_SCREENER_PROVIDER_MISMATCH)
+    expect(Object.keys((outcomeCatalog as { outcomes: Record<string, unknown> }).outcomes)).toHaveLength(332); // #7523 (#7413): +24 FAILURE_FEED_* outcomes; #5607 (G-5/G-6): +7 payment-assurance / commercial codes; +1 (#5867: FAILURE_COMMERCIAL_AUDIT_REQUIRED); +1 (#3571 residual: SUCCESS_TOP_UP_CLAIMED); +6 (#5098 tuple model: the six FAILURE_TUPLE_* validation codes); +7 (#5160 IDP profile codes); +1 (#6773: FAILURE_MCP_SCANNER_RECEIPT_REQUIRED); +1 (#6798: SUCCESS_LIFECYCLE_DIGEST_QUEUED); +1 (#7491: FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE); +1 (#7790 FAILURE_AUDIT_STORE_UNAVAILABLE); +1 (#7780: FAILURE_MCP_TOOL_SCOPE_INVALID); +5 (#7577 FAILURE_SETTINGS_*); +1 (#7743: FAILURE_SCREENER_PROVIDER_MISMATCH); +2 (#7793 FAILURE_MKT_*)
   });
 
   it("the OAuth scopes request trading.write (the connect grant must cover placement)", () => {

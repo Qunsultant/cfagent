@@ -34,7 +34,7 @@ import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { ETradeTradingPlatform } from "../src/trading/etrade/platform";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { AlpacaPlaceOrderCommand } from "../src/supra/supramkt/core/marketData";
 import type { Env } from "../src/types";
 
 const COMBOS = [
@@ -123,9 +123,9 @@ describe("broker-aware Stock Copilot steering (#3839)", () => {
       percentBrackets: etrade.percentBrackets,
     });
     expect(steering).toContain("E*TRADE · paper");
-    expect(steering).toContain("tool_openaimp_broker_order_preview");
-    expect(steering).toContain("tool_openaimp_etrade_execute_order");
-    expect(steering).not.toContain("tool_openaimp_alpaca_preview_order");
+    expect(steering).toContain("tool_openaimp_mcp_mkt_broker_order_preview");
+    expect(steering).toContain("tool_openaimp_mcp_mkt_etrade_execute_order");
+    expect(steering).not.toContain("tool_openaimp_mcp_mkt_alpaca_preview_order");
     expect(steering).toMatch(/Bracket exits are a DRAFT/);
   });
 
@@ -140,8 +140,8 @@ describe("broker-aware Stock Copilot steering (#3839)", () => {
       percentBrackets: alpaca.percentBrackets,
     });
     expect(steering).toContain("Alpaca · live");
-    expect(steering).toContain("tool_openaimp_alpaca_place_order");
-    expect(steering).not.toContain("tool_openaimp_etrade_preview_order");
+    expect(steering).toContain("tool_openaimp_mcp_mkt_alpaca_place_order");
+    expect(steering).not.toContain("tool_openaimp_mcp_mkt_etrade_preview_order");
     expect(steering).toMatch(/Bracket exits are NATIVE/);
   });
 
@@ -272,7 +272,7 @@ describe("E*TRADE percent bracket preview (#3839)", () => {
 
 describe("RCA residuals (#3839)", () => {
   it("refuses an Alpaca GTC bracket before broker contact", async () => {
-    const cmd = McpToolFactory.getTool("alpaca_place_order")!;
+    const cmd = new AlpacaPlaceOrderCommand();
     const res = await cmd.execute(
       {
         symbol: "AAPL",
@@ -292,9 +292,9 @@ describe("RCA residuals (#3839)", () => {
 
   it("keeps E*TRADE and mesh trading tools synchronous", () => {
     for (const name of [
-      "etrade_get_quote",
-      "etrade_preview_order",
-      "etrade_execute_order",
+      "mcp_mkt_etrade_get_quote",
+      "mcp_mkt_etrade_preview_order",
+      "mcp_mkt_etrade_execute_order",
       "propose_stock_trade",
       "propose_options_trade",
       "start_trade_approval",

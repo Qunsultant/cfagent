@@ -30,15 +30,6 @@ import { getMarketplacePortsForMcp } from "../../services/workerMcpResources";
 import { auditEventPort } from "../../data/createAuditEventPorts";
 import { GetJobStageStatusCommand, GetJobStatusCommand } from "./jobStatusCommands";
 import {
-  BrokerOrderCancelAllCommand,
-  BrokerOrderCancelCommand,
-  BrokerOrderCancelTickerCommand,
-  BrokerOrderCreateCommand,
-  BrokerOrderPreviewCommand,
-  BrokerOrderReplaceCommand,
-  BrokerOrdersListCommand,
-} from "./brokerOrderCommands";
-import {
   StockCopilotJobControlCommand,
   StockCopilotStageControlCommand,
 } from "./jobStageControlCommands";
@@ -76,53 +67,6 @@ import {
 import { AGENT_DIDS, createDidAttestation, getUserDid } from "../../agents/did";
 import { executeNaturalLanguageQuery } from "../../agents/nlq";
 import { registerDraftOwner } from "../../payments/draftOwners";
-import {
-  ETradeMarketScanCommand,
-  ETradeGetQuoteCommand,
-  ETradePreviewOrderCommand,
-  ETradeExecuteOrderCommand,
-  ETradeGetPositionsCommand,
-  ETradeAuthStatusCommand,
-  ETradeAccountDiscoveryCommand,
-  // Issue #4660 (matrix gap 8): the order read and the one-order cancel.
-  ETradeOrdersCommand,
-  ETradeCancelOrderCommand,
-} from "./etradeCommands";
-import {
-  MarketDataGetQuoteCommand,
-  MarketDataFundamentalsCommand,
-  MarketDataHistoricalBarsCommand,
-  MarketDataResearchCommand,
-  AlpacaSnapshotCommand,
-  AlpacaAccountCommand,
-  AlpacaPositionsCommand,
-  AlpacaOrdersCommand,
-  AlpacaPlaceOrderCommand,
-  AlpacaExecuteOrderCommand,
-  AlpacaPlaceBracketLadderCommand,
-  AlpacaCancelBracketLadderCommand,
-  AlpacaGetOptionChainCommand,
-  AlpacaGetQuoteCommand,
-  AlpacaPreviewOrderCommand,
-  DeprecatedToolAlias,
-} from "./marketDataCommands";
-import { TradingLimitsCommand } from "./tradingLimitCommands";
-import {
-  PublicCancelOrderCommand,
-  PublicAccountCommand,
-  PublicGetQuoteCommand,
-  PublicOrdersCommand,
-  PublicPlaceOrderCommand,
-  PublicPreviewOrderCommand,
-} from "./publicCommands";
-import { BrokerAccountBindingCommand } from "./accountBindingCommands";
-import {
-  AlpacaCancelAllCommand,
-  AlpacaCancelOrderCommand,
-  AlpacaReplaceOrderCommand,
-  AlpacaExerciseOptionCommand,
-  AlpacaCancelTickerCommand,
-} from "./cancelOrderCommands";
 import {
   PaidOptionsScreenerCommand,
   PaidMarketResearchCommand,
@@ -1339,13 +1283,6 @@ export const McpToolFactory = PlatformCommandRegistry;
     self.registerTool(new GetJobStageStatusCommand());
     self.registerTool(new StockCopilotStageControlCommand());
     self.registerTool(new StockCopilotJobControlCommand());
-    self.registerTool(new BrokerOrderCancelCommand());
-    self.registerTool(new BrokerOrderCancelTickerCommand());
-    self.registerTool(new BrokerOrderCancelAllCommand());
-    self.registerTool(new BrokerOrderReplaceCommand());
-    self.registerTool(new BrokerOrderPreviewCommand());
-    self.registerTool(new BrokerOrderCreateCommand());
-    self.registerTool(new BrokerOrdersListCommand());
     self.registerTool(new SetJobExecutionModeCommand());
     self.registerTool(new ListDatabaseTablesCommand());
     self.registerTool(new QueryTableDataCommand());
@@ -1361,81 +1298,11 @@ export const McpToolFactory = PlatformCommandRegistry;
     // as the option for exact commands.
     self.registerTool(new ManageTenantsCommand());
 
-    // E*TRADE Trading & Screening Commands
-    self.registerTool(new ETradeMarketScanCommand());
-    self.registerTool(new ETradeGetQuoteCommand());
-    self.registerTool(new ETradePreviewOrderCommand());
-    self.registerTool(new ETradeExecuteOrderCommand());
-    self.registerTool(new ETradeGetPositionsCommand());
-    self.registerTool(new ETradeAuthStatusCommand());
-    self.registerTool(new ETradeAccountDiscoveryCommand());
-    // Issue #4660 (matrix gap 8): order listing and one-order cancel, so a
-    // chat surface sees and cancels the selected broker's orders the same way
-    // it already can on the brokers that had these two tools first.
-    self.registerTool(new ETradeOrdersCommand());
-    self.registerTool(new ETradeCancelOrderCommand());
-
-    // Market Data Research & Quoting Commands (yfinance & Alpaca)
-    self.registerTool(new MarketDataGetQuoteCommand());
-    self.registerTool(new MarketDataFundamentalsCommand());
-    self.registerTool(new MarketDataHistoricalBarsCommand());
-    self.registerTool(new MarketDataResearchCommand());
-    self.registerTool(new AlpacaSnapshotCommand());
-    self.registerTool(new AlpacaAccountCommand());
-    self.registerTool(new AlpacaPositionsCommand());
-    self.registerTool(new AlpacaOrdersCommand());
-    self.registerTool(new AlpacaPlaceOrderCommand());
-    self.registerTool(new AlpacaExecuteOrderCommand());
-    self.registerTool(new AlpacaPlaceBracketLadderCommand());
-    self.registerTool(new AlpacaCancelBracketLadderCommand());
-    // Issue #3782: Alpaca quote + preview as agent tools — the
-    // copilot's broker is Alpaca, so its quote/preview legs run here
-    // instead of reaching for the E*TRADE tools.
-    self.registerTool(new AlpacaGetQuoteCommand());
-    // #4014: the broker's own option chain, so a multi-leg strategy can be
-    // priced without an E*TRADE-backed data provider.
-    self.registerTool(new AlpacaGetOptionChainCommand());
-    self.registerTool(new AlpacaPreviewOrderCommand());
-    // Issue #3888: the externalized limits, readable and changeable
-    // from chat so an answer about a cap cites the configuration.
-    self.registerTool(new TradingLimitsCommand());
-    // Issue #3883: cancelling one order is an agent capability, not a
-    // route only the UI could reach.
-    self.registerTool(new AlpacaCancelOrderCommand());
-    // Issue #4670 (matrix gap 16): the replace validator's first caller.
-    self.registerTool(new AlpacaReplaceOrderCommand());
-    // Issue #4672 (matrix gap 18): option exercise via Trading v2.
-    self.registerTool(new AlpacaExerciseOptionCommand());
-    // Issue #3884/#3886: every open order for one ticker, with the shared
-    // class/side/ladder filter.
-    self.registerTool(new AlpacaCancelTickerCommand());
-    // Issue #3885: cancel every open order — two-step, capped, token-bound.
-    self.registerTool(new AlpacaCancelAllCommand());
-    // Issue #3990: Public.com as a live broker — the five tools the
-    // catalog's public copilot block names, routing through the
-    // neutral public platform (preview-first placement; TEST refuses
-    // with FAILURE_PUBLIC_NO_PAPER_MODE).
-    self.registerTool(new PublicGetQuoteCommand());
-    self.registerTool(new PublicAccountCommand());
-    self.registerTool(new PublicPreviewOrderCommand());
-    self.registerTool(new PublicPlaceOrderCommand());
-    self.registerTool(new PublicOrdersCommand());
-    self.registerTool(new PublicCancelOrderCommand());
-    // Issue #5111 (Sub-issue 2 of #5094): chat-configurable { broker, mode, accountType, accountId } binding.
-    self.registerTool(new BrokerAccountBindingCommand());
-
-    // #1906: deprecated aliases for the renamed market-data tools above.
-    // Same commands, legacy names; use canonical tool names instead.
-    // Removal is a follow-up slice.
-    self.registerTool(new DeprecatedToolAlias("foss_get_quote", new MarketDataGetQuoteCommand()));
-    self.registerTool(new DeprecatedToolAlias("foss_company_fundamentals", new MarketDataFundamentalsCommand()));
-    self.registerTool(new DeprecatedToolAlias("foss_historical_bars", new MarketDataHistoricalBarsCommand()));
-    self.registerTool(new DeprecatedToolAlias("foss_market_research", new MarketDataResearchCommand()));
-    self.registerTool(new DeprecatedToolAlias("foss_alpaca_snapshot", new AlpacaSnapshotCommand()));
-    self.registerTool(new DeprecatedToolAlias("foss_alpaca_account", new AlpacaAccountCommand()));
-    self.registerTool(new DeprecatedToolAlias("foss_alpaca_positions", new AlpacaPositionsCommand()));
-    self.registerTool(new DeprecatedToolAlias("foss_alpaca_orders", new AlpacaOrdersCommand()));
-    self.registerTool(new DeprecatedToolAlias("foss_alpaca_place_order", new AlpacaPlaceOrderCommand()));
+    // Market/broker operations (market data, Alpaca, E*TRADE,
+    // Public.com, broker-neutral orders, account binding, trading
+    // limits) moved to the SupraMkt home and register directly as
+    // mcp_mkt_* tools (#7793); the 9 foss_* aliases are removed,
+    // not renamed. Nothing in that family registers here.
 
     // Cloudflare Agentic Payments (x402 & MPP paidTool patterns)
     self.registerTool(new PaidOptionsScreenerCommand());

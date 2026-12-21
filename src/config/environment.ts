@@ -1216,3 +1216,13 @@ export function resolveUniversalContext(
     ...(input.executionContext ? { executionContext: input.executionContext } : {}),
   };
 }
+
+/** #7793: E*TRADE remote-placement credential presence, resolved in config (AOP m4). */
+export function hasEtradeRemoteCredentials(env: Record<string, unknown> | undefined): boolean {
+  return Boolean(env?.ETRADE_CONSUMER_KEY || env?.ETRADE_MCP_SERVER_URL || env?.ET_API_KEY);
+}
+
+/** #7793: E*TRADE environment label for notifications, resolved in config (AOP m4). */
+export function etradeEnvironmentLabel(env: Record<string, unknown> | undefined): string {
+  return String(env?.ETRADE_ENVIRONMENT || "sandbox").toLowerCase();
+}

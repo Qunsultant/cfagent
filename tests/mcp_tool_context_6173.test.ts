@@ -16,6 +16,7 @@
  * threading, and the surface label do not exist yet.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import "@supra/mkt"; // #7793 declares mcp_mkt_* scopes
 
 vi.mock("@cloudflare/ai-chat", () => {
   return {
@@ -360,7 +361,7 @@ describe("role-derived scopes at the MCP gate (#6173)", () => {
     expect(await port.scopesFor(SESSION_PRINCIPAL)).toEqual(["mcp:read", "mcp:write"]);
     const allowed = await port.authorize(SESSION_PRINCIPAL, "mcp_screener_screen_run");
     expect(allowed).toEqual({ allowed: true, scope: "mcp:write" });
-    const denied = await port.authorize(SESSION_PRINCIPAL, "alpaca_place_order");
+    const denied = await port.authorize(SESSION_PRINCIPAL, "mcp_mkt_alpaca_place_order");
     expect(denied.allowed).toBe(false);
     expect(denied.scope).toBe("mcp:trade");
   });
@@ -373,7 +374,7 @@ describe("role-derived scopes at the MCP gate (#6173)", () => {
     const sink = { write: async (event: Record<string, unknown>) => { events.push(event); } };
     const audits: Array<{ type: string; payload: Record<string, unknown> }> = [];
     await expect(
-      authorizeMcpToolCall(port, SESSION_PRINCIPAL, "alpaca_place_order", {
+      authorizeMcpToolCall(port, SESSION_PRINCIPAL, "mcp_mkt_alpaca_place_order", {
         sessionId: "session-1",
         audit: (type, _agent, payload) => { audits.push({ type, payload }); },
         decisionSink: sink as never,
@@ -388,11 +389,11 @@ describe("role-derived scopes at the MCP gate (#6173)", () => {
     expect(event.traceId).toBe("trace-1");
     const fields = event.fields as Record<string, unknown>;
     expect(fields.surface).toBe("mcp");
-    expect(fields.tool).toBe("alpaca_place_order");
+    expect(fields.tool).toBe("mcp_mkt_alpaca_place_order");
     expect(audits).toHaveLength(1);
     expect(audits[0].type).toBe("mcp.permission_denied");
     expect(audits[0].payload.tenantId).toBe("tenant-mcp");
-    expect(audits[0].payload.tool).toBe("alpaca_place_order");
+    expect(audits[0].payload.tool).toBe("mcp_mkt_alpaca_place_order");
   });
 });
 

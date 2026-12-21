@@ -890,6 +890,24 @@
       "retryable": false,
       "httpStatus": 401
     },
+    "FAILURE_MKT_INPUT_REQUIRED": {
+      "code": "FAILURE_MKT_INPUT_REQUIRED",
+      "outcome": "failure",
+      "businessMessage": "The market/broker request is missing a required input: symbol or order_id is required.",
+      "technicalDetail": "A SupraMkt door operation refused before broker contact because a required input (symbol/order_id) was missing (#7793). The specific field rides in the BusinessError context detail.",
+      "category": "validation",
+      "retryable": false,
+      "httpStatus": 400
+    },
+    "FAILURE_MKT_OPERATION_UNAVAILABLE": {
+      "code": "FAILURE_MKT_OPERATION_UNAVAILABLE",
+      "outcome": "failure",
+      "businessMessage": "The requested market/broker operation is unavailable on this build; no result was invented and no order was placed.",
+      "technicalDetail": "A SupraMkt door operation is not runnable in this context/mode or the broker returned no data (#7793). The specific reason rides in the BusinessError context detail.",
+      "category": "trading",
+      "retryable": false,
+      "httpStatus": 409
+    },
     "FAILURE_NO_SCREENING_PROVIDER": {
       "businessMessage": "No screening provider is available for this tenant's data-provider selection, so the scheduled screen was refused instead of screening another provider's data. Change the data provider selection in Settings.",
       "category": "data",

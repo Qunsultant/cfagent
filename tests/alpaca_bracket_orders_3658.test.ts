@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { supraMktOperationBody } from "@supra/mkt";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import type { Env } from "../src/types";
 
@@ -85,8 +86,7 @@ describe("Issue #3658 — Alpaca Native Bracket Orders (alpaca_place_order)", ()
 
   it("places a native bracket order with order_class=bracket and both TP/SL legs via McpToolFactory", async () => {
     const ctx = getContext();
-    const result = await McpToolFactory.executeTool(
-      "alpaca_place_order",
+    const result = await supraMktOperationBody("mcp_mkt_alpaca_place_order")!.execute(
       {
         symbol: "AAPL",
         qty: 10,
@@ -127,8 +127,7 @@ describe("Issue #3658 — Alpaca Native Bracket Orders (alpaca_place_order)", ()
 
   it("accepts convenience aliases take_profit_limit_price and stop_loss_stop_price and auto-infers order_class=bracket", async () => {
     const ctx = getContext();
-    const result = await McpToolFactory.executeTool(
-      "alpaca_place_order",
+    const result = await supraMktOperationBody("mcp_mkt_alpaca_place_order")!.execute(
       {
         symbol: "AAPL",
         qty: 10,
@@ -153,8 +152,7 @@ describe("Issue #3658 — Alpaca Native Bracket Orders (alpaca_place_order)", ()
 
   it("refuses bracket order missing stop_loss leg (fails closed, zero broker contact)", async () => {
     const ctx = getContext();
-    const result = await McpToolFactory.executeTool(
-      "alpaca_place_order",
+    const result = await supraMktOperationBody("mcp_mkt_alpaca_place_order")!.execute(
       {
         symbol: "AAPL",
         qty: 10,
@@ -175,8 +173,7 @@ describe("Issue #3658 — Alpaca Native Bracket Orders (alpaca_place_order)", ()
 
   it("refuses bracket order with invalid prices for BUY where TP <= entry", async () => {
     const ctx = getContext();
-    const result = await McpToolFactory.executeTool(
-      "alpaca_place_order",
+    const result = await supraMktOperationBody("mcp_mkt_alpaca_place_order")!.execute(
       {
         symbol: "AAPL",
         qty: 10,
@@ -197,8 +194,7 @@ describe("Issue #3658 — Alpaca Native Bracket Orders (alpaca_place_order)", ()
 
   it("refuses bracket order with invalid prices for BUY where SL >= entry", async () => {
     const ctx = getContext();
-    const result = await McpToolFactory.executeTool(
-      "alpaca_place_order",
+    const result = await supraMktOperationBody("mcp_mkt_alpaca_place_order")!.execute(
       {
         symbol: "AAPL",
         qty: 10,
@@ -219,8 +215,7 @@ describe("Issue #3658 — Alpaca Native Bracket Orders (alpaca_place_order)", ()
 
   it("refuses bracket order with stop_limit parent type", async () => {
     const ctx = getContext();
-    const result = await McpToolFactory.executeTool(
-      "alpaca_place_order",
+    const result = await supraMktOperationBody("mcp_mkt_alpaca_place_order")!.execute(
       {
         symbol: "AAPL",
         qty: 10,
@@ -240,8 +235,7 @@ describe("Issue #3658 — Alpaca Native Bracket Orders (alpaca_place_order)", ()
 
   it("preserves exact byte-identical behaviour for non-bracket orders", async () => {
     const ctx = getContext();
-    const result = await McpToolFactory.executeTool(
-      "alpaca_place_order",
+    const result = await supraMktOperationBody("mcp_mkt_alpaca_place_order")!.execute(
       {
         symbol: "NVDA",
         qty: 5,

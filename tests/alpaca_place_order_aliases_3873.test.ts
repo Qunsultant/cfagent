@@ -20,7 +20,7 @@ vi.mock("../src/trading/alpaca/credentialStore", async (importOriginal) => {
 
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
-import { AlpacaPlaceOrderCommand } from "../src/mcps/openaimp/marketDataCommands";
+import { AlpacaPlaceOrderCommand } from "../src/supra/supramkt/core/marketData";
 import { normalizeMarketDataOrderInput } from "../src/config/marketDataModes";
 import type { Env } from "../src/types";
 

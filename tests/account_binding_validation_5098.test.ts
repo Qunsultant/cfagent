@@ -21,7 +21,7 @@ import {
   validateAndUpsertAccountBinding,
 } from "../src/services/accountBindings";
 import { handleAccountBindingRoutes } from "../src/server/routes/handlers/accountBindings";
-import { BrokerAccountBindingCommand } from "../src/mcps/openaimp/accountBindingCommands";
+import { BrokerAccountBindingCommand } from "../src/supra/supramkt/core/accountBinding";
 import { maskAccountId } from "../src/config/accountBindings";
 import type { Env } from "../src/types";
 

@@ -14,6 +14,7 @@
  *   6. `fixedGrid` (#3673) is untouched and remains the default.
  */
 import { describe, it, expect } from "vitest";
+import { supraMktOperationBody } from "@supra/mkt";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { readFileSync } from "node:fs";
 import {
@@ -313,17 +314,17 @@ describe("#3887 — the continuation state machine", () => {
 
 describe("#3887 — the tool surface", () => {
   it("the ladder tool declares baseBreakout and keeps fixedGrid the default", () => {
-    const tool = McpToolFactory.getTool("alpaca_place_bracket_ladder")!;
+    const tool = supraMktOperationBody("mcp_mkt_alpaca_place_bracket_ladder")!;
     const properties = (zodSchemaToJsonSchema(tool.zodSchema) as any).properties as Record<string, any>;
     expect(properties.entry_mode.enum).toEqual(["fixedGrid", "baseBreakout"]);
     expect(tool.description).toContain("bracket ladder");
-    const source = readFileSync("src/mcps/openaimp/marketDataCommands.ts", "utf8");
+    const source = readFileSync("src/supra/supramkt/core/marketData.ts", "utf8");
     expect(source).toContain('input.entry_mode ?? input.entryMode ?? "fixedGrid"');
     expect(source).toContain("executeBaseBreakoutLadder(input, context)");
   });
 
   it("the dry run returns the plan before any placement line", () => {
-    const source = readFileSync("src/mcps/openaimp/marketDataCommands.ts", "utf8");
+    const source = readFileSync("src/supra/supramkt/core/marketData.ts", "utf8");
     const dryIndex = source.indexOf("if (dryRun) {");
     const placeIndex = source.indexOf("const decision = await ladder.next(");
     expect(dryIndex).toBeGreaterThan(0);
@@ -331,7 +332,7 @@ describe("#3887 — the tool surface", () => {
   });
 
   it("the tool reads its caps from configuration, not literals", () => {
-    const source = readFileSync("src/mcps/openaimp/marketDataCommands.ts", "utf8");
+    const source = readFileSync("src/supra/supramkt/core/marketData.ts", "utf8");
     expect(source).toContain("resolveTradingLimits({ symbol, env: context.env, readSetting })");
     expect(source).toContain("planBaseBreakout(spec, anchorPrice, limits)");
   });

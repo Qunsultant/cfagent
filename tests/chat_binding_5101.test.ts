@@ -464,7 +464,7 @@ describe("Issue #5101 (F4 of #5094) — Chat-side account binding", () => {
           {
             type: "tool",
             toolInvocation: {
-              toolName: "tool_openaimp_broker_account_binding",
+              toolName: "tool_openaimp_mcp_mkt_broker_account_binding",
               result: { ok: true, action: "set", binding: { accountId: maskAccountId("PA-123") } },
             },
           },
@@ -490,7 +490,7 @@ describe("Issue #5101 (F4 of #5094) — Chat-side account binding", () => {
         messageHasBindingSwitch({
           role: "assistant",
           id: "m5",
-          parts: [{ toolName: "tool_openaimp_etrade_get_quote", result: { ok: true } }],
+          parts: [{ toolName: "tool_openaimp_mcp_mkt_etrade_get_quote", result: { ok: true } }],
         }),
       ).toBe(false);
     });

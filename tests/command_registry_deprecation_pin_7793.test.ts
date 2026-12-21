@@ -37,6 +37,13 @@
  * Allowlists and baselines are now exact: shrinking requires removing
  * the entry / lowering the baseline in the same PR.
  *
+ * Market/broker slice (#7793, CLO-arsi): 44 market/broker
+ * operations moved to the SupraMkt home and register directly as
+ * mcp_mkt_* / api_mkt_* from the one operations registry; the 9
+ * foss_* DeprecatedToolAlias registrations were removed (no
+ * legacy aliases end-state). Baseline 166 -> 113 (104
+ * self.registerTool sites + 9 bootstrap domain commands).
+ *
  * Counting rules:
  *  - Command registrations: `self.registerTool(` call sites in
  *    src/mcps/openaimp/commands.ts (157) plus
@@ -71,7 +78,7 @@ const SRC_DIR = path.join(REPO_ROOT, "src");
 const SCANNED_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
 
 /** #7793 shrink-only baselines — lower these as slices land, never raise. */
-const REGISTRATION_BASELINE = 166;
+const REGISTRATION_BASELINE = 113;
 const DIRECT_REGISTRATION_BASELINE = 2;
 
 const REGISTRY_CONSUMER_ALLOWLIST = [

@@ -13,6 +13,7 @@
  * priceSource absent, Alpaca tools unregistered, placeOrder unguarded).
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { supraMktOperationBody } from "@supra/mkt";
 
 const storedPair = vi.hoisted(() => ({ record: null as null | { keyId: string; secretKey: string } }));
 vi.mock("../src/trading/alpaca/credentialStore", async (importOriginal) => {
@@ -27,7 +28,7 @@ import { MarketDataResearchService } from "../src/services/marketDataResearch";
 import { AlpacaTradingPlatform } from "../src/trading/alpaca/platform";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES, resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { buildMcpCatalog } from "../src/mcps/openaimp/catalog";
 import { MESH_TOOL_FAMILIES } from "../src/agents/registry";
 import { buildOrchestratorSystemPrompt } from "../src/agents/chatPrompt";
@@ -168,7 +169,7 @@ describe("guardrail (1): E*TRADE MCP preview refusal (#3782a)", () => {
 
   it("the MCP preview command refuses a no-limit LIMIT draft and persists nothing", async () => {
     const ctx = mcpContext(orm, ETRADE_ENV);
-    const cmd = McpToolFactory.getTool("etrade_preview_order");
+    const cmd = supraMktOperationBody("mcp_mkt_etrade_preview_order");
     expect(cmd).toBeDefined();
     await expect(
       cmd!.execute(
@@ -181,7 +182,7 @@ describe("guardrail (1): E*TRADE MCP preview refusal (#3782a)", () => {
 
   it("the MCP preview command returns priceSource on a created draft", async () => {
     const ctx = mcpContext(orm, ETRADE_ENV);
-    const cmd = McpToolFactory.getTool("etrade_preview_order");
+    const cmd = supraMktOperationBody("mcp_mkt_etrade_preview_order");
     const preview = await cmd!.execute(
       { symbol: "AAPL", orderAction: "BUY", quantity: 10, orderType: "MARKET" },
       ctx,
@@ -394,7 +395,7 @@ describe("Alpaca parity (2): quote + preview as agent tools (#3782)", () => {
 
   it("alpaca_get_quote is a registered tool returning a live Alpaca quote with provenance", async () => {
     installFetch(quoteFetchStub(342.37));
-    const cmd = McpToolFactory.getTool("alpaca_get_quote");
+    const cmd = supraMktOperationBody("mcp_mkt_alpaca_get_quote");
     expect(cmd).toBeDefined();
     const orm = makeOrm("trader_session_001");
     const quote = await cmd!.execute({ symbol: "AAPL" }, mcpContext(orm, PAPER_ENV));
@@ -406,7 +407,7 @@ describe("Alpaca parity (2): quote + preview as agent tools (#3782)", () => {
   });
 
   it("alpaca_get_quote fails loud when Alpaca is unconfigured — no substitute quote", async () => {
-    const cmd = McpToolFactory.getTool("alpaca_get_quote");
+    const cmd = supraMktOperationBody("mcp_mkt_alpaca_get_quote");
     expect(cmd).toBeDefined();
     const orm = makeOrm("trader_session_001");
     await expect(
@@ -416,7 +417,7 @@ describe("Alpaca parity (2): quote + preview as agent tools (#3782)", () => {
 
   it("alpaca_preview_order is a registered tool creating a draft with a provenanced price", async () => {
     installFetch(quoteFetchStub(342.37));
-    const cmd = McpToolFactory.getTool("alpaca_preview_order");
+    const cmd = supraMktOperationBody("mcp_mkt_alpaca_preview_order");
     expect(cmd).toBeDefined();
     const orm = makeOrm("trader_session_001");
     const draft = await cmd!.execute(
@@ -432,7 +433,7 @@ describe("Alpaca parity (2): quote + preview as agent tools (#3782)", () => {
 
   it("alpaca_preview_order with a user limit uses it, and refuses nothing when the quote is live", async () => {
     installFetch(quoteFetchStub(342.37));
-    const cmd = McpToolFactory.getTool("alpaca_preview_order");
+    const cmd = supraMktOperationBody("mcp_mkt_alpaca_preview_order");
     const orm = makeOrm("trader_session_001");
     const draft = await cmd!.execute(
       { symbol: "AAPL", action: "BUY", quantity: 10, orderType: "LIMIT", limitPrice: 300.0 },
@@ -444,7 +445,7 @@ describe("Alpaca parity (2): quote + preview as agent tools (#3782)", () => {
 
   it("alpaca_preview_order fails loud when no live Alpaca quote is available", async () => {
     installFetch(async () => jsonResponse({ message: "unauthorized" }, 401));
-    const cmd = McpToolFactory.getTool("alpaca_preview_order");
+    const cmd = supraMktOperationBody("mcp_mkt_alpaca_preview_order");
     const orm = makeOrm("trader_session_001");
     await expect(
       cmd!.execute({ symbol: "AAPL", action: "BUY", quantity: 10, orderType: "LIMIT" }, mcpContext(orm, PAPER_ENV)),
@@ -452,10 +453,10 @@ describe("Alpaca parity (2): quote + preview as agent tools (#3782)", () => {
   });
 
   it("both new tools are registered, permission-scoped, catalogued, and in the tool registry", () => {
-    expect(McpToolFactory.getTool("alpaca_get_quote")).toBeDefined();
-    expect(McpToolFactory.getTool("alpaca_preview_order")).toBeDefined();
-    expect(MCP_TOOL_SCOPES["alpaca_get_quote"]).toBe("mcp:read");
-    expect(MCP_TOOL_SCOPES["alpaca_preview_order"]).toBe("mcp:trade");
+    expect(supraMktOperationBody("mcp_mkt_alpaca_get_quote")).toBeDefined();
+    expect(supraMktOperationBody("mcp_mkt_alpaca_preview_order")).toBeDefined();
+    expect(resolveToolScope("mcp_mkt_alpaca_get_quote")).toBe("mcp:read");
+    expect(resolveToolScope("mcp_mkt_alpaca_preview_order")).toBe("mcp:trade");
     const catalogNames = buildMcpCatalog().tools.map((t) => t.name);
     expect(catalogNames).toContain("alpaca_get_quote");
     expect(catalogNames).toContain("alpaca_preview_order");
@@ -475,8 +476,8 @@ describe("agent routing (2): the copilot routes quote/preview to Alpaca (#3782)"
       isAutoOptionsResearchRequest: false,
       stockCopilotMcpActive: true,
     });
-    expect(prompt).toContain("tool_openaimp_market_data_get_quote");
-    expect(prompt).toContain("tool_openaimp_broker_order_preview");
+    expect(prompt).toContain("tool_openaimp_mcp_mkt_market_data_get_quote");
+    expect(prompt).toContain("tool_openaimp_mcp_mkt_broker_order_preview");
     expect(prompt).toMatch(/never present a price without .* source/i);
     expect(prompt).toMatch(/do not use another broker|not another broker/i);
   });

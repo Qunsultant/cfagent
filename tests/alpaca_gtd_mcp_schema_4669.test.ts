@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
-import { AlpacaPlaceOrderCommand } from "../src/mcps/openaimp/marketDataCommands";
+import { AlpacaPlaceOrderCommand } from "../src/supra/supramkt/core/marketData";
 
 describe("Gap 15 — GTD accepted by Alpaca MCP schema (#4669)", () => {
   it("accepts time_in_force='gtd' in the published schema", () => {

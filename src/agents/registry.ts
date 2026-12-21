@@ -687,13 +687,6 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "get_job_stage_status",
       "stock_copilot_stage_control",
       "stock_copilot_job_control",
-      "broker_order_cancel",
-      "broker_order_cancel_ticker",
-      "broker_order_cancel_all",
-      "broker_order_replace",
-      "broker_order_preview",
-      "broker_order_create",
-      "broker_orders_list",
       "set_job_execution_mode",
       "list_database_tables",
       "query_table_data",
@@ -706,7 +699,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       // Issue #4741 (BizCopilot): tenant administration via the MCP tool.
       "manage_tenants",
     ],
-    commandSources: [{ file: "src/mcps/openaimp/commands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/jobStatusCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/jobStageControlCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/brokerOrderCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/jobExecutionModeCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/bizCopilotTenantCommands.ts", kind: "readonly-name" }],
+    commandSources: [{ file: "src/mcps/openaimp/commands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/jobStatusCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/jobStageControlCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/jobExecutionModeCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/bizCopilotTenantCommands.ts", kind: "readonly-name" }],
     notes:
       "Grounding caveat (survey §8 row 1, verified by S14/#2417): knowledge_search and query_platform_knowledge ground on the in-repo platform-knowledge corpus (src/services/platformKnowledge.ts) — a shipped, structured knowledge base of the platform's own capabilities, not the AI Search instance. The survey's caution stands: that grounding must not be counted as a search surface. The AI Search surfaces are the ai-search-service and ai-search-platform families.",
   },
@@ -731,21 +724,21 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
   {
     id: "etrade-mcp-commands",
     name: "E*TRADE MCP commands",
-    source: "src/mcps/openaimp/etradeCommands.ts",
+    source: "src/supra/supramkt/core/etrade.ts",
     status: "live",
-    commands: [
-      "etrade_market_scan",
-      "etrade_get_quote",
-      "etrade_preview_order",
-      "etrade_execute_order",
-      "etrade_get_positions",
-      "etrade_auth_status",
-      "etrade_account_discovery",
+    commands: [],
+    toolNames: [
+      "mcp_mkt_etrade_market_scan",
+      "mcp_mkt_etrade_get_quote",
+      "mcp_mkt_etrade_preview_order",
+      "mcp_mkt_etrade_execute_order",
+      "mcp_mkt_etrade_get_positions",
+      "mcp_mkt_etrade_auth_status",
+      "mcp_mkt_etrade_account_discovery",
       // Issue #4660 (matrix gap 8): chat/MCP list + cancel for E*TRADE.
-      "etrade_orders",
-      "etrade_cancel_order",
+      "mcp_mkt_etrade_orders",
+      "mcp_mkt_etrade_cancel_order",
     ],
-    commandSources: [{ file: "src/mcps/openaimp/etradeCommands.ts", kind: "readonly-name" }],
   },
   {
     id: "agentic-payment-mcp-commands",
@@ -767,40 +760,28 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
   {
     id: "market-data-mcp-commands",
     name: "Market-data MCP commands",
-    source: "src/mcps/openaimp/marketDataCommands.ts",
+    source: "src/supra/supramkt/core/marketData.ts",
     status: "live",
-    commands: [
-      "market_data_get_quote",
-      "market_data_company_fundamentals",
-      "market_data_historical_bars",
-      "market_data_research",
-      "alpaca_snapshot",
-      "alpaca_account",
-      "alpaca_positions",
-      "alpaca_orders",
-      "alpaca_place_order",
-      "alpaca_execute_order",
-      "alpaca_place_bracket_ladder",
-      "alpaca_cancel_bracket_ladder",
-      "alpaca_get_quote",
-      "alpaca_get_option_chain",
-      "alpaca_preview_order",
-      "foss_get_quote",
-      "foss_company_fundamentals",
-      "foss_historical_bars",
-      "foss_market_research",
-      "foss_alpaca_snapshot",
-      "foss_alpaca_account",
-      "foss_alpaca_positions",
-      "foss_alpaca_orders",
-      "foss_alpaca_place_order",
-    ],
-    commandSources: [
-      { file: "src/mcps/openaimp/marketDataCommands.ts", kind: "readonly-name" },
-      { file: "src/mcps/openaimp/commands.ts", kind: "deprecated-alias" }, // each alias superseded by its canonical command (see notes)
+    commands: [],
+    toolNames: [
+      "mcp_mkt_market_data_get_quote",
+      "mcp_mkt_market_data_company_fundamentals",
+      "mcp_mkt_market_data_historical_bars",
+      "mcp_mkt_market_data_research",
+      "mcp_mkt_alpaca_snapshot",
+      "mcp_mkt_alpaca_account",
+      "mcp_mkt_alpaca_positions",
+      "mcp_mkt_alpaca_orders",
+      "mcp_mkt_alpaca_place_order",
+      "mcp_mkt_alpaca_execute_order",
+      "mcp_mkt_alpaca_place_bracket_ladder",
+      "mcp_mkt_alpaca_cancel_bracket_ladder",
+      "mcp_mkt_alpaca_get_quote",
+      "mcp_mkt_alpaca_get_option_chain",
+      "mcp_mkt_alpaca_preview_order",
     ],
     notes:
-      "The foss_* names are deprecated aliases (#1906) wrapping the canonical commands; each foss_* alias is superseded by the canonical market_data_*/alpaca_* name for the same command. Alias removal is a follow-up slice.",
+      "Direct SupraMkt registration as mcp_mkt_* tools (#7793); the 9 foss_* aliases were removed, not renamed — no legacy aliases end-state.",
   },
   {
     // Issue #3990: the Public.com copilot tools are their own family —
@@ -810,47 +791,47 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     // no paper mode (FAILURE_PUBLIC_NO_PAPER_MODE in TEST).
     id: "public-mcp-commands",
     name: "Public.com MCP commands",
-    source: "src/mcps/openaimp/publicCommands.ts",
+    source: "src/supra/supramkt/core/publicBroker.ts",
     status: "live",
-    commands: [
-      "public_get_quote",
-      "public_account",
-      "public_preview_order",
-      "public_place_order",
-      "public_orders",
-      "public_cancel_order",
+    commands: [],
+    toolNames: [
+      "mcp_mkt_public_get_quote",
+      "mcp_mkt_public_account",
+      "mcp_mkt_public_preview_order",
+      "mcp_mkt_public_place_order",
+      "mcp_mkt_public_orders",
+      "mcp_mkt_public_cancel_order",
     ],
-    commandSources: [{ file: "src/mcps/openaimp/publicCommands.ts", kind: "readonly-name" }],
   },
   {
     id: "account-binding-mcp-commands",
     name: "Account-binding MCP commands",
-    source: "src/mcps/openaimp/accountBindingCommands.ts",
+    source: "src/supra/supramkt/core/accountBinding.ts",
     status: "live",
-    commands: ["broker_account_binding"],
-    commandSources: [{ file: "src/mcps/openaimp/accountBindingCommands.ts", kind: "readonly-name" }],
+    commands: [],
+    toolNames: ["mcp_mkt_broker_account_binding"],
   },
   {
     // Issue #3883: order cancellation is its own family — one engine, one
     // vocabulary, one receipt across every cancel scope.
     id: "order-cancel-mcp-commands",
     name: "Order-cancellation MCP commands",
-    source: "src/mcps/openaimp/cancelOrderCommands.ts",
+    source: "src/supra/supramkt/core/cancelOrder.ts",
     status: "live",
     // Issue #3884: the per-ticker scope rides the same engine and family.
     // Issue #3885: the whole-book scope, behind its preview token and cap.
-    commands: ["alpaca_cancel_order", "alpaca_cancel_ticker", "alpaca_cancel_all", "alpaca_replace_order", "alpaca_exercise_option"],
-    commandSources: [{ file: "src/mcps/openaimp/cancelOrderCommands.ts", kind: "readonly-name" }],
+    commands: [],
+    toolNames: ["mcp_mkt_alpaca_cancel_order", "mcp_mkt_alpaca_cancel_ticker", "mcp_mkt_alpaca_cancel_all", "mcp_mkt_alpaca_replace_order", "mcp_mkt_alpaca_exercise_option"],
   },
   {
     // Issue #3888: the externalized trading limits get their own family — a
     // risk surface, not market data, so it owns exactly one tool and one source.
     id: "trading-limits-mcp-commands",
     name: "Trading limits MCP commands",
-    source: "src/mcps/openaimp/tradingLimitCommands.ts",
+    source: "src/supra/supramkt/core/tradingLimits.ts",
     status: "live",
-    commands: ["trading_limits"],
-    commandSources: [{ file: "src/mcps/openaimp/tradingLimitCommands.ts", kind: "readonly-name" }],
+    commands: [],
+    toolNames: ["mcp_mkt_trading_limits"],
   },
   {
     id: "agentdb-read-mcp-commands",
@@ -945,6 +926,24 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     ],
     notes:
       "G1 outbound doors, batches A (#2341) + B (#2349) + C (#2351), plus S9/G4 batch D (#2375): the chat turn reaches ScheduledAgent, PaymentsAgent, TradingAgent, ReportAssetAgent, BrowserAgent, and SlackAgent through the typed doors in src/agents/orchestrator/meshDoors.ts. The commands require the caller's acting identity (the context actingLogin carrier) and fail closed without one, so they serve the chat door; since #2496 they also serve identified external MCP callers — the /mcp route threads the edge-verified login into the same carrier — while anonymous MCP callers still fail closed, and the A2A doors remain the cross-instance surface for these agents. The TradingAgent door exposes proposals (preview only) and reads, and — since #2375 — the approval door's workflow operations (start_trade_approval / decide_trade_approval / get_trade_approval_status): a chat trade runs as a TradingTradeWorkflow through the approval door, with the authorizer derived server-side; the synchronous settle (executeApprovedOrder) is never on the door. The Browser/Slack doors take no caller-supplied webhookUrl: delivery targets are env configuration only. AiSearchAgent is deliberately not in this family — the chat turn already reaches it through ai_search_agent_search (#2250, see its agent record). Batch E (#2488) screen command is retired (#7838): mcp_screener_screen_run is the generated SupraRes door (src/supra/suprares/doors/screenerRoutes.ts) executing the service directly — no mesh door, no platform command. Batch F (#2581) adds run_options_strategy_screen over the mesh options-strategy door (src/agents/orchestrator/meshOptionsStrategyDoor.ts): the chat turn's options strategy screen — structured constraints (catalog strategy type, max loss, min profit) assembled into the engine's filters and evaluated by the existing seam the NLQ options_opportunities action dispatches to (runOptionsStrategyAction), returned directly in the engine's own ranking; the options screen path no longer depends on NLQ being on the turn. Batch G (#3535) adds the feed-job commands (src/supra/supratap/feed/commands/feedJobCommands.ts) over the ScheduledAgent pipeline door (src/agents/orchestrator/meshDoors.ts): run / status / list / manage for the job pipeline's per-source feed jobs (#3535 on host wiring #3543) — the same control-plane operations the Data Providers UX dispatches, never a second engine entry. Batch H (#3536) adds the enrich-job commands (src/mcps/openaimp/enrichJobCommands.ts) over the same door: run / status / list / manage for the pipeline's enrich jobs, the consumers of the feed jobs' persisted datasets. Batch I (#3537) adds the analyze-job commands (src/mcps/openaimp/analyzeJobCommands.ts) over the same door: run / status / list / manage for the pipeline's analyze jobs, the consumers of the enrich jobs' persisted enriched datasets. Batch J (#3538) adds the generate-job commands (src/mcps/openaimp/generateJobCommands.ts) over the same door: run / status / list / manage for the pipeline's generate jobs, the consumers of the analyze jobs' persisted analyzed datasets. Batch K (#3539) adds the deliver-job commands (src/mcps/openaimp/deliverJobCommands.ts) over the same door: run / status / list / manage for the pipeline's deliver jobs, the consumers of the generate jobs' persisted generated datasets. Batch L (#3540) adds the pipeline-chain commands (src/mcps/openaimp/chainJobCommands.ts) over the same door: run / status / list / manage for the composed pipeline chains — the five stage jobs of one lineage executed as one job — including per-stage pause/resume/cancel inside a chain run. Batch M (#4066) adds options_copilot_stage_control over the mesh options stage-control door (src/agents/orchestrator/meshOptionsStageControlDoor.ts): per-stage run/rerun/stop/resume/cancel of an options screen by (runId, stageId) on the 8-stage vocabulary, through the #4061/#3945 control plane, with named refusals and the paid gates preserved.",
+  },
+  {
+    id: "generated-supramkt-broker-doors",
+    name: "Generated SupraMkt broker-neutral doors",
+    source: "src/supra/supramkt/doors/operations.ts",
+    status: "live",
+    commands: [],
+    toolNames: [
+      "mcp_mkt_broker_order_cancel",
+      "mcp_mkt_broker_order_cancel_ticker",
+      "mcp_mkt_broker_order_cancel_all",
+      "mcp_mkt_broker_order_replace",
+      "mcp_mkt_broker_order_preview",
+      "mcp_mkt_broker_order_create",
+      "mcp_mkt_broker_orders_list",
+    ],
+    notes:
+      "Generated from the one SupraMkt operation registry (#7793): not McpToolFactory/platform commands; broker-neutral selected-broker order lifecycle, direct door consumption.",
   },
   {
     id: "generated-screener-doors",
@@ -1434,7 +1433,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     status: "not-exposed",
     operations: [],
     reason:
-      "No MCP command addresses this class; market_data_research is a market-data service command, not a ResearchAgent invocation. Research runs start from the turn, the routes, or A2A.",
+      "No MCP command addresses this class; mcp_mkt_market_data_research is a market-data service command, not a ResearchAgent invocation. Research runs start from the turn, the routes, or A2A.",
   },
   {
     className: "ResearchAgent",
@@ -1592,7 +1591,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     status: "not-exposed",
     operations: [],
     reason:
-      "etrade_market_scan drives the pre-mesh listings engine (ETradeService.screenMarketsAsync — raw listings rows by filter): it never starts a workflow and never addresses this class. paid_options_screener drives the paid options screening service, not this class's instance surface. mcp_screener_screen_run addresses the class's workflow path and run_options_strategy_screen (#2581) its options-engine path; both are OrchestratorAgent-hosted (recorded on the chat-turn column); on this door they previously refused for lack of an actingLogin carrier — since #2496 the /mcp route carries the caller's edge-verified acting login, so an identified external caller can start a screen as themselves through their own instance (#2488).",
+      "mcp_mkt_etrade_market_scan drives the pre-mesh listings engine (ETradeService.screenMarketsAsync — raw listings rows by filter): it never starts a workflow and never addresses this class. paid_options_screener drives the paid options screening service, not this class's instance surface. mcp_screener_screen_run addresses the class's workflow path and run_options_strategy_screen (#2581) its options-engine path; both are OrchestratorAgent-hosted (recorded on the chat-turn column); on this door they previously refused for lack of an actingLogin carrier — since #2496 the /mcp route carries the caller's edge-verified acting login, so an identified external caller can start a screen as themselves through their own instance (#2488).",
   },
   {
     className: "ScreenerAgent",

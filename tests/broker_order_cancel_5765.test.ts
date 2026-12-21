@@ -11,6 +11,7 @@
  *  - 5765-P05 Alpaca runs the shared cancellation engine, not a second one.
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { supraMktOperationBody } from "@supra/mkt";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 
 const h = vi.hoisted(() => ({
@@ -49,9 +50,9 @@ vi.mock("../src/services/orderCancellation", async (importOriginal) => {
 });
 
 import { cancelOrderViaSelectedBroker } from "../src/services/brokerOrderCancel";
-import { BrokerOrderCancelCommand } from "../src/mcps/openaimp/brokerOrderCommands";
+import { BrokerOrderCancelCommand } from "../src/supra/supramkt/core/brokerOrder";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES, resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { SYNCHRONOUS_MCP_TOOLS } from "../src/config/asyncJobModes";
 
 const base = {
@@ -73,11 +74,11 @@ beforeEach(() => {
 
 describe("5765-P01 the tool is available and synchronous", () => {
   it("is registered, gated as a trade, and never queued", () => {
-    const tool = McpToolFactory.getTool("broker_order_cancel");
+    const tool = supraMktOperationBody("mcp_mkt_broker_order_cancel");
     expect(tool).toBeDefined();
     expect(tool!.name).toBe("broker_order_cancel");
-    expect(MCP_TOOL_SCOPES.broker_order_cancel).toBe("mcp:trade");
-    expect(SYNCHRONOUS_MCP_TOOLS.has("broker_order_cancel")).toBe(true);
+    expect(resolveToolScope("mcp_mkt_broker_order_cancel")).toBe("mcp:trade");
+    expect(SYNCHRONOUS_MCP_TOOLS.has("mcp_mkt_broker_order_cancel")).toBe(true);
     expect(((zodSchemaToJsonSchema(tool!.zodSchema) as any) as any).required).toEqual(["orderId"]);
   });
 });
