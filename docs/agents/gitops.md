@@ -1806,7 +1806,7 @@ implement.
   Repo AGENTS.md points here without restating the rules (#3816: this
   document is their single home). The gate remains the enforcement
   for agents that read neither (including external agents).
-- **CODEOWNERS for shared surfaces (issue #4078).** `.github/CODEOWNERS` covers the shared surfaces (routers, ports, the recorder, the canonical report store) with the owning lane for each, and a change to a shared surface requires its owner's review. #2556 found CODEOWNERS did not cover control files; the same gap applied to shared surfaces. The owner mapping for each surface is a decision for the #4078 slice, not assumed here.
+- **CODEOWNERS retired; lane-mapped return deferred to #4078.** `.github/CODEOWNERS` is retired by rename to `archive/.github/CODEOWNERS` (#7725, owner decision 2026-12-13): every lane authors through the single OpenAIMP account, so code-owner review would be self-review and cannot gate merges; the Policy Gate is the enforcement and cicd.md's ownership table is the record. If per-lane GitHub identities ever exist, CODEOWNERS returns as a real gate covering the shared surfaces (routers, ports, the recorder, the canonical report store) with the owning lane for each; the owner mapping for each surface is a decision for the #4078 slice, not assumed here.
 - **Zero-touch documentation merges (#2555; moved from repo
   AGENTS.md, #3816).** A PR whose touched files are strictly confined
   to `docs/` or markdown files — and which touches nothing under
