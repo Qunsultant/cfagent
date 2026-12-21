@@ -163,7 +163,7 @@ export function isGeneratedScreenerTool(name: string): boolean {
 /**
  * #7793: the SupraPay payment tools join the openaimp catalog from
  * the one SupraPay operations registry (served names kept) — not
- * platform commands: no PlatformCommandRegistry registration, and
+ * platform commands: no platform-command registration, and
  * executeMCPTool dispatches them directly to the SupraPay home.
  */
 export const GENERATED_PAY_TOOLS: MCPToolDefinition[] = SUPRAPAY_DOOR_OPERATIONS.map((op) => ({
