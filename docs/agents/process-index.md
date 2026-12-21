@@ -5,6 +5,7 @@
 > No document stays in `docs/agents/` unless it is a process definition. A process defined inline in gitops, an unindexed process document, or a non-process document in `docs/agents/` is a daily-governance failure class (see `governance-checklist.md`).
 - [`fleet-memory-consolidation.md`](fleet-memory-consolidation.md) — temporary working document: fleet goal, platform model, and work discipline seeded from lane memory; every lane updates it from its `MEMORY.md`, then it is combined into the owning process documents above and removed.
 - [`fleet-memory/clo-arsi.md`](fleet-memory/clo-arsi.md) — temporary per-lane input to the fleet memory consolidation: CLO-arsi lane role, daily process, platform rulings and lessons seeded from its `MEMORY.md`; folded into the owning process documents and removed with the consolidation document.
+- [`fleet-memory/cto-mbshr.md`](fleet-memory/cto-mbshr.md) — temporary per-lane input to the fleet memory consolidation: CTO-mbshr lane role, programmes, boundaries and lessons seeded from its `MEMORY.md`; folded into the owning process documents and removed with the consolidation document.
 
 ## GitHub delivery
 
@@ -20,7 +21,6 @@
 - [`documentation-promotion.md`](documentation-promotion.md) — documentation promotion.
 - [`engineering-process.md`](engineering-process.md) — engineering process.
 - [`fleet-memory-consolidation-review-plan.md`](fleet-memory-consolidation-review-plan.md) — temporary review/combine plan for the fleet memory consolidation working document; removed with it in the combine PR.
-- [`fleet-memory/cto-mbshr.md`](fleet-memory/cto-mbshr.md) — CTO-mbshr lane input to the fleet-memory consolidation (#8004 shape); temporary, folds into owning process documents and is removed with the consolidation document.
 - [`governance-checklist.md`](governance-checklist.md) — governance checklist.
 - [`process-decisions.md`](process-decisions.md) — process decisions.
 - [`regression-discipline.md`](regression-discipline.md) — regression discipline.

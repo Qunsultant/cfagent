@@ -1,15 +1,15 @@
 # Deprecation: duplicate vocabulary definitions (sectors, filters, panels' hand lists)
 
 - Status: accepted — retirement in progress, not yet archived
-- Date: 2026-12-20
+- Date: 2026-12-20 (state refreshed 2026-12-21)
 - Deciders: owner (direction 2026-12-20: vocabulary singularity and
   filter/preset parity are must-do; one definition consumed from multiple
   places), CTO-mbshr lane
 - Issue: Qunsultant/cfagent#8016 (vocabulary singularity),
   Qunsultant/cfagent#8015 (filter/preset parity), under the legacy-exit
   census Qunsultant/cfagent#7949
-- Implementing PR: Qunsultant/cfagent#8052 (open, behind `main` at
-  2026-12-20; not merged, not live-proven)
+- Implementing PR: Qunsultant/cfagent#8080 (open, behind `main` at
+  2026-12-21; not merged, not live-proven)
 - Deprecations home: Qunsultant/cfagent#8051 (README, required fields, and
   numbering are that issue's mechanism; this entry adopts its fields and
   takes its numbering when it lands)
@@ -43,7 +43,7 @@ moves to its one home and is never archived.
 ## Successor
 
 The one catalogue definition in SupraReg, derived consumers everywhere
-else (Qunsultant/cfagent#8052), with the singularity pin-enforced so a
+else (Qunsultant/cfagent#8080), with the singularity pin-enforced so a
 second definition fails CI rather than drifting. Client panels consume the
 generated definition (see
 [`cto-hand-built-criteria-panels.md`](cto-hand-built-criteria-panels.md));
@@ -58,10 +58,10 @@ Required before archiving, per
 routes to each duplicate (no calls to it) and the duplicate owns no data,
 configuration, or door (no calls from it).
 
-Current state, stated plainly: **not yet proven.** At 2026-12-20 the
+Current state, stated plainly: **not yet proven.** At 2026-12-21 the
 duplicates still have live callers (code search shows importers of both
-`sectorIds.ts` homes) and #8052 is unmerged. This entry records the
-decision; it does not claim the retirement. The proof lands in #8052 (or
+`sectorIds.ts` homes) and #8080 is unmerged. This entry records the
+decision; it does not claim the retirement. The proof lands in #8080 (or
 its successor PR) and this entry is updated with it the same day.
 
 ## Archive path

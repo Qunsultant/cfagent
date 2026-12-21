@@ -1,7 +1,7 @@
 # Deprecation: DO-SQLite and in-memory screener preset adapters
 
 - Status: accepted — retirement in progress, not yet archived
-- Date: 2026-12-20
+- Date: 2026-12-20 (state refreshed 2026-12-21)
 - Deciders: owner (direction 2026-12-20: one D1 preset ledger; default
   presets defined once in SupraReg, seeded system-scope, cloned
   user-scope), CTO-mbshr lane
@@ -59,7 +59,7 @@ own no data, configuration, or door (no calls from them). No DO-to-D1 data
 migration: logic and schema move, data never does; old DO preset data
 stays frozen, never dual-read.
 
-Current state, stated plainly: **not yet proven.** At 2026-12-20 #8026 is
+Current state, stated plainly: **not yet proven.** At 2026-12-21 #8026 is
 open and blocked, and preset resolution on `main` still reaches the
 parallel adapters. This entry records the decision; it does not claim the
 retirement. The proof lands in #8026 (or its successor PR) and this entry

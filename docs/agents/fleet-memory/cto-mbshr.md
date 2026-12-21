@@ -10,11 +10,12 @@
 > process document that owns its domain during the combine step, and this
 > file is removed with the consolidation document. Where an existing process
 > document already states a rule, that document wins and this file is
-> corrected. Until #8004 merges, the consolidation document itself is not on
-> `main`; this lane input is written to its shape and merge-held behind it.
+> corrected. The consolidation document and the CLO-arsi lane input landed
+> on `main` with PR #8089 (2026-12-21); this lane input follows that landed
+> shape and creates no second mechanism.
 >
-> State below was verified live on 2026-12-20 (evening EST) against GitHub
-> and code search. PR states move daily; the date is part of the record.
+> State below was verified live on 2026-12-21 against GitHub and code
+> search. PR states move daily; the date is part of the record.
 
 ## Lane role and boundaries
 
@@ -53,7 +54,7 @@
   lane. Red CI on this lane's own PR is diagnose-and-fix work, never a
   blocked status, and never rebased or pushed around without diagnosis.
 
-## Lane programmes and open PR state (verified 2026-12-20 evening)
+## Lane programmes and open PR state (verified 2026-12-21)
 
 Priority is SupraRes first (stock screener, options screener, discovery,
 OODA), commercial and everything else low. Stock Screener v2 working fully
@@ -88,14 +89,15 @@ code; merges happen later, window-sequenced, on the owner's word.
 
 Open CTO PRs at verification time, none enrolled or auto-merging:
 
-| PR | What | State 2026-12-20 |
+| PR | What | State 2026-12-21 |
 |----|------|------------------|
-| #8052 | Vocabulary singularity — one catalogue definition, derived consumers (#8016) | open, behind `main` |
-| #8022 | Generated criteria panels from one filter definition, 29+29 parity (#8015) | open, behind `main` |
-| #8026 | One D1 preset ledger — resolution reads D1, DO/in-memory adapters retired (#8015) | open, blocked |
-| #8025 | Stock Screener v2 E2E run leg (#8018) | closed unmerged — residue to be re-landed or ruled superseded with harvest proof, not silently dropped |
-| #7967 | Screener legacy exit — one definition, generated doors, all-mount census (#7949) | open, has conflicts |
-| #7813 | SupraVia Phase B batch 1 — commercial doors by capability (#7388) | open, has conflicts |
+| #8080 | Vocabulary singularity — one catalogue definition, derived consumers (#8016) | open, has conflicts; #8052 closed unmerged, superseded by this successor |
+| #8022 | Generated criteria panels from one filter definition, 29+29 parity (#8015) | open, has conflicts, re-conforming |
+| #8026 | One D1 preset ledger — resolution reads D1, DO/in-memory adapters retired (#8015) | open, has conflicts, re-conforming |
+| #8064 | Stock Screener v2 E2E run leg (#8018) | merged 2026-12-21; merged is not working — owner then hit an additional-properties failure on Run screen (hand-built client payload vs strict schema), urgent fix first in sequence |
+| #7967 | Screener legacy exit — one definition, generated doors, all-mount census (#7949) | open, has conflicts; split per 2026-12-20 re-census |
+| #7813 | SupraVia Phase B batch 1 — commercial doors by capability (#7388) | open, has conflicts; split per re-census, soc slice after CLO #8008 |
+| #8076 | This lane input + first CTO deprecation ADR entries (#8075) | open, merge-held, auto-merge label off |
 
 Built, merged, and live-proven are three distinct states; this lane claims
 only the state the evidence shows. Deploys are paused and deployment is
