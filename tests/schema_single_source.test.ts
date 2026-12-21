@@ -100,6 +100,18 @@ const SHARED_TABLES = [
   "mas_promotions",
 ] as const;
 
+// #7893: the orchestrator ensure no longer creates mas_referrals /
+// mas_ads (marketplace is D1-only); it still creates this subset of
+// the shared tables from the canonical DDL.
+const ORCH_SHARED_TABLES = [
+  "mas_messages",
+  "mas_events",
+  "mas_memory",
+  "mas_watchlists",
+  "mas_transactions",
+  "mas_promotions",
+] as const;
+
 const ORM_ONLY_TABLES = [
   "mas_categories",
   "mas_external_ads",
@@ -266,14 +278,19 @@ describe("issue #782: single-source shared mas_* schema", () => {
     const ormSchema = introspectCreateTables(ormQueries);
     const orchSchema = introspectCreateTables(orchQueries);
     for (const table of SHARED_TABLES) {
+      expect(ormSchema.get(table)?.length, `orm ${table} columns`).toBeGreaterThan(0);
+    }
+    for (const table of ORCH_SHARED_TABLES) {
       // Same columns (name, type, NOT NULL, default, PK), in order.
       expect(orchSchema.get(table), `orchestrator ${table}`).toEqual(ormSchema.get(table));
-      expect(ormSchema.get(table)?.length, `orm ${table} columns`).toBeGreaterThan(0);
       // Same effective DDL text, modulo whitespace.
       expect(normalizedDdlFor(orchQueries, table), `orchestrator DDL ${table}`).toBe(
         normalizedDdlFor(ormQueries, table)
       );
     }
+    // #7893: marketplace tables are D1-only on the orchestrator path.
+    expect(orchSchema.has("mas_referrals")).toBe(false);
+    expect(orchSchema.has("mas_ads")).toBe(false);
   });
 
   it("both paths' effective DDL equals the canonical module's DDL", async () => {
@@ -285,6 +302,11 @@ describe("issue #782: single-source shared mas_* schema", () => {
         .replace(/\s+/g, " ")
         .trim();
       expect(normalizedDdlFor(ormQueries, table), `orm ${table}`).toBe(canonical);
+    }
+    for (const table of ORCH_SHARED_TABLES) {
+      const canonical = String(schema.SHARED_TABLE_DDL[table])
+        .replace(/\s+/g, " ")
+        .trim();
       expect(normalizedDdlFor(orchQueries, table), `orchestrator ${table}`).toBe(canonical);
     }
   });
@@ -301,8 +323,10 @@ describe("issue #782: single-source shared mas_* schema", () => {
     // The orchestrator still creates its own private tables.
     // mas_async_jobs left with the D1 ledger cutover (#7505).
     expect(orchSchema.has("mas_async_jobs")).toBe(false);
-    for (const table of ["mas_autopilot", "mas_settings", "mas_policy_verdicts"]) {
-      expect(orchSchema.has(table), `orchestrator should create ${table}`).toBe(true);
+    expect(orchSchema.has("mas_settings"), "orchestrator should create mas_settings").toBe(true);
+    // #7893: autopilot/verdicts are D1-only; no DO ensures remain.
+    for (const table of ["mas_autopilot", "mas_policy_verdicts", "mas_report_confirmations", "mas_screener_presets"]) {
+      expect(orchSchema.has(table), `orchestrator should not create ${table}`).toBe(false);
     }
   });
 
