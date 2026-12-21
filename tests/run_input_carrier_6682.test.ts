@@ -30,7 +30,9 @@ import { buildFeedRunInputDefinition } from "../src/services/runInputCarrier";
 import { parseStockScreenRequest } from "../src/trading/screeningSchemas";
 import { buildStockScreenRunSpec } from "../src/workflows/stockScreenRunSpec";
 import { buildStockScreenWorkflowCommand } from "../src/workflows/screenExecutionBroker";
-import { RunFeedJobCommand } from "@supra/tap/commands";
+import {
+  runFeedJobOperation,
+} from "@supra/flo/doors";
 
 const FIVE = ["AAPL", "MSFT", "NVDA", "SPY", "QQQ"];
 
@@ -119,8 +121,7 @@ describe("6682-P03 manual screen tickers reach the shard table", () => {
 
 describe("6682-P04 run_feed_job declares the carrier inputs", () => {
   it("schema carries universe and symbols", async () => {
-    const cmd = new RunFeedJobCommand();
-    const props = ((zodSchemaToJsonSchema(cmd.zodSchema) as any) as { properties: Record<string, unknown> }).properties;
+    const props = ((zodSchemaToJsonSchema(runFeedJobOperation.inputSchema as never) as any) as { properties: Record<string, unknown> }).properties;
     expect(props).toHaveProperty("universe");
     expect(props).toHaveProperty("symbols");
   });

@@ -16,13 +16,14 @@
  * and the door refuses without one.
  */
 import { describe, it, expect } from "vitest";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { MCP_TOOLS } from "../src/mcps/openaimp/index";
 import {
-  RunEnrichJobCommand,
-  GetEnrichJobStatusCommand,
-  ListEnrichJobsCommand,
-  ManageEnrichJobCommand,
-} from "../src/mcps/openaimp/enrichJobCommands";
+  runEnrichJobOperation,
+  getEnrichJobStatusOperation,
+  listEnrichJobsOperation,
+  manageEnrichJobOperation,
+  type FloDoorContext,
+} from "@supra/flo/doors";
 import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
@@ -49,6 +50,22 @@ import {
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";
+
+
+/** #7793: adapt the turn context to the SupraFlo door context. */
+function floCtx(context: any): FloDoorContext {
+  return {
+    env: context.env,
+    actingLogin: context.actingLogin?.(),
+    sessionId: context.sessionId,
+    audit: context.audit ?? (() => {}),
+    getJob: context.getJob,
+    listJobs: context.listJobs,
+    storage: context.storage,
+    traceparent: context.traceparent?.(),
+    scopedJobListModes: context.scopedJobListModes,
+  };
+}
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const ENRICH_ID = "yahoo-quotes-enrich";
@@ -174,11 +191,11 @@ async function makeContext(withIdentity = true) {
 
 describe("enrich-job copilot tools (#3536)", () => {
   it("the catalog carries the four enrich-job tools", () => {
-    const names = McpToolFactory.getToolDefinitions().map((d) => d.name);
+    const names = MCP_TOOLS.map((d) => d.name);
     // Issue #3917: the catalog SIZE is not pinned here — one new tool would
     // rewrite this line in eleven suites. The tool↔scope accounting pin lives
     // in tests/tool_attribution_audit_1763.test.ts (sets must match exactly).
-    for (const name of ["run_enrich_job", "get_enrich_job_status", "list_enrich_jobs", "manage_enrich_job"]) {
+    for (const name of ["mcp_flo_run_enrich_job", "mcp_flo_get_enrich_job_status", "mcp_flo_list_enrich_jobs", "mcp_flo_manage_enrich_job"]) {
       expect(names).toContain(name);
     }
   });
@@ -187,7 +204,7 @@ describe("enrich-job copilot tools (#3536)", () => {
     const { context, audits, stub } = await makeContext();
     // The feed job runs first (its persisted copy is the input).
     await stub.runPipelineJob("yahoo-quotes");
-    const result = (await new RunEnrichJobCommand().execute({ source: "yahoo enrich" }, context)) as any;
+    const result = (await runEnrichJobOperation.handler({ source: "yahoo enrich" }, floCtx(context))) as any;
     expect(result.jobId).toBe(ENRICH_ID);
     expect(result.state).toBe("completed");
     expect(result.status.enrich.snapshot.rowsPersisted).toBe(2);
@@ -196,7 +213,7 @@ describe("enrich-job copilot tools (#3536)", () => {
 
   it("run_enrich_job with no persisted copy surfaces the refusal, never a fake success", async () => {
     const { context } = await makeContext();
-    const result = (await new RunEnrichJobCommand().execute({ source: "enrich alpaca" }, context)) as any;
+    const result = (await runEnrichJobOperation.handler({ source: "enrich alpaca" }, floCtx(context))) as any;
     expect(result.state).toBe("failed");
     expect(result.error).toContain("ENRICH_INPUT_MISSING");
     expect(result.status.enrich.state).toBe("ready"); // the failed run IS recorded
@@ -206,11 +223,11 @@ describe("enrich-job copilot tools (#3536)", () => {
   it("get + list report the merged status the UX renders", async () => {
     const { context, stub } = await makeContext();
     await stub.runPipelineJob("yahoo-quotes");
-    await new RunEnrichJobCommand().execute({ source: "yahoo enrich" }, context);
-    const status = (await new GetEnrichJobStatusCommand().execute({ source: ENRICH_ID }, context)) as any;
+    await runEnrichJobOperation.handler({ source: "yahoo enrich" }, floCtx(context));
+    const status = (await getEnrichJobStatusOperation.handler({ source: ENRICH_ID }, floCtx(context))) as any;
     expect(status.jobId).toBe(ENRICH_ID);
     expect(status.enrich.snapshot.inputRunId).toBeTruthy();
-    const list = (await new ListEnrichJobsCommand().execute({}, context)) as any;
+    const list = (await listEnrichJobsOperation.handler({}, floCtx(context))) as any;
     expect(list.jobs).toHaveLength(4); // #7523: 19 → 4.
     expect(list.jobs.map((j: any) => j.jobId)).toContain(ENRICH_ID);
   });
@@ -218,10 +235,10 @@ describe("enrich-job copilot tools (#3536)", () => {
   it("manage_enrich_job retry re-runs through the control plane", async () => {
     const { context, stub } = await makeContext();
     await stub.runPipelineJob("yahoo-quotes");
-    await new RunEnrichJobCommand().execute({ source: "yahoo enrich" }, context);
-    const managed = (await new ManageEnrichJobCommand().execute(
+    await runEnrichJobOperation.handler({ source: "yahoo enrich" }, floCtx(context));
+    const managed = (await manageEnrichJobOperation.handler(
       { source: "yahoo enrich", action: "retry" },
-      context,
+      floCtx(context),
     )) as any;
     expect(managed.action).toBe("retry");
     expect(managed.run.state).toBe("completed");
@@ -230,14 +247,14 @@ describe("enrich-job copilot tools (#3536)", () => {
   it("the door refuses without an acting identity, and unknown names by code", async () => {
     const { context } = await makeContext(false);
     await expect(
-      new RunEnrichJobCommand().execute({ source: "yahoo enrich" }, context),
+      runEnrichJobOperation.handler({ source: "yahoo enrich" }, floCtx(context)),
     ).rejects.toMatchObject({ code: "identity_required" });
     const identified = (await makeContext()).context;
     await expect(
-      new GetEnrichJobStatusCommand().execute({ source: "enrich bitcoin" }, identified),
+      getEnrichJobStatusOperation.handler({ source: "enrich bitcoin" }, floCtx(identified)),
     ).rejects.toBeInstanceOf(MeshDoorError);
     await expect(
-      new GetEnrichJobStatusCommand().execute({ source: "enrich bitcoin" }, identified),
+      getEnrichJobStatusOperation.handler({ source: "enrich bitcoin" }, floCtx(identified)),
     ).rejects.toMatchObject({ code: "enrich_job_not_found" });
   });
 });

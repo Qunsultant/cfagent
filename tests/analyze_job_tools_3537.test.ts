@@ -16,13 +16,14 @@
  * and the door refuses without one.
  */
 import { describe, it, expect } from "vitest";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { MCP_TOOLS } from "../src/mcps/openaimp/index";
 import {
-  RunAnalyzeJobCommand,
-  GetAnalyzeJobStatusCommand,
-  ListAnalyzeJobsCommand,
-  ManageAnalyzeJobCommand,
-} from "../src/mcps/openaimp/analyzeJobCommands";
+  runAnalyzeJobOperation,
+  getAnalyzeJobStatusOperation,
+  listAnalyzeJobsOperation,
+  manageAnalyzeJobOperation,
+  type FloDoorContext,
+} from "@supra/flo/doors";
 import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
@@ -54,6 +55,22 @@ import {
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";
+
+
+/** #7793: adapt the turn context to the SupraFlo door context. */
+function floCtx(context: any): FloDoorContext {
+  return {
+    env: context.env,
+    actingLogin: context.actingLogin?.(),
+    sessionId: context.sessionId,
+    audit: context.audit ?? (() => {}),
+    getJob: context.getJob,
+    listJobs: context.listJobs,
+    storage: context.storage,
+    traceparent: context.traceparent?.(),
+    scopedJobListModes: context.scopedJobListModes,
+  };
+}
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const ENRICH_ID = "yahoo-quotes-enrich";
@@ -195,11 +212,11 @@ async function makeContext(withIdentity = true) {
 
 describe("analyze-job copilot tools (#3537)", () => {
   it("the catalog carries the four analyze-job tools", () => {
-    const names = McpToolFactory.getToolDefinitions().map((d) => d.name);
+    const names = MCP_TOOLS.map((d) => d.name);
     // Issue #3917: the catalog SIZE is not pinned here — one new tool would
     // rewrite this line in eleven suites. The tool↔scope accounting pin lives
     // in tests/tool_attribution_audit_1763.test.ts (sets must match exactly).
-    for (const name of ["run_analyze_job", "get_analyze_job_status", "list_analyze_jobs", "manage_analyze_job"]) {
+    for (const name of ["mcp_flo_run_analyze_job", "mcp_flo_get_analyze_job_status", "mcp_flo_list_analyze_jobs", "mcp_flo_manage_analyze_job"]) {
       expect(names).toContain(name);
     }
   });
@@ -209,7 +226,7 @@ describe("analyze-job copilot tools (#3537)", () => {
     // The chain runs first (feed copy → enriched copy are the inputs).
     await stub.runPipelineJob("yahoo-quotes");
     await stub.runPipelineJob(ENRICH_ID);
-    const result = (await new RunAnalyzeJobCommand().execute({ source: "yahoo analyze" }, context)) as any;
+    const result = (await runAnalyzeJobOperation.handler({ source: "yahoo analyze" }, floCtx(context))) as any;
     expect(result.jobId).toBe(ANALYZE_ID);
     expect(result.state).toBe("completed");
     expect(result.status.analyze.snapshot.rowsPersisted).toBe(2);
@@ -219,7 +236,7 @@ describe("analyze-job copilot tools (#3537)", () => {
 
   it("run_analyze_job with no persisted enriched copy surfaces the refusal, never a fake success", async () => {
     const { context } = await makeContext();
-    const result = (await new RunAnalyzeJobCommand().execute({ source: "analyze alpaca" }, context)) as any;
+    const result = (await runAnalyzeJobOperation.handler({ source: "analyze alpaca" }, floCtx(context))) as any;
     expect(result.state).toBe("failed");
     expect(result.error).toContain("ANALYZE_INPUT_MISSING");
     expect(result.status.analyze.state).toBe("ready"); // the failed run IS recorded
@@ -230,11 +247,11 @@ describe("analyze-job copilot tools (#3537)", () => {
     const { context, stub } = await makeContext();
     await stub.runPipelineJob("yahoo-quotes");
     await stub.runPipelineJob(ENRICH_ID);
-    await new RunAnalyzeJobCommand().execute({ source: "yahoo analyze" }, context);
-    const status = (await new GetAnalyzeJobStatusCommand().execute({ source: ANALYZE_ID }, context)) as any;
+    await runAnalyzeJobOperation.handler({ source: "yahoo analyze" }, floCtx(context));
+    const status = (await getAnalyzeJobStatusOperation.handler({ source: ANALYZE_ID }, floCtx(context))) as any;
     expect(status.jobId).toBe(ANALYZE_ID);
     expect(status.analyze.snapshot.inputRunId).toBeTruthy();
-    const list = (await new ListAnalyzeJobsCommand().execute({}, context)) as any;
+    const list = (await listAnalyzeJobsOperation.handler({}, floCtx(context))) as any;
     expect(list.jobs).toHaveLength(4); // #7523: 19 → 4 (see analyze_pipeline_jobs).
     expect(list.jobs.map((j: any) => j.jobId)).toContain(ANALYZE_ID);
   });
@@ -243,10 +260,10 @@ describe("analyze-job copilot tools (#3537)", () => {
     const { context, stub } = await makeContext();
     await stub.runPipelineJob("yahoo-quotes");
     await stub.runPipelineJob(ENRICH_ID);
-    await new RunAnalyzeJobCommand().execute({ source: "yahoo analyze" }, context);
-    const managed = (await new ManageAnalyzeJobCommand().execute(
+    await runAnalyzeJobOperation.handler({ source: "yahoo analyze" }, floCtx(context));
+    const managed = (await manageAnalyzeJobOperation.handler(
       { source: "yahoo analyze", action: "retry" },
-      context,
+      floCtx(context),
     )) as any;
     expect(managed.action).toBe("retry");
     expect(managed.run.state).toBe("completed");
@@ -255,14 +272,14 @@ describe("analyze-job copilot tools (#3537)", () => {
   it("the door refuses without an acting identity, and unknown names by code", async () => {
     const { context } = await makeContext(false);
     await expect(
-      new RunAnalyzeJobCommand().execute({ source: "yahoo analyze" }, context),
+      runAnalyzeJobOperation.handler({ source: "yahoo analyze" }, floCtx(context)),
     ).rejects.toMatchObject({ code: "identity_required" });
     const identified = (await makeContext()).context;
     await expect(
-      new GetAnalyzeJobStatusCommand().execute({ source: "analyze bitcoin" }, identified),
+      getAnalyzeJobStatusOperation.handler({ source: "analyze bitcoin" }, floCtx(identified)),
     ).rejects.toBeInstanceOf(MeshDoorError);
     await expect(
-      new GetAnalyzeJobStatusCommand().execute({ source: "analyze bitcoin" }, identified),
+      getAnalyzeJobStatusOperation.handler({ source: "analyze bitcoin" }, floCtx(identified)),
     ).rejects.toMatchObject({ code: "analyze_job_not_found" });
   });
 });

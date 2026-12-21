@@ -14,13 +14,14 @@
  * rides the turn context, and the door refuses without one.
  */
 import { describe, it, expect } from "vitest";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { MCP_TOOLS } from "../src/mcps/openaimp/index";
 import {
-  RunFeedJobCommand,
-  GetFeedJobStatusCommand,
-  ListFeedJobsCommand,
-  ManageFeedJobCommand,
-} from "@supra/tap/commands";
+  runFeedJobOperation,
+  getFeedJobStatusOperation,
+  listFeedJobsOperation,
+  manageFeedJobOperation,
+  type FloDoorContext,
+} from "@supra/flo/doors";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
@@ -40,6 +41,22 @@ import {
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";
+
+
+/** #7793: adapt the turn context to the SupraFlo door context. */
+function floCtx(context: any): FloDoorContext {
+  return {
+    env: context.env,
+    actingLogin: context.actingLogin?.(),
+    sessionId: context.sessionId,
+    audit: context.audit ?? (() => {}),
+    getJob: context.getJob,
+    listJobs: context.listJobs,
+    storage: context.storage,
+    traceparent: context.traceparent?.(),
+    scopedJobListModes: context.scopedJobListModes,
+  };
+}
 
 const T0 = Date.parse("2026-11-06T12:00:00.000Z");
 
@@ -149,18 +166,18 @@ async function makeContext(withIdentity = true) {
 
 describe("feed-job copilot tools (#3535)", () => {
   it("the catalog carries the four feed-job tools", () => {
-    const names = McpToolFactory.getToolDefinitions().map((d) => d.name);
+    const names = MCP_TOOLS.map((d) => d.name);
     // Issue #3917: the catalog SIZE is not pinned here — one new tool would
     // rewrite this line in eleven suites. The tool↔scope accounting pin lives
     // in tests/tool_attribution_audit_1763.test.ts (sets must match exactly).
-    for (const name of ["run_feed_job", "get_feed_job_status", "list_feed_jobs", "manage_feed_job"]) {
+    for (const name of ["mcp_flo_run_feed_job", "mcp_flo_get_feed_job_status", "mcp_flo_list_feed_jobs", "mcp_flo_manage_feed_job"]) {
       expect(names).toContain(name);
     }
   });
 
   it("run_feed_job 'yahoo' runs the Yahoo job and returns its status", async () => {
     const { context, audits } = await makeContext();
-    const result = (await new RunFeedJobCommand().execute({ source: "yahoo" }, context)) as any;
+    const result = (await runFeedJobOperation.handler({ source: "yahoo" }, floCtx(context))) as any;
     expect(result.jobId).toBe("yahoo-quotes");
     expect(result.state).toBe("completed");
     expect(result.status.feed.state).toBe("ready");
@@ -170,7 +187,7 @@ describe("feed-job copilot tools (#3535)", () => {
 
   it("get_feed_job_status reports the honest never-run state", async () => {
     const { context } = await makeContext();
-    const result = (await new GetFeedJobStatusCommand().execute({ source: "alpaca" }, context)) as any;
+    const result = (await getFeedJobStatusOperation.handler({ source: "alpaca" }, floCtx(context))) as any;
     expect(result.jobId).toBe("alpaca-quotes");
     expect(result.feed.state).toBe("never-run");
     expect(result.feed.lastRun).toBeNull();
@@ -178,7 +195,7 @@ describe("feed-job copilot tools (#3535)", () => {
 
   it("list_feed_jobs returns every feed job's merged view", async () => {
     const { context } = await makeContext();
-    const result = (await new ListFeedJobsCommand().execute({}, context)) as any;
+    const result = (await listFeedJobsOperation.handler({}, floCtx(context))) as any;
     // #4065 pin update: three options-chains jobs join the registry.
     expect(result.jobs).toHaveLength(13); // #7523: 13 parameterized jobs (15 fixed-universe retired)
     const ids = result.jobs.map((j: any) => j.jobId);
@@ -190,10 +207,10 @@ describe("feed-job copilot tools (#3535)", () => {
 
   it("manage_feed_job retries a completed run through the same plane", async () => {
     const { context } = await makeContext();
-    await new RunFeedJobCommand().execute({ source: "yahoo" }, context);
-    const result = (await new ManageFeedJobCommand().execute(
+    await runFeedJobOperation.handler({ source: "yahoo" }, floCtx(context));
+    const result = (await manageFeedJobOperation.handler(
       { source: "yahoo", action: "retry" },
-      context,
+      floCtx(context),
     )) as any;
     expect(result.jobId).toBe("yahoo-quotes");
     expect(result.action).toBe("retry");
@@ -204,14 +221,14 @@ describe("feed-job copilot tools (#3535)", () => {
   it("an unknown source refuses by name (feed_job_not_found)", async () => {
     const { context } = await makeContext();
     await expect(
-      new RunFeedJobCommand().execute({ source: "bloomberg" }, context),
+      runFeedJobOperation.handler({ source: "bloomberg" }, floCtx(context)),
     ).rejects.toThrow(/No feed job matches "bloomberg"/);
   });
 
   it("no acting identity refuses before dispatch (identity_required)", async () => {
     const { context } = await makeContext(false);
     await expect(
-      new RunFeedJobCommand().execute({ source: "yahoo" }, context),
+      runFeedJobOperation.handler({ source: "yahoo" }, floCtx(context)),
     ).rejects.toThrow(/requires the chat turn's acting identity/);
   });
 });

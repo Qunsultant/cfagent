@@ -13,15 +13,11 @@
  * reaches it through the trading boundary (screenerPipeline →
  * dataProviders/lifecycle), so it exports only modules whose transitive
  * graph resolves in a browser. The two server-only entries are NOT
- * re-exported here and have their own aliases: the MCP commands
- * (@supra/tap/commands) pull the orchestrator door graph
- * (meshDoors → trading-agent → thinkAdapter → @cloudflare/think), whose
- * `cloudflare:workers` import has no browser resolver — re-exporting them
- * here broke `npm run build` (proven: build fails with the commands or the
- * registry in this barrel, passes without both). The registry
- * (@supra/tap/registry) binds the commands namespace, so it is server-only
- * too. Server code imports commands/registry through those aliases; the
- * barrel stays the one surface every other consumer uses.
+ * re-exported here: the registry (@supra/tap/registry) is
+ * server-only. The feed-job MCP commands moved to the SupraFlo
+ * door registry (#7793, @supra/flo/doors) — no tap commands
+ * entry remains. The barrel stays the one surface every other
+ * consumer uses.
  */
 export * from "./catalog/feedJobCodes";
 export * from "./catalog/feedPipelineJobs";

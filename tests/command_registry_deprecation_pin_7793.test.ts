@@ -37,9 +37,16 @@
  * Allowlists and baselines are now exact: shrinking requires removing
  * the entry / lowering the baseline in the same PR.
  *
+ * SupraFlo JOB slice (#7793): the 36 JOB commands (async-job
+ * reads, job status/control, scheduled goals, feed/enrich/
+ * analyze/generate/deliver/pipeline-chain doors) moved to
+ * direct registration from the SupraFlo home (@supra/flo/doors,
+ * mcp_flo_* tools + api_flo_* routes from one registry);
+ * baseline 166 -> 130 in the same PR.
+ *
  * Counting rules:
  *  - Command registrations: `self.registerTool(` call sites in
- *    src/mcps/openaimp/commands.ts (157) plus
+ *    src/mcps/openaimp/commands.ts (121) plus
  *    `registerBootstrapDomainCommand("` calls in
  *    src/services/platformDomainCommands.ts (9) = 166. The two direct
  *    `PlatformCommandRegistry.registerTool(` sites are the register
@@ -71,7 +78,7 @@ const SRC_DIR = path.join(REPO_ROOT, "src");
 const SCANNED_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
 
 /** #7793 shrink-only baselines — lower these as slices land, never raise. */
-const REGISTRATION_BASELINE = 166;
+const REGISTRATION_BASELINE = 130;
 const DIRECT_REGISTRATION_BASELINE = 2;
 
 const REGISTRY_CONSUMER_ALLOWLIST = [

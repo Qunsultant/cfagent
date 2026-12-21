@@ -15,13 +15,14 @@
  * context, and the door refuses without one.
  */
 import { describe, it, expect } from "vitest";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { MCP_TOOLS } from "../src/mcps/openaimp/index";
 import {
-  RunGenerateJobCommand,
-  GetGenerateJobStatusCommand,
-  ListGenerateJobsCommand,
-  ManageGenerateJobCommand,
-} from "../src/mcps/openaimp/generateJobCommands";
+  runGenerateJobOperation,
+  getGenerateJobStatusOperation,
+  listGenerateJobsOperation,
+  manageGenerateJobOperation,
+  type FloDoorContext,
+} from "@supra/flo/doors";
 import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
@@ -58,6 +59,22 @@ import {
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";
+
+
+/** #7793: adapt the turn context to the SupraFlo door context. */
+function floCtx(context: any): FloDoorContext {
+  return {
+    env: context.env,
+    actingLogin: context.actingLogin?.(),
+    sessionId: context.sessionId,
+    audit: context.audit ?? (() => {}),
+    getJob: context.getJob,
+    listJobs: context.listJobs,
+    storage: context.storage,
+    traceparent: context.traceparent?.(),
+    scopedJobListModes: context.scopedJobListModes,
+  };
+}
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const ENRICH_ID = "yahoo-quotes-enrich";
@@ -219,11 +236,11 @@ async function runChainToAnalyze(stub: { runPipelineJob: (jobId: string) => Prom
 
 describe("generate-job copilot tools (#3538)", () => {
   it("the catalog carries the four generate-job tools", () => {
-    const names = McpToolFactory.getToolDefinitions().map((d) => d.name);
+    const names = MCP_TOOLS.map((d) => d.name);
     // Issue #3917: the catalog SIZE is not pinned here — one new tool would
     // rewrite this line in eleven suites. The tool↔scope accounting pin lives
     // in tests/tool_attribution_audit_1763.test.ts (sets must match exactly).
-    for (const name of ["run_generate_job", "get_generate_job_status", "list_generate_jobs", "manage_generate_job"]) {
+    for (const name of ["mcp_flo_run_generate_job", "mcp_flo_get_generate_job_status", "mcp_flo_list_generate_jobs", "mcp_flo_manage_generate_job"]) {
       expect(names).toContain(name);
     }
   });
@@ -232,7 +249,7 @@ describe("generate-job copilot tools (#3538)", () => {
     const { context, audits, stub } = await makeContext();
     // The chain runs first (feed copy → enriched copy → analyzed copy are the inputs).
     await runChainToAnalyze(stub);
-    const result = (await new RunGenerateJobCommand().execute({ source: "yahoo generate" }, context)) as any;
+    const result = (await runGenerateJobOperation.handler({ source: "yahoo generate" }, floCtx(context))) as any;
     expect(result.jobId).toBe(GENERATE_ID);
     expect(result.state).toBe("completed");
     expect(result.status.generate.snapshot.reportsPersisted).toBe(1);
@@ -244,7 +261,7 @@ describe("generate-job copilot tools (#3538)", () => {
 
   it("run_generate_job with no persisted analyzed copy surfaces the refusal, never a fake success", async () => {
     const { context } = await makeContext();
-    const result = (await new RunGenerateJobCommand().execute({ source: "generate alpaca" }, context)) as any;
+    const result = (await runGenerateJobOperation.handler({ source: "generate alpaca" }, floCtx(context))) as any;
     expect(result.state).toBe("failed");
     expect(result.error).toContain("GENERATE_INPUT_MISSING");
     expect(result.status.generate.state).toBe("ready"); // the failed run IS recorded
@@ -254,11 +271,11 @@ describe("generate-job copilot tools (#3538)", () => {
   it("get + list report the merged status the UX renders", async () => {
     const { context, stub } = await makeContext();
     await runChainToAnalyze(stub);
-    await new RunGenerateJobCommand().execute({ source: "yahoo generate" }, context);
-    const status = (await new GetGenerateJobStatusCommand().execute({ source: GENERATE_ID }, context)) as any;
+    await runGenerateJobOperation.handler({ source: "yahoo generate" }, floCtx(context));
+    const status = (await getGenerateJobStatusOperation.handler({ source: GENERATE_ID }, floCtx(context))) as any;
     expect(status.jobId).toBe(GENERATE_ID);
     expect(status.generate.snapshot.inputRunId).toBeTruthy();
-    const list = (await new ListGenerateJobsCommand().execute({}, context)) as any;
+    const list = (await listGenerateJobsOperation.handler({}, floCtx(context))) as any;
     expect(list.jobs).toHaveLength(4); // #7523: 19 → 4.
     expect(list.jobs.map((j: any) => j.jobId)).toContain(GENERATE_ID);
   });
@@ -266,10 +283,10 @@ describe("generate-job copilot tools (#3538)", () => {
   it("manage_generate_job retry re-runs through the control plane", async () => {
     const { context, stub } = await makeContext();
     await runChainToAnalyze(stub);
-    await new RunGenerateJobCommand().execute({ source: "yahoo generate" }, context);
-    const managed = (await new ManageGenerateJobCommand().execute(
+    await runGenerateJobOperation.handler({ source: "yahoo generate" }, floCtx(context));
+    const managed = (await manageGenerateJobOperation.handler(
       { source: "yahoo generate", action: "retry" },
-      context,
+      floCtx(context),
     )) as any;
     expect(managed.action).toBe("retry");
     expect(managed.run.state).toBe("completed");
@@ -278,14 +295,14 @@ describe("generate-job copilot tools (#3538)", () => {
   it("the door refuses without an acting identity, and unknown names by code", async () => {
     const { context } = await makeContext(false);
     await expect(
-      new RunGenerateJobCommand().execute({ source: "yahoo generate" }, context),
+      runGenerateJobOperation.handler({ source: "yahoo generate" }, floCtx(context)),
     ).rejects.toMatchObject({ code: "identity_required" });
     const identified = (await makeContext()).context;
     await expect(
-      new GetGenerateJobStatusCommand().execute({ source: "generate bitcoin" }, identified),
+      getGenerateJobStatusOperation.handler({ source: "generate bitcoin" }, floCtx(identified)),
     ).rejects.toBeInstanceOf(MeshDoorError);
     await expect(
-      new GetGenerateJobStatusCommand().execute({ source: "generate bitcoin" }, identified),
+      getGenerateJobStatusOperation.handler({ source: "generate bitcoin" }, floCtx(identified)),
     ).rejects.toMatchObject({ code: "generate_job_not_found" });
   });
 });

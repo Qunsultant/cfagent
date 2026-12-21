@@ -27,6 +27,10 @@ import {
   executePlatformCommand,
 } from "./platformCommandRegistry";
 import type { McpToolContext } from "../patterns/interfaces";
+import {
+  SUPRAFLO_DOOR_OPERATIONS,
+  executeSupraFloOperation,
+} from "@supra/flo/doors";
 
 export const OPENAIMP_MCP_TOOL_PREFIX = "tool_openaimp_";
 export const OPENAIMP_NLQ_TOOL_KEY = `${OPENAIMP_MCP_TOOL_PREFIX}execute_nlq`;
@@ -86,9 +90,14 @@ export function computeStockCopilotMcpActivation(deps: {
 }
 
 /**
- * Builds the `tool_openaimp_<name>` ToolSet directly from
- * `PlatformCommandRegistry` for in-process chat-turn execution, without
- * `this.mcp` (`cf_agents_mcp_servers` SQLite table) or `/mcp` HTTP loopback.
+ * Builds the `tool_openaimp_<name>` ToolSet for in-process
+ * chat-turn execution, without `this.mcp`
+ * (`cf_agents_mcp_servers` SQLite table) or `/mcp` HTTP
+ * loopback: remaining platform commands from
+ * `PlatformCommandRegistry`, plus the generated SupraFlo JOB
+ * tools (`tool_openaimp_mcp_flo_<operation>`, #7793) executed
+ * directly from the SupraFlo door registry — never through
+ * the command registry or the SupraFlo MCP job wrapper.
  */
 export function createPlatformCatalogTurnTools(
   baseContext: Omit<McpToolContext, "facade" | "executionId" | "principal">,
@@ -119,6 +128,32 @@ export function createPlatformCatalogTurnTools(
           getJob: baseContext.getJob,
           listJobs: baseContext.listJobs,
           audit: baseContext.audit,
+        });
+      },
+    });
+  }
+  for (const op of SUPRAFLO_DOOR_OPERATIONS) {
+    const key = `${OPENAIMP_MCP_TOOL_PREFIX}${op.mcpName}`;
+    tools[key] = tool({
+      description: op.description,
+      inputSchema: op.inputSchema as never,
+      execute: async (input: Record<string, unknown>) => {
+        const login = baseContext.actingLogin?.()?.trim() || undefined;
+        if (!login) {
+          throw new Error(
+            `${MESH_MCP_IDENTITY_REQUIRED}: turn tool '${op.mcpName}' requires an active turn identity.`,
+          );
+        }
+        return executeSupraFloOperation(op, input ?? {}, {
+          env: baseContext.env,
+          actingLogin: login,
+          sessionId: baseContext.sessionId,
+          audit: baseContext.audit,
+          getJob: baseContext.getJob,
+          listJobs: baseContext.listJobs,
+          storage: baseContext.storage as { sql?: unknown } | undefined,
+          traceparent: baseContext.traceparent?.(),
+          scopedJobListModes: baseContext.scopedJobListModes,
         });
       },
     });

@@ -23,13 +23,14 @@
  */
 import { describe, it, expect } from "vitest";
 import { MockSqlStorage } from "./mock-sql";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { MCP_TOOLS } from "../src/mcps/openaimp/index";
 import {
-  RunFeedJobCommand,
-  GetFeedJobScheduleCommand,
-  SetFeedJobScheduleCommand,
-} from "@supra/tap/commands";
-import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
+  runFeedJobOperation,
+  getFeedJobScheduleOperation,
+  setFeedJobScheduleOperation,
+  type FloDoorContext,
+} from "@supra/flo/doors";
+import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import {
   JobPipelineControl,
@@ -66,6 +67,22 @@ import type { JobOutcomeInput } from "../src/data/jobOutcomePorts";
 import type { DataProvider, DataResult, QuoteResult } from "../src/trading/dataProviders/contract";
 import type { MarketDataResearchQuote } from "../src/types";
 import type { Env } from "../src/types";
+
+
+/** #7793: adapt the turn context to the SupraFlo door context. */
+function floCtx(context: any): FloDoorContext {
+  return {
+    env: context.env,
+    actingLogin: context.actingLogin?.(),
+    sessionId: context.sessionId,
+    audit: context.audit ?? (() => {}),
+    getJob: context.getJob,
+    listJobs: context.listJobs,
+    storage: context.storage,
+    traceparent: context.traceparent?.(),
+    scopedJobListModes: context.scopedJobListModes,
+  };
+}
 
 const T0 = Date.parse("2026-11-08T12:00:00.000Z");
 
@@ -452,21 +469,21 @@ async function makeScheduleContext(withIdentity = true) {
 
 describe("feed-job schedule copilot tools (#3530 slice B)", () => {
   it("the catalog carries both schedule tools with sibling scopes", () => {
-    const names = McpToolFactory.getToolDefinitions().map((d) => d.name);
+    const names = MCP_TOOLS.map((d) => d.name);
     // Issue #3917: the catalog SIZE is not pinned here — one new tool would
     // rewrite this line in eleven suites. The tool↔scope accounting pin lives
     // in tests/tool_attribution_audit_1763.test.ts (sets must match exactly).
-    expect(names).toContain("get_feed_job_schedule");
-    expect(names).toContain("set_feed_job_schedule");
-    expect(MCP_TOOL_SCOPES["get_feed_job_schedule"]).toBe("mcp:read");
-    expect(MCP_TOOL_SCOPES["set_feed_job_schedule"]).toBe("mcp:write");
+    expect(names).toContain("mcp_flo_get_feed_job_schedule");
+    expect(names).toContain("mcp_flo_set_feed_job_schedule");
+    expect(resolveToolScope("mcp_flo_get_feed_job_schedule")).toBe("mcp:read");
+    expect(resolveToolScope("mcp_flo_set_feed_job_schedule")).toBe("mcp:write");
   });
 
   it("get_feed_job_schedule reports the stored schedule", async () => {
     const { context } = await makeScheduleContext();
-    const result = (await new GetFeedJobScheduleCommand().execute(
+    const result = (await getFeedJobScheduleOperation.handler(
       { source: "yahoo" },
-      context,
+      floCtx(context),
     )) as any;
     expect(result.jobId).toBe("yahoo-quotes");
     expect(result.schedule).toEqual({
@@ -479,14 +496,14 @@ describe("feed-job schedule copilot tools (#3530 slice B)", () => {
 
   it("set then get round-trips the cadence, and the stored definition carries it", async () => {
     const { context, control } = await makeScheduleContext();
-    const set = (await new SetFeedJobScheduleCommand().execute(
+    const set = (await setFeedJobScheduleOperation.handler(
       { source: "yahoo", intervalMinutes: 25 },
-      context,
+      floCtx(context),
     )) as any;
     expect(set.schedule.interval).toBe("every 25 minutes");
-    const got = (await new GetFeedJobScheduleCommand().execute(
+    const got = (await getFeedJobScheduleOperation.handler(
       { source: "yahoo" },
-      context,
+      floCtx(context),
     )) as any;
     expect(got.schedule.interval).toBe("every 25 minutes");
     const view = await control.getJob("yahoo-quotes");
@@ -495,18 +512,18 @@ describe("feed-job schedule copilot tools (#3530 slice B)", () => {
 
   it("disabling preserves the cadence; a cron patch supersedes the interval", async () => {
     const { context } = await makeScheduleContext();
-    const off = (await new SetFeedJobScheduleCommand().execute(
+    const off = (await setFeedJobScheduleOperation.handler(
       { source: "yahoo", enabled: false },
-      context,
+      floCtx(context),
     )) as any;
     expect(off.schedule).toEqual({
       enabled: false,
       interval: "every 43200 minutes",
       cron: null,
     });
-    const cron = (await new SetFeedJobScheduleCommand().execute(
+    const cron = (await setFeedJobScheduleOperation.handler(
       { source: "yahoo", cron: "0 6 * * *" },
-      context,
+      floCtx(context),
     )) as any;
     expect(cron.schedule.cron).toBe("0 6 * * *");
     expect(cron.schedule.interval).toBeNull();
@@ -518,30 +535,30 @@ describe("feed-job schedule copilot tools (#3530 slice B)", () => {
     const before = (await control.getJob("yahoo-quotes")).definition.config
       .schedule;
     await expect(
-      new SetFeedJobScheduleCommand().execute({ source: "yahoo" }, context),
+      setFeedJobScheduleOperation.handler({ source: "yahoo" }, floCtx(context)),
     ).rejects.toThrow(/FEED_JOB_SCHEDULE_INVALID/);
     await expect(
-      new SetFeedJobScheduleCommand().execute(
+      setFeedJobScheduleOperation.handler(
         { source: "yahoo", intervalMinutes: 0 },
-        context,
+        floCtx(context),
       ),
     ).rejects.toThrow(/FEED_JOB_SCHEDULE_INVALID/);
     await expect(
-      new SetFeedJobScheduleCommand().execute(
+      setFeedJobScheduleOperation.handler(
         { source: "yahoo", intervalMinutes: 15, cron: "0 6 * * *" },
-        context,
+        floCtx(context),
       ),
     ).rejects.toThrow(/FEED_JOB_SCHEDULE_INVALID/);
     await expect(
-      new SetFeedJobScheduleCommand().execute(
+      setFeedJobScheduleOperation.handler(
         { source: "yahoo", enabled: "yes" as any },
-        context,
+        floCtx(context),
       ),
     ).rejects.toThrow(/FEED_JOB_SCHEDULE_INVALID/);
     await expect(
-      new SetFeedJobScheduleCommand().execute(
+      setFeedJobScheduleOperation.handler(
         { source: "yahoo", bogus: 1 } as any,
-        context,
+        floCtx(context),
       ),
     ).rejects.toThrow(/FEED_JOB_SCHEDULE_INVALID/);
     const after = (await control.getJob("yahoo-quotes")).definition.config
@@ -552,33 +569,33 @@ describe("feed-job schedule copilot tools (#3530 slice B)", () => {
   it("both schedule tools refuse without the turn's acting identity", async () => {
     const { context } = await makeScheduleContext(false);
     await expect(
-      new GetFeedJobScheduleCommand().execute({ source: "yahoo" }, context),
+      getFeedJobScheduleOperation.handler({ source: "yahoo" }, floCtx(context)),
     ).rejects.toThrow(/requires the chat turn's acting identity/);
     await expect(
-      new SetFeedJobScheduleCommand().execute(
+      setFeedJobScheduleOperation.handler(
         { source: "yahoo", intervalMinutes: 25 },
-        context,
+        floCtx(context),
       ),
     ).rejects.toThrow(/requires the chat turn's acting identity/);
     // Identity is checked before patch validation (the route's order:
     // session first, body second).
     await expect(
-      new SetFeedJobScheduleCommand().execute({ source: "yahoo" }, context),
+      setFeedJobScheduleOperation.handler({ source: "yahoo" }, floCtx(context)),
     ).rejects.toThrow(/requires the chat turn's acting identity/);
   });
 
   it("an unknown source refuses by name (feed_job_not_found)", async () => {
     const { context } = await makeScheduleContext();
     await expect(
-      new GetFeedJobScheduleCommand().execute({ source: "bloomberg" }, context),
+      getFeedJobScheduleOperation.handler({ source: "bloomberg" }, floCtx(context)),
     ).rejects.toThrow(/No feed job matches "bloomberg"/);
   });
 
   it("run_feed_job still works alongside the new tools", async () => {
     const { context } = await makeScheduleContext();
-    const result = (await new RunFeedJobCommand().execute(
+    const result = (await runFeedJobOperation.handler(
       { source: "yahoo" },
-      context,
+      floCtx(context),
     )) as any;
     expect(result.state).toBe("completed");
   });

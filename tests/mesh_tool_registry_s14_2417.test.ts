@@ -161,10 +161,12 @@ const EXPECTED_STATUS: Record<string, MeshToolFamilyStatus> = {
   "account-binding-mcp-commands": "live",
   // #7838: generated SupraRes screener doors (non-factory toolNames).
   "generated-screener-doors": "live",
+  // #7793: generated SupraFlo JOB doors (direct registration).
+  "generated-supraflo-doors": "live",
 };
 
 describe("tool family status table (#2417)", () => {
-  it("records exactly the 25 expected families, no more, no fewer", () => {
+  it("records exactly the 26 expected families, no more, no fewer", () => {
     expect(MESH_TOOL_FAMILIES.map((f) => f.id).sort()).toEqual(
       Object.keys(EXPECTED_STATUS).sort(),
     );

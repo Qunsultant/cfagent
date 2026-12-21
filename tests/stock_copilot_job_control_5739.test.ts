@@ -28,9 +28,11 @@ import {
   PIPELINE_JOB_OPERATIONS,
   type PipelineJobOperation,
 } from "../src/agents/orchestrator/meshDoors";
-import { StockCopilotJobControlCommand } from "../src/mcps/openaimp/jobStageControlCommands";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
+import {
+  stockCopilotJobControlOperation,
+} from "@supra/flo/doors";
+import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
+import { declareSupraFloToolScopes } from "@supra/flo/doors";
 
 interface Call {
   method: string;
@@ -80,11 +82,10 @@ const JOB = "yahoo-technicals";
 
 describe("5739-P01 the tool is registered", () => {
   it("exposes stock_copilot_job_control with the five operations", () => {
-    const tool = McpToolFactory.getTool("stock_copilot_job_control");
-    expect(tool).toBeDefined();
-    expect(tool!.name).toBe("stock_copilot_job_control");
-    expect(((zodSchemaToJsonSchema(tool!.zodSchema) as any) as any).required).toEqual(["jobId", "operation"]);
-    expect(((zodSchemaToJsonSchema(tool!.zodSchema) as any) as any).properties.operation.enum).toEqual([
+    const tool = stockCopilotJobControlOperation;
+    expect(tool.mcpName).toBe("mcp_flo_stock_copilot_job_control");
+    expect(((zodSchemaToJsonSchema(tool.inputSchema as never) as any) as any).required).toEqual(["jobId", "operation"]);
+    expect(((zodSchemaToJsonSchema(tool.inputSchema as never) as any) as any).properties.operation.enum).toEqual([
       ...PIPELINE_JOB_OPERATIONS,
     ]);
     expect([...PIPELINE_JOB_OPERATIONS]).toEqual([
@@ -99,8 +100,9 @@ describe("5739-P01 the tool is registered", () => {
 
 describe("5739-P02 the tool is gated as a write", () => {
   it("declares mcp:write, the same scope as the stage tool", () => {
-    expect(MCP_TOOL_SCOPES.stock_copilot_job_control).toBe("mcp:write");
-    expect(MCP_TOOL_SCOPES.stock_copilot_stage_control).toBe("mcp:write");
+    declareSupraFloToolScopes();
+    expect(resolveToolScope("mcp_flo_stock_copilot_job_control")).toBe("mcp:write");
+    expect(resolveToolScope("mcp_flo_stock_copilot_stage_control")).toBe("mcp:write");
   });
 });
 
@@ -175,12 +177,11 @@ describe("5739-P06 the command executes through the door", () => {
   it("returns the engine's answer and audits the call", async () => {
     const { env, calls } = recordedEnv();
     const audited: unknown[] = [];
-    const command = new StockCopilotJobControlCommand();
-    const result = await command.execute(
+    const result = await stockCopilotJobControlOperation.handler(
       { jobId: JOB, operation: "resume" },
       {
         env: env as never,
-        actingLogin: () => "alice",
+        actingLogin: "alice",
         audit: (type: string, _cat: string, payload: unknown) => {
           audited.push({ type, payload });
         },

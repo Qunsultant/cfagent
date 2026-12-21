@@ -45,6 +45,12 @@ import {
   mcpInputToScreenerInput,
 } from "../../supra/suprares/doors/screenerRoutes";
 import { zodSchemaToJsonSchema } from "../../api/commercialSchemas";
+import {
+  SUPRAFLO_DOOR_OPERATIONS,
+  declareSupraFloToolScopes,
+  executeSupraFloOperation,
+  floOperationByMcpName,
+} from "@supra/flo/doors";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { McpSystemFacade } from "../../patterns/facade";
 import {
@@ -155,9 +161,32 @@ export function isGeneratedScreenerTool(name: string): boolean {
   return SCREENER_OPERATIONS.some((op) => op.mcpName === name);
 }
 
+/**
+ * #7793: the generated SupraFlo JOB tools (mcp_flo_*) join the
+ * openaimp catalog from the one SupraFlo registry — the chat
+ * turn discovers them through this server exactly like every
+ * catalog tool, but they are NOT platform commands: no
+ * McpToolFactory / PlatformCommandRegistry registration, and
+ * executeMCPTool dispatches them directly to the generated
+ * door (never the SupraFlo MCP job wrapper).
+ */
+declareSupraFloToolScopes();
+
+export const GENERATED_SUPRAFLO_TOOLS: MCPToolDefinition[] = SUPRAFLO_DOOR_OPERATIONS.map((op) => ({
+  name: op.mcpName,
+  description: op.description,
+  inputSchema: zodSchemaToJsonSchema(op.inputSchema as never) as MCPToolDefinition["inputSchema"],
+}));
+
+/** Generated-door tools execute direct; they never queue. */
+export function isGeneratedSupraFloTool(name: string): boolean {
+  return floOperationByMcpName(name) !== undefined;
+}
+
 export const MCP_TOOLS: MCPToolDefinition[] = [
   ...(McpToolFactory.getToolDefinitions() as MCPToolDefinition[]),
   ...GENERATED_SCREENER_TOOLS,
+  ...GENERATED_SUPRAFLO_TOOLS,
 ];
 
 /**
@@ -340,6 +369,33 @@ export async function executeMCPTool(
     listJobs?: () => unknown[] | Promise<unknown[]>;
   }
 ): Promise<any> {
+  const floOp = floOperationByMcpName(toolName);
+  if (floOp) {
+    // Direct consumption (#7793): caller -> generated SupraFlo
+    // door -> handler. Scope gate first, identity from the
+    // acting-login carrier only, execution in-process — sync
+    // tools answer in the turn and run_* handlers submit their
+    // own job; nothing routes through the MCP job wrapper.
+    const port = context.permissionPort ?? createProductionMcpPermissionPort();
+    const principal = context.principal ?? { kind: "system" as const, login: null };
+    await authorizeMcpToolCall(port, principal, toolName, {
+      sessionId: context.sessionId,
+      audit: context.audit,
+      decisionSink: context.permissionDecisionSink ?? createObservabilitySink(context.env),
+      executionContext: context.executionContext,
+    });
+    return executeSupraFloOperation(floOp, (args ?? {}) as Record<string, unknown>, {
+      env: context.env,
+      actingLogin: context.actingLogin?.(),
+      sessionId: context.sessionId,
+      audit: context.audit,
+      getJob: context.getJob,
+      listJobs: context.listJobs,
+      storage: context.storage as { sql?: unknown } | undefined,
+      traceparent: context.traceparent?.(),
+      scopedJobListModes: context.scopedJobListModes,
+    });
+  }
   const screenerOp = SCREENER_OPERATIONS.find((op) => op.mcpName === toolName);
   if (screenerOp) {
     // Direct consumption (#7838): caller -> generated door -> service.

@@ -21,15 +21,16 @@
  * without one.
  */
 import { describe, it, expect } from "vitest";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { MCP_TOOLS } from "../src/mcps/openaimp/index";
 import {
-  RunPipelineChainCommand,
-  GetPipelineChainStatusCommand,
-  ListPipelineChainsCommand,
-  ManagePipelineChainCommand,
-} from "../src/mcps/openaimp/chainJobCommands";
+  runPipelineChainOperation,
+  getPipelineChainStatusOperation,
+  listPipelineChainsOperation,
+  managePipelineChainOperation,
+  type FloDoorContext,
+} from "@supra/flo/doors";
 import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
-import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
+import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
 import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipelineAdapter";
@@ -80,6 +81,22 @@ import type {
   MarketDataResearchQuote,
 } from "../src/types";
 import type { Env } from "../src/types";
+
+
+/** #7793: adapt the turn context to the SupraFlo door context. */
+function floCtx(context: any): FloDoorContext {
+  return {
+    env: context.env,
+    actingLogin: context.actingLogin?.(),
+    sessionId: context.sessionId,
+    audit: context.audit ?? (() => {}),
+    getJob: context.getJob,
+    listJobs: context.listJobs,
+    storage: context.storage,
+    traceparent: context.traceparent?.(),
+    scopedJobListModes: context.scopedJobListModes,
+  };
+}
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");
 const FEED_ID = "yahoo-quotes";
@@ -342,29 +359,29 @@ async function makeContext(withIdentity = true) {
 
 describe("pipeline-chain copilot tools (#3540)", () => {
   it("the catalog carries the four pipeline-chain tools", () => {
-    const names = McpToolFactory.getToolDefinitions().map((d) => d.name);
+    const names = MCP_TOOLS.map((d) => d.name);
     // Issue #3917: the catalog SIZE is not pinned here — one new tool would
     // rewrite this line in eleven suites. The tool↔scope accounting pin lives
     // in tests/tool_attribution_audit_1763.test.ts (sets must match exactly).
     for (const name of [
-      "run_pipeline_chain",
-      "get_pipeline_chain_status",
-      "list_pipeline_chains",
-      "manage_pipeline_chain",
+      "mcp_flo_run_pipeline_chain",
+      "mcp_flo_get_pipeline_chain_status",
+      "mcp_flo_list_pipeline_chains",
+      "mcp_flo_manage_pipeline_chain",
     ]) {
       expect(names).toContain(name);
     }
-    expect(MCP_TOOL_SCOPES.get_pipeline_chain_status).toBe("mcp:read");
-    expect(MCP_TOOL_SCOPES.list_pipeline_chains).toBe("mcp:read");
-    expect(MCP_TOOL_SCOPES.run_pipeline_chain).toBe("mcp:write");
-    expect(MCP_TOOL_SCOPES.manage_pipeline_chain).toBe("mcp:write");
+    expect(resolveToolScope("mcp_flo_get_pipeline_chain_status")).toBe("mcp:read");
+    expect(resolveToolScope("mcp_flo_list_pipeline_chains")).toBe("mcp:read");
+    expect(resolveToolScope("mcp_flo_run_pipeline_chain")).toBe("mcp:write");
+    expect(resolveToolScope("mcp_flo_manage_pipeline_chain")).toBe("mcp:write");
   });
 
   it("run_pipeline_chain runs the lineage end-to-end and returns the roll-up", async () => {
     const { context, audits, deliveryStore } = await makeContext();
-    const result = (await new RunPipelineChainCommand().execute(
+    const result = (await runPipelineChainOperation.handler(
       { source: "yahoo nasdaq100 pipeline" },
-      context,
+      floCtx(context),
     )) as any;
     expect(result.jobId).toBe(CHAIN_ID);
     expect(result.state).toBe("completed");
@@ -383,9 +400,9 @@ describe("pipeline-chain copilot tools (#3540)", () => {
 
   it("get_pipeline_chain_status answers where the pipeline is (never-run: frontier feed)", async () => {
     const { context } = await makeContext();
-    const view = (await new GetPipelineChainStatusCommand().execute(
+    const view = (await getPipelineChainStatusOperation.handler(
       { source: "alpaca pipeline" },
-      context,
+      floCtx(context),
     )) as any;
     expect(view.jobId).toBe("pipe:alpaca-quotes");
     expect(view.frontier).toBe("feed");
@@ -395,7 +412,7 @@ describe("pipeline-chain copilot tools (#3540)", () => {
 
   it("list_pipeline_chains lists all nineteen chains with their roll-ups", async () => {
     const { context } = await makeContext();
-    const result = (await new ListPipelineChainsCommand().execute({}, context)) as any;
+    const result = (await listPipelineChainsOperation.handler({}, floCtx(context))) as any;
     // #7523 — 19 → 4: one parameterized chain per (source, dataset).
     expect(result.jobs.map((j: { jobId: string }) => j.jobId)).toEqual([
       "pipe:yahoo-quotes",
@@ -409,34 +426,34 @@ describe("pipeline-chain copilot tools (#3540)", () => {
     const { context } = await makeContext();
     // Pausing an idle chain refuses (the control plane's own error).
     await expect(
-      new ManagePipelineChainCommand().execute(
+      managePipelineChainOperation.handler(
         { source: "alpaca pipeline", action: "pause" },
-        context,
+        floCtx(context),
       ),
     ).rejects.toThrow(/can pause|pausable/i);
     // A stage action without a stage refuses by name at the door.
     await expect(
-      new ManagePipelineChainCommand().execute(
+      managePipelineChainOperation.handler(
         { source: "alpaca pipeline", action: "stage_pause" },
-        context,
+        floCtx(context),
       ),
     ).rejects.toMatchObject({ code: "pipeline_chain_stage_required" });
     // An unknown stage name refuses by name at the host.
     await expect(
-      new ManagePipelineChainCommand().execute(
+      managePipelineChainOperation.handler(
         { source: "alpaca pipeline", action: "stage_cancel", stage: "publish" as never },
-        context,
+        floCtx(context),
       ),
     ).rejects.toThrow(/PIPELINE_CHAIN_STAGE_UNKNOWN/);
     // Cancelling a completed stage of a completed run refuses.
-    await new RunPipelineChainCommand().execute(
+    await runPipelineChainOperation.handler(
       { source: "yahoo nasdaq100 pipeline" },
-      context,
+      floCtx(context),
     );
     await expect(
-      new ManagePipelineChainCommand().execute(
+      managePipelineChainOperation.handler(
         { source: "yahoo nasdaq100 pipeline", action: "stage_cancel", stage: "deliver" },
-        context,
+        floCtx(context),
       ),
     ).rejects.toThrow(/already completed|cannot be cancelled|not_cancellable/i);
   });
@@ -444,14 +461,14 @@ describe("pipeline-chain copilot tools (#3540)", () => {
   it("unknown chain names and missing identity refuse before dispatch", async () => {
     const { context } = await makeContext();
     await expect(
-      new RunPipelineChainCommand().execute({ source: "bitcoin pipeline" }, context),
+      runPipelineChainOperation.handler({ source: "bitcoin pipeline" }, floCtx(context)),
     ).rejects.toMatchObject({ code: "pipeline_chain_not_found" });
     await expect(
-      new RunPipelineChainCommand().execute({ source: "yahoo chain" }, context),
+      runPipelineChainOperation.handler({ source: "yahoo chain" }, floCtx(context)),
     ).rejects.toBeInstanceOf(MeshDoorError);
     const anonymous = await makeContext(false);
     await expect(
-      new ListPipelineChainsCommand().execute({}, anonymous.context),
+      listPipelineChainsOperation.handler({}, floCtx(anonymous.context)),
     ).rejects.toMatchObject({ code: "identity_required" });
   });
 });

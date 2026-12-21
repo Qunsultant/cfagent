@@ -21,7 +21,10 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { handleJobStatusRoutes } from "../src/server/routes/handlers/jobStatus";
 import { controlPipelineStageViaDoor } from "../src/agents/orchestrator/meshDoors";
-import { StockCopilotStageControlCommand } from "../src/mcps/openaimp/jobStageControlCommands";
+import {
+  stockCopilotStageControlOperation,
+  type FloDoorContext,
+} from "@supra/flo/doors";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -136,9 +139,9 @@ describe("4362-P03 the chat tool", () => {
   });
 
   it("returns the engine's result through the door", async () => {
-    const result = await new StockCopilotStageControlCommand().execute(
+    const result = await stockCopilotStageControlOperation.handler(
       { jobId: "screen-4362", stage: "enrich", operation: "rerun" },
-      { env: fakeEnv(), actingLogin: () => "owner", audit: () => {} } as never,
+      { env: fakeEnv(), actingLogin: "owner", audit: () => {} } as never,
     );
     expect(result).toEqual(RESULT);
   });
@@ -166,12 +169,13 @@ describe("4362-P04 Workflow Runs carries the per-stage buttons", () => {
 
 describe("4362-P05 one engine control plane", () => {
   it("is registered, gated as a write, synchronous, and drives the engine's own ops", () => {
-    const commands = readFileSync(join(root, "src/mcps/openaimp/commands.ts"), "utf8");
-    expect(commands).toContain("new StockCopilotStageControlCommand()");
-    const perms = readFileSync(join(root, "src/supra/suprasec/core/authz/mcpPermissionPorts.ts"), "utf8");
-    expect(perms).toContain('stock_copilot_stage_control: "mcp:write"');
+    // #7793: direct registration from the SupraFlo home; scope
+    // declared from the registry (write), no static scope entry.
+    const ops = readFileSync(join(root, "src/supra/supraflo/doors/jobControl.ts"), "utf8");
+    expect(ops).toContain('operation: "stock_copilot_stage_control"');
+    expect(stockCopilotStageControlOperation.scope).toBe("write");
     const modes = readFileSync(join(root, "src/config/asyncJobModes.ts"), "utf8");
-    expect(modes).toContain('"stock_copilot_stage_control"');
+    expect(modes).toContain('"mcp_flo_stock_copilot_stage_control"');
     const agent = readFileSync(join(root, "src/supra/supratik/doors/pipeline.ts"), "utf8");
     expect(agent).toContain("async controlPipelineStage(");
     expect(agent).toContain("control.controlPipelineStage".replace("control.", ""));
