@@ -238,8 +238,8 @@ export interface StockScreenRequest {
   providerId?: string;
   brokerId?: string;
   /**
-   * Issue #8018: the run body's data-mode claim (broker-yahoo /
-   * yahoo-only), declared on the screener door schema and sent by
+   * Issue #8018: the run body's data-mode claim, declared on
+   * the screener door schema and sent by
    * the v2 page + Equity Hub. Envelope only, split out here; the
    * routes validate it in resolveManualScreenProviders. It was
    * missing from this strict schema, so every v2 run carrying it
