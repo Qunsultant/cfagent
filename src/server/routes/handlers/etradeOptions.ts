@@ -272,7 +272,7 @@ export async function handleEtradeOptionsRoutes(
     // runs in DO storage so the panel can render what actually ran.
     // server.ts strips the /api prefix, so the DO sees /options/latest.
     if (path.endsWith("/options/latest") && request.method === "GET") {
-      return handleOptionsLatestRuns(deps);
+      return handleOptionsLatestRuns(deps, request);
     }
 
     // Real E*TRADE REST API: Option Chains

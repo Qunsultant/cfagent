@@ -6,3 +6,5 @@
  */
 export * from "./screenerService";
 export * from "./screenerCollation";
+export * from "./optionsRunHistory";
+export * from "./reportFormatStatus";

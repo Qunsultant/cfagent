@@ -184,3 +184,23 @@ audience minimum is enforced in `executeScreenerInput` with a named
 403 (`SCREENER_AUDIENCE_FORBIDDEN`); service-token callers classify
 as tenant. The retired presets handler is archived at
 `archive/src/server/routes/handlers/screenerPresets.deprecated.ts`.
+
+## Options + goal latest/history (#8033, 2026-12-20)
+
+The one parent/child collation (`core/screenerCollation.ts`) is
+generalized by run kind — stock (`screener`), goal (`goal_screen`),
+options (`options_scanner` + `options_strategy`) — through
+`collateRunHistory` / `latestRunHistoryFromD1`. Parent runs surface
+with child opportunities merged, referenced shards are absorbed,
+standalone canonical rows are runs, and artifact status is
+generated only with a stored key (recorded "generated" without a
+key resolves missing/failed). Options latest delegates to
+`latestOptionsRunHistory` (canonical runs plus absorbed legacy
+DO-storage rows); goal/options history are SupraRes service reads
+(`goalHistory`/`optionsHistory`). Deterministic options-run history
+and report-format status code moved into `core/`
+(`optionsRunHistory.ts`, `reportFormatStatus.ts`); outside files
+are delegate re-exports only. Standard structure
+`{core,ports,adapters,doors,seeds,index.ts}` is pin-enforced for
+this slice; `assets/components/taxonomy` (catalogue content) and
+`migration` (generator) are dispositioned in the barrel doc.
