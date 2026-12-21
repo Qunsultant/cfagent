@@ -25,7 +25,7 @@ import { replayReport, replaySummary, type ReplayResponse } from "./replayReport
 import {
   resolveStockReportFormatStatus,
   type StockReportFormatStatus,
-} from "../services/stockReportFormatStatus";
+} from "@supra/doc/client";
 
 
 export interface RunDetailPartial {

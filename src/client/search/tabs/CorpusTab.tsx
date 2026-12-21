@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { apiFetch } from "../../apiFetch";
 import { Button, CardHeader, TextInput, Select, FileInput } from "../../components/ui";
-import { buildJson, downloadTextFile } from "../../runExport";
+import { buildJson, downloadTextFile } from "@supra/doc/client";
 import type { SearchTabProps } from "../searchTabTypes";
 
 interface CorpusEntryStatus {

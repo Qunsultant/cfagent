@@ -60,7 +60,7 @@
  */
 
 import { unauthenticatedResponse } from "./routeIdentity";
-import { base64ToBytes } from "../../../services/reportBlobStore";
+import { base64ToBytes } from "@supra/doc/storage";
 import { createBlobStore } from "../../../services/blobStoreR2Adapter";
 import {
   runCorpusIntegrityCheck,
