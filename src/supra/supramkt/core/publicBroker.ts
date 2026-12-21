@@ -27,7 +27,7 @@
  *     control to alpaca for the same reason.
  */
 import { z } from "zod";
-import { BusinessError } from "../../../outcomes/outcomeAspects";
+import { mktError } from "./mktError";
 import { createTradePorts } from "../../../data/createTradePorts";
 import { markDraftRowCancelledIfPresent } from "../../../services/orderCancellation";
 import { recordTradingRunOutcome } from "../../../services/tradingRunOutcome";
@@ -42,7 +42,7 @@ import type { IMcpToolCommand, McpToolContext } from "../../../patterns/interfac
 /** MCP-mode symbol requirement (legacy): a missing/blank symbol throws, it never defaults. */
 function requireMcpSymbol(input: any): string {
   if (typeof input?.symbol !== "string" || !input.symbol.trim()) {
-    throw new BusinessError("FAILURE_MKT_INPUT_REQUIRED", { detail: "symbol is required" });
+    throw mktError("FAILURE_MKT_SYMBOL_REQUIRED", "symbol is required");
   }
   return input.symbol;
 }
@@ -458,7 +458,7 @@ export class PublicCancelOrderCommand implements IMcpToolCommand {
   async execute(input: any, context: McpToolContext) {
     const orderId = input.order_id ?? input.orderId;
     if (!orderId) {
-      throw new BusinessError("FAILURE_MKT_INPUT_REQUIRED", { detail: "order_id is required" });
+      throw mktError("FAILURE_MKT_ORDER_ID_REQUIRED", "order_id is required");
     }
     const { platform } = await publicPlatform(context);
     // The Public platform implements cancelOrderRemote and the catalog

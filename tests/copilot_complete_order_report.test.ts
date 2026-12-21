@@ -55,9 +55,9 @@ describe("assessReplyCompleteness & synthesizeToolTurnSummary (pin 5899-P02)", (
 
     const summary = synthesizeToolTurnSummary(msg);
     expect(summary).toContain("Completed 3 tool calls:");
-    expect(summary).toContain("1. `alpaca_place_order`: SELL 10 NVDA · LIMIT · @ $182.00 · ID `ord-1` · status: **accepted**");
-    expect(summary).toContain("2. `alpaca_place_order`: SELL 5 AAPL · LIMIT · @ $299.00 · ID `ord-2` · status: **accepted**");
-    expect(summary).toContain("3. `alpaca_place_order`: SELL 3 MSFT · LIMIT · @ $520.00 · ID `ord-3` · status: **rejected** · — insufficient shares");
+    expect(summary).toContain("1. `mcp_mkt_alpaca_place_order`: SELL 10 NVDA · LIMIT · @ $182.00 · ID `ord-1` · status: **accepted**");
+    expect(summary).toContain("2. `mcp_mkt_alpaca_place_order`: SELL 5 AAPL · LIMIT · @ $299.00 · ID `ord-2` · status: **accepted**");
+    expect(summary).toContain("3. `mcp_mkt_alpaca_place_order`: SELL 3 MSFT · LIMIT · @ $520.00 · ID `ord-3` · status: **rejected** · — insufficient shares");
 
     expect(extractMessageText(msg)).toContain("Completed 3 tool calls:");
     expect(extractText(msg)).toContain("Completed 3 tool calls:");

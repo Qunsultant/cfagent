@@ -25,7 +25,7 @@
  */
 
 import { z } from "zod";
-import { BusinessError } from "../../../outcomes/outcomeAspects";
+import { mktError } from "./mktError";
 import { alpacaModeFromEnv, recordTradingRunOutcome } from "../../../services/tradingRunOutcome";
 import { notifyOrderExecution } from "@supra/pub/delivery";
 import { COPILOT_BROKER_ID } from "../../../agents/copilotTradingMode";
@@ -94,7 +94,7 @@ function auditMarketDataConfigError(
 /** MCP-mode symbol requirement (legacy): a missing/blank symbol throws, it never defaults. */
 function requireMcpSymbol(input: any): string {
   if (typeof input?.symbol !== "string" || !input.symbol.trim()) {
-    throw new BusinessError("FAILURE_MKT_INPUT_REQUIRED", { detail: "symbol is required" });
+    throw mktError("FAILURE_MKT_SYMBOL_REQUIRED", "symbol is required");
   }
   return input.symbol;
 }
@@ -1240,7 +1240,7 @@ export class AlpacaGetOptionChainCommand implements IMcpToolCommand {
     const readExpiries = platform.getOptionExpireDates?.bind(platform);
     const readChain = platform.getOptionChains?.bind(platform);
     if (!readExpiries || !readChain) {
-      throw new BusinessError("FAILURE_MKT_OPERATION_UNAVAILABLE", { detail: "Alpaca does not expose an option chain on this build; no chain was read." });
+      throw mktError("FAILURE_MKT_OPTION_CHAIN_UNAVAILABLE", "Alpaca does not expose an option chain on this build; no chain was read.");
     }
     const expirations = await readExpiries(symbol);
     const picked = input.expiration ??
@@ -1256,9 +1256,10 @@ export class AlpacaGetOptionChainCommand implements IMcpToolCommand {
       chainType: input.type ?? "CALLPUT",
     });
     if (!chain || chain.pairs.length === 0) {
-      throw new BusinessError("FAILURE_MKT_OPERATION_UNAVAILABLE", {
-        detail: `Alpaca returned no option chain for ${symbol}${picked ? ` at ${picked}` : ""}. No prices were invented.`,
-      });
+      throw mktError(
+        "FAILURE_MKT_OPTION_CHAIN_UNAVAILABLE",
+        `Alpaca returned no option chain for ${symbol}${picked ? ` at ${picked}` : ""}. No prices were invented.`,
+      );
     }
     context.audit?.("alpaca.option_chain_read", "trading", {
       symbol,

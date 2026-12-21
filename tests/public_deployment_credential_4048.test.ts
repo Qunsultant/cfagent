@@ -340,7 +340,7 @@ describe("Issue #4048 — the declaration surfaces the new tool touches", () => 
     expect(family!.toolNames).toContain("mcp_mkt_public_account");
     expect(resolveToolScope("mcp_mkt_public_account")).toBe("mcp:read");
     const audit = readFileSync("docs/architecture/security/tool-attribution-audit-1763.md", "utf8");
-    expect(audit).toMatch(/^\| `public_account` \| mcp:read \|/m);
+    expect(audit).toMatch(/^\| `mcp_mkt_public_account` \| mcp:read \|/m);
     // declared where the MCP surface is built, not only registered later
     const publicCommands = readFileSync("src/supra/supramkt/core/publicBroker.ts", "utf8");
     expect(publicCommands).toMatch(/readonly name = "public_account"/);
@@ -392,15 +392,16 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
     const sum = rows.reduce((n, row) => n + row.count, 0);
     expect(sum).toBe(Number(stated![1]));
     expect(sum).toBe(158);
-    // #7793: doc 158 - 53 removed registry registrations (44 moved
-    // to mcp_mkt_* declared scopes + 9 foss_* aliases removed)
-    // + the exact 12 generated screener delta = 117 static scopes.
+    // #7793: doc 158 - 9 foss_* aliases removed (the 44 moved
+    // operations remain statically scoped as mcp_mkt_* derived
+    // from doors/mktNames.ts) + the exact 12 generated screener
+    // delta = 161 static scopes.
     for (const name of deltaNames) {
       expect(body, `${name} not yet in the inventory doc`).not.toContain(name);
       expect(MCP_TOOL_SCOPES[name], name).toBe(GENERATED_SCREENER_DELTA[name]);
     }
-    expect(Object.keys(MCP_TOOL_SCOPES).length).toBe(117);
-    expect(sum - 53 + deltaNames.length).toBe(Object.keys(MCP_TOOL_SCOPES).length);
+    expect(Object.keys(MCP_TOOL_SCOPES).length).toBe(161);
+    expect(sum - 9 + deltaNames.length).toBe(Object.keys(MCP_TOOL_SCOPES).length);
   });
 
   it("the scope rows sum to the same total and each matches the scope map", () => {
@@ -412,13 +413,14 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
     expect(rows.length).toBeGreaterThan(0);
     const sum = rows.reduce((n, row) => n + row.count, 0);
     expect(sum).toBe(158);
-    expect(sum - 53 + deltaNames.length).toBe(Object.keys(MCP_TOOL_SCOPES).length);
+    expect(sum - 9 + deltaNames.length).toBe(Object.keys(MCP_TOOL_SCOPES).length);
     for (const row of rows) {
       const actual = Object.values(MCP_TOOL_SCOPES).filter((scope) => scope === row.scope).length;
-      // #7838 delta by scope, minus #7793 removed registry scopes
-      // (28 mcp:read, 1 mcp:write, 24 mcp:trade).
+      // #7838 delta by scope, minus #7793 removed foss_* alias
+      // scopes (8 mcp:read, 1 mcp:trade); moved mcp_mkt_* scopes
+      // stay in the static map.
       const delta = deltaNames.filter((name) => GENERATED_SCREENER_DELTA[name] === row.scope).length;
-      const removed = ({ "mcp:read": 28, "mcp:write": 1, "mcp:trade": 24 } as Record<string, number>)[row.scope] ?? 0;
+      const removed = ({ "mcp:read": 8, "mcp:trade": 1 } as Record<string, number>)[row.scope] ?? 0;
       expect(row.count + delta - removed, `scope ${row.scope}`).toBe(actual);
     }
   });
@@ -434,18 +436,19 @@ describe("Issue #4048 — the tool inventory accounts for itself", () => {
 
     const sync = Object.keys(MCP_TOOL_SCOPES).filter((name) => isSynchronousMcpTool(name)).length;
     const total = Object.keys(MCP_TOOL_SCOPES).length;
-    // #7838: all 12 delta tools queue. #7793: 36 of the removed
-    // registry tools were synchronous (30 in the sync set + 6 via
-    // the etrade_ prefix), 17 queued (8 mkt + 9 foss_* aliases):
-    // doc 104 - 36 = 68 synchronous, 54 - 17 + 12 = 49 queued.
+    // #7838: all 12 delta tools queue. #7793: the 44 moved
+    // mcp_mkt_* tools are all synchronous in-process (36 were
+    // synchronous before, 8 queued), the 9 foss_* aliases are
+    // gone: doc 104 - 36 + 44 = 112 synchronous,
+    // 54 - 17 + 12 = 49 queued.
     for (const name of deltaNames) {
       expect(isSynchronousMcpTool(name), `${name} queued`).toBe(false);
     }
-    expect(sync).toBe(68);
+    expect(sync).toBe(112);
     expect(total - sync).toBe(49);
-    expect(Number(headings![1]) - 36).toBe(sync);
+    expect(Number(headings![1]) - 36 + 44).toBe(sync);
     expect(Number(headings![2]) - 17 + deltaNames.length).toBe(total - sync);
-    expect(Number(syncInBody![1]) - 36).toBe(sync);
+    expect(Number(syncInBody![1]) - 36 + 44).toBe(sync);
     expect(Number(queuedInBody![1]) - 17 + deltaNames.length).toBe(total - sync);
   });
 });

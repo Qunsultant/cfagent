@@ -143,7 +143,7 @@ describe("module logging #5607: catalog codes", () => {
       expect(entry!.retryable).toBe(false);
       expect(codedMessage(code)).toBe(`[${code}] ${entry!.businessMessage}`);
     }
-    expect(Object.keys(outcomeCatalog.outcomes)).toHaveLength(332); // #7523 (#7413): +24 FAILURE_FEED_* outcomes; #5867: +1 FAILURE_COMMERCIAL_AUDIT_REQUIRED; +1 (#3571 residual: SUCCESS_TOP_UP_CLAIMED); +6 (#5098 tuple model: the six FAILURE_TUPLE_* validation codes); +7 (#5160 IDP profile codes); +1 (#6773: FAILURE_MCP_SCANNER_RECEIPT_REQUIRED); +1 (#6798: SUCCESS_LIFECYCLE_DIGEST_QUEUED); +1 (#7491: FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE); +1 (#7790 FAILURE_AUDIT_STORE_UNAVAILABLE); +1 (#7780: FAILURE_MCP_TOOL_SCOPE_INVALID); +5 (#7577 FAILURE_SETTINGS_*); +1 (#7743: FAILURE_SCREENER_PROVIDER_MISMATCH); +2 (#7793 FAILURE_MKT_*)
+    expect(Object.keys(outcomeCatalog.outcomes)).toHaveLength(335); // #7523 (#7413): +24 FAILURE_FEED_* outcomes; #5867: +1 FAILURE_COMMERCIAL_AUDIT_REQUIRED; +1 (#3571 residual: SUCCESS_TOP_UP_CLAIMED); +6 (#5098 tuple model: the six FAILURE_TUPLE_* validation codes); +7 (#5160 IDP profile codes); +1 (#6773: FAILURE_MCP_SCANNER_RECEIPT_REQUIRED); +1 (#6798: SUCCESS_LIFECYCLE_DIGEST_QUEUED); +1 (#7491: FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE); +1 (#7790 FAILURE_AUDIT_STORE_UNAVAILABLE); +1 (#7780: FAILURE_MCP_TOOL_SCOPE_INVALID); +5 (#7577 FAILURE_SETTINGS_*); +1 (#7743: FAILURE_SCREENER_PROVIDER_MISMATCH); +5 (#7793 FAILURE_MKT_*: symbol/order_id/screened/local-preview/option-chain specific refusals)
   });
 
   it("the reused codes resolve with the correct httpStatus", () => {

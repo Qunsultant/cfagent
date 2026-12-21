@@ -23,6 +23,7 @@ import {
   resolveToolScope,
 } from "@supra/sec/authz/mcpPermissionPorts";
 import { z } from "zod";
+import { SUPRAMKT_OPERATION_SCOPES } from "./mktNames";
 import type { Env } from "../../../types";
 import { executeSupraMktOperation } from "../adapters";
 import type {
@@ -122,11 +123,14 @@ export interface MktDoorOperation {
   ) => Promise<MktOutput>;
 }
 
-function define(
-  body: SupraMktOperationPort,
-  scope: SupraMktScope,
-): MktDoorOperation {
+function define(body: SupraMktOperationPort): MktDoorOperation {
   const operation = body.name;
+  const scope = SUPRAMKT_OPERATION_SCOPES[
+    operation as keyof typeof SUPRAMKT_OPERATION_SCOPES
+  ] as SupraMktScope;
+  if (!scope) {
+    throw new Error(`SupraMkt operation ${operation} has no scope declaration in doors/mktNames.ts`);
+  }
   const mcpName = mcpNameFor(operation);
   return {
     operation,
@@ -169,50 +173,50 @@ export function supraMktOperationBody(
 
 /** The 44 market/broker operations moved off the registry (#7793). */
 export const SUPRAMKT_DOOR_OPERATIONS: MktDoorOperation[] = [
-  define(new MarketDataGetQuoteCommand(), "mcp:read"),
-  define(new MarketDataFundamentalsCommand(), "mcp:read"),
-  define(new MarketDataHistoricalBarsCommand(), "mcp:read"),
-  define(new MarketDataResearchCommand(), "mcp:read"),
-  define(new AlpacaSnapshotCommand(), "mcp:read"),
-  define(new AlpacaAccountCommand(), "mcp:read"),
-  define(new AlpacaPositionsCommand(), "mcp:read"),
-  define(new AlpacaOrdersCommand(), "mcp:read"),
-  define(new AlpacaPlaceOrderCommand(), "mcp:trade"),
-  define(new AlpacaExecuteOrderCommand(), "mcp:trade"),
-  define(new AlpacaPlaceBracketLadderCommand(), "mcp:trade"),
-  define(new AlpacaCancelBracketLadderCommand(), "mcp:trade"),
-  define(new AlpacaGetQuoteCommand(), "mcp:read"),
-  define(new AlpacaGetOptionChainCommand(), "mcp:read"),
-  define(new AlpacaPreviewOrderCommand(), "mcp:trade"),
-  define(new ETradeMarketScanCommand(), "mcp:read"),
-  define(new ETradeGetQuoteCommand(), "mcp:read"),
-  define(new ETradePreviewOrderCommand(), "mcp:trade"),
-  define(new ETradeExecuteOrderCommand(), "mcp:trade"),
-  define(new ETradeGetPositionsCommand(), "mcp:read"),
-  define(new ETradeAuthStatusCommand(), "mcp:read"),
-  define(new ETradeAccountDiscoveryCommand(), "mcp:read"),
-  define(new ETradeOrdersCommand(), "mcp:read"),
-  define(new ETradeCancelOrderCommand(), "mcp:trade"),
-  define(new PublicGetQuoteCommand(), "mcp:read"),
-  define(new PublicAccountCommand(), "mcp:read"),
-  define(new PublicPreviewOrderCommand(), "mcp:trade"),
-  define(new PublicPlaceOrderCommand(), "mcp:trade"),
-  define(new PublicOrdersCommand(), "mcp:read"),
-  define(new PublicCancelOrderCommand(), "mcp:trade"),
-  define(new AlpacaCancelOrderCommand(), "mcp:trade"),
-  define(new AlpacaReplaceOrderCommand(), "mcp:trade"),
-  define(new AlpacaExerciseOptionCommand(), "mcp:trade"),
-  define(new AlpacaCancelTickerCommand(), "mcp:trade"),
-  define(new AlpacaCancelAllCommand(), "mcp:trade"),
-  define(new BrokerOrderCancelCommand(), "mcp:trade"),
-  define(new BrokerOrderReplaceCommand(), "mcp:trade"),
-  define(new BrokerOrderPreviewCommand(), "mcp:trade"),
-  define(new BrokerOrderCreateCommand(), "mcp:trade"),
-  define(new BrokerOrdersListCommand(), "mcp:read"),
-  define(new BrokerOrderCancelTickerCommand(), "mcp:trade"),
-  define(new BrokerOrderCancelAllCommand(), "mcp:trade"),
-  define(new BrokerAccountBindingCommand(), "mcp:write"),
-  define(new TradingLimitsCommand(), "mcp:trade"),
+  define(new MarketDataGetQuoteCommand()),
+  define(new MarketDataFundamentalsCommand()),
+  define(new MarketDataHistoricalBarsCommand()),
+  define(new MarketDataResearchCommand()),
+  define(new AlpacaSnapshotCommand()),
+  define(new AlpacaAccountCommand()),
+  define(new AlpacaPositionsCommand()),
+  define(new AlpacaOrdersCommand()),
+  define(new AlpacaPlaceOrderCommand()),
+  define(new AlpacaExecuteOrderCommand()),
+  define(new AlpacaPlaceBracketLadderCommand()),
+  define(new AlpacaCancelBracketLadderCommand()),
+  define(new AlpacaGetQuoteCommand()),
+  define(new AlpacaGetOptionChainCommand()),
+  define(new AlpacaPreviewOrderCommand()),
+  define(new ETradeMarketScanCommand()),
+  define(new ETradeGetQuoteCommand()),
+  define(new ETradePreviewOrderCommand()),
+  define(new ETradeExecuteOrderCommand()),
+  define(new ETradeGetPositionsCommand()),
+  define(new ETradeAuthStatusCommand()),
+  define(new ETradeAccountDiscoveryCommand()),
+  define(new ETradeOrdersCommand()),
+  define(new ETradeCancelOrderCommand()),
+  define(new PublicGetQuoteCommand()),
+  define(new PublicAccountCommand()),
+  define(new PublicPreviewOrderCommand()),
+  define(new PublicPlaceOrderCommand()),
+  define(new PublicOrdersCommand()),
+  define(new PublicCancelOrderCommand()),
+  define(new AlpacaCancelOrderCommand()),
+  define(new AlpacaReplaceOrderCommand()),
+  define(new AlpacaExerciseOptionCommand()),
+  define(new AlpacaCancelTickerCommand()),
+  define(new AlpacaCancelAllCommand()),
+  define(new BrokerOrderCancelCommand()),
+  define(new BrokerOrderReplaceCommand()),
+  define(new BrokerOrderPreviewCommand()),
+  define(new BrokerOrderCreateCommand()),
+  define(new BrokerOrdersListCommand()),
+  define(new BrokerOrderCancelTickerCommand()),
+  define(new BrokerOrderCancelAllCommand()),
+  define(new BrokerAccountBindingCommand()),
+  define(new TradingLimitsCommand()),
 ];
 
 export const SUPRAMKT_DOOR_CATALOGUE = SUPRAMKT_DOOR_OPERATIONS.map(
@@ -243,7 +247,7 @@ export const SUPRAMKT_MCP_TOOL_METADATA = SUPRAMKT_DOOR_OPERATIONS.map(
 // catalogue) resolves scopes without a separate registration step.
 declareSupraMktToolScopes();
 
-/** Declare every mcp_mkt_* scope (idempotent; static table is gone). */
+/** Scopes are static, derived in SupraSec from doors/mktNames.ts; this remains an idempotent no-op check for existing callers. */
 export function declareSupraMktToolScopes(): void {
   for (const op of SUPRAMKT_DOOR_OPERATIONS) {
     if (!resolveToolScope(op.mcpName)) {

@@ -458,11 +458,11 @@ describe("Alpaca parity (2): quote + preview as agent tools (#3782)", () => {
     expect(resolveToolScope("mcp_mkt_alpaca_get_quote")).toBe("mcp:read");
     expect(resolveToolScope("mcp_mkt_alpaca_preview_order")).toBe("mcp:trade");
     const catalogNames = buildMcpCatalog().tools.map((t) => t.name);
-    expect(catalogNames).toContain("alpaca_get_quote");
-    expect(catalogNames).toContain("alpaca_preview_order");
+    expect(catalogNames).toContain("mcp_mkt_alpaca_get_quote");
+    expect(catalogNames).toContain("mcp_mkt_alpaca_preview_order");
     const marketDataFamily = MESH_TOOL_FAMILIES.find((f) => f.id === "market-data-mcp-commands");
-    expect(marketDataFamily?.commands).toContain("alpaca_get_quote");
-    expect(marketDataFamily?.commands).toContain("alpaca_preview_order");
+    expect(marketDataFamily?.toolNames).toContain("mcp_mkt_alpaca_get_quote");
+    expect(marketDataFamily?.toolNames).toContain("mcp_mkt_alpaca_preview_order");
   });
 });
 

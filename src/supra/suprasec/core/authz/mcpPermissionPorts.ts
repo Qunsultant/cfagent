@@ -97,6 +97,10 @@ import {
   SCREENER_OPERATION_SCOPES,
   screenerMcpToolName,
 } from "../../../suprares/doors/screenerNames";
+import {
+  SUPRAMKT_OPERATION_SCOPES,
+  mktMcpToolName,
+} from "../../../supramkt/doors/mktNames";
 
 /** Stable business-error code for a refused tool call (see outcomeCatalog.json). */
 export const MCP_PERMISSION_DENIED_CODE = "FAILURE_MCP_PERMISSION_DENIED";
@@ -337,10 +341,18 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
       SCREENER_OPERATION_SCOPES[name] === "write" ? "mcp:write" : "mcp:read",
     ]),
   ),
-  // #7793: the 44 generated SupraMkt tools (mcp_mkt_*) declare
-  // their scopes dynamically via declareToolScope from the one
-  // SupraMkt operations registry (read/write/trade preserved);
-  // the unprefixed legacy names and 9 foss_* aliases are gone.
+  // #7793: the 44 generated SupraMkt tools (mcp_mkt_*) derive
+  // their scopes statically from the one SupraMkt names leaf
+  // (doors/mktNames.ts, read/write/trade preserved — the
+  // screenerNames precedent), so scope resolution never depends
+  // on import order; the unprefixed legacy names and 9 foss_*
+  // aliases are gone.
+  ...Object.fromEntries(
+    Object.entries(SUPRAMKT_OPERATION_SCOPES).map(([name, scope]) => [
+      mktMcpToolName(name),
+      scope,
+    ]),
+  ),
   // #2581: the mesh options-strategy door — runs the options
   // evaluation engine over a universe batch (a read-shaped
   // scan that persists nothing itself and moves no money; the

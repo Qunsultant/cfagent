@@ -18,5 +18,12 @@ export {
   type MktDoorOperation,
   type MktOutput,
 } from "./operations";
+export {
+  SUPRAMKT_OPERATION_NAMES,
+  SUPRAMKT_OPERATION_SCOPES,
+  mktMcpToolName,
+  type SupraMktOperationName,
+  type SupraMktOperationScope,
+} from "./mktNames";
 
 export const SUPRAMKT_DOORS = ["api_mkt_*", "mcp_mkt_*"] as const;

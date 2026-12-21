@@ -20,7 +20,12 @@ export {
   registerSupraMktMcpTools,
   supraMktOperation,
   supraMktOperationBody,
+  SUPRAMKT_OPERATION_NAMES,
+  SUPRAMKT_OPERATION_SCOPES,
+  mktMcpToolName,
   type MktDoorOperation,
+  type SupraMktOperationName,
+  type SupraMktOperationScope,
   type MktOutput,
 } from "./doors";
 export type {

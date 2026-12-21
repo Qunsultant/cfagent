@@ -9,7 +9,7 @@
 
 import type { TradingMode } from "../../../config/modeSwitch";
 import { z } from "zod";
-import { BusinessError } from "../../../outcomes/outcomeAspects";
+import { mktError } from "./mktError";
 import type { IMcpToolCommand, McpToolContext } from "../../../patterns/interfaces";
 import { ETradeService } from "../../../services/etrade";
 import { TradingPlatformRegistry, fetchQuoteLiveStrict } from "../../../trading";
@@ -108,7 +108,7 @@ export class ETradeMarketScanCommand implements IMcpToolCommand<{
     const resolved = resolveEtradeScanMode(etradeModeLevels(context, "scan", input?.mode, ETRADE_SCAN_MODE_SWITCH), "listings");
     auditEtradeConfigError(context, ETRADE_SCAN_MODE_SWITCH, resolved);
     if (resolved.mode === "screened") {
-      throw new BusinessError("FAILURE_MKT_OPERATION_UNAVAILABLE", { detail: "ETRADE_SCAN_MODE=screened: the ScreenerAgent screened pipeline is not available in MCP context; use listings mode or the REST /etrade/screen route." });
+      throw mktError("FAILURE_MKT_SCREENED_MODE_UNAVAILABLE", "ETRADE_SCAN_MODE=screened: the ScreenerAgent screened pipeline is not available in MCP context; use listings mode or the REST /etrade/screen route.");
     }
     const etrade = new ETradeService(context.orm, context.env, context.sessionId, undefined, context.storage);
     const result = await etrade.screenMarketsAsync(input);
@@ -151,7 +151,7 @@ export class ETradeGetQuoteCommand implements IMcpToolCommand<{ symbol: string }
       });
     }
     if (typeof input?.symbol !== "string" || !input.symbol.trim()) {
-      throw new BusinessError("FAILURE_MKT_INPUT_REQUIRED", { detail: "symbol is required" });
+      throw mktError("FAILURE_MKT_SYMBOL_REQUIRED", "symbol is required");
     }
     const symbol = input.symbol.trim().toUpperCase();
     // #291 Q4: registry-resolved platform + the LIVE_STRICT policy — the
@@ -270,7 +270,7 @@ export class ETradePreviewOrderCommand implements IMcpToolCommand<{
       };
     }
     if ((Array.isArray(input?.optionLegs) && input.optionLegs.length > 0) || input?.stopPrice !== undefined || input?.assetClass !== undefined) {
-      throw new BusinessError("FAILURE_MKT_OPERATION_UNAVAILABLE", { detail: "Local preview mode does not support option legs, stopPrice, or assetClass — they would be silently dropped. Use mode=broker for broker preview (equity + option legs with validation)." });
+      throw mktError("FAILURE_MKT_LOCAL_PREVIEW_UNSUPPORTED", "Local preview mode does not support option legs, stopPrice, or assetClass — they would be silently dropped. Use mode=broker for broker preview (equity + option legs with validation).");
     }
     const draft = await etrade.previewOrder({
       symbol: input.symbol,
@@ -639,7 +639,7 @@ export class ETradeCancelOrderCommand implements IMcpToolCommand<{ order_id?: st
   async execute(input: any, context: McpToolContext) {
     const orderId = input?.order_id ?? input?.orderId;
     if (!orderId) {
-      throw new BusinessError("FAILURE_MKT_INPUT_REQUIRED", { detail: "order_id is required" });
+      throw mktError("FAILURE_MKT_ORDER_ID_REQUIRED", "order_id is required");
     }
     const { platform, environment } = await etradeOrderPlatform(context);
     // The E*TRADE platform implements cancelOrderRemote and the catalog declares

@@ -2030,8 +2030,13 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/orchestrations/orchestrationStatus.ts", "alpaca", 1],
   ["src/orchestrations/orchestrationStatus.ts", "etrade", 2],
   ["src/outcomes/outcomeAspects.ts", "etrade", 1],
-  ["src/outcomes/outcomeCatalog.json", "alpaca", 5],
-  ["src/outcomes/outcomeCatalog.json", "etrade", 52],
+  // #7793 INTEGRATION growth: the five specific SupraMkt refusal
+  // outcomes name the broker/mode they refuse (screened mode,
+  // local-preview option legs, option chain) so the fail-loud
+  // message survives the direct door; naming the provider is
+  // the refusal's job.
+  ["src/outcomes/outcomeCatalog.json", "alpaca", 7],
+  ["src/outcomes/outcomeCatalog.json", "etrade", 55],
   ["src/outcomes/outcomeCatalog.json", "yahoo", 2],
   ["src/patterns/interfaces.ts", "alpaca", 1],
   ["src/patterns/interfaces.ts", "etrade", 3],
@@ -3856,6 +3861,10 @@ const BASELINE: Array<[string, string, number]> = [
   // verbatim (HISTORICAL record).
   ["src/supra/supramkt/adapters/index.ts", "etrade", 1],
   ["src/supra/supramkt/doors/operations.ts", "etrade", 19],
+  // #7793 INTEGRATION: the names leaf lists the broker-specific
+  // operation remainders whose scopes it declares; naming the
+  // provider in the operation name is the leaf's job.
+  ["src/supra/supramkt/doors/mktNames.ts", "etrade", 9],
   ["src/supra/supramkt/ports/index.ts", "etrade", 1],
   ["docs/architecture/transition/deprecations.md", "public.com", 1],
 ];
