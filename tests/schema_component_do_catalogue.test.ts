@@ -129,10 +129,10 @@ import {
 import { DoSqliteReportConfirmationStore } from "../src/data/doSqliteReportConfirmationAdapter";
 import {
   DoSqliteResearchSettingsStore,
-  DoSqliteResearchTaskStore,
   DoSqliteResearchRunStore,
   DoSqliteResearchEvaluationStore,
 } from "../src/data/doSqliteResearchStoreAdapter";
+import { DoSqliteResearchTaskStore } from "../src/data/doSqliteResearchTaskStore.deprecated";
 import { DoSqliteReselectionStore } from "../src/data/doSqliteReselectionAdapter";
 import { DoSqliteRunRegistryStore } from "../src/data/doSqliteRunRegistryAdapter";
 import { SqlScanRunStore } from "../src/data/doSqliteScanRunAdapter";
@@ -518,7 +518,7 @@ async function driveAll(): Promise<BaseCapture[]> {
     new DoSqliteReportConfirmationStore(rec as never).ensureSchema());
   cap("DoSqliteResearchSettingsStore", "doSqliteResearchStoreAdapter.ts", "ensureSchema()", (rec) =>
     new DoSqliteResearchSettingsStore(rec as never).ensureSchema());
-  cap("DoSqliteResearchTaskStore", "doSqliteResearchStoreAdapter.ts", "ensureSchema()", (rec) =>
+  cap("DoSqliteResearchTaskStore", "doSqliteResearchTaskStore.deprecated.ts", "ensureSchema()", (rec) =>
     new DoSqliteResearchTaskStore(rec as never).ensureSchema());
   cap("DoSqliteResearchRunStore", "doSqliteResearchStoreAdapter.ts", "ensureSchema()", (rec) =>
     new DoSqliteResearchRunStore(rec as never).ensureSchema());

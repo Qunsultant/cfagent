@@ -1,135 +1,107 @@
 // @vitest-environment node
 /**
- * Issue #2761 (tracker #2708 A10) — ResearchAgent start-up recovery
- * for interrupted runs.
+ * Issue #2761 (A10) — ResearchAgent interrupted-run recovery.
+ * Issue #7895 — recovery is now a bounded, heartbeat-gated service
+ * sweep over the D1 ledger, NOT an onStart wake pass. The agent
+ * defines no onStart; a fresh incarnation changes nothing.
  *
- * Before this slice the agent had no onStart: a delegated run
- * interrupted by a Durable Object eviction left its #577
- * task-ledger record in an active state (queued / claimed /
- * running) until the orchestrator's #618 stale sweep (heartbeat-age
- * gated at 30 minutes, #615) happened to reach the instance — or
- * indefinitely, for an instance no sweep reaches. The recovery
- * built here is incarnation-keyed, not heartbeat-keyed: a fresh
- * incarnation has executed nothing, so every active record it
- * finds at onStart belongs to a dead incarnation and is terminally
- * marked failed → escalated with the interruption recorded —
- * never auto-rerun (the #615 doctrine), never silently dropped.
+ * Semantics pinned (the #7895 contract, superseding the #2761
+ * incarnation-keyed onStart pass while preserving its outcomes):
+ *  - a stale active record (queued/claimed/running past the stale
+ *    bound) is marked failed → escalated with the interruption
+ *    reason recorded; it is never auto-rerun;
+ *  - an active record with a fresh heartbeat is untouched;
+ *  - terminal records stay byte-identical;
+ *  - the sweep is bounded (limit + remainder) and replay-safe;
+ *  - idempotency: an active record dedupes; a recovered (terminal)
+ *    record frees the slot for a genuinely new run;
+ *  - a fresh agent incarnation performs NO recovery (no onStart);
+ *  - the agent fails closed with a named error when AGENT_DB is
+ *    unbound.
  *
- * Mark, not resume — the design decision, with its evidence: the
- * ledger record carries lifecycle state + attribution only (id,
- * idempotency key, trigger, userLogin, status, timestamps; on
- * completion path / reportRunId / evaluation). It carries no
- * request payload beyond trigger + login (a run's configOverride
- * and the discovery inputs are never recorded), no checkpoint,
- * and no partial results — and `persistRun` writes the report
- * inside runResearch BEFORE the orchestrator completes the task,
- * so an eviction in that window leaves a published report beside
- * an active record; a "resume" would publish a second, divergent
- * report for one delegated run. Retry as a NEW run belongs to the
- * caller/workflow layer.
- *
- * Pins drive the REAL ResearchAgent class over one shared storage
- * double (node:sqlite + Map KV — the step-4e characterization
- * harness shape), constructing a fresh agent over the same store
- * to model instance replacement — the fleet's S12 evidence
- * pattern (module seam, not live workerd eviction). Ledger-level
- * pins drive the real ResearchTaskLedger over an in-memory store
- * (the #577 suite's fixture shape).
+ * The harness runs the real ResearchAgent against MockD1Database
+ * (baseline = every committed migration), so the D1 ledger adapter,
+ * the sweep service, and the agent's delegation are exercised end
+ * to end.
  */
-import { describe, it, expect, vi } from "vitest";
-import { DatabaseSync } from "node:sqlite";
+import { describe, it, expect } from "vitest";
 import { ResearchAgent } from "../src/agents/research-agent";
 import {
   ResearchTaskLedger,
-  evaluateResearchOutcome,
-  type ResearchTask,
-  type ResearchTaskStore,
+  type ResearchTaskLedgerStore,
 } from "../src/services/researchTaskLedger";
+import { runResearchTaskRecoverySweep } from "../src/services/researchTaskRecoverySweep";
+import { InMemoryResearchTaskLedgerStore } from "../src/data/inMemoryResearchTaskLedgerAdapter";
+import { MockD1Database } from "./mock-d1";
 
-/* ------------------------------------------------------------------ */
-/* Fixtures                                                            */
-/* ------------------------------------------------------------------ */
-
-/** node:sqlite-backed SqlStorage double (the step-4e harness shape),
- * shared across every incarnation a test constructs over it. */
-class SqliteTestStorage {
-  private db = new DatabaseSync(":memory:");
-  exec(query: string, ...args: unknown[]): unknown[] {
-    const stmt = this.db.prepare(query);
-    const verb = query.trimStart().slice(0, 6).toUpperCase();
-    if (verb === "SELECT" || query.trimStart().toUpperCase().startsWith("PRAGMA")) {
-      return stmt.all(...(args as never[])) as unknown[];
-    }
-    const info = stmt.run(...(args as never[]));
-    const out = [] as unknown[] & { rowsWritten?: number };
-    out.rowsWritten = Number(info.changes);
-    return out;
-  }
+function makeDb(): MockD1Database {
+  // The mock baseline applies every committed migration, including
+  // 20261218001338_research_tasks_7895 (#7895).
+  return new MockD1Database();
 }
 
-function makeCtx(sql: { exec: SqliteTestStorage["exec"] }): any {
-  const kv = new Map<string, unknown>();
-  return {
-    storage: {
-      sql,
-      get: async (key: string) => kv.get(key),
-      put: async (key: string, value: unknown) => {
-        kv.set(key, value);
-      },
-      delete: async (key: string) => {
-        kv.delete(key);
-      },
-      list: async () => new Map(),
-    },
-  };
+function makeAgent(db: MockD1Database): ResearchAgent {
+  return new ResearchAgent(
+    { storage: { sql: { exec: () => [] } } } as any,
+    { AGENT_DB: db } as any
+  );
 }
 
-function makeAgent(sql: SqliteTestStorage): ResearchAgent {
-  return new ResearchAgent(makeCtx(sql), {} as any);
+const STALE_MS = 30 * 60_000;
+
+/** Force a record's heartbeat into the past, as a crashed run leaves it. */
+function ageHeartbeat(db: MockD1Database, taskId: string, ageMs: number): void {
+  const then = new Date(Date.now() - ageMs).toISOString();
+  db.sqlite.exec(`UPDATE research_tasks SET heartbeat_at = '${then}' WHERE id = '${taskId}'`);
 }
 
-const GOOD_EVAL = evaluateResearchOutcome(
-  {
-    reportRunId: "run-2026-11-01-1",
-    previousRunId: null,
-    expectedTrigger: "manual",
-    expectedUserLogin: "alice",
-    reportTrigger: "manual",
-    reportUserLogin: "alice",
-    summary: "3 ideas qualified",
-    ideas: 3,
-    watchlist: 1,
-    rejected: 0,
-  },
-  "2026-11-01T12:01:00.000Z"
-);
-
-/* ------------------------------------------------------------------ */
-/* Agent-level recovery (instance replacement over the same store)     */
-/* ------------------------------------------------------------------ */
-
-describe("ResearchAgent start-up recovery (#2761)", () => {
-  it("marks a prior incarnation's running task interrupted (failed → escalated) on onStart — fresh heartbeat or not", async () => {
-    const sql = new SqliteTestStorage();
-    const a = makeAgent(sql);
+describe("ResearchAgent interrupted-run recovery sweep (#2761/#7895)", () => {
+  it("a fresh agent incarnation performs no recovery (no onStart)", async () => {
+    const db = makeDb();
+    const a = makeAgent(db);
     const { task } = await a.createResearchTask({
       trigger: "manual",
       userLogin: "alice",
-      idempotencyKey: "k-running",
+      idempotencyKey: "k-fresh-incarnation",
     });
     await a.beginResearchTask(task.id);
-    await a.heartbeatResearchTask(task.id);
-    // Incarnation A is evicted here: its execution never resolves
-    // the record. The heartbeat is seconds old — the #615 stale
-    // sweep would not touch this record for 30 minutes, and the
-    // #618 sweep only when it next reaches this instance.
 
-    const b = makeAgent(sql);
-    await b.onStart();
-
+    // The DO restarts: a brand-new agent instance over the same
+    // database. With no onStart and no sweep yet, the record is
+    // exactly as the dead incarnation left it.
+    const b = makeAgent(db);
+    expect((b as unknown as { onStart?: unknown }).onStart).toBeUndefined();
     const after = await b.getResearchTask(task.id);
+    expect(after?.status).toBe("running");
+    expect(after?.history.map((h) => h.status)).toEqual([
+      "queued",
+      "claimed",
+      "running",
+    ]);
+  });
+
+  it("the sweep marks a stale orphaned run failed → escalated with the interruption recorded, never reruns it", async () => {
+    const db = makeDb();
+    const a = makeAgent(db);
+    const { task } = await a.createResearchTask({
+      trigger: "manual",
+      userLogin: "alice",
+      idempotencyKey: "k-orphan",
+    });
+    await a.beginResearchTask(task.id);
+    ageHeartbeat(db, task.id, STALE_MS + 60_000);
+
+    const ledger = (a as any).taskLedger() as ResearchTaskLedger;
+    const result = await runResearchTaskRecoverySweep(ledger, {
+      staleAfterMs: STALE_MS,
+    });
+    expect(result.recovered.map((t) => t.id)).toEqual([task.id]);
+    expect(result.remaining).toBe(0);
+
+    const after = await a.getResearchTask(task.id);
     expect(after?.status).toBe("escalated");
     expect(after?.error).toContain("interrupted");
+    expect(after?.error).toContain("recovery sweep");
     expect(after?.history.map((h) => h.status)).toEqual([
       "queued",
       "claimed",
@@ -137,31 +109,32 @@ describe("ResearchAgent start-up recovery (#2761)", () => {
       "failed",
       "escalated",
     ]);
-    expect(after?.history.at(-2)?.note).toContain("interrupted");
     expect(after?.history.at(-1)?.note).toContain("interrupted run recovery");
+    // Never auto-rerun (#615): no new record was created.
+    expect(await a.listResearchTasks()).toHaveLength(1);
   });
 
-  it("recovers a queued record too, and returns the recovered tasks", async () => {
-    const sql = new SqliteTestStorage();
-    const a = makeAgent(sql);
+  it("the sweep leaves an active record with a fresh heartbeat untouched", async () => {
+    const db = makeDb();
+    const a = makeAgent(db);
     const { task } = await a.createResearchTask({
-      trigger: "scheduled",
+      trigger: "manual",
       userLogin: "alice",
-      idempotencyKey: "k-queued",
+      idempotencyKey: "k-alive",
     });
-    // Died between create and claim: still queued at restart.
+    await a.beginResearchTask(task.id);
 
-    const b = makeAgent(sql);
-    const recovered = await b.recoverInterruptedResearchTasks();
-    expect(recovered.map((t) => t.id)).toEqual([task.id]);
-    expect(recovered[0]?.status).toBe("escalated");
-    expect((await b.getResearchTask(task.id))?.status).toBe("escalated");
+    const ledger = (a as any).taskLedger() as ResearchTaskLedger;
+    const result = await runResearchTaskRecoverySweep(ledger, {
+      staleAfterMs: STALE_MS,
+    });
+    expect(result.recovered).toEqual([]);
+    expect((await a.getResearchTask(task.id))?.status).toBe("running");
   });
 
-  it("leaves terminal records byte-identical", async () => {
-    const sql = new SqliteTestStorage();
-    const a = makeAgent(sql);
-
+  it("terminal records stay byte-identical through the sweep", async () => {
+    const db = makeDb();
+    const a = makeAgent(db);
     const done = await a.createResearchTask({
       trigger: "manual",
       userLogin: "alice",
@@ -170,57 +143,82 @@ describe("ResearchAgent start-up recovery (#2761)", () => {
     await a.beginResearchTask(done.task.id);
     await a.completeResearchTask(done.task.id, {
       path: "agent",
-      reportRunId: "run-2026-11-01-1",
-      evaluation: GOOD_EVAL,
+      reportRunId: "run-1",
+      evaluation: {
+        verdict: "pass",
+        checks: [],
+        evaluatedAt: "2026-11-01T12:01:00.000Z",
+      } as any,
     });
-
-    const failed = await a.createResearchTask({
+    const dead = await a.createResearchTask({
       trigger: "manual",
       userLogin: "alice",
-      idempotencyKey: "k-failed",
+      idempotencyKey: "k-dead",
     });
-    await a.beginResearchTask(failed.task.id);
-    await a.failResearchTask(failed.task.id, "provider down", true);
+    await a.beginResearchTask(dead.task.id);
+    await a.failResearchTask(dead.task.id, "provider down");
 
-    const ids = [done.task.id, failed.task.id];
-    const before = new Map<string, ResearchTask | null>();
-    for (const id of ids) {
-      before.set(id, JSON.parse(JSON.stringify(await a.getResearchTask(id))));
-    }
+    const beforeDone = JSON.stringify(await a.getResearchTask(done.task.id));
+    const beforeDead = JSON.stringify(await a.getResearchTask(dead.task.id));
 
-    const b = makeAgent(sql);
-    await b.onStart();
-
-    for (const id of ids) {
-      expect(await b.getResearchTask(id)).toEqual(before.get(id));
-    }
+    const ledger = (a as any).taskLedger() as ResearchTaskLedger;
+    const result = await runResearchTaskRecoverySweep(ledger, {
+      staleAfterMs: STALE_MS,
+    });
+    expect(result.recovered).toEqual([]);
+    expect(JSON.stringify(await a.getResearchTask(done.task.id))).toBe(beforeDone);
+    expect(JSON.stringify(await a.getResearchTask(dead.task.id))).toBe(beforeDead);
   });
 
-  it("is replay-safe: a second start-up pass changes nothing", async () => {
-    const sql = new SqliteTestStorage();
-    const a = makeAgent(sql);
+  it("the sweep is replay-safe: a second pass recovers nothing", async () => {
+    const db = makeDb();
+    const a = makeAgent(db);
     const { task } = await a.createResearchTask({
       trigger: "manual",
       userLogin: "alice",
       idempotencyKey: "k-replay",
     });
     await a.beginResearchTask(task.id);
+    ageHeartbeat(db, task.id, STALE_MS + 60_000);
 
-    const b = makeAgent(sql);
-    await b.onStart();
-    const afterFirst = JSON.parse(
-      JSON.stringify(await b.getResearchTask(task.id))
-    );
+    const ledger = (a as any).taskLedger() as ResearchTaskLedger;
+    const first = await runResearchTaskRecoverySweep(ledger, { staleAfterMs: STALE_MS });
+    expect(first.recovered).toHaveLength(1);
+    const second = await runResearchTaskRecoverySweep(ledger, { staleAfterMs: STALE_MS });
+    expect(second.recovered).toEqual([]);
+    expect((await a.getResearchTask(task.id))?.status).toBe("escalated");
+  });
 
-    const c = makeAgent(sql);
-    await c.onStart();
-    expect(await c.getResearchTask(task.id)).toEqual(afterFirst);
-    expect(await c.recoverInterruptedResearchTasks()).toEqual([]);
+  it("the sweep is bounded and reports the remainder for the next pass", async () => {
+    const db = makeDb();
+    const a = makeAgent(db);
+    for (const key of ["k-b1", "k-b2", "k-b3"]) {
+      const { task } = await a.createResearchTask({
+        trigger: "manual",
+        userLogin: "alice",
+        idempotencyKey: key,
+      });
+      await a.beginResearchTask(task.id);
+      ageHeartbeat(db, task.id, STALE_MS + 60_000);
+    }
+    const ledger = (a as any).taskLedger() as ResearchTaskLedger;
+    const first = await runResearchTaskRecoverySweep(ledger, {
+      staleAfterMs: STALE_MS,
+      limit: 2,
+    });
+    expect(first.recovered).toHaveLength(2);
+    expect(first.remaining).toBe(1);
+    const second = await runResearchTaskRecoverySweep(ledger, {
+      staleAfterMs: STALE_MS,
+      limit: 2,
+    });
+    expect(second.recovered).toHaveLength(1);
+    expect(second.remaining).toBe(0);
   });
 
   it("preserves idempotency semantics in both directions: an active record dedupes, a recovered record frees the slot", async () => {
-    const sql = new SqliteTestStorage();
-    const a = makeAgent(sql);
+    const db = makeDb();
+    const a = makeAgent(db);
     const first = await a.createResearchTask({
       trigger: "manual",
       userLogin: "alice",
@@ -228,8 +226,6 @@ describe("ResearchAgent start-up recovery (#2761)", () => {
     });
     await a.beginResearchTask(first.task.id);
 
-    // While the record is active, a duplicate dispatch shares it —
-    // recovery must not weaken the dedupe that live runs rely on.
     const dupe = await a.createResearchTask({
       trigger: "manual",
       userLogin: "alice",
@@ -238,12 +234,11 @@ describe("ResearchAgent start-up recovery (#2761)", () => {
     expect(dupe.created).toBe(false);
     expect(dupe.task.id).toBe(first.task.id);
 
-    const b = makeAgent(sql);
-    await b.onStart();
+    ageHeartbeat(db, first.task.id, STALE_MS + 60_000);
+    const ledger = (a as any).taskLedger() as ResearchTaskLedger;
+    await runResearchTaskRecoverySweep(ledger, { staleAfterMs: STALE_MS });
 
-    // Once the zombie is terminally marked, the same key admits a
-    // genuinely new run instead of dedup-blocking on it forever.
-    const second = await b.createResearchTask({
+    const second = await a.createResearchTask({
       trigger: "manual",
       userLogin: "alice",
       idempotencyKey: "k-slot",
@@ -253,72 +248,30 @@ describe("ResearchAgent start-up recovery (#2761)", () => {
     expect(second.task.status).toBe("queued");
   });
 
-  it("onStart never throws, even when the recovery write fails", async () => {
-    const sql = new SqliteTestStorage();
-    const a = makeAgent(sql);
-    const { task } = await a.createResearchTask({
-      trigger: "manual",
-      userLogin: "alice",
-      idempotencyKey: "k-broken",
-    });
-    await a.beginResearchTask(task.id);
-
-    // Same store, but writes to the task table now fail (reads are
-    // fail-soft by the port contract; writes propagate). The
-    // recovery pass sees the orphaned record and its mark write
-    // throws — onStart must log, not propagate: a throw out of
-    // onStart is terminal for the instance.
-    const failingSql = {
-      exec: (query: string, ...args: unknown[]) => {
-        if (
-          /^\s*(DELETE|INSERT|UPDATE)/i.test(query) &&
-          query.includes("research_task_store")
-        ) {
-          throw new Error("storage down");
-        }
-        return sql.exec(query, ...args);
-      },
-    };
-    // #3515 S3: the onStart recovery failure now travels as a structured
-    // researchAgent.on_start_recovery_failed event (level error) on the
-    // console-info JSON fallback, not a console.error line.
-    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
-    const b = new ResearchAgent(makeCtx(failingSql), {} as any);
-    await expect(b.onStart()).resolves.toBeUndefined();
-    const events: Array<{ operation: string; level: string; fields: Record<string, unknown> }> = [];
-    for (const call of infoSpy.mock.calls) {
-      try {
-        const parsed = JSON.parse(String(call[0])) as {
-          operation?: unknown;
-          level?: unknown;
-          fields?: unknown;
-        };
-        if (parsed && typeof parsed.operation === "string") {
-          events.push({
-            operation: parsed.operation,
-            level: typeof parsed.level === "string" ? parsed.level : "",
-            fields:
-              parsed.fields && typeof parsed.fields === "object"
-                ? (parsed.fields as Record<string, unknown>)
-                : {},
-          });
-        }
-      } catch {
-        // Non-JSON console.info lines are not structured events.
-      }
-    }
-    const failed = events.find((e) => e.operation === "researchAgent.on_start_recovery_failed");
-    expect(failed).toBeDefined();
-    expect(failed?.level).toBe("error");
-    expect(String(failed?.fields.message ?? "")).toContain("[ResearchAgent][onStart] Interrupted-run recovery failed:");
-    infoSpy.mockRestore();
+  it("the agent fails closed with a named error when AGENT_DB is unbound", async () => {
+    const a = new ResearchAgent(
+      { storage: { sql: { exec: () => [] } } } as any,
+      {} as any
+    );
+    await expect(
+      a.createResearchTask({
+        trigger: "manual",
+        userLogin: "alice",
+        idempotencyKey: "k-unbound",
+      })
+    ).rejects.toThrow(/research_task_ledger_d1_unbound/);
   });
 
-  it("onStart on an empty ledger is a no-op", async () => {
-    const sql = new SqliteTestStorage();
-    const b = makeAgent(sql);
-    await expect(b.onStart()).resolves.toBeUndefined();
-    expect(await b.listResearchTasks()).toEqual([]);
+  it("the sweep on an empty ledger is a no-op", async () => {
+    const db = makeDb();
+    const a = makeAgent(db);
+    const ledger = (a as any).taskLedger() as ResearchTaskLedger;
+    const result = await runResearchTaskRecoverySweep(ledger, {
+      staleAfterMs: STALE_MS,
+    });
+    expect(result.recovered).toEqual([]);
+    expect(result.pruned).toEqual([]);
+    expect(await a.listResearchTasks()).toEqual([]);
   });
 });
 
@@ -326,22 +279,9 @@ describe("ResearchAgent start-up recovery (#2761)", () => {
 /* Ledger-level transition rules                                       */
 /* ------------------------------------------------------------------ */
 
-function memStore(): ResearchTaskStore {
-  const raw = new Map<string, string>();
-  return {
-    get: (k) => (raw.has(k) ? raw.get(k)! : null),
-    set: (k, v) => void raw.set(k, v),
-    delete: (k) => void raw.delete(k),
-    list: (prefix) =>
-      [...raw.entries()]
-        .filter(([k]) => k.startsWith(prefix))
-        .map(([key, value]) => ({ key, value })),
-  };
-}
-
 let tick = 0;
 let ids = 0;
-function ledger(store: ResearchTaskStore): ResearchTaskLedger {
+function ledger(store: ResearchTaskLedgerStore): ResearchTaskLedger {
   tick = 0;
   ids = 0;
   return new ResearchTaskLedger(store, {
@@ -356,25 +296,24 @@ const LEDGER_INPUT = {
   idempotencyKey: "research:scheduled:2026-11-01T12:00",
 };
 
-describe("ResearchTaskLedger interrupted recovery (#2761)", () => {
-  it("markInterrupted moves every active state to escalated with the reason recorded", () => {
-    const store = memStore();
-    const l = ledger(store);
+describe("ResearchTaskLedger interrupted recovery (#2761/#7895)", () => {
+  it("markInterrupted moves every active state to escalated with the reason recorded", async () => {
+    const l = ledger(new InMemoryResearchTaskLedgerStore());
 
-    const queued = l.create({ ...LEDGER_INPUT, idempotencyKey: "q" });
-    const claimed = l.create({ ...LEDGER_INPUT, idempotencyKey: "c" });
-    l.claim(claimed.task.id);
-    const running = l.create({ ...LEDGER_INPUT, idempotencyKey: "r" });
-    l.claim(running.task.id);
-    l.start(running.task.id);
+    const queued = await l.create({ ...LEDGER_INPUT, idempotencyKey: "q" });
+    const claimed = await l.create({ ...LEDGER_INPUT, idempotencyKey: "c" });
+    await l.claim(claimed.task.id);
+    const running = await l.create({ ...LEDGER_INPUT, idempotencyKey: "r" });
+    await l.claim(running.task.id);
+    await l.start(running.task.id);
 
     for (const t of [queued.task, claimed.task, running.task]) {
-      const marked = l.markInterrupted(
+      const marked = await l.markInterrupted(
         t.id,
-        "interrupted: agent restarted before the run completed (start-up recovery)"
+        "interrupted: no heartbeat for 2700000ms (threshold 1800000ms); recovery sweep"
       );
       expect(marked.status).toBe("escalated");
-      expect(marked.error).toContain("interrupted: agent restarted");
+      expect(marked.error).toContain("interrupted: no heartbeat");
       expect(marked.error).toContain("interrupted run recovery");
       expect(marked.history.map((h) => h.status).slice(-2)).toEqual([
         "failed",
@@ -383,28 +322,27 @@ describe("ResearchTaskLedger interrupted recovery (#2761)", () => {
     }
   });
 
-  it("markInterrupted refuses a terminal task", () => {
-    const store = memStore();
-    const l = ledger(store);
-    const { task } = l.create(LEDGER_INPUT);
-    l.cancel(task.id);
-    expect(() => l.markInterrupted(task.id, "interrupted")).toThrow(
+  it("markInterrupted refuses a terminal task", async () => {
+    const l = ledger(new InMemoryResearchTaskLedgerStore());
+    const { task } = await l.create(LEDGER_INPUT);
+    await l.cancel(task.id);
+    await expect(l.markInterrupted(task.id, "interrupted")).rejects.toThrow(
       /cannot move from cancelled to failed/
     );
   });
 
-  it("recoverInterrupted returns only the active records it marked", () => {
-    const store = memStore();
-    const l = ledger(store);
-    const active = l.create({ ...LEDGER_INPUT, idempotencyKey: "a" });
-    const done = l.create({ ...LEDGER_INPUT, idempotencyKey: "d" });
-    l.cancel(done.task.id);
+  it("sweepStale recovers only stale active records and is replay-safe", async () => {
+    const l = ledger(new InMemoryResearchTaskLedgerStore());
+    const stale = await l.create({ ...LEDGER_INPUT, idempotencyKey: "s" });
+    const done = await l.create({ ...LEDGER_INPUT, idempotencyKey: "d" });
+    await l.cancel(done.task.id);
 
-    const recovered = l.recoverInterrupted(
-      "interrupted: agent restarted before the run completed (start-up recovery)"
-    );
-    expect(recovered.map((t) => t.id)).toEqual([active.task.id]);
-    expect(l.get(done.task.id)?.status).toBe("cancelled");
-    expect(l.recoverInterrupted("interrupted")).toEqual([]);
+    // All records are seconds old; a zero threshold makes the
+    // active one stale while the terminal one stays untouched.
+    const { recovered, remaining } = await l.sweepStale(0);
+    expect(recovered.map((t) => t.id)).toEqual([stale.task.id]);
+    expect(remaining).toBe(0);
+    expect((await l.get(done.task.id))?.status).toBe("cancelled");
+    expect((await l.sweepStale(0)).recovered).toEqual([]);
   });
 });
