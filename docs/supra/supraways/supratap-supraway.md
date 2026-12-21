@@ -18,3 +18,17 @@ Seed data lives in seed FILES, one per seed area, under the owning capability; o
 The way is defined by ADR 0047; its mechanism lands with #7523. Added 2026-12-10 by #7523.
 
 **Enforcement:** the seeding job is the only writer of seed rows (runtime seeding writes are removed and pinned absent); the drift pin proves seeded rows match the deploy-time DDL rows; one SupraRec ledger row per run carries per-area counts. Added 2026-12-10 by #7523; renumbered from the former global SW-59 under the per-capability catalogue (owner direction 2026-12-11).
+
+## Way: D1 adapter families bind one generic engine (issue 7980)
+
+A data family moving off DO does not copy a per-family adapter: it
+binds its drizzle table + id field to the one generic async D1
+repository engine (`src/data/d1RepositoryAdapter.ts`), declares an
+async port mirroring its sync vocabulary, and composes fail-closed
+from `AGENT_DB`. Column maps derive from the drizzle schema (single
+source); conformance censuses derive from the composition root's
+port set (invariants, not hand counts). Adapter build and consumer
+cutover are separate slices when consumers live in another PR's
+files: partial wiring is dual residency and is refused. The events
+family is reader-only by composition — no unchained writer may exist
+beside the tamper-evidence audit chain.
