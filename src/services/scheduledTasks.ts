@@ -1844,7 +1844,7 @@ export class ScheduledTasksService {
           | D1Database
           | undefined;
         if (!agentDb) {
-          throw new Error("Preset resolution is unavailable: the AGENT_DB binding is not bound — the run cannot apply its preset, so it does not run unfiltered.");
+          throw new BusinessError("Preset resolution is unavailable: the AGENT_DB binding is not bound — the run cannot apply its preset, so it does not run unfiltered.");
         }
         const resolved = await resolvePresetFilterFromD1(agentDb, userLogin, options.presetId);
         if (!resolved.ok) {
