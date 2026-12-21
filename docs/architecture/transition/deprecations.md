@@ -1399,3 +1399,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: none — zero callers both ways in `src/` at archive time.
 - Archived: `archive/src/server/routes/handlers/screenerPresets.deprecated.ts` (path mirrored).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+
+## 2026-12-20 — Manual lane rebase rounds for labelled PRs; retired updater stays retired
+
+- Date: 2026-12-20
+- Reason: owner direction — merge queue does not auto-rebase; snapshot heads went stale hourly, windows expired. The #7712 retired updater rebuilt every PR by merge commit and starved checks; it remains retired and is not re-enabled.
+- Replacement: scoped merge-queue auto-rebase (`merge-queue-auto-rebase.yml`, ADR 0048) — ready + `auto-merge`-labelled + unqueued only, rebase only, conflict named, never enrolls.
+- Consumers at deprecation: manual rebase remains the conflict-resolution path for the owning lane.
+- Deletion condition: `archive/` is the end state; deletion only via Policy Gate amendment.

@@ -708,6 +708,16 @@
    "test": "tests/ux_primitives_pin_negative_1772.test.ts",
    "kind": "pin",
    "triggers": []
+  },
+  {
+   "test": "tests/merge_queue_auto_rebase.test.ts",
+   "kind": "pin",
+   "triggers": [
+    ".github/workflows/merge-queue-auto-rebase.yml",
+    "scripts/ci/mergeQueueAutoRebase.mjs",
+    "scripts/ci/merge-queue-auto-rebase.mjs",
+    "config/auto-merge.json"
+   ]
   }
  ]
 }

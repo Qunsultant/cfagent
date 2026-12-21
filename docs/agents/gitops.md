@@ -1149,6 +1149,23 @@ that genuinely removes a file `main` holds.
 Rebase when the branch is **conflicted** (`mergeable: CONFLICTING`), or
 when a failing check names a conflict — not to chase `main`.
 
+**Merge-queue auto-rebase (owner direction 2026-12-20).** The queue
+absorbs staleness for queued PRs, but snapshot-pushed heads awaiting
+their window went stale hourly and lanes rebased by hand. The scoped
+mechanism (`merge-queue-auto-rebase.yml` +
+`scripts/ci/merge-queue-auto-rebase.mjs`, config
+`config/auto-merge.json` `autoRebase`) rebases only ready PRs carrying
+the `auto-merge` label that are behind/conflicting and **not queued**,
+on push to `main`, bounded by `maxPerRun`. Rebase only — never a
+merge-commit branch update (the #7712 retired updater's hazard), never
+enrollment (sequence stays #7938/#7942), never conflict
+auto-resolution: conflict aborts, posts a named PR comment, applies
+`has-conflicts`, pushes nothing. Push is `--force-with-lease` pinned
+to the exact head read, so a human push since the read fails loudly
+instead of being overwritten. Drafts are merge-held and never touched.
+Checks re-run via the synchronize event. Dry-run via workflow dispatch.
+Decision record: ADR 0048 (platform class).
+
 The no-stale rule (issue #4044, amended by #4051) governs the **merge**, not branch publication: a branch published from a base that later moves is normal — pushing to a feature branch cannot revert anything on `main`. Staleness is resolved at merge time, by the queue rebuilding the merge group on current `main` and by strict required status checks (see §19.5). The live-main re-check (issue #4044) therefore applies before opening the PR and before pushing further commits onto a PR branch — not before first publication, where the branch is created from live `main` by construction.
 
 ### After merge

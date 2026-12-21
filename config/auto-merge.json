@@ -27,5 +27,12 @@
   "allowedMergeMethods": [
     "SQUASH",
     "REBASE"
-  ]
+  ],
+  "_autoRebase_comment": "Merge-queue auto-rebase (owner 2026-12-20): only ready PRs carrying label, never queued/draft/excluded; rebase only, conflict named, never enrolls. maxPerRun bounds check churn per main push.",
+  "autoRebase": {
+    "enabled": true,
+    "maxPerRun": 5,
+    "conflictLabel": "has-conflicts",
+    "baseBranch": "main"
+  }
 }

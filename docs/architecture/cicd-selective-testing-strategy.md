@@ -138,3 +138,20 @@ Feature Branch B ──┘
 | **Main Branch** | Push / Merge to `main` | Full Test Suite + Production Build + Deployment Verification | Guarantee canonical system operational health |
 | **Post-Deploy** | Post Deployment | Automated Smoke Tests + Synthetic Monitoring | Verify live environment health |
 | **Scheduled / Nightly** | Cron (e.g. Midnight) | Full E2E, Load Testing, Security Scans, Dependency Audits | Catch slow drift and deep regressions |
+
+
+## 5. Merge-queue auto-rebase (CI/CD, owner direction 2026-12-20)
+
+Trunk-based development with a merge queue (§4) still left one manual
+step: snapshot-pushed PR heads awaiting their merge window went stale
+as `main` moved, and lanes rebased by hand. The auto-rebase workflow
+(`.github/workflows/merge-queue-auto-rebase.yml`) closes it without
+reviving the retired branch updater (#7712): only ready,
+`auto-merge`-labelled, unqueued PRs are rebased onto current `main`
+(bounded per run, config in `config/auto-merge.json`), required
+checks re-run on the new head via synchronize, and the queue's
+`merge_group` integration proof is unchanged. Selective testing tiers
+above are unaffected: a rebased head is a new head and re-enters Tier 1
+exactly like a human push. Conflict fails named on the PR; no
+auto-resolution, no enrollment. Governing process: `docs/agents/gitops.md`
+§11; decision: ADR 0048.

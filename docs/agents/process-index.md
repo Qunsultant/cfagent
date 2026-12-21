@@ -6,7 +6,7 @@
 
 ## GitHub delivery
 
-- [`gitops.md`](gitops.md) — GitHub activity only: issues, branches, PRs, CI, merge queue, releases, lane labels, Policy Gate enforcement. Non-GitHub sections are pointers to their process documents below.
+- [`gitops.md`](gitops.md) — GitHub activity only: issues, branches, PRs, CI, merge queue (incl. auto-rebase of labelled unqueued PRs, ADR 0048), releases, lane labels, Policy Gate enforcement. Non-GitHub sections are pointers to their process documents below.
 
 ## Process documents
 
