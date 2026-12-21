@@ -881,11 +881,10 @@
         "v2Api": [
           "src/api/v2/routes/commercialRoutes.ts"
         ],
-        "mcp": [
-          "src/supra/suprasoc/doors/operations.ts"
-        ],
+        "mcp": [],
         "service": [],
         "missing": [
+          "mcp",
           "service"
         ]
       },
@@ -972,12 +971,14 @@
       "doc": "docs/supra/suprasoc.md",
       "doors": {
         "v2Api": [
-          "src/api/v2/routes/messagingSocialRoutes.ts"
+          "src/api/v2/routes/messagingSocialRoutes.ts",
+          "src/api/v2/routes/suprasocRoutes.ts"
         ],
-        "mcp": [],
+        "mcp": [
+          "src/supra/suprasoc/doors/operations.ts"
+        ],
         "service": [],
         "missing": [
-          "mcp",
           "service"
         ]
       },
