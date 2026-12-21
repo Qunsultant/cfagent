@@ -813,7 +813,7 @@ export const SemanticSearchQuerySchema = z.object({
   q: z.string().optional(),
 });
 
-/** One hybrid search hit (src/services/reportSemanticIndex.ts HybridHit). */
+/** One hybrid search hit (src/supra/supradoc/adapters/reportSemanticIndex.ts HybridHit). */
 export const SemanticSearchHitSchema = z.object({
   reportId: z.string(),
   rank: z.number(),

@@ -16,7 +16,7 @@
  *
  * #CDO-mha7
  */
-import type { CanonicalReportPort } from "./canonicalReportPorts";
+import type { CanonicalReportPort } from "@supra/doc/storage";
 import {
   createDoAdRepository,
   createDoCategoryRepository,

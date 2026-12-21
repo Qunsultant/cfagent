@@ -14,8 +14,8 @@ import type {
   UsageEventDetailRow,
   UsageEventPort,
   UsageEventRow,
-} from "./canonicalReportStorePorts";
-import { DuplicateUsageEventError } from "./canonicalReportStorePorts";
+} from "@supra/doc/storage";
+import { DuplicateUsageEventError } from "@supra/doc/storage";
 import { doIndexSql, doTableSql } from "./schemaComponent/doCatalogue.deprecated";
 import { remainderAlterSql } from "./schemaComponent/remainderCatalogue.deprecated";
 
