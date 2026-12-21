@@ -70,7 +70,7 @@ export class D1EnrichmentStore {
   ) {
     this.log = createStructuredLogger(
       options?.sink ?? new ConsoleObservabilitySink(),
-      { component: "data/doSqliteEnrichmentAdapter" },
+      { component: "supra/supratap/d1EnrichmentAdapter" },
     );
     this.settings = options?.settings;
   }
@@ -107,7 +107,7 @@ export class D1EnrichmentStore {
       if (value === null) return "clear";
       return parseKillswitchValue(value);
     } catch (err) {
-      this.log.error("doSqliteEnrichmentAdapter.killswitch_read_failed", {
+      this.log.error("d1EnrichmentAdapter.killswitch_read_failed", {
         message: "[Enrichment] Killswitch read failed; halting enrichment (fail-closed):",
         error: err instanceof Error ? err.message : String(err),
       });
@@ -127,7 +127,7 @@ export class D1EnrichmentStore {
     // both the sync throw and the async rejection land in the same
     // ignored-error log.
     const auditFailed = (err: unknown) => {
-      this.log.error("doSqliteEnrichmentAdapter.killswitch_audit_failed", {
+      this.log.error("d1EnrichmentAdapter.killswitch_audit_failed", {
         message: "[Enrichment] Killswitch audit failed (ignored):",
         error: err instanceof Error ? err.message : String(err),
         state,
