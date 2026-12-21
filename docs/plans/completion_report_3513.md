@@ -31,7 +31,7 @@ This issue delivers **Sub-Issue 2** of the Stock Copilot Omnichannel Program:
 - `src/agents/registry.ts`:
   - Added `stock_copilot_status` and `stock_copilot_control` to `mesh-door-mcp-commands`.
 - Tool Attribution & Census:
-  - Updated tool census and pins in `docs/architecture/security/tool-attribution-audit-1763.md` and tests.
+  - Updated tool census and pins in `docs/architecture/security/todo/records/tool-attribution-audit-1763.md` and tests.
 
 ### Client UI & Registry Layer
 - `src/client/chat/copilotRegistry.ts`:
