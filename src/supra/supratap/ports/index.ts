@@ -1,6 +1,17 @@
 /**
- * SupraTap ports — structural boundary completed by issue #7631.
- * Existing SupraTap code converges here; nothing moves in this slice.
- * Outside code imports SupraTap only through the @supra/tap barrel.
+ * SupraTap ports (#8042) — the one provider port home:
+ * provider-config and provider-capture port contracts plus the
+ * registered-builder seam. Server-only graph (D1 adapters via
+ * ../adapters); the client-safe root barrel does not re-export
+ * this file. Outside code converges on the SupraTap barrel;
+ * legacy src/data paths are delegate-only re-exports.
  */
-export const SUPRATAP_PORTS = [] as const;
+export * from "./providerConfigPorts";
+export * from "./providerCapturePorts";
+export * from "./dataProviderPortsProvider";
+
+export const SUPRATAP_PORTS = [
+  "providerConfigPorts",
+  "providerCapturePorts",
+  "dataProviderPortsProvider",
+] as const;

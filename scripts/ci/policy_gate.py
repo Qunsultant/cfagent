@@ -864,7 +864,7 @@ def evaluate_policy(
             capture_output=True, text=True, encoding="utf-8",
             errors="replace", check=True,
         ).stdout
-        env_allow_prefixes = ("src/config/", "src/ports/", "src/messaging/", "src/data/")
+        env_allow_prefixes = ("src/config/", "src/ports/", "src/messaging/", "src/data/", "src/supra/supratap/adapters/", "src/supra/supratap/ports/")  # registered SupraTap adapter/port homes (#8042)
         current_path = None
         for line in diff_text.splitlines():
             if line.startswith("+++ "):

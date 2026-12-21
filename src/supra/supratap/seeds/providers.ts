@@ -24,7 +24,7 @@
  */
 import type {
   ProviderConfigInput,
-} from "../../../data/providerConfigPorts";
+} from "../ports/providerConfigPorts";
 
 export const DEFAULT_PROVIDER_SEEDS: readonly ProviderConfigInput[] = [
   {

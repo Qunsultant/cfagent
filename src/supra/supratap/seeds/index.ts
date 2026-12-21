@@ -9,6 +9,8 @@
  *   fixed-universe quotes jobs and their alias map.
  */
 export * from "./providers";
+export * from "./tastytradeConfig";
+export * from "./ibkrConfig";
 export * from "./feedJobs";
 
 /** #7827 seed set registration: generated SupraReg index entry. */

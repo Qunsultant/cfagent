@@ -708,6 +708,16 @@
    "test": "tests/ux_primitives_pin_negative_1772.test.ts",
    "kind": "pin",
    "triggers": []
+  },
+  {
+   "test": "tests/supratap_provider_homes_8042.test.ts",
+   "kind": "pin",
+   "triggers": [
+    "src/supra/supratap/adapters/providers/tastytrade",
+    "src/supra/supratap/ports",
+    "src/supra/supratap/adapters",
+    "src/supra/supratap/seeds"
+   ]
   }
  ]
 }

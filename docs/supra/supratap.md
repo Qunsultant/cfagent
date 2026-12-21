@@ -111,3 +111,17 @@ would create dual DO+D1 residency. Design:
 `docs/architecture/design/supratap-design.md`. Conformance:
 `tests/orm_family_d1_7980.test.ts` (family census derived from the
 composition root, not a hand count).
+
+## Provider homes: Tastytrade, IBKR config, provider ports (issue 8042)
+
+Tastytrade adapter lives in
+`src/supra/supratap/adapters/providers/tastytrade/`; Tastytrade/IBKR
+externalized config defaults live in `src/supra/supratap/seeds/`
+(`tastytradeConfig.ts`, `ibkrConfig.ts`); the provider-config/capture
+port contracts live in `src/supra/supratap/ports/` and their
+D1/inMemory adapters plus composition roots in
+`src/supra/supratap/adapters/` — the one provider port home. Code
+moved whole-file as-is; legacy paths are delegate-only re-exports.
+IBKR OAuth stays in SupraSec (`src/supra/suprasec/core/identity/ibkrOAuth.ts`).
+doSqlite deprecated provider adapters remain the CDO DO-exit partition.
+Pin: `tests/supratap_provider_homes_8042.test.ts`.

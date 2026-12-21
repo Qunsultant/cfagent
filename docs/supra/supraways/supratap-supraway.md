@@ -32,3 +32,12 @@ cutover are separate slices when consumers live in another PR's
 files: partial wiring is dual residency and is refused. The events
 family is reader-only by composition — no unchained writer may exist
 beside the tamper-evidence audit chain.
+
+## Way: provider code lives in SupraTap homes (issue 8042)
+
+Existing working provider code moves in whole-file as-is — no rewrite
+in the move PR. One adapter per provider under
+`adapters/providers/<provider>/`, port contracts in `ports/`,
+config defaults in `seeds/`, delegate-only legacy paths, structure
+pin proving homes. Nothing built for agents or Durable Objects;
+deterministic code only.

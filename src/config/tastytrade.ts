@@ -1,15 +1,6 @@
 /**
- * Externalized Tastytrade API configuration defaults (issue #4675, Gap 21).
- *
- * Environment overrides (`TASTYTRADE_PAPER_URL`, `TASTYTRADE_LIVE_URL`,
- * `TASTYTRADE_BASE_URL`, `TASTYTRADE_USER_AGENT`) take precedence when set.
+ * Delegate-only re-export (#8042): implementation moved as-is to
+ * its SupraTap home. Archive after importers repoint to the
+ * SupraTap barrel (sub-issue under #8042); no logic here.
  */
-export const TASTYTRADE_CONFIG = {
-  liveBaseUrl: "https://api.tastyworks.com",
-  paperBaseUrl: "https://api.cert.tastyworks.com",
-  backtestBaseUrl: "https://backtester.vast.tastyworks.com",
-  userAgent: "cfagent/1.0",
-  refreshMarginSecs: 60,
-  defaultExpiresInSecs: 900,
-  requestTimeoutMs: 15_000,
-} as const;
+export * from "../supra/supratap/seeds/tastytradeConfig";

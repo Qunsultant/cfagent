@@ -48,3 +48,15 @@ Verification: `tests/orm_family_d1_7980.test.ts` — conformance per
 family against a real SQLite D1 stand-in; the family census is
 derived from the composition root (distinct-table invariant), not a
 hand-maintained count or list.
+
+## Provider move-in design (issue 8042)
+
+Standard capability layout `core/ports/adapters/doors/seeds + index.ts`.
+Provider variation is Strategy/Adapter behind the provider ports:
+`adapterKind` seed rows name the adapter; ports are contracts,
+adapters are D1/inMemory/provider implementations, seeds carry
+externalized config defaults. Server-only adapter graph is exported
+from `ports/index.ts`/`adapters/index.ts`, never the client-safe root
+barrel. Legacy `src/data`, `src/config`, `src/trading/tastytrade`
+paths delegate-only until importers repoint and shims archive
+(sub-issue under 8042).

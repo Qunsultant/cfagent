@@ -1399,3 +1399,11 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: none — zero callers both ways in `src/` at archive time.
 - Archived: `archive/src/server/routes/handlers/screenerPresets.deprecated.ts` (path mirrored).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-20 — SupraTap provider homes, delegate shims pending archive (#8042)
+
+- Files: `src/trading/tastytrade/{credentials,platform}.ts`, `src/config/{tastytrade,ibkr}.ts`, `src/data/{providerConfigPorts,providerCapturePorts,dataProviderPortsProvider,buildDataProviderPorts,createProviderConfigPorts,createProviderCapturePorts,d1ProviderConfigAdapter,d1ProviderCaptureAdapter,inMemoryProviderConfigAdapter,inMemoryProviderCaptureAdapter}.ts` — now delegate-only re-exports, no logic.
+- Reason: implementations moved whole-file as-is into SupraTap homes (adapters/providers/tastytrade, seeds, ports, adapters).
+- Replacement: `src/supra/supratap/{ports,adapters,seeds}/` barrels.
+- Consumers at deprecation: existing importers via shims; archive path-mirrored after importers repoint to SupraTap barrel (sub-issue under #8042), zero-caller proof both ways then.
+- Deletion condition: archive is end state; deletion only via Policy Gate amendment.
