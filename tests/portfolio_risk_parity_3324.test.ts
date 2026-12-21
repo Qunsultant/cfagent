@@ -30,7 +30,7 @@ vi.mock("../src/services/betaService", async (importOriginal) => {
 
 const tenant = vi.hoisted(() => ({ broker: "alpaca" as "etrade" | "alpaca" }));
 
-import { parseOccSymbol } from "../src/trading/alpaca/occSymbol";
+import { parseOccSymbol } from "@supra/tap/providers/alpaca";
 import { mapAlpacaPosition } from "../src/trading/alpaca/platform";
 import { platformPortfolioRiskSource } from "../src/trading/portfolioRiskSource";
 import { computePortfolioRisk } from "../src/services/portfolioRisk";

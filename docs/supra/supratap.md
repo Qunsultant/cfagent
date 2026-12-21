@@ -113,3 +113,12 @@ would create dual DO+D1 residency. Design:
 composition root, not a hand count).
 
 - #8032: iShares holdings CSV adapter (Russell universes) lives in `src/supra/supratap/adapters/providers/ishares/holdingsCsvFetcher.ts`, exported via the `@supra/tap` barrel; standard structure core/ports/adapters/doors/seeds + index.ts complete; non-standard `feed/` and `config/` fold-in remains #7553 programme work.
+## Alpaca provider adapter home (issue 8043)
+
+Alpaca data reads (options contracts/snapshots/chains, OCC symbol codec)
+live in `src/supra/supratap/adapters/providers/alpaca/`, moved as-is from
+`src/trading/alpaca/` (archived mirrored), consumed barrel-only via the
+server-only `@supra/tap/providers/alpaca` alias, registered against seed
+adapterKind `alpaca-market-data` precedence 1. Orders/fills/account stay
+trading/SupraExe; credentials stay SupraSec. The Alpaca class inside
+`src/services/marketDataResearch.ts` remains a named #7553 remainder.

@@ -50,3 +50,11 @@ derived from the composition root (distinct-table invariant), not a
 hand-maintained count or list.
 
 - #8032 design note: holdings fetcher is a deterministic provider adapter (no agent, no Durable Object); config (template/products/user-agent/floors) resolves through feed-job config; failures named, empty/partial lists refused.
+## Alpaca provider adapter (issue 8043)
+
+Strategy behind the SupraTap port: `optionsData.ts` + `occSymbol.ts`
+moved whole/as-is into `adapters/providers/alpaca/`; only import paths
+changed. Server-only alias `@supra/tap/providers/alpaca` (root barrel is
+client-safe and optionsData imports feed knobs from it — root re-export
+would cycle). Boundary: data reads only; execution and credentials are
+not SupraTap.
