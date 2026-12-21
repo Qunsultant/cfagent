@@ -285,3 +285,7 @@ New api_tik doors schedule_controls_get and schedule_controls_update backed by D
 ## #7865 legacy schedules routes archive (2026-12-18)
 
 Legacy /api/schedules and /api/schedule route registrations removed: schedulesRunsRoutes archived path-mirrored as .deprecated.ts, trading schedule dispatch and copilot bridge /schedules branch removed. SupraTik api_tik_* doors are the only schedule surface. Handler helpers remain for orchestrator/workflow callers until extraction; then handler archive.
+
+## #7979 autopilot service + close-out ratchet (2026-12-20)
+
+Design: deterministic autopilot/trading policy is a Worker service consumed over existing doors (Worker autopilot handler, SupraTik monthly evaluation); agents hold no autopilot state, tables, or storage ports. Alarm plane stays SupraTik-only; shim deletion is gated on zero-inventory proof, not on code removal. Close-out pin ratchets remaining Orchestrator DO counts to zero as parallel extraction PRs merge.
