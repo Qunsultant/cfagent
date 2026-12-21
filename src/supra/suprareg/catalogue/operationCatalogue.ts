@@ -39,6 +39,7 @@
  */
 import { SUPRADOC_OPERATIONS } from "@supra/doc";
 import { SUPRALIN_DOOR_OPERATIONS } from "@supra/lin";
+import { SUPRAMKT_DOOR_OPERATIONS } from "@supra/mkt";
 import { SUPRAPUB_DOOR_OPERATIONS } from "@supra/pub/doors";
 import {
   SUPRASEC_DOOR_OPERATIONS,
@@ -158,6 +159,31 @@ const docOperations = (): OperationDeclaration[] =>
     }),
   );
 
+const mktOperations = (): OperationDeclaration[] =>
+  SUPRAMKT_DOOR_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "supramkt",
+      slug: "mkt",
+      operation: op.operation,
+      apiName: op.apiName,
+      mcpName: op.mcpName,
+      // Catalogue scope is the coarse read/write axis only. The
+      // authorization scope is NOT widened or narrowed here:
+      // mcp:read / mcp:write / mcp:trade stay exactly as declared
+      // via declareToolScope in the SupraMkt door registry, and
+      // the SupraSec gate resolves that declaration, never this
+      // catalogue field. Trade operations therefore catalogue as
+      // "write" while still requiring mcp:trade to execute.
+      scope: op.scope === "mcp:read" ? "read" : "write",
+      method: op.method,
+      path: op.path,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      outputSchema: op.outputSchema,
+      source: "supramkt/doors/operations.ts:SUPRAMKT_DOOR_OPERATIONS",
+    }),
+  );
+
 /**
  * The catalogue. One adapter call per capability family — never
  * a per-operation entry. Order is family order, then declaration
@@ -171,6 +197,7 @@ export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ...SUPRASET_DOOR_OPERATIONS,
   ...SUPRALIN_DOOR_OPERATIONS,
   ...docOperations(),
+  ...mktOperations(),
 ];
 
 /** Picker-style read: all operations, or one capability slug's. */

@@ -35,6 +35,7 @@ import {
   MCP_TOOLS,
 } from "../src/mcps/openaimp/index";
 import { SCREENER_OPERATIONS } from "../src/supra/suprares/doors/screenerRoutes";
+import { SUPRAMKT_DOOR_OPERATIONS } from "@supra/mkt";
 import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import {
   buildMcpCatalog,
@@ -131,7 +132,7 @@ describe("mcp catalog 6438 — the served catalogue is the served registry", () 
     // Factory commands are a strict subset; the remainder is exactly
     // the generated screener + SupraMkt tools, never platform commands.
     expect(GENERATED_SCREENER_TOOLS).toHaveLength(SCREENER_OPERATIONS.length);
-    expect(GENERATED_MKT_TOOLS).toHaveLength(44);
+    expect(GENERATED_MKT_TOOLS).toHaveLength(SUPRAMKT_DOOR_OPERATIONS.length);
     expect(
       sortedNames(catalog.tools.map((t) => t.name).filter(
         (n) => !factory.some((t) => t.name === n),
