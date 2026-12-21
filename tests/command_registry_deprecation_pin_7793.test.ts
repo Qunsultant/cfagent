@@ -13,7 +13,9 @@
  * Baselines captured 2026-12-16 (base main 667edf79), re-derived
  * 2026-12-18 on main 9713f06e: unchanged 166 registrations
  * (157+9), 2 direct, 8 consumers, 0 agent registry imports,
- * 2 agent direct-execution consumers.
+ * 2 agent direct-execution consumers. #7793 SupraRSI slice:
+ * 13 registrations migrated to direct mcp_rsi_* doors, baseline
+ * 166 -> 153 exact (144+9).
  * Every baseline only ratchets DOWN: a rise fails CI, and the PR that
  * caused it must move the operation into its capability service with
  * generated v2 API + MCP doors instead — never raise a baseline.
@@ -39,9 +41,9 @@
  *
  * Counting rules:
  *  - Command registrations: `self.registerTool(` call sites in
- *    src/mcps/openaimp/commands.ts (157) plus
+ *    src/mcps/openaimp/commands.ts (144) plus
  *    `registerBootstrapDomainCommand("` calls in
- *    src/services/platformDomainCommands.ts (9) = 166. The two direct
+ *    src/services/platformDomainCommands.ts (9) = 153. The two direct
  *    `PlatformCommandRegistry.registerTool(` sites are the register
  *    function and the bootstrap wrapper themselves, pinned separately
  *    at exactly 2 so a new direct registration anywhere also fails.
@@ -71,7 +73,7 @@ const SRC_DIR = path.join(REPO_ROOT, "src");
 const SCANNED_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
 
 /** #7793 shrink-only baselines — lower these as slices land, never raise. */
-const REGISTRATION_BASELINE = 166;
+const REGISTRATION_BASELINE = 153;
 const DIRECT_REGISTRATION_BASELINE = 2;
 
 const REGISTRY_CONSUMER_ALLOWLIST = [

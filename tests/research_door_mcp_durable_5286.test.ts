@@ -3,7 +3,7 @@ import { createInMemoryJobPipelineStores } from "../src/data/inMemoryJobPipeline
 import { InMemoryJobRunRecordStore } from "../src/data/inMemoryJobRunRecordAdapter";
 import { jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
 import { runDeterministicResearchViaDoor } from "../src/agents/orchestrator/meshResearchDoor.deprecated";
-import { RunResearchJobCommand } from "../src/mcps/openaimp/researchJobCommands";
+import { RunResearchJobCommand } from "@supra/rsi";
 import {
   dispatchResearchEngineRun,
   executeResearchStageControl,

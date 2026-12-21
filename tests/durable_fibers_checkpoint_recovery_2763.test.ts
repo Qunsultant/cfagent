@@ -34,7 +34,7 @@ import {
   ETradeDurableFiberService,
   FiberCheckpointError,
 } from "../src/services/durableFibers";
-import { DurableTWAPOrderCommand } from "../src/mcps/openaimp/cloudflareAgentCommands";
+import { DurableTWAPOrderCommand } from "@supra/rsi";
 import { ETradeService } from "../src/services/etrade";
 import { MockD1Database } from "./mock-d1";
 import {

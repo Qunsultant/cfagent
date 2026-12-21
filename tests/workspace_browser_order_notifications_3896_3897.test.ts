@@ -7,7 +7,7 @@
 
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
-import { handleOpenaimpMcpHttpRequest, type OpenaimpMcpHandlerContext } from "../src/mcps/openaimp/handler";
+import { SUPRARSI_DOOR_OPERATIONS } from "@supra/rsi";
 import { handleWorkspaceRoutes, resolveCanonicalWorkspacePath } from "../src/server/routes/handlers/workspace";
 import { PortThink, createThinkActorPort } from "../src/actors/thinkAdapter";
 import { createActorPorts } from "../src/actors/createActorPorts";
@@ -23,17 +23,11 @@ afterEach(() => {
 describe("Issue #3896 — Synchronous Browser, Web Fetch/Search, and Sandbox MCP Tools", () => {
   it("marks browser, web_fetch, web_search, sandbox, think, and Slack/webhook tools as synchronous", () => {
     const syncTools = [
-      "browser_inspect_page",
-      "browser_screenshot",
       "browser_scrape_tables",
       "browser_capture_page",
       "browser_snap_transaction",
       "web_fetch",
       "web_search",
-      "run_sandbox_command",
-      "run_quant_backtest",
-      "think_trade_validation",
-      "dispatch_trading_webhook",
       "slack_dispatch_transaction_snap",
       "slack_send_pre_trade_approval",
     ];
@@ -42,7 +36,7 @@ describe("Issue #3896 — Synchronous Browser, Web Fetch/Search, and Sandbox MCP
     }
   });
 
-  it("executes browser_screenshot inline via /mcp without queueing into submitJob", async () => {
+  it("executes browser_screenshot inline via the direct SupraRSI door (#7793, sync by construction)", async () => {
     vi.stubGlobal(
       "fetch",
       async () =>
@@ -51,47 +45,10 @@ describe("Issue #3896 — Synchronous Browser, Web Fetch/Search, and Sandbox MCP
           headers: { "Content-Type": "text/html" },
         }),
     );
-
-    const submitJob = vi.fn().mockResolvedValue({
-      jobId: "should-not-queue",
-      status: "queued",
-      statusUrl: "/api/jobs/should-not-queue",
-    });
-
-    const ctx: OpenaimpMcpHandlerContext = {
-      env: { HTTP_DELIVERY_MODE: "queued" } as any,
-      orm: {} as any,
-      sessionId: "sess-3896",
-      actingLogin: () => "mubasher",
-      submitJob,
-      audit: vi.fn(),
-      principal: { kind: "session", login: "mubasher" },
-    };
-
-    const req = new Request("https://agent.internal/mcp", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json, text/event-stream",
-      },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: 1,
-        method: "tools/call",
-        params: {
-          name: "browser_screenshot",
-          arguments: { url: "https://example.com" },
-        },
-      }),
-    });
-
-    const res = await handleOpenaimpMcpHttpRequest(req, ctx);
-    expect(res.status).toBe(200);
-    expect(submitJob).not.toHaveBeenCalled();
-    const payload = (await res.json()) as any;
-    const text = payload?.result?.content?.[0]?.text ?? "";
-    expect(text).toContain("screenshotKind");
-    expect(text).not.toContain('"status":"queued"');
+    const op = SUPRARSI_DOOR_OPERATIONS.find((o) => o.mcpName === "mcp_rsi_browser_screenshot")!;
+    const out = await op.handler({} as any, { url: "https://example.com" }, { userLogin: "mubasher" });
+    expect(JSON.stringify(out.data)).toContain("screenshotKind");
+    expect(JSON.stringify(out.data)).not.toContain('"status":"queued"');
   });
 });
 

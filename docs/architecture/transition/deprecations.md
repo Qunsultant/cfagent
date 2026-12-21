@@ -1399,3 +1399,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: none — zero callers both ways in `src/` at archive time.
 - Archived: `archive/src/server/routes/handlers/screenerPresets.deprecated.ts` (path mirrored).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-20 — SupraRSI direct doors (#7793)
+
+- Files archived path-mirrored: `src/mcps/openaimp/goalChainCommands.ts` → `archive/src/mcps/openaimp/goalChainCommands.deprecated.ts`; `src/mcps/openaimp/researchJobCommands.ts` → `archive/src/mcps/openaimp/researchJobCommands.deprecated.ts`. The 7 SupraRSI operations in `src/mcps/openaimp/cloudflareAgentCommands.ts` moved out; that file remains live for the AI Search commands only.
+- Date: 2026-12-20
+- Reason: command-registry deprecation (#7793) — each subproduct registers its own MCP tools directly; no commands layer between the agent MCP client and the tool.
+- Replacement: `src/supra/suprarsi/{core,ports,doors}/` behind `@supra/rsi`; mcp_rsi_* tools + api_rsi_* routes from one operations registry. No new research agent created.
+- Consumers at deprecation: none — registrations removed from `src/mcps/openaimp/commands.ts`, baseline 166 -> 153 exact, pinned by `tests/suprarsi_door_registry_7793.test.ts` + `tests/command_registry_deprecation_pin_7793.test.ts`.
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.

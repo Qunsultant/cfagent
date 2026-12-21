@@ -30,10 +30,11 @@ import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { compileGoal } from "../src/orchestrate";
 import { VectorMemory } from "../src/memory/vector-memory";
 import {
+  SUPRARSI_DOOR_OPERATIONS,
   compileGoalForMcp,
   runChain,
   synthesizePendingForMcp,
-} from "../src/mcps/openaimp/goalChainCommands";
+} from "@supra/rsi";
 import {
   approveSynthesizedRecord,
   shouldFireSynthesized,
@@ -74,24 +75,28 @@ function ctx(env: Partial<Env> = {}) {
   };
 }
 
-/** tools/call through the real JSON-RPC handler (no submitJob, as in tests/mcp.test.ts). */
+/**
+ * #7793: goal/chain are direct SupraRSI doors, no longer registry
+ * commands — drive the operations registry handler by legacy name
+ * and return its data payload (the door envelope is pinned in
+ * tests/suprarsi_door_registry_7793.test.ts).
+ */
 async function callTool(name: string, args: Record<string, unknown>, env: Partial<Env> = {}) {
-  const resp = await handleMCPRequest(
-    { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } },
-    ctx(env),
-  );
-  expect(resp.error).toBeUndefined();
-  const text = resp.result?.content?.[0]?.text as string;
-  return JSON.parse(text);
+  const op = SUPRARSI_DOOR_OPERATIONS.find((o) => o.legacyName === name);
+  expect(op, name).toBeDefined();
+  const out = await op!.handler(ctx(env).env, args, { userLogin: "session_1" });
+  return out.data as any;
 }
 
 async function callToolError(name: string, args: Record<string, unknown>) {
-  const resp = await handleMCPRequest(
-    { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } },
-    ctx(),
-  );
-  expect(resp.error).toBeDefined();
-  return resp.error;
+  const op = SUPRARSI_DOOR_OPERATIONS.find((o) => o.legacyName === name);
+  expect(op, name).toBeDefined();
+  try {
+    await op!.handler(ctx().env, args, { userLogin: "session_1" });
+  } catch (err) {
+    return { message: err instanceof Error ? err.message : String(err) };
+  }
+  throw new Error(`expected ${name} to refuse`);
 }
 
 /** In-memory Vectorize stand-in (same shape as tests/composition_memory.test.ts). */
@@ -135,16 +140,21 @@ function memoryCtxEnv(fake: FakeVectorize): Partial<Env> {
 
 describe("mcp goal/chain tools (#1466) — tools/list", () => {
   it("lists goal.compile, goal.schedule, and chain.run exactly once each", async () => {
+    // #7793: direct SupraRSI doors (mcp_rsi_*), off the registry.
+    const names = SUPRARSI_DOOR_OPERATIONS.map((op) => op.mcpName);
+    for (const tool of ["mcp_rsi_goal_compile", "mcp_rsi_goal_schedule", "mcp_rsi_chain_run"]) {
+      expect(names.filter((n: string) => n === tool)).toEqual([tool]);
+    }
+    expect(new Set(names).size).toBe(names.length);
     const resp = await handleMCPRequest(
       { jsonrpc: "2.0", id: 1, method: "tools/list" },
       ctx(),
     );
-    const names = (resp.result?.tools ?? []).map((t: any) => t.name);
-    for (const tool of ["goal.compile", "goal.schedule", "chain.run"]) {
-      expect(names.filter((n: string) => n === tool)).toEqual([tool]);
+    const registryNames = (resp.result?.tools ?? []).map((t: any) => t.name);
+    for (const legacy of ["goal.compile", "goal.schedule", "chain.run"]) {
+      expect(registryNames).not.toContain(legacy);
     }
-    expect(names.length).toBe(MCP_TOOLS.length);
-    expect(new Set(names).size).toBe(names.length);
+    expect(registryNames.length).toBe(MCP_TOOLS.length);
   });
 
   it("leaves every pre-existing tool listed and callable", async () => {
@@ -162,11 +172,10 @@ describe("mcp goal/chain tools (#1466) — tools/list", () => {
     ]) {
       expect(names).toContain(tool);
     }
-    // Factory definitions and the JSON-RPC list agree, and no tool
-    // name was duplicated by registration.
-    expect(McpToolFactory.getTool("goal.compile")).toBeDefined();
-    expect(McpToolFactory.getTool("goal.schedule")).toBeDefined();
-    expect(McpToolFactory.getTool("chain.run")).toBeDefined();
+    // #7793: goal/chain left the factory for direct SupraRSI doors.
+    expect(McpToolFactory.getTool("goal.compile")).toBeUndefined();
+    expect(McpToolFactory.getTool("goal.schedule")).toBeUndefined();
+    expect(McpToolFactory.getTool("chain.run")).toBeUndefined();
   });
 });
 

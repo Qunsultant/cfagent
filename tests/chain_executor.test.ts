@@ -19,7 +19,7 @@ import {
   compileGoal,
   type CompiledChain,
 } from "../src/orchestrate";
-import { runChain } from "../src/mcps/openaimp/goalChainCommands";
+import { runChain } from "@supra/rsi";
 import {
   createChainLegExecutor,
   isSubmittedLeg,

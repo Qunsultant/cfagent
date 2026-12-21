@@ -610,8 +610,8 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
       "get_pipeline_chain_status",
       "list_pipeline_chains",
       "manage_pipeline_chain",
-      "run_research_job",
-      "define_pipeline_chain",
+      "mcp_rsi_run_research_job",
+      "mcp_rsi_define_pipeline_chain",
     ],
     PaymentsAgent: ["check_payment_budget", "get_payment_budget", "get_payments_overview"],
     TradingAgent: [
@@ -641,9 +641,11 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
 
   it("the union over the door classes equals the registry's mesh-door family, each command under exactly one class", () => {
     const family = getToolFamily("mesh-door-mcp-commands")!;
-    const union = Object.keys(EXPECTED_CHAT_OPS).flatMap(
-      (className) => capabilityDoor(className, "chat-turn")!.operations,
-    );
+    const union = Object.keys(EXPECTED_CHAT_OPS)
+      .flatMap((className) => capabilityDoor(className, "chat-turn")!.operations)
+      // #7793 direct SupraRSI doors are census operations, not
+      // mesh-door family commands.
+      .filter((op) => !op.startsWith("mcp_rsi_"));
     // #2488: ScreenerAgent joined the door classes (mcp_screener_screen_run,
     // in the family) — it is asserted separately below because its
     // chat cell also records the NLQ surface's nlq.execute
@@ -661,10 +663,10 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
       // joins the mesh-door family as a standalone (no census door
       // class of its own; it routes on the OrchestratorAgent).
       "options_copilot_stage_control",
-      // #5976: the OODA config door — one command on the OrchestratorAgent
-      // (researchConfigForMcp), no census door class of its own, so it joins
-      // this family as a standalone exactly like #4066's stage-control door.
-      "research_config",
+      // #7793: research_config / run_research_job / define_pipeline_chain
+      // are direct SupraRSI doors (mcp_rsi_*), out of this family; the
+      // ScheduledAgent census cell records the mcp_rsi_* names above,
+      // so they are excluded from the family union here.
       "stock_copilot_status",
       "stock_copilot_control",
       "stock_copilot_introspect",
@@ -770,7 +772,7 @@ describe("deliberate non-exposures carry their real reasons (#2421)", () => {
     for (const door of ["chat-turn", "mcp"] as const) {
       const entry = capabilityDoor("SandboxAgent", door)!;
       expect(entry.status).toBe("exposed");
-      expect(entry.operations).toEqual(["run_sandbox_command"]);
+      expect(entry.operations).toEqual(["mcp_rsi_run_sandbox_command"]);
       expect(entry.notes).toContain("#2732");
       expect(entry.notes).toContain("#2253");
     }

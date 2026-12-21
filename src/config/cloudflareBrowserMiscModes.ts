@@ -8,7 +8,11 @@
  * slice CONSUMES an existing switch instead of inventing one:
  * execute_durable_twap honors #1726's ETRADE_PREVIEW_MODE
  * (local | broker) for its per-slice previews — see
- * src/mcps/openaimp/cloudflareAgentCommands.ts (DurableTWAPOrderCommand).
+ * src/supra/suprarsi/core/cloudflareAgentOps.ts (DurableTWAPOrderCommand).
+ * #7793: the seven non-AI-Search tools below are now direct SupraRSI
+ * doors (mcp_rsi_* + api_rsi_* from one registry), so their pairing
+ * is the generated door pair; the (n) decisions remain the historical
+ * record of why no hand-written REST neighbour was filed as a pair.
  * The think pair's one input gap is closed by a field, not a switch:
  * think_trade_validation now forwards accountBalanceUSD to the same
  * harness the REST route already used (see the same file).

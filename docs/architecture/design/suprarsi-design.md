@@ -529,3 +529,19 @@ Related concepts, defined once here:
 - Governed RSI: improvement order prompts -> planning policy ->
   memory -> model routing -> doors/skills -> code PRs, each
   independently evaluated; never-list absolute (P9).
+
+## Landed slice: direct doors (#7793, 2026-12-20)
+
+13 operations moved (never copied) from
+`cloudflareAgentCommands.ts` (minus AI Search),
+`goalChainCommands.ts` and `researchJobCommands.ts` into
+`src/supra/suprarsi/core/`, behind `doors/operations.ts` — one
+registry deriving `mcp_rsi_*` tools and `api_rsi_*` routes with
+identical remainders, descriptions and input schemas taken from
+the moved operations themselves. Door context
+(`ports/context.ts`) replaces the consumed slice of
+McpToolContext: verified caller login as sessionId/actingLogin,
+structured-log audit; orm/researchDispatch are host seams unset
+at the v2 doors (services resolve from env; research dispatch
+via ORCHESTRATOR_AGENT or named refusal). Emptied registry files
+archived path-mirrored; baseline 166 → 153 exact.

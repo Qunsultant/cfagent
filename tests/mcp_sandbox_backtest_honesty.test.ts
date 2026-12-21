@@ -19,7 +19,7 @@ import { describe, it, expect } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { readFileSync } from "node:fs";
 import { SandboxService } from "../src/services/sandboxAgent";
-import { SandboxRunCommand, QuantBacktestCommand } from "../src/mcps/openaimp/cloudflareAgentCommands";
+import { SandboxRunCommand, QuantBacktestCommand } from "@supra/rsi";
 
 const stubContext = (auditLog: any[]) =>
   ({

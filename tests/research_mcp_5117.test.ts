@@ -3,14 +3,18 @@ import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import {
   DefinePipelineChainCommand,
   RunResearchJobCommand,
-} from "../src/mcps/openaimp/researchJobCommands";
+  SUPRARSI_DOOR_OPERATIONS,
+} from "@supra/rsi";
 import { codedMessage } from "../src/outcomes/outcomeAspects";
 import { MockD1Database } from "./mock-d1";
 
 describe("Issue #5117 (Sub-issue 5 of #5109) — Research MCP Endpoints", () => {
-  it("registers run_research_job and define_pipeline_chain in McpToolFactory", () => {
-    expect(McpToolFactory.getTool("run_research_job")).toBeDefined();
-    expect(McpToolFactory.getTool("define_pipeline_chain")).toBeDefined();
+  it("registers run_research_job and define_pipeline_chain as direct SupraRSI doors (#7793)", () => {
+    const names = SUPRARSI_DOOR_OPERATIONS.map((op) => op.mcpName);
+    expect(names).toContain("mcp_rsi_run_research_job");
+    expect(names).toContain("mcp_rsi_define_pipeline_chain");
+    expect(McpToolFactory.getTool("run_research_job")).toBeUndefined();
+    expect(McpToolFactory.getTool("define_pipeline_chain")).toBeUndefined();
   });
 
   it("executes run_research_job (full run & per-stage) and define_pipeline_chain with acting identity", async () => {

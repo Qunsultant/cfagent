@@ -38,9 +38,9 @@ import {
   SandboxRunCommand,
   QuantBacktestCommand,
   ThinkTradeValidationCommand,
-  AISearchFinancialDocsCommand,
   DurableTWAPOrderCommand,
-} from "../src/mcps/openaimp/cloudflareAgentCommands";
+} from "@supra/rsi";
+import { AISearchFinancialDocsCommand } from "../src/mcps/openaimp/cloudflareAgentCommands";
 import { ETradeService } from "../src/services/etrade";
 import { ETradeThinkHarness } from "../src/services/thinkHarness";
 

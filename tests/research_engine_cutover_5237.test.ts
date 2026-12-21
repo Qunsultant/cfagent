@@ -239,7 +239,7 @@ describe("Issue #7214 item 9 — copilot/autopilot dispatch through the one disp
   });
 
   it("the MCP run_research_job command accepts the copilot/autopilot modes and rejects unknown ones", async () => {
-    const { RunResearchJobCommand } = await import("../src/mcps/openaimp/researchJobCommands");
+    const { RunResearchJobCommand } = await import("@supra/rsi");
     const schema = new RunResearchJobCommand().zodSchema;
     expect(schema.parse({ trigger: "copilot" }).trigger).toBe("copilot");
     expect(schema.parse({ trigger: "autopilot" }).trigger).toBe("autopilot");

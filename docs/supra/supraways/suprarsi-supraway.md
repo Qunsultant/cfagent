@@ -137,3 +137,15 @@ needed code out first; dead remainder archived out of src/.
 Design: `docs/architecture/design/suprarsi-design.md`.
 Conformance: line count + zero deterministic imports in every
 agent PR; census ratchets down.
+
+## Direct door registration (#7793)
+
+SupraRSI operations register directly with the MCP server from
+the capability home (`registerSupraRsiMcpTools`); the same
+operations array generates the `api_rsi_*` v2 routes. No
+SupraFlo in MCP invocation, no commands layer/registry between
+the agent's built-in MCP client and the tool. Scopes carry over
+per operation (read/write/execute/trade); identity comes from
+the verified caller, never tool arguments. Conformance:
+`tests/suprarsi_door_registry_7793.test.ts` (call-proving) +
+registry baseline ratchet 166 → 153.

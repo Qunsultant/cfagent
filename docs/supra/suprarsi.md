@@ -135,3 +135,14 @@ cohesive around the one agentic-lifecycle boundary, secure by fail-closed
 named refusals, reusable through the one definition/implementation rule, and
 maintainable through the landed-vs-open evidence in this document and the
 design record's slice table.
+
+## Direct doors landed (#7793, 2026-12-20)
+
+SupraRSI registers its own tools directly: 13 former
+command-registry operations (browser, webhook, sandbox, backtest,
+think, TWAP preview, goal/chain, research job/config/chain
+definition) live in `src/supra/suprarsi/{core,ports,doors}/`
+behind `@supra/rsi`, exposed as `mcp_rsi_*` MCP tools and
+`api_rsi_*` v2 routes generated from one operations registry
+(SupraTik pattern). Command-registry baseline 166 → 153 exact.
+AI Search stays on the registry; no new research agent.

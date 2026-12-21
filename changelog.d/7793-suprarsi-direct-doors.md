@@ -1,0 +1,3 @@
+### Changed
+
+- **SupraRSI direct doors (Qunsultant/cfagent#7793):** 13 former command-registry operations (browser inspect/screenshot, trading-webhook dispatch, sandbox run, quant backtest, think trade validation, durable TWAP preview, goal compile/schedule, chain run, research job/config, pipeline-chain definition) moved into the SupraRSI capability home and register directly as `mcp_rsi_*` MCP tools with `api_rsi_*` v2 routes generated from the same operations registry. Command-registry baseline 166 → 153 exact; emptied `goalChainCommands.ts`/`researchJobCommands.ts` archived path-mirrored; AI Search commands remain on the registry. No new research agent.

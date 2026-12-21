@@ -72,7 +72,7 @@
  * `chain:${chain.provenance}` provenance label share the prefix. Two
  * counted occurrences are prose mentions, not templates: a backtick
  * inside a `"..."` description string (P05's openapiSpec.ts:658,
- * P11's researchJobCommands.ts:41). The census counts pattern
+ * P11's researchJobOps.ts (moved #7793)). The census counts pattern
  * occurrences and classifies each in the comments; a new prose mention
  * fails the pin and forces review, which is the fail-closed behavior
  * a census pin wants.
@@ -453,7 +453,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     //   with this site.)
     // One prose mention — a backtick inside a `"..."` MCP tool
     // description string, not a template and not a mint:
-    // - src/mcps/openaimp/researchJobCommands.ts:41
+    // - src/supra/suprarsi/core/researchJobOps.ts (moved #7793)
     // (The `research:<runId>` engine-job mentions elsewhere are comments.)
     expect(
       countAll(/`research:/g),

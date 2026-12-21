@@ -208,7 +208,7 @@ describe("degraded status evidence (#2417)", () => {
     expect(read("src/agents/sandbox-agent.ts")).toContain(
       "new SandboxService(container",
     );
-    expect(read("src/mcps/openaimp/cloudflareAgentCommands.ts")).toContain(
+    expect(read("src/supra/suprarsi/core/cloudflareAgentOps.ts")).toContain(
       "new SandboxService(undefined",
     );
     // #4112 (owner direction): no container is deployed. The class stays bound,
