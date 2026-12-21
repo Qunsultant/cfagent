@@ -122,7 +122,7 @@ describe("Issue #6040 — run_research_job reports the run it started", () => {
         { trigger: "manual" },
         mcpContext({ actingLogin: () => undefined }) as never,
       ),
-    ).rejects.toThrow(/FAILURE_RESEARCH_OWNER_MISSING/);
+    ).rejects.toThrow(/explicit owner identity/);
   });
 });
 

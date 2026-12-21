@@ -68,7 +68,7 @@ describe("Issue #5117 (Sub-issue 5 of #5109) — Research MCP Endpoints", () => 
 
     await expect(
       runCmd.execute({ trigger: "manual" }, { actingLogin: () => undefined, audit: () => {}, env: {} } as any),
-    ).rejects.toThrow(/FAILURE_RESEARCH_OWNER_MISSING/);
+    ).rejects.toThrow(/explicit owner identity/);
 
     const defineCmd = new DefinePipelineChainCommand();
     const defined = await defineCmd.execute(

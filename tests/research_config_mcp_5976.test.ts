@@ -54,7 +54,7 @@ describe("#5976 — research_config over ResearchConfigService (Worker KV, zero 
   it("M1: refuses with no acting identity", async () => {
     const { ctx } = context(null);
     await expect(command.execute({ action: "get" }, ctx)).rejects.toThrow(
-      /FAILURE_RESEARCH_OWNER_MISSING/,
+      /explicit owner identity/,
     );
   });
 
