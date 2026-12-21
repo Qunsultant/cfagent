@@ -16,7 +16,7 @@
  * (~/workspace/cfagent-rsi/agentic-capabilities-inventory.md) and
  * re-verified against the merged tree at implementation time —
  * which corrected two inventory claims:
- *  - CSV generation SHIPS: `src/trading/screenerReportCsv.ts` landed
+ *  - CSV generation SHIPS: `src/supra/supradoc/core/renderers/screenerReportCsv.ts` landed
  *    with #1346 (consumed by #1355 job2.4's generate.csv shard),
  *    after the inventory was written. The inventory's "no CSV
  *    generator — planned" seed is stale and is NOT carried over.
@@ -234,7 +234,7 @@ export const CAPABILITY_REGISTRY: CapabilityEntry[] = [
     id: "generate-screener-pdf",
     stage: "generate",
     capability: "Screener run rendered as a stored PDF report",
-    source: "src/trading/screenerReportPdf.ts",
+    source: "src/supra/supradoc/core/renderers/screenerReportPdf.ts",
     inputs: ["ScreenerRunResult"],
     outputs: ["PDF bytes"],
     provenance: "run id + report key",
@@ -246,7 +246,7 @@ export const CAPABILITY_REGISTRY: CapabilityEntry[] = [
     id: "generate-screener-xlsx",
     stage: "generate",
     capability: "Screener run rendered as a stored XLSX workbook",
-    source: "src/trading/screenerReportXlsx.ts",
+    source: "src/supra/supradoc/core/renderers/screenerReportXlsx.ts",
     inputs: ["ScreenerRunResult"],
     outputs: ["XLSX bytes"],
     provenance: "run id + report key",
@@ -258,7 +258,7 @@ export const CAPABILITY_REGISTRY: CapabilityEntry[] = [
     id: "generate-screener-csv",
     stage: "generate",
     capability: "Screener run rendered as a stored CSV report",
-    source: "src/trading/screenerReportCsv.ts (#1346; consumed by #1355 job2.4)",
+    source: "src/supra/supradoc/core/renderers/screenerReportCsv.ts (#1346; consumed by #1355 job2.4)",
     inputs: ["ScreenerRunResult", "OptionScreenResult"],
     outputs: ["CSV bytes"],
     provenance: "run id + report key (screener:csv: / options:csv:)",
@@ -270,7 +270,7 @@ export const CAPABILITY_REGISTRY: CapabilityEntry[] = [
     id: "generate-options-pdf",
     stage: "generate",
     capability: "Options screen rendered as a stored PDF report",
-    source: "src/trading/optionsReportPdf.ts",
+    source: "src/supra/supradoc/core/renderers/optionsReportPdf.ts",
     inputs: ["OptionScreenResult"],
     outputs: ["PDF bytes"],
     provenance: "run id + report key",
@@ -282,7 +282,7 @@ export const CAPABILITY_REGISTRY: CapabilityEntry[] = [
     id: "generate-options-xlsx",
     stage: "generate",
     capability: "Options screen rendered as a stored XLSX workbook",
-    source: "src/trading/optionsReportXlsx.ts",
+    source: "src/supra/supradoc/core/renderers/optionsReportXlsx.ts",
     inputs: ["OptionScreenResult"],
     outputs: ["XLSX bytes"],
     provenance: "run id + report key",
@@ -294,7 +294,7 @@ export const CAPABILITY_REGISTRY: CapabilityEntry[] = [
     id: "generate-research-pdf",
     stage: "generate",
     capability: "Research output rendered as a stored PDF report",
-    source: "src/trading/researchReportPdf.ts",
+    source: "src/supra/supradoc/core/renderers/researchReportPdf.ts",
     inputs: ["research result"],
     outputs: ["PDF bytes"],
     provenance: "run id + report key",
@@ -577,7 +577,7 @@ export const COMPOSITION_MEMORY: MemoryEntry[] = [
   {
     id: "memory-report-semantic-index",
     capability: "Stored reports embedded at generation time for semantic recall",
-    source: "src/services/reportSemanticIndex.ts (#337)",
+    source: "src/supra/supradoc/adapters/reportSemanticIndex.ts (#337)",
     status: "shipped",
     verification: "tests/report-semantic-index.test.ts",
   },
