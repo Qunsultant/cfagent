@@ -237,6 +237,15 @@ export interface StockScreenRequest {
    */
   providerId?: string;
   brokerId?: string;
+  /**
+   * Issue #8018: the run body's data-mode claim (broker-yahoo /
+   * yahoo-only), declared on the screener door schema and sent by
+   * the v2 page + Equity Hub. Envelope only, split out here; the
+   * routes validate it in resolveManualScreenProviders. It was
+   * missing from this strict schema, so every v2 run carrying it
+   * refused 400 unknown-field before any screen started.
+   */
+  dataMode?: "broker-yahoo" | "yahoo-only";
 }
 
 const stockScreenRequestSchema = z.strictObject({
@@ -255,12 +264,13 @@ const stockScreenRequestSchema = z.strictObject({
   patternQualifications: z.array(nonEmptyString).optional(),
   providerId: z.string().optional(),
   brokerId: z.string().optional(),
+  dataMode: z.enum(["broker-yahoo", "yahoo-only"]).optional(),
 });
 
 export function parseStockScreenRequest(input: unknown): ScreeningValidationResult<StockScreenRequest> {
   const parsed = parseWith("stock screen request", stockScreenRequestSchema, input);
   if (!parsed.ok) return parsed;
-  const { universe, symbols, minScore, emailTo, pushToSlack, slackChannel, webhookUrl, generatePdf, patternRef, patternQualifications, providerId, brokerId, ...filters } = parsed.value as Record<string, unknown>;
+  const { universe, symbols, minScore, emailTo, pushToSlack, slackChannel, webhookUrl, generatePdf, patternRef, patternQualifications, providerId, brokerId, dataMode, ...filters } = parsed.value as Record<string, unknown>;
   return {
     ok: true,
     value: {
@@ -283,6 +293,7 @@ export function parseStockScreenRequest(input: unknown): ScreeningValidationResu
       ...(patternQualifications !== undefined ? { patternQualifications: patternQualifications as string[] } : {}),
       ...(providerId !== undefined ? { providerId: providerId as string } : {}),
       ...(brokerId !== undefined ? { brokerId: brokerId as string } : {}),
+      ...(dataMode !== undefined ? { dataMode: dataMode as StockScreenRequest["dataMode"] } : {}),
     },
   };
 }

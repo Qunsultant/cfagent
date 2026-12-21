@@ -87,6 +87,17 @@ const LEGACY_ALIASES: Record<string, string> = {
   MCP_001: "FAILURE_MCP_PERMISSION_DENIED",
   // #2846: the legacy deactivation code renamed to the coded outcome.
   DeactivationBlockedByActiveSubscription: "FAILURE_DEACTIVATION_BLOCKED_BY_SUBSCRIPTION",
+  // #8018: screener run-path emitted codes resolve to catalogued
+  // FAILURE_SCREENER_* outcomes so the v2 page surfaces them by name.
+  SCREENER_AUDIENCE_FORBIDDEN: "FAILURE_SCREENER_AUDIENCE_FORBIDDEN",
+  LISTINGS_UNAVAILABLE: "FAILURE_SCREENER_LISTINGS_UNAVAILABLE",
+  SCREENER_PRESETS_DB_NOT_CONFIGURED: "FAILURE_SCREENER_PRESETS_DB_NOT_CONFIGURED",
+  provider_unsupported: "FAILURE_SCREENER_PROVIDER_UNSUPPORTED",
+  SCREENER_RUN_LEDGER_NOT_CONFIGURED: "FAILURE_SCREENER_RUN_LEDGER_NOT_CONFIGURED",
+  SCREENER_RUN_NOT_FOUND: "FAILURE_SCREENER_RUN_NOT_FOUND",
+  monetization_enabled_workflow_required: "FAILURE_SCREENER_MONETIZATION_WORKFLOW_REQUIRED",
+  checkout_email_required: "FAILURE_SCREENER_CHECKOUT_EMAIL_REQUIRED",
+  commercial_store_unavailable: "FAILURE_SCREENER_COMMERCIAL_STORE_UNAVAILABLE",
 };
 
 describe("outcome catalog (#2381)", () => {
@@ -288,7 +299,7 @@ describe("outcome catalog: run detail messages (#2608)", () => {
     // FAILURE_IDENTITY_SCHEMA_UNAVAILABLE +
     // FAILURE_IDENTITY_READ_FAILED).
     // The count pins that no RUN_* code leaked into "outcomes".
-    expect(Object.keys(outcomes)).toHaveLength(330); // #7523 (#7413): +24 FAILURE_FEED_* outcomes; #5607 (G-5/G-6): +7; +1 (#5867); +1 (#3571 residual); +6 (#5098/#5094 F1: FAILURE_ACCOUNT_*); +7 (#5160 IDP profile codes); +1 (#6773: FAILURE_MCP_SCANNER_RECEIPT_REQUIRED); +1 (#6798: SUCCESS_LIFECYCLE_DIGEST_QUEUED); +1 (#7491: FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE); +1 (#7790 FAILURE_AUDIT_STORE_UNAVAILABLE); +1 (#7780: FAILURE_MCP_TOOL_SCOPE_INVALID); +5 (#7577 FAILURE_SETTINGS_*); +1 (#7743: FAILURE_SCREENER_PROVIDER_MISMATCH)
+    expect(Object.keys(outcomes)).toHaveLength(343); // #7523 (#7413): +24 FAILURE_FEED_* outcomes; #5607 (G-5/G-6): +7; +1 (#5867); +1 (#3571 residual); +6 (#5098/#5094 F1: FAILURE_ACCOUNT_*); +7 (#5160 IDP profile codes); +1 (#6773: FAILURE_MCP_SCANNER_RECEIPT_REQUIRED); +1 (#6798: SUCCESS_LIFECYCLE_DIGEST_QUEUED); +1 (#7491: FAILURE_SCHEDULE_WORKER_HOST_UNAVAILABLE); +1 (#7790 FAILURE_AUDIT_STORE_UNAVAILABLE); +1 (#7780: FAILURE_MCP_TOOL_SCOPE_INVALID); +5 (#7577 FAILURE_SETTINGS_*); +1 (#7743: FAILURE_SCREENER_PROVIDER_MISMATCH); +13 (#8018: FAILURE_SCREENER_* run-path codes)
     // Count is the merged catalog (this branch + main).
     expect(Object.keys(outcomes).some((k) => k.startsWith("RUN_"))).toBe(false);
     for (const code of RUN_CODES) {
