@@ -111,3 +111,5 @@ would create dual DO+D1 residency. Design:
 `docs/architecture/design/supratap-design.md`. Conformance:
 `tests/orm_family_d1_7980.test.ts` (family census derived from the
 composition root, not a hand count).
+
+**DO-exit D1 adapters (#7530):** `src/supra/supratap/adapters/d1EnrichmentAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
