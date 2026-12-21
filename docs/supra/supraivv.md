@@ -63,3 +63,6 @@ consumer exists.
 | Preflight | Stale-base, pin-impact, local CI replication | #7761 on main |
 | Capability suites | Mirrored tests per capability, routing proof | Design; #7772 |
 | IVV verdicts | Nightly/first-attempt metrics in daily duty | Design; #7773/#7774 |
+
+
+SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../architecture/security/sechub-architecture.md) · [design](../architecture/design/sechub-design.md) · [hub](hubs/sechub.md). Capability document not absorbed (#8003). #CISO-bhdm

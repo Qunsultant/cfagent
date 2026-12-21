@@ -96,7 +96,7 @@ full in the design doc §2, is:
 
 - Identity: IAAA Slice 1 `(issuer, subject)` to stable internal id
   (`src/security/identityBinding.ts`); sessions carry `internalUserId`
-  (`docs/architecture/security/authn.md`); the dispatcher mints
+  (`docs/architecture/security/sechub-architecture.md`); the dispatcher mints
   `x-user-login` only from the verified session
   (`platform.ts:472–479`); `SERVICE_USER_LOGIN` via `getServiceUserLogin`
   (`src/security/serviceIdentity.ts`, #1185) for unattended work only,
