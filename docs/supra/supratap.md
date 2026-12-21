@@ -112,4 +112,4 @@ would create dual DO+D1 residency. Design:
 `tests/orm_family_d1_7980.test.ts` (family census derived from the
 composition root, not a hand count).
 
-- #8032: iShares holdings CSV adapter (Russell universes) lives in `src/supra/supratap/adapters/providers/ishares/holdingsCsvFetcher.ts`, exported via the `@supra/tap` barrel; standard structure core/ports/adapters/doors/seeds + index.ts complete; non-standard `feed/` and `config/` fold-in remains #7553 programme work.
+**DO-exit D1 adapters (#7530):** `src/supra/supratap/adapters/d1EnrichmentAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
