@@ -640,3 +640,10 @@ Every capability slice updates its capability doc
 points at this composition design where the slice composes into a
 solution. Documentation rides the code PR that implements it; there
 are no documentation-only PRs.
+
+OODA + Opportunity Hunt composition (#7743, 2026-12-20): both
+research consumers compose identity/environment/selections
+through the one SupraSet PlatformContext resolver and SupraReg
+catalogue pickers via `src/supra/suprares/doors/researchPlatformContext.ts`;
+execution stays SupraFlo/job-pipeline, deterministic only,
+no agent/Durable Object surface added.

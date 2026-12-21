@@ -184,3 +184,21 @@ audience minimum is enforced in `executeScreenerInput` with a named
 403 (`SCREENER_AUDIENCE_FORBIDDEN`); service-token callers classify
 as tenant. The retired presets handler is archived at
 `archive/src/server/routes/handlers/screenerPresets.deprecated.ts`.
+
+## OODA + Opportunity Hunt on one PlatformContext (#7743, 2026-12-20)
+
+OODA (`oodares`) and Opportunity Hunt (`opphunt`) consume the one
+shared SupraSet resolver and SupraReg catalogue through
+`src/supra/suprares/doors/researchPlatformContext.ts` (barrel
+`@supra/res/doors`), after feed + screener. Universe/sector
+selections are catalogue pickers (#6448); unknown
+universe/sector/provider refuses named
+(`FAILURE_OODA_PROVIDER_MISMATCH` /
+`FAILURE_OPPHUNT_PROVIDER_MISMATCH`), never substituted. Routes
+and job executors delegate only; deterministic code lives in
+the SupraRes home, nothing built for agents or Durable Objects.
+Standard structure complete for SupraRes/SupraSet/SupraReg
+(`{core,ports,adapters,doors,seeds,index.ts}`, pinned by
+`tests/suprares_structure_7743.test.ts`); non-standard folders
+dispositioned there, remainder move-in filed under #7743.
+Census: context types 97 → 96 (`HuntAppContext` retired).

@@ -3,7 +3,7 @@
   "generatedBy": "UPDATE_CENSUS_7758=1 npx vitest run tests/platform_context_catalogue_census_7758.test.ts",
   "note": "Generated census baseline — never hand-edit. Rows only shrink: regenerate in the PR that removes a row.",
   "counts": {
-    "contextTypes": 97,
+    "contextTypes": 96,
     "localLists": 29
   },
   "contextTypes": [
@@ -38,7 +38,6 @@
     "FeatureEvaluationContext@src/features/scheduleChannelFlags.ts",
     "GateContext@src/services/researchGates.ts",
     "GoalExecutionContext@src/supra/supratik/ports/tick.ts",
-    "HuntAppContext@src/api/huntHonoApp.ts",
     "JobContext@src/messaging/messagingPorts.ts",
     "JobStepContext@src/services/analyzePipelineJobs.ts",
     "JobStepContext@src/services/enrichPipelineJobs.ts",
