@@ -23,13 +23,15 @@
 import { describe, expect, it } from "vitest";
 import { MockD1Database } from "./mock-d1";
 import {
+  executeIndexListRefreshJob,
+  INDEX_REFRESH_INDICES,
+} from "../src/services/indexListJob";
+import {
   buildHoldingsCsvUrl,
   createHoldingsCsvFetcher,
-  executeIndexListRefreshJob,
   fetchHoldingsCsv,
-  INDEX_REFRESH_INDICES,
   ISHARES_HOLDINGS_PRODUCTS,
-} from "../src/services/indexListJob";
+} from "@supra/tap";
 import {
   createEtfHoldingsIndexMembershipAdapter,
   createIndexMembershipService,
