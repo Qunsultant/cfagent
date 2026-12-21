@@ -88,7 +88,7 @@ import {
   readAutopilotStateRaw,
   writeAutopilotState,
   type AutopilotDeps,
-} from "../src/agents/orchestrator/autopilot";
+} from "../src/services/autopilotPolicy";
 import {
   createReportConfirmation,
   decideReportConfirmation,
@@ -277,11 +277,8 @@ describe("characterization 4d [class]: ensureTables + own writes", () => {
 function autopilotCtx(agent: any, sql: SqliteTestStorage, audit?: AutopilotDeps["audit"]): AutopilotDeps {
   const mock = (agent as any).__d1 ?? ((agent as any).__d1 = new MockD1Database());
   return {
+    // #7979: env+audit only — no DO handle crosses to the service.
     env: { SESSION_SECRET: "step4d-test-secret", AGENT_DB: mock } as never,
-    ensureTables: () => agent.ensureTables(),
-    getOrm: () => {
-      throw new Error("getOrm not used by these pins");
-    },
     audit: audit ?? (() => {}),
   } as AutopilotDeps;
 }
@@ -344,7 +341,6 @@ describe("characterization 4d [module]: autopilot state + verdicts", () => {
     });
     const routeCtx: AutopilotRouteDeps = {
       env: (ctx as any).env,
-      ensureTables: () => agent.ensureTables(),
       audit: () => {},
       getAutopilotState: () => getAutopilotState(undefined, undefined, ctx, "autopilot_state_v1") as never,
       writeAutopilotState: (patch) => writeAutopilotState(undefined, undefined, ctx, "autopilot_state_v1", patch) as never,
