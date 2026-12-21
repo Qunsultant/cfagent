@@ -72,7 +72,7 @@ import {
   createListingsDerivedIndexMembershipAdapter,
   createWikipediaIndexMembershipAdapter,
 } from "../trading";
-import { fetchAllUsStockListings } from "./nasdaqListings";
+import { fetchAllUsStockListings } from "@supra/tap";
 import {
   createLifecycleAdapter,
   ensureLifecycleSchema,

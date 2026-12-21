@@ -111,3 +111,12 @@ would create dual DO+D1 residency. Design:
 `docs/architecture/design/supratap-design.md`. Conformance:
 `tests/orm_family_d1_7980.test.ts` (family census derived from the
 composition root, not a hand count).
+
+Provider homes (#8046, #7553): Nasdaq listings, Public data reads, and
+Yahoo data-mode live in `adapters/providers/{nasdaq,public,yahoo}/`,
+moved as-is from services/config; `providerStrategies.ts` resolves the
+seed adapterKind (public precedence 3, yahoo-finance 4,
+nasdaq-listings 5) to its strategy home. Consumers import via
+`@supra/tap` only. Remainder named: Yahoo fetch halves in
+marketDataResearch/dataProviders adapters and Public trading
+(`publicTrading.ts`, trading boundary) stay #7553 slices.

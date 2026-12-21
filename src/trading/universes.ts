@@ -10,7 +10,7 @@
  * quote policy (#261). All prices/quotes come from E*TRADE (+ Yahoo history).
  */
 
-import type { NasdaqStockListing } from "../services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 import { DEFAULT_SCREENER_CONFIG, type ScreenerConfig } from "./screenerConfig";
 
 export type UniverseId =

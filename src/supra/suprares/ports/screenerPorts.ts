@@ -12,7 +12,7 @@ import type {
   PortfolioContextMarker,
   PortfolioContextSnapshot,
 } from "../../../services/portfolioContextRanking";
-import type { NasdaqStockListing } from "../../../services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 import type { ETradeService } from "../../../services/etrade";
 // Type-only: these functions are referenced solely via ReturnType<>.
 // Value imports here dragged server-only modules (csv-stringify via

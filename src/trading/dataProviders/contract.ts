@@ -70,7 +70,7 @@ import type {
   MarketDataResearchHistoricalBar,
   MarketDataResearchCompanyFundamentals,
 } from "../../types";
-import type { NasdaqStockListing } from "../../services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 
 /** The five owner-set provider ids, in owner precedence order. */
 export const DATA_PROVIDER_IDS = [

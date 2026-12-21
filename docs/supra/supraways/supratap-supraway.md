@@ -32,3 +32,8 @@ cutover are separate slices when consumers live in another PR's
 files: partial wiring is dual residency and is refused. The events
 family is reader-only by composition — no unchained writer may exist
 beside the tamper-evidence audit chain.
+
+Provider move-in way (#8046): working provider code moves as-is into
+`adapters/providers/<provider>/`, consumers repoint to the one barrel,
+old home archives mirrored with a ledger entry, pin proves homes +
+zero old-path imports. No new agent/DO code; deterministic only.

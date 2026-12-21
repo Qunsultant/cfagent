@@ -27,7 +27,7 @@
  */
 import type { Env } from "../../../types";
 import type { DatabaseORM } from "../../../orm";
-import type { NasdaqStockListing } from "../../../services/nasdaqListings";
+import type { NasdaqStockListing } from "@supra/tap";
 import {
   brokerSupports,
   gatherQuotes,

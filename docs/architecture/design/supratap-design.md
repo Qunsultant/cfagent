@@ -48,3 +48,12 @@ Verification: `tests/orm_family_d1_7980.test.ts` — conformance per
 family against a real SQLite D1 stand-in; the family census is
 derived from the composition root (distinct-table invariant), not a
 hand-maintained count or list.
+
+## Provider strategy registry (#8046)
+
+Seed row is the parameter: `adapterKind` + precedence from
+`seeds/providers.ts` resolve through
+`adapters/providers/providerStrategies.ts` to one strategy home per
+provider (Template Method job + Strategy fetch/parse + Adapter wire
+shape + Factory from seed). Nasdaq/Public/Yahoo modules moved whole,
+behavior unchanged; old locations archived mirrored with ledger.
