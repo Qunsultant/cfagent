@@ -28,5 +28,5 @@ export {
   manageTenants,
   type ManageTenantsInput,
   type ManageTenantsSeams,
-  type SocDoorContext,
+  type SocDoorDeps,
 } from "./core/bizService";

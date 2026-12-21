@@ -64,7 +64,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 });
 
 /** Door context: identity/audit/mode carriers resolved at the door. */
-export interface SocDoorContext {
+export interface SocDoorDeps {
   env: Env;
   orm?: DatabaseORM;
   sessionId: string;
@@ -78,7 +78,7 @@ export interface SocDoorContext {
  * env > builtin order (moved verbatim from commands.ts).
  */
 function resolveCommandMode(
-  context: SocDoorContext,
+  context: SocDoorDeps,
   domain: AdsRevenueDomain,
   run: unknown
 ): AdsRevenueMode {
@@ -143,7 +143,7 @@ export const ManageExternalAdsInputSchema = z.object({
 
 export const GetRevenueSummaryInputSchema = z.object({});
 
-export async function manageCategories(input: any, context: SocDoorContext): Promise<any> {
+export async function manageCategories(input: any, context: SocDoorDeps): Promise<any> {
   const action = input.action;
   const mode = resolveCommandMode(context, "categories", input.mode);
   // #2345: categories live behind the marketplace ports
@@ -212,7 +212,7 @@ export async function manageCategories(input: any, context: SocDoorContext): Pro
   throw new BusinessError(`Unsupported action: ${action}`);
 }
 
-export async function manageReferrals(input: any, context: SocDoorContext): Promise<any> {
+export async function manageReferrals(input: any, context: SocDoorDeps): Promise<any> {
   const action = input.action;
   const mode = resolveCommandMode(context, "referrals", input.mode);
   // #2345: referrals live behind the marketplace ports.
@@ -275,7 +275,7 @@ export async function manageReferrals(input: any, context: SocDoorContext): Prom
   throw new BusinessError(`Unsupported action: ${action}`);
 }
 
-export async function manageExternalAds(input: any, context: SocDoorContext): Promise<any> {
+export async function manageExternalAds(input: any, context: SocDoorDeps): Promise<any> {
   const action = input.action;
   const mode = resolveCommandMode(context, "externalAds", input.mode);
   // #2345: external ads live behind the marketplace ports.
@@ -366,7 +366,7 @@ const EMPTY_LEDGER_PORT = {
 } as any;
 
 /** Moved from platformDomainCommands.executeGetRevenueSummary. */
-export async function getRevenueSummary(context: SocDoorContext): Promise<any> {
+export async function getRevenueSummary(context: SocDoorDeps): Promise<any> {
   const mp = await getMarketplacePortsForMcp(context.env ?? ({} as Env), context.orm);
   return computeMarketplaceRevenueSummary(
     mp,
@@ -495,7 +495,7 @@ export function buildIntent(input: ManageTenantsInput): BizCopilotTenantIntent {
 
 export async function manageTenants(
   input: unknown,
-  context: SocDoorContext,
+  context: SocDoorDeps,
   seams: ManageTenantsSeams = {},
 ): Promise<string> {
   const parsed = ManageTenantsInputSchema.parse(input ?? {});

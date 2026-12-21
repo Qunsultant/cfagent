@@ -28,7 +28,7 @@ import {
   manageExternalAds,
   manageReferrals,
   manageTenants,
-  type SocDoorContext,
+  type SocDoorDeps,
 } from "../core/bizService";
 
 export const SUPRASOC_SLUG = "soc" as const;
@@ -54,7 +54,7 @@ export interface SocDoorOperation {
   path: string;
   inputSchema: z.ZodTypeAny;
   outputSchema: typeof socOutputSchema;
-  handler: (input: Record<string, unknown>, context: SocDoorContext) => Promise<SocOutput>;
+  handler: (input: Record<string, unknown>, context: SocDoorDeps) => Promise<SocOutput>;
 }
 
 const envelope = (operation: string, data: unknown): SocOutput => ({
@@ -69,7 +69,7 @@ function define(
   description: string,
   scope: McpScope,
   inputSchema: z.ZodTypeAny,
-  run: (input: any, context: SocDoorContext) => Promise<unknown>,
+  run: (input: any, context: SocDoorDeps) => Promise<unknown>,
 ): SocDoorOperation {
   return {
     operation,
