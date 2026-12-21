@@ -40,6 +40,11 @@ const supraFiles = [
   ...walk("src/supra/suprareg", /\.(ts|tsx)$/),
   ...walk("src/supra/suprares", /\.(ts|tsx)$/),
 ].filter((f) => !f.includes(".deprecated."));
+// #7530 DO-exit: src/supra/suprares/adapters/ holds the data-layer
+// D1 adapters (portable ANSI SQL per the portable-SQL standard),
+// not catalog code. The ORM-only / zero-DO catalog pins (b)/(e)
+// scope to the catalog path, i.e. supraFiles minus adapters/.
+const catalogPathFiles = supraFiles.filter((f) => !f.includes("/adapters/"));
 
 describe("catalog Supra home conformance (#7558)", () => {
   it("(d) homes exist with the confirmed folder names", () => {
@@ -123,7 +128,7 @@ describe("catalog Supra home conformance (#7558)", () => {
   it("(b) ORM-only: no inline SQL in suprareg/suprares", () => {
     const sqlPattern =
       /\b(SELECT|INSERT INTO|UPDATE\s+\w+\s+SET|DELETE FROM|CREATE TABLE|ALTER TABLE)\b/;
-    const offenders = supraFiles.filter((f) =>
+    const offenders = catalogPathFiles.filter((f) =>
       sqlPattern.test(readFileSync(f, "utf8")),
     );
     expect(offenders).toEqual([]);
@@ -156,7 +161,7 @@ describe("catalog Supra home conformance (#7558)", () => {
   });
 
   it("(e) zero DO in the catalog path", () => {
-    for (const file of supraFiles) {
+    for (const file of catalogPathFiles) {
       const text = readFileSync(file, "utf8");
       expect(text, file).not.toContain("DurableObject");
       expect(text, file).not.toContain("OrchestratorAgent");
