@@ -69,9 +69,9 @@ vi.mock("agents/x402", () => {
   return { withX402: (cls: any) => cls };
 });
 
-import { OrchestratorAgent } from "../src/agents/orchestrator";
-import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";
+import { dispatchScreenerOperation } from "../src/supra/suprares/doors/screenerRoutes";
+import { carryResolvedCaller } from "../src/supra/suprasec/doors/callerCarrier";
 import type { Env } from "../src/types";
 
 const makeEnv = (overrides: Record<string, unknown> = {}): Env =>
@@ -83,40 +83,49 @@ const makeEnv = (overrides: Record<string, unknown> = {}): Env =>
     APP_ENV: "TEST",
     // #7838: presets are D1-only (DO/SQLite branch deleted); bind the
     // shared MockD1 harness as AGENT_DB so the door has its store.
-    AGENT_DB: new MockD1Database(),
+    AGENT_DB: (() => {
+      const db = new MockD1Database();
+      db.sqlite.exec(
+        "CREATE TABLE IF NOT EXISTS mas_screener_presets (id TEXT PRIMARY KEY, user_login TEXT NOT NULL, name TEXT NOT NULL, asset_class TEXT NOT NULL, criteria_json TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
+      );
+      return db;
+    })(),
     ...overrides,
   }) as Env;
 
-const seedAgent = (env: Env) => {
-  const sql = new MockSqlStorage();
-  const ctx = {
-    id: { toString: () => "system_presets_test" },
-    storage: { sql },
-    waitUntil: vi.fn(),
-  };
-  const agent = new OrchestratorAgent(ctx as any, env);
-  return { agent, sql };
-};
+// #7949: presets answer at the generated SupraRes door
+// (/api/v2/screener/presets), no longer inside the DO. The
+// harness dispatches through the one definition with a
+// service-token caller carrying the user login.
+const seedAgent = (env: Env) => ({ agent: { env } as any, sql: null });
 
 const req = (
-  agent: OrchestratorAgent,
+  agent: { env: Env },
   method: string,
   path: string,
   userLogin: string,
   body?: unknown
-) =>
-  agent.onRequest(
-    new Request(`https://agent.internal${path}`, {
-      method,
-      headers: {
-        "Content-Type": "application/json",
-        "x-user-login": userLogin,
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    })
-  );
+) => {
+  const id =
+    method === "GET"
+      ? "api_screener_presets_list"
+      : method === "POST"
+        ? "api_screener_presets_create"
+        : "api_screener_presets_delete";
+  const request = new Request(`https://agent.internal/api/v2${path}`, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  carryResolvedCaller(request, {
+    userLogin,
+    principalKind: "service-token",
+    session: null,
+  });
+  return dispatchScreenerOperation(id as never, request, agent.env);
+};
 
-const listPresets = async (agent: OrchestratorAgent, userLogin: string) => {
+const listPresets = async (agent: { env: Env }, userLogin: string) => {
   const res = await req(agent, "GET", "/screener/presets", userLogin);
   expect(res.status).toBe(200);
   return (await res.json()) as any;

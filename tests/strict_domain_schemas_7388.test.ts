@@ -213,9 +213,9 @@ const PASSTHROUGH_OPERATIONS = new Set([
   // #7706: screener report downloads answer binary like research;
   // GET /api/market-data/snapshot is a dead route (handler exists,
   // no Worker router reaches it) kept declared passthrough.
-  "GET /api/screener/report.pdf",
-  "GET /api/screener/report.xlsx",
-  "GET /api/screener/report.csv",
+  "GET /api/v2/screener/reports.pdf",
+  "GET /api/v2/screener/reports.xlsx",
+  "GET /api/v2/screener/reports.csv",
   "GET /api/market-data/snapshot",
   // Slice 3 (privacy + commercial): the billing webhook's request
   // body is raw and signature-verified (z.unknown() by design in the
@@ -543,7 +543,7 @@ describe("strict domain schemas 7388 — slice 2 feeds (marketDataRoutes)", () =
         p.startsWith("/api/foss/") ||
         p.startsWith("/api/reports") ||
         p.startsWith("/api/runs") ||
-        p.startsWith("/api/screener/") ||
+        p.startsWith("/api/v2/screener/") ||
         p.startsWith("/api/research") ||
         p.startsWith("/api/retrieval/")
       );

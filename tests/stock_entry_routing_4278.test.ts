@@ -484,9 +484,9 @@ describe("seam: shard aggregation (#4278)", () => {
 import { executeEtradeScreen } from "../src/server/routes/handlers/etradeBrokerScreen";
 import { handleMarketDataCompareScreenRoutes as handleMarketDataCompareRoutesOnly } from "../src/server/routes/handlers/marketDataResearch";
 import { createScreenerService } from "../src/supra/suprares/core/screenerService";
-import { handleLegacyScreenerServicePath } from "../src/supra/suprares/doors/legacyScreenerDispatch";
+import { doorScreen } from "./screenerDoorTestHelper";
 
-/** #7838: screen paths serve through the SupraRes service. */
+/** #7838/#7949: the screen serves through the generated SupraRes door. */
 async function handleMarketDataCompareScreenRoutes(
   execution: never,
   universal: never,
@@ -496,8 +496,8 @@ async function handleMarketDataCompareScreenRoutes(
   path: string,
   sessionId: string,
 ) {
-  if (path.endsWith("/market-data/screen") || path.endsWith("/foss/screen") || path.endsWith("/yfinance/screen")) {
-    return handleLegacyScreenerServicePath(
+  if (path.endsWith("/api/v2/screener/screens")) {
+    return doorScreen(
       createScreenerService(ctx.env, {
         audit: ctx.audit,
         readSettingRaw: ctx.readSettingRaw,
@@ -505,9 +505,8 @@ async function handleMarketDataCompareScreenRoutes(
         persistScreenerReportCanonical: ctx.persistScreenerReportCanonical,
       }),
       request,
-      path,
       request.headers.get("x-user-login") ?? "",
-      20,
+      ctx.env,
     );
   }
   return handleMarketDataCompareRoutesOnly(execution, universal, ctx, request, url, path, sessionId);
@@ -587,8 +586,7 @@ describe("site: etrade broker screen (#4278)", () => {
     expect(body.stocks).toEqual(result.allStocks);
     expect(body.discoveryMessage).toBe("2 matches");
     expect(body.pdfKey).toBe("pdf-1");
-    // #7838: report downloads ride the generated v2 door.
-    expect(body.reportUrl).toBe("/api/v2/screener/report.pdf?key=pdf-1");
+    expect(body.reportUrl).toBe("/api/v2/screener/reports.pdf?key=pdf-1");
     expect(audits).toContain("etrade.screened");
     // The workflow's store + deliver steps own the finished run;
     // the route must not persist/deliver it a second time.
@@ -696,12 +694,11 @@ describe("site: etrade broker screen (#4278)", () => {
 });
 
 describe("site: market-data research screen (#4278)", () => {
-  // #7838: the retired /screener/screens handler branch is gone;
-  // the market-data screen serves through the SupraRes service at
-  // /market-data/screen (legacy dispatch) and the generated v2
-  // door (GET /api/v2/screener/screens). These site pins drive
-  // the legacy dispatch, which preserves the full seam contract
-  // (incl. the 429 runId the v2 response projection strips).
+  // #7838/#7949: the retired handler branches are gone; the
+  // screen serves only at the generated v2 door
+  // (GET /api/v2/screener/screens). These site pins drive the
+  // door, which preserves the full seam contract (incl. the
+  // 429 runId, declared in the error schema).
   function marketCtx(seam: unknown) {
     const persisted: unknown[] = [];
     const audits: string[] = [];
@@ -730,9 +727,9 @@ describe("site: market-data research screen (#4278)", () => {
     const { persisted, audits, ctx } = marketCtx(
       seamFake({ results: [result], collation: collationFor("job-1", [{ shardId: "TECH", pdfKey: "pdf-1" }]), jobId: "job-1", workflowId: "wf-1" }),
     );
-    const url = new URL("https://x/market-data/screen?universe=NASDAQ100");
+    const url = new URL("https://x/api/v2/screener/screens?universe=NASDAQ100");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/market-data/screen", "s1");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/api/v2/screener/screens", "s1");
     expect(res?.status).toBe(200);
     const body = (await res!.json()) as Record<string, unknown>;
     // Issue #4431 (S5/N3): the route stamps the tenant-resolved
@@ -750,18 +747,18 @@ describe("site: market-data research screen (#4278)", () => {
     const { persisted, ctx } = marketCtx(
       seamFake({ results: [failed], collation: collationFor("job-1", [{ shardId: "TECH", status: "failed", error: "Yahoo Finance unavailable" }]), jobId: "job-1", workflowId: "wf-1" }),
     );
-    const url = new URL("https://x/market-data/screen?universe=NASDAQ100");
+    const url = new URL("https://x/api/v2/screener/screens?universe=NASDAQ100");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/market-data/screen", "s1");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/api/v2/screener/screens", "s1");
     expect(res?.status).toBe(502);
     expect(persisted).toHaveLength(1);
   });
 
   it("a seam already-running refusal answers 429 with the run id", async () => {
     const { ctx } = marketCtx(seamFake(new ScreenAlreadyRunningError("alice", "NASDAQ100", 999_000, 1_000_000)));
-    const url = new URL("https://x/market-data/screen?universe=NASDAQ100");
+    const url = new URL("https://x/api/v2/screener/screens?universe=NASDAQ100");
     const req = new Request(url, { headers: { "x-user-login": "alice" } });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/market-data/screen", "s1");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, url, "/api/v2/screener/screens", "s1");
     expect(res?.status).toBe(429);
     const body = (await res!.json()) as Record<string, unknown>;
     expect(body.runId).toBe("screen:alice:NASDAQ100:999000");

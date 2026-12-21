@@ -42,7 +42,7 @@ const outcome: ScreenerRunOutcome = {
   matchedCount: 2,
   totalScanned: 50,
   universe: "NASDAQ100",
-  reportUrl: "/api/screener/report.pdf?key=k1",
+  reportUrl: "/api/v2/screener/reports.pdf?key=k1",
   opportunities: [
     { symbol: "AAA", companyName: "Acme", signal: "momentum", lastPrice: 10, changePercent: 1.5 },
     { symbol: "BBB", companyName: "Beta", signal: "value", lastPrice: 20, changePercent: -0.5 },
@@ -88,7 +88,7 @@ describe("formatFollowupDeliveryText + adapter opportunities", () => {
     expect(text).toContain("NASDAQ100");
     expect(text).toContain("2 matched");
     expect(text).toContain("50 scanned");
-    expect(text).toContain("/api/screener/report.pdf?key=k1");
+    expect(text).toContain("/api/v2/screener/reports.pdf?key=k1");
     expect(text).toContain("AAA");
     expect(text).toContain("BBB");
   });
@@ -188,7 +188,7 @@ const STOCK_BODY = JSON.stringify({
   scannedAt: "2026-10-23T05:00:00Z",
   pdfKey: "k1",
   pdfStatus: "generated",
-  reportUrl: "/api/screener/report.pdf?key=k1",
+  reportUrl: "/api/v2/screener/reports.pdf?key=k1",
 });
 
 function makeCtx(
