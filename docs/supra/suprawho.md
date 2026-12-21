@@ -184,3 +184,6 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+
+SecHub documents: [plans](../plans/sechub-plans.md) · [architecture](../architecture/security/sechub-architecture.md) · [design](../architecture/design/sechub-design.md) · [hub](hubs/sechub.md). Capability document not absorbed (#8003). #CISO-bhdm

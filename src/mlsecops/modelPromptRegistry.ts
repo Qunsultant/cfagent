@@ -21,7 +21,7 @@
  * - "registered": enumerated here so the inventory is complete, but its
  *   assembly is NOT yet wired into the gate test. Registered is not a
  *   pass claim; each such pin names its follow-up in
- *   docs/architecture/security/model-prompt-registry.md.
+ *   docs/architecture/security/todo/other-lane/model-prompt-registry.md.
  *
  * Named gaps (not silent): ad-hoc resolveAiModelName() keys that are
  * not config task models ("tradingAgent") resolve to the key itself
