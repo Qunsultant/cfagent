@@ -219,18 +219,6 @@ export const SUPRAMKT_DOOR_OPERATIONS: MktDoorOperation[] = [
   define(new TradingLimitsCommand()),
 ];
 
-export const SUPRAMKT_DOOR_CATALOGUE = SUPRAMKT_DOOR_OPERATIONS.map(
-  (op) => ({
-    operation: op.operation,
-    apiName: op.apiName,
-    mcpName: op.mcpName,
-    method: op.method,
-    path: op.path,
-    scope: op.scope,
-    description: op.description,
-  }),
-);
-
 /** MCP metadata derived from the registry — never hand-listed. */
 export const SUPRAMKT_MCP_TOOL_METADATA = SUPRAMKT_DOOR_OPERATIONS.map(
   (op) => ({

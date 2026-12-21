@@ -13,7 +13,6 @@
 export { SUPRAMKT_IDENTITY } from "./core/identity";
 export {
   SUPRAMKT_SLUG,
-  SUPRAMKT_DOOR_CATALOGUE,
   SUPRAMKT_DOOR_OPERATIONS,
   SUPRAMKT_MCP_TOOL_METADATA,
   declareSupraMktToolScopes,

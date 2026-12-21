@@ -12,7 +12,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
-  SUPRAMKT_DOOR_CATALOGUE,
   SUPRAMKT_DOOR_OPERATIONS,
   SUPRAMKT_MCP_TOOL_METADATA,
   declareSupraMktToolScopes,
@@ -47,11 +46,8 @@ describe("issue #7793 — SupraMkt direct MCP/API doors", () => {
     expect(new Set(SUPRAMKT_DOOR_OPERATIONS.map((op) => op.mcpName)).size).toBe(44);
   });
 
-  it("metadata and catalogue are derived from the registry", () => {
+  it("metadata is derived from the registry", () => {
     expect(SUPRAMKT_MCP_TOOL_METADATA.map((t) => t.name)).toEqual(
-      SUPRAMKT_DOOR_OPERATIONS.map((op) => op.mcpName),
-    );
-    expect(SUPRAMKT_DOOR_CATALOGUE.map((c) => c.mcpName)).toEqual(
       SUPRAMKT_DOOR_OPERATIONS.map((op) => op.mcpName),
     );
     const v2Names = new Set(V2_MCP_TOOL_METADATA.map((t) => t.name));
