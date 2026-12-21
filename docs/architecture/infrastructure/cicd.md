@@ -105,7 +105,7 @@ Each target object carries:
 | Field | Meaning |
 |---|---|
 | `id` | Stable target identifier; also the per-target concurrency group suffix (`watchdog-<id>`) |
-| `kind` | Target kind, selecting the job that evaluates it: `run-failures`, `stale-check`, `security-alerts`, `command` |
+| `kind` | Target kind, selecting the job that evaluates it: `run-failures`, `stale-check`, `security-alerts`, `command`, `closed-pr-sweep` |
 | `cadenceMinutes` | Minimum minutes between evaluations of this target; the workflow ticks every 15 minutes and evaluates targets whose cadence has elapsed (conditions are timestamp-based, so GitHub schedule throttling is harmless) |
 | `labels` | Issue labels applied to issues this target files |
 | kind-specific fields | Flat per-target fields (vocabulary below); the dedupe contract (marker/key that makes re-filing the same finding impossible) is stated per target in the Watchdog contracts section |
@@ -118,6 +118,7 @@ Current targets:
 | `codeql-stale` | `stale-check` | 15 min | Open PRs' check runs: the backend `CodeQL` check stuck QUEUED >900s while `Analyze (javascript-typescript)` succeeded | Re-triggers `codeql.yml` once + PR comment; still stuck → escalation issue; dedupe = marker comment naming the head SHA |
 | `security-alerts` | `security-alerts` | 360 min | Open security alerts (code-scanning primary; secret-scanning + Dependabot attempted, token-limited) | Files one `[SecOps self-heal]` issue per alert (labels `self-heal`, `security`), cap 25 per run; closes the issue when the alert is fixed/dismissed; dedupe marker `<!-- secops-alert:<source>:<n> -->` |
 | `dependency-audit` | `command` | 10080 min (weekly) | npm advisories via `npm audit --audit-level=high` | On failure files an issue (labels `self-heal`, `dependency`) instead of a bare red run |
+| `closed-pr-sweep` | `closed-pr-sweep` | 360 min | PRs closed unmerged within `windowDays` | Re-verifies vs main (`scripts/ci/closed_pr_sweep.py`); reopens + labels `unmerged-work-detected` any unabsorbed PR (#3437 anti-work-loss backstop) |
 
 Kind-specific field vocabulary (flat on each target): `windowMinutes`
 (lookback window), `excludeSelf` (skip the watchdog's own runs),
@@ -127,7 +128,7 @@ watched), `prerequisiteCheck` (check that must have succeeded),
 re-run once), `maxRetriggers` (retrigger cap before escalation), `sources`
 (alert sources), `cap` (max issues per run), `closeOnResolve` (close the
 filed issue when the condition clears), `runOnWorkflowRun` (also evaluate
-on CodeQL completion), `command` (shell command for `command` targets;
+on CodeQL completion), `windowDays` (closed-unmerged lookback window in days for `closed-pr-sweep`), `command` (shell command for `command` targets;
 failure files the deduped issue and fails the job).
 
 ## Merge method + queue behavior

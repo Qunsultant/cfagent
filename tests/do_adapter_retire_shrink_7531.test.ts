@@ -13,7 +13,6 @@ const BASELINE = new Set([
   "src/data/doSqliteAnalyzedDatasetAdapter.ts",
   "src/data/doSqliteAutopilotStateAdapter.ts",
   "src/data/doSqliteCancelPreviewAdapter.ts",
-  "src/data/doSqliteCanonicalReportStoreAdapter.ts",
   "src/data/doSqliteChallengerAdapter.ts",
   "src/data/doSqliteComparisonLedgerAdapter.ts",
   "src/data/doSqliteDeliveryDatasetAdapter.ts",
