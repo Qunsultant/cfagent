@@ -4,4 +4,4 @@
  * #7793 shrink-only). This module only re-exports the door surface;
  * nothing registers here.
  */
-export * from "../../supra/suprasoc/doors/bizCopilotMcpTools";
+export * from "@supra/soc";
