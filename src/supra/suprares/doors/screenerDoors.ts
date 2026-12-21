@@ -108,7 +108,7 @@ import {
   parseScreenerHistoryArgs,
   pickLatestArtifactKey,
   resolveQuotaTenantId,
-  resolveScreenerLogin,
+  resolveLogin,
   selectScreenerResults,
   taskScanLimit,
 } from "../core/screenerRunSelection";
@@ -218,14 +218,14 @@ export function createScreenerDoors(
    * bound login, then the configured service login. Null only
    * when no identity is configured at all.
    */
-  const resolveLogin = (override?: string | null): string | null =>
-    resolveScreenerLogin(override, deps.userLogin, () =>
+  const loginForRead = (override?: string | null): string | null =>
+    resolveLogin(override, deps.userLogin, () =>
       getServiceUserLogin(bindings as never),
     );
 
-  /** resolveLogin, failing closed by name when no login resolves. */
+  /** loginForRead, failing closed by name when no login resolves. */
   const requireLogin = (override: string | null | undefined, operation: string): string => {
-    const login = resolveLogin(override);
+    const login = loginForRead(override);
     if (!login) {
       throw notConfigured("SERVICE_USER_LOGIN", operation);
     }
@@ -358,7 +358,7 @@ export function createScreenerDoors(
     family: SupraDocArtifactFamily,
     latestKey: string,
   ): Promise<SupraDocArtifactBytes | null> => {
-    const userLogin = resolveLogin(userLoginOverride) ?? undefined;
+    const userLogin = loginForRead(userLoginOverride) ?? undefined;
     const key = await latestArtifactKey(userLogin, kind, field);
     if (key) return fetchArtifact(family, key);
     if (userLogin) return null;

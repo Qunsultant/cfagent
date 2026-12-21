@@ -377,6 +377,17 @@
  * route names another provider primary; `resolveRoute` answers the
  * routed-assignment question and cannot serve a named gap-fill
  * provider). Disposition: CANONICAL — one question, one home.
+ * * Issue #8007 (2026-12-20) moves the baseline 673 → 674 with ONE
+ * move and ONE new row: `resolveLogin` moves verbatim from
+ * `src/supra/suprares/doors/screenerDoors.ts` to
+ * `src/supra/suprares/core/screenerRunSelection.ts` (net zero — the
+ * bound-login question keeps its single home, now in the capability
+ * core), and `resolveQuotaTenantId` (same core file, standalone,
+ * CANONICAL) becomes the named single home for the screener quota
+ * billing-tenant question (explicit tenant > platform-context tenant
+ * > login), previously an uncounted inline ternary inside
+ * `chargeScreenQuota`. Disposition: CANONICAL — one question, one
+ * home.
  *
  * Exclusions (recorded as data, not follow-up notes — #3786 Scope):
  * - Aliases (0 definitions): `resolveTradeEnvironmentFromSettings`
@@ -524,7 +535,8 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/supra/suprasec/doors/serviceUser.ts", "resolveTokenServiceLogin", "standalone", 1, "CANONICAL"],
   ["src/supra/suprasec/doors/serviceUser.ts", "resolveTokenStore", "standalone", 1, "CANONICAL"],
   ["src/supra/supratik/config/host.ts", "resolveReaderHalt", "standalone", 1, "CANONICAL"],
-  ["src/supra/suprares/doors/screenerDoors.ts", "resolveLogin", "standalone", 1, "CANONICAL"], // #5828 bound-login resolution for doors
+  ["src/supra/suprares/core/screenerRunSelection.ts", "resolveLogin", "standalone", 1, "CANONICAL"], // #5828 bound-login resolution for doors; #8007 moved doors -> core (net zero)
+  ["src/supra/suprares/core/screenerRunSelection.ts", "resolveQuotaTenantId", "standalone", 1, "CANONICAL"], // #8007 screener quota billing-tenant resolution
   ["src/supra/suprapub/adapters/settingsWebhookNotify.ts", "resolveSettingsWebhookTimeoutMs", "standalone", 1, "CANONICAL"],
   ["src/supra/suprapub/ports/socialBriefStore.ts", "resolveBriefDate", "standalone", 1, "CANONICAL"],
   ["src/supra/suprapub/core/socialConfig.ts", "resolveChannelDisposition", "standalone", 1, "CANONICAL"],

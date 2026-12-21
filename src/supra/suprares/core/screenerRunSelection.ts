@@ -20,7 +20,7 @@ export const SCREENER_REPORT_SCAN_LIMIT = 100;
  * the thunk runs only when the first two miss). Null only when no
  * identity is configured at all.
  */
-export function resolveScreenerLogin(
+export function resolveLogin(
   override: string | null | undefined,
   boundLogin: string | undefined,
   serviceLogin: () => string | null,

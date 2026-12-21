@@ -23,7 +23,7 @@ import {
   parseScreenerHistoryArgs,
   pickLatestArtifactKey,
   resolveQuotaTenantId,
-  resolveScreenerLogin,
+  resolveLogin,
   selectScreenerResults,
   taskScanLimit,
   type RunSummaryLike,
@@ -51,15 +51,15 @@ import {
 } from "../src/supra/suprares/core/strategyVocabulary";
 import type { ScreenerRunResult } from "../src/supra/suprares/ports/screenerPorts";
 
-describe("resolveScreenerLogin (#8007)", () => {
+describe("resolveLogin (#8007)", () => {
   it("prefers the per-call override over bound and service logins", () => {
-    expect(resolveScreenerLogin("carol", "bob", () => "svc")).toBe("carol");
+    expect(resolveLogin("carol", "bob", () => "svc")).toBe("carol");
   });
 
   it("falls back to the bound login, then the service login", () => {
-    expect(resolveScreenerLogin(undefined, "bob", () => "svc")).toBe("bob");
-    expect(resolveScreenerLogin(null, undefined, () => "svc")).toBe("svc");
-    expect(resolveScreenerLogin(undefined, undefined, () => null)).toBeNull();
+    expect(resolveLogin(undefined, "bob", () => "svc")).toBe("bob");
+    expect(resolveLogin(null, undefined, () => "svc")).toBe("svc");
+    expect(resolveLogin(undefined, undefined, () => null)).toBeNull();
   });
 
   it("resolves the service login lazily", () => {
@@ -68,9 +68,9 @@ describe("resolveScreenerLogin (#8007)", () => {
       calls += 1;
       return "svc";
     };
-    expect(resolveScreenerLogin("carol", "bob", service)).toBe("carol");
+    expect(resolveLogin("carol", "bob", service)).toBe("carol");
     expect(calls).toBe(0);
-    expect(resolveScreenerLogin(undefined, undefined, service)).toBe("svc");
+    expect(resolveLogin(undefined, undefined, service)).toBe("svc");
     expect(calls).toBe(1);
   });
 });
