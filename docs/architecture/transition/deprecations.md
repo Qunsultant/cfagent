@@ -1399,3 +1399,11 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: none — zero callers both ways in `src/` at archive time.
 - Archived: `archive/src/server/routes/handlers/screenerPresets.deprecated.ts` (path mirrored).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-20 — Manual merge process
+
+- Date: 2026-12-20
+- Reason: owner ruling — fully automate using existing machinery; never create another workflow when a platform workflow/capability already handles it.
+- Replacement: auto-ready-drafts + auto-merge-trusted enrollment + affected-test CI + merge queue rebase/test/merge. Manual MERGE WINDOW/CLEAR posts, channel sequencing, manual rebase rounds, draft merge-held inventory, approval taps removed. WIP 2-3 per lane; humans only conflict/red/owner decision.
+- Consumers at deprecation: fleet process only, no code consumers.
+- Deletion condition: process record; archive is end state.

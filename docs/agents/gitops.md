@@ -1868,3 +1868,23 @@ base tree so a PR cannot weaken its own gate.
 
 Moved to [`anti-work-loss.md`](anti-work-loss.md) under #7724 — process document indexed in [`process-index.md`](process-index.md). This section is a pointer only; the process document governs.
 
+## Fully automated delivery (owner ruling 2026-12-20)
+
+Delivery is fully automated using existing machinery. No new workflow is
+created when a platform workflow or capability already handles it — optimize
+the existing workflow and remove manual steps.
+
+- Open ready, not draft inventory. `auto-ready-drafts.yml` flips drafts
+  ready; `auto-merge-trusted.yml` labels eligible PRs and enrolls them in
+  the merge queue once checks are green.
+- Affected-test CI (`ci.yml`) runs tests affected by the change; full suite
+  nightly. Checks run once in CI/queue, not duplicated manually.
+- The merge queue rebases/tests/merges enrolled PRs on current main
+  (`branchUpdateMode: queue`, squash default). Behind main is normal; the
+  queue absorbs main movement.
+- Manual steps removed: draft merge-held inventory, MERGE WINDOW / CLEAR
+  channel posts, channel sequencing, manual rebase rounds, approval taps
+  (durable GitHub approval).
+- WIP limit 2-3 open PRs per lane. Open, green, enroll, merge; do not
+  accumulate stale inventory.
+- Humans only on conflict, red CI, or owner decision.
