@@ -3,6 +3,7 @@
 > Owner: SupraPod (base platform), #7724. This index points to `gitops.md` and every process document in `docs/agents/`.
 > `gitops.md` is scoped to GitHub activity only and wins GitHub-delivery conflicts; each process document wins its own domain.
 > No document stays in `docs/agents/` unless it is a process definition. A process defined inline in gitops, an unindexed process document, or a non-process document in `docs/agents/` is a daily-governance failure class (see `governance-checklist.md`).
+- [`fleet-memory-consolidation.md`](fleet-memory-consolidation.md) — temporary working document: fleet goal, platform model, and work discipline seeded from lane memory; every lane updates it from its `MEMORY.md`, then it is combined into the owning process documents above and removed.
 
 ## GitHub delivery
 
