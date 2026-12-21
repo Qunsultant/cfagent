@@ -51,8 +51,8 @@ import type { MembershipStore } from "@supra/sec/authz/authorization";
 import { enforceOwnerDispatch } from "@supra/sec/authz/runRevocationGate";
 import { wiredAliasKv } from "@supra/sec/sessions/session";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
-import { executePlatformCommand } from "../../../services/platformCommandRegistry";
-import { executeSupraPayTool, isSupraPayToolName } from "@supra/pay";
+import { executePlatformCommand, type PlatformCommandExecutionInput } from "../../../services/platformCommandRegistry";
+import { executeSupraPayTool, isSupraPayToolName, type SupraPayExecutionInput } from "@supra/pay";
 import "../../../services/platformDomainCommands";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../../observability/meshTrace";
@@ -2585,7 +2585,7 @@ async function executeMcpToolCapability(
   }
   const toolName = String(payload.toolName || "");
   const args = (payload.arguments || {}) as Record<string, unknown>;
-  const executionInput = {
+  const executionInput: SupraPayExecutionInput & PlatformCommandExecutionInput = {
       env: ctx.env,
       orm: ctx.getOrm(),
     sessionId: ctx.sessionKey(),
