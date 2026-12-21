@@ -20,6 +20,7 @@
  */
 
 import React from "react";
+import { PageSection } from "./components/ui/PageShell";
 import type { OptionScreenerFilter } from "../types";
 import {
   OPTION_FILTER_FIELDS,
@@ -84,15 +85,15 @@ export interface OptionsCriteriaPanelProps {
 
 export function OptionsCriteriaPanel({ criteria, onChange, lastSentFilters }: OptionsCriteriaPanelProps) {
   return (
+    <PageSection title="Options criteria" description="Thresholds the next run filters on. A criterion left Off is omitted from the run request without clearing its value.">
     <ScreenerCriteriaPanel
       fields={OPTION_FILTER_FIELDS}
       criteria={criteria}
       onChange={onChange}
       lastSentFilters={lastSentFilters}
       idPrefix="options-criteria"
-      title="Options criteria"
-      description="Thresholds the next run filters on. A criterion left Off is omitted from the run request without clearing its value."
       formatValue={formatOptionsCriterionValue}
     />
+    </PageSection>
   );
 }

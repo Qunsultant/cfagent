@@ -19,6 +19,7 @@
  */
 
 import React from "react";
+import { PageSection } from "./components/ui/PageShell";
 import type { StockScreenerFilter } from "../types";
 import {
   STOCK_FILTER_FIELDS,
@@ -128,15 +129,15 @@ export interface StockCriteriaPanelProps {
 
 export function StockCriteriaPanel({ criteria, onChange, lastSentFilters }: StockCriteriaPanelProps) {
   return (
+    <PageSection title="Stock criteria" description="Choose the thresholds and signals this screen should apply. Turn a criterion off to keep its value without using it.">
     <ScreenerCriteriaPanel
       fields={STOCK_FILTER_FIELDS}
       criteria={criteria}
       onChange={onChange}
       lastSentFilters={lastSentFilters}
       idPrefix="stock-criteria"
-      title="Stock criteria"
-      description="Choose the thresholds and signals this screen should apply. Turn a criterion off to keep its value without using it."
       formatValue={formatStockCriterionValue}
     />
+    </PageSection>
   );
 }

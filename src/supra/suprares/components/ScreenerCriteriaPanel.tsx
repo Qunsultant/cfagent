@@ -29,7 +29,6 @@ import { Select } from "../../../client/components/ui/Select";
 import { Button } from "../../../client/components/ui/Button";
 import { Flex } from "../../../client/components/ui/Flex";
 import { Grid } from "../../../client/components/ui/Grid";
-import { PageSection } from "../../../client/components/ui/PageShell";
 import { EmptyState } from "../../../client/components/ui/EmptyState";
 import { CardHeader } from "../../../client/components/ui";
 import { Stack } from "../../../client/components/ui/Stack";
@@ -46,8 +45,6 @@ export interface ScreenerCriteriaPanelProps<K extends string> {
   lastSentFilters: Record<string, unknown> | null;
   /** DOM id prefix: rows render as `${idPrefix}-${field.key}`. */
   idPrefix: string;
-  title: string;
-  description: string;
   /** Format a sent filter value for the last-run view. */
   formatValue: (key: string, value: unknown) => string;
 }
@@ -58,8 +55,6 @@ export function ScreenerCriteriaPanel<K extends string>({
   onChange,
   lastSentFilters,
   idPrefix,
-  title,
-  description,
   formatValue,
 }: ScreenerCriteriaPanelProps<K>) {
   const setValue = (key: K, value: string) =>
@@ -125,7 +120,6 @@ export function ScreenerCriteriaPanel<K extends string>({
   };
 
   return (
-    <PageSection title={title} description={description}>
       <Card>
         <Grid autoFit minColumnWidth="sm" gap="2">
           {fields.map(row)}
@@ -146,6 +140,5 @@ export function ScreenerCriteriaPanel<K extends string>({
           </Grid>
         )}
       </Card>
-    </PageSection>
   );
 }
