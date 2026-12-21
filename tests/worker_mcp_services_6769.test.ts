@@ -17,7 +17,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { MissingOrmError } from "../src/data/ormFacade";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { executeMCPTool, readMCPResource } from "../src/mcps/openaimp/index";
+import { executeMCPTool, GENERATED_PAY_TOOLS, readMCPResource } from "../src/mcps/openaimp/index";
 import { PlatformCommandRegistry } from "../src/services/platformCommandRegistry";
 import { createAgentScheduleManagementTool } from "../src/services/agentScheduleTool";
 import { runChain } from "../src/services/goalChainRunner";
@@ -87,7 +87,10 @@ describe("Decoupled Worker MCP services (#6769)", () => {
   it("unifies McpToolFactory and PlatformCommandRegistry as a single GoF Command registry", () => {
     expect(McpToolFactory).toBe(PlatformCommandRegistry);
     expect(PlatformCommandRegistry.getTool("list_database_tables")).toBeDefined();
-    expect(PlatformCommandRegistry.getTool("get_payment_gateways")).toBeDefined();
+    // #7793: payment tools are direct SupraPay doors, not registry
+    // commands — absent from the registry, present in the catalogue.
+    expect(PlatformCommandRegistry.getTool("get_payment_gateways")).toBeUndefined();
+    expect(GENERATED_PAY_TOOLS.some((tool) => tool.name === "get_payment_gateways")).toBe(true);
     expect(PlatformCommandRegistry.getTool("manage_categories")).toBeDefined();
   });
 

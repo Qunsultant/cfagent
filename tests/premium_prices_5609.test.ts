@@ -25,6 +25,13 @@
  * that is test setup, not a live price approval.
  */
 import { DatabaseSync } from "node:sqlite";
+
+// #7793: payment tools are SupraPay operations, not command classes.
+import { payOperationByServedName } from "@supra/pay";
+const payOp = (name: string) => {
+  const op = payOperationByServedName(name)!;
+  return { name: op.mcpName, description: op.description, zodSchema: op.inputSchema, execute: (input: any, context: any) => op.handler(input, context) };
+};
 import { initTestD1Sqlite } from "./mock-d1";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
@@ -41,7 +48,6 @@ import {
   handlePremiumRoutes,
   type PremiumRouteDeps,
 } from "../src/server/routes/handlers/premium";
-import { PaidOptionsScreenerCommand } from "../src/mcps/openaimp/agenticPaymentCommands";
 import { executeNLQQueryAsync } from "../src/agents/nlq";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import { DatabaseORM } from "../src/orm";
@@ -216,7 +222,7 @@ describe("premium prices via getApprovedPrice (#5609, G-7)", () => {
   it("the MCP paid tool refuses 503 PriceUnavailable on a null price", async () => {
     const orm = new DatabaseORM(new MockSqlStorage());
     orm.initializeSchema("premium-5609");
-    const res = await new PaidOptionsScreenerCommand().execute(
+    const res = await payOp("paid_options_screener").execute(
       { underlying: "NVDA" },
       { env: baseEnv(), orm, sessionId: "mcp-5609", audit: vi.fn() },
     );
@@ -228,7 +234,7 @@ describe("premium prices via getApprovedPrice (#5609, G-7)", () => {
   it("the MCP paid tool challenges 402 at the approved price once the price is approved", async () => {
     const orm = new DatabaseORM(new MockSqlStorage());
     orm.initializeSchema("premium-5609");
-    const res = await new PaidOptionsScreenerCommand().execute(
+    const res = await payOp("paid_options_screener").execute(
       { underlying: "NVDA" },
       { env: baseEnv({ AGENT_DB: await approvedD1() }), orm, sessionId: "mcp-5609", audit: vi.fn() },
     );
@@ -318,7 +324,7 @@ describe("premium prices via getApprovedPrice (#5609, G-7)", () => {
     }
     for (const file of [
       "src/server/routes/handlers/premium.ts",
-      "src/mcps/openaimp/agenticPaymentCommands.ts",
+      "src/supra/suprapay/core/paymentOperations.ts",
       "src/agents/nlq/execution.ts",
       "src/services/agenticPayments.ts",
       "src/data/productCatalogue.ts",

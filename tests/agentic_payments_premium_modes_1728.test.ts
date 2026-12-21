@@ -14,6 +14,13 @@
  * No test below asserts the buggy completed-marking as correct.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
+
+// #7793: payment tools are SupraPay operations, not command classes.
+import { payOperationByServedName } from "@supra/pay";
+const payOp = (name: string) => {
+  const op = payOperationByServedName(name)!;
+  return { name: op.mcpName, description: op.description, zodSchema: op.inputSchema, execute: (input: any, context: any) => op.handler(input, context) };
+};
 // Issue #3460 slice 3: the unified service reads the broker through the
 // presence-aware seam (no default). These tests drive the E*TRADE path,
 // so the selection is explicit here instead of relying on the default.
@@ -78,17 +85,6 @@ vi.mock("../src/data/createPriceCataloguePorts", async (importOriginal) => {
   };
 });
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import {
-  DraftPaymentCommand,
-  ConfirmPaymentDraftCommand,
-  GetTransactionsCommand,
-  GetPaymentGatewaysCommand,
-} from "../src/mcps/openaimp/commands";
-import {
-  PaidOptionsScreenerCommand,
-  PaidMarketResearchCommand,
-  AgenticWalletStatusCommand,
-} from "../src/mcps/openaimp/agenticPaymentCommands";
 import {
   ETradeAgenticPaymentService,
   TRADING_PAID_SERVICES,
@@ -158,7 +154,7 @@ function paidProof(nonce: string, txHash: string, payer = "0xPaidPayer") {
 }
 
 async function seedDraft(context: any, overrides: Record<string, unknown> = {}) {
-  return new DraftPaymentCommand().execute(
+  return payOp("draft_payment").execute(
     { amount: 25, customer: "Acme Corp", gateway: "sandbox", description: "", ...overrides } as any,
     context,
   );
@@ -224,7 +220,7 @@ describe("#1728 P-1 draft_payment: gateway validation + description default", ()
       const { orm } = makeOrm("p1-legacy");
       return { orm, ...makeCtx(orm, "p1-legacy") };
     })();
-    const out = await new DraftPaymentCommand().execute(
+    const out = await payOp("draft_payment").execute(
       { amount: 25, customer: "Acme Corp", gateway: "bogus-gateway" } as any, context,
     );
     expect(out.transaction.gateway).toBe("bogus-gateway");
@@ -236,7 +232,7 @@ describe("#1728 P-1 draft_payment: gateway validation + description default", ()
       const { orm } = makeOrm("p1-rest");
       return { orm, ...makeCtx(orm, "p1-rest") };
     })();
-    const err = await new DraftPaymentCommand().execute(
+    const err = await payOp("draft_payment").execute(
       { amount: 25, customer: "Acme Corp", gateway: "bogus-gateway", mode: "rest" } as any, context,
     ).catch((e: any) => e);
     expect(err).toBeInstanceOf(Error);
@@ -250,7 +246,7 @@ describe("#1728 P-1 draft_payment: gateway validation + description default", ()
       const { orm } = makeOrm("p1-rest-desc");
       return { orm, ...makeCtx(orm, "p1-rest-desc") };
     })();
-    const out = await new DraftPaymentCommand().execute(
+    const out = await payOp("draft_payment").execute(
       { amount: 25, customer: "Acme Corp", gateway: "stripe", mode: "rest" } as any, context,
     );
     expect(out.transaction.note).toBe("");
@@ -261,7 +257,7 @@ describe("#1728 P-1 draft_payment: gateway validation + description default", ()
       const { orm } = makeOrm("p1-invalid");
       return { orm, ...makeCtx(orm, "p1-invalid") };
     })();
-    const out = await new DraftPaymentCommand().execute(
+    const out = await payOp("draft_payment").execute(
       { amount: 25, customer: "Acme Corp", gateway: "bogus-gateway", mode: "bogus" } as any, context,
     );
     expect(out.transaction.gateway).toBe("bogus-gateway");
@@ -292,7 +288,7 @@ describe("#1728 P-2 confirm_payment_draft: envelope unification", () => {
       return { orm, ...makeCtx(orm, "p2-legacy") };
     })();
     const draft = await seedDraft({ ...context, facade });
-    const out = await new ConfirmPaymentDraftCommand().execute(
+    const out = await payOp("confirm_payment_draft").execute(
       { draftId: draft.draftId, decision: "approved" }, { ...context, facade },
     );
     expect(out.status).toBe("completed");
@@ -309,7 +305,7 @@ describe("#1728 P-2 confirm_payment_draft: envelope unification", () => {
       return { orm, ...makeCtx(orm, "p2-rest") };
     })();
     const draft = await seedDraft({ ...context, facade });
-    const out = await new ConfirmPaymentDraftCommand().execute(
+    const out = await payOp("confirm_payment_draft").execute(
       { draftId: draft.draftId, decision: "approved", mode: "rest" }, { ...context, facade },
     );
     expect(Object.keys(out).sort()).toEqual(
@@ -324,7 +320,7 @@ describe("#1728 P-2 confirm_payment_draft: envelope unification", () => {
       return { orm, ...makeCtx(orm, "p2-rest-rej") };
     })();
     const draft = await seedDraft({ ...context, facade });
-    const out = await new ConfirmPaymentDraftCommand().execute(
+    const out = await payOp("confirm_payment_draft").execute(
       { draftId: draft.draftId, decision: "rejected", mode: "rest" }, { ...context, facade },
     );
     expect(out).toEqual({ success: true, status: "rejected", draftId: draft.draftId });
@@ -336,7 +332,7 @@ describe("#1728 P-2 confirm_payment_draft: envelope unification", () => {
       return { orm, ...makeCtx(orm, "p2-invalid") };
     })();
     const draft = await seedDraft({ ...context, facade });
-    const out = await new ConfirmPaymentDraftCommand().execute(
+    const out = await payOp("confirm_payment_draft").execute(
       { draftId: draft.draftId, decision: "approved", mode: "bogus" }, { ...context, facade },
     );
     expect(out.executorDid).toBeDefined();
@@ -400,7 +396,7 @@ describe("#1728 P-3 get_transactions: query surface + presentation", () => {
   it("mcp legacy: limit + status honored; raw rows + count, no summary", async () => {
     const orm = seedLedger();
     const { context } = makeCtx(orm, "p3");
-    const out = await new GetTransactionsCommand().execute({ limit: 1, status: "completed" }, context);
+    const out = await payOp("get_transactions").execute({ limit: 1, status: "completed" }, context);
     expect(out.count).toBe(1);
     expect(out.transactions.length).toBe(1);
     expect("summary" in out).toBe(false);
@@ -409,7 +405,7 @@ describe("#1728 P-3 get_transactions: query surface + presentation", () => {
   it("rest mode: limit fixed at 50 and status ignored; coerced rows + summary", async () => {
     const orm = seedLedger();
     const { context } = makeCtx(orm, "p3");
-    const out = await new GetTransactionsCommand().execute({ limit: 1, status: "completed", mode: "rest" }, context);
+    const out = await payOp("get_transactions").execute({ limit: 1, status: "completed", mode: "rest" }, context);
     expect(out.count).toBe(3);
     expect(out.transactions.length).toBe(3);
     expect(out.summary).toMatchObject({ totalVolume: 25, completedCount: 1, pendingCount: 1, verifiedDidCount: 3 });
@@ -443,7 +439,7 @@ describe("#1728 P-3 get_transactions: query surface + presentation", () => {
     expect(bodyRest.summary).toMatchObject({ totalVolume: 25, completedCount: 1, pendingCount: 1, verifiedDidCount: 3 });
 
     const { context } = makeCtx(orm, "p3");
-    const cmdRest = await new GetTransactionsCommand().execute({ mode: "rest" }, context);
+    const cmdRest = await payOp("get_transactions").execute({ mode: "rest" }, context);
     expect(bodyRest.transactions).toEqual(cmdRest.transactions);
     expect(bodyRest.summary).toEqual(cmdRest.summary);
   });
@@ -456,7 +452,7 @@ describe("#1728 P-4 gateways: IDENTICAL, pin only", () => {
       return { orm, ...makeCtx(orm, "p4") };
     })();
     const facade = { getGatewayStatuses: () => [{ id: "stripe", name: "Stripe" }] };
-    const cmdOut = await new GetPaymentGatewaysCommand().execute({}, { ...context, facade });
+    const cmdOut = await payOp("get_payment_gateways").execute({}, { ...context, facade });
     expect(cmdOut.count).toBe(1);
 
     const auditMock = vi.fn();
@@ -473,11 +469,11 @@ describe("#1728 P-5 agentic wallet: input, validation, audit, shape", () => {
       const { orm } = makeOrm("p5-status");
       return { orm, ...makeCtx(orm, "p5-status") };
     })();
-    const legacy = await new AgenticWalletStatusCommand().execute({}, context);
+    const legacy = await payOp("agentic_wallet_status").execute({}, context);
     expect(legacy.success).toBe(true);
     expect(legacy.balanceUSD).toBe(50);
     expect(legacy.simulated).toBe(true);
-    const rest = await new AgenticWalletStatusCommand().execute({ mode: "rest" }, context);
+    const rest = await payOp("agentic_wallet_status").execute({ mode: "rest" }, context);
     expect("success" in rest).toBe(false);
     expect(rest.balanceUSD).toBe(50);
     expect(rest.autoApproveLimitUSD).toBe(0.05);
@@ -488,11 +484,11 @@ describe("#1728 P-5 agentic wallet: input, validation, audit, shape", () => {
       const { orm } = makeOrm("p5-legacy-set");
       return { orm, ...makeCtx(orm, "p5-legacy-set") };
     })();
-    const out = await new AgenticWalletStatusCommand().execute({ action: "set_limit", limitUSD: 0.2 }, context);
+    const out = await payOp("agentic_wallet_status").execute({ action: "set_limit", limitUSD: 0.2 }, context);
     expect(out).toMatchObject({ success: true, autoApproveLimitUSD: 0.2 });
     expect(out.message).toBe("Agentic payment auto-approval limit set to $0.20 USD.");
     expect(auditMock.mock.calls.some((c: any[]) => c[0] === "agentic_payment.limit_updated")).toBe(false);
-    const fallthrough = await new AgenticWalletStatusCommand().execute({ action: "set_limit" }, context);
+    const fallthrough = await payOp("agentic_wallet_status").execute({ action: "set_limit" }, context);
     expect(fallthrough.balanceUSD).toBeDefined();
   });
 
@@ -501,13 +497,13 @@ describe("#1728 P-5 agentic wallet: input, validation, audit, shape", () => {
       const { orm } = makeOrm("p5-rest-set");
       return { orm, ...makeCtx(orm, "p5-rest-set") };
     })();
-    const out = await new AgenticWalletStatusCommand().execute({ action: "set_limit", limit: 0.3, mode: "rest" }, context);
+    const out = await payOp("agentic_wallet_status").execute({ action: "set_limit", limit: 0.3, mode: "rest" }, context);
     expect(out).toEqual({ success: true, autoApproveLimitUSD: 0.3 });
     const audit = auditMock.mock.calls.find((c: any[]) => c[0] === "agentic_payment.limit_updated");
     expect(audit).toBeDefined();
     expect(audit[2]).toMatchObject({ limitUSD: 0.3 });
     for (const bad of [{ action: "set_limit", mode: "rest" }, { action: "set_limit", limitUSD: -1, mode: "rest" }, { action: "set_limit", limitUSD: NaN, mode: "rest" }]) {
-      await expect(new AgenticWalletStatusCommand().execute(bad as any, context)).rejects.toThrow(
+      await expect(payOp("agentic_wallet_status").execute(bad as any, context)).rejects.toThrow(
         "Invalid limitUSD. Must be non-negative number.",
       );
     }
@@ -561,10 +557,14 @@ describe("#1728 P-6 premium gating: tiers, envelopes, and the boundaries that do
     expect(await approvedPremiumCatalogue.getApprovedPrice("options-scan")).toBe(
       APPROVED_PREMIUM_PRICES["options-scan"],
     );
+    // #7793: paid tools are direct SupraPay operations, not factory commands.
     const names = McpToolFactory.getAllTools().map((t) => t.name);
-    expect(names).toContain("paid_options_screener");
-    expect(names).toContain("paid_market_research");
+    expect(names).not.toContain("paid_options_screener");
+    expect(names).not.toContain("paid_market_research");
+    expect(payOperationByServedName("paid_options_screener")?.mcpName).toBe("paid_options_screener");
+    expect(payOperationByServedName("paid_market_research")?.mcpName).toBe("paid_market_research");
     expect(names).not.toContain("paid_stock_signals");
+    expect(payOperationByServedName("paid_stock_signals")).toBeUndefined();
   });
 
   it("MPP-from-headers stays rejected in every mode (mppx gateway only)", async () => {
@@ -583,7 +583,7 @@ describe("#1728 P-6 premium gating: tiers, envelopes, and the boundaries that do
     })();
     let n = 0;
     const sig = () => paidProof("n_screener", `0xscreen${n++}`);
-    const legacy = await new PaidOptionsScreenerCommand().execute({ underlying: "NVDA", paymentSignature: sig() }, context);
+    const legacy = await payOp("paid_options_screener").execute({ underlying: "NVDA", paymentSignature: sig() }, context);
     expect(legacy.status).toBe(200);
     expect(legacy.paid).toBe(true);
     expect(legacy.matchesCount).toBeDefined();
@@ -591,7 +591,7 @@ describe("#1728 P-6 premium gating: tiers, envelopes, and the boundaries that do
     expect("screenResult" in legacy).toBe(false);
     expect("service" in legacy).toBe(false);
 
-    const rest = await new PaidOptionsScreenerCommand().execute({ underlying: "NVDA", paymentSignature: sig(), mode: "rest" }, context);
+    const rest = await payOp("paid_options_screener").execute({ underlying: "NVDA", paymentSignature: sig(), mode: "rest" }, context);
     // REST success mirrors the screen outcome (success = !failed);
     // in this sandbox the screen errors upstream, so success is
     // false here — the shape, not a successful screen, is the pin.
@@ -602,9 +602,9 @@ describe("#1728 P-6 premium gating: tiers, envelopes, and the boundaries that do
     expect("matchesCount" in rest).toBe(false);
     expect("paid" in rest).toBe(false);
 
-    const alias = await new PaidOptionsScreenerCommand().execute({ underlyingSymbols: ["NVDA"], paymentSignature: sig() }, context);
+    const alias = await payOp("paid_options_screener").execute({ underlyingSymbols: ["NVDA"], paymentSignature: sig() }, context);
     expect(alias.paid).toBe(true);
-    const aliasSym = await new PaidOptionsScreenerCommand().execute({ symbol: "NVDA", paymentSignature: sig() }, context);
+    const aliasSym = await payOp("paid_options_screener").execute({ symbol: "NVDA", paymentSignature: sig() }, context);
     expect(aliasSym.paid).toBe(true);
   });
 
@@ -615,11 +615,11 @@ describe("#1728 P-6 premium gating: tiers, envelopes, and the boundaries that do
     })();
     let n = 0;
     const sig = () => paidProof("n_research", `0xresearch${n++}`);
-    const legacy = await new PaidMarketResearchCommand().execute({ symbol: "NVDA", paymentSignature: sig() }, context);
+    const legacy = await payOp("paid_market_research").execute({ symbol: "NVDA", paymentSignature: sig() }, context);
     expect(legacy).toMatchObject({ status: 200, paid: true });
     expect(legacy.report).toMatchObject({ symbol: "NVDA", headline: "canned research" });
     expect("service" in legacy).toBe(false);
-    const rest = await new PaidMarketResearchCommand().execute({ symbol: "NVDA", paymentSignature: sig(), mode: "rest" }, context);
+    const rest = await payOp("paid_market_research").execute({ symbol: "NVDA", paymentSignature: sig(), mode: "rest" }, context);
     expect(rest).toMatchObject({ success: true, service: TRADING_PAID_SERVICES.MARKET_RESEARCH.name });
     expect(rest.report).toMatchObject({ symbol: "NVDA", headline: "canned research" });
     expect("paid" in rest).toBe(false);

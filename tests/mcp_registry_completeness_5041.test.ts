@@ -15,6 +15,7 @@ import {
 } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
+import { payOperationByServedName } from "@supra/pay";
 
 /**
  * Explicit set of registered MCP tools intentionally routed to async job
@@ -150,8 +151,10 @@ describe("#5041 MCP registry completeness", () => {
   });
 
   it("queueing paid_options_screener returns queued receipt without executing payment", async () => {
-    const cmd = McpToolFactory.getTool("paid_options_screener")!;
-    expect(cmd).toBeDefined();
+    // #7793: paid_options_screener is a SupraPay operation now.
+    expect(McpToolFactory.getTool("paid_options_screener")).toBeUndefined();
+    const op = payOperationByServedName("paid_options_screener")!;
+    const cmd = { name: op.mcpName, description: op.description, zodSchema: op.inputSchema, execute: (input: any, context: any) => op.handler(input, context) };
     const submitJob = vi.fn().mockResolvedValue({ jobId: "job-paid-1", status: "queued" });
     const authorize = vi.fn().mockResolvedValue({ allowed: true });
     const adapted = McpAgentToolAdapter.adapt(cmd, {

@@ -1,4 +1,11 @@
 /**
+ * @deprecated #7793 payment slice: archived path-mirrored, content
+ * preserved, zero live implementation. The paid screener/research/
+ * wallet operations moved to src/supra/suprapay/core/
+ * paymentOperations.ts and register directly from
+ * src/supra/suprapay/doors/operations.ts. Do not add consumers.
+ */
+/**
  * Cloudflare Agentic Payments MCP Tools (x402 & MPP paidTool patterns)
  * Implements paid MCP tools matching Cloudflare Agents SDK specification:
  * https://developers.cloudflare.com/agents/tools/payments/x402/charge-for-mcp-tools/

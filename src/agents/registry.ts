@@ -674,10 +674,6 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     commands: [
       "knowledge_search",
       "query_platform_knowledge",
-      "draft_payment",
-      "confirm_payment_draft",
-      "get_payment_gateways",
-      "get_transactions",
       "execute_nlq",
       "get_async_job",
       // Issue #5175 slice 5: the id resolver — core MCP command, mcp:read.
@@ -746,14 +742,6 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "etrade_cancel_order",
     ],
     commandSources: [{ file: "src/mcps/openaimp/etradeCommands.ts", kind: "readonly-name" }],
-  },
-  {
-    id: "agentic-payment-mcp-commands",
-    name: "Agentic-payment MCP commands",
-    source: "src/mcps/openaimp/agenticPaymentCommands.ts",
-    status: "live",
-    commands: ["paid_options_screener", "paid_market_research", "agentic_wallet_status"],
-    commandSources: [{ file: "src/mcps/openaimp/agenticPaymentCommands.ts", kind: "readonly-name" }],
   },
   {
     id: "goal-chain-mcp-commands",
@@ -874,9 +862,6 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     commands: [
       "list_scheduled_goals",
       "trigger_scheduled_goal",
-      "check_payment_budget",
-      "get_payment_budget",
-      "get_payments_overview",
       "propose_stock_trade",
       "propose_options_trade",
       "get_trading_accounts",
@@ -971,6 +956,27 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "Generated from the one SupraRes operation registry (#7838, suprahub-SW-22): not McpToolFactory/platform commands; caller consumes the generated door directly, service executes, SupraFlo workflow runs the screen.",
   },
   {
+    id: "generated-suprapay-doors",
+    name: "Generated SupraPay doors",
+    source: "src/supra/suprapay/doors/operations.ts",
+    status: "live",
+    commands: [],
+    toolNames: [
+      "draft_payment",
+      "confirm_payment_draft",
+      "get_payment_gateways",
+      "get_transactions",
+      "paid_options_screener",
+      "paid_market_research",
+      "agentic_wallet_status",
+      "check_payment_budget",
+      "get_payment_budget",
+      "get_payments_overview",
+    ],
+    notes:
+      "Generated from the one SupraPay operations registry (#7793 payment slice): not McpToolFactory/platform commands; served names kept (mcp_pay_* rename would break chat/catalogue consumers), mcp:payments scope preserved, api_pay_* routes generated from the same array.",
+  },
+  {
     id: "mas-tools",
     name: "MAS tools",
     source: "src/agents/mas.ts (createMAS)",
@@ -1030,7 +1036,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     status: "live",
     commands: [],
     notes:
-      "Draft/confirm/gateway/transaction MCP commands live in the core-mcp-commands family; paid legs live in the agentic-payment-mcp-commands family.",
+      "All ten payment tools live in the generated-suprapay-doors family (#7793 direct SupraPay registration).",
   },
   {
     id: "screening-research-services",
@@ -2247,10 +2253,14 @@ export function mcpCommandOwners(): Map<string, string> {
   const owners = new Map<string, string>();
   for (const family of MESH_TOOL_FAMILIES) {
     for (const command of family.commands) owners.set(command, family.id);
-    // #7838: generated-door tools (toolNames, non-factory) are catalog
-    // tools too — their family owns them for OASF/catalog purposes.
-    for (const tool of family.toolNames ?? []) {
-      if (tool.startsWith("mcp_")) owners.set(tool, family.id);
+    // #7838/#7793: generated-door tools (toolNames on a generated-*
+    // family, non-factory) are catalog tools too — their family owns
+    // them for OASF/catalog purposes, whatever their served name
+    // (SupraPay keeps legacy served names pending the coordinated
+    // mcp_pay_* rename). Other families' toolNames (MAS, skills) are
+    // not MCP catalog tools and stay out.
+    if (family.id.startsWith("generated-")) {
+      for (const tool of family.toolNames ?? []) owners.set(tool, family.id);
     }
   }
   return owners;

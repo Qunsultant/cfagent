@@ -45,6 +45,13 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
+// #7793: payment tools are SupraPay operations, not command classes.
+import { payOperationByServedName } from "@supra/pay";
+const payOp = (name: string) => {
+  const op = payOperationByServedName(name)!;
+  return { name: op.mcpName, description: op.description, zodSchema: op.inputSchema, execute: (input: any, context: any) => op.handler(input, context) };
+};
+
 // src/agents/orchestrator.ts pulls in `cloudflare:`-adjacent SDK entry
 // points the node test loader cannot resolve. Mock them with plain
 // stand-ins (same pattern as tests/payment_webhook_default_deny.test.ts).
@@ -93,7 +100,6 @@ vi.mock("agents/x402", () => {
 
 import { OrchestratorAgent } from "../src/agents/orchestrator";
 import { createMAS } from "../src/agents/mas";
-import { DraftPaymentCommand } from "../src/mcps/openaimp/commands";
 import { DatabaseORM } from "../src/orm";
 import { registerDraftOwner, resolveDraftOwner } from "../src/payments/draftOwners";
 import { computeHmacSha256Hex } from "../src/services/cryptoUtils";
@@ -453,7 +459,7 @@ describe("every draft create path records the owning instance (#932)", () => {
     const sql = new MockSqlStorage();
     const orm = new DatabaseORM(sql);
     orm.initializeSchema("sess-mcp");
-    const cmd = new DraftPaymentCommand();
+    const cmd = payOp("draft_payment");
     const out = (await cmd.execute(
       { amount: 10, currency: "USD", customer: "Acme Corp", gateway: "stripe" },
       {

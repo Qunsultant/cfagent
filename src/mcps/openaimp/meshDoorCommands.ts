@@ -9,10 +9,9 @@
  *     scheduled-goal catalogue through the ScheduledAgent door.
  *   - `trigger_scheduled_goal` (mcp:write)   — trigger one goal;
  *     the returned tick is the agent's real outcome.
- *   - `check_payment_budget`  (mcp:payments) — PaymentsAgent budget
- *     verdict for a proposed spend, against the orchestrator bucket.
- *   - `get_payments_overview` (mcp:payments) — today's spend +
- *     recent payments, read through PaymentsAgent.
+ *   - check_payment_budget / get_payment_budget /
+ *     get_payments_overview moved to the SupraPay home (#7793:
+ *     src/supra/suprapay/doors/operations.ts) — no longer commands here.
  *
  * The commands are thin by design (doors-and-layers §11.1): resolve
  * identity -> gate -> dispatch. Identity comes ONLY from the tool
@@ -114,8 +113,6 @@ import type {
 import {
   listScheduledGoalsViaDoor,
   triggerScheduledGoalViaDoor,
-  checkPaymentBudgetViaDoor,
-  getPaymentsOverviewViaDoor,
   proposeStockTradeViaDoor,
   proposeOptionsTradeViaDoor,
   getTradingAccountsViaDoor,
@@ -133,8 +130,6 @@ import {
   dispatchTransactionSnapViaDoor,
   type ScheduledGoalsDoorResult,
   type ScheduledGoalTriggerDoorResult,
-  type PaymentBudgetDoorResult,
-  type PaymentsOverviewDoorResult,
   type TradeProposalDoorResult,
   type StockTradeProposalInput,
   type OptionsTradeProposalInput,
@@ -287,109 +282,6 @@ export class TriggerScheduledGoalCommand implements IMcpToolCommand<{
       jobsCreated: result.tick.jobsCreated,
       jobsSkipped: result.tick.jobsSkipped,
       errors: result.tick.errors.length,
-    });
-    return result;
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/* check_payment_budget                                                */
-/* ------------------------------------------------------------------ */
-
-export class CheckPaymentBudgetCommand implements IMcpToolCommand<{
-  operation: string;
-  amountCents: number;
-}> {
-  readonly name = "check_payment_budget";
-  readonly description =
-    "Ask PaymentsAgent whether a proposed spend is within budget: evaluates the BudgetGuard against the orchestrator spend bucket (the bucket chat-executed spend is attributed to in the ledger). A check records nothing. The verdict, including a denial's reason, is the guard's own. Requires the chat turn's acting identity.";
-  readonly zodSchema = z.object({
-    operation: z.string().min(1).describe("The budget-guarded operation name"),
-    amountCents: z.number().int().positive().describe("The proposed spend, in cents"),
-  });
-
-  async execute(
-    input: { operation: string; amountCents: number },
-    context: McpToolContext,
-  ): Promise<PaymentBudgetDoorResult> {
-    const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "PaymentsAgent");
-    const result = await checkPaymentBudgetViaDoor(context.env, actingLogin, input);
-    context.audit("check_payment_budget", "mcp", {
-      actingLogin: actingLogin ?? null,
-      operation: input.operation,
-      amountCents: input.amountCents,
-      agentId: result.agentId,
-      allowed: result.allowed,
-    });
-    return result;
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/* get_payment_budget                                                  */
-/* ------------------------------------------------------------------ */
-
-export class GetPaymentBudgetCommand implements IMcpToolCommand<{
-  operation?: string;
-  amountCents?: number;
-}> {
-  readonly name = "get_payment_budget";
-  readonly description =
-    "Retrieve current payment budget and remaining spend allowance for agentic tools (e.g. options screener, market research, search.query, nlq.execute). Evaluates against BudgetGuard and the user's commercial tier. Requires the chat turn's acting identity.";
-  readonly zodSchema = z.object({
-    operation: z.string().optional().describe("The budget-guarded operation name (defaults to 'paid_options_screener')."),
-    amountCents: z.number().int().positive().optional().describe("The proposed spend, in cents (defaults to 5)."),
-  });
-
-  async execute(
-    input: { operation?: string; amountCents?: number },
-    context: McpToolContext,
-  ): Promise<PaymentBudgetDoorResult> {
-    const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "PaymentsAgent");
-    const op = input.operation ?? "paid_options_screener";
-    const amount = input.amountCents ?? 5;
-    const result = await checkPaymentBudgetViaDoor(context.env, actingLogin, {
-      operation: op,
-      amountCents: amount,
-    });
-    context.audit("get_payment_budget", "mcp", {
-      actingLogin: actingLogin ?? null,
-      operation: op,
-      amountCents: amount,
-      agentId: result.agentId,
-      allowed: result.allowed,
-    });
-    return result;
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/* get_payments_overview                                               */
-/* ------------------------------------------------------------------ */
-
-export class GetPaymentsOverviewCommand implements IMcpToolCommand<{
-  limit?: number;
-}> {
-  readonly name = "get_payments_overview";
-  readonly description =
-    "Read the payments overview through PaymentsAgent: total spent today (cents) and the most recent payments from the ledger of record. Read-only. Requires the chat turn's acting identity.";
-  readonly zodSchema = z.object({
-    limit: z.number().int().positive().max(50).optional().describe("Recent payments to include (default 10)"),
-  });
-
-  async execute(
-    input: { limit?: number },
-    context: McpToolContext,
-  ): Promise<PaymentsOverviewDoorResult> {
-    const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "PaymentsAgent");
-    const result = await getPaymentsOverviewViaDoor(context.env, actingLogin, input.limit);
-    context.audit("get_payments_overview", "mcp", {
-      actingLogin: actingLogin ?? null,
-      todaySpentCents: result.todaySpentCents,
-      count: result.recentPayments.length,
     });
     return result;
   }

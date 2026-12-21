@@ -271,14 +271,14 @@ describe("mesh remnants zero + archive zero-caller (#7838)", () => {
 });
 
 describe("#7793 registry shrink-only pins, exact (#7838)", () => {
-  it("registrations 166, consumer import files 8, agent imports 0, direct-execution sites 8; screener adds zero", () => {
+  it("registrations 152, consumer import files 7, agent imports 0, direct-execution sites 5; screener adds zero", () => {
     const commands = readFileSync("src/mcps/openaimp/commands.ts", "utf8");
     const commandRegistrations = (commands.match(/self\.registerTool\(new /g) ?? []).length;
     const domain = readFileSync("src/services/platformDomainCommands.ts", "utf8");
     const bootstrapRegistrations = (domain.match(/^registerBootstrapDomainCommand\(/gm) ?? []).length;
-    expect(commandRegistrations).toBe(157);
-    expect(bootstrapRegistrations).toBe(9);
-    expect(commandRegistrations + bootstrapRegistrations).toBe(166);
+    expect(commandRegistrations).toBe(147);
+    expect(bootstrapRegistrations).toBe(5);
+    expect(commandRegistrations + bootstrapRegistrations).toBe(152);
 
     const consumerFiles: string[] = [];
     let agentImports = 0;
@@ -299,13 +299,12 @@ describe("#7793 registry shrink-only pins, exact (#7838)", () => {
       "src/mcps/openaimp/commands.ts",
       "src/mcps/openaimp/index.ts",
       "src/mcps/scanner/workerScannerHandler.ts",
-      "src/server/routes/handlers/payments.ts",
       "src/server/routes/handlers/restToolBridge.ts",
       "src/services/platformDomainCommands.ts",
       "src/services/platformTurnTools.ts",
       "src/supra/supraflo/core/asyncJobs.ts",
     ]);
     expect(agentImports).toBe(0);
-    expect(directSites).toBe(8);
+    expect(directSites).toBe(5);
   });
 });

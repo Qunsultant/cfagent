@@ -1,7 +1,12 @@
 /**
- * SupraPay doors — empty by design (issue #7631 structure). Capability
- * code converges here; until then this module declares the boundary
- * and exports nothing else. Outside code imports SupraPay only through
- * the @supra/pay barrel.
+ * SupraPay doors — the one operations registry (#7793 payment
+ * slice). Outside code imports SupraPay only through the
+ * @supra/pay barrel.
  */
-export const SUPRAPAY_DOORS = [] as const;
+import { SUPRAPAY_DOOR_OPERATIONS } from "./operations";
+export {
+  SUPRAPAY_DOOR_OPERATIONS,
+  SUPRAPAY_MCP_TOOL_METADATA,
+  registerSupraPayMcpTools,
+} from "./operations";
+export const SUPRAPAY_DOORS = SUPRAPAY_DOOR_OPERATIONS;

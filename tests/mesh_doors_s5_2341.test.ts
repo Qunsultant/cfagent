@@ -26,6 +26,13 @@
  *   into the tool context — the full queue -> executor -> door path.
  */
 import { describe, expect, it, vi } from "vitest";
+
+// #7793: payment tools are SupraPay operations, not command classes.
+import { payOperationByServedName } from "@supra/pay";
+const payOp = (name: string) => {
+  const op = payOperationByServedName(name)!;
+  return { name: op.mcpName, description: op.description, zodSchema: op.inputSchema, execute: (input: any, context: any) => op.handler(input, context) };
+};
 import {
   MeshDoorError,
   listScheduledGoalsViaDoor,
@@ -36,8 +43,6 @@ import {
 import {
   ListScheduledGoalsCommand,
   TriggerScheduledGoalCommand,
-  CheckPaymentBudgetCommand,
-  GetPaymentsOverviewCommand,
 } from "../src/mcps/openaimp/meshDoorCommands";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
@@ -360,7 +365,7 @@ describe("mesh door commands (#2341)", () => {
   it("a command whose turn identity is the retired 'default' literal refuses", async () => {
     const { env, payments } = makeDoorEnv();
     const ctx = makeCommandContext(env, () => "default");
-    const err = await new CheckPaymentBudgetCommand()
+    const err = await payOp("check_payment_budget")
       .execute({ operation: "search.query", amountCents: 100 }, ctx)
       .catch((e) => e);
     expect(err).toBeInstanceOf(MeshDoorError);
@@ -373,18 +378,18 @@ describe("mesh door commands (#2341)", () => {
     const ctx = makeCommandContext(env, () => "alice");
     const tick = await new TriggerScheduledGoalCommand().execute({ goalId: "opportunity-hunt" }, ctx);
     expect(tick.tick.jobsCreated).toBe(1);
-    const verdict = await new CheckPaymentBudgetCommand().execute(
+    const verdict = await payOp("check_payment_budget").execute(
       { operation: "search.query", amountCents: 250 },
       ctx,
     );
     expect(verdict.allowed).toBe(true);
-    const overview = await new GetPaymentsOverviewCommand().execute({}, ctx);
+    const overview = await payOp("get_payments_overview").execute({}, ctx);
     expect(overview.todaySpentCents).toBe(4321);
     expect(scheduled.calls).toHaveLength(1);
     expect(payments.calls).toHaveLength(3);
   });
 
-  it("all four commands are factory-registered, each with exactly one declared scope", () => {
+  it("scheduled-goal commands are factory-registered; payment doors are SupraPay operations (#7793), each with exactly one declared scope", () => {
     const expected: Record<string, string> = {
       list_scheduled_goals: "mcp:read",
       trigger_scheduled_goal: "mcp:write",
@@ -392,7 +397,12 @@ describe("mesh door commands (#2341)", () => {
       get_payments_overview: "mcp:payments",
     };
     for (const [name, scope] of Object.entries(expected)) {
-      expect(McpToolFactory.getTool(name), name).toBeDefined();
+      if (name === "check_payment_budget" || name === "get_payments_overview") {
+        expect(McpToolFactory.getTool(name), name).toBeUndefined();
+        expect(payOperationByServedName(name), name).toBeDefined();
+      } else {
+        expect(McpToolFactory.getTool(name), name).toBeDefined();
+      }
       expect(MCP_TOOL_SCOPES[name], name).toBe(scope);
     }
   });

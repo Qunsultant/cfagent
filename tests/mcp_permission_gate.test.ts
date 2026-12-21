@@ -126,8 +126,12 @@ describe("factory choke point (#1744)", () => {
   });
 
   it("denies a restricted principal before the command runs", async () => {
+    // #7793: draft_payment is a direct SupraPay door now, not a
+    // factory command — its gate denial is pinned at the JSON-RPC
+    // choke point below. The factory choke point is pinned here
+    // with a remaining factory write tool.
     await expect(
-      McpToolFactory.executeTool("draft_payment", {}, {
+      McpToolFactory.executeTool("manage_session_memory", {}, {
         env: mockEnv,
         orm,
         sessionId: "session_1",
@@ -187,7 +191,7 @@ describe("agent-turn adapter choke point (#1744)", () => {
     // (its choke point is the server-side gate — the JSON-RPC
     // describe below); the adapter remains the in-process choke
     // point and is driven directly here.
-    const tool = McpAgentToolAdapter.adapt(McpToolFactory.getTool("draft_payment")!, {
+    const tool = McpAgentToolAdapter.adapt(McpToolFactory.getTool("manage_session_memory")!, {
       env: mockEnv,
       orm,
       sessionId: "session_1",

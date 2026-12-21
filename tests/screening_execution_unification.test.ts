@@ -26,6 +26,13 @@
  *        (grep-verifiable acceptance criterion of #982).
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+
+// #7793: payment tools are SupraPay operations, not command classes.
+import { payOperationByServedName } from "@supra/pay";
+const payOp = (name: string) => {
+  const op = payOperationByServedName(name)!;
+  return { name: op.mcpName, description: op.description, zodSchema: op.inputSchema, execute: (input: any, context: any) => op.handler(input, context) };
+};
 // Issue #3460 slice 3: the unified service reads the broker through the
 // presence-aware seam (no default). These tests drive the E*TRADE path,
 // so the selection is explicit here instead of relying on the default.
@@ -67,7 +74,6 @@ import { listScheduledReports } from "../src/services/scheduledReports";
 import { MockD1Database } from "./mock-d1";
 import { handlePremiumRoutes, type PremiumRouteDeps } from "../src/server/routes/handlers/premium";
 import { ETradeAgenticPaymentService } from "../src/services/agenticPayments";
-import { PaidOptionsScreenerCommand } from "../src/mcps/openaimp/agenticPaymentCommands";
 import { resolveScheduleUpdate } from "../src/services/unifiedScheduleManagement";
 import type { Env } from "../src/types";
 
@@ -302,7 +308,7 @@ describe("#982 S2: one execution path for NLQ / MCP / premium", () => {
       valid: true,
       receipt: { receiptId: "synthetic-receipt", txHash: "0xsynthetic" },
     } as never);
-    const cmd = new PaidOptionsScreenerCommand();
+    const cmd = payOp("paid_options_screener");
     const out = (await cmd.execute(
       { underlying: "NVDA", contractType: "CALL", paymentSignature: "synthetic-signature" },
       { env, orm, sessionId: "mcp-session", audit: vi.fn() } as never
@@ -378,7 +384,7 @@ describe("#982 S2: one execution path for NLQ / MCP / premium", () => {
       "src/agents/nlq/execution.ts",
       "src/agents/nlqOptionsStrategy.ts",
       "src/server/routes/handlers/premium.ts",
-      "src/mcps/openaimp/agenticPaymentCommands.ts",
+      "src/supra/suprapay/core/paymentOperations.ts",
     ]) {
       const text = readFileSync(rel, "utf8");
       expect(engineConstruction.test(text), `${rel} must not construct an options engine directly`).toBe(false);

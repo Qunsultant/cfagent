@@ -19,6 +19,13 @@
  * an actual (here: mocked) claim verification.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+
+// #7793: payment tools are SupraPay operations, not command classes.
+import { payOperationByServedName } from "@supra/pay";
+const payOp = (name: string) => {
+  const op = payOperationByServedName(name)!;
+  return { name: op.mcpName, description: op.description, zodSchema: op.inputSchema, execute: (input: any, context: any) => op.handler(input, context) };
+};
 import { readFileSync } from "node:fs";
 import {
   ETradeAgenticPaymentService,
@@ -30,7 +37,6 @@ import { PROPOSED_SEED_PRICES } from "../src/data/priceCataloguePorts";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import type { Env, X402PaymentProof } from "../src/types";
-import { AgenticWalletStatusCommand } from "../src/mcps/openaimp/agenticPaymentCommands";
 import { executeNLQQuery, executeNLQQueryAsync } from "../src/agents/nlq";
 import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 
@@ -89,7 +95,7 @@ describe("Issue #122: agentic payments balance / proof / receipt honesty", () =>
     });
 
     it("MCP wallet status result carries the same markers (consumer surface)", async () => {
-      const cmd = new AgenticWalletStatusCommand();
+      const cmd = payOp("agentic_wallet_status");
       const res: any = await cmd.execute({}, {
         env: mockEnv,
         orm,

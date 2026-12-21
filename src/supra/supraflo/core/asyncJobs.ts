@@ -51,7 +51,8 @@ import type { MembershipStore } from "@supra/sec/authz/authorization";
 import { enforceOwnerDispatch } from "@supra/sec/authz/runRevocationGate";
 import { wiredAliasKv } from "@supra/sec/sessions/session";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
-import { executePlatformCommand } from "../../../services/platformCommandRegistry";
+import { executePlatformCommand, type PlatformCommandExecutionInput } from "../../../services/platformCommandRegistry";
+import { executeSupraPayTool, isSupraPayToolName, type SupraPayExecutionInput } from "@supra/pay";
 import "../../../services/platformDomainCommands";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../../observability/meshTrace";
@@ -2614,8 +2615,7 @@ async function executeMcpToolCapability(
   }
   const toolName = String(payload.toolName || "");
   const args = (payload.arguments || {}) as Record<string, unknown>;
-  result = await Promise.race([
-    executePlatformCommand(toolName, args, {
+  const executionInput: SupraPayExecutionInput & PlatformCommandExecutionInput = {
       env: ctx.env,
       orm: ctx.getOrm(),
     sessionId: ctx.sessionKey(),
@@ -2632,7 +2632,7 @@ async function executeMcpToolCapability(
     // #1744: job-executor call — the external gate already ran
     // at queue time for /mcp-queued jobs; this gate is the
     // second layer at execution time.
-    principal: { kind: "system", login: null },
+    principal: { kind: "system" as const, login: null },
     // #2341 (Agent Mesh S5): re-supply the acting identity the
     // turn adapter stamped into this job's payload at queue
     // time (server-side only — a payload without the stamp
@@ -2655,7 +2655,13 @@ async function executeMcpToolCapability(
     // Issue #3922: the settings reader carrier (see the
     // AsyncJobsContext field) for the ND gate's stored layer.
     ...(ctx.readSettingRaw ? { readSettingRaw: ctx.readSettingRaw } : {}),
-    }),
+  };
+  result = await Promise.race([
+    // #7793: SupraPay tools execute directly from their home;
+    // remaining catalog tools still go through the registry.
+    isSupraPayToolName(toolName)
+      ? executeSupraPayTool(toolName, args, executionInput)
+      : executePlatformCommand(toolName, args, executionInput),
     executionDeadline.promise,
   ]);
   return { result, ...(responseStatus !== undefined ? { responseStatus } : {}) };
