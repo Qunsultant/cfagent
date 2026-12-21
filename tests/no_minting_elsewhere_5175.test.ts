@@ -259,7 +259,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // - src/workflows/stageQueueTransport.ts:119, 343
     // - src/workflows/stageReportProduction.ts:221
     // - src/workflows/screenerCollation.ts:1047
-    // - src/workflows/screenerWorkflowFlow.deprecated.ts:814 (retired flow)
+    // - archive/src/workflows/screenerWorkflowFlow.deprecated.ts:814 (retired flow)
     // Literal-segment run ids, same deferred family (3) — derived from
     // universe / sector / timestamp, no randomUUID:
     // - src/workflows/screenerWorkflowRoutes.ts:57 —
@@ -295,7 +295,7 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     expect(
       countAll(/`screener:/g),
       "screener: templates: a new one is a new screener-id mint outside the leaf",
-    ).toBe(26); // #7838: mesh-door mint retired with the door
+    ).toBe(25); // #7838 mesh-door mint retired (-1); #7948 slice7 archived deprecated copy out of src (-1)
   });
 
   it("P06 goal-screen: family is exactly 14", () => {

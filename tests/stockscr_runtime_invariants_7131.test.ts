@@ -51,8 +51,9 @@ function stripComments(src: string): string {
 describe("stockscr runtime invariants (#7131)", () => {
   it("one implementation: the bespoke screener host is retired by rename, never re-added", () => {
     expect(existsSync(join(ROOT, "src/workflows/screenerWorkflow.ts"))).toBe(false);
-    expect(existsSync(join(ROOT, "src/workflows/screenerWorkflow.deprecated.ts"))).toBe(true);
-    const stub = read("src/workflows/screenerWorkflow.deprecated.ts");
+    expect(existsSync(join(ROOT, "src/workflows/screenerWorkflow.deprecated.ts"))).toBe(false);
+    expect(existsSync(join(ROOT, "archive/src/workflows/screenerWorkflow.deprecated.ts"))).toBe(true);
+    const stub = read("archive/src/workflows/screenerWorkflow.deprecated.ts");
     expect(stub).toContain("DEPRECATED");
     expect(stub).toContain("#7131");
     // The binding stays retired (#6836): no SCREENER_WORKFLOW binding.

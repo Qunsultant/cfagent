@@ -738,7 +738,6 @@ describe("port purity (provider-neutral domain surface)", () => {
     for (const f of [
       "src/workflows/workflowPorts.ts",
       "src/workflows/screenerCollation.ts",
-      "src/workflows/screenerWorkflowFlow.deprecated.ts",
       "src/workflows/workflowCommandEnvelope.ts",
       "src/workflows/inMemoryWorkflowAdapter.ts",
       "src/workflows/createWorkflowPorts.ts",

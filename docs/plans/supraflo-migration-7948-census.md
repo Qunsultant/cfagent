@@ -65,3 +65,47 @@ left parallel.
   re-censused: 65 = 40 .ts + 2 .tsx + 20 .css + 3 .json, remaining
   slices 7-8; archive/ still 90 files. Historical docs/surveys
   still name old paths (not rewired).
+
+## Slice 7 (DO deprecation census + legacy sweep, stacked on slice 2 head d26ac4a37)
+
+- DO census (wrangler.jsonc): 10 bound classes, all live Think agents
+  with production binding callers (grep counts excl. types.ts):
+  OrchestratorAgent 113, TradingAgent 31, ScheduledAgent 32,
+  PaymentsAgent 16, SandboxAgent 13, AiSearchAgent 12, ResearchAgent
+  11, SlackAgent 7, BrowserAgent 6, TickerAgent 5. None is
+  zero-caller; no binding/migration removal this slice — removal per
+  class requires its deterministic extraction + caller cutover first
+  (CDO #7918 data, CBO #7848, CEO #5828 screener, COO #7904
+  orchestrator/SupraTik). Already deleted+unbound: OptionsScannerMCP
+  v16, SessionStore v17, ScreenerAgent v18, ReportAssetAgent v19
+  (pin: tests/supraflo_do_legacy_slice7_7948.test.ts).
+  ScreenerAgent file remains as static A2A shell (src/a2a/index.ts
+  caller), CEO #5828 — not crossed. ScheduledAgent is thin delegate
+  shell over @supra/tik; alarm/RPC still executes in DO until COO
+  firer/alarm/host cutover (#7604/#7605/#7607) — named blocker.
+- Legacy sweep: exact-import census of all 65 deprecated-named files
+  (prod/deprecated/test importers): 34 zero-import, 31 still imported
+  (incl. 10 CSS live-imported, data/schemaComponent catalogue family
+  41 prod importers for doCatalogue, migrationRunner, supratik
+  orchestratorDelegation 4 prod). Archived this slice (zero importers
+  both ways, SupraFlo-owned): screenerWorkflow.deprecated.ts,
+  screenerWorkflowFlow.deprecated.ts -> archive/src/workflows/
+  (pure git rename, pins updated to archive/absent, not weakened).
+- Census after slice 7 (re-censused on rebase onto slice 2
+  d26ac4a37): home 26, workflows 84->82, agents 89,
+  services 333; legacy in src 65->63 (38 .ts + 2 .tsx + 20 .css +
+  3 .json); archive 109->111.
+- Remaining 63 itemized by owner/grounds: 31 still-imported (caller
+  extraction first, mostly CDO data/schema + client CSS + SupraTik
+  delegation COO); 32 zero-import but other-lane/pin-owned (client
+  panels/CSS, catalog/SupraRes options, SupraSec csrf, orchestrator
+  settings doors, scheduleManagement SupraTik) — archive only with
+  owning lane or as filed sub-issues under #7948, never parallel.
+  doSqliteAsyncJobAdapter zero-import but CDO schema-catalogue pins
+  capture its SQL — CDO #7918 grounds, left.
+- Runtime proof (owner addendum): tests/supraflo_do_legacy_slice7_7948
+  executes feed->analysis->store x 4 units through home
+  planRun/planNext/resumeUnits/checkpointFromStageRows: expected
+  12 entries/13 attempts/12 completed rows/1 named failure
+  (slice7_injected_failure:u3, resumed exactly) — actual matches,
+  0 never-attempted.

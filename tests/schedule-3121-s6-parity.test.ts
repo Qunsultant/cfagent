@@ -434,8 +434,6 @@ describe("S6-P07 retired-module determination: the #3123 renames", () => {
       "src/supra/supratik/adapters/orchestratorDelegation.deprecated.ts",
       "src/trading/options/strategies/catalog.deprecated.ts",
       "src/trading/setupCatalogOptionsFamilies.deprecated.ts",
-      "src/workflows/screenerWorkflow.deprecated.ts",
-      "src/workflows/screenerWorkflowFlow.deprecated.ts",
       "src/workflows/startScheduledShardedChain.deprecated.ts",
     ]);
   });
