@@ -13,7 +13,6 @@ export { SUPRAPAY_IDENTITY } from "./core/identity";
 export {
   SUPRAPAY_SLUG,
   SUPRAPAY_DOOR_OPERATIONS,
-  SUPRAPAY_DOOR_CATALOGUE,
   SUPRAPAY_MCP_TOOL_METADATA,
   payOperationByServedName,
   registerSupraPayMcpTools,

@@ -6,7 +6,6 @@
 import { SUPRAPAY_DOOR_OPERATIONS } from "./operations";
 export {
   SUPRAPAY_DOOR_OPERATIONS,
-  SUPRAPAY_DOOR_CATALOGUE,
   SUPRAPAY_MCP_TOOL_METADATA,
   registerSupraPayMcpTools,
 } from "./operations";

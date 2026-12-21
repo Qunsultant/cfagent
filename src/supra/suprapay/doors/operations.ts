@@ -208,16 +208,6 @@ export const SUPRAPAY_DOOR_OPERATIONS: PayDoorOperation[] = [
   }),
 ];
 
-export const SUPRAPAY_DOOR_CATALOGUE = SUPRAPAY_DOOR_OPERATIONS.map((op) => ({
-  operation: op.operation,
-  apiName: op.apiName,
-  mcpName: op.mcpName,
-  method: op.method,
-  path: op.path,
-  scope: op.scope,
-  description: op.description,
-}));
-
 export const SUPRAPAY_MCP_TOOL_METADATA = SUPRAPAY_DOOR_OPERATIONS.map((op) => ({
   name: op.mcpName,
   scope: op.scope,
