@@ -1,3 +1,4 @@
+// @deprecated superseded-by: tests/operation_generation_7793.test.ts direct-definition parity census (#7793)
 // @vitest-environment node
 /**
  * Issue #7793 — SupraReg operation catalogue census pin

@@ -202,6 +202,9 @@ async function main() {
   const temporaryDirectory = await mkdtemp(join(tmpdir(), "cfagent-preflight-"));
   try {
     const fastGates = [
+      // #7793: generation is automated, never manual — stale generated
+      // operation doors/client/seed/OpenAPI fail preflight by name.
+      () => npm(["run", "gen:check"]),
       () => npm(["run", "typecheck"]),
       () => nodeScript("scripts/lint-changed.mjs", ["--base", baseSha]),
       () => run(

@@ -77,6 +77,17 @@ export type SupraSecHandlerRef =
   | "auth-login";
 
 export interface SupraSecOperation {
+  /** Uniform definition fields, derived in-home at registry
+   * construction (#7793) so generation reads the one definition
+   * directly — no catalogue/declaration layer. */
+  capability?: "suprasec";
+  slug?: "sec";
+  operation?: string;
+  apiName?: string;
+  mcpName?: string;
+  scope?: "read" | "write";
+  path?: string;
+  source?: string;
   /** Immutable consumer binding. Never rename, never reuse. */
   operationId: string;
   /** Mutable label; both surface names derive from this alone. */
@@ -301,11 +312,37 @@ export const SUPRASEC_SERVICE_OPERATIONS: readonly SupraSecOperation[] = [
   },
 ];
 
-/** Every registered sec operation: service + route (#7877). */
+/**
+ * Every registered sec operation: service + route (#7877), with
+ * uniform definition fields derived in-home at construction
+ * (#7793). Assignment onto the operation object itself never
+ * reads inputSchema/outputSchema, so the lazy schema getters
+ * (import cycle, see routeOperations.ts) stay lazy.
+ * scripts/generate-operations.mjs reads this registry directly.
+ */
 export const SUPRASEC_DOOR_OPERATIONS: readonly SupraSecOperation[] = [
   ...SUPRASEC_SERVICE_OPERATIONS,
   ...SUPRASEC_ROUTE_OPERATIONS,
-];
+].map((op) =>
+  Object.assign(op, {
+    capability: "suprasec" as const,
+    slug: "sec" as const,
+    operation: deriveSupraSecOperationRemainder(op.name).replace(/^sec_/, ""),
+    apiName: deriveSupraSecApiName(op.name),
+    mcpName: deriveSupraSecMcpToolName(op.name),
+    scope: (op.method === "get" ? "read" : "write") as "read" | "write",
+    path: deriveSupraSecApiPath(op.name),
+    source: "suprasec/doors/operations.ts:SUPRASEC_DOOR_OPERATIONS",
+  }),
+);
+
+/** SupraReg registry entry (name -> module binding, SW-45 proposed). */
+export const SUPRASEC_REGISTRY_ENTRY = {
+  name: "suprasec",
+  alias: "@supra/sec",
+  module: "src/supra/suprasec/index.ts",
+  surfaces: ["api", "mcp"],
+} as const;
 
 /** Consumer binding: look an operation up by immutable operationId. */
 export function supraSecOperation(
@@ -378,3 +415,4 @@ export function supraSecDoorCatalogue(): SupraSecDoorCatalogue {
     })),
   });
 }
+

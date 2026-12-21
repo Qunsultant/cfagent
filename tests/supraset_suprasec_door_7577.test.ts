@@ -19,7 +19,7 @@ import {
   SUPRASEC_REGISTRY_ENTRY,
   SupraSecDoorCatalogueSchema,
   supraSecDoorCatalogue,
-} from "../src/supra/suprasec/doorCatalogue";
+} from "../src/supra/suprasec/doors/operations";
 import {
   loginSettingsPort,
   readLoginSetting,

@@ -30,7 +30,7 @@ import {
 } from "../config/stockCopilotSchemas";
 import { ResearchConfigPatchSchema } from "../config/researchSchemas";
 import { SettingsChangeNotificationSchema } from "../config/notificationSchemas";
-import { supraSetDoorCatalogue } from "../doorCatalogue";
+import { supraSetDoorCatalogue } from "../doors/operations";
 import { resolveSupraSet } from "../service/settingsService";
 
 function jsonToolResult(payload: unknown) {

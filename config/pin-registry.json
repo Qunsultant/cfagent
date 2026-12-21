@@ -318,7 +318,7 @@
     "src/supra/suprareg/store/d1CatalogAdapter.ts",
     "src/supra/suprareg/usage/index.ts",
     "src/supra/suprares/taxonomy/index.ts",
-    "src/supra/supravia/doorCatalogue.ts",
+    "src/supra/supravia/doors/operations.ts",
     "src/supra/supravia/routeDispatch.ts",
     "src/trading/options/strategies/directionTags.ts",
     "src/trading/options/strategies/index.ts",

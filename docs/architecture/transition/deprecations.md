@@ -1399,3 +1399,21 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: none — zero callers both ways in `src/` at archive time.
 - Archived: `archive/src/server/routes/handlers/screenerPresets.deprecated.ts` (path mirrored).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-20 — Manual OpenAPI types generator (#7793)
+
+- Files deprecated by rename + archive move (path-mirrored): `scripts/generate-openapi-types.mjs` → `archive/scripts/generate-openapi-types.deprecated.mjs`.
+- Date: 2026-12-20
+- Reason: manual, API-only generation beside the operation definitions; generation is automated from the one operation definition (#7793/#7949).
+- Replacement: `scripts/generate-operations.mjs` (`npm run gen:operations`, wired into gen/build/preflight/CI check).
+- Consumers at deprecation: none — `gen:openapi` re-pointed in the same PR.
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-21 — Intermediate operation catalogue/declaration layer (#7793)
+
+- Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/supra/suprareg/catalogue/operationCatalogue.ts`, `src/supra/suprareg/catalogue/operations.ts`, `src/supra/supralin/doorCatalogue.ts`, `src/supra/supraset/doorCatalogue.ts`, `src/supra/suprasec/doorCatalogue.ts`, `src/supra/supravia/doorCatalogue.ts`, `src/supra/supratik/supratikCatalogue.ts`, `tests/suprareg_operation_catalogue_7793.test.ts` → `archive/<old path>.deprecated.ts` (test in non-collected form).
+- Date: 2026-12-21
+- Reason: owner ruling — get rid of all intermediate catalogue/doorCatalogue files; direct generation from capability definitions, no indirection.
+- Replacement: uniform operation definitions in each capability door home (`src/supra/<capability>/doors/*_OPERATIONS`) read directly by `scripts/generate-operations.mjs`, generating `src/supra/suprareg/operations.generated.ts` (doors manifest + SupraReg seed rows), typed client and OpenAPI types; SupraLin/SupraSet/SupraVia definitions in their `doors/operations.ts`, SupraSec registry entry and SupraTik alarm operations in their `doors/operations.ts`; parity census in `tests/operation_generation_7793.test.ts`. The `@supra/reg/operations` alias is removed.
+- Consumers at deprecation: none — all consumers re-pointed to door homes/generated manifest in the same PR; zero `doorCatalogue.ts`, `*_OPERATION_DECLARATIONS` or operation-catalogue files remain in `src/`, pinned by `tests/operation_generation_7793.test.ts`.
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.

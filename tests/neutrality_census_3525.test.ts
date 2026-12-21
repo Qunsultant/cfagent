@@ -3524,10 +3524,10 @@ const BASELINE: Array<[string, string, number]> = [
   // four schema-default literals; no new provider-brand usage.
   ["src/data/migrations/meta/0008_snapshot.json", "etrade", 4],
   // #7469 INTEGRATION: dispatch moved verbatim to SupraVia home;
-  // etrade rows split routeDispatch 39 + doorCatalogue 3.
+  // etrade rows split routeDispatch 39 + doors/operations 3.
   ["src/supra/supravia/routeDispatch.ts", "alpaca", 4],
   ["src/supra/supravia/routeDispatch.ts", "etrade", 39],
-  ["src/supra/supravia/doorCatalogue.ts", "etrade", 3],
+  ["src/supra/supravia/doors/operations.ts", "etrade", 3],
   // Baseline update (#7424, 2026-12-11): schema file 0010's snapshot
   // is the same Drizzle Kit generation (renumbered to the next free
   // number at the v3 rebase: main carries 0007/0008/0009), so the same four `DEFAULT 'etrade'`
@@ -3834,6 +3834,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprareg/catalogue/serviceDefaults.ts", "yahoo", 20],
   ["src/supra/suprareg/catalogue/serviceDefaults.ts", "nasdaq", 11],
   ["src/supra/suprareg/catalogue/universes.ts", "nasdaq", 1],
+  // #7793 INTEGRATION: generated operation doors/client record the
+  // migrated definitions' real addresses verbatim (provider segments
+  // in SupraSec broker-settings paths included); generated from the
+  // one definitions, descriptions not copied, no new brand usage.
+  ["src/client/v2/operationClient.generated.ts", "etrade", 40],
+  ["src/supra/suprareg/operations.generated.ts", "etrade", 112],
   // #7925 INTEGRATION: the path-grammar grandfather census names
   // existing route paths verbatim (provider segment included) so
   // the ratchet can shrink by name; no new brand usage.

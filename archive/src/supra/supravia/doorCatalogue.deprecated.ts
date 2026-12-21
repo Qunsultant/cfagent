@@ -1,3 +1,4 @@
+// @deprecated superseded-by: src/supra/supravia/doors/operations.ts (#7793)
 /**
  * #7469 — SupraVia door catalogue: one zod schema feeding BOTH the
  * v2 Hono API (@hono/zod-openapi) and the MCP tool (@hono/mcp), so

@@ -10,7 +10,7 @@ import {
   SUPRAVIA_REGISTRY_ENTRY,
   SupraViaDoorCatalogueSchema,
   supraViaDoorCatalogue,
-} from "../src/supra/supravia/doorCatalogue";
+} from "../src/supra/supravia/doors/operations";
 
 describe("supravia door (#7469)", () => {
   it("catalogue parses against the one schema, both surfaces", () => {

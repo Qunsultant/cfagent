@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SUPRATIK_DOOR_CATALOGUE, SUPRATIK_DOOR_OPERATIONS, apiNameFor, mcpNameFor } from "../src/supra/supratik/doors/operations";
+import { SUPRATIK_OPERATION_LIST, SUPRATIK_DOOR_OPERATIONS, apiNameFor, mcpNameFor } from "../src/supra/supratik/doors/operations";
 
 describe("SupraTik one-schema doors parity (#7853)", () => {
   it("has 48 operations with identical api/mcp remainder", () => {
@@ -12,8 +12,8 @@ describe("SupraTik one-schema doors parity (#7853)", () => {
     }
   });
   it("every API operation has a same-remainder MCP tool and vice versa", () => {
-    const api = SUPRATIK_DOOR_CATALOGUE.map((o) => o.apiName.replace("api_tik_", "")).sort();
-    const mcp = SUPRATIK_DOOR_CATALOGUE.map((o) => o.mcpName.replace("mcp_tik_", "")).sort();
+    const api = SUPRATIK_OPERATION_LIST.map((o) => o.apiName.replace("api_tik_", "")).sort();
+    const mcp = SUPRATIK_OPERATION_LIST.map((o) => o.mcpName.replace("mcp_tik_", "")).sort();
     expect(api).toEqual(mcp);
     expect(new Set(api).size).toBe(48);
   });

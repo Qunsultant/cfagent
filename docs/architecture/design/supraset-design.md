@@ -49,7 +49,7 @@ boundary mirroring `@supra/pub`, pin
 - `doors/settingsDoor.ts` — the one read/write implementation
   behind `GET/POST /api/v2/set/settings/{family}` and the MCP
   `set_settings_read`/`set_settings_write` tools, registered in
-  `src/supra/supravia/doorCatalogue.ts` (`SUPRASET_DOOR_ENTRY`).
+  `src/supra/supravia/doors/operations.ts` (`SUPRASET_DOOR_ENTRY`).
 
 Resolution precedence is unchanged for every value:
 settings > env > recorded default. The Pipeline/Quota panels and

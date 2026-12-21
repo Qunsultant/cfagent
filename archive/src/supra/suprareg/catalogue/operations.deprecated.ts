@@ -1,3 +1,4 @@
+// @deprecated superseded-by: uniform definition fields in each capability door home + generator validation in scripts/generate-operations.mjs (#7793)
 /**
  * Issue #7793 (foundation slice) — the ONE operation declaration
  * shape for the platform registry (SupraReg).

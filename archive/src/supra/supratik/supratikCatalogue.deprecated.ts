@@ -1,3 +1,4 @@
+// @deprecated superseded-by: src/supra/supratik/doors/operations.ts (#7793)
 /**
  * #7506 (fix) — SupraTik async-job alarm catalogue: one zod schema feeding BOTH
  * the v2 Hono API (@hono/zod-openapi) and the MCP tool (@hono/mcp),

@@ -159,5 +159,5 @@ export {
   SUPRASEC_REGISTRY_ENTRY,
   type SupraSecDoorCatalogue,
   type SupraSecOperation,
-} from "./doorCatalogue";
+} from "./doors/operations";
 export * from "./core/seedingDispatch";

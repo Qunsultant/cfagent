@@ -1,41 +1,48 @@
 /**
- * #7577 (Thin Orchestrator slice 3, #7456) — SupraSet door catalogue:
- * one zod schema feeding BOTH the v2 Hono API (@hono/zod-openapi)
- * and the MCP tools (@hono/mcp), so the surfaces cannot drift
- * (SW-40 API/MCP generation way).
+ * #7577/#7793 — SupraSet operation definitions: the ONE definition
+ * per operation in this home. scripts/generate-operations.mjs
+ * reads SUPRASET_DOOR_OPERATIONS directly and generates the API
+ * door, MCP tool, OpenAPI operation, typed client and SupraReg
+ * seed row — no catalogue file, no declaration aggregation, no
+ * adapter between definition and generation. Actual surface
+ * names are the legacy set_* family; canonical api_set_/mcp_set_
+ * names derive from slug + operation in the generator.
+ * Endpoint/tool lists below derive from these definitions.
  */
 import { z } from "zod";
-import { defineOperation, type OperationDeclaration } from "../suprareg/catalogue/operations";
 
-/**
- * #7793: the SupraSet operation declarations — one definition per
- * operation in the SupraReg declaration shape, so the operations
- * auto-appear in OPERATION_CATALOGUE (@supra/reg/operations) with
- * no per-operation list edit. Actual MCP names are the legacy
- * set_* family; canonical api_set_/mcp_set_ names derive in
- * defineOperation. Endpoint/tool lists below derive from these
- * declarations — never hand-listed again.
- */
+export interface SupraSetDoorOperation {
+  capability: "supraset";
+  slug: "set";
+  operation: string;
+  apiName: string;
+  mcpName: string;
+  scope: "read" | "write";
+  method: "get" | "post";
+  path: string;
+  description: string;
+  source: string;
+}
+
 const setOp = (
   operation: string,
   method: "get" | "post",
   path: string,
   description: string,
-): OperationDeclaration =>
-  defineOperation({
-    capability: "supraset",
-    slug: "set",
-    operation,
-    apiName: `set_${operation}`,
-    mcpName: `set_${operation}`,
-    scope: method === "get" ? "read" : "write",
-    method,
-    path,
-    description,
-    source: "supraset/doorCatalogue.ts:SUPRASET_DOOR_OPERATIONS",
-  });
+): SupraSetDoorOperation => ({
+  capability: "supraset",
+  slug: "set",
+  operation,
+  apiName: `set_${operation}`,
+  mcpName: `set_${operation}`,
+  scope: method === "get" ? "read" : "write",
+  method,
+  path,
+  description,
+  source: "supraset/doors/operations.ts:SUPRASET_DOOR_OPERATIONS",
+});
 
-export const SUPRASET_DOOR_OPERATIONS: readonly OperationDeclaration[] = [
+export const SUPRASET_DOOR_OPERATIONS: readonly SupraSetDoorOperation[] = [
   setOp("door_catalogue", "get", "/api/v2/set/door", "SupraSet door catalogue (settings estate, API + MCP surfaces)."),
   setOp("get_setting", "get", "/api/v2/set/managed-settings/{key}", "Read one global managed setting from D1 mas_settings (null when absent)."),
   setOp("write_setting", "post", "/api/v2/set/managed-settings", "Write one global managed setting (platform-admin only)."),
@@ -50,11 +57,11 @@ export const SUPRASET_DOOR_OPERATIONS: readonly OperationDeclaration[] = [
   setOp("notify_settings_changed", "post", "/api/v2/set/settings-changed", "Deliver a settings-change notification (fact only — the subscriber re-resolves the selection)."),
 ];
 
-/** #7577: the SupraSet API endpoints, derived from the declarations. */
+/** #7577: the SupraSet API endpoints, derived from the definitions. */
 export const SUPRASET_API_ENDPOINTS: readonly string[] =
   SUPRASET_DOOR_OPERATIONS.map((op) => `${op.method.toUpperCase()} ${op.path}`);
 
-/** #7577: the SupraSet MCP tools, derived from the declarations. */
+/** #7577: the SupraSet MCP tools, derived from the definitions. */
 export const SUPRASET_MCP_TOOLS: readonly string[] =
   SUPRASET_DOOR_OPERATIONS.map((op) => op.mcpName);
 
@@ -84,3 +91,4 @@ export const SUPRASET_REGISTRY_ENTRY = {
   module: "src/supra/supraset/index.ts",
   surfaces: ["api", "mcp"],
 } as const;
+

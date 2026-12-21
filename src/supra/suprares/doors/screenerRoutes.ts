@@ -90,6 +90,14 @@ export const SCREENER_SLUG = "screener" as const;
 export const screenerApiName = (operation: string) => `api_screener_${operation}`;
 export const screenerMcpName = (operation: string) => `mcp_screener_${operation}`;
 export interface ScreenerOperation {
+  capability: "suprares";
+  slug: "screener";
+  /** Operation remainder (name without the screener_ prefix). */
+  operation: string;
+  description: string;
+  source: string;
+  inputSchema?: z.ZodTypeAny;
+  outputSchema: z.ZodTypeAny;
   id: ScreenerOperationId;
   /** Remainder name in the one registry (screenerNames.ts). */
   name: ScreenerOperationName;
@@ -124,8 +132,19 @@ function audienceForSurface(surface: string): PersonaId {
   return minimumPersonaForSurface(surface) ?? "admin";
 }
 
+type ScreenerOperationDefinitionInput = Omit<
+  ScreenerOperation,
+  | "capability"
+  | "slug"
+  | "operation"
+  | "description"
+  | "source"
+  | "inputSchema"
+  | "outputSchema"
+>;
+
 /** The stock-screener operations, defined once. */
-export const SCREENER_OPERATIONS: readonly ScreenerOperation[] = [
+const SCREENER_OPERATION_INPUTS: readonly ScreenerOperationDefinitionInput[] = [
   {
     id: "screen_run",
     name: "screener_screen_run",
@@ -343,7 +362,26 @@ export const SCREENER_OPERATIONS: readonly ScreenerOperation[] = [
   },
 ];
 
-/** The generated catalogue: a view of the definitions, never hand-kept. */
+/**
+ * The one definitions, uniform fields derived in-home at
+ * construction (#7793): scripts/generate-operations.mjs reads
+ * SCREENER_OPERATIONS directly — no catalogue file, no
+ * declaration aggregation, no adapter.
+ */
+export const SCREENER_OPERATIONS: readonly ScreenerOperation[] =
+  SCREENER_OPERATION_INPUTS.map((op) => ({
+    ...op,
+    capability: "suprares" as const,
+    slug: "screener" as const,
+    operation: op.name.replace(/^screener_/, ""),
+    description: op.summary,
+    source: "suprares/doors/screenerRoutes.ts:SCREENER_OPERATIONS",
+    inputSchema:
+      op.mcpInputSchema ?? op.requestBody ?? op.requestQuery ?? op.requestParams,
+    outputSchema: op.responseSchema,
+  }));
+
+/** A view of the definitions, never hand-kept. */
 export function screenerCatalogue() {
   return SCREENER_OPERATIONS.map((op) => ({
     id: op.id,
@@ -813,3 +851,4 @@ export function registerScreenerMcpTools(
     });
   }
 }
+

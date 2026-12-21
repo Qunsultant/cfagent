@@ -10,4 +10,4 @@ export {
   supraViaDoorCatalogue,
   SUPRAVIA_REGISTRY_ENTRY,
   type SupraViaDoorCatalogue,
-} from "./doorCatalogue";
+} from "./doors/operations";

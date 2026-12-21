@@ -1,3 +1,4 @@
+// @deprecated superseded-by: scripts/generate-operations.mjs reading capability door definitions directly (#7793, owner ruling 2026-12-21: no intermediate catalogue)
 /**
  * Issue #7793 (foundation slice) — OPERATION_CATALOGUE: the ONE
  * platform registry of MCP/API operations, owned by SupraReg.

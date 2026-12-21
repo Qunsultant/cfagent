@@ -12,7 +12,7 @@ import {
   SupraLinShardReconcileWriteSchema,
   SupraLinUsageReconcileWriteSchema,
 } from "../config/reconcileSchemas";
-import { supraLinDoorCatalogue } from "../doorCatalogue";
+import { supraLinDoorCatalogue } from "../doors/operations";
 import { recordSupraLinAudit } from "../doors/auditDoor";
 import { runShardJobReconcile } from "../core/shardJobReconcile";
 import { reconcileUsageEventsFromD1Source } from "../core/usageEventsFromD1";

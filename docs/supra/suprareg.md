@@ -180,30 +180,44 @@ a `jsonSchema` literal and a `zodSchema` in `IMcpToolCommand`
 (`src/patterns/interfaces.ts:230-241`) — with no pin that they match; zod as
 the single schema source is #6439 scope item 2.
 
-### Operation catalogue (#7793)
+### Operation generation (#7793)
 
-`OPERATION_CATALOGUE` (`src/supra/suprareg/catalogue/operationCatalogue.ts`,
-read via `@supra/reg/operations`) is the one registry of MCP/API
-operations. Owner ruling: no commands/interaction layer; one platform
-registry = SupraReg; new operations auto-appear. Each capability
-declares its operations once in its own home (`*_DOOR_OPERATIONS` /
-`*_OPERATIONS`); the aggregator holds one import + one family adapter
-per capability (SupraTik, SupraPub, SupraSec, SupraRes screener,
-SupraSet, SupraLin, SupraDoc today) and derives the catalogue — no
-per-operation list edit anywhere. The declaration shape
-(`catalogue/operations.ts`, pure and client-safe) carries slug,
-operation, actual + canonical (`api_<slug>_<op>` / `mcp_<slug>_<op>`,
-#7843) names, scope, method/path (supravia-SW-10), description, and
-input/output Zod schema references. The aggregator is server-only
-(it imports capability doors), so it rides the `@supra/reg/operations`
-subpath, never the client catalogue barrel or the `@supra/reg`
-seeding barrel; reads are `operationEntries(slug?)` /
-`operationEntry(name)` in the `pickerEntries` style — a separate
-typed accessor, not a `PickerKind`, because operations carry
-schemas/method/path, not picker precedence. Enforcement:
-`tests/suprareg_operation_catalogue_7793.test.ts` (derived census,
-suprareg-SW-1). Forbidden alternative: a hand-listed operation/tool
-metadata list beside a capability registry.
+One operation definition + one Zod schema per capability,
+declared once in the capability door home
+(`src/supra/<capability>/doors/*_OPERATIONS`, uniform fields:
+capability, slug, operation, actual api/mcp names, scope,
+method/path (supravia-SW-10), description, source, schema
+references), generates every door and registration.
+`scripts/generate-operations.mjs` scans the door homes and reads
+the definitions DIRECTLY — no catalogue file, no declaration
+aggregation, no family adapter between a definition and
+generation (owner ruling 2026-12-21; the former
+`operationCatalogue.ts` / `operations.ts` declaration layer,
+`*_OPERATION_DECLARATIONS` exports and every `doorCatalogue.ts`
+are archived path-mirrored). The generator derives, from the
+definitions only: the generated doors manifest + SupraReg
+operation seed rows (`src/supra/suprareg/operations.generated.ts`,
+kind `operation`, seed set `suprareg-operation-seeds`), the typed
+client (`src/client/v2/operationClient.generated.ts`), and the
+OpenAPI types (operationIds derived from definitions; canonical
+names `api_<slug>_<op>` / `mcp_<slug>_<op>`, #7843, derived in
+the generator). It proves parity for migrated operations against
+the served API/MCP surfaces and censuses the unmigrated legacy
+remainder in `generated/operations/legacy-census.json` — exact
+and shrink-only, never indexed as registration; platform parity
+is claimed only for the migrated set. Generation runs in
+`npm run gen`/`build`; `npm run gen:check` (preflight/CI) fails
+closed on drift or a malformed definition. There is no
+`@supra/reg/operations` alias and no operation catalogue read
+surface: consumers read the generated manifest/seed rows, or the
+definition in its home. Enforcement:
+`tests/operation_generation_7793.test.ts` (derived census,
+suprareg-SW-1), including zero `doorCatalogue.ts` /
+`*_OPERATION_DECLARATIONS` / operation-catalogue files in `src/`.
+Forbidden alternatives: a hand-listed operation/tool metadata
+list beside a capability registry, an intermediate
+catalogue/declaration layer, and indexing the served API/MCP
+surfaces separately as registration.
 
 ### Module bindings (decision 12)
 

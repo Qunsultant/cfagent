@@ -293,7 +293,7 @@ describe("suprapub wiring slice C (#7890)", () => {
       "utf8",
     );
     expect(deliverJobs).toContain("schedule:");
-    const via = readFileSync("src/supra/supravia/doorCatalogue.ts", "utf8");
+    const via = readFileSync("src/supra/supravia/doors/operations.ts", "utf8");
     expect(via).toContain("SUPRAPUB_REGISTRY_ENTRY");
   });
 });

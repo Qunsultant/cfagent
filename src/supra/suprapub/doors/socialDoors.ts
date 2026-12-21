@@ -5,7 +5,7 @@
  * hand-written. Short capability slug standard (owner ruling
  * 2026-12-12): REST `/api/v2/pub/social`, MCP
  * `pub_social_channel`. Registered in the one door catalogue
- * (src/supra/supravia/doorCatalogue.ts SUPRAPUB_REGISTRY_ENTRY).
+ * (src/supra/supravia/doors/operations.ts SUPRAPUB_REGISTRY_ENTRY).
  *
  * Read-only channel descriptor: posting/live flags and, per
  * platform, the configured disposition and token/account

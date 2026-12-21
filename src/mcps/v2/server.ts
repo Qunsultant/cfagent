@@ -19,7 +19,7 @@ import {
 } from "../../services/supraFloJobs";
 import type { V2CallerState, V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import type { Env } from "../../types";
-import { supraViaDoorCatalogue } from "../../supra/supravia/doorCatalogue";
+import { supraViaDoorCatalogue } from "../../supra/supravia/doors/operations";
 import { supraFloAsyncJobsCatalogue } from "@supra/flo";
 import { SUPRAPUB_MCP_TOOL_METADATA, registerSupraPubMcpTools } from "@supra/pub/doors";
 import {

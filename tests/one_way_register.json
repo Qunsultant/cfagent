@@ -132,7 +132,7 @@
           "src/supra/supratik/ports/runLedger.ts",
           "src/supra/supratik/ports/scheduleStore.ts",
           "src/supra/supratik/ports/tick.ts",
-          "src/supra/supratik/supratikCatalogue.ts"
+          "src/supra/supratik/doors/operations.ts"
         ],
         "missing": [
           "mcp"
@@ -759,7 +759,7 @@
           "src/mcps/v2/server.ts"
         ],
         "service": [
-          "src/supra/supravia/doorCatalogue.ts",
+          "src/supra/supravia/doors/operations.ts",
           "src/supra/supravia/httpEntry.ts",
           "src/supra/supravia/routeDispatch.ts",
           "src/supra/supravia/webhookIngress.ts"
