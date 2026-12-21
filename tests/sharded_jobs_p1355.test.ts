@@ -22,7 +22,7 @@ import {
   parseScreenerCsv,
   SCREENER_CSV_COLUMNS,
   screenerCsvFileName,
-} from "../src/trading/screenerReportCsv";
+} from "@supra/doc";
 import {
   RateLimitError,
   parseRetryAfterSeconds,
