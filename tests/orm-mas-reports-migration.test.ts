@@ -142,33 +142,17 @@ class LegacyMasReportsSql extends MockSqlStorage {
 }
 
 describe("mas_reports migration (issue #389)", () => {
-  it("initializeSchema does not throw on a pre-#308 table and adds generation_id + unique index, preserving rows", () => {
+  it("initializeSchema does not throw on a pre-#308 table and leaves the frozen DO reports table untouched (#7893)", () => {
     const sql = new LegacyMasReportsSql();
     const orm = new DatabaseORM(sql);
-
-    // This threw SQLITE_ERROR before the fix (the ORM's duplicate DDL
-    // created the unique index with no column guard).
     expect(() => orm.initializeSchema("legacy_do_session")).not.toThrow();
-
+    // #7893: DO mas_reports is frozen history — no ensure/migration
+    // runs on the ORM path; D1 agent_reports is authoritative.
     const cols = Array.from(
       sql.exec("PRAGMA table_info(mas_reports)")
     ) as Array<{ name?: unknown }>;
-    expect(cols.map((c) => String(c?.name))).toContain("generation_id");
-
-    const uniqueIdx = sql.createdIndexes.find(
-      (i) => i.name === "idx_mas_reports_generation"
-    );
-    expect(uniqueIdx).toBeDefined();
-    expect(uniqueIdx?.unique).toBe(true);
-    // Issue #2398: the index is tenant-scoped — its columns are
-    // the (user_login, generation_id) pair, not generation_id
-    // alone (the pre-#2398 global shape this assertion pinned).
-    expect(uniqueIdx?.columns).toEqual(["user_login", "generation_id"]);
-
-    // Pre-existing row survives the migration.
-    const legacy = orm.reports.findById("rep_legacy_1");
-    expect(legacy).toBeDefined();
-    expect(legacy?.title).toBe("Legacy report");
+    expect(cols.map((c) => String(c?.name))).not.toContain("generation_id");
+    expect(sql.createdIndexes.find((i) => i.name === "idx_mas_reports_generation")).toBeUndefined();
   });
 
   it("initializeSchema is idempotent on the migrated table (second init does not throw)", () => {

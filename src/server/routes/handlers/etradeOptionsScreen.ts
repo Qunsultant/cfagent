@@ -14,7 +14,7 @@
 
 import {
   deliverGatedSlack,
-  createDeliverySuppressor,
+  createLazySupraPubSuppressor,
 } from "@supra/pub";
 import { unauthenticatedResponse } from "./routeIdentity";
 import {
@@ -38,7 +38,7 @@ import {
   createScannerScreenPorts,
   type ScannerPipelineRequest,
 } from "../../../workflows/strategyScreenPorts";
-import { buildOptionsDiscoveryPorts, createOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts } from "../../../data/createOptionsDiscoveryPorts";
 import { isDemoCalibratedChainsEnabled } from "../../../config/demoMode";
 import { buildDataProviderPorts } from "../../../data/buildDataProviderPorts";
 import { recordOptionsRunOutcome, storeOptionsCanonicalReport } from "../../../services/optionsServeRecord";
@@ -69,7 +69,6 @@ import {
   createManualOptionsScreenDelivery,
 } from "../../../workflows/manualOptionsScreen";
 import { createSqlStageClaimStore } from "../../../data/stageClaimsStore";
-import { createSqlDeliverySuppressionStore } from "../../../data/deliveryClaimsStore";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { getOtelJobPipelineObservers } from "../../../observability/otelJobPipelineObservers";
@@ -232,9 +231,7 @@ async function executeOptionsScreenViaSync(args: ExecuteOptionsScreenArgs, gener
       // and key space the followup.deliver executor claims into,
       // so a re-run/replay of the same run never re-sends).
       // Same store handle shape as the stage claims above.
-      suppressor: createDeliverySuppressor(
-        createSqlDeliverySuppressionStore(() => (ctx.agentCtx?.storage as any).sql),
-      ),
+      suppressor: createLazySupraPubSuppressor(ctx.env), // #7893 D1 only
     }),
     record: createManualOptionsRecordBuilder(ctx as never),
     demoFallback: isDemoCalibratedChainsEnabled(),
@@ -376,7 +373,7 @@ async function runUnifiedOpportunitiesViaPipeline(args: {
   service: UnifiedOptionsService;
   reqData: any;
   userLogin: string;
-  discoveryPorts: ReturnType<typeof createOptionsDiscoveryPorts>;
+  discoveryPorts: Awaited<ReturnType<typeof buildOptionsDiscoveryPorts>>;
 }) {
   const { ctx, service, reqData, userLogin, discoveryPorts } = args;
   const symbols =
@@ -565,10 +562,9 @@ export async function executeUnifiedOptions(args: {
   // #2303: the platform ports for the service's platform block
   // (built from env; nulls when AGENT_DB is unbound).
   const dpPorts = await buildDataProviderPorts(ctx.env);
-  const discoveryPorts = createOptionsDiscoveryPorts({ sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) });
-  // Issue #7402 (S3): the profile store comes from the env-aware
-  // build — D1 whenever AGENT_DB is bound — while scanRuns stays on
-  // the sync root (its D1 cutover is #6926's, not this slice's).
+  const discoveryPorts = await buildOptionsDiscoveryPorts(ctx.env, { sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) }); // #7893 D1
+  // Issue #7402 (S3) + #7893: profile store and scanRuns both come
+  // from the env-aware D1 build; the sync DO root is retired.
   const profileStore = (await buildOptionsDiscoveryPorts(ctx.env, { sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) })).strategyProfiles;
   const service = new UnifiedOptionsService(ctx.env, userLogin, ctx.requestedEnv, (ctx.getOrm?.() as any), discoveryPorts.scanRuns, profileStore, (ctx.agentCtx?.storage as any).sql, { sql: (ctx.agentCtx?.storage as any).sql, blobStorage: (ctx.agentCtx?.storage as any), env: ctx.env }, undefined, dpPorts);
   // Issue #16: event calendars are server-side facts — strip any
@@ -673,7 +669,7 @@ export async function executeUnifiedOptions(args: {
       try {
         const scanRunId = (result.data as { scanRunId?: unknown } | null)?.scanRunId;
         if (typeof scanRunId === "string" && scanRunId) {
-          const scanStore = createOptionsDiscoveryPorts({ sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) }).scanRuns;
+          const scanStore = (await buildOptionsDiscoveryPorts(ctx.env, { sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) })).scanRuns;
           await scanStore.updatePdfKey(scanRunId, pdfKey, { userLogin });
         }
       } catch (stampErr) {
@@ -733,7 +729,7 @@ export async function executeUnifiedOptions(args: {
       try {
         const scanRunId = (result.data as { scanRunId?: unknown } | null)?.scanRunId;
         if (typeof scanRunId === "string" && scanRunId) {
-          const scanStore = createOptionsDiscoveryPorts({ sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) }).scanRuns;
+          const scanStore = (await buildOptionsDiscoveryPorts(ctx.env, { sql: (ctx.agentCtx?.storage as any).sql, storage: (ctx.agentCtx?.storage as any) })).scanRuns;
           if (scannerXlsxKey) await scanStore.updateXlsxKey(scanRunId, scannerXlsxKey, { userLogin });
           if (scannerCsvKey) await scanStore.updateCsvKey(scanRunId, scannerCsvKey, { userLogin });
         }

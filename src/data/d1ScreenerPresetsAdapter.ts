@@ -76,3 +76,21 @@ export async function deleteD1ScreenerPreset(
     .returning({ id: masScreenerPresetsTable.id });
   return deleted.length > 0;
 }
+
+/** #7893: run-time resolution row from D1 (user-scoped, no DO). */
+export async function getD1ScreenerPresetResolutionRow(
+  d1: D1Database,
+  presetId: string,
+  userLogin: string,
+): Promise<{ asset_class: string; criteria_json: string } | null> {
+  const db = createDrizzleD1Db(d1 as never, {
+    schema: { masScreenerPresets: masScreenerPresetsTable },
+  });
+  const rows = await db
+    .select()
+    .from(masScreenerPresetsTable)
+    .where(and(eq(masScreenerPresetsTable.id, presetId), eq(masScreenerPresetsTable.userLogin, userLogin)))
+    .limit(1);
+  const r = rows[0];
+  return r ? { asset_class: r.assetClass, criteria_json: r.criteriaJson } : null;
+}

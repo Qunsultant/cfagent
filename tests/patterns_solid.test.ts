@@ -11,6 +11,7 @@ import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { MockD1Database } from "./mock-d1";
 import { MockSqlStorage } from "./mock-sql";
 import { DatabaseORM } from "../src/orm";
+import { marketplaceSeedData } from "../src/data/marketplacePorts";
 import type { Env } from "../src/types";
 import {
   McpToolFactory,
@@ -65,6 +66,12 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
     sql = new MockSqlStorage();
     orm = new DatabaseORM(sql);
     orm.initializeSchema(sessionId);
+    // #7893: production DO marketplace seeding is deleted (D1
+      // ensureD1Marketplace seeds); seed explicitly for revenue tests.
+    const seed = marketplaceSeedData(new Date().toISOString());
+    for (const row of seed.categories) orm.categories.create(row as never);
+    for (const row of seed.externalAds) orm.externalAds.create(row as never);
+    for (const row of seed.ads) orm.ads.create(row as never);
     (mockEnv as any).AGENT_DB = new MockD1Database();
     auditLogs.length = 0;
   });
