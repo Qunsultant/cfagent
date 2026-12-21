@@ -88,7 +88,10 @@ function stripComments(src: string): string {
   return out;
 }
 const STRIPPED = new Map(SRC_FILES.map((f) => [f, stripComments(TEXT.get(f)!)]));
-const isAboveLayer = (f: string): boolean => !f.startsWith("src/data/");
+// Data layer = src/data/ plus capability-home adapters (src/supra/<cap>/adapters/):
+// storage code moved into its capability home is still the layer, not above it (#7800).
+const isAboveLayer = (f: string): boolean =>
+  !f.startsWith("src/data/") && !/^src\/supra\/[^/]+\/adapters\//.test(f);
 
 const STORAGE_EXEC_PATTERN =
   /(?:\bsql|\bstorage|this\.sql|ctx\.storage(?:\.sql)?|\.sql)\s*\.\s*exec\s*\(/g;
