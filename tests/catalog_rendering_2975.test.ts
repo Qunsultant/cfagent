@@ -79,7 +79,7 @@ const CAP_EXPECTED =
 
 const MISSED_EXPECTED =
   "⚠️ Missed schedule firing: goal daily-qa-sweep — missed-fire: expected 2026-11-08T06:00:00.000Z (last run: never)\n" +
-  "Diagnosis: docs/architecture/security/schedule-watchdog-3788.md";
+  "Diagnosis: docs/architecture/security/todo/other-lane/schedule-watchdog-3788.md";
 
 describe("catalog channel templates (#2975)", () => {
   it("carries every shipped template with a non-empty slack string", () => {
