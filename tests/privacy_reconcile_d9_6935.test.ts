@@ -176,7 +176,7 @@ describe("usage-events reconcile from the D1 primary store (#6935 S6 D9)", () =>
     expect(result.reconciled).toBe(0);
   });
 
-  it("recordUsageEvent writes D1-primary with env (D1 row + DO cache row)", async () => {
+  it("recordUsageEvent writes D1 only with env (#7893, no DO cache row)", async () => {
     const { env, adapter } = await makeWorld();
     const sql = new MockSqlStorage();
     const id = await recordUsageEvent(
@@ -186,10 +186,10 @@ describe("usage-events reconcile from the D1 primary store (#6935 S6 D9)", () =>
     );
     expect(id).toMatch(/^use_/);
     expect((await adapter.getUsageEvent(id!))?.tenantId).toBe("tenant-a");
-    expect(listUsageEvents(sql as never, "alice")).toHaveLength(1);
+    expect(listUsageEvents(sql as never, "alice")).toHaveLength(0); // no DO leg
   });
 
-  it("recordUsageEvent without env keeps the old DO-only write", async () => {
+  it("recordUsageEvent without env fails closed, no DO write (#7893)", async () => {
     const { adapter } = await makeWorld();
     const sql = new MockSqlStorage();
     const id = await recordUsageEvent(sql as never, {
@@ -198,24 +198,24 @@ describe("usage-events reconcile from the D1 primary store (#6935 S6 D9)", () =>
       category: "research_run",
       tenantId: "tenant-a",
     });
-    expect(id).toMatch(/^use_/);
-    expect(await adapter.getUsageEvent(id!)).toBeNull();
-    expect(listUsageEvents(sql as never, "alice")).toHaveLength(1);
+    expect(id).toBeNull();
+    expect(listUsageEvents(sql as never, "alice")).toHaveLength(0);
+    void adapter;
   });
 
-  it("a failed D1 post falls through to the DO write, never throws", async () => {
+  it("a failed D1 post fails closed, never throws, no DO write (#7893)", async () => {
     const { adapter } = await makeWorld();
     const sql = new MockSqlStorage();
-    // Truthy env, unbound AGENT_DB: the D1 post is refused, the
-    // DO cache write still lands, and the call resolves an id.
+    // Truthy env, unbound AGENT_DB: the D1 post is refused and
+    // there is no DO fallback — the call resolves null.
     const id = await recordUsageEvent(
       sql as never,
       { userLogin: "alice", runId: "run-1", category: "research_run", tenantId: "tenant-a" },
       {},
     );
-    expect(id).toMatch(/^use_/);
-    expect(await adapter.getUsageEvent(id!)).toBeNull();
-    expect(listUsageEvents(sql as never, "alice")).toHaveLength(1);
+    expect(id).toBeNull();
+    expect(listUsageEvents(sql as never, "alice")).toHaveLength(0);
+    void adapter;
   });
 
   it("the D1 source reads the primary store oldest-first", async () => {

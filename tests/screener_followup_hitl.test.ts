@@ -18,6 +18,7 @@ import { MockD1Database } from "./mock-d1";
 import { createReportConfirmation, type ReportDispatchDeps } from "@supra/pub/research";
 import { type ScreenerRunOutcome } from "@supra/pub/delivery";
 import { getReportDispatchHitlD1 } from "@supra/set";
+import { createReportConfirmationAdapter } from "../src/data/createReportConfirmationPorts";
 
 /** Stateful fake (same harness as the S2–S5 suites). */
 class StatefulAsyncSql {
@@ -220,8 +221,11 @@ describe("reportDispatch screener confirmations", () => {
         return Object.assign([], { rowsWritten: 0 });
       },
     };
+    const env = { AGENT_DB: new MockD1Database() };
     return {
-      env: {},
+      env,
+      // #7893: confirmations are D1-only.
+      reportConfirmationStore: createReportConfirmationAdapter(env as never),
       ensureTables: () => sql,
       getOrm: () => {
         throw new Error("no orm");
@@ -243,12 +247,15 @@ describe("reportDispatch screener confirmations", () => {
 
   it("createReportConfirmation accepts the screener kind and stores the payload as pending", async () => {
     const inserted: unknown[][] = [];
-    const id = await createReportConfirmation(undefined, undefined, dispatchCtx([], inserted), 24 * 60 * 60 * 1000, "screener", "{\"delivery\":{}}", null);
+    const ctx = dispatchCtx([], inserted);
+    const id = await createReportConfirmation(undefined, undefined, ctx, 24 * 60 * 60 * 1000, "screener", "{\"delivery\":{}}", null);
     expect(id).toMatch(/^rc_/);
-    expect(inserted).toHaveLength(1);
-    expect(inserted[0][1]).toBe("screener");
-    expect(inserted[0][2]).toBe("{\"delivery\":{}}");
-    expect(inserted[0][3]).toBe("pending");
+    // #7893: the row lands in the D1 confirmation store, not DO SQL.
+    const row = await ctx.reportConfirmationStore!.getById(id);
+    expect(row?.kind).toBe("screener");
+    expect(row?.payload_json).toBe("{\"delivery\":{}}");
+    expect(row?.status).toBe("pending");
+    expect(inserted).toHaveLength(0);
   });
 });
 

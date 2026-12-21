@@ -23,6 +23,7 @@ import {
 } from "../src/server/routes/handlers/autopilot";
 import { DEFAULT_AUTOPILOT_LIMITS } from "../src/services/riskPolicyEngine";
 import { upsertAccountBinding } from "../src/services/accountBindings";
+import { createAutopilotPorts } from "../src/data/createAutopilotPorts";
 
 /**
  * Issue #5100 (F3 of #5094): the evaluate endpoint resolves the bound
@@ -138,14 +139,24 @@ describe("handleAutopilotRoutes behavior", () => {
   });
 
   it("GET /autopilot returns state, engine tag, and recent verdicts", async () => {
-    const rows = [{ id: "v9", symbol: "NVDA", action: "BUY" }];
-    const ctx = baseCtx({ ensureTables: () => makeSql({ mas_policy_verdicts: rows }) });
+    // #7893: verdicts read from D1 only (no DO sql handle).
+    const env = { AGENT_DB: new MockD1Database() };
+    await createAutopilotPorts(env as never).verdicts.insertVerdict({
+      id: "v9", sessionId: "s1", symbol: "NVDA", action: "BUY", quantity: 1,
+      notional: null, mode: "paper", dryRun: true, passed: true,
+      executionAllowed: true, requiresApproval: false, bindingRule: null,
+      detail: "ok", limitsJson: "{}", projectionsJson: "{}", findingsJson: "[]",
+      signature: "sig", signingKeyId: "k1", proposerDid: "did:x",
+      authorizerDid: "did:x", createdAt: "2026-12-05T10:00:00.000Z",
+    } as never);
+    const ctx = baseCtx({ env: env as never });
     const res = await handleAutopilotRoutes(undefined, undefined, ctx, req("GET", "/api/autopilot"), new URL("https://x/api/autopilot"), "/api/autopilot", "s1");
     expect(res).not.toBeNull();
     const body = await res!.json();
     expect(body.running).toBe(false);
     expect(body.engine).toBe("riskPolicyEngine");
-    expect(body.recentVerdicts).toEqual(rows);
+    expect(body.recentVerdicts).toHaveLength(1);
+    expect(body.recentVerdicts[0]).toMatchObject({ id: "v9", symbol: "NVDA", action: "BUY" });
   });
 
   it("GET /autopilot tolerates a missing verdicts table (empty list)", async () => {
