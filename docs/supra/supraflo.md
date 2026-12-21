@@ -342,3 +342,5 @@ synchronous. Scheduled-goal doors stay on the flo slug:
 SupraTik `goal_list`/`goal_run_now` operate the `tik_goals`
 store, while these read/trigger the `unified_schedules`
 catalogue and submit jobs — no tik operation is duplicated.
+
+**DO-exit D1 adapters (#7530):** `src/supra/supraflo/adapters/d1CancelPreviewAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.
