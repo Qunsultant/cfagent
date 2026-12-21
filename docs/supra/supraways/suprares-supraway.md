@@ -420,3 +420,10 @@ server-side before the service runs. Enforcement:
 `tests/screener_service_7838.test.ts` (execute-level per operation,
 audience 403, header spoof, options projection, collation fixture,
 regenerate) plus the thin-router inventory delegations.
+
+E2E run leg (#8018): envelope claims declared on a door schema are
+declared in the one strict parser too — a door/parser vocabulary gap
+refuses every run before it starts. Delivery defaults are externalized
+config + UX selection, never a hardcoded literal on a surface; coded
+failures resolve in the one outcome catalog and surface by name.
+Enforcement: `tests/stock_screener_v2_e2e_8018.test.ts`.

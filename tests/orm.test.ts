@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
+import { marketplaceSeedData } from "../src/data/marketplacePorts";
 
 describe("DatabaseORM & Repositories", () => {
   let sql: MockSqlStorage;
@@ -10,6 +11,12 @@ describe("DatabaseORM & Repositories", () => {
     sql = new MockSqlStorage();
     orm = new DatabaseORM(sql);
     orm.initializeSchema("test_session_user");
+  // #7893: production DO marketplace seeding is deleted (D1
+  // ensureD1Marketplace seeds); seed explicitly for repository tests.
+  const seed = marketplaceSeedData(new Date().toISOString());
+  for (const row of seed.categories) orm.categories.create(row as never);
+  for (const row of seed.externalAds) orm.externalAds.create(row as never);
+  for (const row of seed.ads) orm.ads.create(row as never);
   });
 
   describe("Categories Repository", () => {
