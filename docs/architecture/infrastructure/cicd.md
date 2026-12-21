@@ -8,8 +8,6 @@ wins on policy; this document wins on machinery facts (and the census pin,
 `tests/cicd_docs_census.test.ts`, fails CI when this document's facts drift
 from the files on disk).
 
-**Platform policies:** [`../cicd/github-platform-policies.md`](../cicd/github-platform-policies.md) — GitHub-side policies this machinery depends on (event policies, rulesets, permissions), verified daily.
-
 **Issue:** #7712 (parameterized delivery machinery, under SupraPod program
 #7697). **Last verified:** 2026-12-13.
 

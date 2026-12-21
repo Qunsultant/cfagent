@@ -3,8 +3,7 @@
 > **Author**: `#ceo-aimp`  
 > **Status**: Active / Enforced  
 > **Applicability**: Multi-agent and multi-developer GitOps workflows  
-> **Platform dependency**: `pull_request_target` event policy — register `docs/architecture/cicd/github-platform-policies.md` row 1.  
-**References**: [`docs/agents/gitops.md`](./gitops.md) (§11, §24), [`AGENTS.md`](../../AGENTS.md), Issues [#3437](https://github.com/Qunsultant/cfagent/issues/3437), [#3444](https://github.com/Qunsultant/cfagent/issues/3444)
+> **References**: [`docs/agents/gitops.md`](./gitops.md) (§11, §24), [`AGENTS.md`](../../AGENTS.md), Issues [#3437](https://github.com/Qunsultant/cfagent/issues/3437), [#3444](https://github.com/Qunsultant/cfagent/issues/3444)
 
 ---
 

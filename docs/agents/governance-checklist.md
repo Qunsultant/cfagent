@@ -31,7 +31,7 @@ Counting detects; it never substitutes for fixing.
 | 10 | Capability no movement, no blocker | Daily governance: movement or named blocker | Each capability program: moved yesterday or blocker named; silence is a finding |
 | 11 | Duplicate implementation | suprahub-SW-1; One-Way Building suprahub-SW-5 | Second implementation of a responsibility; register/census evidence |
 | 12 | Legacy API surface not V2 | V2 api/mcp/services: one zod schema, parallel doors | Touched surfaces not converged to `/api/v2/` + MCP door; legacy-only endpoints named |
-| 13 | Guard workflow silently not running (startup_failure, blocked trigger, dead schedule) | Anti-work-loss (gitops §11, §24); a guard that does not run is a finding, not a pass | Actions: any run concluding `startup_failure` since yesterday; each `pull_request_target` workflow (register: `docs/architecture/cicd/github-platform-policies.md`) has an Active event policy and a successful run within 7 days; watchdog-filed `[QA self-heal]` startup-failure issues triaged same day |
+| 13 | Guard workflow silently not running (startup_failure, blocked trigger, dead schedule) | Anti-work-loss (gitops §11, §24); a guard that does not run is a finding, not a pass | Actions: any run concluding `startup_failure` since yesterday; each `pull_request_target` workflow (register via process index) has an Active event policy and a successful run within 7 days; watchdog-filed `[QA self-heal]` startup-failure issues triaged same day |
 
 ## Duty outcome
 
