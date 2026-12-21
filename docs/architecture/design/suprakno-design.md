@@ -11,3 +11,20 @@ Files: `src/supra/suprakno/adapters/d1CanonicalReportStoreAdapter.ts`, `src/supr
 Design: each adapter is the D1 twin of its DO SQLite predecessor, same port shape made async, portable ANSI/ISO SQL (`ON CONFLICT` upserts, `CURRENT_TIMESTAMP`), no runtime DDL or ensure-hooks, dialect confined to the adapter seam so the store can move to Postgres without application-code change. Tables keep their current names (rename is a later per-domain pass); no historical rows migrate — history restarts in D1, canonical seed data reseeds idempotently (S7).
 
 Strangler plan: adapters land first (this slice), consumers async-ify onto them next, then #7531 deprecates/archives the DO adapters and #7533 pins zero DO data/logic. Until consumers move, this is landed-but-not-consumed and must not be reported as a completed migration.
+
+## Transcript and message log (#7977)
+
+One home: D1 `mas_messages` (existing Drizzle `masMessages`, baseline
+migration — no new schema). `src/data/d1MessageAdapter.ts` is the
+service: `recordMessageD1` (message log), `listMessagesBySessionD1`
+(NLQ history), `deleteMessagesBySessionD1` (reset purge), and
+`createD1ActorSession` implementing the existing `ActorSessionPort`
+(UiChatMessage JSON rows, `agent = actor-session`, session-prefixed
+ids, upsert-by-id preserving insertion order). Composition from env
+is fail-closed (`requireMessageDb` throws when `AGENT_DB` is
+unbound); there is no DO or in-memory fallback. Consumers: the
+Orchestrator (actor session + recordMessage), NLQ history, and the
+memory-reset purge. Retention prunes the same table from D1
+(d1RetentionAdapters). Named remaining DO message surface:
+ScheduledTasksService `orm.messages` writers and the legacy
+`cf_ai_chat_agent_messages` lift (#7897 zero-inventory).

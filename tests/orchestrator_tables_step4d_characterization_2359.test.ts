@@ -123,6 +123,7 @@ import { runCanonicalIndexBackfillPage } from "@supra/doc/storage";
 import { DoSqliteCanonicalReportStore } from "@supra/doc/storage";
 import { DoSqliteUsageEventStore } from "../src/data/doSqliteUsageEventAdapter";
 import { MockD1Database } from "./mock-d1";
+import { createD1MessageDb, listMessagesBySessionD1 } from "../src/data/d1MessageAdapter";
 import { createReportConfirmationAdapter } from "../src/data/createReportConfirmationPorts";
 
 /** SqlStorage-shaped executor over node:sqlite (real semantics).
@@ -144,6 +145,11 @@ class SqliteTestStorage {
 const SESSION = "step4d-session";
 
 function makeAgent(env: Record<string, unknown> = { AI: {}, SESSION_SECRET: "step4d-test-secret" }) {
+  // #7977: transcript/message log compose fail-closed from
+  // env.AGENT_DB (D1 mas_messages) — bind a fresh mock per agent
+  // unless the caller supplied one.
+  const d1Mock = (env.AGENT_DB as MockD1Database | undefined) ?? new MockD1Database();
+  env.AGENT_DB = d1Mock;
   const sql = new SqliteTestStorage();
   const kv = new Map<string, unknown>();
   const ctx = {
@@ -160,7 +166,7 @@ function makeAgent(env: Record<string, unknown> = { AI: {}, SESSION_SECRET: "ste
     },
   };
   const agent = new OrchestratorAgent(ctx as never, env as never) as any;
-  return { agent, sql };
+  return { agent, sql, d1Mock };
 }
 
 function tableNames(sql: SqliteTestStorage): string[] {
@@ -192,30 +198,29 @@ describe("characterization 4d [class]: ensureTables + own writes", () => {
     expect(tableNames(sql)).not.toContain("mas_report_confirmations");
   });
 
-  it("recordMessage writes one mas_messages row, content truncated at 30000 chars", () => {
-    const { agent, sql } = makeAgent();
+  it("recordMessage writes one D1 mas_messages row, content truncated at 30000 chars (#7977)", async () => {
+    const { agent, d1Mock } = makeAgent();
     agent.recordMessage("user", "x".repeat(30_010), "orchestrator");
-    const rows = Array.from(sql.exec("SELECT session_id, role, content, agent FROM mas_messages")) as any[];
+    // Fire-and-forget D1 write: poll briefly for the row.
+    const db = createD1MessageDb(d1Mock as never);
+    let rows = await listMessagesBySessionD1(db, SESSION, 10);
+    for (let i = 0; i < 50 && rows.length < 1; i++) {
+      await new Promise((r) => setTimeout(r, 20));
+      rows = await listMessagesBySessionD1(db, SESSION, 10);
+    }
     expect(rows).toHaveLength(1);
-    expect(rows[0].session_id).toBe(SESSION);
+    expect(rows[0].sessionId).toBe(SESSION);
     expect(rows[0].role).toBe("user");
     expect(rows[0].agent).toBe("orchestrator");
     expect(String(rows[0].content).length).toBe(30_000);
   });
 
-  it("recordMessage never throws when the write fails", () => {
-    const { agent, sql } = makeAgent();
-    agent.ensureTables();
-    sql.exec("DROP TABLE mas_messages");
-    // ensureTables recreates the shared table, so break the write
-    // itself: a duplicate id is not reachable from outside; instead
-    // pin the swallow by dropping the table AND stubbing ensure.
-    const original = agent.ensureTables.bind(agent);
-    agent.ensureTables = () => {
-      const s = original();
-      sql.exec("DROP TABLE mas_messages");
-      return s;
-    };
+  it("recordMessage never throws when the write fails (#7977 unbound D1)", () => {
+    // Fail-closed composition (unbound AGENT_DB) is swallowed by
+    // recordMessage's fire-and-forget contract, exactly as a
+    // failed DO write was.
+    const { agent } = makeAgent({ AI: {}, SESSION_SECRET: "step4d-test-secret", AGENT_DB: undefined });
+    agent.env = { AI: {} };
     expect(() => agent.recordMessage("user", "hi", "orchestrator")).not.toThrow();
   });
 

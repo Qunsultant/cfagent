@@ -12,7 +12,7 @@ import type {
   TurnContext,
   UiChatMessage,
 } from "../actors/actorPorts";
-import { createCfActorSession } from "../actors/cfAgentsAdapter";
+import { recordMessageD1, requireMessageDb, createD1ActorSessionFromEnv } from "../data/d1MessageAdapter";
 import { PortThink, createThinkActorTurn, type SkillSource, type ThinkScheduledTaskContext, type ThinkScheduledTasks } from "../actors/thinkAdapter";
 import type { ActorSessionPort, ActorTurnHooks, ActorTurnPort, ActorEmailEvent } from "../actors/actorPorts";
 import type { ToolSet } from "ai";
@@ -372,13 +372,9 @@ export class OrchestratorAgent extends PortThink {
   private actorSession?: ActorSessionPort;
 
   private getActorSession(): ActorSessionPort {
-    return (this.actorSession ??= createCfActorSession({
-      get: (key) => this.ctx.storage.get(key) as Promise<unknown>,
-      put: (key, value) => this.ctx.storage.put(key, value),
-      delete: async (key) => {
-        await this.ctx.storage.delete(key);
-      },
-    }));
+    // #7977: transcript lives in D1 mas_messages, session-scoped,
+    // fail-closed when AGENT_DB is unbound — no DO KV fallback.
+    return (this.actorSession ??= createD1ActorSessionFromEnv(this.env, this.sessionKey()));
   }
 
   /**
@@ -2840,20 +2836,18 @@ export class OrchestratorAgent extends PortThink {
   }
 
   private recordMessage(role: "user" | "assistant" | "system", content: string, agent: AgentName | "orchestrator") {
+    // #7977: message log lives in D1 mas_messages (same row shape);
+    // fire-and-forget so a failed write never fails execution, and
+    // unbound AGENT_DB fails closed inside requireMessageDb.
     try {
-      const sql = this.ensureTables();
-      // Issue #2359 (#1976 step 4d): the write serves through
-      // the step-3a message port (the table's port home)
-      // instead of the raw INSERT it replaces — same row,
-      // same insert-or-throw conflict policy, same swallow.
-      createOrmPorts(sql).messages.create({
+      void recordMessageD1(requireMessageDb(this.env), {
         id: crypto.randomUUID(),
         sessionId: this.sessionKey(),
         role,
         content: content.slice(0, 30000),
         agent,
         createdAt: new Date().toISOString(),
-      });
+      }).catch(() => undefined);
     } catch {
       // Don't fail execution if record insertion fails
     }
