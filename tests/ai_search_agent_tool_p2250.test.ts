@@ -1,8 +1,25 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
-import { AISearchAgentSearchCommand } from "../src/mcps/openaimp/cloudflareAgentCommands";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
+import { knoAiSearchAgentSearch } from "../src/supra/suprakno/core/aiSearch";
+import { SUPRAKNO_DOOR_OPERATIONS } from "../src/supra/suprakno/doors/operations";
+import { MCP_TOOLS } from "../src/mcps/openaimp/index";
+
+// #7793: the command moved to the SupraKno core behind the
+// mcp_kno_ai_search_agent_search generated door; this shim keeps
+// the #2250 assertions driving the same moved logic.
+const knoOp = SUPRAKNO_DOOR_OPERATIONS.find((o) => o.operation === "ai_search_agent_search")!;
+class AISearchAgentSearchCommand {
+  readonly name = knoOp.mcpName;
+  readonly description = knoOp.description;
+  readonly zodSchema = knoOp.inputSchema as never;
+  async execute(input: { query: string; limit?: number }, ctx: any) {
+    return knoAiSearchAgentSearch(input, {
+      env: ctx.env,
+      callerLogin: ctx.sessionId?.trim() ? ctx.sessionId : undefined,
+      audit: ctx.audit,
+    });
+  }
+}
 import * as aiSearchPaths from "../src/agents/aiSearchPaths";
 import type { AiSearchAgentSearchResult } from "../src/agents/aiSearchPaths";
 
@@ -28,7 +45,7 @@ const okResult = (
   ...over,
 });
 
-describe("ai_search_agent_search — Worker-direct runAiSearchPaths (#2250, #6932 zero-DO)", () => {
+describe("mcp_kno_ai_search_agent_search — Worker-direct runAiSearchPaths (#2250, #6932 zero-DO)", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -215,11 +232,10 @@ describe("ai_search_agent_search — Worker-direct runAiSearchPaths (#2250, #693
     expect(cmd.description).not.toMatch(/all (of )?(your|the) generated reports are/i);
   });
 
-  it("is registered in the chat command set exactly once, with the mcp:read scope declared", () => {
-    const cmd = McpToolFactory.getTool("ai_search_agent_search");
-    expect(cmd).toBeInstanceOf(AISearchAgentSearchCommand);
-    const names = McpToolFactory.getAllTools().map((t) => t.name);
-    expect(names.filter((n) => n === "ai_search_agent_search")).toHaveLength(1);
-    expect(MCP_TOOL_SCOPES["ai_search_agent_search"]).toBe("mcp:read");
+  it("is registered in the chat catalog exactly once, with the mcp:read scope declared", () => {
+    const names = MCP_TOOLS.map((t) => t.name);
+    expect(names.filter((n) => n === "mcp_kno_ai_search_agent_search")).toHaveLength(1);
+    expect(names).not.toContain("ai_search_agent_search");
+    expect(knoOp.scope).toBe("mcp:read");
   });
 });

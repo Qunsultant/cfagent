@@ -187,12 +187,12 @@ export const N_PAIRING_DECISIONS: readonly CloudflareBrowserMiscPairingDecision[
       "Verified pair: both surfaces call ETradeThinkHarness.evaluateTradeWithThinking with the same MARKET default. Differences are inherent (REST x-user-login 401 gate vs MCP sessionId principal; harness uppercases internally). accountBalanceUSD gap closed by this slice as an optional MCP field.",
   },
   {
-    tool: "ai_search_financial_docs",
+    tool: "mcp_kno_ai_search_financial_docs",
     finding: "N-backtest-think-aisearch",
     pairing: "divergent-by-design",
     restNeighbour: null,
     justification:
-      "Divergent vs knowledge_search (appendix (c) M01, #1723): different corpus (SEC filings / broker rules vs enterprise knowledge + platform catalog) and different envelope ({results, totalMatches, provider} vs {count, chunks, message}). KNOWLEDGE_MODE governs knowledge_search / query_platform_knowledge only, not ai_search. Cross-referenced, not double-counted.",
+      "Divergent vs mcp_kno_knowledge_search (appendix (c) M01, #1723): different corpus (SEC filings / broker rules vs enterprise knowledge + platform catalog) and different envelope ({results, totalMatches, provider} vs {count, chunks, message}). KNOWLEDGE_MODE governs mcp_kno_knowledge_search / mcp_kno_query_platform_knowledge only, not ai_search. Cross-referenced, not double-counted.",
   },
   {
     tool: "execute_durable_twap",

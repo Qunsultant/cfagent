@@ -3213,7 +3213,7 @@ export class OrchestratorAgent extends PortThink {
     // discovered catalog arrives through Think's auto-merge and
     // TurnConfig.tools is additive-only, so while the switch
     // resolves off the gate restricts the turn via activeTools
-    // (every merged tool except tool_openaimp_execute_nlq). The
+    // (every merged tool except tool_openaimp_mcp_kno_execute_nlq). The
     // auto-research suppression below still wins outright.
     const nlqGate: Partial<ChatNlqTurnGateResult> = isAutoOptionsResearchRequest
       ? {}

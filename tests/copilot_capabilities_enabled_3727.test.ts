@@ -207,13 +207,13 @@ describe("copilot capability enablement (#3727) and the chat/NLQ choice (#3740)"
     });
     expect(enabledPrompt).not.toContain("Flagged OFF in chat turns");
     expect(enabledPrompt).toContain(
-      "'tool_openaimp_execute_nlq': (Enabled in chat turns by CHAT_NLQ_MODE)",
+      "'tool_openaimp_mcp_kno_execute_nlq': (Enabled in chat turns by CHAT_NLQ_MODE)",
     );
     // Default (no resolved value supplied): byte-identical to the
     // pre-#3727 prompt — the fixtures' contract.
     const defaultPrompt = buildOrchestratorSystemPrompt(baseInput);
     expect(defaultPrompt).toContain(
-      "'tool_openaimp_execute_nlq': (Flagged OFF in chat turns by CHAT_NLQ_MODE, default off",
+      "'tool_openaimp_mcp_kno_execute_nlq': (Flagged OFF in chat turns by CHAT_NLQ_MODE, default off",
     );
     // Production (#3740): the gate resolves the choice to chat,
     // so a production turn's steering — fed the gate's own
@@ -230,10 +230,10 @@ describe("copilot capability enablement (#3727) and the chat/NLQ choice (#3740)"
       chatNlqEnabled: gate.mode === "on",
     });
     expect(productionPrompt).toContain(
-      "'tool_openaimp_execute_nlq': (Flagged OFF in chat turns by CHAT_NLQ_MODE, default off",
+      "'tool_openaimp_mcp_kno_execute_nlq': (Flagged OFF in chat turns by CHAT_NLQ_MODE, default off",
     );
     expect(productionPrompt).not.toContain(
-      "'tool_openaimp_execute_nlq': (Enabled in chat turns by CHAT_NLQ_MODE)",
+      "'tool_openaimp_mcp_kno_execute_nlq': (Enabled in chat turns by CHAT_NLQ_MODE)",
     );
   });
 });

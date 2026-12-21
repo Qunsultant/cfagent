@@ -1,6 +1,16 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { searchPlatformKnowledge, PLATFORM_WORKFLOWS_KNOWLEDGE } from "../src/services/platformKnowledge";
-import { McpToolFactory, QueryPlatformKnowledgeCommand, KnowledgeSearchCommand } from "../src/mcps/openaimp/commands";
+import { MCP_TOOLS } from "../src/mcps/openaimp/index";
+import { knoKnowledgeSearch, knoQueryPlatformKnowledge } from "../src/supra/suprakno/core/knowledge";
+
+// #7793: moved to the SupraKno core behind mcp_kno_* doors.
+const knoCtx = (ctx: any) => ({ env: ctx.env, callerLogin: ctx.sessionId, audit: ctx.audit });
+class QueryPlatformKnowledgeCommand {
+  async execute(input: any, ctx: any) { return knoQueryPlatformKnowledge(input, knoCtx(ctx)); }
+}
+class KnowledgeSearchCommand {
+  async execute(input: any, ctx: any) { return knoKnowledgeSearch(input, knoCtx(ctx)); }
+}
 import { createAgentMcpTools } from "../src/agents/mcpAdapter";
 import { handlerDispatch, makeDiscoveredPlatformTools } from "./mesh-mcp-testkit";
 import { McpSystemFacade } from "../src/patterns/facade";
@@ -108,10 +118,10 @@ describe("Platform Capabilities & Chat Knowledge Retrieval Suite", () => {
   });
 
   describe("2. MCP Command: QueryPlatformKnowledgeCommand", () => {
-    it("is registered in McpToolFactory", () => {
-      const tool = McpToolFactory.getTool("query_platform_knowledge");
-      expect(tool).toBeDefined();
-      expect(tool?.name).toBe("query_platform_knowledge");
+    it("is registered in the MCP catalog as a generated SupraKno door", () => {
+      const names = MCP_TOOLS.map((t) => t.name);
+      expect(names).toContain("mcp_kno_query_platform_knowledge");
+      expect(names).not.toContain("query_platform_knowledge");
     });
 
     it("executes query_platform_knowledge directly and returns structured answers", async () => {
@@ -127,7 +137,7 @@ describe("Platform Capabilities & Chat Knowledge Retrieval Suite", () => {
       expect(result.count).toBeGreaterThan(0);
       expect(result.results.length).toBeGreaterThan(0);
       expect(result.answer).toContain("Workflow");
-      expect(auditLogs.some((l) => l.payload?.tool === "query_platform_knowledge")).toBe(true);
+      expect(auditLogs.some((l) => l.payload?.tool === "mcp_kno_query_platform_knowledge")).toBe(true);
     });
   });
 
@@ -209,8 +219,8 @@ describe("Platform Capabilities & Chat Knowledge Retrieval Suite", () => {
       const ensured = await discovered.ensure();
       expect(ensured.ready).toBe(true);
       const discoveredTools = discovered.aiTools();
-      expect(discoveredTools["tool_openaimp_query_platform_knowledge"]).toBeDefined();
-      expect(discoveredTools["tool_openaimp_knowledge_search"]).toBeDefined();
+      expect(discoveredTools["tool_openaimp_mcp_kno_query_platform_knowledge"]).toBeDefined();
+      expect(discoveredTools["tool_openaimp_mcp_kno_knowledge_search"]).toBeDefined();
     });
   });
 });

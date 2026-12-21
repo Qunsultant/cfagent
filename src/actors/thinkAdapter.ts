@@ -600,7 +600,10 @@ export class PortThink extends Think<any> {
     const tools: Record<string, unknown> = { ...base };
     const present = (name: string) =>
       Object.prototype.hasOwnProperty.call(tools, name) ||
-      Object.prototype.hasOwnProperty.call(tools, `tool_openaimp_${name}`);
+      Object.prototype.hasOwnProperty.call(tools, `tool_openaimp_${name}`) ||
+      // #7793: the discovered web tools are the generated SupraKno
+      // doors (tool_openaimp_mcp_kno_web_fetch / _web_search).
+      Object.prototype.hasOwnProperty.call(tools, `tool_openaimp_mcp_kno_${name}`);
     for (const [name, def] of Object.entries(this.getPortWebTools())) {
       if (!present(name)) tools[name] = def;
     }

@@ -2124,10 +2124,10 @@ const MCP_UNMAPPED_NOTE =
   "No worker HTTP route in the API catalog is this tool's handler; the tool executes inside the agent behind the MCP transport.";
 
 const MCP_UNMAPPED_NOTES: Record<string, string> = {
-  execute_nlq:
-    "Not the /nlq/webhook inbound webhook: execute_nlq submits an in-agent NLQ job, a different path from the signed webhook.",
-  knowledge_search:
-    "Not /api/memory/search: knowledge_search uses AI Search RAG, while memory search uses Vectorize vector search — related systems, not one handler.",
+  mcp_kno_execute_nlq:
+    "Not the /nlq/webhook inbound webhook: mcp_kno_execute_nlq submits an in-agent NLQ job, a different path from the signed webhook.",
+  mcp_kno_knowledge_search:
+    "Not /api/memory/search: mcp_kno_knowledge_search uses AI Search RAG, while memory search uses Vectorize vector search — related systems, not one handler.",
 };
 
 /**

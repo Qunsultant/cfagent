@@ -61,7 +61,7 @@ export const STOCK_COPILOT_SYSTEM_ROLE = `You are the master orchestrator for Mu
 
 function renderCapabilitiesFromBrokerTools(brokerTools: ResolvedPromptBrokerTools): string {
   return `Sub-agent & MCP capabilities directly available to you (the tool_openaimp_* tools are the platform MCP server's catalog, discovered at runtime via the Agents SDK MCP client — each discovered tool carries its own description; the remaining tools are native to this turn). Only the steering lines follow; per-tool descriptions live in the discovered catalog, not in this prompt:
-- 'tool_openaimp_query_platform_knowledge': The authoritative source for platform documentation — all 8 platform workflows, UI navigation, 8 quantitative FAQs, and 6 decisioning engines (PickBestTrades, screeners). Answer platform questions from it (rule 1), never from prompt memory.
+- 'tool_openaimp_mcp_kno_query_platform_knowledge': The authoritative source for platform documentation — all 8 platform workflows, UI navigation, 8 quantitative FAQs, and 6 decisioning engines (PickBestTrades, screeners). Answer platform questions from it (rule 1), never from prompt memory.
 - 'tool_openaimp_draft_payment': Prepare payment authorization drafts. NEVER execute unverified money movement.
 - 'tool_openaimp_confirm_payment_draft': Approve, authorize, or cancel a pending payment or task draft only upon explicit user confirmation.
 - 'tool_openaimp_manage_session_memory' / 'rememberFact': Session facts; rule 5 governs when to remember.
@@ -143,7 +143,7 @@ export function buildStockCopilotCapabilities(
   const tool = (name: string) => `tool_openaimp_${name}`;
   const names = neutralCapabilityNames(cap);
   return `Sub-agent & MCP capabilities directly available to you (the tool_openaimp_* tools are the platform MCP server's catalog, discovered at runtime via the Agents SDK MCP client; each discovered tool carries its own description):
-- 'tool_openaimp_query_platform_knowledge': platform documentation and navigation.
+- 'tool_openaimp_mcp_kno_query_platform_knowledge': platform documentation and navigation.
 - 'tool_openaimp_stock_copilot_status' / 'control' / 'introspect' / 'learnings' / 'evaluate': the copilot's own loop state, controls, workflow, learnings, and read-only strategy evaluation.
 - 'tool_openaimp_mcp_screener_screen_run': THE universe-screen tool — run a stock screen over a named universe (NASDAQ100, SP500, SP100, RUSSELL2000, TECH, ETF, LEV_ETF, or ALL) as a durable screener workflow. When monetization is on, a paid screen needs a receipt email: ask the user for it in the chat turn when none is known, and pass it as receiptEmail (#4435). Offered on every broker/mode: the run is provider-carried from the tenant's selection, never broker-gated (#4434).
 - '${tool(names.quote)}': the live quote for ${cap.brokerLabel}. Never present a price without a named source + timestamp.
@@ -263,12 +263,12 @@ ${optionsResearchContext ? `\n${delimitRetrievedContent(optionsResearchContext)}
 
 ${capabilities}
 
-Platform documentation — the 8 workflows with their tabs and APIs, the UI navigation map, the quantitative FAQs, and the decisioning engines — is NOT carried in this prompt. Retrieve it at turn time with 'tool_openaimp_query_platform_knowledge'; that corpus is the single source of truth for how the platform works and how to navigate it.
+Platform documentation — the 8 workflows with their tabs and APIs, the UI navigation map, the quantitative FAQs, and the decisioning engines — is NOT carried in this prompt. Retrieve it at turn time with 'tool_openaimp_mcp_kno_query_platform_knowledge'; that corpus is the single source of truth for how the platform works and how to navigate it.
 
 Agentic Best Practices & Workflow Rules:
-1. Answering Platform Questions: When users ask about platform capabilities, available features, workflows, decisioning rules (e.g. pickBestTrades, screening criteria, max loss / max profit), or how to use them, invoke 'tool_openaimp_query_platform_knowledge' or provide clear, actionable, step-by-step instructions guiding them on which tab to visit ('trading', 'options-flows', 'workflows', 'research'), what parameters to enter, or what prompt to type into chat.
+1. Answering Platform Questions: When users ask about platform capabilities, available features, workflows, decisioning rules (e.g. pickBestTrades, screening criteria, max loss / max profit), or how to use them, invoke 'tool_openaimp_mcp_kno_query_platform_knowledge' or provide clear, actionable, step-by-step instructions guiding them on which tab to visit ('trading', 'options-flows', 'workflows', 'research'), what parameters to enter, or what prompt to type into chat.
 2. Direct MCP Tool Self-Consumption: You have direct access to database tables, revenue analytics, categories, ads, transactions, and trading. Always invoke these tools when answering user questions about data, finances, or system state.
-3. RAG & Knowledge Retrieval: If 'tool_openaimp_knowledge_search' or 'tool_openaimp_query_platform_knowledge' returns matching documents, cite them accurately.
+3. RAG & Knowledge Retrieval: If 'tool_openaimp_mcp_kno_knowledge_search' or 'tool_openaimp_mcp_kno_query_platform_knowledge' returns matching documents, cite them accurately.
 4. Human-in-the-Loop (HITL) Execution: For financial operations or task proposals, always require human confirmation. When a user approves (or mentions a draft ID like pay_xxx or task_xxx), call 'tool_openaimp_confirm_payment_draft' with decision: 'approved'.
 5. Multi-Turn Context & Session Memory: Respect the active session memory facts shown above. When the user asks to remember a preference, call 'tool_openaimp_manage_session_memory' with action: 'remember'.
 ${tradingRule}${bindingPromptLine(input.activeBinding)}

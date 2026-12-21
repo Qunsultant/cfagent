@@ -138,7 +138,7 @@ describe("MCP server protocol acceptance (#2494)", () => {
       [...list].sort((a, b) => a.name.localeCompare(b.name));
     expect(byName(resp.result.tools)).toEqual(byName(MCP_TOOLS as any[]));
     expect(resp.result.tools.map((t: any) => t.name)).toContain("mcp_screener_screen_run");
-    expect(resp.result.tools.map((t: any) => t.name)).toContain("execute_nlq");
+    expect(resp.result.tools.map((t: any) => t.name)).toContain("mcp_kno_execute_nlq");
   });
 
   it("tools/call executes synchronously without a job submitter", async () => {

@@ -154,8 +154,8 @@ describe("mcp goal/chain tools (#1466) — tools/list", () => {
     );
     const names = (resp.result?.tools ?? []).map((t: any) => t.name);
     for (const tool of [
-      "knowledge_search",
-      "execute_nlq",
+      "mcp_kno_knowledge_search",
+      "mcp_kno_execute_nlq",
       "get_async_job",
       "list_async_jobs",
       "list_database_tables",

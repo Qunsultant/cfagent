@@ -63,7 +63,7 @@ describe("Issue #3624: Synchronous MCP tools classification", () => {
   it("keeps heavy/batch capabilities asynchronous", () => {
     expect(isSynchronousMcpTool("mcp_screener_screen_run")).toBe(false);
     expect(isSynchronousMcpTool("run_options_strategy_screen")).toBe(false);
-    expect(isSynchronousMcpTool("execute_nlq")).toBe(false);
+    expect(isSynchronousMcpTool("mcp_kno_execute_nlq")).toBe(false);
   });
 });
 

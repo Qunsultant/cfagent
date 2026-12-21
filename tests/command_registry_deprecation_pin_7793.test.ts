@@ -37,9 +37,16 @@
  * Allowlists and baselines are now exact: shrinking requires removing
  * the entry / lowering the baseline in the same PR.
  *
+ * SupraKno slice (#7793): the seven KNOWLEDGE/WEB commands
+ * (knowledge_search, query_platform_knowledge, execute_nlq,
+ * web_search, web_fetch, ai_search_financial_docs,
+ * ai_search_agent_search) moved to direct registration from the
+ * SupraKno home (@supra/kno, api_kno_ + mcp_kno_ doors); registrations
+ * 166 -> 159 (150 self.registerTool + 9 bootstrap).
+ *
  * Counting rules:
  *  - Command registrations: `self.registerTool(` call sites in
- *    src/mcps/openaimp/commands.ts (157) plus
+ *    src/mcps/openaimp/commands.ts (150) plus
  *    `registerBootstrapDomainCommand("` calls in
  *    src/services/platformDomainCommands.ts (9) = 166. The two direct
  *    `PlatformCommandRegistry.registerTool(` sites are the register
@@ -71,7 +78,7 @@ const SRC_DIR = path.join(REPO_ROOT, "src");
 const SCANNED_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
 
 /** #7793 shrink-only baselines — lower these as slices land, never raise. */
-const REGISTRATION_BASELINE = 166;
+const REGISTRATION_BASELINE = 159;
 const DIRECT_REGISTRATION_BASELINE = 2;
 
 const REGISTRY_CONSUMER_ALLOWLIST = [

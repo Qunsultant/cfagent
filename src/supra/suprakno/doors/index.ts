@@ -1,2 +1,2 @@
-/** SupraKno doors — landing home per DO-exit census 2026-12-15 (#7530). */
-export const SUPRAKNO_DOORS = [] as const;
+/** SupraKno doors (#7793): the one operations registry generating api_kno_* + mcp_kno_*. */
+export * from "./operations";

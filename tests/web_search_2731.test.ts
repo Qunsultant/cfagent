@@ -25,9 +25,20 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
-import { WebSearchCommand } from "../src/mcps/openaimp/webSearchCommands";
+import { MCP_TOOLS } from "../src/mcps/openaimp/index";
+import { knoWebSearch } from "../src/supra/suprakno/core/web";
+import { SUPRAKNO_DOOR_OPERATIONS } from "../src/supra/suprakno/doors/operations";
+
+// #7793: moved to the SupraKno core behind mcp_kno_web_search.
+const knoOp = SUPRAKNO_DOOR_OPERATIONS.find((o) => o.operation === "web_search")!;
+class WebSearchCommand {
+  readonly name = knoOp.mcpName;
+  readonly description = knoOp.description;
+  readonly zodSchema = knoOp.inputSchema as never;
+  async execute(input: { query: string; count?: number }, ctx: any) {
+    return knoWebSearch(input, { env: ctx.env, callerLogin: ctx.sessionId, audit: ctx.audit });
+  }
+}
 import {
   WebSearchError,
   executeWebSearch,
@@ -81,9 +92,10 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 
 describe("web_search catalog registration (#2731)", () => {
-  it("is registered in the factory with the mcp:read scope", () => {
-    expect(McpToolFactory.getTool("web_search")).toBeDefined();
-    expect(MCP_TOOL_SCOPES.web_search).toBe("mcp:read");
+  it("is registered in the catalog with the mcp:read scope", () => {
+    expect(MCP_TOOLS.map((t) => t.name)).toContain("mcp_kno_web_search");
+    expect(MCP_TOOLS.map((t) => t.name)).not.toContain("web_search");
+    expect(knoOp.scope).toBe("mcp:read");
   });
 
   it("carries no identity input — login rides the context, never a tool argument", () => {
@@ -177,7 +189,7 @@ describe("web_search with a configured Brave provider (#2731)", () => {
     expect(ctx.audit).toHaveBeenCalledWith(
       "mcp.tool_called",
       "orchestrator",
-      expect.objectContaining({ tool: "web_search", provider: "brave", count: 3 }),
+      expect.objectContaining({ tool: "mcp_kno_web_search", provider: "brave", count: 3 }),
     );
   });
 
@@ -266,8 +278,9 @@ describe("web-search registry family (#2731)", () => {
     // #3935: the keyless provider in the chain means the family has a
     // working backend with zero configuration — no longer degraded.
     expect(family!.status).toBe("live");
-    expect(family!.commands).toEqual(["web_search"]);
-    expect(family!.source).toContain("src/mcps/openaimp/webSearchCommands.ts");
+    expect(family!.commands).toEqual([]);
+    expect(family!.toolNames).toEqual(["mcp_kno_web_search"]);
+    expect(family!.source).toContain("src/supra/suprakno/doors/operations.ts");
     expect(family!.notes ?? "").toContain("BRAVE_SEARCH_API_KEY");
     expect(family!.notes ?? "").toContain("web_search_provider_not_configured");
   });

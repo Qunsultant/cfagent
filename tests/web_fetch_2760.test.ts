@@ -28,9 +28,24 @@ import {
   WEB_FETCH_MAX_BODY_BYTES,
   WEB_FETCH_MAX_TEXT_CHARS,
 } from "../src/services/webFetch";
-import { WebFetchCommand } from "../src/mcps/openaimp/webFetchCommands";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
+import { MCP_TOOLS } from "../src/mcps/openaimp/index";
+import { knoWebFetch } from "../src/supra/suprakno/core/web";
+import { SUPRAKNO_DOOR_OPERATIONS } from "../src/supra/suprakno/doors/operations";
+
+// #7793: moved to the SupraKno core behind mcp_kno_web_fetch.
+const knoOp = SUPRAKNO_DOOR_OPERATIONS.find((o) => o.operation === "web_fetch")!;
+class WebFetchCommand {
+  readonly name = knoOp.mcpName;
+  readonly description = knoOp.description;
+  readonly zodSchema = knoOp.inputSchema as never;
+  async execute(input: { url: string; timeoutMs?: number; maxTextChars?: number }, ctx: any) {
+    return knoWebFetch(input, {
+      env: ctx.env,
+      callerLogin: ctx.actingLogin?.() ?? undefined,
+      audit: ctx.audit,
+    });
+  }
+}
 import { getToolFamily, mcpCommandOwners } from "../src/agents/registry";
 
 /* ------------------------------------------------------------------ */
@@ -248,8 +263,9 @@ describe("issue #2760 — web_fetch command", () => {
   });
 
   it("is registered in the factory with the mcp:read scope; the catalog grows by exactly one", () => {
-    expect(McpToolFactory.getTool("web_fetch")).toBeInstanceOf(WebFetchCommand);
-    expect(MCP_TOOL_SCOPES.web_fetch).toBe("mcp:read");
+    expect(MCP_TOOLS.map((t) => t.name)).toContain("mcp_kno_web_fetch");
+    expect(MCP_TOOLS.map((t) => t.name)).not.toContain("web_fetch");
+    expect(knoOp.scope).toBe("mcp:read");
     // 83 through #2581; 84 since #2731 (web_search); 85 with this slice; 87 with #3513 (stock_copilot_status, stock_copilot_control); 88 with #3588 (stock_copilot_introspect); 90 with #3514 (stock_copilot_learnings, stock_copilot_evaluate); 94 with #3535 (+4 feed-job tools); 98 with #3536 (+4 enrich-job tools); 102 with #3537 (+4 analyze-job tools); 106 with #3538 (+4 generate-job tools); 110 with #3539 (+4 deliver-job tools); 112 with #3673 (+2 bracket ladder tools); 116 with #3540 (+4 pipeline-chain tools); 120 with #3530 slice B (+2 feed-job schedule tools); 122 with #3782 (+2 Alpaca quote/preview tools).
     // Issue #3917: the catalog SIZE is not pinned here — one new tool would
     // rewrite this line in eleven suites. The tool↔scope accounting pin lives
@@ -283,7 +299,7 @@ describe("issue #2760 — web_fetch command", () => {
     expect(result.text).toContain("First paragraph.");
     const called = auditLog.find((a) => a.event === "mcp.tool_called");
     expect(called).toBeDefined();
-    expect(called!.details.tool).toBe("web_fetch");
+    expect(called!.details.tool).toBe("mcp_kno_web_fetch");
     expect(called!.details.actingLogin).toBe("octocat");
   });
 
@@ -313,11 +329,12 @@ describe("issue #2760 — web_fetch command", () => {
 /* ------------------------------------------------------------------ */
 
 describe("issue #2760 — registry web-fetch family", () => {
-  it("reads live, owns exactly web_fetch, and the owner map agrees", () => {
+  it("reads live, owns exactly mcp_kno_web_fetch, and the owner map agrees", () => {
     const family = getToolFamily("web-fetch");
     expect(family).toBeDefined();
     expect(family!.status).toBe("live");
-    expect(family!.commands).toEqual(["web_fetch"]);
-    expect(mcpCommandOwners().get("web_fetch")).toBe("web-fetch");
+    expect(family!.commands).toEqual([]);
+    expect(family!.toolNames).toEqual(["mcp_kno_web_fetch"]);
+    expect(mcpCommandOwners().get("mcp_kno_web_fetch")).toBe("web-fetch");
   });
 });

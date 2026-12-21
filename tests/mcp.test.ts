@@ -65,10 +65,10 @@ describe("Model Context Protocol (MCP) Server", () => {
 
       expect(resp.result?.tools?.length).toBe(MCP_TOOLS.length);
       const names = resp.result.tools.map((t: any) => t.name);
-      expect(names).toContain("knowledge_search");
+      expect(names).toContain("mcp_kno_knowledge_search");
       expect(names).toContain("draft_payment");
       expect(names).toContain("confirm_payment_draft");
-      expect(names).toContain("execute_nlq");
+      expect(names).toContain("mcp_kno_execute_nlq");
       expect(names).toContain("get_async_job");
       expect(names).toContain("list_async_jobs");
       expect(names).toContain("list_database_tables");

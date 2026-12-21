@@ -95,7 +95,7 @@ import {
 import { resolveUniversalModes } from "../src/config/universalModes";
 import type { UniversalEnvContext } from "../src/config/environment";
 import { executeNaturalLanguageQuery } from "../src/agents/nlq";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { executeMCPTool } from "../src/mcps/openaimp/index";
 import {
   resolveNlqMode,
   levelsForNlq,
@@ -293,11 +293,11 @@ describe("REST POST /nlq: rest vs mcp port contract", () => {
   });
 });
 
-describe("MCP execute_nlq: facade vs direct, rest vs mcp", () => {
+describe("MCP mcp_kno_execute_nlq: facade vs direct, rest vs mcp", () => {
   it("direct, default rest: full function, no options, sessionId identity, audit", async () => {
     nlqMock().mockClear();
     const { ctx, audit } = toolCtx();
-    const result = await McpToolFactory.executeTool("execute_nlq", { query: "show me trades" }, ctx);
+    const result = await executeMCPTool("mcp_kno_execute_nlq", { query: "show me trades" }, ctx);
     expect(result.domain).toBe("test");
     const args = nlqMock().mock.calls[0];
     expect(args[1]).toBe("sess-1");
@@ -306,17 +306,22 @@ describe("MCP execute_nlq: facade vs direct, rest vs mcp", () => {
     expect(args[6]).toBeUndefined();
     expect(audit).toHaveBeenCalledWith("nlq.executed", "nlq", expect.objectContaining({ query: "show me trades" }));
   });
-  it("direct, mode mcp: legacy direct verbatim (full function, no options)", async () => {
+  it("dispatch-bound facade, mode mcp: legacy facade path (full function NOT called)", async () => {
+    // #7793: executeMCPTool binds the host facade for the generated
+    // door exactly as executePlatformCommand bound it for the legacy
+    // command, so mode "mcp" takes the facade path in production.
+    // The no-facade direct path is pinned at the core in
+    // tests/suprakno_direct_mcp_7793.test.ts.
     nlqMock().mockClear();
     const { ctx } = toolCtx();
-    await McpToolFactory.executeTool("execute_nlq", { query: "show me trades", mode: "mcp" }, ctx);
-    expect(nlqMock().mock.calls[0][6]).toBeUndefined();
+    await executeMCPTool("mcp_kno_execute_nlq", { query: "show me trades", mode: "mcp" }, ctx);
+    expect(nlqMock()).not.toHaveBeenCalled();
   });
   it("facade, mode mcp: legacy plan+async via the facade, full function NOT called", async () => {
     nlqMock().mockClear();
     const facade = { executeNlq: vi.fn(async () => ({ domain: "facade", count: 1 })) };
     const { ctx } = toolCtx({ facade });
-    const result = await McpToolFactory.executeTool("execute_nlq", { query: "show me trades", mode: "mcp" }, ctx);
+    const result = await executeMCPTool("mcp_kno_execute_nlq", { query: "show me trades", mode: "mcp" }, ctx);
     expect(facade.executeNlq).toHaveBeenCalledWith("show me trades");
     expect(result.domain).toBe("facade");
     expect(nlqMock()).not.toHaveBeenCalled();
@@ -325,7 +330,7 @@ describe("MCP execute_nlq: facade vs direct, rest vs mcp", () => {
     nlqMock().mockClear();
     const facade = { executeNlq: vi.fn(async () => ({ domain: "facade", count: 1 })) };
     const { ctx, audit } = toolCtx({ facade });
-    const result = await McpToolFactory.executeTool("execute_nlq", { query: "show me trades" }, ctx);
+    const result = await executeMCPTool("mcp_kno_execute_nlq", { query: "show me trades" }, ctx);
     expect(facade.executeNlq).not.toHaveBeenCalled();
     expect(nlqMock()).toHaveBeenCalledTimes(1);
     expect(result.domain).toBe("test");
@@ -335,7 +340,7 @@ describe("MCP execute_nlq: facade vs direct, rest vs mcp", () => {
     nlqMock().mockClear();
     const facade = { executeNlq: vi.fn(async () => ({ domain: "facade", count: 1 })) };
     const { ctx } = toolCtx({ facade, env: { NLQ_MODE: "mcp" } });
-    await McpToolFactory.executeTool("execute_nlq", { query: "show me trades" }, ctx);
+    await executeMCPTool("mcp_kno_execute_nlq", { query: "show me trades" }, ctx);
     expect(facade.executeNlq).toHaveBeenCalledTimes(1);
     expect(nlqMock()).not.toHaveBeenCalled();
   });
@@ -343,14 +348,14 @@ describe("MCP execute_nlq: facade vs direct, rest vs mcp", () => {
     nlqMock().mockClear();
     const facade = { executeNlq: vi.fn(async () => ({ domain: "facade", count: 1 })) };
     const { ctx } = toolCtx({ facade, scopedNlqModes: { session: "mcp" } });
-    await McpToolFactory.executeTool("execute_nlq", { query: "show me trades" }, ctx);
+    await executeMCPTool("mcp_kno_execute_nlq", { query: "show me trades" }, ctx);
     expect(facade.executeNlq).toHaveBeenCalledTimes(1);
   });
   it("invalid mode fails closed to rest and audits nlq.config_error", async () => {
     nlqMock().mockClear();
     const facade = { executeNlq: vi.fn(async () => ({ domain: "facade", count: 1 })) };
     const { ctx, audit } = toolCtx({ facade });
-    await McpToolFactory.executeTool("execute_nlq", { query: "show me trades", mode: "bogus" }, ctx);
+    await executeMCPTool("mcp_kno_execute_nlq", { query: "show me trades", mode: "bogus" }, ctx);
     expect(facade.executeNlq).not.toHaveBeenCalled();
     expect(nlqMock()).toHaveBeenCalledTimes(1);
     expect(audit).toHaveBeenCalledWith("nlq.config_error", "orchestrator", expect.objectContaining({ setting: "NLQ_MODE", resolved: "rest" }));

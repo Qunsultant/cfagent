@@ -173,16 +173,7 @@ export interface ToolPermissionPort {
  * fails loudly instead of executing unscoped.
  */
 export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
-  // read (43)
-  knowledge_search: "mcp:read",
-  // #2760 (tracker #2708 A3): the standalone web fetch — a pure
-  // read of a public page through the webFetch service (no state
-  // changes, no delivery); the web-fetch family's first tool.
-  web_fetch: "mcp:read",
-  query_platform_knowledge: "mcp:read",
-  // #2731: web_search — read-only; provider-gated at the seam
-  // (src/services/webSearch.ts), not by scope.
-  web_search: "mcp:read",
+  // read (43; knowledge/web/ai-search reads moved to SupraKno mcp_kno_* dynamic scopes, #7793)
   get_async_job: "mcp:read",
   // Issue #5175 slice 5: the id resolver — read-only, synchronous.
   resolve_id: "mcp:read",
@@ -245,8 +236,6 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   foss_alpaca_positions: "mcp:read",
   foss_alpaca_orders: "mcp:read",
   browser_inspect_page: "mcp:read",
-  ai_search_financial_docs: "mcp:read",
-  ai_search_agent_search: "mcp:read",
   "agentdb.chain.status": "mcp:read",
   "agentdb.jobs.history": "mcp:read",
   "agentdb.audit.history": "mcp:read",
@@ -387,7 +376,6 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // #3769: Stock Copilot autonomous platform gap remediation
   stock_copilot_remediate_gaps: "mcp:write",
   // execute (7)
-  execute_nlq: "mcp:execute",
   "chain.run": "mcp:execute",
   run_sandbox_command: "mcp:execute",
   run_quant_backtest: "mcp:execute",
