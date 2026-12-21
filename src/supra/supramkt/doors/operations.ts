@@ -26,6 +26,7 @@ import { z } from "zod";
 import { SUPRAMKT_OPERATION_SCOPES } from "./mktNames";
 import type { Env } from "../../../types";
 import { executeSupraMktOperation } from "../adapters";
+import { mktError } from "../core/mktError";
 import type {
   SupraMktCaller,
   SupraMktOverrides,
@@ -129,7 +130,10 @@ function define(body: SupraMktOperationPort): MktDoorOperation {
     operation as keyof typeof SUPRAMKT_OPERATION_SCOPES
   ] as SupraMktScope;
   if (!scope) {
-    throw new Error(`SupraMkt operation ${operation} has no scope declaration in doors/mktNames.ts`);
+    throw mktError(
+      "FAILURE_MCP_TOOL_SCOPE_INVALID",
+      `SupraMkt operation ${operation} has no scope declaration in doors/mktNames.ts`,
+    );
   }
   const mcpName = mcpNameFor(operation);
   return {
