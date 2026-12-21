@@ -49,7 +49,7 @@ import { DynamicOptionsScreener } from "../src/trading/optionsScreener";
 import type { ETradeOptionChain, ETradeOptionExpireDate, Env } from "../src/types";
 import {
   optionsStepDepsForWorkflow,
-} from "../src/workflows/jobPipelineWorkflow";
+} from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import {
   OPTIONS_SCREEN_STEP,
   strategyScreenJobDefinition,

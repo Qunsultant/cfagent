@@ -16,7 +16,7 @@ import {
   type CanonicalReportStoreSeam,
 } from "../src/services/generateJobs";
 import { generateStepDepsForScheduledAgent } from "../src/agents/scheduledTasksPipeline";
-import { generateStepDepsForWorkflow } from "../src/workflows/jobPipelineWorkflow";
+import { generateStepDepsForWorkflow } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import {
   listScheduledReports,
   storeReportAtGeneration,

@@ -2413,7 +2413,7 @@ const BASELINE: Array<[string, string, number]> = [
   // #5823 INTEGRATION: the workflow residency's feed-deps closure
   // forwards the Yahoo breaker override into the #3941 factory —
   // the doc line naming it is the wiring's job.
-  ["src/workflows/jobPipelineWorkflow.ts", "yahoo", 1],
+  ["src/supra/supraflo/adapters/jobPipelineWorkflow.ts", "yahoo", 1],
   ["src/workflows/legalApplicability.ts", "alpaca", 1],
   ["src/workflows/legalApplicability.ts", "etrade", 1],
   ["src/workflows/manualOptionsRecordBuilder.ts", "etrade", 1],
@@ -2433,7 +2433,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/workflows/researchSubtabDisposition.ts", "alpaca", 1],
   ["src/workflows/researchSubtabDisposition.ts", "yahoo", 1],
   ["src/workflows/sagaTradeLeg.ts", "etrade", 7],
-  ["src/workflows/sagaWorkflow.ts", "etrade", 3],
+  ["src/supra/supraflo/adapters/sagaWorkflow.ts", "etrade", 3],
   ["src/workflows/sagaWorkflowFlow.ts", "etrade", 4],
   ["src/workflows/screenExecutionBroker.ts", "etrade", 5],
   ["src/workflows/screenRunFinalize.ts", "etrade", 3],

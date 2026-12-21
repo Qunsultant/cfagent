@@ -1267,7 +1267,7 @@ export const MESH_WORKFLOWS: MeshWorkflowEntry[] = [
   {
     className: "PaymentWorkflow",
     binding: "PAYMENT_WORKFLOW",
-    sourceFile: "src/workflows/paymentWorkflow.ts",
+    sourceFile: "src/supra/supraflo/adapters/paymentWorkflow.ts",
     starters: [
       "src/services/paymentWorkflowSubmission.ts seam (paid screen submissions from routes; scheduled runs via src/services/scheduledTasks.ts)",
     ],
@@ -1276,7 +1276,7 @@ export const MESH_WORKFLOWS: MeshWorkflowEntry[] = [
   {
     className: "JobPipelineWorkflow",
     binding: "JOB_PIPELINE_WORKFLOW",
-    sourceFile: "src/workflows/jobPipelineWorkflow.ts",
+    sourceFile: "src/supra/supraflo/adapters/jobPipelineWorkflow.ts",
     starters: [
       "JobPipelineControl dispatch (src/services/jobPipelineEngine.ts) from the copilot doors and the pipeline's schedule registration; the ScheduledAgent host declaration is #3543",
       "Screen dispatch (src/workflows/screenDispatch.ts via the workflow port): manual, scheduled, and goal screens (#6836)",
@@ -1286,7 +1286,7 @@ export const MESH_WORKFLOWS: MeshWorkflowEntry[] = [
   {
     className: "CrossDomainSagaWorkflow",
     binding: "SAGA_WORKFLOW",
-    sourceFile: "src/workflows/sagaWorkflow.ts",
+    sourceFile: "src/supra/supraflo/adapters/sagaWorkflow.ts",
     starters: [
       "No starter in S1 (#2041): the entry route is S4 work; no route or submission seam starts this workflow by default — the binding exists, uncalled.",
     ],
@@ -1295,7 +1295,7 @@ export const MESH_WORKFLOWS: MeshWorkflowEntry[] = [
   {
     className: "DiscreteJobWorkflow",
     binding: "DISCRETE_JOB_WORKFLOW",
-    sourceFile: "src/workflows/discreteJobWorkflow.ts",
+    sourceFile: "src/supra/supraflo/adapters/discreteJobWorkflow.ts",
     starters: [
       "Discrete-job dispatch trio (src/services/discreteJobDispatch.ts): startDiscreteJob from the lifecycle-digest run-due and reports-backfill sweep routes, dispatchDiscreteJob from the ScheduledAgent opportunity-hunt goal tick",
     ],

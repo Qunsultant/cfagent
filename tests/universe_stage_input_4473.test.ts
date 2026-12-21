@@ -87,7 +87,7 @@ import {
   startOptionsScreenWorkflow,
   startStrategyScreenWorkflow,
 } from "../src/workflows/optionsWorkflowHost";
-import { optionsStepDepsForWorkflow } from "../src/workflows/jobPipelineWorkflow";
+import { optionsStepDepsForWorkflow } from "../src/supra/supraflo/adapters/jobPipelineWorkflow";
 import { runJobPipelineWorkflowFlow } from "../src/workflows/jobPipelineWorkflowFlow";
 import { resolveUniverseDepsFromStageInput } from "../src/workflows/universeDepsResidency";
 import { manualScreenDispatchRoute } from "../src/server/routes/handlers/etradeOptionsScreen";

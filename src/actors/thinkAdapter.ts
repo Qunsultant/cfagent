@@ -177,7 +177,7 @@ export type {
 // hook.)
 export type { SkillSource } from "@cloudflare/think";
 // Issue #4924: the Think base-class type, re-exported here so the
-// workflow-side port (src/workflows/portThinkWorkflow.ts) can carry
+// workflow-side port (src/supra/supraflo/adapters/portThinkWorkflow.ts) can carry
 // ThinkWorkflow's agent-type constraint through the foundation
 // adapter only — the agent-conformance pin forbids direct
 // "@cloudflare/think" imports outside the adapter files.

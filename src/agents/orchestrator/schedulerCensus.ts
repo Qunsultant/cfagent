@@ -409,7 +409,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "Declarations, not dispatch: the Env type names the bindings the SupraTik queue ports bind to.",
   },
   {
-    file: "src/workflows/jobPipelineWorkflow.ts",
+    file: "src/supra/supraflo/adapters/jobPipelineWorkflow.ts",
     kind: "queue-dispatch",
     count: 1,
     disposition: "declared-consumer",
@@ -490,7 +490,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "Delegation to the one start seam: the adapter adds no start path of its own.",
   },
   {
-    file: "src/workflows/jobPipelineWorkflow.ts",
+    file: "src/supra/supraflo/adapters/jobPipelineWorkflow.ts",
     kind: "workflow-dispatch",
     count: 1,
     disposition: "declared-consumer",
