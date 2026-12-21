@@ -23,5 +23,6 @@ export {
   UNIVERSES,
   PROVIDERS,
   BROKERS,
+  NAV_SURFACES,
 } from "../catalogue/index";
 export type { PickerEntry, PickerKind } from "../catalogue/index";
