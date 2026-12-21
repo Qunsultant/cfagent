@@ -266,6 +266,8 @@ other doors. Scope column is #1843's declaration, consumed here.
 | `query_table_data` | mcp:admin | L (I / R on other doors) |
 | `get_revenue_summary` | mcp:admin | L (I / R on other doors) |
 | `manage_tenants` | mcp:admin | L (I / R on other doors) |
+| `manage_accounts` | mcp:admin | L (I / R on other doors) |
+| `manage_channels` | mcp:admin | L (I / R on other doors) |
 
 Note on the sensitive tools: `etrade_execute_order`,
 `alpaca_place_order` (and its deprecated #1906 alias

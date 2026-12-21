@@ -108,3 +108,14 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+**BizCopilot MCP-only administration (issue 7466):** tenant, account, and
+channel administration in BizCopilot chat runs only through the
+`manage_tenants`, `manage_accounts`, and `manage_channels` MCP tools over
+the existing page-route executors. The deterministic branches and regex
+parsers in the Orchestrator turn are deleted; the Orchestrator is a thin
+think wrapper for this capability. `manage_accounts`/`manage_channels`
+are SupraSoc capability-service doors
+(`src/supra/suprasoc/doors/bizCopilotMcpTools.ts`, direct
+`server.registerTool` on /mcp/v2, catalog/chat discovery from the one
+operations registry) — not platform commands (issue 7793 shrink-only).
