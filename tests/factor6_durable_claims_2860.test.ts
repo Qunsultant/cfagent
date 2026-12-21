@@ -71,7 +71,7 @@ describe("Factor 6 durable claims / checkpoints (#2860)", () => {
 
   it("the in-memory batch checkpoint tracker has no production caller", () => {
     const callers = walkSrc(/createBatchCheckpoint\(/).filter(
-      (p) => p !== "src/workflows/stageBatching.ts",
+      (p) => p !== "src/supra/supraflo/core/stageBatching.ts",
     );
     expect(callers).toEqual([]);
   });
