@@ -13,7 +13,7 @@
  */
 
 import { unauthenticatedResponse } from "./routeIdentity";
-import { readOptionsRuns } from "../../../agents/optionsRuns";
+import { latestOptionsRunHistory } from "../../../supra/suprares/core/screenerCollation";
 import {
   diffScanRuns,
   getIvHistoryEntry,
@@ -30,9 +30,19 @@ import { getCuratedStockUniverse } from "../../../config/curatedStockUniverse";
 import type { SqlStorage } from "../../../orm";
 import type { EtradeOptionsRouteDeps } from "./etradeOptions";
 
-export async function handleOptionsLatestRuns(ctx: EtradeOptionsRouteDeps): Promise<Response> {
+export async function handleOptionsLatestRuns(
+  ctx: EtradeOptionsRouteDeps,
+  request?: Request,
+): Promise<Response> {
   try {
-    const runs = await readOptionsRuns((ctx.agentCtx as { storage?: unknown } | undefined)?.storage);
+    // Issue #8033 — delegate only: the one SupraRes collation
+    // (canonical options runs + absorbed legacy rows, honest
+    // artifact status) lives in src/supra/suprares/core/.
+    const runs = await latestOptionsRunHistory(
+      ctx.env as unknown as Record<string, unknown>,
+      request?.headers.get("x-user-login") ?? "",
+      (ctx.agentCtx as { storage?: unknown } | undefined)?.storage,
+    );
     return Response.json({
       count: runs.length,
       runs,

@@ -420,3 +420,11 @@ server-side before the service runs. Enforcement:
 `tests/screener_service_7838.test.ts` (execute-level per operation,
 audience 403, header spoof, options projection, collation fixture,
 regenerate) plus the thin-router inventory delegations.
+
+## One collation, every screen kind (#8033)
+
+Latest/history for stock, options, and goal screens answer from
+the one SupraRes collation generalized by kind — never a per-screen
+read copy. Artifact status is generated only with a stored key.
+Deterministic read code lives in `src/supra/suprares/core/`;
+handlers/agents/services delegate only.

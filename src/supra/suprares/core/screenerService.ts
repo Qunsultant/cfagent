@@ -17,6 +17,7 @@
 import type { Env } from "../../../types";
 import { createScreenerDoors, type ScreenerDoors } from "../doors/screenerDoors";
 import {
+  latestRunHistoryFromD1,
   latestScreenerRunsFromD1,
   reportBlobFromR2,
   type D1ScreenRun,
@@ -207,6 +208,54 @@ export function createScreenerService(env: Env, deps: ScreenerServiceDeps) {
       userLogin: string,
     ): Promise<D1ScreenRun[]> {
       return collation(userLogin, input.limit);
+    },
+
+    /**
+     * Issue #8033 — goal latest/history: the same one collation,
+     * kind "goal" (goal_screen canonical parents + standalone
+     * body.result rows, honest artifact status).
+     */
+    async goalHistory(
+      input: { limit?: number },
+      userLogin: string,
+    ): Promise<D1ScreenRun[]> {
+      try {
+        return await latestRunHistoryFromD1(
+          env as unknown as Record<string, unknown>,
+          userLogin,
+          "goal",
+          input.limit,
+        );
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        const unavailable = /AGENT_DB is not bound/.test(message);
+        throw new ScreenerServiceError(unavailable ? 503 : 500, message, {
+          ...(unavailable ? { code: "SCREENER_RUN_LEDGER_NOT_CONFIGURED" } : {}),
+          details: { runs: [] },
+        });
+      }
+    },
+
+    /** Issue #8033 — options history: the same collation, kind "options". */
+    async optionsHistory(
+      input: { limit?: number },
+      userLogin: string,
+    ): Promise<D1ScreenRun[]> {
+      try {
+        return await latestRunHistoryFromD1(
+          env as unknown as Record<string, unknown>,
+          userLogin,
+          "options",
+          input.limit,
+        );
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        const unavailable = /AGENT_DB is not bound/.test(message);
+        throw new ScreenerServiceError(unavailable ? 503 : 500, message, {
+          ...(unavailable ? { code: "SCREENER_RUN_LEDGER_NOT_CONFIGURED" } : {}),
+          details: { runs: [] },
+        });
+      }
     },
 
     /**

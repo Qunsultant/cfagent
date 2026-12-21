@@ -411,3 +411,15 @@ row, not asserted.
 - The end state has no DO in the screener path — logic, schema,
   configuration, and usage all live in capabilities, on Workers, D1,
   and R2, behind generated V2 API/MCP doors.
+
+## Options + goal collation generalization (#8033, 2026-12-20)
+
+`collateRunHistory(kind, …)` in `src/supra/suprares/core/screenerCollation.ts`
+generalizes the stock parent/child collation to goal (`goal_screen`
+parents + `body.result` standalone rows) and options
+(`options_scanner`/`options_strategy` standalone + parent rows).
+`latestOptionsRunHistory` absorbs legacy DO-storage rows by
+timestamp dedupe. Move-in: `src/agents/optionsRuns.ts` →
+`core/optionsRunHistory.ts`, `src/services/stockReportFormatStatus.ts`
+→ `core/reportFormatStatus.ts`, delegate re-exports remain until
+importers move to the barrel (named follow-on, archive then).
