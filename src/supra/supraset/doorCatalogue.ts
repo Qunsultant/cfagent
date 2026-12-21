@@ -84,3 +84,7 @@ export const SUPRASET_REGISTRY_ENTRY = {
   module: "src/supra/supraset/index.ts",
   surfaces: ["api", "mcp"],
 } as const;
+
+/** #7793: declarations are already in the SupraReg shape; uniform export for the generated aggregator. */
+export const SUPRASET_OPERATION_DECLARATIONS: readonly OperationDeclaration[] =
+  SUPRASET_DOOR_OPERATIONS;

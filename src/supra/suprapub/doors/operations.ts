@@ -17,6 +17,7 @@
  */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { defineOperation, type OperationDeclaration } from "../../suprareg/catalogue/operations";
 import { SUPRAPUB_CHANNELS } from "../core/channels";
 import {
   SUPRAPUB_EMAIL_DOOR,
@@ -209,3 +210,22 @@ export function registerSupraPubMcpTools(
     );
   }
 }
+
+/** #7793: SupraReg declarations derived in-home from the one registry. */
+export const SUPRAPUB_OPERATION_DECLARATIONS: readonly OperationDeclaration[] =
+  SUPRAPUB_DOOR_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "suprapub",
+      slug: "pub",
+      operation: op.name.replace(/^pub_/, ""),
+      apiName: op.name,
+      mcpName: op.name,
+      scope: op.scope === "mcp:write" ? "write" : "read",
+      method: op.method,
+      path: op.path,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      outputSchema: op.outputSchema,
+      source: "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS",
+    }),
+  );

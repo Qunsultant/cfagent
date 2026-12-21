@@ -73,3 +73,7 @@ export const SUPRALIN_REGISTRY_ENTRY = {
   module: "src/supra/supralin/index.ts",
   surfaces: ["api", "mcp"],
 } as const;
+
+/** #7793: declarations are already in the SupraReg shape; uniform export for the generated aggregator. */
+export const SUPRALIN_OPERATION_DECLARATIONS: readonly OperationDeclaration[] =
+  SUPRALIN_DOOR_OPERATIONS;

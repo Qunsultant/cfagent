@@ -187,10 +187,22 @@ read via `@supra/reg/operations`) is the one registry of MCP/API
 operations. Owner ruling: no commands/interaction layer; one platform
 registry = SupraReg; new operations auto-appear. Each capability
 declares its operations once in its own home (`*_DOOR_OPERATIONS` /
-`*_OPERATIONS`); the aggregator holds one import + one family adapter
-per capability (SupraTik, SupraPub, SupraSec, SupraRes screener,
-SupraSet, SupraLin, SupraDoc today) and derives the catalogue — no
-per-operation list edit anywhere. The declaration shape
+`*_OPERATIONS`, one Zod schema per operation) and derives its
+`*_OPERATION_DECLARATIONS` in-home; the aggregator is GENERATED
+(`catalogue/operationCatalogue.generated.ts`, scanned from those
+exports by `scripts/generate-operations.mjs`) — no hand-maintained
+catalogue, no per-family adapter, no per-operation list edit
+anywhere. The same generator derives, from the definitions only:
+the generated doors manifest + SupraReg operation seed rows
+(kind `operation`, seed set `suprareg-operation-seeds`), the typed
+client (`src/client/v2/operationClient.generated.ts`), and the
+OpenAPI types (operationIds derived from definitions). It proves
+parity for migrated operations against the served API/MCP surfaces
+and censuses the unmigrated legacy remainder in
+`generated/operations/legacy-census.json` — exact and shrink-only,
+never indexed as registration; platform parity is claimed only
+for the migrated set. Generation runs in `npm run gen`/`build`;
+`npm run gen:check` (preflight/CI) fails closed on drift. The declaration shape
 (`catalogue/operations.ts`, pure and client-safe) carries slug,
 operation, actual + canonical (`api_<slug>_<op>` / `mcp_<slug>_<op>`,
 #7843) names, scope, method/path (supravia-SW-10), description, and
@@ -201,9 +213,11 @@ seeding barrel; reads are `operationEntries(slug?)` /
 `operationEntry(name)` in the `pickerEntries` style — a separate
 typed accessor, not a `PickerKind`, because operations carry
 schemas/method/path, not picker precedence. Enforcement:
-`tests/suprareg_operation_catalogue_7793.test.ts` (derived census,
-suprareg-SW-1). Forbidden alternative: a hand-listed operation/tool
-metadata list beside a capability registry.
+`tests/suprareg_operation_catalogue_7793.test.ts` +
+`tests/operation_generation_7793.test.ts` (derived censuses,
+suprareg-SW-1). Forbidden alternatives: a hand-listed operation/tool
+metadata list beside a capability registry, and indexing the served
+API/MCP surfaces separately as registration.
 
 ### Module bindings (decision 12)
 

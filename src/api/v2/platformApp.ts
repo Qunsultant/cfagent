@@ -26,6 +26,7 @@ import { registerMessagingSocialRoutes, handleUnifiedMessagingSocialRoutes } fro
 import { registerPrivacyUserRoutes, handleUnifiedPrivacyUserRoutes } from "./routes/privacyUserRoutes";
 import { registerOpsRoutes, handleUnifiedOpsRoutes } from "./routes/opsRoutes";
 import { registerCatalogRoutes, handleUnifiedCatalogRoutes } from "@supra/reg";
+import { applyGeneratedOperationIds } from "../../supra/suprareg/catalogue/operationDoors";
 
 let cachedSpecApp: ReturnType<typeof createDomainOpenApiApp> | null = null;
 function getUnifiedDomainSpecApp() {
@@ -105,7 +106,7 @@ export function getPlatformOpenApiDocument(baseV2Doc?: Record<string, unknown>) 
   const v2Components = (v2Doc.components ?? {}) as Record<string, Record<string, unknown>>;
   const domainComponents = (domainDoc.components ?? {}) as Record<string, Record<string, unknown>>;
 
-  return {
+  return applyGeneratedOperationIds({
     openapi: "3.1.0",
     info: {
       title: cfg.openApiTitle,
@@ -124,5 +125,5 @@ export function getPlatformOpenApiDocument(baseV2Doc?: Record<string, unknown>) 
         ...(v2Components.schemas ?? {}),
       },
     },
-  };
+  });
 }

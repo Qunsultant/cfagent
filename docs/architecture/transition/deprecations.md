@@ -1399,3 +1399,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: none — zero callers both ways in `src/` at archive time.
 - Archived: `archive/src/server/routes/handlers/screenerPresets.deprecated.ts` (path mirrored).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-20 — Manual OpenAPI types generator (#7793)
+
+- Files deprecated by rename + archive move (path-mirrored): `scripts/generate-openapi-types.mjs` → `archive/scripts/generate-openapi-types.deprecated.mjs`.
+- Date: 2026-12-20
+- Reason: manual, API-only generation beside the operation definitions; generation is automated from the one operation definition (#7793/#7949).
+- Replacement: `scripts/generate-operations.mjs` (`npm run gen:operations`, wired into gen/build/preflight/CI check).
+- Consumers at deprecation: none — `gen:openapi` re-pointed in the same PR.
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.

@@ -41,6 +41,7 @@ import {
 } from "./screenerPersona";
 import type { PersonaId } from "../../supraset/core/personaSettings";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
+import { defineOperation, type OperationDeclaration } from "../../suprareg/catalogue/operations";
 import {
   SCREENER_OPERATION_RESOURCES,
   screenerApiOperationId,
@@ -811,3 +812,24 @@ export function registerScreenerMcpTools(
     });
   }
 }
+
+/** #7793: SupraReg declarations derived in-home from the one definition. */
+export const SCREENER_OPERATION_DECLARATIONS: readonly OperationDeclaration[] =
+  SCREENER_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "suprares",
+      slug: "screener",
+      operation: op.name.replace(/^screener_/, ""),
+      operationId: op.operationId,
+      apiName: op.apiName,
+      mcpName: op.mcpName,
+      scope: op.scope,
+      method: op.method,
+      path: op.path,
+      description: op.summary,
+      inputSchema:
+        op.mcpInputSchema ?? op.requestBody ?? op.requestQuery ?? op.requestParams,
+      outputSchema: op.responseSchema,
+      source: "suprares/doors/screenerRoutes.ts:SCREENER_OPERATIONS",
+    }),
+  );
