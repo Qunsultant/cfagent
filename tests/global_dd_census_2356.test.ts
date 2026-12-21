@@ -590,7 +590,9 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   },
   mas_enrichment_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
   mas_messages: {
-    layer: ["src/data/schemaComponent/doDmlEntries.ts"],
+    // #7977: D1 transcript/history rowid reads live in the D1 DML
+    // catalogue (dmlEntries.ts), alongside the DO catalogue entries.
+    layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/dmlEntries.ts"],
   },
   mas_events: {
     layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/dmlEntries.ts"],
