@@ -111,3 +111,12 @@ would create dual DO+D1 residency. Design:
 `docs/architecture/design/supratap-design.md`. Conformance:
 `tests/orm_family_d1_7980.test.ts` (family census derived from the
 composition root, not a hand count).
+
+## Providers vs brokers (#8055, owner 2026-12-20)
+
+Provider = supplies data, read-only (`adapters/providers/<name>/`).
+Broker = holds account and executes (`adapters/brokers/<name>/`
+distinction here; execution home SupraExe). Every broker is also a
+provider, not vice versa; same company twice, never one file both.
+Credentials SupraSec references only; identity SupraWho; catalogue
+SupraReg. Pin: `tests/provider_broker_structure_pin_8055.test.ts`.

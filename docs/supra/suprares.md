@@ -184,3 +184,12 @@ audience minimum is enforced in `executeScreenerInput` with a named
 403 (`SCREENER_AUDIENCE_FORBIDDEN`); service-token callers classify
 as tenant. The retired presets handler is archived at
 `archive/src/server/routes/handlers/screenerPresets.deprecated.ts`.
+
+## Providers vs brokers (#8055, owner 2026-12-20)
+
+SupraRes carries both folders: `adapters/providers/<name>/`
+(read-only data screens consume, served from SupraTap stored copies)
+and `adapters/brokers/<name>/` (broker/account selection research
+targets; execution is SupraExe after human approval). Standard
+structure complete incl. `seeds/`. Pin:
+`tests/provider_broker_structure_pin_8055.test.ts`.

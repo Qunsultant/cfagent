@@ -83,3 +83,11 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+## Providers vs brokers (#8055, owner 2026-12-20)
+
+SupraExe is the broker execution home (`adapters/brokers/<name>/`):
+orders, positions, balances, human approval before trade. Provider
+data reads live in SupraTap/SupraRes `adapters/providers/<name>/`,
+read-only. Standard structure complete incl. `seeds/`. Pin:
+`tests/provider_broker_structure_pin_8055.test.ts`.

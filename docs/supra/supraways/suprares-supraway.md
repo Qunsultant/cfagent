@@ -420,3 +420,9 @@ server-side before the service runs. Enforcement:
 `tests/screener_service_7838.test.ts` (execute-level per operation,
 audience 403, header spoof, options projection, collation fixture,
 regenerate) plus the thin-router inventory delegations.
+
+## Way: providers read, brokers execute (#8055)
+Provider folders hold read-only data code; broker folders hold
+account/execution distinction (execution in SupraExe, human approval
+before trade). Same company twice, never one file both.
+Enforcement: `tests/provider_broker_structure_pin_8055.test.ts`.

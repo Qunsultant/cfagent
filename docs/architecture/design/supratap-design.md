@@ -48,3 +48,13 @@ Verification: `tests/orm_family_d1_7980.test.ts` — conformance per
 family against a real SQLite D1 stand-in; the family census is
 derived from the composition root (distinct-table invariant), not a
 hand-maintained count or list.
+
+## Provider/broker structure (#8055)
+
+`adapters/providers/` (data, read-only) and `adapters/brokers/`
+(account/execution distinction) in SupraTap and SupraRes; SupraExe
+`adapters/brokers/` is the execution home. Structure/README/pin
+only in #8055; code move-ins are their own slices (#8040, #8053,
+#8054, in-flight alpaca/yahoo). ADR deprecations folder had not
+landed on main at this slice — cross-link when the ADR slice lands,
+do not duplicate.

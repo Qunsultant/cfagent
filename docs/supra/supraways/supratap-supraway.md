@@ -32,3 +32,9 @@ cutover are separate slices when consumers live in another PR's
 files: partial wiring is dual residency and is refused. The events
 family is reader-only by composition — no unchained writer may exist
 beside the tamper-evidence audit chain.
+
+## Way: providers read, brokers execute (#8055)
+Provider folders hold read-only data code; broker folders hold
+account/execution distinction (execution in SupraExe, human approval
+before trade). Same company twice, never one file both.
+Enforcement: `tests/provider_broker_structure_pin_8055.test.ts`.
