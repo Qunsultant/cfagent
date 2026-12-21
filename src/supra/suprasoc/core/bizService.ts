@@ -367,7 +367,7 @@ const EMPTY_LEDGER_PORT = {
 
 /** Moved from platformDomainCommands.executeGetRevenueSummary. */
 export async function getRevenueSummary(context: SocDoorContext) {
-  const mp = await getMarketplacePortsForMcp(context.env, context.orm);
+  const mp = await getMarketplacePortsForMcp(context.env ?? ({} as Env), context.orm);
   return computeMarketplaceRevenueSummary(
     mp,
     context.orm ? context.orm.transactions : EMPTY_LEDGER_PORT,
