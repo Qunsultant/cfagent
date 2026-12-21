@@ -82,6 +82,15 @@ export interface OperationDeclarationInput {
   source: string;
 }
 
+/** Coded refusal for a malformed declaration (fail at load, not read). */
+export class OperationDeclarationError extends Error {
+  readonly code = "OPERATION_DECLARATION_INVALID";
+  constructor(message: string) {
+    super(message);
+    this.name = "OperationDeclarationError";
+  }
+}
+
 const SLUG = /^[a-z][a-z0-9]*$/;
 const OPERATION = /^[a-z][a-z0-9_]*$/;
 
@@ -98,20 +107,20 @@ export const canonicalMcpNameFor = (slug: string, operation: string): string =>
  */
 export function defineOperation(input: OperationDeclarationInput): OperationDeclaration {
   if (!SLUG.test(input.slug)) {
-    throw new Error(`operation declaration: bad slug "${input.slug}" (${input.source})`);
+    throw new OperationDeclarationError(`operation declaration: bad slug "${input.slug}" (${input.source})`);
   }
   if (!OPERATION.test(input.operation)) {
-    throw new Error(
+    throw new OperationDeclarationError(
       `operation declaration: bad operation "${input.operation}" (${input.source})`,
     );
   }
   if (!input.path.startsWith("/api/v2/")) {
-    throw new Error(
+    throw new OperationDeclarationError(
       `operation declaration: path must be under /api/v2/ (supravia-SW-10), got "${input.path}" (${input.source})`,
     );
   }
   if (!input.description.trim()) {
-    throw new Error(`operation declaration: empty description (${input.source})`);
+    throw new OperationDeclarationError(`operation declaration: empty description (${input.source})`);
   }
   const canonicalApiName = canonicalApiNameFor(input.slug, input.operation);
   const canonicalMcpName = canonicalMcpNameFor(input.slug, input.operation);
