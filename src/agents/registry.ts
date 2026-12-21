@@ -704,12 +704,13 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "manage_session_memory",
       "get_audit_events",
       // Issue #4741 (BizCopilot): tenant administration via the MCP tool.
+      // Issue #7466: manage_accounts/manage_channels are SupraSoc direct
+      // doors (src/supra/suprasoc/doors/bizCopilotMcpTools.ts), not
+      // McpToolFactory commands — accounted in the SupraSoc operations
+      // registry and the MCP catalog, not this factory family (#7793).
       "manage_tenants",
-      // Issue #7466 (BizCopilot): account/channel administration via MCP tools.
-      "manage_accounts",
-      "manage_channels",
     ],
-    commandSources: [{ file: "src/mcps/openaimp/commands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/jobStatusCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/jobStageControlCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/brokerOrderCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/jobExecutionModeCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/bizCopilotTenantCommands.ts", kind: "readonly-name" }, { file: "src/supra/suprasoc/doors/bizCopilotMcpTools.ts", kind: "readonly-name" }],
+    commandSources: [{ file: "src/mcps/openaimp/commands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/jobStatusCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/jobStageControlCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/brokerOrderCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/jobExecutionModeCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/bizCopilotTenantCommands.ts", kind: "readonly-name" }],
     notes:
       "Grounding caveat (survey §8 row 1, verified by S14/#2417): knowledge_search and query_platform_knowledge ground on the in-repo platform-knowledge corpus (src/services/platformKnowledge.ts) — a shipped, structured knowledge base of the platform's own capabilities, not the AI Search instance. The survey's caution stands: that grounding must not be counted as a search surface. The AI Search surfaces are the ai-search-service and ai-search-platform families.",
   },
