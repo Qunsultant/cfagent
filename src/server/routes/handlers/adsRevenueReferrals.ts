@@ -27,7 +27,7 @@ import type { Env } from "../../../types";
 import type { MarketplacePorts } from "../../../data/marketplacePorts";
 import { buildMarketplacePorts } from "../../../data/buildMarketplacePorts";
 import type { DatabaseORM, SqlStorage } from "../../../orm";
-import { runRestTool } from "./restToolBridge";
+import { getRevenueSummary } from "@supra/soc";
 import { resolveAdsTier, resolveServerAdsConfig } from "../../../services/adsTier";
 import { resolveEnvironmentConfig } from "../../../config/environment";
 import { createCommercialAdapter } from "../../../data/createCommercialPorts";
@@ -342,15 +342,16 @@ export async function handleAdsRevenueReferralsRoutes(
   }
 
   // Revenue Management Summary API
-  // #1644: executed through the get_revenue_summary command — the route
+  // #7793: executed through the SupraSoc core directly (the
+  // get_revenue_summary registry command is retired) — the route
   // keeps only its response passthrough and error mapping.
   if (path.endsWith("/revenue") && request.method === "GET") {
     try {
-      const summary = await runRestTool("get_revenue_summary", {}, {
+      const summary = await getRevenueSummary({
         orm: deps.getOrm?.(),
         sessionId,
-        env: deps.env,
-        audit: (type, agent, payload) => deps.audit(type, agent, payload),
+        env: deps.env as never,
+        audit: (type, agent, payload) => deps.audit(type, agent as never, payload),
       });
       return Response.json(summary);
     } catch (err) {

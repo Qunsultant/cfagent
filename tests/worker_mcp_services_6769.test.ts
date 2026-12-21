@@ -88,7 +88,7 @@ describe("Decoupled Worker MCP services (#6769)", () => {
     expect(McpToolFactory).toBe(PlatformCommandRegistry);
     expect(PlatformCommandRegistry.getTool("list_database_tables")).toBeDefined();
     expect(PlatformCommandRegistry.getTool("get_payment_gateways")).toBeDefined();
-    expect(PlatformCommandRegistry.getTool("manage_categories")).toBeDefined();
+    expect(PlatformCommandRegistry.getTool("manage_categories")).toBeUndefined(); // #7793 SupraSoc direct door
   });
 
   it("executes D1-backed MCP tools and resources without a Durable Object ORM", async () => {
@@ -107,7 +107,7 @@ describe("Decoupled Worker MCP services (#6769)", () => {
     ).toBe(true);
 
     const createdCat = await executeMCPTool(
-      "manage_categories",
+      "mcp_soc_manage_categories",
       { action: "create", name: "Cloud Analytics", slug: "cloud-analytics" },
       { env, sessionId: "worker-stateless", audit },
     );

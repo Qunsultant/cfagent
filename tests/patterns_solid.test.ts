@@ -15,11 +15,11 @@ import type { Env } from "../src/types";
 import {
   McpToolFactory,
   ListDatabaseTablesCommand,
-  GetRevenueSummaryCommand,
-  ManageCategoriesCommand,
   DraftPaymentCommand,
   ConfirmPaymentDraftCommand,
 } from "../src/mcps/openaimp/commands";
+import { getRevenueSummary, manageCategories } from "@supra/soc";
+import { executeMCPTool } from "../src/mcps/openaimp";
 import { McpAgentToolAdapter, createAgentMcpTools } from "../src/agents/mcpAdapter";
 import { McpSystemFacade } from "../src/patterns/facade";
 import {
@@ -101,10 +101,6 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
         "execute_nlq",
         "list_database_tables",
         "query_table_data",
-        "manage_categories",
-        "manage_referrals",
-        "manage_external_ads",
-        "get_revenue_summary",
         "manage_session_memory",
         "get_audit_events",
       ];
@@ -139,9 +135,17 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
         audit: auditMock,
       };
       const agentTools: Record<string, ReturnType<typeof McpAgentToolAdapter.adapt>> = {};
-      for (const toolName of ["list_database_tables", "get_revenue_summary", "manage_categories"]) {
+      for (const toolName of ["list_database_tables"]) {
         agentTools[toolName] = McpAgentToolAdapter.adapt(McpToolFactory.getTool(toolName)!, context);
       }
+      // #7793: revenue/categories are SupraSoc direct doors now.
+      agentTools["get_revenue_summary"] = {
+        execute: () => executeMCPTool("mcp_soc_get_revenue_summary", {}, context as never),
+      } as never;
+      agentTools["manage_categories"] = {
+        execute: (input: Record<string, unknown>) =>
+          executeMCPTool("mcp_soc_manage_categories", input, context as never),
+      } as never;
 
       // Agent dogfoods list_database_tables
       const tablesResult = await agentTools["list_database_tables"].execute({});
@@ -179,20 +183,18 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
       };
 
       const listTablesCmd = new ListDatabaseTablesCommand();
-      const revenueCmd = new GetRevenueSummaryCommand();
-      const categoriesCmd = new ManageCategoriesCommand();
 
       // Table command handles schema introspection only
       const tables = await listTablesCmd.execute({}, context);
       expect(tables.tables.length).toBe(11); // mas_reports added (#278)
 
-      // Revenue command handles financial metrics only
-      const revenue = await revenueCmd.execute({}, context);
+      // Revenue service handles financial metrics only (#7793 SupraSoc core)
+      const revenue = await getRevenueSummary(context as never);
       expect(revenue.grossRevenue).toBeGreaterThan(0);
       expect(revenue.netRevenue).toBeDefined();
 
       // Category command handles taxonomy CRUD only
-      const catList = await categoriesCmd.execute({ action: "list" }, context);
+      const catList = await manageCategories({ action: "list" }, context as never);
       expect(catList.categories.length).toBeGreaterThanOrEqual(4);
     });
 
@@ -242,10 +244,7 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
         audit: auditMock,
       };
 
-      const commands: IMcpToolCommand[] = [
-        new ListDatabaseTablesCommand(),
-        new GetRevenueSummaryCommand(),
-      ];
+      const commands: IMcpToolCommand[] = [new ListDatabaseTablesCommand()];
 
       // Polymorphically execute through the base interface
       for (const cmd of commands) {
@@ -466,7 +465,7 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
     it("Pure Fabrication & Indirection: McpAgentToolAdapter decouples AI Agents from MCP transport", () => {
       // The Adapter is a pure fabrication introduced to maintain high cohesion and low coupling
       const context: McpToolContext = { env: mockEnv, orm, sessionId, audit: auditMock };
-      const cmd = new GetRevenueSummaryCommand();
+      const cmd = new ListDatabaseTablesCommand();
       const adapted = McpAgentToolAdapter.adapt(cmd, context);
 
       expect(adapted).toBeDefined();

@@ -15,12 +15,11 @@
  */
 import { describe, expect, it } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
-import { buildIntent } from "../src/mcps/openaimp/bizCopilotTenantCommands";
-import { ManageTenantsCommand } from "../src/mcps/openaimp/bizCopilotTenantCommands";
+import { buildIntent, ManageTenantsInputSchema } from "@supra/soc";
 
 describe("#5500 chat selects the data-provider axis", () => {
   it("P01 the schema names the provider and broker values a chat turn may choose", () => {
-    const schema = zodSchemaToJsonSchema(new ManageTenantsCommand().zodSchema) as {
+    const schema = zodSchemaToJsonSchema(ManageTenantsInputSchema) as {
       properties: Record<string, { description?: string }>;
     };
     const provider = schema.properties.dataProviderId?.description ?? "";

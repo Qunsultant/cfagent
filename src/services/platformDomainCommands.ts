@@ -9,7 +9,6 @@
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../patterns/interfaces";
 import { auditEventPort } from "../data/createAuditEventPorts";
-import { computeMarketplaceRevenueSummary } from "../data/marketplacePorts";
 import { requireOrm } from "../data/ormFacade";
 import {
   clearD1SessionMemory,
@@ -48,10 +47,7 @@ import {
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 import { PlatformCommandRegistry } from "./platformCommandRegistry";
-import {
-  getMarketplacePortsForMcp,
-  listD1CatalogueTableMetadata,
-} from "./workerMcpResources";
+import { listD1CatalogueTableMetadata } from "./workerMcpResources";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/platformDomainCommands",
@@ -463,19 +459,6 @@ export async function executeQueryTableData(
   });
 }
 
-const EMPTY_LEDGER_PORT = {
-  findMany: () => [],
-} as any;
-
-export async function executeGetRevenueSummary(_input: any, context: McpToolContext) {
-  const mp = await getMarketplacePortsForMcp(context.env, context.orm);
-  return computeMarketplaceRevenueSummary(
-    mp,
-    context.orm ? context.orm.transactions : EMPTY_LEDGER_PORT,
-    context.orm?.usageEvents?.listAllWithDetail() ?? [],
-  );
-}
-
 export async function executeManageSessionMemory(input: any, context: McpToolContext) {
   if (!context.orm && (context.env as { AGENT_DB?: unknown } | undefined)?.AGENT_DB) {
     const d1 = (context.env as { AGENT_DB: D1Database }).AGENT_DB;
@@ -621,11 +604,6 @@ registerBootstrapDomainCommand(
   "query_table_data",
   "Query rows from allow-listed tables.",
   executeQueryTableData,
-);
-registerBootstrapDomainCommand(
-  "get_revenue_summary",
-  "Compute platform revenue summary.",
-  executeGetRevenueSummary,
 );
 registerBootstrapDomainCommand(
   "manage_session_memory",

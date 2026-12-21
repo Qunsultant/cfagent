@@ -72,9 +72,9 @@ describe("Model Context Protocol (MCP) Server", () => {
       expect(names).toContain("get_async_job");
       expect(names).toContain("list_async_jobs");
       expect(names).toContain("list_database_tables");
-      expect(names).toContain("manage_categories");
-      expect(names).toContain("manage_external_ads");
-      expect(names).toContain("get_revenue_summary");
+      expect(names).toContain("mcp_soc_manage_categories");
+      expect(names).toContain("mcp_soc_manage_external_ads");
+      expect(names).toContain("mcp_soc_get_revenue_summary");
       expect(names).toContain("manage_session_memory");
     });
 
@@ -163,7 +163,7 @@ describe("Model Context Protocol (MCP) Server", () => {
           id: 5,
           method: "tools/call",
           params: {
-            name: "manage_categories",
+            name: "mcp_soc_manage_categories",
             arguments: {
               action: "create",
               name: "Machine Learning Ops",
@@ -185,7 +185,7 @@ describe("Model Context Protocol (MCP) Server", () => {
           jsonrpc: "2.0",
           id: 6,
           method: "tools/call",
-          params: { name: "manage_categories", arguments: { action: "list" } },
+          params: { name: "mcp_soc_manage_categories", arguments: { action: "list" } },
         },
         { env: mockEnv, orm, sessionId: "session_1", audit: auditMock }
       );
@@ -199,7 +199,7 @@ describe("Model Context Protocol (MCP) Server", () => {
           jsonrpc: "2.0",
           id: 7,
           method: "tools/call",
-          params: { name: "manage_categories", arguments: { action: "delete", id: createdData.category.id } },
+          params: { name: "mcp_soc_manage_categories", arguments: { action: "delete", id: createdData.category.id } },
         },
         { env: mockEnv, orm, sessionId: "session_1", audit: auditMock }
       );
@@ -215,7 +215,7 @@ describe("Model Context Protocol (MCP) Server", () => {
           id: 8,
           method: "tools/call",
           params: {
-            name: "manage_external_ads",
+            name: "mcp_soc_manage_external_ads",
             arguments: { action: "click", id: "ext_ethicalads_dev" },
           },
         },
@@ -233,7 +233,7 @@ describe("Model Context Protocol (MCP) Server", () => {
           jsonrpc: "2.0",
           id: 9,
           method: "tools/call",
-          params: { name: "get_revenue_summary", arguments: {} },
+          params: { name: "mcp_soc_get_revenue_summary", arguments: {} },
         },
         { env: mockEnv, orm, sessionId: "session_1", audit: auditMock }
       );

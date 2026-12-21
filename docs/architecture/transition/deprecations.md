@@ -42,6 +42,14 @@ journal is the retry record; the blob seam refuses by name
 (`OPTIONS_CHAIN_REPORTS_BUCKET_UNBOUND`) when `REPORTS_BUCKET` is
 unbound, rather than silently dropping bytes to legacy DO storage.
 
+## 2026-12-20 — #7793 BIZ/TENANT slice retires five registry commands to SupraSoc direct doors
+
+- Files: `src/mcps/openaimp/bizCopilotTenantCommands.ts` (archived path-mirrored to `archive/src/mcps/openaimp/bizCopilotTenantCommands.ts`); ManageCategories/ManageReferrals/ManageExternalAds/GetRevenueSummary classes removed from `src/mcps/openaimp/commands.ts`; get_revenue_summary bootstrap removed from `src/services/platformDomainCommands.ts`
+- Date: 2026-12-20
+- Reason: #7793 command-registry retirement. The five operations moved, never copied, into their owning BizHub capability home SupraSoc (`src/supra/suprasoc/core/bizService.ts` + `doors/operations.ts`, slug soc; SupraSub is FinHub billing servicing, no "biz" home exists).
+- Replacement: one operations array deriving `api_soc_*` REST routes and `mcp_soc_*` MCP tools registered directly from the SupraSoc home; openaimp catalog/dispatch and the legacy /revenue route call the core directly.
+- Consumers at deprecation: zero live consumers of the retired names; registry baseline lowered 166 to 160 in the same slice.
+
 ## 2026-12-15 — #7793 deprecates the command registry and direct agent execution
 
 - Files: `src/services/platformCommandRegistry.ts`, `src/services/platformTurnTools.ts` (direct in-process catalog execution)

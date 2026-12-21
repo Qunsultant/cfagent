@@ -304,9 +304,6 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   stock_copilot_learnings: "mcp:read",
   stock_copilot_evaluate: "mcp:read",
   // write (10)
-  manage_categories: "mcp:write",
-  manage_referrals: "mcp:write",
-  manage_external_ads: "mcp:write",
   manage_session_memory: "mcp:write",
   "goal.compile": "mcp:write",
   "goal.schedule": "mcp:write",
@@ -465,12 +462,10 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   get_audit_events: "mcp:admin",
   list_database_tables: "mcp:admin",
   query_table_data: "mcp:admin",
-  get_revenue_summary: "mcp:admin",
   // Issue #4741 (BizCopilot): tenant administration — platform-wide
   // reads + writes (create, settings-update) through the Tenants page's
   // own routes; the platform-privilege scope, so the GAP-4 adapter
   // restricts it to roles holding audit:read / audit:export / role:assign.
-  manage_tenants: "mcp:admin",
 };
 
 /**

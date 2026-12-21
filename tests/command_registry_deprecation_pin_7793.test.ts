@@ -39,9 +39,14 @@
  *
  * Counting rules:
  *  - Command registrations: `self.registerTool(` call sites in
- *    src/mcps/openaimp/commands.ts (157) plus
+ *    src/mcps/openaimp/commands.ts (152) plus
  *    `registerBootstrapDomainCommand("` calls in
- *    src/services/platformDomainCommands.ts (9) = 166. The two direct
+ *    src/services/platformDomainCommands.ts (8) = 160.
+ *    #7793 BIZ/TENANT slice lowered 166 -> 160: five commands
+ *    (manage_categories/manage_referrals/manage_external_ads/
+ *    get_revenue_summary/manage_tenants) moved to SupraSoc direct
+ *    doors (mcp_soc_ + api_soc_ names) plus the get_revenue_summary
+ *    bootstrap registration retired with them. The two direct
  *    `PlatformCommandRegistry.registerTool(` sites are the register
  *    function and the bootstrap wrapper themselves, pinned separately
  *    at exactly 2 so a new direct registration anywhere also fails.
@@ -71,7 +76,7 @@ const SRC_DIR = path.join(REPO_ROOT, "src");
 const SCANNED_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
 
 /** #7793 shrink-only baselines — lower these as slices land, never raise. */
-const REGISTRATION_BASELINE = 166;
+const REGISTRATION_BASELINE = 160;
 const DIRECT_REGISTRATION_BASELINE = 2;
 
 const REGISTRY_CONSUMER_ALLOWLIST = [

@@ -10,3 +10,23 @@
  * no deep imports into capability internals.
  */
 export { SUPRASOC_IDENTITY } from "./core/identity";
+// #7793 BIZ/TENANT slice: one operations array deriving api_soc_*
+// REST routes + mcp_soc_* MCP tools over the core biz service.
+export * from "./doors/operations";
+export {
+  BIZCOPILOT_TENANT_TOOL_ACTIONS,
+  GetRevenueSummaryInputSchema,
+  ManageCategoriesInputSchema,
+  ManageExternalAdsInputSchema,
+  ManageReferralsInputSchema,
+  ManageTenantsInputSchema,
+  buildIntent,
+  getRevenueSummary,
+  manageCategories,
+  manageExternalAds,
+  manageReferrals,
+  manageTenants,
+  type ManageTenantsInput,
+  type ManageTenantsSeams,
+  type SocDoorContext,
+} from "./core/bizService";

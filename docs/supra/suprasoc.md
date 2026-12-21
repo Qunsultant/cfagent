@@ -108,3 +108,22 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+## Direct doors (#7793 BIZ/TENANT slice)
+
+SupraSoc is the BizHub home for the growth/monetization operations
+retired from the deprecated command registry: referral-category
+taxonomy, referral links, external-ad placements, the revenue
+summary those surfaces earn, and BizCopilot tenant administration.
+SupraSub is FinHub billing servicing (subscriptions/invoices/
+refunds) and no "biz" capability home exists, so the slug is `soc`.
+One operations array (`src/supra/suprasoc/doors/operations.ts`)
+over the core service (`src/supra/suprasoc/core/bizService.ts`)
+derives both doors with identical remainders: `api_soc_*` REST
+routes (`/api/v2/soc/api_soc_*`) and `mcp_soc_*` MCP tools
+registered directly from this home — no command registry, no
+SupraFlo, no commands layer between an MCP client and the tool.
+Operations: `manage_categories`, `manage_referrals`,
+`manage_external_ads` (mcp:write), `get_revenue_summary`,
+`manage_tenants` (mcp:admin). Pinned by
+`tests/suprasoc_direct_doors_7793.test.ts`.

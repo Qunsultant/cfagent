@@ -22,6 +22,7 @@ import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { runRestTool } from "../src/server/routes/handlers/restToolBridge";
+import { getRevenueSummary } from "@supra/soc";
 import { handleSchemaRoutes } from "../src/server/routes/handlers/schema";
 import { handleAdsRevenueReferralsRoutes } from "../src/server/routes/handlers/adsRevenueReferrals";
 import { handleAuditRoutes } from "../src/server/routes/handlers/audit";
@@ -91,16 +92,16 @@ describe("delegation: reduced routes execute through IMcpToolCommand", () => {
     );
   });
 
-  it("GET /revenue returns the get_revenue_summary command output", async () => {
+  it("GET /revenue returns the SupraSoc revenue summary (#7793 direct core)", async () => {
     const { sql, orm, audit } = setup();
-    const spy = cannedTool({ get_revenue_summary: { totalRevenue: 4242 } });
     const res = await handleAdsRevenueReferralsRoutes(undefined, undefined, {
       getOrm: () => orm,
       ensureTables: () => sql,
       audit,
     } as never, req("GET", "/api/revenue"), urlOf("/api/revenue"), "/api/revenue", "s1");
-    expect(await res!.json()).toEqual({ totalRevenue: 4242 });
-    expect(spy).toHaveBeenCalledWith("get_revenue_summary", {}, expect.anything());
+    const body = await res!.json();
+    expect(body).toHaveProperty("grossRevenue");
+    expect(McpToolFactory.getTool("get_revenue_summary")).toBeUndefined();
   });
 
   it("GET /payments/gateways keeps its 3-field shape from the command", async () => {
@@ -379,7 +380,7 @@ describe("contract: real ORM, seeded rows, shapes preserved", () => {
   it("GET /revenue passes the ORM summary through", async () => {
     const { sql, orm, audit } = setup();
     const mock = new MockD1Database();
-    const expected = await runRestTool("get_revenue_summary", {}, { env: { AGENT_DB: mock }, orm, sessionId: "s1", audit });
+    const expected = await getRevenueSummary({ env: { AGENT_DB: mock } as never, orm, sessionId: "s1", audit });
     const res = await handleAdsRevenueReferralsRoutes(undefined, undefined, {
       env: { AGENT_DB: mock },
       getOrm: () => orm,
@@ -395,8 +396,8 @@ describe("bridge: restToolBridge dispatches by command name", () => {
     const { orm, audit } = setup();
     const mock = new MockD1Database();
     const ctx = { env: { AGENT_DB: mock }, orm, sessionId: "s1", audit };
-    const out = await runRestTool("get_revenue_summary", {}, ctx);
-    const direct = await McpToolFactory.executeTool("get_revenue_summary", {}, ctx as never);
+    const out = await runRestTool("list_database_tables", {}, ctx);
+    const direct = await McpToolFactory.executeTool("list_database_tables", {}, ctx as never);
     expect(out).toEqual(direct);
   });
 

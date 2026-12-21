@@ -25,7 +25,7 @@ import { describe, it, expect, vi } from "vitest";
 import { DatabaseORM } from "../src/orm";
 import { MockD1Database } from "./mock-d1";
 import { MockSqlStorage } from "./mock-sql";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { executeMCPTool } from "../src/mcps/openaimp";
 import {
   handleAdsRevenueReferralsRoutes,
   handleReferralsAdsRoutes,
@@ -65,8 +65,9 @@ const toolCtx = (overrides: Record<string, any> = {}) => {
   };
 };
 
+// #7793: these tools are SupraSoc direct doors now (mcp_soc_*).
 const runTool = (name: string, input: Record<string, unknown>, ctx: any) =>
-  McpToolFactory.executeTool(name, input, ctx);
+  executeMCPTool(`mcp_soc_${name}`, input, ctx);
 
 describe("resolver: run > session > user > env > builtin(rest)", () => {
   it("defaults to rest when every level is blank", () => {

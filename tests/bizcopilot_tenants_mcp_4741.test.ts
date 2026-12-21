@@ -25,16 +25,18 @@ import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import {
   BIZCOPILOT_TENANT_TOOL_ACTIONS,
-  ManageTenantsCommand,
-} from "../src/mcps/openaimp/bizCopilotTenantCommands";
+  ManageTenantsInputSchema,
+  SUPRASOC_DOOR_OPERATIONS,
+  manageTenants,
+} from "@supra/soc";
 import {
   MCP_PERMISSION_DENIED_CODE,
-  MCP_TOOL_SCOPES,
+  resolveToolScope,
   createInMemoryMcpPermissionPort,
   createProductionMcpPermissionPort,
   scopesForIaaaRoles,
 } from "@supra/sec/authz/mcpPermissionPorts";
-import { MCP_TOOLS } from "../src/mcps/openaimp";
+import { MCP_TOOLS, executeMCPTool } from "../src/mcps/openaimp";
 import { buildMcpCatalog } from "../src/mcps/openaimp/catalog";
 import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
 import { buildOrchestratorSystemPrompt } from "../src/agents/chatPrompt";
@@ -201,43 +203,40 @@ async function runTool(
   world: ReturnType<typeof makeWorld>,
   audits: Array<{ type: string; payload: Record<string, unknown> }> = [],
 ): Promise<string> {
-  const command = new ManageTenantsCommand(world.seams);
-  return command.execute(input, toolContext(userLogin, audits));
+  return manageTenants(input, toolContext(userLogin, audits) as never, world.seams);
 }
 
 describe("registration (#4741)", () => {
-  it("registers manage_tenants in the factory, exactly once", () => {
-    const command = McpToolFactory.getTool("manage_tenants");
-    expect(command).toBeDefined();
-    expect(command).toBeInstanceOf(ManageTenantsCommand);
-    expect(command!.name).toBe("manage_tenants");
-    const names = McpToolFactory.getAllTools().map((t) => t.name);
-    expect(names.filter((n) => n === "manage_tenants")).toHaveLength(1);
+  it("registers mcp_soc_manage_tenants direct from SupraSoc, not the factory (#7793)", () => {
+    expect(McpToolFactory.getTool("mcp_soc_manage_tenants")).toBeUndefined();
+    expect(McpToolFactory.getTool("mcp_soc_manage_tenants")).toBeUndefined();
+    const ops = SUPRASOC_DOOR_OPERATIONS.filter((op) => op.mcpName === "mcp_soc_manage_tenants");
+    expect(ops).toHaveLength(1);
+    expect(ops[0].apiName).toBe("api_soc_manage_tenants");
   });
 
   it("exposes the tool in tools/list", () => {
-    expect(MCP_TOOLS.map((t) => t.name)).toContain("manage_tenants");
+    expect(MCP_TOOLS.map((t) => t.name)).toContain("mcp_soc_manage_tenants");
   });
 
   it("declares the mcp:admin scope and the synchronous classification", () => {
-    expect(MCP_TOOL_SCOPES["manage_tenants"]).toBe("mcp:admin");
-    expect(isSynchronousMcpTool("manage_tenants")).toBe(true);
+    expect(resolveToolScope("mcp_soc_manage_tenants")).toBe("mcp:admin");
+    expect(isSynchronousMcpTool("mcp_soc_manage_tenants")).toBe(true);
   });
 
   it("adds the tool to the served MCP catalogue", () => {
     // #6438: the explorer reads GET /api/mcp/catalog, so the served
     // catalogue is the assertion — and the category is now the tool's
     // permission scope, as served (no hand-written "System & Audit").
-    const entry = buildMcpCatalog().tools.find((t) => t.name === "manage_tenants");
+    const entry = buildMcpCatalog().tools.find((t) => t.name === "mcp_soc_manage_tenants");
     expect(entry).toBeDefined();
     expect(entry!.scope).toBe("mcp:admin");
   });
 
   it("carries the six-action enum in the schema", () => {
-    const command = McpToolFactory.getTool("manage_tenants")!;
-    expect((zodSchemaToJsonSchema(command.zodSchema) as any).required).toEqual(["action"]);
+    expect((zodSchemaToJsonSchema(ManageTenantsInputSchema) as any).required).toEqual(["action"]);
     expect(
-      ((zodSchemaToJsonSchema(command.zodSchema) as any).properties as Record<string, { enum?: string[] }>)["action"]?.enum,
+      ((zodSchemaToJsonSchema(ManageTenantsInputSchema) as any).properties as Record<string, { enum?: string[] }>)["action"]?.enum,
     ).toEqual([...BIZCOPILOT_TENANT_TOOL_ACTIONS]);
     expect(BIZCOPILOT_TENANT_TOOL_ACTIONS).toEqual([
       "list",
@@ -387,8 +386,8 @@ describe("permission coverage (#4741)", () => {
     const auditLogs: Array<{ type: string; payload: Record<string, unknown> }> = [];
     const mockEnv = { AI: {}, ORCHESTRATOR_AGENT: {}, AGENT_SESSIONS: {} } as unknown as Env;
     await expect(
-      McpToolFactory.executeTool(
-        "manage_tenants",
+      executeMCPTool(
+        "mcp_soc_manage_tenants",
         { action: "list" },
         {
           env: mockEnv,
@@ -405,7 +404,7 @@ describe("permission coverage (#4741)", () => {
 
   it("the production port allows a session principal today (recorded defaults — the route gate is the enforcement)", async () => {
     const port = createProductionMcpPermissionPort();
-    const decision = await port.authorize({ kind: "session", login: NON_OPERATOR }, "manage_tenants");
+    const decision = await port.authorize({ kind: "session", login: NON_OPERATOR }, "mcp_soc_manage_tenants");
     expect(decision).toMatchObject({ allowed: true, scope: "mcp:admin" });
   });
 
@@ -423,7 +422,7 @@ describe("permission coverage (#4741)", () => {
     });
     const memberDecision = await memberPort.authorize(
       { kind: "session", login: NON_OPERATOR },
-      "manage_tenants",
+      "mcp_soc_manage_tenants",
     );
     expect(memberDecision.allowed).toBe(false);
     const adminPort = createInMemoryMcpPermissionPort({
@@ -431,7 +430,7 @@ describe("permission coverage (#4741)", () => {
     });
     const adminDecision = await adminPort.authorize(
       { kind: "session", login: OPERATOR },
-      "manage_tenants",
+      "mcp_soc_manage_tenants",
     );
     expect(adminDecision).toMatchObject({ allowed: true, scope: "mcp:admin" });
   });
@@ -446,7 +445,7 @@ describe("steering (#4741)", () => {
       optionsResearchContext: "",
       isAutoOptionsResearchRequest: false,
     });
-    expect(prompt).toContain("'tool_openaimp_manage_tenants'");
+    expect(prompt).toContain("'tool_openaimp_mcp_soc_manage_tenants'");
     expect(prompt).toContain("the tenant id is required");
   });
 });

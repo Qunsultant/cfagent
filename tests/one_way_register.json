@@ -882,7 +882,7 @@
           "src/api/v2/routes/commercialRoutes.ts"
         ],
         "mcp": [
-          "src/mcps/openaimp/bizCopilotTenantCommands.ts"
+          "src/supra/suprasoc/doors/operations.ts"
         ],
         "service": [],
         "missing": [
