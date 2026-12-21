@@ -1,5 +1,4 @@
 import { declareToolScope } from "@supra/sec/authz/mcpPermissionPorts";
-import { defineOperation, type OperationDeclaration } from "../../suprareg/catalogue/operations";
 import { z } from "zod";
 import type { Env } from "../../../types";
 import { supraTikDoorExecutor } from "./executor";
@@ -65,6 +64,8 @@ export const tikOutputSchema = z.object({ operation: z.string(), apiName: z.stri
 export type TikOutput = z.infer<typeof tikOutputSchema>;
 
 export interface TikDoorOperation {
+  capability: "supratik";
+  slug: "tik";
   operation: string;
   apiName: string;
   mcpName: string;
@@ -72,6 +73,7 @@ export interface TikDoorOperation {
   scope: "read" | "write";
   method: "get" | "post" | "put" | "delete";
   path: string;
+  source: string;
   inputSchema: z.ZodTypeAny;
   outputSchema: typeof tikOutputSchema;
   handler: (env: Env, input: Record<string, unknown>) => Promise<TikOutput>;
@@ -90,13 +92,13 @@ export type TikDoorExecutor = (operation: string, env: Env, input: Record<string
 let executor: TikDoorExecutor | undefined = supraTikDoorExecutor;
 export function configureSupraTikDoorExecutor(next: TikDoorExecutor): void { executor = next; }
 async function execute(operation: string, env: Env, input: Record<string, unknown>): Promise<TikOutput> {
-  if (operation === "catalogue") return envelope(operation, SUPRATIK_DOOR_CATALOGUE);
+  if (operation === "catalogue") return envelope(operation, SUPRATIK_OPERATION_LIST);
   if (operation === "health") return envelope(operation, { status: "ok", operations: SUPRATIK_DOOR_OPERATIONS.length });
   if (!executor) return envelope(operation, { error: "executor_not_configured", operation });
   return envelope(operation, await executor(operation, env, input));
 }
 function define(operation: string, description: string, scope: "read" | "write", method: TikDoorOperation["method"], inputSchema: z.ZodTypeAny): TikDoorOperation {
-  return { operation, apiName: apiNameFor(operation), mcpName: mcpNameFor(operation), description, scope, method, path: "/api/v2/tik/" + apiNameFor(operation), inputSchema, outputSchema: tikOutputSchema, handler: (env, input) => execute(operation, env, input) };
+  return { capability: "supratik", slug: "tik", operation, apiName: apiNameFor(operation), mcpName: mcpNameFor(operation), description, scope, method, path: "/api/v2/tik/" + apiNameFor(operation), source: "supratik/doors/operations.ts:SUPRATIK_DOOR_OPERATIONS", inputSchema, outputSchema: tikOutputSchema, handler: (env, input) => execute(operation, env, input) };
 }
 const tikBulkInputSchema = z.object({ verb: z.enum(["pause", "resume", "trigger"]), scope: z.record(z.string(), z.unknown()).optional() }).strict();
 const tikWorkflowStageInputSchema = z.object({ jobId: z.string().min(1), nodePath: z.string().min(1), scheduleType: z.enum(["cron", "interval"]), cron: z.string().optional(), intervalSeconds: z.number().positive().optional(), reason: z.string().optional() }).strict();
@@ -152,7 +154,7 @@ export const SUPRATIK_DOOR_OPERATIONS: TikDoorOperation[] = [
   define("retire_async_job_alarms", "SupraTik retire async job alarms", "write", "post", tikEmptyInputSchema),
 ];
 
-export const SUPRATIK_DOOR_CATALOGUE = SUPRATIK_DOOR_OPERATIONS.map((op) => ({ operation: op.operation, apiName: op.apiName, mcpName: op.mcpName, method: op.method, path: op.path, scope: op.scope, description: op.description }));
+export const SUPRATIK_OPERATION_LIST = SUPRATIK_DOOR_OPERATIONS.map((op) => ({ operation: op.operation, apiName: op.apiName, mcpName: op.mcpName, method: op.method, path: op.path, scope: op.scope, description: op.description }));
 
 export const SUPRATIK_MCP_TOOL_METADATA = SUPRATIK_DOOR_OPERATIONS.map((op) => ({ name: op.mcpName, scope: (op.scope === "write" ? "mcp:write" : "mcp:read") as "mcp:read" | "mcp:write", executionMode: "sync" as const, description: op.description }));
 
@@ -167,25 +169,38 @@ export function registerSupraTikMcpTools(server: McpServer, env: Env): void {
 }
 
 /**
- * #7793: SupraReg operation declarations derived in-home from the
- * one registry above — the generated aggregator
- * (suprareg/catalogue/operationCatalogue.generated.ts) imports this
- * export; no hand adapter in SupraReg.
+ * #7506 — SupraTik async-job alarm operations (moved here from
+ * supratikCatalogue.ts, #7793: no catalogue file between a
+ * definition and its doors).
  */
-export const SUPRATIK_OPERATION_DECLARATIONS: readonly OperationDeclaration[] =
-  SUPRATIK_DOOR_OPERATIONS.map((op) =>
-    defineOperation({
-      capability: "supratik",
-      slug: "tik",
-      operation: op.operation,
-      apiName: op.apiName,
-      mcpName: op.mcpName,
-      scope: op.scope,
-      method: op.method,
-      path: op.path,
-      description: op.description,
-      inputSchema: op.inputSchema,
-      outputSchema: op.outputSchema,
-      source: "supratik/doors/operations.ts:SUPRATIK_DOOR_OPERATIONS",
-    }),
-  );
+/** #7506: async-job alarm operations in the SupraTik home (scheduling lives here only). */
+export const SUPRATIK_ASYNC_JOB_ALARM_OPERATIONS: readonly string[] = [
+  "retireAsyncJobAlarms",
+];
+
+export const SupraTikAsyncJobAlarmCatalogueSchema = z.object({
+  capability: z.literal("supratik"),
+  alias: z.literal("@supra/tik"),
+  surfaces: z.array(z.enum(["api", "mcp"])),
+  operations: z.array(z.string()),
+  operationCount: z.number(),
+});
+export type SupraTikAsyncJobAlarmCatalogue = z.infer<typeof SupraTikAsyncJobAlarmCatalogueSchema>;
+
+export function supraTikAsyncJobAlarmCatalogue(): SupraTikAsyncJobAlarmCatalogue {
+  return SupraTikAsyncJobAlarmCatalogueSchema.parse({
+    capability: "supratik",
+    alias: "@supra/tik",
+    surfaces: ["api", "mcp"],
+    operations: [...SUPRATIK_ASYNC_JOB_ALARM_OPERATIONS],
+    operationCount: SUPRATIK_ASYNC_JOB_ALARM_OPERATIONS.length,
+  });
+}
+
+/** SupraReg registry entry (name -> module binding, SW-45 proposed). */
+export const SUPRATIK_REGISTRY_ENTRY = {
+  name: "supratik",
+  alias: "@supra/tik",
+  module: "src/supra/supratik/index.ts",
+  surfaces: ["api", "mcp"],
+} as const;

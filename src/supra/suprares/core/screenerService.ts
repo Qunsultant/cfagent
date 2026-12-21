@@ -94,7 +94,7 @@ export function createScreenerService(env: Env, deps: ScreenerServiceDeps) {
       const message = err instanceof Error ? err.message : String(err);
       const unavailable = /AGENT_DB is not bound/.test(message);
       throw new ScreenerServiceError(unavailable ? 503 : 500, message, {
-        ...(unavailable ? { code: "SCREENER_RUN_LEDGER_NOT_CONFIGURED" } : {}),
+        code: unavailable ? "SCREENER_RUN_LEDGER_NOT_CONFIGURED" : "FAILURE_UNEXPECTED_ERROR",
         details: { runs: [] },
       });
     }
@@ -118,7 +118,7 @@ export function createScreenerService(env: Env, deps: ScreenerServiceDeps) {
       : null;
     if (!blob) {
       const label = format === "pdf" ? "report" : `${format.toUpperCase()} report`;
-      throw new ScreenerServiceError(404, `No screener ${label} available yet`);
+      throw new ScreenerServiceError(404, `No screener ${label} available yet`, { code: "FAILURE_REPORT_ARTIFACT_MISSING" });
     }
     return { ...blob, contentType: DOWNLOAD_CONTENT_TYPES[format] };
   }
@@ -169,6 +169,7 @@ export function createScreenerService(env: Env, deps: ScreenerServiceDeps) {
         throw new ScreenerServiceError(
           404,
           out.pdfError || "No screener run to regenerate",
+          { code: "FAILURE_REPORT_ARTIFACT_MISSING" },
         );
       }
       return {

@@ -9,7 +9,7 @@
 import {
   OPERATION_SEED_ROWS,
   type OperationSeedRow,
-} from "../catalogue/operations.generated";
+} from "../operations.generated";
 
 export { OPERATION_SEED_ROWS, type OperationSeedRow };
 

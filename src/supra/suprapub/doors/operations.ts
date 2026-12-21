@@ -17,7 +17,6 @@
  */
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { defineOperation, type OperationDeclaration } from "../../suprareg/catalogue/operations";
 import { SUPRAPUB_CHANNELS } from "../core/channels";
 import {
   SUPRAPUB_EMAIL_DOOR,
@@ -67,10 +66,17 @@ export type SupraPubDoorCatalogue = z.infer<
 
 /** One door operation: one schema pair generating REST + MCP. */
 export interface SupraPubDoorOperation {
+  capability: "suprapub";
+  slug: "pub";
+  /** Operation remainder; surface names are pub_<operation>. */
+  operation: string;
   /** MCP tool name (pub_* short slug). */
   name: string;
+  apiName: string;
+  mcpName: string;
   description: string;
-  scope: "mcp:read" | "mcp:write";
+  scope: "read" | "write";
+  source: string;
   method: "get" | "post";
   /** REST path (/api/v2/pub/* short slug). */
   path: string;
@@ -99,12 +105,17 @@ const SUPRAPUB_EDGE_DOORS = [
   },
 ] as const;
 
-export const SUPRAPUB_DOOR_OPERATIONS: readonly SupraPubDoorOperation[] = [
+type SupraPubDoorOperationInput = Omit<
+  SupraPubDoorOperation,
+  "capability" | "slug" | "operation" | "apiName" | "mcpName" | "source"
+>;
+
+const SUPRAPUB_DOOR_OPERATION_INPUTS: readonly SupraPubDoorOperationInput[] = [
   {
     name: "pub_door_catalogue",
     description:
       "SupraPub delivery door catalogue (channels, API + MCP surfaces).",
-    scope: "mcp:read",
+    scope: "read",
     method: "get",
     path: "/api/v2/pub/door",
     inputSchema: SupraPubEmptyInputSchema,
@@ -114,7 +125,7 @@ export const SUPRAPUB_DOOR_OPERATIONS: readonly SupraPubDoorOperation[] = [
   {
     name: SUPRAPUB_EMAIL_DOOR.name,
     description: SUPRAPUB_EMAIL_DOOR.description,
-    scope: "mcp:read",
+    scope: "read",
     method: "get",
     path: SUPRAPUB_EMAIL_DOOR.path,
     inputSchema: SupraPubEmptyInputSchema,
@@ -125,7 +136,7 @@ export const SUPRAPUB_DOOR_OPERATIONS: readonly SupraPubDoorOperation[] = [
   {
     name: SUPRAPUB_SOCIAL_DOOR.name,
     description: SUPRAPUB_SOCIAL_DOOR.description,
-    scope: "mcp:read",
+    scope: "read",
     method: "get",
     path: SUPRAPUB_SOCIAL_DOOR.path,
     inputSchema: SupraPubEmptyInputSchema,
@@ -136,7 +147,7 @@ export const SUPRAPUB_DOOR_OPERATIONS: readonly SupraPubDoorOperation[] = [
   {
     name: SUPRAPUB_SEND_DOOR.name,
     description: SUPRAPUB_SEND_DOOR.description,
-    scope: "mcp:write",
+    scope: "write",
     method: "post",
     path: SUPRAPUB_SEND_DOOR.path,
     inputSchema: SupraPubSendInputSchema,
@@ -146,7 +157,24 @@ export const SUPRAPUB_DOOR_OPERATIONS: readonly SupraPubDoorOperation[] = [
   },
 ];
 
-/** Catalogue derived from the registry — never hand-listed. */
+/**
+ * The one definitions, uniform fields derived in-home at
+ * construction (#7793): scripts/generate-operations.mjs reads
+ * SUPRAPUB_DOOR_OPERATIONS directly — no catalogue file, no
+ * declaration aggregation, no adapter.
+ */
+export const SUPRAPUB_DOOR_OPERATIONS: readonly SupraPubDoorOperation[] =
+  SUPRAPUB_DOOR_OPERATION_INPUTS.map((op) => ({
+    ...op,
+    capability: "suprapub" as const,
+    slug: "pub" as const,
+    operation: op.name.replace(/^pub_/, ""),
+    apiName: op.name,
+    mcpName: op.name,
+    source: "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS",
+  }));
+
+/** Door list derived from the registry — never hand-listed. */
 export function supraPubDoorCatalogue(): SupraPubDoorCatalogue {
   return SupraPubDoorCatalogueSchema.parse({
     ok: true,
@@ -176,7 +204,9 @@ export function supraPubDoorCatalogue(): SupraPubDoorCatalogue {
 export const SUPRAPUB_MCP_TOOL_METADATA = SUPRAPUB_DOOR_OPERATIONS.map(
   (op) => ({
     name: op.name,
-    scope: op.scope,
+    scope: (op.scope === "write" ? "mcp:write" : "mcp:read") as
+      | "mcp:read"
+      | "mcp:write",
     executionMode: "sync" as const,
     description: op.description,
   }),
@@ -211,21 +241,3 @@ export function registerSupraPubMcpTools(
   }
 }
 
-/** #7793: SupraReg declarations derived in-home from the one registry. */
-export const SUPRAPUB_OPERATION_DECLARATIONS: readonly OperationDeclaration[] =
-  SUPRAPUB_DOOR_OPERATIONS.map((op) =>
-    defineOperation({
-      capability: "suprapub",
-      slug: "pub",
-      operation: op.name.replace(/^pub_/, ""),
-      apiName: op.name,
-      mcpName: op.name,
-      scope: op.scope === "mcp:write" ? "write" : "read",
-      method: op.method,
-      path: op.path,
-      description: op.description,
-      inputSchema: op.inputSchema,
-      outputSchema: op.outputSchema,
-      source: "suprapub/doors/operations.ts:SUPRAPUB_DOOR_OPERATIONS",
-    }),
-  );

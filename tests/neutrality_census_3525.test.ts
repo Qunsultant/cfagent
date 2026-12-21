@@ -2369,7 +2369,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/trading/screeningProvider.ts", "etrade", 10],
   ["src/trading/screeningProvider.ts", "yahoo", 9],
   ["src/trading/screeningSchemas.ts", "etrade", 4],
-  ["src/trading/screeningSchemas.ts", "yahoo", 3],
+  ["src/trading/screeningSchemas.ts", "yahoo", 5], // #8018 INTEGRATION: dataMode envelope enum/type name the mode ids verbatim (vocabulary owned by stream B)
   ["src/trading/slack/agent.ts", "etrade", 62],
   ["src/trading/slack/agent.ts", "yahoo", 2],
   ["src/trading/stockQuoteSource.ts", "alpaca", 1],
@@ -3524,10 +3524,10 @@ const BASELINE: Array<[string, string, number]> = [
   // four schema-default literals; no new provider-brand usage.
   ["src/data/migrations/meta/0008_snapshot.json", "etrade", 4],
   // #7469 INTEGRATION: dispatch moved verbatim to SupraVia home;
-  // etrade rows split routeDispatch 39 + doorCatalogue 3.
+  // etrade rows split routeDispatch 39 + doors/operations 3.
   ["src/supra/supravia/routeDispatch.ts", "alpaca", 4],
   ["src/supra/supravia/routeDispatch.ts", "etrade", 39],
-  ["src/supra/supravia/doorCatalogue.ts", "etrade", 3],
+  ["src/supra/supravia/doors/operations.ts", "etrade", 3],
   // Baseline update (#7424, 2026-12-11): schema file 0010's snapshot
   // is the same Drizzle Kit generation (renumbered to the next free
   // number at the v3 rebase: main carries 0007/0008/0009), so the same four `DEFAULT 'etrade'`
@@ -3854,7 +3854,10 @@ const BASELINE: Array<[string, string, number]> = [
   // in SupraSec broker-settings paths included); generated from the
   // one definitions, descriptions not copied, no new brand usage.
   ["src/client/v2/operationClient.generated.ts", "etrade", 40],
-  ["src/supra/suprareg/catalogue/operations.generated.ts", "etrade", 112],
+  ["src/supra/suprareg/operations.generated.ts", "etrade", 112],
+  // #8018 INTEGRATION: the v2 client seam carries the same mode ids +
+  // variant id verbatim; naming the provider is the mode vocabulary.
+  ["src/supra/supraexp/hubs/equityhub/fluent/stockScreenerV2Client.ts", "yahoo", 3],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

@@ -26,7 +26,7 @@ import { registerMessagingSocialRoutes, handleUnifiedMessagingSocialRoutes } fro
 import { registerPrivacyUserRoutes, handleUnifiedPrivacyUserRoutes } from "./routes/privacyUserRoutes";
 import { registerOpsRoutes, handleUnifiedOpsRoutes } from "./routes/opsRoutes";
 import { registerCatalogRoutes, handleUnifiedCatalogRoutes } from "@supra/reg";
-import { applyGeneratedOperationIds } from "../../supra/suprareg/catalogue/operationDoors";
+import { GENERATED_OPERATION_DOORS } from "../../supra/suprareg/operations.generated";
 
 let cachedSpecApp: ReturnType<typeof createDomainOpenApiApp> | null = null;
 function getUnifiedDomainSpecApp() {
@@ -106,7 +106,7 @@ export function getPlatformOpenApiDocument(baseV2Doc?: Record<string, unknown>) 
   const v2Components = (v2Doc.components ?? {}) as Record<string, Record<string, unknown>>;
   const domainComponents = (domainDoc.components ?? {}) as Record<string, Record<string, unknown>>;
 
-  return applyGeneratedOperationIds({
+  const document = {
     openapi: "3.1.0",
     info: {
       title: cfg.openApiTitle,
@@ -125,5 +125,21 @@ export function getPlatformOpenApiDocument(baseV2Doc?: Record<string, unknown>) 
         ...(v2Components.schemas ?? {}),
       },
     },
-  });
+  };
+  // #7793: OpenAPI operationIds for migrated operations derive
+  // from the one definitions via the generated doors manifest —
+  // applied directly here, no intermediate catalogue/door layer.
+  // A disagreeing served id is left untouched and fails the
+  // generator parity check by name.
+  const paths = document.paths as Record<
+    string,
+    Record<string, { operationId?: string }>
+  >;
+  for (const door of GENERATED_OPERATION_DOORS) {
+    const operation = paths[door.api.path]?.[door.api.method.toLowerCase()];
+    if (operation && !operation.operationId) {
+      operation.operationId = door.api.name;
+    }
+  }
+  return document;
 }

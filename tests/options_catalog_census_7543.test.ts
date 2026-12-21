@@ -152,7 +152,7 @@ describe("options catalog census (#7543)", () => {
     expect(readFileSync("src/supra/supravia/routeDispatch.ts", "utf8")).not.toContain(
       "handleCatalogRoutes",
     );
-    expect(readFileSync("src/supra/supravia/doorCatalogue.ts", "utf8")).not.toContain(
+    expect(readFileSync("src/supra/supravia/doors/operations.ts", "utf8")).not.toContain(
       '"handleCatalogRoutes"',
     );
     expect(

@@ -78,7 +78,7 @@ describe("suprapub door registry (#7647)", () => {
     const op = SUPRAPUB_DOOR_OPERATIONS.find((o) => o.name === "pub_send");
     expect(op?.path).toBe("/api/v2/pub/send");
     expect(op?.method).toBe("post");
-    expect(op?.scope).toBe("mcp:write");
+    expect(op?.scope).toBe("write");
     // No caller threaded => the door itself refuses (defense in
     // depth behind REST 401 / per-request MCP caller).
     const output = op?.outputSchema.parse(

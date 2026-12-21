@@ -210,4 +210,4 @@ export {
   supraSetDoorCatalogue,
   SUPRASET_REGISTRY_ENTRY,
   type SupraSetDoorCatalogue,
-} from "./doorCatalogue";
+} from "./doors/operations";

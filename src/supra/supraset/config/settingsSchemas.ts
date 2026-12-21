@@ -4,7 +4,7 @@
  *
  * One schema per surface feeds BOTH the v2 Hono API (@hono/zod-openapi) and
  * the MCP tools (@hono/mcp), so the surfaces cannot drift (extraction rule 4).
- * Plain `zod` (the doorCatalogue precedent).
+ * Plain `zod` (the doors/operations precedent).
  */
 import { z } from "zod";
 

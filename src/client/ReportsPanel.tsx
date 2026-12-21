@@ -24,6 +24,7 @@ import { ResearchRunDetail } from "./chat/tabs/ResearchRunDetail";
 import { replayReport, replaySummary, type ReplayResponse } from "./replayReport";
 import { ResearchIdeasBrowser } from "./chat/tabs/ResearchIdeasBrowser";
 import { ResearchTrackRecord } from "./chat/tabs/ResearchTrackRecord";
+import { SupraDocReportsSurface, SupraExpThemeProvider } from "@supra/exp";
 import "./reports.deprecated.css";
 
 export interface ReportItem {
@@ -136,10 +137,10 @@ export function ReportsPanel() {
   // panelMode/setPanelMode names, so the panel below is untouched).
   // `view` is taken by the hub tab, hence a distinct inner param.
   const { activeTab: panelMode, handleTabChange: setPanelMode } =
-    useUrlSyncedTabs<"reports" | "ideas" | "track">({
+    useUrlSyncedTabs<"reports" | "ideas" | "track" | "supradoc">({
       param: "reportsTab",
-      isValid: (v): v is "reports" | "ideas" | "track" =>
-        v === "reports" || v === "ideas" || v === "track",
+      isValid: (v): v is "reports" | "ideas" | "track" | "supradoc" =>
+        v === "reports" || v === "ideas" || v === "track" || v === "supradoc",
       defaultTab: "reports",
     });
   const [semanticMode, setSemanticMode] = useState(false);
@@ -239,9 +240,12 @@ export function ReportsPanel() {
           { id: "reports", label: "Reports" },
           { id: "ideas", label: "Watchlist & Rejected" },
           { id: "track", label: "Track Record" },
+          { id: "supradoc", label: "SupraDoc" },
         ]}
       />
-      {panelMode === "track" ? (
+      {panelMode === "supradoc" ? (
+        <SupraExpThemeProvider><SupraDocReportsSurface /></SupraExpThemeProvider>
+      ) : panelMode === "track" ? (
         <ResearchTrackRecord />
       ) : panelMode === "ideas" ? (
         <ResearchIdeasBrowser

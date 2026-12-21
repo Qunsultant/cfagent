@@ -24,7 +24,7 @@ import {
   writeSupraSetSettings,
   type SupraSetSettingsStore,
 } from "@supra/set";
-import { SUPRASET_DOOR_ENTRY } from "../src/supra/supravia/doorCatalogue";
+import { SUPRASET_DOOR_ENTRY } from "../src/supra/supravia/doors/operations";
 
 function memoryStore(): SupraSetSettingsStore & { rows: Map<string, string> } {
   const rows = new Map<string, string>();

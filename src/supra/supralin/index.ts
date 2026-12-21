@@ -57,6 +57,6 @@ export {
   SUPRALIN_MCP_TOOLS,
   SUPRALIN_REGISTRY_ENTRY,
   type SupraLinDoorCatalogue,
-} from "./doorCatalogue";
+} from "./doors/operations";
 export { registerSupraLinMcpTools } from "./mcp/reconcileTools";
 export { SUPRALIN_IDENTITY } from "./core/identity";

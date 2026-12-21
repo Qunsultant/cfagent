@@ -10,30 +10,31 @@ Governing ways that apply to this capability: the cross-cutting ways in the [cat
 
 ## Capability ways
 
-### Operation auto-catalogue way (suprareg-SW-1)
+### Operation generation way (suprareg-SW-1)
 
-Every MCP/API operation is declared once in its capability home
-(`*_DOOR_OPERATIONS` / `*_OPERATIONS`, SupraReg declaration shape in
-`src/supra/suprareg/catalogue/operations.ts`) and automatically
-appears in `OPERATION_CATALOGUE` (`@supra/reg/operations`): each
-home derives `*_OPERATION_DECLARATIONS` in-home and the aggregator
-is generated from those exports
-(`scripts/generate-operations.mjs`), never a per-operation entry
-and never a hand adapter. The same one definition generates the
-API door, MCP door, OpenAPI operation, typed client and SupraReg
-operation seed row; unmigrated legacy operations are an exact
-shrink-only census, not registration. Canonical names derive as
-`api_<slug>_<operation>` / `mcp_<slug>_<operation>` (#7843); legacy
-families record actual names with the canonical target alongside.
-No commands/interaction layer sits between a declaration and its
-catalogue entry (#7793).
+Every MCP/API operation is defined once in its capability door
+home (`src/supra/<capability>/doors/*_OPERATIONS`, uniform
+definition fields + one Zod schema) and
+`scripts/generate-operations.mjs` reads those definitions
+DIRECTLY to generate the API door, MCP door, OpenAPI operation,
+typed client and SupraReg operation seed row
+(`src/supra/suprareg/operations.generated.ts`). No catalogue
+file, no `*_OPERATION_DECLARATIONS` aggregation, no family
+adapter and no commands/interaction layer sits between a
+definition and generation (owner ruling 2026-12-21); unmigrated
+legacy operations are an exact shrink-only census, not
+registration. Canonical names derive as
+`api_<slug>_<operation>` / `mcp_<slug>_<operation>` (#7843);
+legacy families record actual names in the definition.
 
-**Intent:** one platform registry; a new operation cannot exist
-uncatalogued, and the catalogue cannot drift from declarations.
-**Determinism:** derivation from declarations + census pin.
-**Evidence:** `tests/suprareg_operation_catalogue_7793.test.ts` +
-`tests/operation_generation_7793.test.ts` —
-derived invariant (SW-23): every door-home declaration export is
-aggregated, every catalogue entry traces to a declaration, every
-literal `registerTool` name in a capability home is catalogued.
-Added 2026-12-20 by #7793 foundation slice.
+**Intent:** one platform registry generated from the one
+definitions; a new operation cannot exist unregistered, and
+registration cannot drift from definitions.
+**Determinism:** direct generation from definitions + census pin.
+**Evidence:** `tests/operation_generation_7793.test.ts` —
+derived invariant (SW-23): generated doors/seed/client/OpenAPI
+are exactly the door-home definitions, every literal
+`registerTool` name in a capability home is a definition, and
+zero intermediate catalogue/declaration files remain in `src/`.
+Added 2026-12-20 by #7793; direct-generation form 2026-12-21.
+
