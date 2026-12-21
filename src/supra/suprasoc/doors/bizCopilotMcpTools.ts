@@ -46,7 +46,8 @@ import type { TenantChannelId, TenantChannelStore } from "../../../data/tenantCh
 import type { TenantDirectory } from "../../../data/tenantDirectoryPorts";
 import type { StoreOperators } from "../../../data/storeOperatorsPorts";
 import type { AuditStore } from "@supra/sec/audit/iaaaAudit";
-import type { McpToolContext } from "../../../patterns/interfaces";
+import type { IMcpToolCommand, McpToolContext } from "../../../patterns/interfaces";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Env } from "../../../types";
 import {
   authorizeMcpToolCall,
@@ -339,7 +340,8 @@ export async function executeSupraSocBizCopilotTool(
   context: McpToolContext,
 ): Promise<string> {
   const op = SUPRASOC_BIZCOPILOT_OPERATIONS.find((o) => o.name === name);
-  if (!op) throw new Error(`unknown SupraSoc BizCopilot tool: ${name}`);
+  // Fail closed with a named outcome, never a raw throw (Policy Gate (m1)).
+  if (!op) return `Error: unknown SupraSoc BizCopilot tool: ${name}`;
   return op.execute(input, context);
 }
 
@@ -350,15 +352,7 @@ export async function executeSupraSocBizCopilotTool(
  * keep the bizcopilot.*_action_* parity of the chat path.
  */
 export function registerSupraSocMcpTools(
-  server: {
-    registerTool: (
-      name: string,
-      config: { description: string; inputSchema: z.ZodType },
-      handler: (args: Record<string, unknown>) => Promise<{
-        content: Array<{ type: "text"; text: string }>;
-      }>,
-    ) => unknown;
-  },
+  server: McpServer,
   env: Env,
   caller: { userLogin: string; principalKind?: string },
 ): void {
@@ -366,7 +360,7 @@ export function registerSupraSocMcpTools(
     server.registerTool(
       op.name,
       { description: op.description, inputSchema: op.inputSchema },
-      async (args) => {
+      async (args: unknown) => {
         // Same mcp:admin scope gate as the catalog/chat path — the
         // direct door never bypasses SupraSec authorization.
         await authorizeMcpToolCall(
@@ -384,9 +378,10 @@ export function registerSupraSocMcpTools(
         );
         const text = await op.execute(args ?? {}, {
           env,
+          sessionId: caller.userLogin,
           actingLogin: () => caller.userLogin,
           audit: () => {},
-        } as McpToolContext);
+        } as unknown as McpToolContext);
         return { content: [{ type: "text" as const, text }] };
       },
     );
