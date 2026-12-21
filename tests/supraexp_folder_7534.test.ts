@@ -79,6 +79,7 @@ describe("SupraExp folder (#7534)", () => {
     for (const file of files) {
       if (file.startsWith(SUPRAEXP_HOME)) continue;
       const text = readFileSync(file, "utf8");
+      if (!text.includes("supraexp")) continue;
       for (const m of text.matchAll(SPECIFIER)) {
         const spec = m[1];
         if (!spec.startsWith(".")) continue;
@@ -100,6 +101,7 @@ describe("SupraExp folder (#7534)", () => {
     for (const file of files) {
       if (file.startsWith(SUPRAEXP_HOME)) continue;
       const text = readFileSync(file, "utf8");
+      if (!text.includes("@supra/exp/")) continue;
       for (const m of text.matchAll(SPECIFIER)) {
         const spec = m[1];
         if (spec.startsWith("@supra/exp/")) {
