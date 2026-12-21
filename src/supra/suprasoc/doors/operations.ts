@@ -136,7 +136,7 @@ export const SUPRASOC_DOOR_CATALOGUE = SUPRASOC_DOOR_OPERATIONS.map((op) => ({
 /** MCP metadata derived from the registry (v2 scope vocabulary). */
 export const SUPRASOC_MCP_TOOL_METADATA = SUPRASOC_DOOR_OPERATIONS.map((op) => ({
   name: op.mcpName,
-  scope: "mcp:write" as const,
+  scope: op.scope,
   executionMode: "sync" as const,
   description: op.description,
 }));
