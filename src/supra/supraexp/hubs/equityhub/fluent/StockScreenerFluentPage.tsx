@@ -7,8 +7,7 @@ import React, { useEffect, useState } from "react";
 import { SupraExpThemeProvider, Text, Card, MessageBar, MessageBarBody, Spinner, Button, Badge, Tab, TabList, tokens } from "../../../seam";
 import { GeneratedFormSection, GeneratedTableSection, bindCatalogueEnum } from "../../../generated";
 import { EquityGeneratedSurface } from "../../../invhub/equity/generated";
-import { UNIVERSES, PROVIDERS } from "@supra/reg/client";
-import { STOCK_SCREEN_PROVIDERS } from "../../../../../shared/stockScreenProviders";
+import { UNIVERSES, PROVIDERS, SCREENER_DATA_MODES, STOCK_SCREEN_PROVIDER_IDS } from "@supra/reg/client";
 import { codedMessage, resolveOutcome } from "../../../../../outcomes/outcomeAspects";
 
 /** Cataloged outcome only (#2573): server code resolving in the outcome
@@ -24,7 +23,7 @@ const RUN_SCHEMA_BASE = {
   properties: {
     universe: { type: "string", title: "Universe", default: "NASDAQ100" },
     providerId: { type: "string", title: "Provider", default: "yahoo" },
-    dataMode: { type: "string", title: "Data mode", oneOf: [{ const: "broker-yahoo", title: "Broker + Yahoo" }, { const: "yahoo-only", title: "Yahoo only (no broker)" }], default: "yahoo-only" },
+    dataMode: { type: "string", title: "Data mode", oneOf: SCREENER_DATA_MODES.map((m) => ({ const: m.id, title: m.label })), default: "yahoo-only" },
   },
   required: ["universe", "providerId", "dataMode"],
 };
@@ -35,7 +34,7 @@ export const RUN_SCHEMA = bindCatalogueEnum(
   bindCatalogueEnum(RUN_SCHEMA_BASE as any, "universe",
     UNIVERSES.map((e) => ({ value: e.id.toUpperCase(), label: e.shortName }))),
   "providerId",
-  PROVIDERS.filter((e) => (STOCK_SCREEN_PROVIDERS as readonly string[]).includes(e.id))
+  PROVIDERS.filter((e) => (STOCK_SCREEN_PROVIDER_IDS as readonly string[]).includes(e.id))
     .map((e) => ({ value: e.id, label: e.shortName })),
 );
 

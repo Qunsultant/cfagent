@@ -8,4 +8,15 @@ Capability doc: [`../suprareg.md`](../suprareg.md). Catalogue index: [`../supraw
 
 Governing ways that apply to this capability: the cross-cutting ways in the [catalogue index](../supraway.md) (singular responsibility, isolate, consume, unify, one-way building, AOP-by-default, split-on-touch, move-on-touch, capability-maintenance) and the substrate ways of SupraSec, SupraReg, SupraSet, SupraRec, and SupraWho.
 
-SupraReg owns no capability-specific way yet; the governing ways above are its complete way set. A new SupraReg way joins this file as `suprareg-SW-1` with pattern and enforcement defined, approved on entry.
+## suprareg-SW-1 — one vocabulary definition, derived everywhere
+
+Pattern: sectors, universes, providers, brokers, modes and capabilities
+are defined once in `src/supra/suprareg/catalogue/*`. Every other
+surface derives — the server vocabulary reader, client pickers, door
+enums, feed matrix, trading registry tables. A redundant duplicate
+definition is deprecated in place and archived path-mirrored with
+zero-caller proof both ways; unique code moves to its one home, never
+archives. Defaults stay externalized configuration, not code literals.
+
+Enforcement: `tests/vocabulary_singularity_8016.test.ts` (zero-duplicate
+pin, #8016) plus the axis pins in `tests/vocabulary_5515.test.ts`.
