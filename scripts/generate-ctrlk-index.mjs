@@ -17,6 +17,8 @@
  *
  * CI/CD: the drift test tests/ctrlk_generated_7947.test.ts runs in the
  * PR test shards, and scripts/verify-tier1.sh runs `--check`, so every
+ * Entries carry id only, never a ?tab= url literal: the registry
+ * layer (routes.ts/router.ts) owns url construction (#7320 census).
  * PR that adds/renames/retires a surface fails until Ctrl+K is
  * regenerated. Never hand-edit the generated files.
  */
@@ -63,7 +65,6 @@ export function navSurfaceEntries(navConfig) {
       precedence: (r.navEntry.navOrder ?? 0) + 1,
       category: r.category,
       icon: r.icon,
-      url: r.url,
     });
   }
   let syntheticOrder = 0;
@@ -80,7 +81,6 @@ export function navSurfaceEntries(navConfig) {
       precedence: 1000 + syntheticOrder,
       category: s.category,
       icon: s.icon,
-      url: `?tab=${s.id}`,
     });
   }
   return entries;
@@ -108,7 +108,6 @@ export function generateNavSurfacesSource(navConfig) {
   lines.push('  kind: "navSurface";');
   lines.push("  category: string;");
   lines.push("  icon: string;");
-  lines.push("  url: string;");
   lines.push("}");
   lines.push("");
   lines.push("export const NAV_SURFACES: readonly NavSurfaceEntry[] = [");
@@ -125,7 +124,6 @@ export function generateCtrlKIndexSource(navConfig) {
     label: e.shortName,
     category: e.category,
     icon: e.icon,
-    url: e.url,
   }));
   const lines = HEADER(
     "Derived from the SupraReg navSurface registration (src/supra/suprareg/catalogue/navSurfaces.generated.ts); StockSearchBar consumes only this index.",
@@ -136,7 +134,6 @@ export function generateCtrlKIndexSource(navConfig) {
   lines.push("  label: string;");
   lines.push("  category: string;");
   lines.push("  icon: string;");
-  lines.push("  url: string;");
   lines.push("}");
   lines.push("");
   lines.push("export const CTRL_K_NAV_INDEX: readonly CtrlKNavEntry[] = [");

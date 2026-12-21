@@ -71,6 +71,18 @@ describe("Ctrl+K generated from SupraReg (#7947)", () => {
     expect(ids).toContain("schedules");
   });
 
+  it("generated entries carry id only, no ?tab= url literal (#7320 census)", () => {
+    for (const rel of [
+      "src/client/ctrlKIndex.generated.ts",
+      "src/supra/suprareg/catalogue/navSurfaces.generated.ts",
+    ]) {
+      expect(read(rel), rel).not.toContain("?tab=");
+      expect(read(rel), rel).not.toContain("?view=");
+    }
+    for (const e of CTRL_K_NAV_INDEX) expect(e).not.toHaveProperty("url");
+    for (const e of NAV_SURFACES) expect(e).not.toHaveProperty("url");
+  });
+
   it("palette consumes the generated index only (no hand list)", () => {
     const palette = read("src/client/components/StockSearchBar.tsx");
     expect(palette).toContain("CTRL_K_NAV_INDEX");
