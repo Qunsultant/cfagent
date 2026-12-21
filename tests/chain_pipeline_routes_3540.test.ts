@@ -60,7 +60,7 @@ import {
   buildAnalyzeJobSurfaceView,
   ensureAnalyzePipelineJobs,
 } from "../src/services/analyzePipelineJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
 import {
   GENERATE_PIPELINE_CATALOG,
   buildGenerateJobSurfaceView,

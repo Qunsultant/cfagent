@@ -40,7 +40,7 @@ import {
   recordUnifiedOptionsRun,
   type UnifiedOptionsRunRecord,
 } from "../services/optionsServeRecord";
-import type { CanonicalReportStoreSeam } from "../services/generateJobs";
+import type { CanonicalReportStoreSeam } from "@supra/doc";
 import { recordUnifiedOptionsRunThroughLeg } from "./optionsCanonicalLeg";
 import { resolveTenantProviders } from "../services/tenantProviders";
 import {
@@ -123,7 +123,7 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
     let pdfError: string | undefined;
     let reportUrl: string | undefined;
     try {
-      const { runReportPipeline } = await import("../services/unifiedReportPipeline");
+      const { runReportPipeline } = await import("@supra/doc");
       const pipelineResult = await runReportPipeline(
         ctx.env as never,
         null as never,

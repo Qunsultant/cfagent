@@ -8,7 +8,7 @@
  * no silent failures. Never throws: a door refusal or throw records
  * `status: "failed"` with its coded reason.
  */
-import type { CanonicalReportStoreSeam } from "../services/canonicalReportLeg";
+import type { CanonicalReportStoreSeam } from "@supra/doc/storage";
 import type { ScheduledReportInput } from "../services/scheduledReports";
 import type { ResearchReport } from "../services/researchPipeline";
 import type { ResearchReportArtifactOutcome } from "../trading";

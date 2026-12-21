@@ -17,7 +17,7 @@ import {
   GenerateJobRegistry,
   runGenerateJob,
   type GenerateJobDefinition,
-} from "../src/services/generateJobs";
+} from "@supra/doc";
 import { generateStepDepsForScheduledAgent } from "../src/agents/scheduledTasksPipeline";
 import { generateStepDepsForWorkflow } from "../src/workflows/jobPipelineWorkflow";
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
