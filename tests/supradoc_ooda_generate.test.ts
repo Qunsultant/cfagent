@@ -27,7 +27,7 @@ import { fileURLToPath } from "node:url";
 import * as XLSX from "@e965/xlsx";
 import type { Env } from "../src/types";
 import { createJobPipelineWorkflowDeps } from "../src/workflows/jobPipelineWorkflow";
-import { GenerateJobRegistry } from "../src/services/generateJobs";
+import { GenerateJobRegistry } from "@supra/doc";
 import {
   GENERATE_APPLY_STEP,
   registerSupraDocGenerateStep,

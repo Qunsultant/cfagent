@@ -31,7 +31,7 @@ import {
   type CanonicalReportStoreSeam,
   type GenerateJobDefinition,
   type GenerateReportDocument,
-} from "../src/services/generateJobs";
+} from "@supra/doc";
 import { buildScreenerMarketOutcome } from "../src/services/screenerPipelineJobs";
 import {
   GENERATE_APPLY_STEP,

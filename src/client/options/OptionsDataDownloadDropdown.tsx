@@ -16,7 +16,7 @@ import {
   downloadRawOptionsData,
   downloadNormalizedOptionsData,
   downloadBothOptionsData,
-} from "../runExport";
+} from "@supra/doc/client";
 import "./strategyDiscovery.deprecated.css";
 
 export interface OptionsDataDownloadDropdownProps {

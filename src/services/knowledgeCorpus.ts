@@ -47,7 +47,7 @@
  * about storage: flag-OFF, every caller behaves exactly as before.
  */
 
-import { r2KeyForStorageKey } from "./reportBlobStore";
+import { r2KeyForStorageKey } from "@supra/doc/storage";
 import { createBlobStore } from "./blobStoreR2Adapter";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";

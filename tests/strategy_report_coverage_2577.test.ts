@@ -16,7 +16,7 @@ import {
   generateStrategyReportCsv,
   generateStrategyReportPdf,
   generateStrategyReportXlsx,
-} from "../src/trading/strategyReport";
+} from "@supra/doc";
 import { resolveOptionsReportScope } from "../src/trading/optionsReportScope";
 
 function candidate(over: Record<string, any> = {}) {

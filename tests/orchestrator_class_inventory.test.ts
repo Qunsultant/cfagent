@@ -645,11 +645,16 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     expect(src("agents/orchestrator/autopilot.ts")).toContain(
       ".verdicts",
     );
+    // #7893: confirmations are D1-only — the DO table ports leg is
+    // deleted; the module composes through the D1 confirmation store.
     expect(src("supra/suprapub/adapters/reportDispatch.ts")).toContain(
-      "createOrchestratorTablePorts(",
+      "createReportConfirmationInD1(",
     );
     expect(src("supra/suprapub/adapters/reportDispatch.ts")).toContain(
-      ".confirmations",
+      "reportConfirmationStore",
+    );
+    expect(src("supra/suprapub/adapters/reportDispatch.ts")).not.toContain(
+      "createOrchestratorTablePorts(",
     );
     // #2337 (#1976 step 2) pin update: the extracted module now
     // composes the discovery-run / IV stores through the data
@@ -657,8 +662,9 @@ describe("orchestrator class inventory (#992 standing gate)", () => {
     // stores directly — the marker's intent (this module owns
     // the store composition for its callbacks) is unchanged;
     // the construction form moved behind the ports.
+    // #7893: sync DO composition root deleted; async D1 builder.
     expect(src("agents/orchestrator/scheduledCallbacks.ts")).toContain(
-      "createOptionsDiscoveryPorts(",
+      "buildOptionsDiscoveryPorts(",
     );
     expect(src("agents/orchestrator/scheduledCallbacks.ts")).toContain(
       ".discoveryRuns",

@@ -76,7 +76,7 @@
  * via the namespace binding's items API — the upload half of the
  * agents-sdk guide pattern. It exists so generated reports can be
  * indexed into the instance at store time (the pipeline hook lives
- * in src/services/reportAiSearchIndex.ts, flag-gated by
+ * in src/supra/supradoc/adapters/reportAiSearchIndex.ts, flag-gated by
  * AI_SEARCH_REPORT_INDEXING_ENABLED, default OFF). The executor is
  * namespace-only (uploads have no MCP equivalent here),
  * config-gated exactly like the search paths, and returns typed
@@ -672,7 +672,7 @@ export function aiSearchAgentResultToQueryResponse(
  * enabled? Phase 3 (#6550): the setting lives in
  * environment.config.json (defaults.aiSearch.reportIndexingEnabled,
  * ON in production); a still-set env var wins. When OFF, the
- * pipeline hook in src/services/reportAiSearchIndex.ts is a silent
+ * pipeline hook in src/supra/supradoc/adapters/reportAiSearchIndex.ts is a silent
  * no-op and report storage behaves exactly as before #2246
  * (Vectorize leg only).
  */

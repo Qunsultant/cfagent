@@ -4,7 +4,7 @@
   "note": "Generated census baseline — never hand-edit. Rows only shrink: regenerate in the PR that removes a row.",
   "counts": {
     "contextTypes": 97,
-    "localLists": 29
+    "localLists": 28
   },
   "contextTypes": [
     "AgentAspectContext@src/aspects/loggingAspect.ts",
@@ -115,7 +115,6 @@
     "src/client/scheduledOptionsManager/AuditTrailSection.tsx:[email,slack,webhook]",
     "src/data/tenantChannelPorts.ts:[email,slack,webhook]",
     "src/mcps/openaimp/meshDoorCommands.ts:[alpaca,etrade,public]",
-    "src/mcps/openaimp/meshDoorCommands.ts:[chat,email,slack,webhook]",
     "src/server/routes/handlers/screenerResearch.ts:[email,slack,webhook]",
     "src/services/shardJobs.ts:[etrade,nasdaq,yahoo]",
     "src/services/tenantProviders.ts:[alpaca,etrade,public,tastytrade]",

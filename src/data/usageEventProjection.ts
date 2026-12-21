@@ -13,7 +13,7 @@
  *   A store failure propagates to the caller: best-effort callers
  *   catch it (postUsageEventBestEffort), the sweep records it.
  */
-import type { UsageEventDetailRow } from "./canonicalReportStorePorts";
+import type { UsageEventDetailRow } from "@supra/doc/storage";
 import type { D1UsageEventMirrorAdapter } from "./d1UsageEventMirrorAdapter";
 
 export interface UsageEventProjectionInput extends UsageEventDetailRow {
