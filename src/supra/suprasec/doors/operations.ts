@@ -380,10 +380,16 @@ export function supraSecDoorCatalogue(): SupraSecDoorCatalogue {
   });
 }
 
-/** #7793: SupraReg declarations derived in-home from the one registry. */
+/**
+ * #7793: SupraReg declarations derived in-home from the one registry.
+ * Schema references stay lazy (getters, like routeOperations): this
+ * module sits in an import cycle and schema consts may be
+ * uninitialized at first evaluation depending on entry point, so
+ * deriving declarations must not touch op.inputSchema at load.
+ */
 export const SUPRASEC_OPERATION_DECLARATIONS: readonly OperationDeclaration[] =
-  SUPRASEC_DOOR_OPERATIONS.map((op) =>
-    defineOperation({
+  SUPRASEC_DOOR_OPERATIONS.map((op) => {
+    const declaration = defineOperation({
       capability: "suprasec",
       slug: "sec",
       operation: deriveSupraSecOperationRemainder(op.name).replace(/^sec_/, ""),
@@ -394,8 +400,11 @@ export const SUPRASEC_OPERATION_DECLARATIONS: readonly OperationDeclaration[] =
       method: op.method,
       path: deriveSupraSecApiPath(op.name),
       description: op.description,
-      inputSchema: op.inputSchema,
-      outputSchema: op.outputSchema,
       source: "suprasec/doors/operations.ts:SUPRASEC_DOOR_OPERATIONS",
-    }),
-  );
+    });
+    Object.defineProperties(declaration, {
+      inputSchema: { enumerable: true, get: () => op.inputSchema },
+      outputSchema: { enumerable: true, get: () => op.outputSchema },
+    });
+    return declaration;
+  });
