@@ -48,6 +48,11 @@ messages are not fallback context.
     enhancement / new, and the §9 "Dependencies:" line — presence only,
     never a judgment of whether the class is right or the dependencies
     are complete. "None" is a valid Dependencies value.
+(m) Doc-sync (owner direction 2026-12-20): a PR touching code mapped in
+    config/doc-sync-map.json must touch a mapped owning doc in the same
+    diff, unless the body declares "Process documentation impact:
+    none — <reason>". The map is read from the base tree so a PR cannot
+    weaken its own gate; head is the bootstrap fallback.
 """
 
 import argparse
@@ -135,6 +140,51 @@ def resolve_effective_head(head: str, base: str = "origin/main") -> str:
             pass
         return parents[1]
     return head
+
+
+def _doc_sync_failures(base: str, head: str, body: str, touched: List[str]) -> List[str]:
+    """Check (m): mapped code requires a mapped owning doc in the diff."""
+    raw = None
+    for ref in (base, head):
+        proc = subprocess.run(
+            ["git", "show", f"{ref}:config/doc-sync-map.json"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        if proc.returncode == 0:
+            raw = proc.stdout
+            break
+    if raw is None:
+        return []
+    try:
+        registry = json.loads(raw)
+    except Exception:
+        return ["(m) doc-sync: config/doc-sync-map.json is not valid JSON"]
+    exemption = (registry.get("exemption") or {}).get("bodyPattern", "")
+    if exemption and re.search(exemption, body, re.IGNORECASE):
+        return []
+    touched_set = set(touched)
+    failures: List[str] = []
+    for rule in registry.get("rules", []):
+        # Group code hits by template capture (e.g. capability name).
+        groups: Dict[str, List[str]] = {}
+        for pattern in rule.get("code", []):
+            regex = "^" + re.escape(pattern).replace(r"\{cap\}", r"(?P<cap>[^/]+)").replace(r"\*\*", r".*").replace(r"\*", r"[^/]*") + "$"
+            for path in touched:
+                match = re.match(regex, path)
+                if match:
+                    key = match.groupdict().get("cap") or ""
+                    groups.setdefault(key, []).append(path)
+        for cap, hits in sorted(groups.items()):
+            docs = [d.replace("{cap}", cap) for d in rule.get("docsAny", [])]
+            if not any(d in touched_set for d in docs):
+                failures.append(
+                    f"(m) doc-sync [{rule.get('id')}]: code {hits[0]}"
+                    + (f" (+{len(hits) - 1} more)" if len(hits) > 1 else "")
+                    + f" touches mapped code without its owning doc in the diff; "
+                    f"update one of {', '.join(docs)} ({rule.get('owner')}) in this PR, "
+                    f"or declare 'Process documentation impact: none — <reason>'"
+                )
+    return failures
 
 
 def evaluate_policy(
@@ -266,6 +316,9 @@ def evaluate_policy(
                 "'Dependencies:' line "
                 "(see gitops §5/§9, issue #5124)"
             )
+
+        # (m) Doc-sync (owner direction 2026-12-20).
+        failures.extend(_doc_sync_failures(base, head, body, touched_files))
 
     # (d) CHANGELOG entry under ## [Unreleased], or a changelog.d fragment.
     # Fragments (issue #1801) end the prepend race: a PR adds one file

@@ -1856,6 +1856,14 @@ implement.
 
 Moved to [`process-decisions.md`](process-decisions.md) under #7724 — process document indexed in [`process-index.md`](process-index.md). This section is a pointer only; the process document governs.
 
+**Doc-sync (owner direction 2026-12-20):** every code change updates its
+relevant documentation in the same PR. Policy Gate check (m) enforces
+`config/doc-sync-map.json` (code patterns → owning docs; supra capability
+rule derived by `{cap}` template): mapped code without a mapped doc in the
+diff fails named, unless the PR body declares
+`Process documentation impact: none — <reason>`. The map is read from the
+base tree so a PR cannot weaken its own gate.
+
 ## 24. Anti-work-loss policy: diff-before-close and single-lease claiming (#3437)
 
 Moved to [`anti-work-loss.md`](anti-work-loss.md) under #7724 — process document indexed in [`process-index.md`](process-index.md). This section is a pointer only; the process document governs.
