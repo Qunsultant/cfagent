@@ -171,7 +171,7 @@ Every new document starts from a template in
 **Every PR** either updates the documents its change touches, **in the same
 PR**, or states an explicit **no-change** for each row that applies.
 "Documents later" is not an option; a document created must be promoted to
-GitHub the same day, riding the code PR as a committed file.
+the repository the same day, riding the code PR as a committed file.
 
 | Change type | Document(s) updated in the same PR — or explicit no-change |
 |---|---|

@@ -106,7 +106,7 @@ architecture, hub, changelog, process.
 
 Documents ride in the code PR as committed files — never as a separate PR,
 never only as an issue comment, never local-only. Any documentation created
-is promoted to GitHub the same day; a local-only document older than a day
+is promoted to the repository the same day; a local-only document older than a day
 is the governance failure class "unpromoted document": named, root-caused,
 promoted same day.
 

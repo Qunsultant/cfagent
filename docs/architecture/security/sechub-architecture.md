@@ -696,6 +696,14 @@ requests. Mitigations are the standing rules in plans §2: fix SupraHub
 first, discuss after each PR, verify live, label whose call a claim is,
 runtime-pin doors, mechanism for every rule.
 
+### Staged channel credentials
+
+Staged: deployed, no reader yet — `SLACK_APP_ID`, `SLACK_APP_TOKEN`,
+and `SLACK_VERIFICATION_TOKEN` are synced by the deployment secret
+job so enabling the channel later is configuration only. They
+configure nothing until a reader lands; absence is a reported
+fail-closed state, never a claimed channel.
+
 ---
 
 *SecHub architecture — consolidates 16 sources, cited per section.

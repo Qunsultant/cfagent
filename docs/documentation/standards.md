@@ -42,7 +42,7 @@ named failure.
 | DAMA-DMBOK | Data management: governance, modeling, quality, metadata |
 | NIST CSF / SP 800-53 | Cybersecurity functions and control catalog |
 | OpenAPI 3.1 / MCP (current spec) | API and MCP surface description, generated from one registry spec |
-| Google AIP / RFC 9110 | Resource-oriented API design, HTTP semantics |
+| Resource-oriented API improvement proposals (AIP) / RFC 9110 | Resource-oriented API design, HTTP semantics |
 
 ## Added notation standards
 
@@ -145,7 +145,7 @@ also entered in the security catalog and the control × component matrix.
 |---|---|---|
 | Business | TOGAF 10, ArchiMate 3.2, BPMN 2.0, ITIL 4, COBIT 2019 | Capability catalog + map, process diagrams, actor × capability matrix |
 | Data | TOGAF 10, DAMA-DMBOK, ERD levels | Data entity catalog, conceptual/logical/physical ERD, application × data matrix, ownership register |
-| Application | TOGAF 10, C4, UML 2.5, OpenAPI 3.1, MCP spec, Google AIP, RFC 9110 | Application catalog, C4 context/container/component, interface catalog, capability × application matrix |
+| Application | TOGAF 10, C4, UML 2.5, OpenAPI 3.1, MCP spec, Resource-oriented API improvement proposals (AIP), RFC 9110 | Application catalog, C4 context/container/component, interface catalog, capability × application matrix |
 | Technology | TOGAF 10, ArchiMate 3.2, UML deployment | Technology catalog, deployment diagram, application × technology matrix |
 | Security | ISO/IEC 27001, NIST CSF / SP 800-53, OWASP ASVS, STRIDE, COBIT 2019 | Control catalog, STRIDE per trust boundary, control × component matrix, identity/access flows |
 | Governance / process | COBIT 2019, ITIL 4, TOGAF 10 ADM | Decision log (ADRs per domain), PR update matrix compliance, document census |
