@@ -145,16 +145,6 @@ export const SUPRARSI_DOOR_OPERATIONS: RsiDoorOperation[] = [
   define(new DefinePipelineChainCommand(), "mcp:write"),
 ];
 
-export const SUPRARSI_DOOR_CATALOGUE = SUPRARSI_DOOR_OPERATIONS.map((op) => ({
-  operation: op.operation,
-  legacyName: op.legacyName,
-  apiName: op.apiName,
-  mcpName: op.mcpName,
-  method: op.method,
-  path: op.path,
-  scope: op.scope,
-  description: op.description,
-}));
 
 export const SUPRARSI_MCP_TOOL_METADATA = SUPRARSI_DOOR_OPERATIONS.map((op) => ({
   name: op.mcpName,

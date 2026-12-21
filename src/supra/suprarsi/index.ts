@@ -15,7 +15,6 @@
 export {
   SUPRARSI_SLUG,
   SUPRARSI_DOOR_OPERATIONS,
-  SUPRARSI_DOOR_CATALOGUE,
   SUPRARSI_MCP_TOOL_METADATA,
   registerSupraRsiMcpTools,
   supraRsiDoorDeps,

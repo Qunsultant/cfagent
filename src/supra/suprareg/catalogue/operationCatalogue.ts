@@ -38,6 +38,7 @@
  * route src/mcps/v2/server.ts uses).
  */
 import { SUPRADOC_OPERATIONS } from "@supra/doc";
+import { SUPRARSI_DOOR_OPERATIONS } from "@supra/rsi";
 import { SUPRALIN_DOOR_OPERATIONS } from "@supra/lin";
 import { SUPRAPUB_DOOR_OPERATIONS } from "@supra/pub/doors";
 import {
@@ -158,6 +159,25 @@ const docOperations = (): OperationDeclaration[] =>
     }),
   );
 
+
+const rsiOperations = (): OperationDeclaration[] =>
+  SUPRARSI_DOOR_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "suprarsi",
+      slug: "rsi",
+      operation: op.operation,
+      apiName: op.apiName,
+      mcpName: op.mcpName,
+      scope: op.scope === "mcp:read" ? "read" : "write",
+      method: op.method,
+      path: op.path,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      outputSchema: op.outputSchema,
+      source: "suprarsi/doors/operations.ts:SUPRARSI_DOOR_OPERATIONS",
+    }),
+  );
+
 /**
  * The catalogue. One adapter call per capability family — never
  * a per-operation entry. Order is family order, then declaration
@@ -171,6 +191,7 @@ export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ...SUPRASET_DOOR_OPERATIONS,
   ...SUPRALIN_DOOR_OPERATIONS,
   ...docOperations(),
+  ...rsiOperations(),
 ];
 
 /** Picker-style read: all operations, or one capability slug's. */
