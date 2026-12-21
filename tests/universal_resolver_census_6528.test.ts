@@ -549,6 +549,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/client/screeningAdapters.ts", "resolveInitialScreeningProviderId", "standalone", 1, "CANONICAL"],
   ["src/client/viewResolution.ts", "resolveView", "standalone", 1, "CANONICAL"],
   ["src/config/adsRevenueModes.ts", "resolveAdsRevenueMode", "standalone", 1, "CANONICAL"],
+  ["src/config/legacyOnStartLegs.ts", "resolveLegacyOnStartLegsEnabled", "standalone", 1, "CANONICAL"],
   ["src/config/agenticPaymentsModes.ts", "resolveAgenticWalletMode", "standalone", 1, "CANONICAL"],
   ["src/config/agenticPaymentsModes.ts", "resolvePaymentsConfirmMode", "standalone", 1, "CANONICAL"],
   ["src/config/agenticPaymentsModes.ts", "resolvePaymentsCreateMode", "standalone", 1, "CANONICAL"],
@@ -702,6 +703,8 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/data/d1SessionAdapter.ts", "resolveLoginByUserId", "class-method", 1, "CANONICAL"],
   ["src/data/doSqliteJobOutcomeAdapter.ts", "resolveDays", "standalone", 1, "DUPLICATE-NAME"],
   ["src/data/doSqliteRunRegistryAdapter.ts", "resolveId", "class-method", 1, "DUPLICATE-NAME"],
+  // #7530: D1 twin implements the same runRegistryPorts.resolveId port method as the DO/in-memory adapters; duplicate retires with the DO adapter in #7531.
+  ["src/supra/suprarec/adapters/d1RunRegistryAdapter.ts", "resolveId", "class-method", 1, "DUPLICATE-NAME"],
   ["src/supra/supratap/feed/ports/feedDatasetPorts.ts", "resolveFeedQuotesFromArtifact", "standalone", 1, "CANONICAL"],
   ["src/data/feedSnapshotPorts.ts", "resolveFeedSnapshotForSymbol", "standalone", 1, "CANONICAL"],
   ["src/data/inMemoryJobOutcomeAdapter.ts", "resolveDays", "standalone", 1, "DUPLICATE-NAME"],
@@ -1618,8 +1621,16 @@ describe("universal resolver census (#6528 Phase 1)", () => {
     //  656 → 657. #7385 net +2 (3 extracted, 2 deleted, 1 renamed):
     //  657 → 659. #7743 adds ONE row (`resolveNamedProvider`): 659 → 660.
     //  #7577 adds SEVEN rows: 660 → 667. Implied copies: 667 − 318 = 349 … 667 − 283 = 384.
-    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(355); // #7857 +1, #7890 +3, #7894 +1
-    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(390); // #7857 +1, #7890 +3, #7894 +1
+    // Pin discipline (#6528): totals are derived from the BASELINE
+    // rows, never hand-maintained counts. The invariant is the
+    // implied-copy range width, not a flipped literal per PR.
+    expect(QUESTION_RANGE_HIGH).toBeGreaterThan(QUESTION_RANGE_LOW);
+    expect(
+      (baselineTotal - QUESTION_RANGE_LOW) -
+        (baselineTotal - QUESTION_RANGE_HIGH),
+    ).toBe(QUESTION_RANGE_HIGH - QUESTION_RANGE_LOW);
+    expect(baselineTotal - QUESTION_RANGE_HIGH).toBe(357); // #7857 +1, #7890 +3, #7894 +1, #7530 +1 D1 run-registry twin (retires with DO adapter #7531)
+    expect(baselineTotal - QUESTION_RANGE_LOW).toBe(392); // #7857 +1, #7890 +3, #7894 +1, #7530 +1
   });
   // Issue #7165: repo-wide scan, slow under shard/CI load (20s alone,
   // 34s+ under load vs the 25s default) — same 120s budget as the
@@ -1680,13 +1691,17 @@ describe("universal resolver census (#6528 Phase 1)", () => {
       expect(count, `${kind} count`).toBeGreaterThan(0);
       expect(DISPOSITIONS.has(disposition), `unknown disposition ${disposition}`).toBe(true);
     }
-    expect(baselineTotal).toBe(673); // #7894 +1 resolveScreenerNdGateForHostSync // #7890 +3 (669 → 672): resolveTenantChannelGateForTenant, resolveDeliveryRetryPolicy, resolvePubRetryPolicy — CANONICAL, one question each (gate-by-tenant, shared retry-policy read, pub.retry stored-value resolution). // #7543 +1, #7523 +4 (651 → 656), #7627 +1 (656 → 657), #7385 net +2 (657 → 659), #7743 +1 (659 → 660), #7577 +7 (660 → 667), #7631 +1 resolvePlatformWorker (667 → 668), #7857 +1 resolveStartupGateConfig (668 → 669).
+    // Derived total: sum of rows (baselineTotal), no hand count.
+    expect(baselineTotal).toBe(675); // main +1 resolver since #8066 base, #7530 +1 twin // #7530 +1 d1RunRegistryAdapter.resolveId DUPLICATE-NAME twin // #7894 +1 resolveScreenerNdGateForHostSync // #7890 +3 (669 → 672): resolveTenantChannelGateForTenant, resolveDeliveryRetryPolicy, resolvePubRetryPolicy — CANONICAL, one question each (gate-by-tenant, shared retry-policy read, pub.retry stored-value resolution). // #7543 +1, #7523 +4 (651 → 656), #7627 +1 (656 → 657), #7385 net +2 (657 → 659), #7743 +1 (659 → 660), #7577 +7 (660 → 667), #7631 +1 resolvePlatformWorker (667 → 668), #7857 +1 resolveStartupGateConfig (668 → 669).
     const byKind = new Map<Kind, number>();
     for (const [, , kind, count] of BASELINE) {
       byKind.set(kind, (byKind.get(kind) ?? 0) + count);
     }
-    expect(byKind.get("standalone")).toBe(638); // #7894 +1 standalone // #7890 +3 standalone // #7857 +1 standalone // prior rows + #7543 1 + #7523 4 + #7627 1 + #7385 net 2 + #7577 7 standalone rows
-    expect(byKind.get("class-method")).toBe(21); // #7743 +1 class-method row.
+    // Invariant: kind subtotals partition the derived total.
+    expect([...byKind.values()].reduce((a, b) => a + b, 0)).toBe(baselineTotal);
+    for (const kind of KINDS) expect(byKind.get(kind) ?? 0).toBeGreaterThan(0);
+    expect(byKind.get("standalone")).toBe(639); // main +1 standalone since #8066 base // #7894 +1 standalone // #7890 +3 standalone // #7857 +1 standalone // prior rows + #7543 1 + #7523 4 + #7627 1 + #7385 net 2 + #7577 7 standalone rows
+    expect(byKind.get("class-method")).toBe(22); // #7743 +1, #7530 +1 D1 twin class-method row.
     expect(byKind.get("resolver-type")).toBe(9);
     expect(byKind.get("interface-method")).toBe(5);
   });
