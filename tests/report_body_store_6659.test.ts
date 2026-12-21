@@ -172,8 +172,6 @@ describe("6659-P06 the callers do not bypass the access point", () => {
       "utf8",
     );
     expect(source).not.toContain("createBlobStore(");
-    // #7800 storage residency: the report-body store lives in the
-    // SupraDoc home behind @supra/doc/storage, the one access point.
     expect(source).toContain('from "@supra/doc/storage"');
   });
 });

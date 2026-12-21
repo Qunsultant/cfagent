@@ -279,9 +279,6 @@ describe("4d family census: writer sets", () => {
 
   it("the canonical-report write side and usage_events name exactly the new adapters", () => {
     // #7298 migrated mas_reports into D1; #7279 externalized DDL into 0000_initial_schema.sql.
-    // writerSet sorts: the canonical-report adapter moved into the
-    // SupraDoc home (#7800 storage residency), so it now sorts after
-    // src/data/.
     expect(writerSet("mas_reports")).toEqual([
       "src/data/migrations/0000_initial_schema.sql",
       "src/supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts",
