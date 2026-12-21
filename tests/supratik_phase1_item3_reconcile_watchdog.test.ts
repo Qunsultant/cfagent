@@ -357,7 +357,7 @@ describe("SupraTik phase 1 item 3 — old-alarm retirement (#3121)", () => {
     );
   });
 
-  it("OrchestratorAgent.onStart retires old system alarms and re-arms nothing", async () => {
+  it("OrchestratorAgent.onStart is empty: no alarm retirement, no sweep, nothing re-armed (#7893)", async () => {
     const d1 = new MockD1Database();
     const store = createD1UnifiedSchedulePorts({ d1: d1 as never }).unifiedSchedules;
     await store.save(systemRecord("token-renewal", "autoRenewETradeTokens", "active", "alarm-old-renewal"));
@@ -427,9 +427,10 @@ describe("SupraTik phase 1 item 3 — old-alarm retirement (#3121)", () => {
 
     await agent.onStart();
 
-    expect(agent.cancelSchedule).toHaveBeenCalledWith("alarm-old-renewal");
-    expect(agent.cancelSchedule).toHaveBeenCalledWith("alarm-old-research");
-    expect(agent.cancelSchedule).not.toHaveBeenCalledWith("alarm-user-screen");
+    // #7893: onStart is an explicit no-op — alarm retirement is
+    // gated behind orchestrator.legacyOnStartLegsEnabled (default
+    // OFF, removal #7897), never on wake.
+    expect(agent.cancelSchedule).not.toHaveBeenCalled();
     expect(agent.schedule).not.toHaveBeenCalled();
     expect(agent.scheduleEvery).not.toHaveBeenCalled();
     // The async one-shot sweep still runs, through the item-2 shim.
@@ -438,6 +439,6 @@ describe("SupraTik phase 1 item 3 — old-alarm retirement (#3121)", () => {
     // job's home — the ledger sweep targets shared tables, so a
     // second one-shot here would be pure duplication.
     expect(sweepLedger).not.toHaveBeenCalled();
-    expect(sweepAsync).toHaveBeenCalledTimes(1);
+    expect(sweepAsync).not.toHaveBeenCalled(); // #7893: recovery rides the stored-schedule sweep, not wake
   });
 });

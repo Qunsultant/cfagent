@@ -52,6 +52,7 @@ export * from "./config/reconcileSchemas";
 export {
   supraLinDoorCatalogue,
   SupraLinDoorCatalogueSchema,
+  SUPRALIN_DOOR_OPERATIONS,
   SUPRALIN_API_ENDPOINTS,
   SUPRALIN_MCP_TOOLS,
   SUPRALIN_REGISTRY_ENTRY,
