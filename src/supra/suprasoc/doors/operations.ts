@@ -123,15 +123,6 @@ export const SUPRASOC_DOOR_OPERATIONS: SocDoorOperation[] = [
   ),
 ];
 
-export const SUPRASOC_DOOR_CATALOGUE = SUPRASOC_DOOR_OPERATIONS.map((op) => ({
-  operation: op.operation,
-  apiName: op.apiName,
-  mcpName: op.mcpName,
-  method: op.method,
-  path: op.path,
-  scope: op.scope,
-  description: op.description,
-}));
 
 /** MCP metadata derived from the registry (v2 scope vocabulary). */
 export const SUPRASOC_MCP_TOOL_METADATA = SUPRASOC_DOOR_OPERATIONS.map((op) => ({
