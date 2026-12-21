@@ -5,20 +5,47 @@
  * drift (supravia-SW-2).
  */
 import { z } from "zod";
+import { defineOperation, type OperationDeclaration } from "../suprareg/catalogue/operations";
 
-export const SUPRALIN_API_ENDPOINTS: readonly string[] = [
-  "GET /api/v2/lin/door",
-  "POST /api/v2/lin/audit/event",
-  "POST /api/v2/lin/reconcile/usage-events",
-  "POST /api/v2/lin/reconcile/shard-jobs",
+/**
+ * #7793: the SupraLin operation declarations — one definition per
+ * operation in the SupraReg declaration shape, so the operations
+ * auto-appear in OPERATION_CATALOGUE (@supra/reg/operations).
+ * Actual MCP names are the legacy lin_* family; canonical
+ * api_lin_/mcp_lin_ names derive in defineOperation.
+ * Endpoint/tool lists below derive from these declarations.
+ */
+const linOp = (
+  operation: string,
+  method: "get" | "post",
+  path: string,
+  description: string,
+): OperationDeclaration =>
+  defineOperation({
+    capability: "supralin",
+    slug: "lin",
+    operation,
+    apiName: `lin_${operation}`,
+    mcpName: `lin_${operation}`,
+    scope: method === "get" ? "read" : "write",
+    method,
+    path,
+    description,
+    source: "supralin/doorCatalogue.ts:SUPRALIN_DOOR_OPERATIONS",
+  });
+
+export const SUPRALIN_DOOR_OPERATIONS: readonly OperationDeclaration[] = [
+  linOp("door_catalogue", "get", "/api/v2/lin/door", "SupraLin door catalogue (reconciles + audit estate, API + MCP surfaces)."),
+  linOp("record_audit_event", "post", "/api/v2/lin/audit/event", "Record one audit event in D1 mas_events through the SupraLin audit door (platform-admin only)."),
+  linOp("reconcile_usage_events", "post", "/api/v2/lin/reconcile/usage-events", "Reconcile usage events Worker-side over the D1 primary store (platform-admin only)."),
+  linOp("reconcile_shard_jobs", "post", "/api/v2/lin/reconcile/shard-jobs", "Reconcile terminal rails jobs into the shard-job projection (platform-admin only)."),
 ];
 
-export const SUPRALIN_MCP_TOOLS: readonly string[] = [
-  "lin_door_catalogue",
-  "lin_record_audit_event",
-  "lin_reconcile_usage_events",
-  "lin_reconcile_shard_jobs",
-];
+export const SUPRALIN_API_ENDPOINTS: readonly string[] =
+  SUPRALIN_DOOR_OPERATIONS.map((op) => `${op.method.toUpperCase()} ${op.path}`);
+
+export const SUPRALIN_MCP_TOOLS: readonly string[] =
+  SUPRALIN_DOOR_OPERATIONS.map((op) => op.mcpName);
 
 export const SupraLinDoorCatalogueSchema = z.object({
   capability: z.literal("supralin"),
