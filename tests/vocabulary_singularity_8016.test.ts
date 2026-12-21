@@ -18,6 +18,7 @@ import { describe, expect, it } from "vitest";
 import { SECTORS } from "../src/supra/suprareg/catalogue/sectors";
 import { UNIVERSES } from "../src/supra/suprareg/catalogue/universes";
 import { PROVIDERS } from "../src/supra/suprareg/catalogue/providers";
+import { BROKERS } from "../src/supra/suprareg/catalogue/brokers";
 import {
   BROKER_MODES,
   SCREENER_DATA_MODES,
@@ -107,5 +108,23 @@ describe("#8016 vocabulary singularity — one catalogue definition", () => {
     expect(raw.conflations).toBeUndefined();
     // Defaults stay externalized operator config; axes never come from JSON.
     expect(raw.defaults).toBeTruthy();
+  });
+  it("providers vs brokers: separate lists, never conflated (CEO settlement 2026-12-20)", () => {
+    // Providers = read-only data (SupraTap adapters); brokers =
+    // account/execution (SupraExe only, seed rows CEO #8059/#8061).
+    expect(PROVIDERS).toHaveLength(9);
+    expect(BROKERS).toHaveLength(5);
+    expect(PROVIDERS.every((p) => p.kind === "provider")).toBe(true);
+    expect(BROKERS.every((b) => b.kind === "broker")).toBe(true);
+    // No provider entry declares trading/execution capability.
+    for (const provider of PROVIDERS) {
+      expect(providerCapabilities(provider), provider.id).not.toContain("trading");
+    }
+    // Vocabulary axes stay separate: provider axis is data-serving
+    // providers only; broker axis is the selectable broker list.
+    expect(axisIds("broker")).toEqual(["alpaca", "etrade", "public", "tastytrade"]);
+    for (const id of axisIds("provider")) {
+      expect(PROVIDERS.map((p) => p.id)).toContain(id);
+    }
   });
 });
