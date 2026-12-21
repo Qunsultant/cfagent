@@ -11,6 +11,7 @@ import { Button, Card, MessageBar, MessageBarBody, Spinner, Text } from "../../.
 import { GeneratedFormSection, GeneratedTableSection } from "../../../generated";
 import { bindCatalogueEnum, operationSchemas, rowSchemaOf } from "../../../generated/schemaSections";
 import { BusinessError } from "../../../../../outcomes/outcomeAspects";
+import { downloadBytesFile } from "../../../../../client/runExport";
 
 export interface SupraDocAssetMeta { key: string; fileName: string; storedAt: string; }
 type FetchFn = typeof fetch;
@@ -62,10 +63,9 @@ export async function generateFromExistingRun(run: ExistingRun, fetchFn: FetchFn
   return generateSupraDocAsset(existingRunPayload(run, detail), fetchFn);
 }
 function download(fileName: string, base64: string): void {
+  // One exporter (#1065): blob-URL creation lives only in runExport.
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-  const url = URL.createObjectURL(new Blob([bytes]));
-  const a = document.createElement("a"); a.href = url; a.download = fileName; a.click();
-  URL.revokeObjectURL(url);
+  downloadBytesFile(fileName, bytes, "application/octet-stream");
 }
 
 export function SupraDocReportsSurface() {
