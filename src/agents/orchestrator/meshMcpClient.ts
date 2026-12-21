@@ -152,7 +152,7 @@ export const OPENAIMP_MCP_URL = "https://localhost/mcp";
  */
 export const OPENAIMP_MCP_TOOL_PREFIX = `tool_${OPENAIMP_MCP_SERVER_ID}_`;
 /** The discovered key of the NLQ catalog tool (the CHAT_NLQ_MODE gate's target). */
-export const OPENAIMP_NLQ_TOOL_KEY = `${OPENAIMP_MCP_TOOL_PREFIX}execute_nlq`;
+export const OPENAIMP_NLQ_TOOL_KEY = `${OPENAIMP_MCP_TOOL_PREFIX}mcp_kno_execute_nlq`;
 /** Stable token for a carrier refusal: a tools/call with no resolvable acting login. */
 export const MESH_MCP_IDENTITY_REQUIRED = "mesh_mcp_identity_required";
 
@@ -347,7 +347,7 @@ export async function ensureOpenaimpMcpConnection(deps: {
  * changed with the provided-path consumption is the mechanism:
  * the discovered set arrives through Think's auto-merge, and
  * TurnConfig.tools is additive-only (it cannot remove the merged
- * `tool_openaimp_execute_nlq`), so while the mode resolves "off"
+ * `tool_openaimp_mcp_kno_execute_nlq`), so while the mode resolves "off"
  * the gate returns TurnConfig.activeTools = every merged tool
  * name EXCEPT the discovered NLQ key — the model cannot call a
  * tool outside activeTools. Mode "on", or a merged set that does

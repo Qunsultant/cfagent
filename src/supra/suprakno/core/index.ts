@@ -1,2 +1,5 @@
-/** SupraKno core — landing home per DO-exit census 2026-12-15 (#7530). */
-export {};
+/** SupraKno core (#7793): knowledge/web/AI-search/NLQ operation logic. */
+export { knoKnowledgeSearch, knoQueryPlatformKnowledge } from "./knowledge";
+export { knoWebSearch, knoWebFetch } from "./web";
+export { knoAiSearchFinancialDocs, knoAiSearchAgentSearch } from "./aiSearch";
+export { knoExecuteNlq, KnoNlqUnavailableError } from "./nlq";

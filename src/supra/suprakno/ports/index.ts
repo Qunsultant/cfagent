@@ -1,2 +1,3 @@
-/** SupraKno ports — landing home per DO-exit census 2026-12-15 (#7530). */
-export const SUPRAKNO_PORTS = [] as const;
+/** SupraKno ports (#7793): the door context every operation receives. */
+export type { KnoDoorContext } from "./context";
+export { noopKnoAudit } from "./context";

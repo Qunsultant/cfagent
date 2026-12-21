@@ -82,3 +82,18 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+## Direct doors (#7793)
+
+The KNOWLEDGE/WEB operations register directly from this capability
+home (`@supra/kno`, `src/supra/suprakno/doors/operations.ts`), off
+`PlatformCommandRegistry`: `knowledge_search`,
+`query_platform_knowledge`, `execute_nlq`, `web_search`, `web_fetch`,
+`ai_search_financial_docs`, `ai_search_agent_search` — one registry
+generating `api_kno_*` REST (`/api/v2/kno/...`) and `mcp_kno_*` MCP
+tools with identical remainders over the same core. Coded refusals
+(provider-not-configured, `web_fetch_*`, degraded AI search) are
+preserved in-band, never fabricated. Named gap: the NLQ engine
+(`src/agents/nlq`) has not moved into this home yet; `execute_nlq`
+reaches it through an injected executor port and refuses coded
+(`nlq_execution_unavailable`) when no host orm/facade is bound.

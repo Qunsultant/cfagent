@@ -189,9 +189,7 @@
           "src/api/v2/routes/marketDataRoutes.ts"
         ],
         "mcp": [
-          "src/mcps/openaimp/marketDataCommands.ts",
-          "src/mcps/openaimp/webFetchCommands.ts",
-          "src/mcps/openaimp/webSearchCommands.ts"
+          "src/mcps/openaimp/marketDataCommands.ts"
         ],
         "service": [
           "src/supra/supratap/feed/adapters/d1FeedDatasetAdapter.ts",
@@ -281,7 +279,7 @@
       "home": "src/supra/suprakno",
       "homeStatus": "homed",
       "slots": {
-        "config": false,
+        "config": true,
         "core": true,
         "ports": true,
         "adapters": true,
@@ -290,16 +288,17 @@
       },
       "doc": "docs/supra/suprakno.md",
       "doors": {
-        "v2Api": [],
-        "mcp": [],
+        "v2Api": [
+          "src/api/v2/routes/supraknoRoutes.ts"
+        ],
+        "mcp": [
+          "src/supra/suprakno/doors/operations.ts"
+        ],
         "service": [],
         "missing": [
-          "v2Api",
-          "mcp",
           "service"
         ]
-      },
-      "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
+      }
     },
     {
       "name": "SupraAud",

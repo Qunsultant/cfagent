@@ -39,6 +39,7 @@ import {
   type McpPrincipal,
   type ToolPermissionPort,
 } from "@supra/sec/authz/mcpPermissionPorts";
+import { SUPRAKNO_DOOR_OPERATIONS } from "@supra/kno";
 import {
   SCREENER_OPERATIONS,
   executeScreenerInput,
@@ -155,9 +156,34 @@ export function isGeneratedScreenerTool(name: string): boolean {
   return SCREENER_OPERATIONS.some((op) => op.mcpName === name);
 }
 
+/**
+ * #7793: the generated SupraKno tools (mcp_kno_*) join the openaimp
+ * catalog from the one SupraKno operations registry, exactly like
+ * the screener doors above — the chat turn discovers them through
+ * this server, but they are NOT platform commands: no
+ * McpToolFactory / PlatformCommandRegistry registration, and
+ * executeMCPTool dispatches them directly to the generated door
+ * with the host orm/facade/audit/scoped-mode carriers threaded.
+ */
+for (const op of SUPRAKNO_DOOR_OPERATIONS) {
+  if (!resolveToolScope(op.mcpName)) declareToolScope(op.mcpName, op.scope);
+}
+
+export const GENERATED_KNO_TOOLS: MCPToolDefinition[] = SUPRAKNO_DOOR_OPERATIONS.map((op) => ({
+  name: op.mcpName,
+  description: op.description,
+  inputSchema: zodSchemaToJsonSchema(op.inputSchema as never) as MCPToolDefinition["inputSchema"],
+}));
+
+/** Generated-door tools queue like catalog commands; execution is direct. */
+export function isGeneratedKnoTool(name: string): boolean {
+  return SUPRAKNO_DOOR_OPERATIONS.some((op) => op.mcpName === name);
+}
+
 export const MCP_TOOLS: MCPToolDefinition[] = [
   ...(McpToolFactory.getToolDefinitions() as MCPToolDefinition[]),
   ...GENERATED_SCREENER_TOOLS,
+  ...GENERATED_KNO_TOOLS,
 ];
 
 /**
@@ -331,6 +357,8 @@ export async function executeMCPTool(
     /** #6558: the async-job execution deadline's abort signal, spread through to the tool context like asyncJobId (the factory spread forwards it); tools that fetch with it stop when the deadline fires. */
     signal?: AbortSignal;
     audit: (type: string, agent: any, payload: Record<string, unknown>) => void;
+    /** #7793: host facade for the generated SupraKno NLQ door (mcp mode). */
+    facade?: { executeNlq: (query: string) => Promise<unknown> };
     submitJob?: (job: AsyncJobSubmission) => Promise<{
       jobId: string;
       status: "queued";
@@ -390,6 +418,37 @@ export async function executeMCPTool(
       throw err;
     }
     return screenerOp.binary ? { httpStatus: res.status, contentType: res.headers.get("content-type") } : body;
+  }
+  const knoOp = SUPRAKNO_DOOR_OPERATIONS.find((op) => op.mcpName === toolName);
+  if (knoOp) {
+    const port = context.permissionPort ?? createProductionMcpPermissionPort();
+    const principal = context.principal ?? { kind: "system" as const, login: null };
+    await authorizeMcpToolCall(port, principal, toolName, {
+      sessionId: context.sessionId,
+      audit: context.audit,
+      decisionSink: context.permissionDecisionSink ?? createObservabilitySink(context.env),
+      executionContext: context.executionContext,
+    });
+    const callerLogin =
+      context.actingLogin?.()?.trim() ||
+      (typeof context.sessionId === "string" && context.sessionId.trim() ? context.sessionId : undefined);
+    const output = await knoOp.handler(context.env, (args ?? {}) as Record<string, unknown>, callerLogin, {
+      audit: context.audit,
+      sessionId: context.sessionId,
+      orm: context.orm,
+      facade: context.facade ?? new McpSystemFacade(context.env, context.orm, context.sessionId),
+      scopedKnowledgeModes: context.scopedKnowledgeModes,
+      scopedNlqModes: context.scopedNlqModes,
+    });
+    const data = output.data as { ok?: unknown; code?: unknown; error?: unknown } | null;
+    if (data && typeof data === "object" && data.ok === false && typeof data.code === "string") {
+      // Legacy MCP semantics: a coded refusal throws with its code
+      // (the v2 REST/MCP doors surface the same refusal in-band).
+      const err = new Error(String(data.error ?? data.code)) as Error & { code: string };
+      err.code = data.code;
+      throw err;
+    }
+    return output.data;
   }
   return executePlatformCommand(toolName, args, context);
 }

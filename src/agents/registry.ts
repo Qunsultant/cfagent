@@ -672,13 +672,10 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     source: "src/mcps/openaimp/commands.ts",
     status: "live",
     commands: [
-      "knowledge_search",
-      "query_platform_knowledge",
       "draft_payment",
       "confirm_payment_draft",
       "get_payment_gateways",
       "get_transactions",
-      "execute_nlq",
       "get_async_job",
       // Issue #5175 slice 5: the id resolver — core MCP command, mcp:read.
       "resolve_id",
@@ -708,7 +705,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     ],
     commandSources: [{ file: "src/mcps/openaimp/commands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/jobStatusCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/jobStageControlCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/brokerOrderCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/jobExecutionModeCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/bizCopilotTenantCommands.ts", kind: "readonly-name" }],
     notes:
-      "Grounding caveat (survey §8 row 1, verified by S14/#2417): knowledge_search and query_platform_knowledge ground on the in-repo platform-knowledge corpus (src/services/platformKnowledge.ts) — a shipped, structured knowledge base of the platform's own capabilities, not the AI Search instance. The survey's caution stands: that grounding must not be counted as a search surface. The AI Search surfaces are the ai-search-service and ai-search-platform families.",
+      "Grounding caveat (survey §8 row 1, verified by S14/#2417): mcp_kno_knowledge_search and mcp_kno_query_platform_knowledge (generated SupraKno doors, #7793) ground on the in-repo platform-knowledge corpus (src/services/platformKnowledge.ts) — a shipped, structured knowledge base of the platform's own capabilities, not the AI Search instance. The survey's caution stands: that grounding must not be counted as a search surface. The AI Search surfaces are the ai-search-service and ai-search-platform families.",
   },
   {
     id: "cloudflare-agent-mcp-commands",
@@ -722,9 +719,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "run_sandbox_command",
       "run_quant_backtest",
       "think_trade_validation",
-      "ai_search_financial_docs",
       "execute_durable_twap",
-      "ai_search_agent_search",
     ],
     commandSources: [{ file: "src/mcps/openaimp/cloudflareAgentCommands.ts", kind: "readonly-name" }],
   },
@@ -944,7 +939,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       { file: "src/mcps/openaimp/chainJobCommands.ts", kind: "readonly-name" },
     ],
     notes:
-      "G1 outbound doors, batches A (#2341) + B (#2349) + C (#2351), plus S9/G4 batch D (#2375): the chat turn reaches ScheduledAgent, PaymentsAgent, TradingAgent, ReportAssetAgent, BrowserAgent, and SlackAgent through the typed doors in src/agents/orchestrator/meshDoors.ts. The commands require the caller's acting identity (the context actingLogin carrier) and fail closed without one, so they serve the chat door; since #2496 they also serve identified external MCP callers — the /mcp route threads the edge-verified login into the same carrier — while anonymous MCP callers still fail closed, and the A2A doors remain the cross-instance surface for these agents. The TradingAgent door exposes proposals (preview only) and reads, and — since #2375 — the approval door's workflow operations (start_trade_approval / decide_trade_approval / get_trade_approval_status): a chat trade runs as a TradingTradeWorkflow through the approval door, with the authorizer derived server-side; the synchronous settle (executeApprovedOrder) is never on the door. The Browser/Slack doors take no caller-supplied webhookUrl: delivery targets are env configuration only. AiSearchAgent is deliberately not in this family — the chat turn already reaches it through ai_search_agent_search (#2250, see its agent record). Batch E (#2488) screen command is retired (#7838): mcp_screener_screen_run is the generated SupraRes door (src/supra/suprares/doors/screenerRoutes.ts) executing the service directly — no mesh door, no platform command. Batch F (#2581) adds run_options_strategy_screen over the mesh options-strategy door (src/agents/orchestrator/meshOptionsStrategyDoor.ts): the chat turn's options strategy screen — structured constraints (catalog strategy type, max loss, min profit) assembled into the engine's filters and evaluated by the existing seam the NLQ options_opportunities action dispatches to (runOptionsStrategyAction), returned directly in the engine's own ranking; the options screen path no longer depends on NLQ being on the turn. Batch G (#3535) adds the feed-job commands (src/supra/supratap/feed/commands/feedJobCommands.ts) over the ScheduledAgent pipeline door (src/agents/orchestrator/meshDoors.ts): run / status / list / manage for the job pipeline's per-source feed jobs (#3535 on host wiring #3543) — the same control-plane operations the Data Providers UX dispatches, never a second engine entry. Batch H (#3536) adds the enrich-job commands (src/mcps/openaimp/enrichJobCommands.ts) over the same door: run / status / list / manage for the pipeline's enrich jobs, the consumers of the feed jobs' persisted datasets. Batch I (#3537) adds the analyze-job commands (src/mcps/openaimp/analyzeJobCommands.ts) over the same door: run / status / list / manage for the pipeline's analyze jobs, the consumers of the enrich jobs' persisted enriched datasets. Batch J (#3538) adds the generate-job commands (src/mcps/openaimp/generateJobCommands.ts) over the same door: run / status / list / manage for the pipeline's generate jobs, the consumers of the analyze jobs' persisted analyzed datasets. Batch K (#3539) adds the deliver-job commands (src/mcps/openaimp/deliverJobCommands.ts) over the same door: run / status / list / manage for the pipeline's deliver jobs, the consumers of the generate jobs' persisted generated datasets. Batch L (#3540) adds the pipeline-chain commands (src/mcps/openaimp/chainJobCommands.ts) over the same door: run / status / list / manage for the composed pipeline chains — the five stage jobs of one lineage executed as one job — including per-stage pause/resume/cancel inside a chain run. Batch M (#4066) adds options_copilot_stage_control over the mesh options stage-control door (src/agents/orchestrator/meshOptionsStageControlDoor.ts): per-stage run/rerun/stop/resume/cancel of an options screen by (runId, stageId) on the 8-stage vocabulary, through the #4061/#3945 control plane, with named refusals and the paid gates preserved.",
+      "G1 outbound doors, batches A (#2341) + B (#2349) + C (#2351), plus S9/G4 batch D (#2375): the chat turn reaches ScheduledAgent, PaymentsAgent, TradingAgent, ReportAssetAgent, BrowserAgent, and SlackAgent through the typed doors in src/agents/orchestrator/meshDoors.ts. The commands require the caller's acting identity (the context actingLogin carrier) and fail closed without one, so they serve the chat door; since #2496 they also serve identified external MCP callers — the /mcp route threads the edge-verified login into the same carrier — while anonymous MCP callers still fail closed, and the A2A doors remain the cross-instance surface for these agents. The TradingAgent door exposes proposals (preview only) and reads, and — since #2375 — the approval door's workflow operations (start_trade_approval / decide_trade_approval / get_trade_approval_status): a chat trade runs as a TradingTradeWorkflow through the approval door, with the authorizer derived server-side; the synchronous settle (executeApprovedOrder) is never on the door. The Browser/Slack doors take no caller-supplied webhookUrl: delivery targets are env configuration only. AiSearchAgent is deliberately not in this family — the chat turn already reaches it through mcp_kno_ai_search_agent_search (#2250, #7793, see its agent record). Batch E (#2488) screen command is retired (#7838): mcp_screener_screen_run is the generated SupraRes door (src/supra/suprares/doors/screenerRoutes.ts) executing the service directly — no mesh door, no platform command. Batch F (#2581) adds run_options_strategy_screen over the mesh options-strategy door (src/agents/orchestrator/meshOptionsStrategyDoor.ts): the chat turn's options strategy screen — structured constraints (catalog strategy type, max loss, min profit) assembled into the engine's filters and evaluated by the existing seam the NLQ options_opportunities action dispatches to (runOptionsStrategyAction), returned directly in the engine's own ranking; the options screen path no longer depends on NLQ being on the turn. Batch G (#3535) adds the feed-job commands (src/supra/supratap/feed/commands/feedJobCommands.ts) over the ScheduledAgent pipeline door (src/agents/orchestrator/meshDoors.ts): run / status / list / manage for the job pipeline's per-source feed jobs (#3535 on host wiring #3543) — the same control-plane operations the Data Providers UX dispatches, never a second engine entry. Batch H (#3536) adds the enrich-job commands (src/mcps/openaimp/enrichJobCommands.ts) over the same door: run / status / list / manage for the pipeline's enrich jobs, the consumers of the feed jobs' persisted datasets. Batch I (#3537) adds the analyze-job commands (src/mcps/openaimp/analyzeJobCommands.ts) over the same door: run / status / list / manage for the pipeline's analyze jobs, the consumers of the enrich jobs' persisted enriched datasets. Batch J (#3538) adds the generate-job commands (src/mcps/openaimp/generateJobCommands.ts) over the same door: run / status / list / manage for the pipeline's generate jobs, the consumers of the analyze jobs' persisted analyzed datasets. Batch K (#3539) adds the deliver-job commands (src/mcps/openaimp/deliverJobCommands.ts) over the same door: run / status / list / manage for the pipeline's deliver jobs, the consumers of the generate jobs' persisted generated datasets. Batch L (#3540) adds the pipeline-chain commands (src/mcps/openaimp/chainJobCommands.ts) over the same door: run / status / list / manage for the composed pipeline chains — the five stage jobs of one lineage executed as one job — including per-stage pause/resume/cancel inside a chain run. Batch M (#4066) adds options_copilot_stage_control over the mesh options stage-control door (src/agents/orchestrator/meshOptionsStageControlDoor.ts): per-stage run/rerun/stop/resume/cancel of an options screen by (runId, stageId) on the 8-stage vocabulary, through the #4061/#3945 control plane, with named refusals and the paid gates preserved.",
   },
   {
     id: "generated-screener-doors",
@@ -969,6 +964,22 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     ],
     notes:
       "Generated from the one SupraRes operation registry (#7838, suprahub-SW-22): not McpToolFactory/platform commands; caller consumes the generated door directly, service executes, SupraFlo workflow runs the screen.",
+  },
+  {
+    id: "generated-suprakno-doors",
+    name: "Generated SupraKno doors (knowledge / NLQ / AI search)",
+    source: "src/supra/suprakno/doors/operations.ts",
+    status: "live",
+    commands: [],
+    toolNames: [
+      "mcp_kno_knowledge_search",
+      "mcp_kno_query_platform_knowledge",
+      "mcp_kno_execute_nlq",
+      "mcp_kno_ai_search_financial_docs",
+      "mcp_kno_ai_search_agent_search",
+    ],
+    notes:
+      "Generated from the one SupraKno operations registry (#7793): api_kno_* REST and mcp_kno_* MCP share the identical remainder over the same core; not McpToolFactory/platform commands. Web search/fetch are recorded in their own reference-set families (mcp_kno_web_search / mcp_kno_web_fetch). Coded provider/degraded refusals are preserved, never fabricated. Named gap: the NLQ engine (src/agents/nlq) has not moved into the SupraKno home yet; mcp_kno_execute_nlq reaches it through the injected executor port and refuses coded (nlq_execution_unavailable) when no host orm/facade is bound.",
   },
   {
     id: "mas-tools",
@@ -1052,20 +1063,20 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
   {
     id: "web-search",
     name: "Web search (reference-set family)",
-    source: "src/mcps/openaimp/webSearchCommands.ts + src/services/webSearch.ts",
+    source: "src/supra/suprakno/doors/operations.ts + src/services/webSearch.ts",
     status: "live",
-    commands: ["web_search"],
-    commandSources: [{ file: "src/mcps/openaimp/webSearchCommands.ts", kind: "readonly-name" }],
+    commands: [],
+    toolNames: ["mcp_kno_web_search"],
     notes:
       "Named by the #2225 reference-set update as a G11 inventory family; recorded absent by S14 (#2417) after the #2322 source scan found no web_search tool. Built by #2731 (tracker #2708 item A2): the web_search command is registered in the MCP catalog over a named-provider seam (src/services/webSearch.ts; ADR 0025). #3935 (owner decision 2026-11-10) replaced the single keyed provider with a CHAIN, free/keyless first: SearXNG (JSON API, opted in by SEARXNG_BASE_URL), DuckDuckGo (the keyless HTML results endpoint — no key, no configuration, so the tool answers with no setup), then Brave (used when BRAVE_SEARCH_API_KEY is set). Order and subset come from WEB_SEARCH_PROVIDERS (default searxng,duckduckgo,brave); a provider failure falls through and the result names the provider that served; an empty chain fails web_search_provider_not_configured and an exhausted chain fails web_search_all_providers_failed carrying every attempt's reason — never fabricated results, never a silent empty success. Status is live: the command surface is served and a provider answers with zero configuration. The #2731 finding stands — the DuckDuckGo INSTANT ANSWER API remains rejected (an answer service, not a results index); #3935 names the HTML RESULTS endpoint instead. Pinned by tests/web_search_2731.test.ts and tests/web_search_chain_3935.test.ts. web_fetch is its own family (tracker A3).",
   },
   {
     id: "web-fetch",
     name: "Web fetch (reference-set family)",
-    source: "src/services/webFetch.ts + src/mcps/openaimp/webFetchCommands.ts",
+    source: "src/services/webFetch.ts + src/supra/suprakno/doors/operations.ts",
     status: "live",
-    commands: ["web_fetch"],
-    commandSources: [{ file: "src/mcps/openaimp/webFetchCommands.ts", kind: "readonly-name" }],
+    commands: [],
+    toolNames: ["mcp_kno_web_fetch"],
     notes:
       "Named by the #2225 reference-set update as a G11 inventory family; recorded ABSENT by S14 (#2417) — no standalone web_fetch tool existed, and BrowserAgent (browser-tools family) was the only fetch surface. ADOPTED by #2760 (tracker #2708 item A3): `web_fetch` (mcp:read) is a deterministic service command — a plain Worker fetch of one URL whose HTML is extracted by the SAME stripHtmlToText extractor (src/services/browserAgent.ts) that BrowserAgent's own fetch fallback produces its text with, so output is consistent with the browser-tools surface, not a second implementation. Hard limits in code: 30s max timeout, 2 MiB body cap, 20,000-char text cap, truncation always flagged in the result. Failures are named web_fetch_* errors (http status, unsupported content type, invalid/non-http(s) URL, timeout, network) and propagate — content is never fabricated and an unavailable page never becomes a silent empty success. The rendered/JS-heavy surfaces (screenshots, DOM tables, snapshots) remain BrowserAgent's; this family is the lightweight unrendered fetch only. The schema carries no identity field — the acting login rides the tool context into the audit, and anonymous calls fail closed at the /mcp handler like every catalog command.",
   },
@@ -1846,7 +1857,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     className: "AiSearchAgent",
     door: "chat-turn",
     status: "exposed",
-    operations: ["ai_search_agent_search"],
+    operations: ["mcp_kno_ai_search_agent_search"],
     gate: "Threads the turn's session login as callerLogin; report-type results are served only to their owner (#2250).",
     notes:
       "A catalog command, not a mesh-door command — the turn already had this typed reach before G1, so no second door was built (#2351).",
@@ -1863,7 +1874,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     className: "AiSearchAgent",
     door: "mcp",
     status: "exposed",
-    operations: ["ai_search_agent_search"],
+    operations: ["mcp_kno_ai_search_agent_search"],
     gate: "MCP permission scopes (#1744) at the /mcp route + executor; the command owner-checks report-type results against the caller login its context carries.",
     notes: "The same catalog command serves the chat turn (discovered via the SDK MCP client, #2496) and the external MCP surface — one registry, and since #2496 one enforcement surface: both arrive at the instance's /mcp route (registry MESH_DOORS).",
   },

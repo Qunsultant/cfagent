@@ -19,6 +19,7 @@ import {
 } from "../../services/supraFloJobs";
 import type { V2CallerState, V2HonoEnv } from "@supra/sec/doors/callerMiddleware";
 import type { Env } from "../../types";
+import type { McpScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { supraViaDoorCatalogue } from "../../supra/supravia/doorCatalogue";
 import { supraFloAsyncJobsCatalogue } from "@supra/flo";
 import { SUPRAPUB_MCP_TOOL_METADATA, registerSupraPubMcpTools } from "@supra/pub/doors";
@@ -31,6 +32,7 @@ import {
 } from "@supra/set";
 import { registerSupraSetMcpTools } from "@supra/set";
 import { registerSupraTikMcpTools, SUPRATIK_MCP_TOOL_METADATA } from "@supra/tik";
+import { registerSupraKnoMcpTools, SUPRAKNO_MCP_TOOL_METADATA } from "@supra/kno";
 import {
   SUPRASEC_MCP_TOOL_METADATA,
   registerSupraSecMcpTools,
@@ -40,7 +42,7 @@ import { registerScreenerMcpTools, SCREENER_MCP_TOOL_METADATA } from "../../supr
 
 export interface V2McpToolMeta {
   name: string;
-  scope: "mcp:read" | "mcp:write";
+  scope: McpScope;
   executionMode: "sync" | "supraflo";
   description: string;
 }
@@ -61,7 +63,7 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
   // SupraPub pub_* metadata derived from the operations registry.
   ...SUPRAPUB_MCP_TOOL_METADATA,
   // SupraSec mcp_sec_* metadata derived from its operations registry (#7780).
-  ...SUPRASEC_MCP_TOOL_METADATA, ...SUPRATIK_MCP_TOOL_METADATA, ...SCREENER_MCP_TOOL_METADATA,
+  ...SUPRASEC_MCP_TOOL_METADATA, ...SUPRATIK_MCP_TOOL_METADATA, ...SUPRAKNO_MCP_TOOL_METADATA, ...SCREENER_MCP_TOOL_METADATA,
   {
     name: "flo_async_jobs_catalogue",
     scope: "mcp:read",
@@ -257,6 +259,8 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
   registerSupraPubMcpTools(server, env, caller);
   // SupraTik mcp_tik_* tools generated from the one-schema registry (#7853).
   registerSupraTikMcpTools(server, env);
+  // SupraKno mcp_kno_* tools generated from the one-schema registry (#7793).
+  registerSupraKnoMcpTools(server, env, caller);
 
   server.registerTool(
     "flo_async_jobs_catalogue",

@@ -1,3 +1,4 @@
+/** Archived #7793: superseded by SupraKno home (src/supra/suprakno/core/web.ts, mcp_kno_* / api_kno_*). Content preserved path-mirrored; zero live implementation. */
 /**
  * Issue #2731 (tracker #2708 item A2): the `web_search` MCP
  * command — the catalog surface of the web-search tool family the

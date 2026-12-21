@@ -358,11 +358,11 @@ export const PORT_THINK_CAPABILITY_BASE: Record<
     ),
     webFetch: entry(
       "enabled",
-      "The web_fetch command (src/mcps/openaimp/webFetchCommands.ts over src/services/webFetch.ts, #2760) is served on this class's tool surface.",
+      "The mcp_kno_web_fetch generated door (src/supra/suprakno/doors/operations.ts over src/services/webFetch.ts, #2760, #7793) is served on this class's tool surface.",
     ),
     webSearch: entry(
       "enabled",
-      "The web_search command (src/mcps/openaimp/webSearchCommands.ts over src/services/webSearch.ts, #2731/#3935) runs a named-provider chain, free/keyless first: SearXNG (SEARXNG_BASE_URL) → DuckDuckGo (keyless) → Brave (BRAVE_SEARCH_API_KEY), with order/subset from WEB_SEARCH_PROVIDERS. The result names the provider that served; an exhausted chain fails web_search_all_providers_failed carrying each attempt's reason.",
+      "The mcp_kno_web_search generated door (src/supra/suprakno/doors/operations.ts over src/services/webSearch.ts, #2731/#3935, #7793) runs a named-provider chain, free/keyless first: SearXNG (SEARXNG_BASE_URL) → DuckDuckGo (keyless) → Brave (BRAVE_SEARCH_API_KEY), with order/subset from WEB_SEARCH_PROVIDERS. The result names the provider that served; an exhausted chain fails web_search_all_providers_failed carrying each attempt's reason.",
     ),
     payments: entry(
       "enabled",

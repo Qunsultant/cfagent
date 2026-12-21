@@ -24,7 +24,7 @@
  *   restricts the merged set at the Think layer —
  *   chatNlqTurnGate (src/agents/orchestrator/meshMcpClient.ts),
  *   applied by portBeforeTurn through TurnConfig.activeTools,
- *   excludes the discovered `tool_openaimp_execute_nlq`. The
+ *   excludes the discovered `tool_openaimp_mcp_kno_execute_nlq`. The
  *   command stays registered in McpToolFactory — the /mcp
  *   surface, the facade, and every non-turn caller keep the
  *   #1722 contract verbatim; NLQ execution itself (the async

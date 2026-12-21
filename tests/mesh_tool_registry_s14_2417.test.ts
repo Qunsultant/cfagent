@@ -161,10 +161,12 @@ const EXPECTED_STATUS: Record<string, MeshToolFamilyStatus> = {
   "account-binding-mcp-commands": "live",
   // #7838: generated SupraRes screener doors (non-factory toolNames).
   "generated-screener-doors": "live",
+  // #7793: generated SupraKno doors (non-factory toolNames).
+  "generated-suprakno-doors": "live",
 };
 
 describe("tool family status table (#2417)", () => {
-  it("records exactly the 25 expected families, no more, no fewer", () => {
+  it("records exactly the 26 expected families, no more, no fewer", () => {
     expect(MESH_TOOL_FAMILIES.map((f) => f.id).sort()).toEqual(
       Object.keys(EXPECTED_STATUS).sort(),
     );
@@ -232,9 +234,10 @@ describe("degraded status evidence (#2417)", () => {
   });
 
   it("web-search: the command is registered, and the keyless-first chain is the recorded backend fact (#2731, #3935)", () => {
-    // The surface is live: web_search is in the factory catalog.
+    // The surface is live: mcp_kno_web_search is a generated SupraKno
+    // door (#7793), no longer a factory command.
     const catalog = new Set(McpToolFactory.getAllTools().map((t) => t.name));
-    expect(catalog.has("web_search")).toBe(true);
+    expect(catalog.has("web_search")).toBe(false);
     // The backend fact the live status rests on (#3935): a provider
     // chain, free/keyless first, whose keyless member needs no
     // configuration — and whose two named failures are the empty
@@ -247,7 +250,8 @@ describe("degraded status evidence (#2417)", () => {
     expect(service).toContain("BRAVE_SEARCH_API_KEY");
     const family = getToolFamily("web-search");
     expect(family).toBeDefined();
-    expect(family!.commands).toEqual(["web_search"]);
+    expect(family!.commands).toEqual([]);
+    expect(family!.toolNames).toEqual(["mcp_kno_web_search"]);
     expect(family!.notes ?? "").toContain("free/keyless first");
     expect(family!.notes ?? "").toContain("web_search_all_providers_failed");
   });
@@ -279,10 +283,10 @@ describe("absent status evidence (#2417)", () => {
 
   it("web-fetch: live since #2760 — the web_fetch tool is in the catalog and its defining modules name it", () => {
     const catalog = new Set(McpToolFactory.getAllTools().map((t) => t.name));
-    expect(catalog.has("web_fetch")).toBe(true);
-    // The family's defining modules exist and carry the tool: the
-    // command names it, the service implements the fetch behind it.
-    expect(read("src/mcps/openaimp/webFetchCommands.ts")).toContain('"web_fetch"');
+    expect(catalog.has("web_fetch")).toBe(false);
+    // #7793: the generated SupraKno door names it; the service
+    // implements the fetch behind it.
+    expect(read("src/supra/suprakno/doors/operations.ts")).toContain('"web_fetch"');
     expect(existsSync(resolve(root, "src/services/webFetch.ts"))).toBe(true);
     expect(read("src/services/webFetch.ts")).toContain("stripHtmlToText");
   });
@@ -404,7 +408,9 @@ describe("live status evidence — non-command families (#2417)", () => {
     expect(getToolFamily("core-mcp-commands")!.notes ?? "").toContain(
       "platformKnowledge",
     );
-    expect(read("src/mcps/openaimp/commands.ts")).toContain("searchPlatformKnowledge");
+    // #7793: the grounding now lives in the SupraKno core.
+    expect(read("src/supra/suprakno/core/knowledge.ts")).toContain("searchPlatformKnowledge");
+    expect(read("src/mcps/openaimp/commands.ts")).not.toContain("searchPlatformKnowledge");
   });
 
   it("payments-tools and screening-research-services: their defining modules exist", () => {

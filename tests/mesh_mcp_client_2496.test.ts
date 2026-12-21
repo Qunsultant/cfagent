@@ -589,17 +589,17 @@ describe("issue #2496 — identity carriage is fail-closed", () => {
 /* ------------------------------------------------------------------ */
 
 describe("issue #2496 — CHAT_NLQ_MODE under the provided path", () => {
-  it("execute_nlq is discovered, and the gate's activeTools excludes exactly it while off", async () => {
+  it("mcp_kno_execute_nlq is discovered, and the gate's activeTools excludes exactly it while off", async () => {
     const drive = makeMeshDrive();
     await drive.ensure();
     // The catalog itself carries execute_nlq (the server lists it)…
     const namespaced = Object.keys(drive.manager.getAITools());
-    expect(namespaced).toContain(`${OPENAIMP_MCP_TOOL_PREFIX}execute_nlq`);
+    expect(namespaced).toContain(`${OPENAIMP_MCP_TOOL_PREFIX}mcp_kno_execute_nlq`);
     // …and the gate restricts the merged set to everything else.
     const mergedNames = Object.keys(drive.mergedTools());
     const gate = drive.nlqGate(mergedNames);
     expect(gate.activeTools).toBeDefined();
-    expect(gate.activeTools).not.toContain(`${OPENAIMP_MCP_TOOL_PREFIX}execute_nlq`);
+    expect(gate.activeTools).not.toContain(`${OPENAIMP_MCP_TOOL_PREFIX}mcp_kno_execute_nlq`);
     expect(gate.activeTools).toContain(`${OPENAIMP_MCP_TOOL_PREFIX}mcp_screener_screen_run`);
     expect(gate.activeTools).toContain("createTaskDraft");
     expect(gate.activeTools).toHaveLength(mergedNames.length - 1);
@@ -619,7 +619,7 @@ describe("issue #2496 — CHAT_NLQ_MODE under the provided path", () => {
     const mergedNames = Object.keys(drive.mergedTools());
     const gate = drive.nlqGate(mergedNames, { CHAT_NLQ_MODE: "banana" });
     expect(gate.activeTools).toBeDefined();
-    expect(gate.activeTools).not.toContain(`${OPENAIMP_MCP_TOOL_PREFIX}execute_nlq`);
+    expect(gate.activeTools).not.toContain(`${OPENAIMP_MCP_TOOL_PREFIX}mcp_kno_execute_nlq`);
     expect(drive.audits.some((a) => a.type === "chat_nlq.config_error")).toBe(true);
   });
 

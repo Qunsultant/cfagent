@@ -266,10 +266,10 @@ export const MESH_GOLDEN_TASKS: readonly MeshGoldenTask[] = [
   },
   {
     id: "mcp-ai-search",
-    title: "MCP door: ai_search_agent_search reaches AiSearchAgent through the catalog's class-addressing command",
+    title: "MCP door: mcp_kno_ai_search_agent_search reaches AiSearchAgent through the catalog's class-addressing command",
     door: "mcp",
     className: "AiSearchAgent",
-    operation: "ai_search_agent_search",
+    operation: "mcp_kno_ai_search_agent_search",
     expectation: {
       outcome: "completed",
       facts: { ok: true, path: "namespace", resultCount: 2 },

@@ -66,7 +66,7 @@ describe("#1734 pairing-decision port", () => {
     const tools = N_PAIRING_DECISIONS.map((d) => d.tool).sort();
     expect(tools).toEqual(
       [
-        "ai_search_financial_docs",
+        "mcp_kno_ai_search_financial_docs",
         "browser_inspect_page",
         "browser_screenshot",
         "dispatch_trading_webhook",
@@ -98,7 +98,7 @@ describe("#1734 pairing-decision port", () => {
   });
 
   it("pins ai_search as divergent-by-design vs knowledge_search (M01 / #1723), not governed by KNOWLEDGE_MODE", () => {
-    const row = N_PAIRING_DECISIONS.find((d) => d.tool === "ai_search_financial_docs");
+    const row = N_PAIRING_DECISIONS.find((d) => d.tool === "mcp_kno_ai_search_financial_docs");
     expect(row?.pairing).toBe("divergent-by-design");
     expect(row?.justification).toContain("KNOWLEDGE_MODE");
     expect(row?.justification).toContain("1723");

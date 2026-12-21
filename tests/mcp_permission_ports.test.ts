@@ -20,6 +20,7 @@ import { describe, it, expect } from "vitest";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { V2_MCP_TOOL_METADATA } from "../src/mcps/v2/server";
 import { SCREENER_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/screenerRoutes";
+import { SUPRAKNO_MCP_TOOL_METADATA } from "../src/supra/suprakno/doors/operations";
 import {
   MCP_SCOPES,
   MCP_TOOL_SCOPES,
@@ -78,7 +79,9 @@ describe("MCP tool scope declarations (#1744)", () => {
     expect(MCP_TOOL_SCOPES["list_database_tables"]).toBe("mcp:admin");
     expect(MCP_TOOL_SCOPES["query_table_data"]).toBe("mcp:admin");
     expect(MCP_TOOL_SCOPES["chain.run"]).toBe("mcp:execute");
-    expect(MCP_TOOL_SCOPES["execute_nlq"]).toBe("mcp:execute");
+    // #7793: execute_nlq is the generated mcp_kno_execute_nlq door;
+    // its scope is declared dynamically from the operations registry.
+    expect(SUPRAKNO_MCP_TOOL_METADATA.find((t) => t.name === "mcp_kno_execute_nlq")?.scope).toBe("mcp:execute");
     expect(MCP_TOOL_SCOPES["manage_session_memory"]).toBe("mcp:write");
     expect(MCP_TOOL_SCOPES["agentdb.reports.list"]).toBe("mcp:read");
     expect(MCP_TOOL_SCOPES["etrade_get_quote"]).toBe("mcp:read");

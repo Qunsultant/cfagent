@@ -85,7 +85,7 @@ describe("PortThink web tools (#3494/#3495)", () => {
 
   it("beforeTurn never duplicates a tool the turn already carries (own or MCP-discovered)", async () => {
     const config: any = await new HookedAgent().beforeTurn(
-      thinkCtx(["tool_openaimp_web_fetch", "web_search"]) as never
+      thinkCtx(["tool_openaimp_mcp_kno_web_fetch", "web_search"]) as never
     );
     expect(config.tools).toBeUndefined();
   });

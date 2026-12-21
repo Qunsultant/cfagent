@@ -41,11 +41,23 @@ import {
   resolveMemoryReadMode,
   type KnowledgeMode,
 } from "../src/config/knowledgeMemoryModes";
-import {
-  KnowledgeSearchCommand,
-  ManageSessionMemoryCommand,
-  QueryPlatformKnowledgeCommand,
-} from "../src/mcps/openaimp/commands";
+import { ManageSessionMemoryCommand } from "../src/mcps/openaimp/commands";
+import { knoKnowledgeSearch, knoQueryPlatformKnowledge } from "../src/supra/suprakno/core/knowledge";
+
+// #7793: knowledge commands moved to the SupraKno core behind the
+// mcp_kno_* generated doors; shims keep the #1723 assertions.
+const knoCtx = (ctx: any) => ({
+  env: ctx.env,
+  callerLogin: ctx.sessionId,
+  audit: ctx.audit,
+  scopedKnowledgeModes: ctx.scopedKnowledgeModes,
+});
+class KnowledgeSearchCommand {
+  async execute(input: any, ctx: any) { return knoKnowledgeSearch(input, knoCtx(ctx)); }
+}
+class QueryPlatformKnowledgeCommand {
+  async execute(input: any, ctx: any) { return knoQueryPlatformKnowledge(input, knoCtx(ctx)); }
+}
 import { handleMemoryResetRoutes, type MemoryResetRouteDeps } from "../src/server/routes/handlers/memoryReset";
 import { readMCPResource } from "../src/mcps/openaimp/index";
 

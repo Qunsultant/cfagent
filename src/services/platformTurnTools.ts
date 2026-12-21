@@ -29,7 +29,7 @@ import {
 import type { McpToolContext } from "../patterns/interfaces";
 
 export const OPENAIMP_MCP_TOOL_PREFIX = "tool_openaimp_";
-export const OPENAIMP_NLQ_TOOL_KEY = `${OPENAIMP_MCP_TOOL_PREFIX}execute_nlq`;
+export const OPENAIMP_NLQ_TOOL_KEY = `${OPENAIMP_MCP_TOOL_PREFIX}mcp_kno_execute_nlq`;
 export const MESH_MCP_IDENTITY_REQUIRED = "MESH_MCP_IDENTITY_REQUIRED";
 export const STOCK_COPILOT_SOURCE_TAB = "Stock Copilot";
 

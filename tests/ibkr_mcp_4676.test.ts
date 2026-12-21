@@ -126,7 +126,7 @@ describe("Issue #4676 / #3410 (Gap 22) — IBKR Hosted MCP v1 Read-Only Integrat
 
     const gate = ibkrTurnGate({
       toolNames: [
-        "tool_openaimp_execute_nlq",
+        "tool_openaimp_mcp_kno_execute_nlq",
         "tool_ibkr_get_positions",
         "tool_ibkr_get_balances",
         "tool_ibkr_place_order",
@@ -135,7 +135,7 @@ describe("Issue #4676 / #3410 (Gap 22) — IBKR Hosted MCP v1 Read-Only Integrat
     });
     expect(gate.blockedIbkrTools).toEqual(["tool_ibkr_place_order", "tool_ibkr_cancel_order"]);
     expect(gate.activeTools).toEqual([
-      "tool_openaimp_execute_nlq",
+      "tool_openaimp_mcp_kno_execute_nlq",
       "tool_ibkr_get_positions",
       "tool_ibkr_get_balances",
     ]);

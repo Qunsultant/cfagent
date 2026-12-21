@@ -103,11 +103,11 @@ describe("headless classes compose the web tools (#3934)", () => {
     expect(Object.keys(tools).sort()).toEqual(["own_tool", "web_fetch", "web_search"]);
     expect(tools.own_tool.description).toBe("class tool");
 
-    // An MCP-discovered web_fetch (tool_openaimp_web_fetch) already on the
+    // An MCP-discovered web_fetch (tool_openaimp_mcp_kno_web_fetch) already on the
     // surface means the port must not add a second, competing web_fetch.
-    const discovered = { tool_openaimp_web_fetch: { description: "mcp" } };
+    const discovered = { tool_openaimp_mcp_kno_web_fetch: { description: "mcp" } };
     const composed = sandbox().getExecutionTools(discovered) as Record<string, any>;
-    expect(Object.keys(composed).sort()).toEqual(["tool_openaimp_web_fetch", "web_search"]);
+    expect(Object.keys(composed).sort()).toEqual(["tool_openaimp_mcp_kno_web_fetch", "web_search"]);
   });
 
   it("the manifest describes the composed reality for both headless classes", () => {

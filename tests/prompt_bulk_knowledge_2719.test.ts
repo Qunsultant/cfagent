@@ -4,7 +4,7 @@
  * capabilities and steering only. The platform documentation that
  * used to be embedded in the prompt (the 8-workflow UI navigation
  * map and the decisioning-engine descriptions) is served at turn
- * time by 'tool_openaimp_query_platform_knowledge'
+ * time by 'tool_openaimp_mcp_kno_query_platform_knowledge'
  * (src/services/platformKnowledge.ts), which already carried the
  * canonical corpus — the prompt copy had drifted from it (it still
  * recited a curated-universe fallback the corpus records as removed
@@ -86,7 +86,7 @@ describe("issue #2719 — moved documentation bulk is out of the prompt", () => 
   });
 
   it("points at the knowledge tool as the documentation source instead", () => {
-    expect(prompt).toContain("tool_openaimp_query_platform_knowledge");
+    expect(prompt).toContain("tool_openaimp_mcp_kno_query_platform_knowledge");
     expect(prompt).toContain("NOT carried in this prompt");
   });
 });
@@ -109,7 +109,7 @@ describe("issue #2719 — behavior steering stays in the prompt", () => {
 
   it("keeps Agentic Best Practices & Workflow Rules 1–8", () => {
     expect(prompt).toContain("Agentic Best Practices & Workflow Rules:");
-    expect(prompt).toContain("invoke 'tool_openaimp_query_platform_knowledge'");
+    expect(prompt).toContain("invoke 'tool_openaimp_mcp_kno_query_platform_knowledge'");
     expect(prompt).toContain("Human-in-the-Loop (HITL) Execution");
     expect(prompt).toContain("never deflect that request to a UI workflow");
     expect(prompt).toContain("Background execution: MCP capabilities return queued job IDs instead of final results");
