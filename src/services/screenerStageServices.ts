@@ -65,8 +65,8 @@ import {
 } from "@supra/tap";
 import { ScreenerTaskLedger, evaluateScreenerOutcome } from "./screenerTaskLedger";
 import { applyPortfolioContextToOpportunities } from "./portfolioContextRanking";
-import { generateStockReportArtifacts } from "./stockReportArtifacts";
-import { generateAndStoreGoalScreenArtifacts } from "./goalScreenReports";
+import { generateStockReportArtifacts } from "@supra/doc";
+import { generateAndStoreGoalScreenArtifacts } from "@supra/doc";
 import { getReportPdf } from "./reportBlobStore";
 import { ETradeService } from "./etrade";
 import { createD1McpStore } from "../data/d1McpStore";
