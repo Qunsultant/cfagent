@@ -113,16 +113,6 @@ export const SUPRAFLO_DOOR_OPERATIONS: FloDoorOperation[] = [
   managePipelineChainOperation,
 ];
 
-export const SUPRAFLO_DOOR_CATALOGUE = SUPRAFLO_DOOR_OPERATIONS.map((op) => ({
-  operation: op.operation,
-  apiName: op.apiName,
-  mcpName: op.mcpName,
-  method: op.method,
-  path: op.path,
-  scope: op.scope,
-  executionMode: op.executionMode,
-  description: op.description,
-}));
 
 /** Derived v2 MCP metadata — server.ts spreads this, never hand-lists. */
 export const SUPRAFLO_MCP_TOOL_METADATA = SUPRAFLO_DOOR_OPERATIONS.map((op) => ({

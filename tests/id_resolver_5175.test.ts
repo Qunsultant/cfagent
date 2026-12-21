@@ -10,24 +10,25 @@
  *  - 5175-S5-P02 the API route answers 200 with the shared shape for
  *    canonical, alias, derived, and unknown ids; a missing or empty
  *    `id` is a 400; a non-matching path/method returns null.
- *  - 5175-S5-P03 the MCP resolve_id command resolves through the same
- *    shape; an empty id fails zod validation; a context without
+ *  - 5175-S5-P03 the direct SupraFlo door mcp_flo_resolve_id (#7793,
+ *    formerly the resolve_id registry command) resolves through the
+ *    same shape; an empty id fails zod validation; a context without
  *    storage fails closed.
  *  - 5175-S5-P04 the resolver never mints: the two new resolver
- *    modules and the ResolveIdCommand block contain no minter call
- *    and no entropy source; both endpoints read through slice 2's
- *    resolve port (one read path, no second one).
- *  - 5175-S5-P05 the pinned tool registries carry resolve_id: the
- *    factory, the mcp:read scope, the synchronous set, and the audit
- *    doc (the #4255 lesson — a tool missing from any fails CI).
+ *    modules and the resolve_id door operation contain no minter
+ *    call and no entropy source; both endpoints read through
+ *    slice 2's resolve port (one read path, no second one).
+ *  - 5175-S5-P05 the pinned tool registries carry mcp_flo_resolve_id:
+ *    the generated door catalogue, the mcp:read scope, the
+ *    synchronous set, and the audit doc (the #4255 lesson — a tool
+ *    missing from any fails CI).
  */
 import { describe, it, expect, beforeEach } from "vitest";
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { ResolveIdCommand } from "../src/mcps/openaimp/commands";
+import { executeSupraFloOperation, floOperationByMcpName } from "@supra/flo/doors";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
 import { createRunRegistryPorts } from "../src/data/createRunRegistryPorts";
@@ -241,7 +242,7 @@ describe("5175-S5-P02 API route GET /api/ids/resolve", () => {
   });
 });
 
-describe("5175-S5-P03 MCP resolve_id", () => {
+describe("5175-S5-P03 MCP mcp_flo_resolve_id direct door", () => {
   let storage: MockSqlStorage;
   let runA: string;
   let stageId: string;
@@ -255,7 +256,13 @@ describe("5175-S5-P03 MCP resolve_id", () => {
     stageId = stageExecutionId(runA, "feed");
   });
 
-  const command = new ResolveIdCommand();
+  const op = floOperationByMcpName("mcp_flo_resolve_id")!;
+  const command = {
+    name: op.mcpName,
+    zodSchema: op.inputSchema,
+    execute: (input: { id: string }, context: never) =>
+      executeSupraFloOperation(op, input, context),
+  };
 
   it("resolves a canonical run, an alias, a derived id, and unknown through the command", async () => {
     const context = { storage: { sql: storage } } as never;
@@ -272,7 +279,7 @@ describe("5175-S5-P03 MCP resolve_id", () => {
   });
 
   it("declares a plain-string id input and rejects an empty id at validation", () => {
-    expect(command.name).toBe("resolve_id");
+    expect(command.name).toBe("mcp_flo_resolve_id");
     expect((zodSchemaToJsonSchema(command.zodSchema) as any).required).toEqual(["id"]);
     expect((zodSchemaToJsonSchema(command.zodSchema) as any).properties.id.type).toBe("string");
     expect(command.zodSchema.parse({ id: runA })).toEqual({ id: runA });
@@ -310,10 +317,10 @@ describe("5175-S5-P04 the resolver never mints", () => {
     expect(read("src/server/routes/handlers/idResolve.ts")).toMatch(/createRunRegistryPorts/);
   });
 
-  it("the ResolveIdCommand block contains no minter call and reads through the resolve port", () => {
-    const source = read("src/mcps/openaimp/commands.ts");
-    const start = source.indexOf("export class ResolveIdCommand");
-    const end = source.indexOf("export class ListAsyncJobsCommand", start);
+  it("the resolve_id door operation contains no minter call and reads through the resolve port", () => {
+    const source = read("src/supra/supraflo/doors/asyncJobs.ts");
+    const start = source.indexOf('operation: "resolve_id"');
+    const end = source.indexOf('operation: "list_async_jobs"', start);
     const block = source.slice(start, end);
     expect(block.length).toBeGreaterThan(0);
     expect(block).not.toMatch(MINTER_CALLS);
@@ -323,23 +330,21 @@ describe("5175-S5-P04 the resolver never mints", () => {
 
   it("both endpoints read through the same single resolve port", () => {
     expect(read("src/server/routes/handlers/idResolve.ts")).toMatch(/createRunRegistryPorts\(deps\.ensureTables\(\)\)\.resolve/);
-    expect(read("src/mcps/openaimp/commands.ts")).toMatch(/createRunRegistryPorts\(sql as RunRegistrySqlExecutor\)\.resolve/);
+    expect(read("src/supra/supraflo/doors/asyncJobs.ts")).toMatch(/createRunRegistryPorts\(sql as RunRegistrySqlExecutor\)\.resolve/);
   });
 });
 
-describe("5175-S5-P05 resolve_id is in every pinned tool registry", () => {
+describe("5175-S5-P05 mcp_flo_resolve_id is in every pinned tool registry", () => {
   const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
   const read = (relative: string) => readFileSync(join(repoRoot, relative), "utf8");
 
-  it("is factory-registered with the mcp:read scope and synchronous", () => {
-    expect(McpToolFactory.getTool("resolve_id")).toBeDefined();
-    expect(MCP_TOOL_SCOPES["resolve_id"]).toBe("mcp:read");
-    expect(isSynchronousMcpTool("resolve_id")).toBe(true);
-    const definitions = McpToolFactory.getToolDefinitions();
-    expect(definitions.some((tool) => tool.name === "resolve_id")).toBe(true);
+  it("is door-registered with the mcp:read scope and synchronous", () => {
+    expect(floOperationByMcpName("mcp_flo_resolve_id")).toBeDefined();
+    expect(MCP_TOOL_SCOPES["mcp_flo_resolve_id"]).toBe("mcp:read");
+    expect(isSynchronousMcpTool("mcp_flo_resolve_id")).toBe(true);
   });
 
   it("is named in the tool-attribution audit doc", () => {
-    expect(read("docs/architecture/security/tool-attribution-audit-1763.md")).toContain("`resolve_id`");
+    expect(read("docs/architecture/security/tool-attribution-audit-1763.md")).toContain("`mcp_flo_resolve_id`");
   });
 });

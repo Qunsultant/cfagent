@@ -38,6 +38,7 @@
  * route src/mcps/v2/server.ts uses).
  */
 import { SUPRADOC_OPERATIONS } from "@supra/doc";
+import { SUPRAFLO_DOOR_OPERATIONS } from "@supra/flo/doors";
 import { SUPRALIN_DOOR_OPERATIONS } from "@supra/lin";
 import { SUPRAPUB_DOOR_OPERATIONS } from "@supra/pub/doors";
 import {
@@ -158,6 +159,25 @@ const docOperations = (): OperationDeclaration[] =>
     }),
   );
 
+
+const floOperations = (): OperationDeclaration[] =>
+  SUPRAFLO_DOOR_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "supraflo",
+      slug: "flo",
+      operation: op.operation,
+      apiName: op.apiName,
+      mcpName: op.mcpName,
+      scope: op.scope,
+      method: op.method,
+      path: op.path,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      outputSchema: op.outputSchema,
+      source: "supraflo/doors/operations.ts:SUPRAFLO_DOOR_OPERATIONS",
+    }),
+  );
+
 /**
  * The catalogue. One adapter call per capability family — never
  * a per-operation entry. Order is family order, then declaration
@@ -171,6 +191,7 @@ export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ...SUPRASET_DOOR_OPERATIONS,
   ...SUPRALIN_DOOR_OPERATIONS,
   ...docOperations(),
+  ...floOperations(),
 ];
 
 /** Picker-style read: all operations, or one capability slug's. */

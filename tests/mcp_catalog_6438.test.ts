@@ -8,8 +8,9 @@
  * the completeness contract for that move:
  *
  *  1. The served tools ARE the MCP_TOOLS discovery registry exactly —
- *     factory commands plus the generated SupraRes tools (which are
- *     deliberately not platform commands, #7793); no missing, no orphan.
+ *     factory commands plus the generated SupraRes and SupraFlo tools
+ *     (which are deliberately not platform commands, #7793); no
+ *     missing, no orphan.
  *  2. Every served tool carries its permission scope (the scope is the
  *     catalogue's grouping; the 14 hand-written client categories retire).
  *  3. Served resources/prompts/server-info ARE the server registries.
@@ -28,12 +29,14 @@ import { join } from "node:path";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import {
   GENERATED_SCREENER_TOOLS,
+  GENERATED_SUPRAFLO_TOOLS,
   MCP_PROMPTS,
   MCP_RESOURCES,
   MCP_SERVER_INFO,
   MCP_TOOLS,
 } from "../src/mcps/openaimp/index";
 import { SCREENER_OPERATIONS } from "../src/supra/suprares/doors/screenerRoutes";
+import { SUPRAFLO_DOOR_OPERATIONS } from "@supra/flo/doors";
 import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import {
   buildMcpCatalog,
@@ -128,13 +131,18 @@ describe("mcp catalog 6438 — the served catalogue is the served registry", () 
       sortedNames(MCP_TOOLS.map((t) => t.name)),
     );
     // Factory commands are a strict subset; the remainder is exactly
-    // the generated screener tools (count derived from SCREENER_OPERATIONS), never platform commands.
+    // the generated screener + SupraFlo direct-door tools (counts
+    // derived from their operation registries), never platform commands.
     expect(GENERATED_SCREENER_TOOLS).toHaveLength(SCREENER_OPERATIONS.length);
+    expect(GENERATED_SUPRAFLO_TOOLS).toHaveLength(SUPRAFLO_DOOR_OPERATIONS.length);
     expect(
       sortedNames(catalog.tools.map((t) => t.name).filter(
         (n) => !factory.some((t) => t.name === n),
       )),
-    ).toEqual(sortedNames(GENERATED_SCREENER_TOOLS.map((t) => t.name)));
+    ).toEqual(sortedNames([
+      ...GENERATED_SCREENER_TOOLS.map((t) => t.name),
+      ...GENERATED_SUPRAFLO_TOOLS.map((t) => t.name),
+    ]));
     const byName = new Map(MCP_TOOLS.map((t) => [t.name, t]));
     for (const tool of catalog.tools) {
       const expected = byName.get(tool.name);

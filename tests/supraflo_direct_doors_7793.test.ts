@@ -16,7 +16,6 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  SUPRAFLO_DOOR_CATALOGUE,
   SUPRAFLO_DOOR_OPERATIONS,
   SUPRAFLO_MCP_TOOL_METADATA,
   declareSupraFloToolScopes,
@@ -78,7 +77,7 @@ describe("issue #7793 — SupraFlo JOB doors", () => {
       // Direct invocation: no flo tool is wrapper-queued.
       expect(isSynchronousMcpTool(op.mcpName), op.mcpName).toBe(true);
     }
-    expect(SUPRAFLO_DOOR_CATALOGUE).toHaveLength(36);
+    expect(SUPRAFLO_DOOR_OPERATIONS).toHaveLength(EXPECTED_OPERATIONS.length);
   });
 
   it("v2 metadata and scopes are derived from the registry", () => {
