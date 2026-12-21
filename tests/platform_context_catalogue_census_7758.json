@@ -3,7 +3,7 @@
   "generatedBy": "UPDATE_CENSUS_7758=1 npx vitest run tests/platform_context_catalogue_census_7758.test.ts",
   "note": "Generated census baseline — never hand-edit. Rows only shrink: regenerate in the PR that removes a row.",
   "counts": {
-    "contextTypes": 97,
+    "contextTypes": 96,
     "localLists": 28
   },
   "contextTypes": [
@@ -20,7 +20,6 @@
     "DataRunContext@src/trading/options/unifiedOptionsService.ts",
     "DurableFiberContext@src/services/durableFibers.ts",
     "ExecutionAccountContext@src/agents/nlq/execution.ts",
-    "ExecutionAccountContext@src/agents/orchestrator.ts",
     "ExecutionAccountContext@src/server/routes/handlers/brokerOrders.ts",
     "ExecutionAccountContext@src/server/routes/handlers/schedules.ts",
     "ExecutionAccountContext@src/services/accountBindings.ts",

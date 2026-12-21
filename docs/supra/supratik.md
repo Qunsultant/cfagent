@@ -132,3 +132,7 @@ New api_tik doors schedule_controls_get and schedule_controls_update backed by D
 ## #7865 legacy schedules routes archive (2026-12-18)
 
 Legacy /api/schedules and /api/schedule route registrations removed: schedulesRunsRoutes archived path-mirrored as .deprecated.ts, trading schedule dispatch and copilot bridge /schedules branch removed. SupraTik api_tik_* doors are the only schedule surface. Handler helpers remain for orchestrator/workflow callers until extraction; then handler archive.
+
+## #7979 autopilot service + close-out ratchet (2026-12-20)
+
+Autopilot policy envelope moved from the Orchestrator agent folder to the service layer (`src/services/autopilotPolicy.ts`, env+audit deps only, D1 ports env-only fail-closed, no DO fallback); SupraTik monthly evaluation and Worker route dispatch consume the service directly. Deprecated alarm forwarding shims remain: deletion still requires the post-deploy alarm inventory proof (#7506/#7897), named in the close-out ratchet pin with exact remaining DO counts. Orchestrator is not yet deletable.

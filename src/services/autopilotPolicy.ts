@@ -1,24 +1,33 @@
 /**
- * Issue #992: Autopilot policy envelope (state, settings-backed limits, verdict evaluation) — extracted from
- * OrchestratorAgent (src/agents/orchestrator.ts) with no behaviour
- * change. The class keeps state/lifecycle ownership and composes
- * these functions through the context builder in orchestrator.ts;
- * each function receives its dependencies explicitly via
- * AutopilotContext.
+ * Autopilot policy envelope service (state, settings-backed limits,
+ * verdict evaluation) — Qunsultant/cfagent#7979 (Orchestrator
+ * extraction Qunsultant/cfagent#7456, PR5).
+ *
+ * This deterministic capability lives in the service layer, not in
+ * any agent: the Orchestrator is a thin think wrapper and owns no
+ * autopilot data, logic, config, or doors. Consumers (Worker route
+ * dispatch, the autopilot Worker handler, SupraTik's monthly
+ * evaluation) call these functions with env + audit only — no DO
+ * handle (no table-ensure, no ORM, no DO storage) crosses this
+ * boundary. State and verdicts resolve through the D1 composition
+ * root (createAutopilotPorts, env-only): AGENT_DB unbound fails
+ * closed in the root, the explicit in-memory mode is the only
+ * non-D1 selection, and there is no DO fallback leg.
+ *
+ * Supersedes src/agents/orchestrator/autopilot.ts (archived under
+ * archive/ per gitops section 22, zero consumers).
  */
 
-import type { AgentContext } from "agents";
-import { createTradePorts } from "../../data/createTradePorts";
-import { sessionScopeWhere } from "../../data/tradePorts";
-import { createOrchestratorTablePorts, type OrchestratorTablePorts } from "../../data/createOrchestratorTablePorts";
-import { createAutopilotPorts, type AutopilotPorts } from "../../data/createAutopilotPorts";
-import type { DatabaseORM } from "../../orm";
-import type { AgentName, Env } from "../../types";
+import { createTradePorts } from "../data/createTradePorts";
+import { sessionScopeWhere } from "../data/tradePorts";
+import { createAutopilotPorts, type AutopilotPorts } from "../data/createAutopilotPorts";
+import type { AgentName, Env } from "../types";
 import { getValidTokens, etradeIdentityFromLogin } from "@supra/sec/identity/etradeOAuth";
-import { ETradeRestClient } from "../../trading";
-import { maskAccountId } from "../../config/accountBindings";
-import type { ExecutionAccountContext } from "../../services/accountBindings";
-import { AGENT_DIDS } from "../did";
+import { ETradeRestClient } from "../trading";
+import { maskAccountId } from "../config/accountBindings";
+import { sessionSecretFromEnv } from "../config/sessionSecret";
+import type { ExecutionAccountContext } from "../services/accountBindings";
+import { AGENT_DIDS } from "../agents/did";
 import {
   attestVerdict,
   buildAccountStateFromBalance,
@@ -29,15 +38,15 @@ import {
   type OrderIntent,
   type PolicyVerdict,
   type PolicyVerdictAttestation,
-} from "../../services/riskPolicyEngine";
-import { createStructuredLogger } from "../../observability/structuredLogger";
-import { createObservabilitySink } from "../../observability/createObservabilityPorts";
-import type { UniversalEnvContext } from "../../config/environment";
+} from "../services/riskPolicyEngine";
+import { createStructuredLogger } from "../observability/structuredLogger";
+import { createObservabilitySink } from "../observability/createObservabilityPorts";
+import type { UniversalEnvContext } from "../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 
 /** Issue #3515 S3 — module logger on the S2 structured-logging seam. */
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
-  component: "agents/orchestrator/autopilot",
+  component: "services/autopilotPolicy",
 });
 
 /**
@@ -53,8 +62,6 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 export const AUTOPILOT_STATE_KEY = "autopilot_state_v1";
 export interface AutopilotDeps {
   env: Env;
-  ensureTables: () => AgentContext["storage"]["sql"];
-  getOrm: () => DatabaseORM;
   audit: (type: string, agent: AgentName | "judge" | "nlq" | "orchestrator", payload: Record<string, unknown>) => void;
 }
 
@@ -76,10 +83,11 @@ function ports(
 ): AutopilotPorts {
   void execution;
   void universal;
-  // Issue #7223: the autopilot ports resolve through the D1-first
-  // composition root (D1 when the lever is on and AGENT_DB is bound,
-  // DO adapter otherwise) — never the DO-only family root.
-  return createAutopilotPorts(deps.env); // #7893 D1 only, no DO handle
+  // Qunsultant/cfagent#7979: env-only resolution — D1 when AGENT_DB
+  // is bound, explicit in-memory mode otherwise, fail closed when
+  // neither. No DO sql handle is supplied, so the DO adapter leg is
+  // unreachable from autopilot consumers.
+  return createAutopilotPorts(deps.env);
 }
 
 export async function readAutopilotStateRaw(
@@ -130,7 +138,7 @@ export async function writeAutopilotState(
   deps: AutopilotDeps,
   autopilotStateKey: string,
   patch: Record<string, unknown>,
-) {
+): Promise<Awaited<ReturnType<typeof getAutopilotState>>> {
   void execution;
   void universal;
   const current = await getAutopilotState(execution, universal, deps, autopilotStateKey, );
@@ -147,7 +155,7 @@ export async function writeAutopilotState(
       error: err instanceof Error ? err.message : String(err),
     });
   }
-  return next;
+  return next as Awaited<ReturnType<typeof getAutopilotState>>;
 }
 
 /** Counts a broker submission against today's autonomous order budget. */
@@ -235,7 +243,7 @@ export async function openNotionalForSymbol(
   void execution;
   void universal;
   try {
-    const trades = await createTradePorts(deps.env, deps.getOrm());
+    const trades = await createTradePorts(deps.env);
     if (!trades) return null;
     const target = symbol.toUpperCase();
     const rows = await trades.findMany({
@@ -300,7 +308,7 @@ export async function evaluateAndRecordAutopilotVerdict(
   });
 
   const attestation = await attestVerdict(verdict, {
-    signingKey: deps.env.SESSION_SECRET,
+    signingKey: sessionSecretFromEnv(deps.env),
     authorizerDid: state.running ? AGENT_DIDS.ORCHESTRATOR : "did:user:pending-human-authorization",
   });
 
