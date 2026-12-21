@@ -25,7 +25,7 @@ export {
 } from "./doors";
 export type {
   SupraMktCaller,
-  SupraMktContextOverrides,
+  SupraMktOverrides,
   SupraMktOperationPort,
   SupraMktScope,
 } from "./ports";

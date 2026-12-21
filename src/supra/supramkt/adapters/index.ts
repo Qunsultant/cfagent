@@ -20,7 +20,7 @@ import type { McpToolContext } from "../../../patterns/interfaces";
 import type { Env } from "../../../types";
 import type {
   SupraMktCaller,
-  SupraMktContextOverrides,
+  SupraMktOverrides,
   SupraMktOperationPort,
 } from "../ports";
 
@@ -30,7 +30,7 @@ const defaultPermissionPort = createProductionMcpPermissionPort();
 
 function principalFor(
   caller: SupraMktCaller,
-  overrides: SupraMktContextOverrides,
+  overrides: SupraMktOverrides,
 ): McpPrincipal {
   if (overrides.principal) return overrides.principal;
   return {
@@ -43,7 +43,7 @@ function principalFor(
 export function buildSupraMktToolContext(
   env: Env,
   caller: SupraMktCaller,
-  overrides: SupraMktContextOverrides = {},
+  overrides: SupraMktOverrides = {},
 ): McpToolContext {
   const sessionId = overrides.sessionId ?? caller.userLogin;
   return {
@@ -79,7 +79,7 @@ export async function executeSupraMktOperation(
   env: Env,
   input: unknown,
   caller: SupraMktCaller,
-  overrides: SupraMktContextOverrides = {},
+  overrides: SupraMktOverrides = {},
 ): Promise<unknown> {
   const context = buildSupraMktToolContext(env, caller, overrides);
   const port = context.permissionPort ?? defaultPermissionPort;

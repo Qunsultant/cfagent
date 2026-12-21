@@ -18,7 +18,7 @@ export interface SupraMktCaller {
 }
 
 /** Host-supplied context carriers forwarded unchanged to the core. */
-export interface SupraMktContextOverrides {
+export interface SupraMktOverrides {
   sessionId?: string;
   audit?: McpToolContext["audit"];
   principal?: McpToolContext["principal"];

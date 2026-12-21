@@ -27,7 +27,7 @@ import type { Env } from "../../../types";
 import { executeSupraMktOperation } from "../adapters";
 import type {
   SupraMktCaller,
-  SupraMktContextOverrides,
+  SupraMktOverrides,
   SupraMktOperationPort,
   SupraMktScope,
 } from "../ports";
@@ -118,7 +118,7 @@ export interface MktDoorOperation {
     env: Env,
     input: Record<string, unknown>,
     caller: SupraMktCaller,
-    overrides?: SupraMktContextOverrides,
+    overrides?: SupraMktOverrides,
   ) => Promise<MktOutput>;
 }
 
