@@ -135,7 +135,7 @@ const STOCK_BODY = JSON.stringify({
   scannedAt: "2026-10-23T05:00:00Z",
   pdfKey: "k1",
   pdfStatus: "generated",
-  reportUrl: "/api/screener/report.pdf?key=k1",
+  reportUrl: "/api/v2/screener/reports.pdf?key=k1",
 });
 
 function makeCtx(

@@ -42,9 +42,9 @@ import {
 } from "../src/server/routes/handlers/marketDataResearch";
 
 import { createScreenerService } from "../src/supra/suprares/core/screenerService";
-import { handleLegacyScreenerServicePath } from "../src/supra/suprares/doors/legacyScreenerDispatch";
+import { doorScreen } from "./screenerDoorTestHelper";
 
-/** #7838: screen paths serve through the SupraRes service. */
+/** #7838/#7949: the screen serves through the generated SupraRes door. */
 async function handleMarketDataCompareScreenRoutes(
   execution: never,
   universal: never,
@@ -54,8 +54,8 @@ async function handleMarketDataCompareScreenRoutes(
   path: string,
   sessionId: string,
 ) {
-  if (path.endsWith("/market-data/screen") || path.endsWith("/foss/screen") || path.endsWith("/yfinance/screen")) {
-    return handleLegacyScreenerServicePath(
+  if (path.endsWith("/api/v2/screener/screens")) {
+    return doorScreen(
       createScreenerService(ctx.env, {
         audit: ctx.audit,
         readSettingRaw: ctx.readSettingRaw,
@@ -63,9 +63,8 @@ async function handleMarketDataCompareScreenRoutes(
         persistScreenerReportCanonical: ctx.persistScreenerReportCanonical,
       }),
       request,
-      path,
       request.headers.get("x-user-login") ?? "",
-      20,
+      ctx.env,
     );
   }
   return handleMarketDataCompareRoutesOnly(execution, universal, ctx, request, url, path, sessionId);
@@ -304,12 +303,12 @@ describe("S3 (b) — market-data route persists a canonical report with provider
       runStockScreenViaEngine: delegateSeamFake(runScreen),
       persistScreenerReportCanonical: persist,
     } as unknown as MarketDataResearchRouteDeps;
-    const req = new Request("https://agent.internal/api/market-data/screen", {
+    const req = new Request("https://agent.internal/api/v2/screener/screens", {
       method: "POST",
       headers: { "content-type": "application/json", "x-user-login": "octocat-s3" },
       body: JSON.stringify({ sector: "Technology", maxRsi: 65 }),
     });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, new URL(req.url), "/api/market-data/screen", "sess-s3");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, new URL(req.url), "/api/v2/screener/screens", "sess-s3");
     expect(res).not.toBeNull();
     expect(res!.status).toBe(200);
     const body = (await res!.json()) as any;
@@ -394,12 +393,12 @@ describe("S3 (b) — market-data route persists a canonical report with provider
       runStockScreenViaEngine: delegateSeamFake(runScreen),
       persistScreenerReportCanonical: persist,
     } as unknown as MarketDataResearchRouteDeps;
-    const req = new Request("https://agent.internal/api/market-data/screen", {
+    const req = new Request("https://agent.internal/api/v2/screener/screens", {
       method: "POST",
       headers: { "content-type": "application/json", "x-user-login": "octocat-s3" },
       body: JSON.stringify({}),
     });
-    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, new URL(req.url), "/api/market-data/screen", "sess-s3");
+    const res = await handleMarketDataCompareScreenRoutes(undefined, undefined, ctx, req, new URL(req.url), "/api/v2/screener/screens", "sess-s3");
     expect(res!.status).toBe(502);
     const body = (await res!.json()) as any;
     expect(body.error).toContain("Yahoo Finance unavailable");

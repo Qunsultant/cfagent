@@ -40,11 +40,11 @@ function run(over: Partial<RunSummary> = {}): RunSummary {
     status: "completed",
     resultCount: 12,
     pdfKey: "screener:pdf:rep-1",
-    reportUrl: "/api/screener/report.pdf?key=screener%3Apdf%3Arep-1",
+    reportUrl: "/api/v2/screener/reports.pdf?key=screener%3Apdf%3Arep-1",
     xlsxKey: "screener:xlsx:rep-1",
-    xlsxUrl: "/api/screener/report.xlsx?key=screener%3Axlsx%3Arep-1",
+    xlsxUrl: "/api/v2/screener/reports.xlsx?key=screener%3Axlsx%3Arep-1",
     csvKey: "screener:csv:rep-1",
-    csvUrl: "/api/screener/report.csv?key=screener%3Acsv%3Arep-1",
+    csvUrl: "/api/v2/screener/reports.csv?key=screener%3Acsv%3Arep-1",
     pdfStatus: "generated",
     pdfError: null,
     reportId: "rep-1",
@@ -111,9 +111,9 @@ describe("toDocumentRows", () => {
         createdAt: "2026-10-27T12:00:00.000Z",
       }),
     ]);
-    expect(withArtifacts.pdfUrl).toBe("/api/screener/report.pdf?key=screener%3Apdf%3Arep-1");
-    expect(withArtifacts.xlsxUrl).toContain("/api/screener/report.xlsx");
-    expect(withArtifacts.csvUrl).toContain("/api/screener/report.csv");
+    expect(withArtifacts.pdfUrl).toBe("/api/v2/screener/reports.pdf?key=screener%3Apdf%3Arep-1");
+    expect(withArtifacts.xlsxUrl).toContain("/api/v2/screener/reports.xlsx");
+    expect(withArtifacts.csvUrl).toContain("/api/v2/screener/reports.csv");
     expect(without.xlsxUrl).toBeNull();
     expect(without.csvUrl).toBeNull();
     expect(without.runType).toBeNull();
@@ -216,9 +216,9 @@ describe("DocsAndReportsPanel", () => {
     expect(first.textContent).toContain("screener:2026-10-27T13:05:00.000Z");
     const links = [...first.querySelectorAll("a")].map((a) => a.getAttribute("href"));
     expect(links).toEqual([
-      "/api/screener/report.pdf?key=screener%3Apdf%3Arep-1",
-      "/api/screener/report.xlsx?key=screener%3Axlsx%3Arep-1",
-      "/api/screener/report.csv?key=screener%3Acsv%3Arep-1",
+      "/api/v2/screener/reports.pdf?key=screener%3Apdf%3Arep-1",
+      "/api/v2/screener/reports.xlsx?key=screener%3Axlsx%3Arep-1",
+      "/api/v2/screener/reports.csv?key=screener%3Acsv%3Arep-1",
     ]);
 
     const second = rows[1];

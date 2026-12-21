@@ -53,6 +53,10 @@ import {
   getToolFamily,
 } from "../src/agents/registry";
 import { AGENT_CARDS, getAgentCard } from "../src/a2a/agent-cards";
+import {
+  SCREENER_OPERATION_NAMES,
+  screenerMcpToolName,
+} from "../src/supra/suprares/doors/screenerNames";
 import { resolveA2AAgent, resolveA2AInstanceName } from "../src/a2a/resolution";
 import { handleA2A } from "../src/a2a/index";
 import { ORCHESTRATOR_A2A_OPERATIONS } from "../src/agents/orchestrator/a2aDispatch";
@@ -656,6 +660,8 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
     // no longer a mesh-door command — out of this family.
     expect([
       ...union,
+      // #7949: the 13 generated screener doors are SupraRes doors,
+      // not mesh-door commands — outside this family (see #7838 note).
       "run_options_strategy_screen",
       // #4066: Options Copilot stage-control door — the new command
       // joins the mesh-door family as a standalone (no census door
@@ -685,7 +691,7 @@ describe("census chat column vs the mesh-door command registry (#2421)", () => {
     // reaches exactly. #2581 added the options-strategy door
     // command to the same cell.
     expect(capabilityDoor("ScreenerAgent", "chat-turn")!.operations).toEqual([
-      "mcp_screener_screen_run",
+      ...SCREENER_OPERATION_NAMES.map((name) => screenerMcpToolName(name)),
       "run_options_strategy_screen",
       "nlq.execute",
     ]);

@@ -3837,14 +3837,17 @@ const BASELINE: Array<[string, string, number]> = [
   // #7925 INTEGRATION: the path-grammar grandfather census names
   // existing route paths verbatim (provider segment included) so
   // the ratchet can shrink by name; no new brand usage.
-  ["src/supra/supravia/doors/pathGrammar.ts", "etrade", 8],
+  // #7949 disposition: census expanded to ALL mounts, so the
+  // grandfather list names 10 more pre-existing etrade-mount
+  // paths verbatim (8 -> 18); still no new brand usage, and the
+  // list only shrinks as mounts conform.
+  ["src/supra/supravia/doors/pathGrammar.ts", "etrade", 18],
   // #7838 INTEGRATION: the SupraRes screen service names the serving
   // provider route and the authenticated-broker refusal verbatim
-  // (provider route id + preserved error contract); legacy dispatch
-  // preserves the same refusal. Naming the provider is their job.
+  // (provider route id + preserved error contract). Naming the
+  // provider is their job; no new brand usage.
   ["src/supra/suprares/core/screenerScreenService.ts", "etrade", 1],
   ["src/supra/suprares/core/screenerScreenService.ts", "yahoo", 1],
-  ["src/supra/suprares/doors/legacyScreenerDispatch.ts", "etrade", 1],
   // #7838 INTEGRATION: owner-directed selectable broker+Yahoo /
   // Yahoo-only modes on the Fluent screener surface name the data
   // provider verbatim (mode ids + labels); naming it is the feature.
