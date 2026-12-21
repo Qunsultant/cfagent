@@ -53,6 +53,14 @@ docs/
       <domain>/                     ADRs per domain — NEVER flat
     standards/
       standards.md                  Platform architecture standards
+    strategy/                       Direction and choices per domain
+    blueprints/                     Complete reusable target shapes (README.md entry)
+    guidelines/                     Directed advice for recurring decisions (README.md entry)
+    frameworks/                     Adopted frameworks and mappings (README.md entry)
+    patterns/                       Proven reusable solutions (README.md entry)
+    approaches/                     Chosen ways of tackling classes of work (README.md entry)
+    principles/                     Unconditional platform rules (README.md entry)
+    technical/                      ONLY home for vendor/technology/product information
   supra/                            Supra model, SupraWays, capability catalogue
 archive/                            Repo root, path-mirrored consolidated sources
 ```
@@ -86,6 +94,28 @@ Rules:
   are **not absorbed** — see below.
 - Each hub's three documents are linked from the hubs table in
   [../index.md](../index.md) in the same PR that creates the plans document.
+
+## Vendor-independent, technology-neutral
+
+All documentation is vendor-independent and technology-neutral. No
+document names a vendor, product, or specific technology except under
+`docs/architecture/technical/` or in documentation explicitly marked
+technical. Neutral documents state properties, boundaries, and decisions;
+the technical realization is recorded in the technical home and linked,
+never copied into neutral text. A vendor, product, or technology name
+found outside the technical home is a governance failure: rewrite the
+passage neutrally and move the technical content to
+`docs/architecture/technical/` in the same PR that finds it. Each
+architecture taxonomy folder (strategy, blueprints, guidelines,
+frameworks, patterns, approaches, principles, technical) carries a
+`README.md` entry — purpose, what belongs, what does not — and is listed
+once, in [../index.md](../index.md), the one listing place. Other
+documents link to the master index instead of duplicating listings.
+The capability-residency guideline
+([../architecture/guidelines/capability-residency.md](../architecture/guidelines/capability-residency.md))
+applies to everyone: code created or modified moves into its Supra
+capability folder in the same PR, consumers through doors, old path
+archived with proof; Policy Gate enforcement is filed as #8117.
 
 ## Capability documents are not absorbed
 

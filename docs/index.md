@@ -9,7 +9,7 @@ links:
   document-index: agents/document-index.md
   documentation: documentation/index.md
   adr: architecture/adr/index.md
-issue: "#8003"
+issue: "#8121"
 ---
 
 # Documentation — Master Entry
@@ -34,29 +34,50 @@ sets are added here, in the same PR that creates them.
 | Supra model | `docs/supra/` — platform model, SupraWays, capability catalogue | [supra/](supra/) |
 | Archive | Consolidated sources, path-mirrored, after consolidation | [../archive/](../archive/) |
 
+## Architecture taxonomy
+
+Each kind of architecture document has one specific folder under
+`docs/architecture/`, with a `README.md` entry stating its purpose, what
+belongs, and what does not. All of these are vendor-independent and
+technology-neutral; vendor, technology, and product information lives
+only in [architecture/technical/](architecture/technical/README.md) or in
+documentation explicitly marked technical.
+
+| Folder | Holds | Entry |
+|---|---|---|
+| Strategy | Direction and choices per domain | [architecture/strategy/](architecture/strategy/) |
+| Blueprints | Complete reusable target shapes | [architecture/blueprints/README.md](architecture/blueprints/README.md) |
+| Guidelines | Directed advice for recurring decisions | [architecture/guidelines/README.md](architecture/guidelines/README.md); [capability residency](architecture/guidelines/capability-residency.md) |
+| Frameworks | Adopted frameworks, mappings, assessment methods | [architecture/frameworks/README.md](architecture/frameworks/README.md) |
+| Patterns | Proven reusable solutions with consequences | [architecture/patterns/README.md](architecture/patterns/README.md) |
+| Approaches | Chosen ways of tackling classes of work | [architecture/approaches/README.md](architecture/approaches/README.md) |
+| Principles | Unconditional platform rules with enforcement | [architecture/principles/README.md](architecture/principles/README.md) |
+| Technical | The one home for vendor/technology/product information | [architecture/technical/README.md](architecture/technical/README.md) |
+
 ## Hubs
 
 Every hub has exactly three hub-level documents — plans, architecture,
 design — named `<hub>-plans.md`, `<hub>-architecture.md`, and
-`<hub>-design.md`, in the homes defined in
+`<hub>-design.md`, plus its hub document and the owning lane's
+fleet-memory document, in the homes defined in
 [agents/document-index.md](agents/document-index.md#hub-document-naming-and-homes).
 Capability chapters live inside the hub architecture/design documents;
 capability documents themselves are **not absorbed** (see below).
 
 SecHub is the first instance of this pattern; every other hub follows it.
 
-| Hub | Owner lane | Plans | Architecture | Design | Status |
-|---|---|---|---|---|---|
-| SecHub | CISO-bhdm | [plans/sechub-plans.md](plans/sechub-plans.md) | [architecture/security/sechub-architecture.md](architecture/security/sechub-architecture.md) | [architecture/design/sechub-design.md](architecture/design/sechub-design.md) | First instance |
-| TekHub | CTO lane | `plans/tekhub-plans.md` | `architecture/technology/tekhub-architecture.md` | `architecture/design/tekhub-design.md` | Follows SecHub pattern |
-| FinHub | CFO lane | `plans/finhub-plans.md` | `architecture/finance/finhub-architecture.md` | `architecture/design/finhub-design.md` | Follows SecHub pattern |
-| OpsHub | COO lane | `plans/opshub-plans.md` | `architecture/operations/opshub-architecture.md` | `architecture/design/opshub-design.md` | Follows SecHub pattern |
-| ExpHub | CPO lane | `plans/exphub-plans.md` | `architecture/experience/exphub-architecture.md` | `architecture/design/exphub-design.md` | Follows SecHub pattern |
-| WisHub | CDO lane | `plans/wishub-plans.md` | `architecture/data/wishub-architecture.md` | `architecture/design/wishub-design.md` | Follows SecHub pattern |
-| InvHub | CIO lane | `plans/invhub-plans.md` | `architecture/investment/invhub-architecture.md` | `architecture/design/invhub-design.md` | Follows SecHub pattern |
-| GRCHub | CLO lane | `plans/grchub-plans.md` | `architecture/governance/grchub-architecture.md` | `architecture/design/grchub-design.md` | Follows SecHub pattern |
-| BizHub | CBO lane | `plans/bizhub-plans.md` | `architecture/business/bizhub-architecture.md` | `architecture/design/bizhub-design.md` | Follows SecHub pattern |
-| RSIHub | CAIO lane | `plans/rsihub-plans.md` | `architecture/ai/rsihub-architecture.md` | `architecture/design/rsihub-design.md` | Follows SecHub pattern |
+| Hub | Owner lane | Plans | Architecture | Design | Hub | Fleet memory | Status |
+|---|---|---|---|---|---|---|---|
+| SecHub | CISO-bhdm | [plans/sechub-plans.md](plans/sechub-plans.md) | [architecture/security/sechub-architecture.md](architecture/security/sechub-architecture.md) | [architecture/design/sechub-design.md](architecture/design/sechub-design.md) | [supra/hubs/sechub.md](supra/hubs/sechub.md) | [agents/fleet-memory/ciso-bhdm.md](agents/fleet-memory/ciso-bhdm.md) | First instance |
+| TekHub | CTO lane | `plans/tekhub-plans.md` | `architecture/technology/tekhub-architecture.md` | `architecture/design/tekhub-design.md` | — | — | Follows SecHub pattern |
+| FinHub | CFO lane | `plans/finhub-plans.md` | `architecture/finance/finhub-architecture.md` | `architecture/design/finhub-design.md` | — | — | Follows SecHub pattern |
+| OpsHub | COO lane | `plans/opshub-plans.md` | `architecture/operations/opshub-architecture.md` | `architecture/design/opshub-design.md` | — | — | Follows SecHub pattern |
+| ExpHub | CPO lane | `plans/exphub-plans.md` | `architecture/experience/exphub-architecture.md` | `architecture/design/exphub-design.md` | — | — | Follows SecHub pattern |
+| WisHub | CDO lane | `plans/wishub-plans.md` | `architecture/data/wishub-architecture.md` | `architecture/design/wishub-design.md` | — | — | Follows SecHub pattern |
+| InvHub | CIO lane | `plans/invhub-plans.md` | `architecture/investment/invhub-architecture.md` | `architecture/design/invhub-design.md` | — | — | Follows SecHub pattern |
+| GRCHub | CLO lane | `plans/grchub-plans.md` | `architecture/governance/grchub-architecture.md` | `architecture/design/grchub-design.md` | — | — | Follows SecHub pattern |
+| BizHub | CBO lane | `plans/bizhub-plans.md` | `architecture/business/bizhub-architecture.md` | `architecture/design/bizhub-design.md` | — | — | Follows SecHub pattern |
+| RSIHub | CAIO lane | `plans/rsihub-plans.md` | `architecture/ai/rsihub-architecture.md` | `architecture/design/rsihub-design.md` | — | — | Follows SecHub pattern |
 
 A hub row is added (or its status changed from "follows" to linked) in the
 same PR that creates that hub's plans document. Plans come first: the plans
@@ -70,12 +91,12 @@ chapter (summary + link) in its hub's architecture and design documents.
 
 ### SecHub
 
-| Capability | Document |
-|---|---|
-| SupraSec | Linked from [sechub-architecture.md](architecture/security/sechub-architecture.md) |
-| SupraAud | Linked from [sechub-architecture.md](architecture/security/sechub-architecture.md) |
-| SupraIVV | Linked from [sechub-architecture.md](architecture/security/sechub-architecture.md) |
-| SupraWho | Linked from [sechub-architecture.md](architecture/security/sechub-architecture.md) |
+| Capability | Capability document | SupraWay |
+|---|---|---|
+| SupraSec | [supra/suprasec.md](supra/suprasec.md) | [supra/supraways/suprasec-supraway.md](supra/supraways/suprasec-supraway.md) |
+| SupraAud | [supra/supraaud.md](supra/supraaud.md) | [supra/supraways/supraaud-supraway.md](supra/supraways/supraaud-supraway.md) |
+| SupraIVV | [supra/supraivv.md](supra/supraivv.md) | [supra/supraways/supraivv-supraway.md](supra/supraways/supraivv-supraway.md) |
+| SupraWho | [supra/suprawho.md](supra/suprawho.md) | [supra/supraways/suprawho-supraway.md](supra/supraways/suprawho-supraway.md) |
 
 ### Other hubs
 
@@ -107,4 +128,4 @@ document conforms to are in
 
 ---
 
-#CISO-bhdm — Issue #8003
+#CISO-bhdm — Issue #8121

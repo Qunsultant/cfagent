@@ -154,3 +154,18 @@ Named, root-caused, and mechanism-fixed the same day they are found:
 ---
 
 #CISO-bhdm — Issue #8003
+
+## Vendor-independent, technology-neutral (binding)
+
+Documentation is written vendor-independent and technology-neutral.
+Vendor, technology, and product information is recorded only under
+`docs/architecture/technical/` or in documentation explicitly marked
+technical. Every PR that touches documentation sweeps the touched
+documents for vendor, product, and technology names outside the
+technical home and rewrites or moves them in that same PR. The
+architecture taxonomy folders — strategy, blueprints, guidelines,
+frameworks, patterns, approaches, principles — each carry substantive
+content behind a `README.md` entry, never an empty folder, and are
+listed once in the master index `docs/index.md`.
+
+#CISO-bhdm — Issue #8121
