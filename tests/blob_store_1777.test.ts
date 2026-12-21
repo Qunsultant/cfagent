@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { createBlobStore } from "../src/services/blobStoreR2Adapter";
 import type { BlobStore } from "../src/services/blobStorePorts";
 import { makeFakeR2Bucket } from "./helpers/fakeR2";
-import { putReportPdf, getReportPdf } from "../src/services/reportBlobStore";
+import { putReportPdf, getReportPdf } from "@supra/doc/storage";
 import { putKnowledgeDoc, getKnowledgeDoc } from "../src/services/knowledgeCorpus";
 import {
   putCaptureBlob,

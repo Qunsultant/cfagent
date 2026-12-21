@@ -34,7 +34,7 @@ import { JobPipelineControl } from "../src/services/jobPipelineEngine";
 import { InMemoryMessagingAdapter } from "../src/messaging/inMemoryMessagingAdapter";
 import { buildEnrichJobRegistry } from "../src/services/enrichJobs";
 import { buildAnalyzeJobRegistry } from "../src/services/analyzeJobs";
-import { buildGenerateJobRegistry } from "../src/services/generateJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
 import { buildDeliverJobRegistry, runDeliverJob, ensureDeliverPipelineJobs } from "@supra/pub/jobs";
 import { buildFeedJobRegistry, ensureFeedPipelineJobs, type FeedJobDefinition, type FeedStepDeps } from "@supra/tap";
 import { createPipelineStepRegistry, ensureEnrichPipelineJobs } from "../src/services/enrichPipelineJobs";

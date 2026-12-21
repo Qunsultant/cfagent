@@ -25,7 +25,7 @@ import {
   createD1AuditEventDb,
   D1AuditEventStore,
 } from "../src/data/d1AuditEventAdapter";
-import { createInMemoryCanonicalReportStorePorts } from "../src/data/createCanonicalReportStorePorts";
+import { createInMemoryCanonicalReportStorePorts } from "@supra/doc/storage";
 import type { Env, X402PaymentProof } from "../src/types";
 import { AGENT_DIDS } from "../src/agents/did";
 import {
