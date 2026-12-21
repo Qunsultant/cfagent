@@ -6,22 +6,9 @@
  * the DO adapters. One D1 handle (AGENT_DB) serves every family.
  */
 import { D1EnrichmentStore } from "../supra/supratap/adapters/d1EnrichmentAdapter";
-import { D1CanonicalReportStore } from "../supra/suprakno/adapters/d1CanonicalReportStoreAdapter";
-import { D1LearningsStore } from "../supra/suprakno/adapters/d1LearningsAdapter";
-import { D1StockCopilotPositionStore } from "../supra/suprakno/adapters/d1StockCopilotStoreAdapter";
-import {
-  D1StockCopilotActivityStore,
-  D1StockCopilotControlStore,
-  D1StockCopilotMemoryStore,
-} from "../supra/suprakno/adapters/d1StockCopilotSurfaceAdapter";
-import { D1AdaptationAuditStore } from "../supra/supralin/adapters/d1AdaptationAuditAdapter";
-import { D1ComparisonLedgerStore } from "../supra/supralin/adapters/d1ComparisonLedgerAdapter";
-import { D1OutcomeTrackingStore } from "../supra/supralin/adapters/d1OutcomeTrackingAdapter";
-import { D1UsageEventStore } from "../supra/supralin/adapters/d1UsageEventAdapter";
-import { D1JobOutcomeStore } from "../supra/suprarec/adapters/d1JobOutcomeAdapter";
-import { D1RunRegistryStore } from "../supra/suprarec/adapters/d1RunRegistryAdapter";
-import { D1ScreenRunLock } from "../supra/suprarec/adapters/d1ScreenRunLockAdapter";
-import { D1ScreeningActivityStore } from "../supra/suprarec/adapters/d1ScreeningActivityAdapter";
+import { D1CanonicalReportStore, D1LearningsStore, D1StockCopilotPositionStore, D1StockCopilotActivityStore, D1StockCopilotControlStore, D1StockCopilotMemoryStore } from "@supra/kno";
+import { D1AdaptationAuditStore, D1ComparisonLedgerStore, D1OutcomeTrackingStore, D1UsageEventStore } from "@supra/lin";
+import { D1JobOutcomeStore, D1RunRegistryStore, D1ScreenRunLock, D1ScreeningActivityStore } from "@supra/rec";
 import { D1ChallengerStore } from "../supra/suprares/adapters/d1ChallengerAdapter";
 import { D1GoalScenarioStore } from "../supra/suprares/adapters/d1GoalScenarioAdapter";
 import { D1ReselectionStore } from "../supra/suprares/adapters/d1ReselectionAdapter";
@@ -30,7 +17,7 @@ import { D1StrategyPolicyStore } from "../supra/suprares/adapters/d1StrategyPoli
 import { D1StrategyReviewStore } from "../supra/suprares/adapters/d1StrategyReviewAdapter";
 import { D1StrategyWeightsStore } from "../supra/suprares/adapters/d1StrategyWeightsAdapter";
 import { createD1CancelPreviewStore } from "../supra/supraflo/adapters/d1CancelPreviewAdapter";
-import { createD1LadderStateStore } from "../supra/supraexe/adapters/d1LadderStateAdapter";
+import { createD1LadderStateStore } from "@supra/exe";
 import type { GoalScenarioStore } from "./goalScenarioPorts";
 
 export interface D1DoExitPorts {
