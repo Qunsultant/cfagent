@@ -3867,6 +3867,10 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/supramkt/doors/mktNames.ts", "etrade", 9],
   ["src/supra/supramkt/ports/index.ts", "etrade", 1],
   ["docs/architecture/transition/deprecations.md", "public.com", 1],
+  // #8018 INTEGRATION (union with main): the v2 client seam carries
+  // the same mode ids + variant id verbatim; naming the provider is
+  // the mode vocabulary.
+  ["src/supra/supraexp/hubs/equityhub/fluent/stockScreenerV2Client.ts", "yahoo", 3],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
