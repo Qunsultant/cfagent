@@ -548,7 +548,12 @@
         "SECHUB_INTERNAL_TOKEN",
         "SECHUB_TIMEOUT_MS",
         "TEKHUB_URL",
-        "STARTUP_JOBS_TOKEN"
+        "STARTUP_JOBS_TOKEN",
+        "MODEL_PROVIDER",
+        "MODEL_BASE_URL",
+        "AI_MODEL",
+        "MODEL_CONTEXT_WINDOW",
+        "MODEL_API_KEY_ENV"
       ],
       "passthroughEnvPrefixes": ["FEATURE_"]
     },
