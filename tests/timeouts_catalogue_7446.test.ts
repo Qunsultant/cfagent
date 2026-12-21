@@ -58,7 +58,6 @@ const EXPECTED_DEFAULTS: TestTimeouts = {
   iaaaDoExitSameValueTrapMs: 30_000,
   marketDataResearchReportMs: 15_000,
   omnichannelTradingPortfolioBalanceMs: 25_000,
-  oneWayCensusDescriptorsMs: 120_000,
   optionsFlow925LiveMs: 30_000,
   optionsFlow925SummaryMs: 30_000,
   optionsFlowProvenanceLiveMs: 30_000,
@@ -74,13 +73,18 @@ const EXPECTED_DEFAULTS: TestTimeouts = {
   unidirectionalDoBoundaryBannedImportsMs: 120_000,
   unidirectionalDoBoundaryTransitiveImportMs: 300_000,
   universalResolverCensusMs: 120_000,
+  commercialUrlCatalogScanMs: 120_000,
+  consoleMigrationRatchetCeilingMs: 120_000,
+  screenerExecutionContextSingleDefinitionMs: 120_000,
+  orchestratorActorCutoverRouteParityMs: 120_000,
   universalContextCensusMs: 120_000,
+  oneWayCapabilityDescriptorsMs: 120_000,
 };
 
 describe("timeouts catalogue — test family (#7446)", () => {
-  it("defaults table is pinned value-for-value (36 bounds)", () => {
+  it("defaults table is pinned value-for-value (40 bounds)", () => {
     expect(TEST_TIMEOUT_DEFAULTS).toEqual(EXPECTED_DEFAULTS);
-    expect(Object.keys(TEST_TIMEOUT_DEFAULTS)).toHaveLength(36);
+    expect(Object.keys(TEST_TIMEOUT_DEFAULTS)).toHaveLength(40);
   });
 
   it("every bound has exactly one env knob, named TEST_TIMEOUT_*_MS", () => {

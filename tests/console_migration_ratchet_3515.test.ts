@@ -250,9 +250,9 @@
  * fallback; banning them would ban the logger's transport.
  */
 import { describe, expect, it } from "vitest";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { TEST_TIMEOUTS } from "../config/timeouts";
 
 const SRC_ROOT = path.resolve(__dirname, "../src");
 const CONSOLE_USE = /\bconsole\s*\.\s*(log|info|warn|error|debug|trace)\b/g;
@@ -403,7 +403,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/agents/nlq/execution.ts",
   "src/agents/orchestrator.ts",
   "src/supra/supraflo/core/asyncJobs.ts",
-  "src/agents/orchestrator/autopilot.ts",
+  "src/services/autopilotPolicy.ts",
   "src/agents/orchestrator/chatTurnHelpers.ts",
   "src/agents/orchestrator/meshMcpClient.ts",
   "src/agents/orchestrator/nlqPorts.ts",

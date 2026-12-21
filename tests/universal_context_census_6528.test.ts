@@ -399,7 +399,7 @@ const MODES_FILES: string[] = [
   "src/config/portfolioRepairModes.ts",
   "src/config/privacyModes.ts",
   "src/config/quoteModes.ts",
-  "src/config/reportGeneratorModes.ts",
+  "src/supra/supradoc/config/reportGeneratorModes.ts",
   "src/config/restTwinsModes.ts",
   "src/config/runLedgerModes.ts",
   "src/config/scheduleListModes.ts",
