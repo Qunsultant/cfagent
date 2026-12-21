@@ -210,4 +210,7 @@ export interface ScreenerPresetRow {
   criteria_json: string;
   created_at: string;
   updated_at: string;
+  /** Issue #8015: 'system' defaults vs 'user' rows/clones. */
+  scope?: string;
+  cloned_from?: string | null;
 }

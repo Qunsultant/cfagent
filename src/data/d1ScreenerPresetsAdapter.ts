@@ -2,7 +2,7 @@
  * Issue #6883 (Epic #6853) — Data-layer D1 adapter for screener presets.
  * Uses Drizzle ORM (zero raw .prepare() or inline DDL).
  */
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, or } from "drizzle-orm";
 import { sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import type { ScreenerPresetRow } from "./orchestratorTablePorts";
@@ -15,6 +15,8 @@ const masScreenerPresetsTable = sqliteTable("mas_screener_presets", {
   criteriaJson: text("criteria_json").notNull(),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
+  scope: text("scope").notNull().default("user"),
+  clonedFrom: text("cloned_from"),
 });
 
 export async function listD1ScreenerPresets(
@@ -28,7 +30,12 @@ export async function listD1ScreenerPresets(
     const rows = await db
       .select()
       .from(masScreenerPresetsTable)
-      .where(eq(masScreenerPresetsTable.userLogin, userLogin))
+      .where(
+        or(
+          eq(masScreenerPresetsTable.scope, "system"),
+          eq(masScreenerPresetsTable.userLogin, userLogin),
+        ),
+      )
       .orderBy(desc(masScreenerPresetsTable.createdAt));
     return rows.map((r) => ({
       id: r.id,
@@ -38,6 +45,8 @@ export async function listD1ScreenerPresets(
       criteria_json: r.criteriaJson,
       created_at: r.createdAt,
       updated_at: r.updatedAt,
+      scope: r.scope,
+      cloned_from: r.clonedFrom,
     }));
   } catch {
     return [];
@@ -59,6 +68,8 @@ export async function insertD1ScreenerPreset(
     criteriaJson: row.criteria_json,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    scope: row.scope ?? "user",
+    clonedFrom: row.cloned_from ?? null,
   });
 }
 
@@ -72,7 +83,7 @@ export async function deleteD1ScreenerPreset(
   });
   const deleted = await db
     .delete(masScreenerPresetsTable)
-    .where(and(eq(masScreenerPresetsTable.id, id), eq(masScreenerPresetsTable.userLogin, userLogin)))
+    .where(and(eq(masScreenerPresetsTable.id, id), eq(masScreenerPresetsTable.userLogin, userLogin), eq(masScreenerPresetsTable.scope, "user")))
     .returning({ id: masScreenerPresetsTable.id });
   return deleted.length > 0;
 }
@@ -100,10 +111,59 @@ export async function getD1ScreenerPresetResolutionRow(
     .where(
       and(
         eq(masScreenerPresetsTable.id, id),
-        eq(masScreenerPresetsTable.userLogin, userLogin),
+        or(
+          eq(masScreenerPresetsTable.scope, "system"),
+          eq(masScreenerPresetsTable.userLogin, userLogin),
+        ),
       ),
     )
     .limit(1);
   const row = rows[0];
   return row ? { asset_class: row.assetClass, criteria_json: row.criteriaJson } : null;
+}
+
+/**
+ * Issue #8015 — seed the catalogue default presets as scope='system'
+ * rows. Idempotent upsert by stable id: reseeding refreshes the
+ * system row from the one catalogue definition and never touches
+ * user clones. System rows carry user_login='system' (no owner).
+ */
+export async function seedSystemScreenerPresets(
+  d1: D1Database,
+  defaults: ReadonlyArray<{
+    id: string;
+    name: string;
+    assetClass: "stocks" | "options";
+    criteria: Record<string, unknown>;
+  }>,
+  now: string,
+): Promise<void> {
+  const db = createDrizzleD1Db(d1 as never, {
+    schema: { masScreenerPresets: masScreenerPresetsTable },
+  });
+  for (const preset of defaults) {
+    await db
+      .insert(masScreenerPresetsTable)
+      .values({
+        id: preset.id,
+        userLogin: "system",
+        name: preset.name,
+        assetClass: preset.assetClass,
+        criteriaJson: JSON.stringify(preset.criteria),
+        createdAt: now,
+        updatedAt: now,
+        scope: "system",
+        clonedFrom: null,
+      })
+      .onConflictDoUpdate({
+        target: masScreenerPresetsTable.id,
+        set: {
+          name: preset.name,
+          assetClass: preset.assetClass,
+          criteriaJson: JSON.stringify(preset.criteria),
+          updatedAt: now,
+          scope: "system",
+        },
+      });
+  }
 }
