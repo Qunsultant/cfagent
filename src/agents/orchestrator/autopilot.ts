@@ -79,7 +79,7 @@ function ports(
   // Issue #7223: the autopilot ports resolve through the D1-first
   // composition root (D1 when the lever is on and AGENT_DB is bound,
   // DO adapter otherwise) — never the DO-only family root.
-  return createAutopilotPorts(deps.env, deps.ensureTables() as never);
+  return createAutopilotPorts(deps.env); // #7893 D1 only, no DO handle
 }
 
 export async function readAutopilotStateRaw(

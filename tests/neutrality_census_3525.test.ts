@@ -2352,7 +2352,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/trading/screeningProvider.ts", "etrade", 10],
   ["src/trading/screeningProvider.ts", "yahoo", 9],
   ["src/trading/screeningSchemas.ts", "etrade", 4],
-  ["src/trading/screeningSchemas.ts", "yahoo", 3],
+  ["src/trading/screeningSchemas.ts", "yahoo", 5], // #8018 INTEGRATION: dataMode envelope enum/type name the mode ids verbatim (vocabulary owned by stream B)
   ["src/trading/slack/agent.ts", "etrade", 62],
   ["src/trading/slack/agent.ts", "yahoo", 2],
   ["src/trading/stockQuoteSource.ts", "alpaca", 1],
@@ -3832,6 +3832,9 @@ const BASELINE: Array<[string, string, number]> = [
   // Yahoo-only modes on the Fluent screener surface name the data
   // provider verbatim (mode ids + labels); naming it is the feature.
   ["src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx", "yahoo", 15],
+  // #8018 INTEGRATION: the v2 client seam carries the same mode ids +
+  // variant id verbatim; naming the provider is the mode vocabulary.
+  ["src/supra/supraexp/hubs/equityhub/fluent/stockScreenerV2Client.ts", "yahoo", 3],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

@@ -55,6 +55,8 @@ import {
   requireOrm,
   verifyStoredAuditChain,
 } from "../src/orm";
+import { marketplaceSeedData } from "../src/data/marketplacePorts";
+import { ensureScheduledReportsTable } from "../src/services/scheduledReports";
 
 /** SqlStorage-shaped executor over node:sqlite (real semantics). */
 class SqliteTestStorage {
@@ -80,16 +82,29 @@ class SqliteTestStorage {
   }
 }
 
-function freshOrm(): { orm: DatabaseORM; storage: SqliteTestStorage } {
+function freshOrm(
+  opts: { seed?: boolean } = {},
+): { orm: DatabaseORM; storage: SqliteTestStorage } {
   const storage = new SqliteTestStorage();
   const orm = new DatabaseORM(storage as never);
   orm.initializeSchema("sess-char");
+  if (opts.seed !== false) {
+    // #7893: production DO seeding + mas_reports ensure are deleted
+    // (D1 is the only home; ensureD1Marketplace seeds). The
+    // characterization harness seeds explicitly so the repository /
+    // aggregate pins below keep pinning the same semantics.
+    const seed = marketplaceSeedData(new Date().toISOString());
+    for (const row of seed.categories) orm.categories.create(row as never);
+    for (const row of seed.externalAds) orm.externalAds.create(row as never);
+    for (const row of seed.ads) orm.ads.create(row as never);
+    ensureScheduledReportsTable(storage as never);
+  }
   return { orm, storage };
 }
 
 describe("characterization: schema + seeds as found", () => {
-  it("initializeSchema creates the 13 tables and is idempotent", () => {
-    const { orm, storage } = freshOrm();
+  it("initializeSchema creates the 12 DO tables (no mas_reports, #7893) and is idempotent", () => {
+    const { orm, storage } = freshOrm({ seed: false });
     const tables = Array.from(
       storage.exec(
         "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
@@ -99,14 +114,17 @@ describe("characterization: schema + seeds as found", () => {
       "mas_messages", "mas_events", "mas_memory", "mas_watchlists",
       "mas_transactions", "mas_trades", "mas_categories",
       "mas_external_ads", "mas_ads", "mas_referrals",
-      "webhook_replay_nonces", "mas_options_chain_cache", "mas_reports",
+      "webhook_replay_nonces", "mas_options_chain_cache",
     ]) {
       expect(tables, t).toContain(t);
     }
+    // #7893: reports are D1 agent_reports only — no DO mas_reports
+    // table is created, and no marketplace rows are seeded into DO.
+    expect(tables).not.toContain("mas_reports");
     expect(() => orm.initializeSchema("sess-char")).not.toThrow();
-    expect(orm.categories.count()).toBe(5);
-    expect(orm.externalAds.count()).toBe(4);
-    expect(orm.ads.count()).toBe(2);
+    expect(orm.categories.count()).toBe(0);
+    expect(orm.externalAds.count()).toBe(0);
+    expect(orm.ads.count()).toBe(0);
   });
 
   it("listTables returns metadata for the 11 described tables by default", () => {
