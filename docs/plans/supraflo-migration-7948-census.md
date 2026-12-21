@@ -65,3 +65,26 @@ left parallel.
   re-censused: 65 = 40 .ts + 2 .tsx + 20 .css + 3 .json, remaining
   slices 7-8; archive/ still 90 files. Historical docs/surveys
   still name old paths (not rewired).
+
+## Slice 3 (stage transport/consumers) — stacked on slice 2 head 95f76e268
+
+- Moved (6): stageQueueTransport, stageBoundaryEmitter,
+  stageReportConsumer, stageReportProduction, stageTabularConsumer,
+  stageRunnerCheckpointAdapter `src/workflows/` ->
+  `src/supra/supraflo/adapters/`. Consumers execute claim/generate
+  work, so adapters not doors (doors execute nothing). Import-path
+  and logger-component lines only; no logic change.
+- Rewired: 46 files (src + tests), path literals and census pins
+  updated not weakened; old-path references in src/tests: 0.
+  Adapters barrel + capability barrel export the six modules
+  (stageReportProduction named exports avoid the stageAnalysisKey
+  re-export collision with core).
+- Census after slice 3: home 26 -> 32 files; `src/workflows/`
+  84 -> 78; `src/agents/` 90, `src/services/` 333 unchanged.
+- Remains outside: workflow classes (slice 4), orchestrator/
+  pipeline/dispatcher (slice 5, COO #7904), services/*Jobs
+  (slice 6), DO/legacy sweep (slices 7-8; CDO #7918, CBO #7848,
+  CEO #5828 coordination). runLedgerQueueTransport stays for
+  slice 4/5 census (ledger transport, not stage transport).
+- Legacy: no deprecated file in slice-3 scope, nothing archived;
+  deprecated-named in src re-censused 65, archive/ 90 files.

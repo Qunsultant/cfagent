@@ -54,7 +54,7 @@ import {
 } from "../data/buildDataProviderPorts";
 import { resolveUniverseDepsFromStageInput } from "./universeDepsResidency";
 import { resolveChainSourceForRequest } from "./brokerChainSourceResidency";
-import { stageQueueSendFromEnv } from "./stageQueueTransport";
+import { stageQueueSendFromEnv } from "../supra/supraflo/adapters/stageQueueTransport";
 import { envStrings as envStringsFromEnv } from "./envStrings";
 import { createPipelineStepRegistry } from "../services/enrichPipelineJobs";
 import {

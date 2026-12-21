@@ -93,7 +93,7 @@ import {
   serveReportStage,
   type ShardArtifactRow,
 } from "./unifiedReportPipeline";
-import { consumeTabularGenerate } from "../workflows/stageTabularConsumer";
+import { consumeTabularGenerate } from "../supra/supraflo/adapters/stageTabularConsumer";
 import { buildShardScanRequest, shardBrokerStageInput } from "./shardExecutors";
 import {
   memoryStageClaims,
@@ -111,7 +111,7 @@ import { recordLedgerRunD1, resolveLedgerAttribution } from "../data/createJobRu
 import type { JobRunRecorder } from "./jobPipelineEngine";
 import { resolveChainSourceForRequest } from "../workflows/brokerChainSourceResidency";
 import { stampBrokerStageInput } from "../workflows/optionsStepPorts";
-import { stageQueueSendFromEnv } from "../workflows/stageQueueTransport";
+import { stageQueueSendFromEnv } from "../supra/supraflo/adapters/stageQueueTransport";
 import { createBuiltinStepRegistry, type JobStepContext, type JobStepRegistry, type JobStepResult } from "./jobPipelineSteps";
 import {
   OPTIONS_CHAIN_ASSEMBLE_STEP,

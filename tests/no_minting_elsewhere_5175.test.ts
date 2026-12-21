@@ -256,8 +256,8 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     // - src/agents/screener-agent.ts:4003
     // - src/services/runSummaries.ts:519
     // - src/services/scheduledTasks.ts:2020, 2135
-    // - src/workflows/stageQueueTransport.ts:119, 343
-    // - src/workflows/stageReportProduction.ts:221
+    // - src/supra/supraflo/adapters/stageQueueTransport.ts:119, 343
+    // - src/supra/supraflo/adapters/stageReportProduction.ts:221
     // - src/workflows/screenerCollation.ts:1047
     // - src/workflows/screenerWorkflowFlow.deprecated.ts:814 (retired flow)
     // Literal-segment run ids, same deferred family (3) — derived from

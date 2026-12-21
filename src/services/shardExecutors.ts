@@ -74,7 +74,7 @@ import {
 } from "../workflows/optionsScreenEngine";
 import { shardScanRunId } from "./executionTreeIds";
 import { optionsArtifactKey } from "../workflows/optionsScreenPorts";
-import type { StageQueueSend } from "../workflows/stageQueueTransport";
+import type { StageQueueSend } from "../supra/supraflo/adapters/stageQueueTransport";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
 
@@ -1097,7 +1097,7 @@ export async function executeShardJob(
     // per-run key. The mas_reports row is the store shard's
     // job. Content type follows the goal-screen pattern
     // (explicit per format), not persistRun's PDF default.
-    const { consumeTabularGenerate } = await import("../workflows/stageTabularConsumer");
+    const { consumeTabularGenerate } = await import("../supra/supraflo/adapters/stageTabularConsumer");
     let outcome: Awaited<ReturnType<typeof consumeTabularGenerate>>;
     try {
       outcome = await consumeTabularGenerate({

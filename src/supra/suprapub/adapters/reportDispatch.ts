@@ -617,7 +617,7 @@ export async function persistScreenerReportCanonical(
       result.allStocks.length > 0 &&
       result.userLogin
     ) {
-      const { publishAnalysisDone } = await import("../../../workflows/stageQueueTransport");
+      const { publishAnalysisDone } = await import("../../supraflo/adapters/stageQueueTransport");
       await publishAnalysisDone({
         queue: deps.env.SCREENER_EVENTS as never,
         timestamp: result.timestamp,
