@@ -1399,3 +1399,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: none — zero callers both ways in `src/` at archive time.
 - Archived: `archive/src/server/routes/handlers/screenerPresets.deprecated.ts` (path mirrored).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-20 — Manual OpenAPI-only generator (#7793)
+
+- Files deprecated by archive move (path-mirrored): `scripts/generate-openapi-types.mjs` → `archive/scripts/generate-openapi-types.deprecated.mjs`.
+- Date: 2026-12-20
+- Reason: generation was manual-only and API-only; no MCP generation existed and nothing auto-registered operations in SupraReg.
+- Replacement: `scripts/generate-operations.mjs` — one generator deriving API operations + MCP tools into the SupraReg generated operation index and the OpenAPI types, wired into build/preflight/CI (`npm run gen`, `gen:check`).
+- Consumers at deprecation: none — `gen:openapi` re-pointed to the replacement in the same PR.
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.

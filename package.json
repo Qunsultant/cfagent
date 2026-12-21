@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node scripts/generate-operations.mjs && vite build",
     "preview": "vite preview",
     "deploy": "wrangler deploy",
     "db:migrate:local": "node scripts/ci/predeploy-d1-migrate.mjs --local",
@@ -34,8 +34,11 @@
     "measure:startup": "node scripts/measure-startup.mjs",
     "rest-catalog:gen": "node scripts/generate-rest-catalog.mjs",
     "deep-links:gen": "node scripts/generate-deep-link-catalog.mjs",
-    "gen:openapi": "node scripts/generate-openapi-types.mjs",
-    "check:openapi": "vitest run tests/openapi_codegen_drift.test.ts"
+    "gen:openapi": "node scripts/generate-operations.mjs",
+    "check:openapi": "vitest run tests/openapi_codegen_drift.test.ts",
+    "gen:operations": "node scripts/generate-operations.mjs",
+    "gen": "node scripts/generate-operations.mjs && node scripts/generate-rest-catalog.mjs && node scripts/generate-deep-link-catalog.mjs && node scripts/generate-seed-index.mjs",
+    "gen:check": "node scripts/generate-operations.mjs --check && node scripts/generate-rest-catalog.mjs --check && node scripts/generate-deep-link-catalog.mjs --check && node scripts/generate-seed-index.mjs --check"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "3.0.105",

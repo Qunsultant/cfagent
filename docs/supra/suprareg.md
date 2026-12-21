@@ -269,3 +269,20 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+## Operation generation and auto-registration (#7793)
+
+Generation is automated, never manual. `scripts/generate-operations.mjs`
+is the one API/MCP generator: it derives every API operation from the
+OpenAPI document (itself derived from the one Zod schema surface) and
+every MCP tool from the unified MCP catalogue, and writes the SupraReg
+generated operation index
+(`src/supra/suprareg/catalogue/operations.generated.ts`) plus the
+OpenAPI types (`generated/openapi/platformV2.ts`) from the same bundle.
+`npm run gen` runs it with the other generators; `npm run build`
+regenerates before bundling; preflight and CI fast gates run
+`npm run gen:check`, which fails closed by name when a route or tool
+was added without regenerating. Adding an operation therefore
+auto-registers it in SupraReg — there is no hand-maintained operation
+list and no commands/interaction layer between an MCP client and a
+directly registered tool.
