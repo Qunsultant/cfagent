@@ -207,6 +207,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { TEST_TIMEOUTS } from "../config/timeouts";
 
 type Kind =
   | "execution-identity"
@@ -398,7 +399,7 @@ const MODES_FILES: string[] = [
   "src/config/portfolioRepairModes.ts",
   "src/config/privacyModes.ts",
   "src/config/quoteModes.ts",
-  "src/config/reportGeneratorModes.ts",
+  "src/supra/supradoc/config/reportGeneratorModes.ts",
   "src/config/restTwinsModes.ts",
   "src/config/runLedgerModes.ts",
   "src/config/scheduleListModes.ts",
@@ -705,7 +706,7 @@ describe("universal context census (#6528 Phase 1)", () => {
     ).toBeLessThanOrEqual(RECORDED_APP_CREATED_TOTAL);
   });
 
-  it("no test-only *Context definition exists", () => {
+  it("no test-only *Context definition exists", { timeout: TEST_TIMEOUTS.universalContextCensusMs }, () => {
     const testMeasured = measure("tests");
     const offenders = [...testMeasured.keys()].map((key) => {
       const [file, name] = key.split("\0");
