@@ -201,9 +201,10 @@ jobs:
             const failed = runs.filter(
               (r) =>
                 new Date(r.updated_at || r.run_started_at || r.created_at) > cutoff &&
-                (r.conclusion === "failure" || r.conclusion === "timed_out") &&
                 r.name !== SELF &&
-                r.head_branch === defaultBranch
+                (r.conclusion === "startup_failure" ||
+                  ((r.conclusion === "failure" || r.conclusion === "timed_out") &&
+                    r.head_branch === defaultBranch))
             );
 
             if (failed.length === 0) {
