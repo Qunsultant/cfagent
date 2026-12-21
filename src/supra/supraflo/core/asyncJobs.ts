@@ -2585,10 +2585,7 @@ async function executeMcpToolCapability(
   }
   const toolName = String(payload.toolName || "");
   const args = (payload.arguments || {}) as Record<string, unknown>;
-  result = await Promise.race([
-    // #7793: SupraPay tools execute directly from their home;
-    // remaining catalog tools still go through the registry.
-    (isSupraPayToolName(toolName) ? executeSupraPayTool : executePlatformCommand)(toolName, args, {
+  const executionInput = {
       env: ctx.env,
       orm: ctx.getOrm(),
     sessionId: ctx.sessionKey(),
@@ -2605,7 +2602,7 @@ async function executeMcpToolCapability(
     // #1744: job-executor call — the external gate already ran
     // at queue time for /mcp-queued jobs; this gate is the
     // second layer at execution time.
-    principal: { kind: "system", login: null },
+    principal: { kind: "system" as const, login: null },
     // #2341 (Agent Mesh S5): re-supply the acting identity the
     // turn adapter stamped into this job's payload at queue
     // time (server-side only — a payload without the stamp
@@ -2628,7 +2625,13 @@ async function executeMcpToolCapability(
     // Issue #3922: the settings reader carrier (see the
     // AsyncJobsContext field) for the ND gate's stored layer.
     ...(ctx.readSettingRaw ? { readSettingRaw: ctx.readSettingRaw } : {}),
-    }),
+  };
+  result = await Promise.race([
+    // #7793: SupraPay tools execute directly from their home;
+    // remaining catalog tools still go through the registry.
+    isSupraPayToolName(toolName)
+      ? executeSupraPayTool(toolName, args, executionInput)
+      : executePlatformCommand(toolName, args, executionInput),
     executionDeadline.promise,
   ]);
   return { result, ...(responseStatus !== undefined ? { responseStatus } : {}) };

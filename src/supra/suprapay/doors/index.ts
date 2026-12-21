@@ -3,6 +3,7 @@
  * slice). Outside code imports SupraPay only through the
  * @supra/pay barrel.
  */
+import { SUPRAPAY_DOOR_OPERATIONS } from "./operations";
 export {
   SUPRAPAY_DOOR_OPERATIONS,
   SUPRAPAY_DOOR_CATALOGUE,

@@ -56,7 +56,7 @@ export interface PayDoorOperation {
   scope: "mcp:payments";
   method: "get" | "post";
   path: string;
-  inputSchema: z.ZodTypeAny;
+  inputSchema: z.ZodObject<z.ZodRawShape>;
   outputSchema: typeof payOutputSchema;
   handler: (input: Record<string, unknown>, context: McpToolContext) => Promise<unknown>;
 }
@@ -66,7 +66,7 @@ function define(args: {
   servedName: string;
   description: string;
   method: "get" | "post";
-  inputSchema: z.ZodTypeAny;
+  inputSchema: z.ZodObject<z.ZodRawShape>;
 }): PayDoorOperation {
   const handler = SUPRAPAY_HANDLERS[args.servedName];
   if (!handler) throw new BusinessError(`SupraPay operation ${args.servedName} has no core handler`);
