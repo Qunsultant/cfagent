@@ -2,7 +2,7 @@
 
 Ways owned by SupraTik. Every way is approved; names are final; each entry states its pattern and its enforcement mechanism. Numbering is capability-scoped (`supratik-SW-<n>`) so lanes updating concurrently cannot collide.
 
-Capability: SupraTik (TekHub-owned, [`../suprahub.md`](../suprahub.md)). Program: #7407 (delivery programme; epic #6861). Design record: [`../../architecture/design/supratik-design.md`](../../architecture/design/supratik-design.md). Capability doc: [`../supratik.md`](../supratik.md). Catalogue index: [`../supraway.md`](../supraway.md).
+Capability: SupraTik. Program: #7407 (delivery programme; epic #6861). Design record: [`../../architecture/design/supratik-design.md`](../../architecture/design/supratik-design.md). Capability doc: [`../supratik.md`](../supratik.md). Catalogue index: [`../supraway.md`](../supraway.md).
 
 ## Governing ways
 

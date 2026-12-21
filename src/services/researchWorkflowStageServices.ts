@@ -77,10 +77,9 @@ import {
   registerSupraDocGenerateStep,
 } from "@supra/doc";
 import {
-  IDEM_PREFIX,
-  TASK_PREFIX,
   evaluateResearchOutcome,
   type ResearchTask,
+  type ResearchTaskLedger,
 } from "./researchTaskLedger";
 import type { ResearchStorePortsAsync } from "../data/researchStoreD1Ports";
 
@@ -108,6 +107,9 @@ function explicitResearchLogin(value: string | undefined | null): string | null 
 export interface WorkflowResearchStageServicesOptions {
   /** The D1 research stores (from `createResearchStorePortsFromD1`). */
   stores: ResearchStorePortsAsync;
+  /** The D1 research task ledger (#7895; from
+   *  `createResearchTaskLedgerFromD1`). */
+  ledger: ResearchTaskLedger;
   env: Env;
   /**
    * Test/embedding seam: a `ResearchDataProvider` to use instead of
@@ -124,9 +126,6 @@ export interface WorkflowResearchStageServicesOptions {
    */
   reportDispatchHitl?: boolean;
 }
-
-/** The task statuses that count as active for idempotency dedup (the ledger's set). */
-const ACTIVE_TASK_STATUSES: ReadonlySet<string> = new Set(["queued", "claimed", "running"]);
 
 async function buildD1ResearchProvider(
   env: Env,
@@ -266,70 +265,20 @@ export function createWorkflowResearchStageServices(
     provider: await getProvider(userLogin, runId),
   });
 
-  // --- Task ledger over the D1 task port (the ledger's key scheme
-  // and transition guards, async). Ledger failures never break
-  // research — every call site below catches and warns. ---
-
-  const loadTask = async (id: string): Promise<ResearchTask> => {
-    const raw = await stores.tasks.get(TASK_PREFIX + id);
-    if (!raw) throw new Error(`Research task ${id} not found`);
-    return JSON.parse(raw) as ResearchTask;
-  };
-  const saveTask = async (task: ResearchTask): Promise<void> => {
-    await stores.tasks.set(TASK_PREFIX + task.id, JSON.stringify(task));
-  };
-  const transitionTask = async (
-    id: string,
-    from: string[],
-    to: ResearchTask["status"],
-    note?: string,
-  ): Promise<ResearchTask> => {
-    const task = await loadTask(id);
-    if (!from.includes(task.status)) {
-      throw new Error(`Research task ${id} cannot move from ${task.status} to ${to}`);
-    }
-    const at = new Date().toISOString();
-    task.status = to;
-    task.updatedAt = at;
-    task.heartbeatAt = at;
-    task.history.push(note ? { status: to, at, note } : { status: to, at });
-    await saveTask(task);
-    return task;
-  };
+  // --- Task ledger over the D1 ledger service (#7895): the one
+  // ResearchTaskLedger core, shared with every residency.
+  // Ledger failures never break research — every call site
+  // below catches and warns. ---
+  const ledger = opts.ledger;
   const createTaskRecord = async (input: {
     trigger: "manual" | "scheduled";
     userLogin: string;
     idempotencyKey: string;
-  }): Promise<{ task: ResearchTask; created: boolean }> => {
-    const existingId = await stores.tasks.get(IDEM_PREFIX + input.idempotencyKey);
-    if (existingId) {
-      const raw = await stores.tasks.get(TASK_PREFIX + existingId);
-      if (raw) {
-        const existing = JSON.parse(raw) as ResearchTask;
-        if (ACTIVE_TASK_STATUSES.has(existing.status)) {
-          return { task: existing, created: false };
-        }
-      }
-    }
-    const at = new Date().toISOString();
-    const task: ResearchTask = {
-      id: `task-${typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`}`,
-      idempotencyKey: input.idempotencyKey,
-      trigger: input.trigger,
-      userLogin: input.userLogin,
-      status: "queued",
-      createdAt: at,
-      updatedAt: at,
-      heartbeatAt: at,
-      history: [{ status: "queued", at }],
-    };
-    await saveTask(task);
-    await stores.tasks.set(IDEM_PREFIX + input.idempotencyKey, task.id);
-    return { task, created: true };
-  };
+  }): Promise<{ task: ResearchTask; created: boolean }> =>
+    ledger.create(input);
   const beginTaskRecord = async (id: string): Promise<void> => {
-    await transitionTask(id, ["queued"], "claimed");
-    await transitionTask(id, ["claimed"], "running");
+    await ledger.claim(id);
+    await ledger.start(id);
   };
   const completeTaskRecord = async (
     id: string,
@@ -355,16 +304,14 @@ export function createWorkflowResearchStageServices(
       },
       new Date().toISOString(),
     );
-    const task = await transitionTask(id, ["running"], "completed");
-    task.path = "workflow";
-    task.reportRunId = outcome.report.runId;
-    task.evaluation = evaluation;
-    await saveTask(task);
+    await ledger.complete(id, {
+      path: "workflow",
+      reportRunId: outcome.report.runId,
+      evaluation,
+    });
   };
   const failTaskRecord = async (id: string, error: string): Promise<void> => {
-    const task = await transitionTask(id, ["claimed", "running"], "failed", error);
-    task.error = error;
-    await saveTask(task);
+    await ledger.fail(id, error);
   };
 
   /** The latest stored run id before this run (the idempotency predecessor). */
@@ -399,30 +346,12 @@ export function createWorkflowResearchStageServices(
   }): Promise<ResearchTask | null> => {
     const previousRunId = await previousRunIdFor(input.runId);
     const key = `research:${input.trigger}:${input.userLogin}:${previousRunId ?? "none"}`;
-    const id = await stores.tasks.get(IDEM_PREFIX + key);
-    if (id) {
-      try {
-        return await loadTask(id);
-      } catch {
-        return null;
-      }
-    }
+    const byKey = await ledger.findByIdempotencyKey(key);
+    if (byKey) return byKey;
     const prefix = `research:${input.trigger}:${input.userLogin}:`;
-    const rows = await stores.tasks.list("task:");
-    const running: ResearchTask[] = [];
-    for (const row of rows) {
-      try {
-        const task = JSON.parse(row.value) as ResearchTask;
-        if (
-          task.status === "running" &&
-          task.idempotencyKey.startsWith(prefix)
-        ) {
-          running.push(task);
-        }
-      } catch {
-        // Skip a corrupt record rather than failing the lookup.
-      }
-    }
+    const running = (await ledger.list(Number.MAX_SAFE_INTEGER)).filter(
+      (t) => t.status === "running" && t.idempotencyKey.startsWith(prefix),
+    );
     return running.length === 1 ? running[0] : null;
   };
 
