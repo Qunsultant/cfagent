@@ -10,6 +10,7 @@ name: Watchdog
 #   codeql-stale       stale-check     codeql-stale-watchdog.yml
 #   security-alerts    security-alerts secops-findings-watch.yml (Security Findings Watch)
 #   dependency-audit   command         dependency-audit.yml (Scheduled Dependency Audit)
+#   closed-pr-sweep    closed-pr-sweep (new; closed-PR reconciliation, #3437)
 #   (push-triggered)   deletion-watch  deletion-watchdog.yml (Deletion watchdog, #1894)
 #
 # The deletion watch is not a config/cadence target: it runs on every push
@@ -893,6 +894,92 @@ jobs:
         run: |
           echo "::error::Dependency audit failed (exit ${{ steps.audit.outputs.exit_code }}); the deduped [QA self-heal] dependency audit issue is the tracked record."
           exit 1
+
+  closed-pr-sweep:
+    name: "watchdog: closed-pr-sweep"
+    if: github.event_name != 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    concurrency:
+      group: watchdog-closed-pr-sweep
+      cancel-in-progress: false
+    steps:
+      - name: Read watchdog config and evaluate cadence
+        id: gate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_ID: closed-pr-sweep
+          JOB_NAME: "watchdog: closed-pr-sweep"
+          EVENT_NAME: ${{ github.event_name }}
+          TARGET_INPUT: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          # Default branch first: a pull request must not change the rules
+          # it is judged by. Bootstrap exception: until this file has
+          # merged, the default branch does not carry it, so the run's own
+          # ref is read with a loud warning (mirrors auto-merge-trusted.yml).
+          config=$(gh api "repos/$GITHUB_REPOSITORY/contents/$CONFIG_PATH" --jq '.content' 2>/dev/null | base64 -d || true)
+          if [ -z "$config" ]; then
+            echo "::warning::$CONFIG_PATH is not on the default branch yet; reading $GITHUB_SHA (bootstrap only)."
+            config=$(gh api "repos/$GITHUB_REPOSITORY/contents/$CONFIG_PATH?ref=$GITHUB_SHA" --jq '.content' | base64 -d)
+          fi
+          target=$(echo "$config" | jq -c --arg id "$TARGET_ID" '.targets[] | select(.id == $id)')
+          if [ -z "$target" ]; then
+            echo "::error::Target '$TARGET_ID' not found in $CONFIG_PATH"
+            exit 1
+          fi
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+          cadence=$(echo "$target" | jq -r '.cadenceMinutes')
+          due=false
+          case "$EVENT_NAME" in
+            workflow_dispatch)
+              if [ -z "$TARGET_INPUT" ] || [ "$TARGET_INPUT" = "$TARGET_ID" ]; then due=true; fi
+              ;;
+            workflow_run)
+              if [ "$(echo "$target" | jq -r '.runOnWorkflowRun // false')" = "true" ]; then due=true; fi
+              ;;
+            schedule)
+              if [ "$cadence" -le 15 ]; then
+                due=true
+              else
+                # Timestamp-based cadence: due when this target's job last
+                # actually ran (conclusion success/failure, not skipped) at
+                # least cadenceMinutes ago, or never.
+                NOW=$(date -u +%s)
+                last=""
+                runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/watchdog.yml/runs?per_page=30&status=completed" --jq ".workflow_runs[] | select(.id != $GITHUB_RUN_ID) | .id" 2>/dev/null || true)
+                for run_id in $runs; do
+                  completed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?per_page=30" --jq ".jobs[] | select(.name == \"$JOB_NAME\" and (.conclusion == \"success\" or .conclusion == \"failure\")) | .completed_at" 2>/dev/null | head -1 || true)
+                  if [ -n "$completed" ]; then last="$completed"; break; fi
+                done
+                if [ -z "$last" ]; then
+                  due=true
+                else
+                  last_epoch=$(date -u -d "$last" +%s 2>/dev/null || date -u -j -f "%Y-%m-%dT%H:%M:%SZ" "$last" +%s)
+                  if [ $((NOW - last_epoch)) -ge $((cadence * 60)) ]; then due=true; fi
+                fi
+              fi
+              ;;
+          esac
+          echo "Watchdog target '$TARGET_ID' (cadence ${cadence}m, event $EVENT_NAME): due=$due"
+          echo "due=$due" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout
+        if: steps.gate.outputs.due == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run closed-PR reconciliation sweep
+        if: steps.gate.outputs.due == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WINDOW_DAYS: ${{ fromJSON(steps.gate.outputs.target).windowDays }}
+        run: python3 scripts/ci/closed_pr_sweep.py --window-days "$WINDOW_DAYS"
 
   watch-deletions:
     name: "watchdog: deletions"
