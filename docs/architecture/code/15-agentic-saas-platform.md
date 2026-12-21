@@ -9,7 +9,7 @@ statement, not a second implementation.
 platform), #2381/#1969 (catalogues), #1976 (data foundation), Q7 on #945
 (audit rulings), #3525/#3766 (neutrality, no-fake), #2408/#2409 (idempotency
 conformance), #3760 (agent schedule agency, design-stage),
-`docs/architecture/security/model-prompt-registry.md`,
+`docs/architecture/security/todo/other-lane/model-prompt-registry.md`,
 `src/security/storageRetention.ts` (the retention register).
 
 **Adoption note (ruling, 2026-11-08).** Six completions that the survey
@@ -136,7 +136,7 @@ standard; the eval is discharged by the lane making the model/prompt change.
 evaluation datasets. (The mesh-era finding "eval harness absent" is stale
 and is not repeated as current.) At base no standard required evals per
 model/prompt change, and prompt versioning discipline is doc-level only
-(`docs/architecture/security/model-prompt-registry.md`).
+(`docs/architecture/security/todo/other-lane/model-prompt-registry.md`).
 
 ## R8 — Agent lifecycle
 
