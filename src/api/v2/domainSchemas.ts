@@ -1251,13 +1251,13 @@ export const CategoryRecordSchema = z.object({
   sortOrder: z.number(),
   createdAt: z.string(),
   updatedAt: z.string(),
-}).catchall(z.unknown());
+});
 
 /** GET /api/categories response. */
 export const CategoriesListResponseSchema = z.object({
   count: z.number(),
   categories: z.array(CategoryRecordSchema),
-}).catchall(z.unknown());
+});
 
 /**
  * POST /api/categories body. `name` is required by the handler
@@ -1278,7 +1278,7 @@ export const CategoryBodySchema = z.object({
 export const CategorySaveResponseSchema = z.object({
   success: z.boolean(),
   category: CategoryRecordSchema,
-}).catchall(z.unknown());
+});
 
 /** One revenue cut by screener family (RevenueFamilyCut). */
 export const RevenueFamilyCutSchema = z.object({
@@ -1312,7 +1312,7 @@ export const RevenueSummaryResponseSchema = z.object({
   payPerRunByFamily: z.array(RevenueFamilyCutSchema),
   runRevenueByCoverage: z.array(RevenueCoverageCutSchema),
   costPerRun: z.number().nullable(),
-}).catchall(z.unknown());
+});
 
 /** One referral link (ReferralRecord, src/types.ts). */
 export const ReferralRecordSchema = z.object({
@@ -1325,13 +1325,13 @@ export const ReferralRecordSchema = z.object({
   clicks: z.number(),
   signups: z.number(),
   createdAt: z.string(),
-}).catchall(z.unknown());
+});
 
 /** GET /api/referrals response. */
 export const ReferralsListResponseSchema = z.object({
   count: z.number(),
   referrals: z.array(ReferralRecordSchema),
-}).catchall(z.unknown());
+});
 
 /**
  * POST /api/referrals body. `title` and `url` are required by the
@@ -1349,7 +1349,7 @@ export const ReferralBodySchema = z.object({
 export const ReferralCreateResponseSchema = z.object({
   success: z.boolean(),
   referral: ReferralRecordSchema,
-}).catchall(z.unknown());
+});
 
 /** One sponsored ad (AdRecord, src/types.ts). */
 export const AdRecordSchema = z.object({
@@ -1364,13 +1364,13 @@ export const AdRecordSchema = z.object({
   impressions: z.number(),
   clicks: z.number(),
   createdAt: z.string(),
-}).catchall(z.unknown());
+});
 
 /** GET /api/ads response. */
 export const AdsListResponseSchema = z.object({
   count: z.number(),
   ads: z.array(AdRecordSchema),
-}).catchall(z.unknown());
+});
 
 /**
  * POST /api/ads body. `title` and `url` are required by the handler
@@ -1393,7 +1393,7 @@ export const AdBodySchema = z.object({
 export const AdSaveResponseSchema = z.object({
   success: z.boolean(),
   ad: AdRecordSchema,
-}).catchall(z.unknown());
+});
 
 /** One external ad-network placement (ExternalAdRecord, src/types.ts). */
 export const ExternalAdRecordSchema = z.object({
@@ -1413,13 +1413,13 @@ export const ExternalAdRecordSchema = z.object({
   earnings: z.number(),
   isActive: z.boolean(),
   createdAt: z.string(),
-}).catchall(z.unknown());
+});
 
 /** GET /api/external-ads response. */
 export const ExternalAdsListResponseSchema = z.object({
   count: z.number(),
   ads: z.array(ExternalAdRecordSchema),
-}).catchall(z.unknown());
+});
 
 /**
  * POST /api/external-ads body. `title` and `targetUrl` are required
@@ -1445,7 +1445,7 @@ export const ExternalAdBodySchema = z.object({
 export const ExternalAdSaveResponseSchema = z.object({
   success: z.boolean(),
   ad: ExternalAdRecordSchema,
-}).catchall(z.unknown());
+});
 
 /**
  * POST /api/payments/webhook + /payments/webhook query. The webhook
@@ -1476,7 +1476,7 @@ export const PaymentWebhookResponseSchema = z.object({
   duplicate: z.boolean().optional(),
   reason: z.string().optional(),
   error: z.string().optional(),
-}).catchall(z.unknown());
+});
 
 /**
  * GET /api/payments/webhook response. No GET branch serves the
@@ -1487,7 +1487,7 @@ export const PaymentWebhookResponseSchema = z.object({
  */
 export const PaymentWebhookStatusResponseSchema = z.object({
   error: z.string(),
-}).catchall(z.unknown());
+});
 
 /** One purchase path on a catalog display row (PurchasePath). */
 export const CatalogPurchasePathSchema = z.object({
@@ -1520,12 +1520,12 @@ export const CatalogDisplayEntrySchema = z.object({
   purchasePath: CatalogPurchasePathSchema.nullable(),
   purchasePathReason: z.string().nullable(),
   realVsSimulated: z.string().nullable(),
-}).catchall(z.unknown());
+});
 
 /** GET /api/products/catalog response. */
 export const ProductCatalogResponseSchema = z.object({
   products: z.array(CatalogDisplayEntrySchema),
-}).catchall(z.unknown());
+});
 
 /**
  * GET /api/assurance/payment-workflow/status query. All optional:
@@ -1543,7 +1543,7 @@ export const PaymentWorkflowStatusResponseSchema = z.object({
   workflowId: z.string(),
   instanceStatus: z.unknown(),
   checkout: z.unknown(),
-}).catchall(z.unknown());
+});
 
 // --- Commercial + platform path parameters (slice-3 {param} routes) ---
 
@@ -6075,7 +6075,7 @@ export const AdsBannerConfigResponseSchema = z.object({
   googlePublisherId: z.string(), googleAdSlots: z.record(z.string(), z.string()),
   amazonPublisherId: z.string(), amazonAdSlots: z.record(z.string(), z.string()),
   associatesTrackingId: z.string(),
-}).catchall(z.unknown());
+});
 
 export const AdClickBodySchema = z.object({ id: z.string() });
 export const ClickBeaconBodySchema = z.object({
@@ -6085,7 +6085,7 @@ export const ClickBeaconResponseSchema = z.object({
   success: z.boolean(), clicks: z.number().optional(),
   impressions: z.number().optional(), earnings: z.number().optional(),
   error: z.string().optional(),
-}).catchall(z.unknown());
+});
 
 export const PaymentGatewayStatusSchema = z.object({
   id: z.string().describe("stripe | paypal | lemonsqueezy"), name: z.string(),
@@ -6093,12 +6093,12 @@ export const PaymentGatewayStatusSchema = z.object({
   mode: z.enum(["live", "sandbox", "simulated", "mcp_remote"]),
   capabilities: z.array(z.string()), mcpServerUrl: z.string().optional(),
   protocol: z.enum(["mcp_json_rpc", "rest_api", "sandbox_simulated"]),
-}).catchall(z.unknown());
+});
 
 export const PaymentsStatusResponseSchema = z.object({
   gateways: z.array(PaymentGatewayStatusSchema),
   agentDids: z.record(z.string(), z.string()), userDid: z.string(),
-}).catchall(z.unknown());
+});
 
 export const PaymentTransactionSchema = z.object({
   id: z.string(), sessionId: z.string(), action: z.string(), amount: z.number(),
@@ -6106,7 +6106,7 @@ export const PaymentTransactionSchema = z.object({
   gatewayRef: z.string(), status: z.string(), checkoutUrl: z.string(),
   proposerDid: z.string(), authorizerDid: z.string().optional(),
   proofSignature: z.string(), note: z.string(), createdAt: z.string(), updatedAt: z.string(),
-}).catchall(z.unknown());
+});
 
 export const PaymentsTransactionsQuerySchema = z.object({
   mode: z.string().describe("rest | mcp").optional(),
@@ -6117,8 +6117,8 @@ export const PaymentsTransactionsResponseSchema = z.object({
   summary: z.object({
     totalVolume: z.number(), completedCount: z.number(),
     pendingCount: z.number(), verifiedDidCount: z.number(),
-  }).catchall(z.unknown()).optional(),
-}).catchall(z.unknown());
+  }).optional(),
+});
 
 export const PaymentCreateBodySchema = z.object({
   amount: z.number(), currency: z.string().optional(), customer: z.string().optional(),
@@ -6129,7 +6129,7 @@ export const PaymentCreateBodySchema = z.object({
 export const PaymentCreateResponseSchema = z.object({
   success: z.boolean(), transaction: PaymentTransactionSchema.optional(),
   error: z.string().optional(), code: z.string().optional(),
-}).catchall(z.unknown());
+});
 
 export const PaymentConfirmBodySchema = z.object({
   draftId: z.string(),
@@ -6142,7 +6142,7 @@ export const PaymentConfirmResponseSchema = z.object({
   gatewayRef: z.string().optional(), authorizerDid: z.string().optional(),
   decision: z.string().optional(), executorDid: z.string().optional(),
   executedAt: z.string().optional(), transaction: PaymentTransactionSchema.optional(),
-}).catchall(z.unknown());
+});
 
 export const JourneyDecisionBodySchema = z.object({
   sagaId: z.string(), decision: z.string().describe("approved | denied"),

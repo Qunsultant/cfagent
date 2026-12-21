@@ -137,6 +137,24 @@ and registers the live legacy-only operations; slices 2–5 (#7707 path
 convention, #7708 schema completeness, #7709 client unification, #7710
 catalog spec registration) follow in order.
 
+Phase B (#7388, directed 2026-12-16): handler homes move once into
+existing capability doors in ~4 balanced batches by operation count
+(530 operations in route modules at census; batch plan recorded on
+#7388). Existing capabilities/folders only — anything without an
+existing home stops for discussion, never created. Each batch
+categorizes operations by owning capability with catalogue counts,
+enforces response projection (declared fields only, undeclared
+stripped at the door, pin-proven), archives emptied route modules
+lossless, and updates docs/ways in the same PR. Batch 1: the
+commercial/billing/payments family: non-soc split moves 120 of 144
+operations into SupraSku (27), SupraSub (21), SupraPay (24),
+SupraMkt (10), SupraRev (1), SupraSec (37); the SupraSoc slice (24)
+stays in the remainder route module until CLO #8008 direct soc
+doors land, then archives with zero-importer proof. Rule is
+supravia-SW-9 in
+[`supraways/supravia-supraway.md`](supraways/supravia-supraway.md),
+pinned by `tests/supravia_phase_b_batch1_7388.test.ts`.
+
 ## 3. Landed vs open
 
 **Landed on main:**
