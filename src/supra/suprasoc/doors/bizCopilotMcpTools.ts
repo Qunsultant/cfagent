@@ -4,7 +4,7 @@
  * administration through BizCopilot chat.
  *
  * These tools are NOT platform commands: no McpToolFactory /
- * PlatformCommandRegistry registration (#7793 shrink-only pin — new
+ * command-registry registration (#7793 shrink-only pin — new
  * operations land in their capability service with direct
  * server.registerTool doors, the SupraPub/SupraTik/SupraRes pattern).
  * One operations registry below generates every surface:
@@ -42,7 +42,11 @@ import {
   executeBizCopilotChannelIntent,
   type BizCopilotChannelIntent,
 } from "../../../services/bizCopilotChannels";
-import type { TenantChannelId, TenantChannelStore } from "../../../data/tenantChannelPorts";
+import {
+  TENANT_CHANNEL_IDS,
+  type TenantChannelId,
+  type TenantChannelStore,
+} from "../../../data/tenantChannelPorts";
 import type { TenantDirectory } from "../../../data/tenantDirectoryPorts";
 import type { StoreOperators } from "../../../data/storeOperatorsPorts";
 import type { AuditStore } from "@supra/sec/audit/iaaaAudit";
@@ -193,8 +197,6 @@ export const BIZCOPILOT_CHANNEL_TOOL_ACTIONS = [
 export type BizCopilotChannelToolAction =
   (typeof BIZCOPILOT_CHANNEL_TOOL_ACTIONS)[number];
 
-const CHANNEL_IDS = ["email", "slack", "webhook", "copilot", "docs"] as const;
-
 export const ManageChannelsInputSchema = z.object({
   action: z
     .enum(BIZCOPILOT_CHANNEL_TOOL_ACTIONS)
@@ -205,7 +207,7 @@ export const ManageChannelsInputSchema = z.object({
       "Tenant id — required for every action. When it is missing, ask the user for it instead of calling without it.",
     ),
   channel: z
-    .enum(CHANNEL_IDS)
+    .enum(TENANT_CHANNEL_IDS as readonly [TenantChannelId, ...TenantChannelId[]])
     .optional()
     .describe("Channel id — required for enable/disable, optional for enforcement. 'copilot' is the Copilot card."),
 }).superRefine((input, ctx) => {

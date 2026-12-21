@@ -165,7 +165,7 @@ export function isGeneratedScreenerTool(name: string): boolean {
  * manage_channels) join the openaimp catalog from the one SupraSoc
  * operations registry — chat discovery exactly like every catalog
  * tool, but NOT platform commands: no McpToolFactory /
- * PlatformCommandRegistry registration (#7793 shrink-only), and
+ * command-registry registration (#7793 shrink-only), and
  * executeMCPTool dispatches them directly to the SupraSoc door.
  * Scope stays the static mcp:admin declaration in SupraSec.
  */
