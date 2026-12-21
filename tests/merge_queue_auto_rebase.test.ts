@@ -12,10 +12,16 @@ import { decidePullRequest, planRebases, conflictComment } from "../scripts/ci/m
 const config = JSON.parse(
   readFileSync(new URL("../config/auto-merge.json", import.meta.url), "utf-8")
 );
-const workflow = readFileSync(
-  new URL("../.github/workflows/merge-queue-auto-rebase.yml", import.meta.url),
-  "utf-8"
-);
+// .github/workflows/* is not writable through the GitHub connector
+// (config/auto-merge.json note); the workflow is staged in-repo and
+// moved into place by the owner grant. Pin reads either location.
+import { existsSync } from "node:fs";
+const workflowPath = existsSync(
+  new URL("../.github/workflows/merge-queue-auto-rebase.yml", import.meta.url)
+)
+  ? "../.github/workflows/merge-queue-auto-rebase.yml"
+  : "../docs/architecture/ci/merge-queue-auto-rebase.workflow.yml";
+const workflow = readFileSync(new URL(workflowPath, import.meta.url), "utf-8");
 const cli = readFileSync(
   new URL("../scripts/ci/merge-queue-auto-rebase.mjs", import.meta.url),
   "utf-8"

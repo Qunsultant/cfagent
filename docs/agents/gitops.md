@@ -1152,7 +1152,7 @@ when a failing check names a conflict — not to chase `main`.
 **Merge-queue auto-rebase (owner direction 2026-12-20).** The queue
 absorbs staleness for queued PRs, but snapshot-pushed heads awaiting
 their window went stale hourly and lanes rebased by hand. The scoped
-mechanism (`merge-queue-auto-rebase.yml` +
+mechanism (`merge-queue-auto-rebase.yml (staged at docs/architecture/ci/merge-queue-auto-rebase.workflow.yml until owner moves it into .github/workflows/, connector lacks workflows permission)` +
 `scripts/ci/merge-queue-auto-rebase.mjs`, config
 `config/auto-merge.json` `autoRebase`) rebases only ready PRs carrying
 the `auto-merge` label that are behind/conflicting and **not queued**,

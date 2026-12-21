@@ -1,0 +1,74 @@
+# Merge-queue auto-rebase — owner direction 2026-12-20.
+#
+# Scoped opposite of the retired updater (#7712): only ready PRs
+# carrying the auto-merge label (enrolled/window intent), never queued
+# PRs, never drafts, rebase only (never merge-commit updateBranch),
+# conflict fails named on the PR, never enrolls. Config:
+# config/auto-merge.json autoRebase. Logic:
+# scripts/ci/mergeQueueAutoRebase.mjs + merge-queue-auto-rebase.mjs.
+name: Merge-queue auto-rebase
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Plan only, push nothing
+        type: boolean
+        default: true
+      pr_number:
+        description: Limit to one PR number (blank = all eligible)
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+  pull-requests: write
+
+# One sweep at a time; a queued sweep waits, never cancels a rebase.
+concurrency:
+  group: merge-queue-auto-rebase
+  cancel-in-progress: false
+
+jobs:
+  auto-rebase:
+    name: Auto-rebase labelled PRs onto main
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Create short-lived GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.AUTO_UPDATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTO_UPDATE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: cfagent
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Checkout main with full history
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Configure git identity
+        run: |
+          git config user.name "merge-queue-auto-rebase[bot]"
+          git config user.email "merge-queue-auto-rebase@users.noreply.github.com"
+
+      - name: Run auto-rebase
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          args=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then
+            args="$args --dry-run"
+          fi
+          if [ -n "${{ inputs.pr_number }}" ]; then
+            args="$args --pr ${{ inputs.pr_number }}"
+          fi
+          node scripts/ci/merge-queue-auto-rebase.mjs $args
