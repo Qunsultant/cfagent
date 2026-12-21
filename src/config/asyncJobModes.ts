@@ -380,6 +380,9 @@ export const SYNCHRONOUS_MCP_TOOLS = new Set<string>([
   // route calls, bounded, no polling) — a queued job receipt would be
   // no answer at all.
   "manage_tenants",
+  // Issue #7466: account/channel administration answers in the turn.
+  "manage_accounts",
+  "manage_channels",
   // Issue #7800: subproduct MCP tools execute directly in-process;
   // no SupraFlo in MCP invocation.
   "generate_report_asset",
