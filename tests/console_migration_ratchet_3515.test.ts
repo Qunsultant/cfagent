@@ -490,7 +490,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/gateway/gatewayPorts.ts",
   "src/mcps/openaimp/agenticPaymentCommands.ts",
   "src/mcps/openaimp/commands.ts",
-  "src/mcps/openaimp/etradeCommands.ts",
+  "src/supra/supramkt/core/etrade.ts",
   "src/mcps/openaimp/goalChainCommands.ts",
   "src/mcps/openaimp/handler.ts",
   "src/mcps/openaimp/index.ts",

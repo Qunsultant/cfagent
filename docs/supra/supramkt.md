@@ -59,6 +59,20 @@ The Revenue Analytics tab reports the yield these surfaces earn (SupraRev).
 
 **Landed on main:**
 
+- Market/broker direct doors (#7793): the 44 market/broker operations
+  (market data, broker-specific and broker-neutral orders,
+  account binding, trading limits) live in `src/supra/supramkt/{core,
+  doors,ports,adapters}` and register directly as `mcp_mkt_*` MCP
+  tools and `api_mkt_*` API routes generated from the one operations
+  registry (`doors/operations.ts`, slug `mkt`, #7843 naming). No
+  PlatformCommandRegistry registration, no SupraFlo in invocation,
+  and the 9 `foss_*` aliases were removed (no legacy aliases
+  end-state). Broker-neutral selection, paper-first defaults, and
+  FILLED-only-on-explicit-success honesty are preserved in the moved
+  core. Note: this home's capability definition above is marketing;
+  the market/broker door hosting assignment for this slice is
+  recorded here so the two are not silently conflated — ownership
+  reconciliation is follow-up work for the capability owners.
 - Marketing Hub with marketplace/sponsorship/deal-feed scope.
 - Sponsored surface: affiliate/ad-unit cards (#6976).
 - Ads route retired and redirected (#4682).

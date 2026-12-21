@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { supraMktOperationBody } from "@supra/mkt";
 import { randomBytes } from "node:crypto";
 import { MockD1Database } from "./mock-d1";
 import { DatabaseORM } from "../src/orm";
@@ -261,7 +262,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
     };
 
     it("etrade_market_scan: reports unsupported sector/RSI criteria for listing data", async () => {
-      const cmd = McpToolFactory.getTool("etrade_market_scan");
+      const cmd = supraMktOperationBody("mcp_mkt_etrade_market_scan");
       expect(cmd).toBeDefined();
 
       DynamicMarketScreener.setTestListingsFixture([{
@@ -285,7 +286,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
     });
 
     it("etrade_get_quote: retrieves real-time quote", async () => {
-      const cmd = McpToolFactory.getTool("etrade_get_quote");
+      const cmd = supraMktOperationBody("mcp_mkt_etrade_get_quote");
       expect(cmd).toBeDefined();
 
       const quote = await cmd.execute({ symbol: "AAPL" }, mcpContext);
@@ -295,7 +296,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
     });
 
     it("etrade_preview_order: drafts order preview with safety guarantees", async () => {
-      const cmd = McpToolFactory.getTool("etrade_preview_order");
+      const cmd = supraMktOperationBody("mcp_mkt_etrade_preview_order");
       expect(cmd).toBeDefined();
 
       const preview = await cmd.execute(
@@ -320,14 +321,14 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
       // context env carries no broker credentials, so the honest
       // outcome is a failed result and the draft is never stamped.
       // First preview
-      const previewCmd = McpToolFactory.getTool("etrade_preview_order");
+      const previewCmd = supraMktOperationBody("mcp_mkt_etrade_preview_order");
       const draft = await previewCmd.execute(
         { symbol: "PLTR", orderAction: "BUY", quantity: 50 },
         mcpContext
       );
 
       // Now execute
-      const execCmd = McpToolFactory.getTool("etrade_execute_order");
+      const execCmd = supraMktOperationBody("mcp_mkt_etrade_execute_order");
       const executed = await execCmd.execute(
         { orderId: draft.orderId, decision: "approved" },
         mcpContext
@@ -340,7 +341,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
     });
 
     it("etrade_get_positions: returns broker account holdings", async () => {
-      const cmd = McpToolFactory.getTool("etrade_get_positions");
+      const cmd = supraMktOperationBody("mcp_mkt_etrade_get_positions");
       const pos = await cmd.execute({}, mcpContext);
       expect(pos.account).toBeDefined();
       expect(Array.isArray(pos.positions)).toBe(true);
@@ -517,7 +518,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
   // =========================================================================
   describe("Security Layer & Aspect-Oriented Sandbox Guards", () => {
     it("etrade_auth_status MCP command inspects token health and active environment", async () => {
-      const res = await McpToolFactory.executeTool("etrade_auth_status", {}, {
+      const res = await supraMktOperationBody("mcp_mkt_etrade_auth_status")!.execute( {}, {
         env: mockEnv,
         orm,
         sessionId,
@@ -529,7 +530,7 @@ describe("E*TRADE Agentic Trading Hub & Screening Engine", () => {
     });
 
     it("etrade_account_discovery MCP command discovers account list via real API contract", async () => {
-      const res = await McpToolFactory.executeTool("etrade_account_discovery", {}, {
+      const res = await supraMktOperationBody("mcp_mkt_etrade_account_discovery")!.execute( {}, {
         env: mockEnv,
         orm,
         sessionId,

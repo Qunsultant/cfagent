@@ -272,7 +272,7 @@ export class AISearchFinancialDocsCommand implements IMcpToolCommand<{ query: st
  * no order and fills nothing. The command is now an honest TWAP previewer:
  * it returns per-slice preview drafts labelled as previews, and real
  * execution must go through the human-in-the-loop order flow
- * (etrade_preview_order → etrade_execute_order with an explicit human
+ * (mcp_mkt_etrade_preview_order → mcp_mkt_etrade_execute_order with an explicit human
  * decision) — an MCP tool cannot approve its own orders.
  */
 export class DurableTWAPOrderCommand implements IMcpToolCommand<{
@@ -285,7 +285,7 @@ export class DurableTWAPOrderCommand implements IMcpToolCommand<{
   runId?: string;
 }> {
   readonly name = "execute_durable_twap";
-  readonly description = "Preview a durable TWAP order PLAN: splits the order into slices and runs each slice through the broker order preview with Cloudflare durable checkpointing. This tool does NOT place orders and nothing fills — it returns preview drafts only (status: \"previewed\", executed: false). Real execution requires the human-in-the-loop order flow: etrade_preview_order followed by etrade_execute_order with an explicit human decision. Preview engine: #1734 adopts #1726 ETRADE_PREVIEW_MODE (local | broker) — mode input, session/user carrier, env, then local (legacy); broker previews slices through previewOrderRemote. Preview-only in BOTH modes. Durable resume (#2763): pass the same optional runId on a re-invocation to resume an interrupted run from its last checkpoint — checkpointed slices are not re-previewed and the result reports resumed/resumedFromStep; a corrupt or plan-mismatched checkpoint fails loud instead of silently restarting the plan.";
+  readonly description = "Preview a durable TWAP order PLAN: splits the order into slices and runs each slice through the broker order preview with Cloudflare durable checkpointing. This tool does NOT place orders and nothing fills — it returns preview drafts only (status: \"previewed\", executed: false). Real execution requires the human-in-the-loop order flow: mcp_mkt_etrade_preview_order followed by mcp_mkt_etrade_execute_order with an explicit human decision. Preview engine: #1734 adopts #1726 ETRADE_PREVIEW_MODE (local | broker) — mode input, session/user carrier, env, then local (legacy); broker previews slices through previewOrderRemote. Preview-only in BOTH modes. Durable resume (#2763): pass the same optional runId on a re-invocation to resume an interrupted run from its last checkpoint — checkpointed slices are not re-previewed and the result reports resumed/resumedFromStep; a corrupt or plan-mismatched checkpoint fails loud instead of silently restarting the plan.";
   readonly zodSchema = z.object({
     symbol: z.string().describe("Stock ticker e.g. NVDA"),
     action: z.enum(["BUY", "SELL"]),
@@ -372,7 +372,7 @@ export class DurableTWAPOrderCommand implements IMcpToolCommand<{
       executed: false,
       previewMode,
       planCompleted: plan.completed,
-      note: "TWAP preview plan only — every slice was run through the broker order PREVIEW. No orders were placed and no shares were filled. To execute for real, each slice must go through the human-in-the-loop order flow (etrade_preview_order → etrade_execute_order with an explicit human decision).",
+      note: "TWAP preview plan only — every slice was run through the broker order PREVIEW. No orders were placed and no shares were filled. To execute for real, each slice must go through the human-in-the-loop order flow (mcp_mkt_etrade_preview_order → mcp_mkt_etrade_execute_order with an explicit human decision).",
       symbol: input.symbol,
       action: input.action,
       totalPreviewed: plan.totalPreviewed,

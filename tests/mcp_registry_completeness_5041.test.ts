@@ -22,6 +22,8 @@ import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
  * `McpToolFactory` without classifying it in `SYNCHRONOUS_MCP_TOOLS` or
  * `QUEUED_MCP_TOOLS` fails the completeness pin below.
  */
+// #7793: market/broker tools left the factory for direct SupraMkt
+// registration (mcp_mkt_*, synchronous inline); foss_* aliases removed.
 const QUEUED_MCP_TOOLS = new Set<string>([
   "list_database_tables",
   "query_table_data",
@@ -76,23 +78,6 @@ const QUEUED_MCP_TOOLS = new Set<string>([
   "manage_external_ads",
   "manage_session_memory",
   "get_audit_events",
-  "alpaca_get_option_chain",
-  "trading_limits",
-  "alpaca_cancel_order",
-  "alpaca_replace_order",
-  "alpaca_exercise_option",
-  "alpaca_cancel_ticker",
-  "alpaca_cancel_all",
-  "broker_account_binding",
-  "foss_get_quote",
-  "foss_company_fundamentals",
-  "foss_historical_bars",
-  "foss_market_research",
-  "foss_alpaca_snapshot",
-  "foss_alpaca_account",
-  "foss_alpaca_positions",
-  "foss_alpaca_orders",
-  "foss_alpaca_place_order",
   "run_research_job",
   "define_pipeline_chain",
   "ai_search_financial_docs",

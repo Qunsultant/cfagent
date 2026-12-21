@@ -899,6 +899,51 @@
       "retryable": false,
       "httpStatus": 401
     },
+    "FAILURE_MKT_LOCAL_PREVIEW_UNSUPPORTED": {
+      "code": "FAILURE_MKT_LOCAL_PREVIEW_UNSUPPORTED",
+      "outcome": "failure",
+      "businessMessage": "Local preview mode does not support option legs, stopPrice, or assetClass — they would be silently dropped. Use mode=broker for broker preview (equity + option legs with validation).",
+      "technicalDetail": "SupraMkt E*TRADE preview refused in local mode because optionLegs/stopPrice/assetClass would be silently dropped (#1726, #7793); broker mode validates them.",
+      "category": "validation",
+      "retryable": false,
+      "httpStatus": 400
+    },
+    "FAILURE_MKT_OPTION_CHAIN_UNAVAILABLE": {
+      "code": "FAILURE_MKT_OPTION_CHAIN_UNAVAILABLE",
+      "outcome": "failure",
+      "businessMessage": "Alpaca does not expose an option chain on this build, or returned no option chain for the requested symbol; no chain was read and no prices were invented.",
+      "technicalDetail": "SupraMkt Alpaca option-chain read refused: platform exposes no chain reads or returned an empty chain (#7793). Symbol/expiry ride in the BusinessError context detail.",
+      "category": "trading",
+      "retryable": false,
+      "httpStatus": 409
+    },
+    "FAILURE_MKT_ORDER_ID_REQUIRED": {
+      "code": "FAILURE_MKT_ORDER_ID_REQUIRED",
+      "outcome": "failure",
+      "businessMessage": "order_id is required for this market/broker operation.",
+      "technicalDetail": "A SupraMkt door operation refused before broker contact because order_id was missing (#7793).",
+      "category": "validation",
+      "retryable": false,
+      "httpStatus": 400
+    },
+    "FAILURE_MKT_SCREENED_MODE_UNAVAILABLE": {
+      "code": "FAILURE_MKT_SCREENED_MODE_UNAVAILABLE",
+      "outcome": "failure",
+      "businessMessage": "ETRADE_SCAN_MODE=screened: the ScreenerAgent screened pipeline is not available in MCP context; use listings mode or the REST /etrade/screen route.",
+      "technicalDetail": "SupraMkt E*TRADE scan refused in screened mode: ScreenerAgent is not bound in MCP context and the listings engine is never silently substituted (#1726, #7793).",
+      "category": "trading",
+      "retryable": false,
+      "httpStatus": 409
+    },
+    "FAILURE_MKT_SYMBOL_REQUIRED": {
+      "code": "FAILURE_MKT_SYMBOL_REQUIRED",
+      "outcome": "failure",
+      "businessMessage": "symbol is required for this market/broker operation.",
+      "technicalDetail": "A SupraMkt door operation refused before broker contact because symbol was missing (#7793).",
+      "category": "validation",
+      "retryable": false,
+      "httpStatus": 400
+    },
     "FAILURE_NO_SCREENING_PROVIDER": {
       "businessMessage": "No screening provider is available for this tenant's data-provider selection, so the scheduled screen was refused instead of screening another provider's data. Change the data provider selection in Settings.",
       "category": "data",

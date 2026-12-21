@@ -209,7 +209,7 @@ import {
   AlpacaPositionsCommand,
   AlpacaOrdersCommand,
   AlpacaPlaceOrderCommand,
-} from "../src/mcps/openaimp/marketDataCommands";
+} from "../src/supra/supramkt/core/marketData";
 import {
   handleMarketDataQuoteResearchRoutes,
   type MarketDataResearchRouteDeps,

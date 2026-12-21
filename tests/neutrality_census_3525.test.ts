@@ -1816,7 +1816,7 @@ const BASELINE: Array<[string, string, number]> = [
   // #6983 adds adapterName, retaining E*TRADE's deployment vocabulary only
   // at the provider boundary while the shared environment mode is paper/live.
   // INTEGRATION disposition: this identifier keeps the adapter boundary explicit.
-  ["src/config/environment.ts", "etrade", 57],
+  ["src/config/environment.ts", "etrade", 63],
   // #6714 Phase 4: the config file moves from the repo root (outside the
   // walked src/ + docs/ scope, so it carried no rows) to
   // src/config/environment.config.json — same content, new path.
@@ -2000,7 +2000,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/mcps/openaimp/enrichJobCommands.ts", "etrade", 3],
   ["src/mcps/openaimp/enrichJobCommands.ts", "nasdaq", 2],
   ["src/mcps/openaimp/enrichJobCommands.ts", "yahoo", 3],
-  ["src/mcps/openaimp/etradeCommands.ts", "etrade", 143],
+  ["src/supra/supramkt/core/etrade.ts", "etrade", 143],
   ["src/supra/supratap/feed/commands/feedJobCommands.ts", "alpaca", 4],
   ["src/supra/supratap/feed/commands/feedJobCommands.ts", "etrade", 4],
   ["src/supra/supratap/feed/commands/feedJobCommands.ts", "nasdaq", 3],
@@ -2017,9 +2017,9 @@ const BASELINE: Array<[string, string, number]> = [
   // provider-specific options-chain tool. The tenant data-provider chain gate
   // refuses an alpaca data provider, so the broker's own chain needed a tool;
   // naming the provider in its schema, audit event and error text is the job.
-  ["src/mcps/openaimp/marketDataCommands.ts", "alpaca", 75],
-  ["src/mcps/openaimp/marketDataCommands.ts", "etrade", 5],
-  ["src/mcps/openaimp/marketDataCommands.ts", "yahoo", 4],
+  ["src/supra/supramkt/core/marketData.ts", "alpaca", 75],
+  ["src/supra/supramkt/core/marketData.ts", "etrade", 5],
+  ["src/supra/supramkt/core/marketData.ts", "yahoo", 4],
   ["src/supra/suprasec/core/authz/mcpPermissionPorts.ts", "alpaca", 6],
   ["src/supra/suprasec/core/authz/mcpPermissionPorts.ts", "etrade", 11],
   ["src/mcps/openaimp/meshDoorCommands.ts", "alpaca", 6],
@@ -2030,8 +2030,13 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/orchestrations/orchestrationStatus.ts", "alpaca", 1],
   ["src/orchestrations/orchestrationStatus.ts", "etrade", 2],
   ["src/outcomes/outcomeAspects.ts", "etrade", 1],
-  ["src/outcomes/outcomeCatalog.json", "alpaca", 5],
-  ["src/outcomes/outcomeCatalog.json", "etrade", 52],
+  // #7793 INTEGRATION growth: the five specific SupraMkt refusal
+  // outcomes name the broker/mode they refuse (screened mode,
+  // local-preview option legs, option chain) so the fail-loud
+  // message survives the direct door; naming the provider is
+  // the refusal's job.
+  ["src/outcomes/outcomeCatalog.json", "alpaca", 7],
+  ["src/outcomes/outcomeCatalog.json", "etrade", 55],
   ["src/outcomes/outcomeCatalog.json", "yahoo", 2],
   ["src/patterns/interfaces.ts", "alpaca", 1],
   ["src/patterns/interfaces.ts", "etrade", 3],
@@ -2811,7 +2816,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/config/curatedStockUniverse.ts", "nasdaq", 2],
   ["src/data/enrichedDatasetPorts.ts", "nasdaq", 1],
   ["src/data/providerConfigPorts.ts", "nasdaq", 3],
-  ["src/mcps/openaimp/etradeCommands.ts", "nasdaq", 4],
+  ["src/supra/supramkt/core/etrade.ts", "nasdaq", 4],
   ["src/mcps/openaimp/meshDoorCommands.ts", "nasdaq", 2],
   ["src/orchestrate.ts", "nasdaq", 1],
   ["src/services/etrade.ts", "nasdaq", 1],
@@ -2873,11 +2878,11 @@ const BASELINE: Array<[string, string, number]> = [
   // keeps the brand in exactly one field (the ledger's broker stamp).
   ["src/trading/cancelFilters.ts", "alpaca", 7],
   ["src/services/orderCancellation.ts", "alpaca", 2],
-  ["src/mcps/openaimp/cancelOrderCommands.ts", "alpaca", 9],
+  ["src/supra/supramkt/core/cancelOrder.ts", "alpaca", 9],
   // #4670 INTEGRATION: `resolveTradeEnvironmentFromSettings` is the shared
   // environment resolver the order tools all call; its name carries the brand as
   // an identifier, so the row is baselined rather than the helper rewritten.
-  ["src/mcps/openaimp/cancelOrderCommands.ts", "etrade", 6],
+  ["src/supra/supramkt/core/cancelOrder.ts", "etrade", 6],
   ["src/client/CancelAllControl.tsx", "alpaca", 8],
   // #3866 INTEGRATION: the lifecycle table names the brokers it covers.
   ["docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md", "etrade", 1],
@@ -2891,13 +2896,13 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/trading/advancedOrders.ts", "alpaca", 29],
   // #3892 INTEGRATION: the introspection payload is per provider, so the
   // tool names the providers it enumerates.
-  ["src/mcps/openaimp/tradingLimitCommands.ts", "alpaca", 1],
+  ["src/supra/supramkt/core/tradingLimits.ts", "alpaca", 1],
   // #3892 INTEGRATION: the registry declares per-broker support, so the
   // E*TRADE rows are the `none`/`emulated` facts a caller is refused by name.
   ["src/trading/advancedOrders.ts", "etrade", 29],
   // #3892 INTEGRATION: the introspection payload names the provider it
   // enumerates, alongside the other broker's.
-  ["src/mcps/openaimp/tradingLimitCommands.ts", "etrade", 1],
+  ["src/supra/supramkt/core/tradingLimits.ts", "etrade", 1],
   // #3990 INTEGRATION: Public.com joins as a live broker and the
   // data-provider/broker taxonomy splits — the provider's own
   // adapters, command modules, registry entries, trading client,
@@ -2909,9 +2914,9 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/PublicTokenCard.tsx", "alpaca", 1],
   ["src/data/commercialPorts.ts", "yahoo", 2],
   ["src/mcps/openaimp/commands.ts", "public.com", 2],
-  ["src/mcps/openaimp/publicCommands.ts", "etrade", 5],
-  ["src/mcps/openaimp/publicCommands.ts", "public.com", 12],
-  ["src/mcps/openaimp/publicCommands.ts", "alpaca", 4],
+  ["src/supra/supramkt/core/publicBroker.ts", "etrade", 5],
+  ["src/supra/supramkt/core/publicBroker.ts", "public.com", 12],
+  ["src/supra/supramkt/core/publicBroker.ts", "alpaca", 4],
   ["src/mcps/public/publicTradingMcp.ts", "public.com", 1],
   ["src/outcomes/outcomeCatalog.json", "public.com", 2],
   // #4650 (INTEGRATION growth, the provider's own mapping module): the cancel
@@ -3143,7 +3148,7 @@ const BASELINE: Array<[string, string, number]> = [
   // #7388 slice 1 INTEGRATION: +1 for the GenericDomain deprecation ledger
   // entry, which names the replacement schema (ETradeAuthStatusResponseSchema)
   // — the provenance a reader needs to trace the deprecation.
-  ["docs/architecture/transition/deprecations.md", "etrade", 5],
+  ["docs/architecture/transition/deprecations.md", "etrade", 6],
   // #7385 HISTORICAL/INTEGRATION: deletion ledger entry names the broker
   // credential stores extracted (alpaca/tastytrade); lane §15 documents
   // promoted verbatim into docs/plans/ name the providers in dated records;
@@ -3203,7 +3208,7 @@ const BASELINE: Array<[string, string, number]> = [
   // environment through the exported helper whose identifier contains the
   // provider token. Renaming that shared helper would touch every broker
   // route for a census spelling, so the row is baselined instead.
-  ["src/mcps/openaimp/brokerOrderCommands.ts", "etrade", 4],
+  ["src/supra/supramkt/core/brokerOrder.ts", "etrade", 4],
   // #5515 INTEGRATION: docs/architecture/reference/vocabulary.md is the
   // registry's own reference — it names the axis values (provider ids and
   // their labels) because that IS its subject; neutralizing them would make
@@ -3849,9 +3854,19 @@ const BASELINE: Array<[string, string, number]> = [
   // Yahoo-only modes on the Fluent screener surface name the data
   // provider verbatim (mode ids + labels); naming it is the feature.
   ["src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx", "yahoo", 15],
-  // #8018 INTEGRATION: the v2 client seam carries the same mode ids +
-  // variant id verbatim; naming the provider is the mode vocabulary.
-  ["src/supra/supraexp/hubs/equityhub/fluent/stockScreenerV2Client.ts", "yahoo", 3],
+  // #7793 INTEGRATION: SupraMkt market/broker direct doors name the
+  // broker-specific operation bodies they register (class names +
+  // scoped-mode field); naming the provider is the door's job. The
+  // deprecations ledger entry names the archived command files
+  // verbatim (HISTORICAL record).
+  ["src/supra/supramkt/adapters/index.ts", "etrade", 1],
+  ["src/supra/supramkt/doors/operations.ts", "etrade", 19],
+  // #7793 INTEGRATION: the names leaf lists the broker-specific
+  // operation remainders whose scopes it declares; naming the
+  // provider in the operation name is the leaf's job.
+  ["src/supra/supramkt/doors/mktNames.ts", "etrade", 9],
+  ["src/supra/supramkt/ports/index.ts", "etrade", 1],
+  ["docs/architecture/transition/deprecations.md", "public.com", 1],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

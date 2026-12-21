@@ -58,7 +58,7 @@ describe("Issue #3838 — Stock Copilot Prompt Externalization & Alpaca HITL Inv
       "../src/agents/prompts/stockCopilotPrompt"
     );
     expect(typeof buildStockCopilotSystemPrompt).toBe("function");
-    expect(STOCK_COPILOT_TRADING_RULE).toContain("tool_openaimp_alpaca_place_order");
+    expect(STOCK_COPILOT_TRADING_RULE).toContain("tool_openaimp_mcp_mkt_alpaca_place_order");
 
     const prompt = buildOrchestratorSystemPrompt({
       ...PROMPT_BASE,
@@ -66,15 +66,15 @@ describe("Issue #3838 — Stock Copilot Prompt Externalization & Alpaca HITL Inv
     });
 
     // Advertises Alpaca tools in capabilities
-    expect(prompt).toContain("tool_openaimp_broker_order_preview");
-    expect(prompt).toContain("tool_openaimp_alpaca_place_order");
-    expect(prompt).toContain("tool_openaimp_market_data_get_quote");
+    expect(prompt).toContain("tool_openaimp_mcp_mkt_broker_order_preview");
+    expect(prompt).toContain("tool_openaimp_mcp_mkt_alpaca_place_order");
+    expect(prompt).toContain("tool_openaimp_mcp_mkt_market_data_get_quote");
 
     // Must NOT mandate etrade_execute_order on Stock Copilot turns
-    expect(prompt).not.toContain("Only execute via 'tool_openaimp_etrade_execute_order'");
+    expect(prompt).not.toContain("Only execute via 'tool_openaimp_mcp_mkt_etrade_execute_order'");
 
     // Instructs approval execution via Alpaca place order
-    expect(prompt).toMatch(/approve.*alpaca_place_order|tool_openaimp_alpaca_place_order.*approv/i);
+    expect(prompt).toMatch(/approve.*alpaca_place_order|tool_openaimp_mcp_mkt_alpaca_place_order.*approv/i);
 
     // Invariant: trading tools are synchronous and do not poll get_async_job
     expect(prompt).toMatch(/synchronous.*do NOT.*get_async_job|no get_async_job polling/i);

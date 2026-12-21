@@ -7,7 +7,7 @@ import {
 } from "../src/services/marketDataResearch";
 import { AGENT_DIDS } from "../src/agents/did";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_RESOURCES, MCP_PROMPTS, readMCPResource } from "../src/mcps/openaimp/index";
+import { MCP_RESOURCES, MCP_PROMPTS, executeMCPTool, readMCPResource } from "../src/mcps/openaimp/index";
 import { planNLQ, executeNLQQuery } from "../src/agents/nlq";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
@@ -144,25 +144,26 @@ describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
 
     it("market_data_get_quote tool rejects offline — no fallback quote (#923)", async () => {
       await expect(
-        McpToolFactory.executeTool("market_data_get_quote", {
+        executeMCPTool("mcp_mkt_market_data_get_quote", {
           symbol: "TSLA",
           provider: "hybrid",
         }, getContext()),
       ).rejects.toThrow(/unavailable/i);
     });
 
-    it("foss_get_quote alias tool rejects offline — same as canonical (#1906)", async () => {
+    it("foss_get_quote alias is removed — not registered (#7793)", async () => {
+      expect(McpToolFactory.getTool("foss_get_quote")).toBeUndefined();
       await expect(
-        McpToolFactory.executeTool("foss_get_quote", {
+        executeMCPTool("foss_get_quote", {
           symbol: "TSLA",
           provider: "hybrid",
         }, getContext()),
-      ).rejects.toThrow(/unavailable/i);
+      ).rejects.toThrow(/not registered/i);
     });
 
     it("market_data_company_fundamentals tool rejects offline — no profile fundamentals (#923)", async () => {
       await expect(
-        McpToolFactory.executeTool("market_data_company_fundamentals", {
+        executeMCPTool("mcp_mkt_market_data_company_fundamentals", {
           symbol: "AAPL",
         }, getContext()),
       ).rejects.toThrow(/unavailable/i);
@@ -170,7 +171,7 @@ describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
 
     it("market_data_historical_bars tool rejects offline — no synthetic bars (#923)", async () => {
       await expect(
-        McpToolFactory.executeTool("market_data_historical_bars", {
+        executeMCPTool("mcp_mkt_market_data_historical_bars", {
           symbol: "AMZN",
           period: "1mo",
           timeframe: "1d",
@@ -180,7 +181,7 @@ describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
 
     it("market_data_research tool rejects offline — no non-live report (#923)", async () => {
       await expect(
-        McpToolFactory.executeTool("market_data_research", {
+        executeMCPTool("mcp_mkt_market_data_research", {
           symbol: "PLTR",
         }, getContext()),
       ).rejects.toThrow(/unavailable/i);
@@ -193,13 +194,13 @@ describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
       };
 
       await expect(
-        McpToolFactory.executeTool("alpaca_snapshot", {
+        executeMCPTool("mcp_mkt_alpaca_snapshot", {
           symbol: "BTC/USD",
         }, ctx),
       ).rejects.toThrow(/unavailable/i);
     });
 
-    it("executes alpaca_account tool via McpToolFactory with agentic DID audit tracing", async () => {
+    it("executes alpaca_account tool via direct SupraMkt door with agentic DID audit tracing", async () => {
       const audits: any[] = [];
       const ctx = {
         ...getContext(),
@@ -208,12 +209,12 @@ describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
         },
       };
 
-      const result = await McpToolFactory.executeTool("alpaca_account", {}, ctx);
+      const result = await executeMCPTool("mcp_mkt_alpaca_account", {}, ctx);
       expect(result).toBeDefined();
       expect(audits.some((a) => a.type === "alpaca.account.query" && a.domain === "trading")).toBe(true);
     });
 
-    it("executes alpaca_positions tool via McpToolFactory with agentic DID audit tracing", async () => {
+    it("executes alpaca_positions tool via direct SupraMkt door with agentic DID audit tracing", async () => {
       const audits: any[] = [];
       const ctx = {
         ...getContext(),
@@ -222,12 +223,12 @@ describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
         },
       };
 
-      const result = await McpToolFactory.executeTool("alpaca_positions", {}, ctx);
+      const result = await executeMCPTool("mcp_mkt_alpaca_positions", {}, ctx);
       expect(result).toBeDefined();
       expect(audits.some((a) => a.type === "alpaca.positions.query" && a.domain === "trading")).toBe(true);
     });
 
-    it("executes alpaca_orders tool via McpToolFactory with status filter and audit tracing", async () => {
+    it("executes alpaca_orders tool via direct SupraMkt door with status filter and audit tracing", async () => {
       const audits: any[] = [];
       const ctx = {
         ...getContext(),
@@ -236,12 +237,12 @@ describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
         },
       };
 
-      const result = await McpToolFactory.executeTool("alpaca_orders", { status: "all" }, ctx);
+      const result = await executeMCPTool("mcp_mkt_alpaca_orders", { status: "all" }, ctx);
       expect(result).toBeDefined();
       expect(audits.some((a) => a.type === "alpaca.orders.query" && a.payload.status === "all")).toBe(true);
     });
 
-    it("executes alpaca_place_order tool via McpToolFactory with agentic DID audit tracing", async () => {
+    it("executes alpaca_place_order tool via direct SupraMkt door with agentic DID audit tracing", async () => {
       const audits: any[] = [];
       const ctx = {
         ...getContext(),
@@ -250,7 +251,7 @@ describe("Market Data Research & Quoting (Yahoo Finance & Alpaca APIs)", () => {
         },
       };
 
-      const result = await McpToolFactory.executeTool("alpaca_place_order", {
+      const result = await executeMCPTool("mcp_mkt_alpaca_place_order", {
         symbol: "NVDA",
         qty: 1,
         side: "buy",

@@ -260,17 +260,17 @@ export const SYNCHRONOUS_MCP_TOOLS = new Set<string>([
   // #5739: whole-job control is immediate state/control, never a queued job.
   "stock_copilot_job_control",
   // #5765: a cancel is answered in the turn, never queued.
-  "broker_order_cancel",
+  "mcp_mkt_broker_order_cancel",
   // #5806: scoped cancels and order reads answer in the turn, never queued.
-  "broker_order_cancel_ticker",
-  "broker_order_cancel_all",
-  "broker_orders_list",
+  "mcp_mkt_broker_order_cancel_ticker",
+  "mcp_mkt_broker_order_cancel_all",
+  "mcp_mkt_broker_orders_list",
   // #5766: a replace is answered in the turn, never queued.
-  "broker_order_replace",
+  "mcp_mkt_broker_order_replace",
   // #5767: a preview answers in the turn.
-  "broker_order_preview",
+  "mcp_mkt_broker_order_preview",
   // #5767: create answers in the turn with the proposal + approval run.
-  "broker_order_create",
+  "mcp_mkt_broker_order_create",
   "set_job_execution_mode",
   "stock_copilot_status",
   "stock_copilot_control",
@@ -322,19 +322,19 @@ export const SYNCHRONOUS_MCP_TOOLS = new Set<string>([
   "agentdb.reports.list",
   "agentic_wallet_status",
   "get_payments_overview",
-  "alpaca_get_quote",
-  "alpaca_preview_order",
-  "alpaca_place_order",
-  "alpaca_execute_order",
-  "alpaca_orders",
-  "alpaca_positions",
-  "alpaca_account",
-  "alpaca_snapshot",
-  "alpaca_place_bracket_ladder",
-  "alpaca_cancel_bracket_ladder",
+  "mcp_mkt_alpaca_get_quote",
+  "mcp_mkt_alpaca_preview_order",
+  "mcp_mkt_alpaca_place_order",
+  "mcp_mkt_alpaca_execute_order",
+  "mcp_mkt_alpaca_orders",
+  "mcp_mkt_alpaca_positions",
+  "mcp_mkt_alpaca_account",
+  "mcp_mkt_alpaca_snapshot",
+  "mcp_mkt_alpaca_place_bracket_ladder",
+  "mcp_mkt_alpaca_cancel_bracket_ladder",
   // Issue #4048: the Public account read answers a balance question in the
   // turn it is asked; a queued job receipt would be no answer at all.
-  "public_account",
+  "mcp_mkt_public_account",
   // Issue #4102: #3990 declared those five tools in the catalog and the
   // factory but never here, so a quote answered with a job receipt and the
   // money paths became polled jobs. Reads answer in the turn; preview/place/
@@ -342,25 +342,25 @@ export const SYNCHRONOUS_MCP_TOOLS = new Set<string>([
   // the approval binding unchanged. Pinned against BROKER_CATALOG by
   // tests/synchronous_broker_tools_4102.test.ts - a broker that declares a
   // tool without registering it fails there by name.
-  "public_get_quote",
-  "public_preview_order",
-  "public_place_order",
-  "public_orders",
-  "public_cancel_order",
+  "mcp_mkt_public_get_quote",
+  "mcp_mkt_public_preview_order",
+  "mcp_mkt_public_place_order",
+  "mcp_mkt_public_orders",
+  "mcp_mkt_public_cancel_order",
   // Issue #3839: the E*TRADE and mesh-door trade tools are money paths
   // too. Queuing them turns a one-turn draft into a polled job (the #3812
   // RCA); they execute inline like their Alpaca counterparts.
-  "etrade_get_quote",
-  "etrade_preview_order",
-  "etrade_execute_order",
+  "mcp_mkt_etrade_get_quote",
+  "mcp_mkt_etrade_preview_order",
+  "mcp_mkt_etrade_execute_order",
   "propose_stock_trade",
   "propose_options_trade",
   "start_trade_approval",
   "decide_trade_approval",
-  "market_data_get_quote",
-  "market_data_company_fundamentals",
-  "market_data_historical_bars",
-  "market_data_research",
+  "mcp_mkt_market_data_get_quote",
+  "mcp_mkt_market_data_company_fundamentals",
+  "mcp_mkt_market_data_historical_bars",
+  "mcp_mkt_market_data_research",
   // Issue #3896: browser, web fetch/search, sandbox, think, and Slack/webhook
   // tools execute inline during chat turns instead of returning status:"queued".
   "browser_inspect_page",
@@ -382,9 +382,9 @@ export const SYNCHRONOUS_MCP_TOOLS = new Set<string>([
   "manage_tenants",
 ]);
 
-const LEGACY_BROKER_TOOL_PREFIX = ["et", "ra", "de_"].join("");
-
 export function isSynchronousMcpTool(name: string): boolean {
-  return SYNCHRONOUS_MCP_TOOLS.has(name) || name.startsWith(LEGACY_BROKER_TOOL_PREFIX);
+  // #7793: every generated SupraMkt tool (mcp_mkt_*) executes
+  // inline in-process — money paths are never queued receipts.
+  return SYNCHRONOUS_MCP_TOOLS.has(name) || name.startsWith("mcp_mkt_");
 }
 

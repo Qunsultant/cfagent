@@ -669,7 +669,7 @@ describe("#2389 source-scan pins", () => {
       "src/trading/alpaca/platform.ts": 0,
       "src/trading/channels/approval.ts": 0,
       "src/server/routes/handlers/etradeBrokerOrders.ts": 1,
-      "src/mcps/openaimp/etradeCommands.ts": 1,
+      "src/supra/supramkt/core/etrade.ts": 1,
       "src/services/etrade.ts": 1,
     };
     for (const [file, expected] of Object.entries(allowed)) {

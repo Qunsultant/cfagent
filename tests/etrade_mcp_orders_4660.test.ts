@@ -13,8 +13,9 @@
  *  - the catalog and the registry now name them, so the copilot can use them.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { supraMktOperationBody } from "@supra/mkt";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES, resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { BROKER_CATALOG } from "../src/trading/brokerCatalog";
 import { resolvePromptBrokerTools } from "../src/agents/chatPrompt";
 import { DatabaseORM } from "../src/orm";
@@ -100,19 +101,18 @@ function context() {
 
 describe("#4660 — E*TRADE order tools exist, with the right scope and wiring", () => {
   it("registers both tools and declares exactly one scope each", () => {
-    const names = McpToolFactory.getAllTools().map((tool) => tool.name);
-    expect(names).toContain("etrade_orders");
-    expect(names).toContain("etrade_cancel_order");
-    expect(MCP_TOOL_SCOPES.etrade_orders).toBe("mcp:read");
-    expect(MCP_TOOL_SCOPES.etrade_cancel_order).toBe("mcp:trade");
+    expect(supraMktOperationBody("mcp_mkt_etrade_orders")).toBeDefined();
+    expect(supraMktOperationBody("mcp_mkt_etrade_cancel_order")).toBeDefined();
+    expect(resolveToolScope("mcp_mkt_etrade_orders")).toBe("mcp:read");
+    expect(resolveToolScope("mcp_mkt_etrade_cancel_order")).toBe("mcp:trade");
   });
 
   it("names them in the broker catalog's copilot block, like Alpaca and Public", () => {
-    expect(BROKER_CATALOG.etrade.copilot.tools.orders).toBe("etrade_orders");
-    expect(BROKER_CATALOG.etrade.copilot.tools.cancel).toBe("etrade_cancel_order");
+    expect(BROKER_CATALOG.etrade.copilot.tools.orders).toBe("mcp_mkt_etrade_orders");
+    expect(BROKER_CATALOG.etrade.copilot.tools.cancel).toBe("mcp_mkt_etrade_cancel_order");
     // The other two brokers keep their own tools — no cross-broker aliasing.
-    expect(BROKER_CATALOG.alpaca.copilot.tools.orders).toBe("alpaca_orders");
-    expect(BROKER_CATALOG.public.copilot.tools.orders).toBe("public_orders");
+    expect(BROKER_CATALOG.alpaca.copilot.tools.orders).toBe("mcp_mkt_alpaca_orders");
+    expect(BROKER_CATALOG.public.copilot.tools.orders).toBe("mcp_mkt_public_orders");
   });
 });
 
@@ -123,7 +123,7 @@ describe("#4660 — etrade_orders reads the tenant's orders", () => {
   it("returns the neutral order rows with a count, environment and audit record", async () => {
     const calls = installFetch();
     const ctx = context();
-    const result = await McpToolFactory.getTool("etrade_orders")!.execute({ status: "open" }, ctx);
+    const result = await supraMktOperationBody("mcp_mkt_etrade_orders")!.execute({ status: "open" }, ctx);
 
     expect(result.success).toBe(true);
     expect(result.count).toBe(1);
@@ -148,7 +148,7 @@ describe("#4660 — etrade_cancel_order returns the broker's receipt", () => {
   it("cancels one order through the E*TRADE cancel endpoint and audits it", async () => {
     const calls = installFetch();
     const ctx = context();
-    const receipt = await McpToolFactory.getTool("etrade_cancel_order")!.execute({ order_id: "700001" }, ctx);
+    const receipt = await supraMktOperationBody("mcp_mkt_etrade_cancel_order")!.execute({ order_id: "700001" }, ctx);
 
     expect(receipt.success).toBe(true);
     expect(receipt.orderId).toBe("700001");
@@ -164,7 +164,7 @@ describe("#4660 — etrade_cancel_order returns the broker's receipt", () => {
   it("refuses a call with no order id instead of cancelling something guessable", async () => {
     const calls = installFetch();
     await expect(
-      McpToolFactory.getTool("etrade_cancel_order")!.execute({}, context()),
+      supraMktOperationBody("mcp_mkt_etrade_cancel_order")!.execute({}, context()),
     ).rejects.toThrow(/order_id is required/);
     expect(calls).toHaveLength(0);
   });
@@ -173,13 +173,13 @@ describe("#4660 — etrade_cancel_order returns the broker's receipt", () => {
 describe("#4660/#6509 — chat is steered at the neutral order tools", () => {
   it("routes an E*TRADE session's list/cancel through the neutral tools", () => {
     const resolved = resolvePromptBrokerTools({ activeBroker: "etrade", activeMode: "live" });
-    expect(resolved.ordersTool).toBe("tool_openaimp_broker_orders_list");
-    expect(resolved.cancelBracketTool).toBe("tool_openaimp_broker_order_cancel");
+    expect(resolved.ordersTool).toBe("tool_openaimp_mcp_mkt_broker_orders_list");
+    expect(resolved.cancelBracketTool).toBe("tool_openaimp_mcp_mkt_broker_order_cancel");
   });
 
   it("routes an Alpaca session's list/cancel through the neutral tools", () => {
     const resolved = resolvePromptBrokerTools({ activeBroker: "alpaca" });
-    expect(resolved.ordersTool).toBe("tool_openaimp_broker_orders_list");
-    expect(resolved.cancelBracketTool).toBe("tool_openaimp_broker_order_cancel");
+    expect(resolved.ordersTool).toBe("tool_openaimp_mcp_mkt_broker_orders_list");
+    expect(resolved.cancelBracketTool).toBe("tool_openaimp_mcp_mkt_broker_order_cancel");
   });
 });

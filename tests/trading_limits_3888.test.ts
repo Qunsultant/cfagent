@@ -13,6 +13,7 @@
  *   5. The route and the tool read the same snapshot the engines read.
  */
 import { describe, it, expect, vi } from "vitest";
+import { supraMktOperationBody } from "@supra/mkt";
 import {
   TRADING_LIMIT_KEYS,
   TRADING_LIMITS_SETTING_KEY,
@@ -366,14 +367,14 @@ describe("#3888 — the read surface", () => {
 
 describe("#3888 — the trading_limits tool", () => {
   it("is registered on the trade scope", () => {
-    expect(McpToolFactory.getTool("trading_limits")).toBeDefined();
-    expect(resolveToolScope("trading_limits")).toBe("mcp:trade");
+    expect(supraMktOperationBody("mcp_mkt_trading_limits")).toBeDefined();
+    expect(resolveToolScope("mcp_mkt_trading_limits")).toBe("mcp:trade");
   });
 
   it("resolves the caller's own settings and audits the read", async () => {
     const sql = new MockSqlStorage();
     const audits: Array<{ type: string; payload: any }> = [];
-    const tool = McpToolFactory.getTool("trading_limits")!;
+    const tool = supraMktOperationBody("mcp_mkt_trading_limits")!;
     const result = (await tool.execute(
       { symbol: "AAPL" },
       {
@@ -395,7 +396,7 @@ describe("#3888 — the trading_limits tool", () => {
   it("applies a change through the tool and audits it", async () => {
     const sql = new MockSqlStorage();
     const audits: Array<{ type: string; payload: any }> = [];
-    const tool = McpToolFactory.getTool("trading_limits")!;
+    const tool = supraMktOperationBody("mcp_mkt_trading_limits")!;
     const result = (await tool.execute(
       { symbol: "MSFT", apply: { key: "maxRungsPerLadder", value: 2 } },
       {
@@ -415,7 +416,7 @@ describe("#3888 — the trading_limits tool", () => {
   });
 
   it("refuses a change when the session has no settings store", async () => {
-    const tool = McpToolFactory.getTool("trading_limits")!;
+    const tool = supraMktOperationBody("mcp_mkt_trading_limits")!;
     const result = (await tool.execute(
       { apply: { key: "maxRungsPerLadder", value: 2 } },
       { env: {} as any, orm: {} as any, sessionId: "s1" } as any,
@@ -433,7 +434,7 @@ describe("#3888 — the limits module is the only source", () => {
   });
 
   it("the tool delegates to it too", () => {
-    const tool = require("node:fs").readFileSync("src/mcps/openaimp/tradingLimitCommands.ts", "utf8") as string;
+    const tool = require("node:fs").readFileSync("src/supra/supramkt/core/tradingLimits.ts", "utf8") as string;
     expect(tool).toContain("resolveTradingLimits");
     expect(tool).toContain("applyTradingLimitChange");
   });

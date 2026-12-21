@@ -134,14 +134,14 @@ describe("role-based ports (#5468)", () => {
     const port = createProductionMcpPermissionPort({ resolveRoles: stubResolver });
     expect(await port.scopesFor(MEMBER)).toEqual(["mcp:read", "mcp:write"]);
     expect(await port.scopesFor(ADMIN)).toEqual([...MCP_SCOPES]);
-    expect(await port.authorize(MEMBER, "etrade_get_quote")).toMatchObject({
+    expect(await port.authorize(MEMBER, "mcp_mkt_etrade_get_quote")).toMatchObject({
       allowed: true,
       scope: "mcp:read",
     });
     const denied = await port.authorize(MEMBER, "draft_payment");
     expect(denied.allowed).toBe(false);
     expect(denied.scope).toBe("mcp:payments");
-    const tradeDenied = await port.authorize(MEMBER, "alpaca_place_order");
+    const tradeDenied = await port.authorize(MEMBER, "mcp_mkt_alpaca_place_order");
     expect(tradeDenied.allowed).toBe(false);
     expect(tradeDenied.scope).toBe("mcp:trade");
   });
@@ -192,7 +192,7 @@ describe("role-based ports (#5468)", () => {
     const out = await executeWithPermissionGate({
       port,
       principal: MEMBER,
-      toolName: "etrade_get_quote",
+      toolName: "mcp_mkt_etrade_get_quote",
       sessionId: "session_1",
       audit: vi.fn(),
       run: async () => "ran",

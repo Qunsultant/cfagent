@@ -82,41 +82,41 @@ other doors. Scope column is #1843's declaration, consumed here.
 | `get_job_stage_status` | mcp:read | L (I / R on other doors) — one stage of an engine job by job id + stage address (#4361); unknown or ambiguous addresses refuse by name |
 | `set_job_execution_mode` | mcp:write | L (I / R on other doors) — sets a job's execution mode for its next run (#4363); a live run refuses with the next-run-only rule, online+sync is refused |
 | `stock_copilot_stage_control` | mcp:write | L (I / R on other doors) — drives one stage (run/rerun/stop/resume/cancel) of one stock run through the engine control plane (#4362); requires the acting identity, refuses unknown stages by name |
-| `broker_order_create` | mcp:trade | L (I / R on other doors) — proposes on the routed broker and submits the proposal for approval (#5767); places nothing, and the settle step stays behind the human decision |
-| `broker_order_preview` | mcp:trade | L (I / R on other doors) — the broker's own preview terms for a described order (#5767); places nothing, stores no draft, and never substitutes for the approval flow's approvable draft |
-| `broker_order_replace` | mcp:trade | L (I / R on other doors) — replaces ONE open order on the platform-selected broker (#5766); only stated fields are sent, and a broker that cannot replace refuses by name instead of cancel-and-re-place |
-| `broker_order_cancel` | mcp:trade | L (I / R on other doors) — cancels ONE order on the platform-selected broker (#5765); the broker is resolved, never caller-supplied, and a broker without the cancel capability refuses by name |
-| `broker_order_cancel_ticker` | mcp:trade | L (I / R on other doors) — cancels open orders for ONE ticker on the platform-selected broker (#5806); requires acting identity and refuses unsupported brokers by name |
-| `broker_order_cancel_all` | mcp:trade | L (I / R on other doors) — two-step preview-token cancel-all on the platform-selected broker (#3885/#5806); requires acting identity and refuses unsupported brokers by name |
-| `broker_orders_list` | mcp:read | L (I / R on other doors) — lists open or all orders on the platform-selected broker (#5806); requires acting identity and refuses unsupported brokers by name |
+| `mcp_mkt_broker_order_create` | mcp:trade | L (I / R on other doors) — proposes on the routed broker and submits the proposal for approval (#5767); places nothing, and the settle step stays behind the human decision |
+| `mcp_mkt_broker_order_preview` | mcp:trade | L (I / R on other doors) — the broker's own preview terms for a described order (#5767); places nothing, stores no draft, and never substitutes for the approval flow's approvable draft |
+| `mcp_mkt_broker_order_replace` | mcp:trade | L (I / R on other doors) — replaces ONE open order on the platform-selected broker (#5766); only stated fields are sent, and a broker that cannot replace refuses by name instead of cancel-and-re-place |
+| `mcp_mkt_broker_order_cancel` | mcp:trade | L (I / R on other doors) — cancels ONE order on the platform-selected broker (#5765); the broker is resolved, never caller-supplied, and a broker without the cancel capability refuses by name |
+| `mcp_mkt_broker_order_cancel_ticker` | mcp:trade | L (I / R on other doors) — cancels open orders for ONE ticker on the platform-selected broker (#5806); requires acting identity and refuses unsupported brokers by name |
+| `mcp_mkt_broker_order_cancel_all` | mcp:trade | L (I / R on other doors) — two-step preview-token cancel-all on the platform-selected broker (#3885/#5806); requires acting identity and refuses unsupported brokers by name |
+| `mcp_mkt_broker_orders_list` | mcp:read | L (I / R on other doors) — lists open or all orders on the platform-selected broker (#5806); requires acting identity and refuses unsupported brokers by name |
 | `stock_copilot_job_control` | mcp:write | L (I / R on other doors) — drives one WHOLE engine job (start/pause/resume/cancel/retry) through the same control plane (#5739); requires the acting identity before dispatch, refuses an unknown job by name |
-| `etrade_get_quote` | mcp:read | L (I / R on other doors) |
-| `etrade_get_positions` | mcp:read | L (I / R on other doors) |
-| `etrade_auth_status` | mcp:read | L (I / R on other doors) |
-| `etrade_account_discovery` | mcp:read | L (I / R on other doors) |
-| `etrade_market_scan` | mcp:read | L (I / R on other doors) |
-| `etrade_orders` | mcp:read | L (I / R on other doors) — lists the tenant's E*TRADE orders in the neutral shape (#4660) |
-| `market_data_get_quote` | mcp:read | L (I / R on other doors) |
+| `mcp_mkt_etrade_get_quote` | mcp:read | L (I / R on other doors) |
+| `mcp_mkt_etrade_get_positions` | mcp:read | L (I / R on other doors) |
+| `mcp_mkt_etrade_auth_status` | mcp:read | L (I / R on other doors) |
+| `mcp_mkt_etrade_account_discovery` | mcp:read | L (I / R on other doors) |
+| `mcp_mkt_etrade_market_scan` | mcp:read | L (I / R on other doors) |
+| `mcp_mkt_etrade_orders` | mcp:read | L (I / R on other doors) — lists the tenant's E*TRADE orders in the neutral shape (#4660) |
+| `mcp_mkt_market_data_get_quote` | mcp:read | L (I / R on other doors) |
 | `foss_get_quote` (deprecated #1906 alias of `market_data_get_quote`, same scope) | mcp:read | L (I / R on other doors) |
-| `market_data_company_fundamentals` | mcp:read | L (I / R on other doors) |
+| `mcp_mkt_market_data_company_fundamentals` | mcp:read | L (I / R on other doors) |
 | `foss_company_fundamentals` (deprecated #1906 alias of `market_data_company_fundamentals`, same scope) | mcp:read | L (I / R on other doors) |
-| `market_data_historical_bars` | mcp:read | L (I / R on other doors) |
+| `mcp_mkt_market_data_historical_bars` | mcp:read | L (I / R on other doors) |
 | `foss_historical_bars` (deprecated #1906 alias of `market_data_historical_bars`, same scope) | mcp:read | L (I / R on other doors) |
-| `market_data_research` | mcp:read | L (I / R on other doors) |
+| `mcp_mkt_market_data_research` | mcp:read | L (I / R on other doors) |
 | `foss_market_research` (deprecated #1906 alias of `market_data_research`, same scope) | mcp:read | L (I / R on other doors) |
-| `alpaca_snapshot` | mcp:read | L (I / R on other doors) |
+| `mcp_mkt_alpaca_snapshot` | mcp:read | L (I / R on other doors) |
 | `foss_alpaca_snapshot` (deprecated #1906 alias of `alpaca_snapshot`, same scope) | mcp:read | L (I / R on other doors) |
-| `alpaca_account` | mcp:read | L (I / R on other doors) |
+| `mcp_mkt_alpaca_account` | mcp:read | L (I / R on other doors) |
 | `foss_alpaca_account` (deprecated #1906 alias of `alpaca_account`, same scope) | mcp:read | L (I / R on other doors) |
-| `alpaca_positions` | mcp:read | L (I / R on other doors) |
+| `mcp_mkt_alpaca_positions` | mcp:read | L (I / R on other doors) |
 | `foss_alpaca_positions` (deprecated #1906 alias of `alpaca_positions`, same scope) | mcp:read | L (I / R on other doors) |
-| `alpaca_orders` | mcp:read | L (I / R on other doors) |
-| `public_orders` | mcp:read | L (I / R on other doors) — reads the caller's Public orders via the trading allow-list (`get_orders`); attributed to the caller's session/token (#3990) |
+| `mcp_mkt_alpaca_orders` | mcp:read | L (I / R on other doors) |
+| `mcp_mkt_public_orders` | mcp:read | L (I / R on other doors) — reads the caller's Public orders via the trading allow-list (`get_orders`); attributed to the caller's session/token (#3990) |
 | `foss_alpaca_orders` (deprecated #1906 alias of `alpaca_orders`, same scope) | mcp:read | L (I / R on other doors) |
-| `alpaca_get_quote` | mcp:read | L (I / R on other doors) — live quote with provenance (#3782); the copilot's quote tool for its broker (#3451) |
-| `public_account` | mcp:read | L (I / R on other doors) — the connected Public account read (#4048): accounts, buying power and open positions, with the credential source (the caller's own token vs the deployment key shared by every tenant) in both the result and the `public.account_read` audit row; read-only, live-only, and the answer to "what is my balance" without sending the user to another app |
-| `alpaca_get_option_chain` | mcp:read | L (I / R on other doors) — the broker's own live option chain (#4014): expiry dates + contracts with bid/ask, greeks and IV when sent; refuses with an explicit unavailable error instead of inventing prices, and is the chain source for multi-leg strategies (PMCC) when the tenant's data provider has no optionsChains |
-| `public_get_quote` | mcp:read | L (I / R on other doors) — live quote with provenance from the Public MCP data allow-list (#3990); the copilot's quote tool for its broker |
+| `mcp_mkt_alpaca_get_quote` | mcp:read | L (I / R on other doors) — live quote with provenance (#3782); the copilot's quote tool for its broker (#3451) |
+| `mcp_mkt_public_account` | mcp:read | L (I / R on other doors) — the connected Public account read (#4048): accounts, buying power and open positions, with the credential source (the caller's own token vs the deployment key shared by every tenant) in both the result and the `public.account_read` audit row; read-only, live-only, and the answer to "what is my balance" without sending the user to another app |
+| `mcp_mkt_alpaca_get_option_chain` | mcp:read | L (I / R on other doors) — the broker's own live option chain (#4014): expiry dates + contracts with bid/ask, greeks and IV when sent; refuses with an explicit unavailable error instead of inventing prices, and is the chain source for multi-leg strategies (PMCC) when the tenant's data provider has no optionsChains |
+| `mcp_mkt_public_get_quote` | mcp:read | L (I / R on other doors) — live quote with provenance from the Public MCP data allow-list (#3990); the copilot's quote tool for its broker |
 | `browser_inspect_page` | mcp:read | L (I / R on other doors) |
 | `web_fetch` | mcp:read | L (I / R on other doors) — the standalone unrendered page fetch (#2760, tracker #2708 A3): acting login carried in the tool audit from context only (no identity argument); failures propagate as named `web_fetch_*` errors, never fabricated content |
 | `get_feed_job_status` | mcp:read | L via door 2 only — acting identity required (#3535); refused on doors 1/3 (no acting-identity carrier there) |
@@ -231,24 +231,24 @@ other doors. Scope column is #1843's declaration, consumed here.
 
 | Tool | Scope | /mcp verdict |
 |---|---|---|
-| `etrade_preview_order` | mcp:trade | L (I / R on other doors) |
-| `etrade_execute_order` | mcp:trade | L (I / R on other doors) |
-| `etrade_cancel_order` | mcp:trade | L (I / R on other doors) — cancels one order via the E*TRADE cancel endpoint and returns the broker's receipt (#4660) |
-| `alpaca_place_order` | mcp:trade | L (I / R on other doors) |
-| `alpaca_execute_order` | mcp:trade | L (I / R on other doors) — settles a stored preview draft by orderId (#3846); refuses a missing or non-previewed draft |
-| `alpaca_preview_order` | mcp:trade | L (I / R on other doors) — creates a draft with a provenanced price (#3782); refuses LIMIT drafts with no user limit and no live quote |
-| `alpaca_place_bracket_ladder` | mcp:trade | L (I / R on other doors) |
-| `alpaca_cancel_bracket_ladder` | mcp:trade | L (I / R on other doors) |
-| `trading_limits` (#3888: the externalized limits, read and change) | mcp:trade | L (I / R on other doors) |
-| `alpaca_replace_order` (#4670: change one open order in place via `PATCH /v2/orders/{id}`; a compound parent and a non-open order are refused by name) | mcp:trade | L (I / R on other doors) |
-| `alpaca_exercise_option` (#4672: exercise an open long option contract via `POST /v2/positions/{symbol_or_contract_id}/exercise`) | mcp:trade | L (I / R on other doors) |
-| `alpaca_cancel_order` (#3883: cancel one order, with bracket-leg semantics) | mcp:trade | L (I / R on other doors) |
-| `alpaca_cancel_ticker` (#3884: every open order for one symbol, filterable by class/side/ladder) | mcp:trade | L (I / R on other doors) |
-| `alpaca_cancel_all` (#3885: every open order, two-step with a single-use preview token and a configured cap) | mcp:trade | L (I / R on other doors) |
-| `public_preview_order` | mcp:trade | L (I / R on other doors) — creates a draft with a provenanced price via the Public preflight; preview only, no placement (#3990) |
-| `public_place_order` | mcp:trade | L (I / R on other doors) — settles a stored preview draft by orderId; preview-first, refuses without orderId; TEST refuses with FAILURE_PUBLIC_NO_PAPER_MODE (Public has no paper trading); PROD places with real money; the result is an acceptance receipt, not a fill (#3990) |
-| `public_cancel_order` | mcp:trade | L (I / R on other doors) — cancels one order via the Public `cancel_order` tool; no cancel-all on the Public surface (#3990) |
-| `broker_account_binding` | mcp:write | L (control-plane account binding `{ broker, mode, accountType, accountId }` per user, #5111) |
+| `mcp_mkt_etrade_preview_order` | mcp:trade | L (I / R on other doors) |
+| `mcp_mkt_etrade_execute_order` | mcp:trade | L (I / R on other doors) |
+| `mcp_mkt_etrade_cancel_order` | mcp:trade | L (I / R on other doors) — cancels one order via the E*TRADE cancel endpoint and returns the broker's receipt (#4660) |
+| `mcp_mkt_alpaca_place_order` | mcp:trade | L (I / R on other doors) |
+| `mcp_mkt_alpaca_execute_order` | mcp:trade | L (I / R on other doors) — settles a stored preview draft by orderId (#3846); refuses a missing or non-previewed draft |
+| `mcp_mkt_alpaca_preview_order` | mcp:trade | L (I / R on other doors) — creates a draft with a provenanced price (#3782); refuses LIMIT drafts with no user limit and no live quote |
+| `mcp_mkt_alpaca_place_bracket_ladder` | mcp:trade | L (I / R on other doors) |
+| `mcp_mkt_alpaca_cancel_bracket_ladder` | mcp:trade | L (I / R on other doors) |
+| `mcp_mkt_trading_limits` (#3888: the externalized limits, read and change) | mcp:trade | L (I / R on other doors) |
+| `mcp_mkt_alpaca_replace_order` (#4670: change one open order in place via `PATCH /v2/orders/{id}`; a compound parent and a non-open order are refused by name) | mcp:trade | L (I / R on other doors) |
+| `mcp_mkt_alpaca_exercise_option` (#4672: exercise an open long option contract via `POST /v2/positions/{symbol_or_contract_id}/exercise`) | mcp:trade | L (I / R on other doors) |
+| `mcp_mkt_alpaca_cancel_order` (#3883: cancel one order, with bracket-leg semantics) | mcp:trade | L (I / R on other doors) |
+| `mcp_mkt_alpaca_cancel_ticker` (#3884: every open order for one symbol, filterable by class/side/ladder) | mcp:trade | L (I / R on other doors) |
+| `mcp_mkt_alpaca_cancel_all` (#3885: every open order, two-step with a single-use preview token and a configured cap) | mcp:trade | L (I / R on other doors) |
+| `mcp_mkt_public_preview_order` | mcp:trade | L (I / R on other doors) — creates a draft with a provenanced price via the Public preflight; preview only, no placement (#3990) |
+| `mcp_mkt_public_place_order` | mcp:trade | L (I / R on other doors) — settles a stored preview draft by orderId; preview-first, refuses without orderId; TEST refuses with FAILURE_PUBLIC_NO_PAPER_MODE (Public has no paper trading); PROD places with real money; the result is an acceptance receipt, not a fill (#3990) |
+| `mcp_mkt_public_cancel_order` | mcp:trade | L (I / R on other doors) — cancels one order via the Public `cancel_order` tool; no cancel-all on the Public surface (#3990) |
+| `mcp_mkt_broker_account_binding` | mcp:write | L (control-plane account binding `{ broker, mode, accountType, accountId }` per user, #5111) |
 | `foss_alpaca_place_order` (deprecated #1906 alias of `alpaca_place_order`, same scope) | mcp:trade | L (I / R on other doors) |
 | `execute_durable_twap` | mcp:trade | L (I / R on other doors) |
 | `propose_stock_trade` | mcp:trade | L via door 2 only — acting identity required (#2349); refused on doors 1/3 (no acting-identity carrier there). Preview only: the result is a pending-approval proposal; no order is placed |

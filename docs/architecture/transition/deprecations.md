@@ -1399,3 +1399,12 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Consumers at deprecation: none — zero callers both ways in `src/` at archive time.
 - Archived: `archive/src/server/routes/handlers/screenerPresets.deprecated.ts` (path mirrored).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-20 — #7793 market/broker commands move to SupraMkt direct doors
+
+- Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/mcps/openaimp/marketDataCommands.ts`, `src/mcps/openaimp/etradeCommands.ts`, `src/mcps/openaimp/publicCommands.ts`, `src/mcps/openaimp/cancelOrderCommands.ts`, `src/mcps/openaimp/brokerOrderCommands.ts`, `src/mcps/openaimp/accountBindingCommands.ts`, `src/mcps/openaimp/tradingLimitCommands.ts` → `archive/src/mcps/openaimp/*.deprecated.ts`.
+- Date: 2026-12-20
+- Reason: Issue #7793 — each subproduct registers its MCP tools directly from its capability home; no command registry or commands layer between the MCP client and the tool. The 9 `foss_*` DeprecatedToolAlias registrations were removed in the same slice (no legacy aliases end-state).
+- Replacement: `src/supra/supramkt/{core,doors,ports,adapters}/` behind `@supra/mkt` — `mcp_mkt_*` tools composed in `src/mcps/v2/server.ts`, `api_mkt_*` routes generated from the same operations registry.
+- Consumers at deprecation: none — registrations removed from `src/mcps/openaimp/commands.ts` (baseline 166 → 113), catalogue/prompts/catalogue tests rerouted to `mcp_mkt_*` in the same PR.
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.

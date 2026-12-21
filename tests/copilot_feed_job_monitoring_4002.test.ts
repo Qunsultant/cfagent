@@ -40,9 +40,9 @@ const ETRADE_CAPABILITY: StockCopilotPromptCapability = {
   mode: "paper",
   environment: "TEST",
   tools: {
-    quote: "etrade_get_quote",
-    preview: "etrade_preview_order",
-    place: "etrade_execute_order",
+    quote: "mcp_mkt_etrade_get_quote",
+    preview: "mcp_mkt_etrade_preview_order",
+    place: "mcp_mkt_etrade_execute_order",
     orders: null,
     cancel: null,
   },

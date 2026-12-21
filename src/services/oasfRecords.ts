@@ -213,6 +213,12 @@ export const CAPABILITY_OASF_SKILLS: Record<string, OasfSkillRef[]> = {
  */
 export const MCP_FAMILY_OASF_SKILLS: Record<string, OasfSkillRef[]> = {
   "generated-screener-doors": [SK.financialReporting, SK.regulatedFinanceOperations],
+  // #7793: generated SupraMkt broker-neutral order doors.
+  "generated-supramkt-broker-doors": [
+    SK.tradingStrategy,
+    SK.portfolioManagement,
+    SK.regulatedFinanceOperations,
+  ],
   "core-mcp-commands": [
     SK.ragDocumentOrDatabaseQa,
     SK.paymentsIntegration,

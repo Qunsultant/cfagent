@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { handleAccountBindingRoutes } from "../src/server/routes/handlers/accountBindings";
 import { AccountBindingSelector } from "../src/client/AccountBindingSelector";
 import { brokerOptionsFromRegistry } from "../src/client/brokerOptions";
-import { BrokerAccountBindingCommand } from "../src/mcps/openaimp/accountBindingCommands";
+import { BrokerAccountBindingCommand } from "../src/supra/supramkt/core/accountBinding";
 import {
   applyBrokerRegistryPatch,
   buildDefaultBrokerAssetAccountRegistry,

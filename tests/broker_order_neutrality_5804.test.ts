@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import "@supra/mkt"; // #7793 declares mcp_mkt_* scopes
 import {
   listOrdersViaSelectedBroker,
   cancelTickerViaSelectedBroker,
@@ -8,10 +9,10 @@ import {
   BrokerOrdersListCommand,
   BrokerOrderCancelTickerCommand,
   BrokerOrderCancelAllCommand,
-} from "../src/mcps/openaimp/brokerOrderCommands";
+} from "../src/supra/supramkt/core/brokerOrder";
 import { resolvePromptBrokerTools } from "../src/agents/chatPrompt";
 import { buildStockCopilotSystemPrompt } from "../src/agents/prompts/stockCopilotPrompt";
-import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES, resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { SYNCHRONOUS_MCP_TOOLS } from "../src/config/asyncJobModes";
 import { TradingPlatformRegistry } from "../src/trading";
 
@@ -116,13 +117,13 @@ describe("#5804 / #5806 / #5807 — Broker-neutral Copilot order lifecycle", () 
     expect(tickerCmd.name).toBe("broker_order_cancel_ticker");
     expect(allCmd.name).toBe("broker_order_cancel_all");
 
-    expect(MCP_TOOL_SCOPES.broker_orders_list).toBe("mcp:read");
-    expect(MCP_TOOL_SCOPES.broker_order_cancel_ticker).toBe("mcp:trade");
-    expect(MCP_TOOL_SCOPES.broker_order_cancel_all).toBe("mcp:trade");
+    expect(resolveToolScope("mcp_mkt_broker_orders_list")).toBe("mcp:read");
+    expect(resolveToolScope("mcp_mkt_broker_order_cancel_ticker")).toBe("mcp:trade");
+    expect(resolveToolScope("mcp_mkt_broker_order_cancel_all")).toBe("mcp:trade");
 
-    expect(SYNCHRONOUS_MCP_TOOLS.has("broker_orders_list")).toBe(true);
-    expect(SYNCHRONOUS_MCP_TOOLS.has("broker_order_cancel_ticker")).toBe(true);
-    expect(SYNCHRONOUS_MCP_TOOLS.has("broker_order_cancel_all")).toBe(true);
+    expect(SYNCHRONOUS_MCP_TOOLS.has("mcp_mkt_broker_orders_list")).toBe(true);
+    expect(SYNCHRONOUS_MCP_TOOLS.has("mcp_mkt_broker_order_cancel_ticker")).toBe(true);
+    expect(SYNCHRONOUS_MCP_TOOLS.has("mcp_mkt_broker_order_cancel_all")).toBe(true);
   });
 
   it("#5807 — resolvePromptBrokerTools steers Tastytrade (and other catalog brokers) to neutral broker_order_* tools instead of Alpaca", () => {
@@ -136,11 +137,11 @@ describe("#5804 / #5806 / #5807 — Broker-neutral Copilot order lifecycle", () 
       brokerLabel: "Tastytrade",
       modeId: "live",
       modeLabel: "Live",
-      quoteTool: "tool_openaimp_market_data_get_quote",
-      previewTool: "tool_openaimp_broker_order_preview",
-      executeTool: "tool_openaimp_broker_order_create",
-      ordersTool: "tool_openaimp_broker_orders_list",
-      cancelBracketTool: "tool_openaimp_broker_order_cancel",
+      quoteTool: "tool_openaimp_mcp_mkt_market_data_get_quote",
+      previewTool: "tool_openaimp_mcp_mkt_broker_order_preview",
+      executeTool: "tool_openaimp_mcp_mkt_broker_order_create",
+      ordersTool: "tool_openaimp_mcp_mkt_broker_orders_list",
+      cancelBracketTool: "tool_openaimp_mcp_mkt_broker_order_cancel",
       executionPolicy: "hitl",
     });
 
@@ -149,8 +150,8 @@ describe("#5804 / #5806 / #5807 — Broker-neutral Copilot order lifecycle", () 
       activeBroker: "tastytrade",
       activeMode: "live",
     });
-    expect(prompt).toContain("tool_openaimp_broker_order_cancel_all");
-    expect(prompt).toContain("tool_openaimp_broker_orders_list");
+    expect(prompt).toContain("tool_openaimp_mcp_mkt_broker_order_cancel_all");
+    expect(prompt).toContain("tool_openaimp_mcp_mkt_broker_orders_list");
     expect(prompt).toContain("Tastytrade");
   });
 });

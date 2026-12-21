@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { supraMktOperationBody } from "@supra/mkt";
 import {
   generateBracketLadderRungs,
   validateBracketLadderSpec,
@@ -369,8 +370,7 @@ describe("Issue #3673 — TOS-style Multi-Bracket Ladder & Grid Orders", () => {
         audit: vi.fn(),
       };
 
-      const result = await McpToolFactory.executeTool(
-        "alpaca_place_bracket_ladder",
+      const result = await supraMktOperationBody("mcp_mkt_alpaca_place_bracket_ladder")!.execute(
         {
           symbol: "AAPL",
           side: "buy",
@@ -405,8 +405,7 @@ describe("Issue #3673 — TOS-style Multi-Bracket Ladder & Grid Orders", () => {
         audit: vi.fn(),
       };
 
-      const result = await McpToolFactory.executeTool(
-        "alpaca_cancel_bracket_ladder",
+      const result = await supraMktOperationBody("mcp_mkt_alpaca_cancel_bracket_ladder")!.execute(
         {
           order_ids: ["mcp_order_1", "mcp_order_2"],
         },

@@ -8,6 +8,7 @@
  * legs and price provenance. A missing/non-previewed draft is refused.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { supraMktOperationBody } from "@supra/mkt";
 
 const storedPair = vi.hoisted(() => ({ record: null as null | { keyId: string; secretKey: string } }));
 vi.mock("../src/trading/alpaca/credentialStore", async (importOriginal) => {
@@ -77,7 +78,7 @@ describe("alpaca_execute_order (#3846)", () => {
   it("preview persists a draft and execute submits the same bracket terms", async () => {
     const calls = installFetch();
     const orm = makeOrm();
-    const preview = await McpToolFactory.getTool("alpaca_preview_order")!.execute(
+    const preview = await supraMktOperationBody("mcp_mkt_alpaca_preview_order")!.execute(
       {
         symbol: "AAPL",
         action: "BUY",
@@ -94,7 +95,7 @@ describe("alpaca_execute_order (#3846)", () => {
     expect(stored?.status).toBe("previewed");
     expect(stored?.previewNotes).toContain("bracket");
 
-    const executed = await McpToolFactory.getTool("alpaca_execute_order")!.execute(
+    const executed = await supraMktOperationBody("mcp_mkt_alpaca_execute_order")!.execute(
       { orderId: preview.orderId, decision: "approved" },
       ctx(orm),
     );
@@ -114,11 +115,11 @@ describe("alpaca_execute_order (#3846)", () => {
   it("alpaca_place_order with an orderId settles the same stored draft", async () => {
     installFetch();
     const orm = makeOrm();
-    const preview = await McpToolFactory.getTool("alpaca_preview_order")!.execute(
+    const preview = await supraMktOperationBody("mcp_mkt_alpaca_preview_order")!.execute(
       { symbol: "AAPL", action: "BUY", quantity: 5, orderType: "LIMIT", limitPrice: 100 },
       ctx(orm),
     );
-    const executed = await McpToolFactory.getTool("alpaca_place_order")!.execute(
+    const executed = await supraMktOperationBody("mcp_mkt_alpaca_place_order")!.execute(
       { orderId: preview.orderId, decision: "approved" },
       ctx(orm),
     );
@@ -128,7 +129,7 @@ describe("alpaca_execute_order (#3846)", () => {
 
   it("refuses an unknown draft and a non-previewed draft", async () => {
     const orm = makeOrm();
-    const missing = await McpToolFactory.getTool("alpaca_execute_order")!.execute(
+    const missing = await supraMktOperationBody("mcp_mkt_alpaca_execute_order")!.execute(
       { orderId: "alp_ord_missing" },
       ctx(orm),
     );
@@ -148,7 +149,7 @@ describe("alpaca_execute_order (#3846)", () => {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
-    const stale = await McpToolFactory.getTool("alpaca_execute_order")!.execute(
+    const stale = await supraMktOperationBody("mcp_mkt_alpaca_execute_order")!.execute(
       { orderId: "alp_ord_done" },
       ctx(orm),
     );

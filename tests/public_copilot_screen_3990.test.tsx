@@ -29,6 +29,7 @@
  * platform resolve their credential through it).
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { supraMktOperationBody } from "@supra/mkt";
 // #7126 (#6803 Credentials family) — jsdom cannot import
 // tests/mock-d1.ts (node:sqlite), so the D1 credential adapter
 // is stubbed with the same in-memory KvLike the accountpanels
@@ -74,7 +75,7 @@ vi.mock("../src/supra/suprasec/core/identity/publicOAuth", async (importOriginal
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
-import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
+import { MCP_TOOL_SCOPES, resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { BROKER_CATALOG, brokerSupports } from "../src/trading/brokerCatalog";
 import { PublicTradingPlatform } from "../src/trading/public/platform";
 import {
@@ -231,7 +232,7 @@ function ctx(orm: DatabaseORM, readSettingRaw?: (key: string) => string | null):
 }
 
 async function previewDraft(orm: DatabaseORM): Promise<string> {
-  const tool = McpToolFactory.getTool("public_preview_order")!;
+  const tool = supraMktOperationBody("mcp_mkt_public_preview_order")!;
   const result = await tool.execute(
     { symbol: "AAPL", quantity: 1, side: "buy", type: "limit", limitPrice: 342.37 },
     ctx(orm),
@@ -256,21 +257,21 @@ describe("public copilot tools are registered (#3990 Slice D)", () => {
     const tools = BROKER_CATALOG.public.copilot.tools;
     for (const name of [tools.quote, tools.preview, tools.place, tools.orders, tools.cancel]) {
       expect(name, `catalog names ${name}`).toBeTruthy();
-      expect(McpToolFactory.getTool(name!), `tool ${name} is registered`).toBeTruthy();
+      expect(supraMktOperationBody(name!), `tool ${name} is registered`).toBeTruthy();
     }
-    expect(tools.quote).toBe("public_get_quote");
-    expect(tools.preview).toBe("public_preview_order");
-    expect(tools.place).toBe("public_place_order");
-    expect(tools.orders).toBe("public_orders");
-    expect(tools.cancel).toBe("public_cancel_order");
+    expect(tools.quote).toBe("mcp_mkt_public_get_quote");
+    expect(tools.preview).toBe("mcp_mkt_public_preview_order");
+    expect(tools.place).toBe("mcp_mkt_public_place_order");
+    expect(tools.orders).toBe("mcp_mkt_public_orders");
+    expect(tools.cancel).toBe("mcp_mkt_public_cancel_order");
   });
 
   it("every public tool declares its scope (#1744, mirroring Alpaca)", () => {
-    expect(MCP_TOOL_SCOPES["public_get_quote"]).toBe("mcp:read");
-    expect(MCP_TOOL_SCOPES["public_orders"]).toBe("mcp:read");
-    expect(MCP_TOOL_SCOPES["public_preview_order"]).toBe("mcp:trade");
-    expect(MCP_TOOL_SCOPES["public_place_order"]).toBe("mcp:trade");
-    expect(MCP_TOOL_SCOPES["public_cancel_order"]).toBe("mcp:trade");
+    expect(resolveToolScope("mcp_mkt_public_get_quote")).toBe("mcp:read");
+    expect(resolveToolScope("mcp_mkt_public_orders")).toBe("mcp:read");
+    expect(resolveToolScope("mcp_mkt_public_preview_order")).toBe("mcp:trade");
+    expect(resolveToolScope("mcp_mkt_public_place_order")).toBe("mcp:trade");
+    expect(resolveToolScope("mcp_mkt_public_cancel_order")).toBe("mcp:trade");
   });
 });
 
@@ -279,7 +280,7 @@ describe("public_get_quote (#3990 Slice D)", () => {
     const calls: RpcCall[] = [];
     installFakeMcp(calls);
     const orm = makeOrm();
-    const result = await McpToolFactory.getTool("public_get_quote")!.execute({ symbol: "AAPL" }, ctx(orm));
+    const result = await supraMktOperationBody("mcp_mkt_public_get_quote")!.execute({ symbol: "AAPL" }, ctx(orm));
     expect(result.provider).toBe("public");
     expect(result.provenance).toBe("live");
     expect(result.price).toBe(342.37);
@@ -294,7 +295,7 @@ describe("public_preview_order (#3990 Slice D)", () => {
     installFakeMcp(calls);
     const orm = makeOrm();
     const context = ctx(orm);
-    const tool = McpToolFactory.getTool("public_preview_order")!;
+    const tool = supraMktOperationBody("mcp_mkt_public_preview_order")!;
     const result = await tool.execute(
       { symbol: "AAPL", quantity: 1, side: "buy", type: "limit", limitPrice: 342.37 },
       context,
@@ -321,7 +322,7 @@ describe("public_place_order (#3990 Slice D)", () => {
     const orm = makeOrm();
     const orderId = await previewDraft(orm);
     const callsBeforePlace = calls.length;
-    const result = await McpToolFactory.getTool("public_place_order")!.execute(
+    const result = await supraMktOperationBody("mcp_mkt_public_place_order")!.execute(
       { orderId },
       ctx(orm),
     );
@@ -335,7 +336,7 @@ describe("public_place_order (#3990 Slice D)", () => {
     const calls: RpcCall[] = [];
     installFakeMcp(calls);
     const orm = makeOrm();
-    const result = await McpToolFactory.getTool("public_place_order")!.execute(
+    const result = await supraMktOperationBody("mcp_mkt_public_place_order")!.execute(
       { symbol: "AAPL", quantity: 1, side: "buy", type: "market" },
       ctx(orm),
     );
@@ -349,7 +350,7 @@ describe("public_place_order (#3990 Slice D)", () => {
     installFakeMcp(calls);
     const orm = makeOrm();
     const orderId = await previewDraft(orm);
-    const result = await McpToolFactory.getTool("public_place_order")!.execute(
+    const result = await supraMktOperationBody("mcp_mkt_public_place_order")!.execute(
       { orderId },
       ctx(orm, (key) => (key === "etrade:environment" ? "PROD" : null)),
     );
@@ -367,7 +368,7 @@ describe("public_orders + public_cancel_order (#3990 Slice D)", () => {
     const calls: RpcCall[] = [];
     installFakeMcp(calls);
     const orm = makeOrm();
-    const result = await McpToolFactory.getTool("public_orders")!.execute({ status: "all" }, ctx(orm));
+    const result = await supraMktOperationBody("mcp_mkt_public_orders")!.execute({ status: "all" }, ctx(orm));
     expect(result.success).toBe(true);
     expect(result.orders).toHaveLength(1);
     expect(result.orders[0].status).toBe("EXECUTED");
@@ -382,7 +383,7 @@ describe("public_orders + public_cancel_order (#3990 Slice D)", () => {
     const calls: RpcCall[] = [];
     installFakeMcp(calls);
     const orm = makeOrm();
-    const result = await McpToolFactory.getTool("public_cancel_order")!.execute({ order_id: "ord-1" }, ctx(orm));
+    const result = await supraMktOperationBody("mcp_mkt_public_cancel_order")!.execute({ order_id: "ord-1" }, ctx(orm));
     expect(result.success).toBe(false);
     expect(String(result.message ?? "")).toContain("FAILURE_PUBLIC_NO_PAPER_MODE");
     expect(calls.some((c) => c.tool === "cancel_order")).toBe(false);
@@ -392,7 +393,7 @@ describe("public_orders + public_cancel_order (#3990 Slice D)", () => {
     const calls: RpcCall[] = [];
     installFakeMcp(calls);
     const orm = makeOrm();
-    const result = await McpToolFactory.getTool("public_cancel_order")!.execute(
+    const result = await supraMktOperationBody("mcp_mkt_public_cancel_order")!.execute(
       { order_id: "ord-1" },
       ctx(orm, (key) => (key === "etrade:environment" ? "PROD" : null)),
     );
