@@ -52,12 +52,12 @@ import {
 import {
   generateReportPdf,
   getReportFileName,
-} from "../src/services/unifiedReportPipeline";
-import { generateGoalScreenPdf } from "../src/services/goalScreenReports";
+} from "@supra/doc";
+import { generateGoalScreenPdf } from "@supra/doc";
 import {
   goalScreenArtifactKey,
   isGoalScreenArtifactKey,
-} from "../src/services/goalScreenReports";
+} from "@supra/doc";
 import type { GoalDrivenScreenResult } from "../src/services/goalDrivenScreen";
 import type { ScreenerRunResult, OptionScreenResult } from "../src/types";
 import type { ResearchReport } from "../src/services/researchPipeline";

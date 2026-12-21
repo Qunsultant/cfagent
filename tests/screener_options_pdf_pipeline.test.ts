@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
-import { generateOptionsPdf, optionsPdfFileName } from "../src/trading/optionsReportPdf";
-import { generateScreenerPdf, screenerPdfFileName } from "../src/trading/screenerReportPdf";
+import { generateOptionsPdf, optionsPdfFileName } from "@supra/doc";
+import { generateScreenerPdf, screenerPdfFileName } from "@supra/doc";
 import { fetchSupraDocArtifact } from "../src/supra/supradoc/adapters/fetch";
 import { r2KeyForStorageKey } from "../src/services/reportBlobStore";
 import { deliverScreenerToSlackA2A } from "@supra/pub";

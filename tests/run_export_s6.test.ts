@@ -3,7 +3,7 @@
  *
  * The five legacy exporter modules (screenerExport, scannerExport,
  * discoveryExport, options/optionsIdeasExport, options/
- * optionsDataExporter) converged into src/client/runExport.ts: a
+ * optionsDataExporter) converged into src/supra/supradoc/client/runExport.ts: a
  * per-kind column-map registry, one CSV builder, one JSON builder,
  * shared filename builders, and the only export download helpers.
  *
@@ -51,7 +51,7 @@ import {
   screenExportFilename,
   screenRunJson,
   screenStandoutsCsv,
-} from "../src/client/runExport";
+} from "@supra/doc";
 import {
   DISCOVERY_FAILED,
   DISCOVERY_NOVIEW,
@@ -249,15 +249,12 @@ describe("one exporter (#1065 source pins)", () => {
   });
 
   it("every export call site imports the shared module", () => {
-    expect(readSrc("src/client/ScreenerResultsView.tsx")).toContain('from "./runExport"');
-    expect(readSrc("src/client/ScannerPanel.tsx")).toContain('from "./runExport"');
-    expect(readSrc("src/client/options/DiscoveryRunsPanel.tsx")).toContain('from "../runExport"');
-    expect(readSrc("src/client/options/LlmOptionsIdeasPanel.tsx")).toContain('from "../runExport"');
-    expect(readSrc("src/client/options/LlmStrategyEvalModal.tsx")).toContain('from "../runExport"');
+    for (const f of ["src/client/ScreenerResultsView.tsx","src/client/ScannerPanel.tsx","src/client/options/DiscoveryRunsPanel.tsx","src/client/options/LlmOptionsIdeasPanel.tsx","src/client/options/LlmStrategyEvalModal.tsx","src/client/options/OptionsDataDownloadDropdown.tsx"]) {
+      expect(readSrc(f), f).toContain('from "@supra/doc/client"');
+    }
     // C2 (#1246): optionsDataExporter.tsx is deleted — its functions
     // live in runExport.ts itself, and its dropdown component imports
     // them from the shared module.
-    expect(readSrc("src/client/options/OptionsDataDownloadDropdown.tsx")).toContain('from "../runExport"');
   });
 
   it("the shared module is the only exporter creating blob URLs", () => {
@@ -276,8 +273,8 @@ describe("one exporter (#1065 source pins)", () => {
     expect(creators).toEqual([
       "src/client/AsyncJobResultViewer.tsx",
       "src/client/ResearchReportActions.tsx",
-      "src/client/runExport.ts",
       "src/client/voiceBackend.ts",
+      "src/supra/supradoc/client/runExport.ts",
     ]);
   });
 });

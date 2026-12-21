@@ -33,7 +33,7 @@ import {
   jobRunRecorderFromStore,
 } from "../src/services/jobPipelineEngine";
 import { createBuiltinStepRegistry } from "../src/services/jobPipelineSteps";
-import { generateAndStoreGoalScreenArtifacts } from "../src/services/goalScreenReports";
+import { generateAndStoreGoalScreenArtifacts } from "@supra/doc";
 import type { GoalDrivenScreenResult } from "../src/services/goalDrivenScreen";
 
 /** Stateful fake (same harness as the S2/S3 suites). */
