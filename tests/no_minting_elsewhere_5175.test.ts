@@ -185,18 +185,19 @@ describe("5175 slice 4 — no minting elsewhere", () => {
     expect(leaf).toContain("export function newAsyncJobId");
   });
 
-  it("P01 run: reassembly adapters only (2)", () => {
+  it("P01 run: reassembly adapters only (3)", () => {
     // Both are reassembly, not minting: the registry read path rebuilds
     // `run:${parsed.runBody}` from a stored canonical id.
     // - src/data/doSqliteRunRegistryAdapter.ts:176
     // - src/data/inMemoryRunRegistryAdapter.ts:121
+    // - src/supra/suprarec/adapters/d1RunRegistryAdapter.ts (#7530 D1 twin, same reassembly)
     // NOT counted: the `run: ${report.runId}` log line in
     // src/observability/otelAlerting.ts:362 (a log format, not an id —
     // the `${` anchor excludes it by construction).
     expect(
       countAll(/`run:\$\{/g),
       "run: templates: a new one is a new run-id mint outside the leaf",
-    ).toBe(2);
+    ).toBe(3);
   });
 
   it("P02 job: goal-run descriptors + stage addresses only (10)", () => {

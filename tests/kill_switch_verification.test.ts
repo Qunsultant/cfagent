@@ -153,6 +153,9 @@ describe("entry-point enumeration (#756)", () => {
     const weightsServices = new Set([
       "services/strategyWeightsV2.ts",
       "data/doSqliteStrategyWeightsAdapter.ts",
+      // #7530 DO-exit: D1 successor writer behind the same port;
+      // DO adapter retires under #7531 once consumers move.
+      "supra/suprares/adapters/d1StrategyWeightsAdapter.ts",
     ]);
     const writers = prodFiles
       .filter((f) => !weightsServices.has(f.rel))
