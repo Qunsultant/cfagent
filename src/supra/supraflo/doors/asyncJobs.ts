@@ -16,6 +16,7 @@
  * feed schedule doors (pipelineJobs.ts) configure a job's stored
  * schedule, not a tik schedule record.
  */
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { z } from "zod";
 import { defineFloOperation, type FloDoorContext } from "./operation";
 import { createRunRegistryPorts } from "../../../data/createRunRegistryPorts";
@@ -117,7 +118,7 @@ export const getAsyncJobOperation = defineFloOperation({
       return getSupraFloMcpJob(ctx.env, { jobId, ownerLogin: ctx.actingLogin });
     });
     const job = await Promise.resolve(getJob(input.jobId));
-    if (!job) throw new Error("Async job not found.");
+    if (!job) throw new BusinessError("Async job not found.");
     return job;
   },
 });
@@ -138,7 +139,7 @@ export const resolveIdOperation = defineFloOperation({
     // No turn storage carrier (v2 MCP/API doors): the same
     // mas_runs resolution over D1, same shared shape.
     if (!(ctx.env as { AGENT_DB?: unknown })?.AGENT_DB) {
-      throw new Error("Run registry is unavailable in this MCP context.");
+      throw new BusinessError("Run registry is unavailable in this MCP context.");
     }
     const { lookupSupraFloId } = await import("../../../services/supraFloJobs");
     return (await lookupSupraFloId({ env: ctx.env, id: input.id })).resolution;
@@ -155,7 +156,7 @@ export const listAsyncJobsOperation = defineFloOperation({
   handler: async (input: { envelope?: string }, ctx: FloDoorContext) => {
     const listJobs = ctx.listJobs ?? (async () => {
       if (!ctx.actingLogin || !(ctx.env as { AGENT_DB?: unknown })?.AGENT_DB) {
-        throw new Error("Async job listing is unavailable in this MCP context.");
+        throw new BusinessError("Async job listing is unavailable in this MCP context.");
       }
       const { listSupraFloMcpJobs } = await import("../../../services/supraFloJobs");
       const rows = await listSupraFloMcpJobs(ctx.env, { ownerLogin: ctx.actingLogin });

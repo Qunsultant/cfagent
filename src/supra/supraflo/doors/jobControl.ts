@@ -8,6 +8,7 @@
  * operation is synchronous — control answers in the turn, never
  * queued behind the job it controls.
  */
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { z } from "zod";
 import { defineFloOperation, type FloDoorContext } from "./operation";
 import {
@@ -28,7 +29,7 @@ import { jobStatusPayload } from "../../../server/routes/handlers/jobStatus";
 async function readReport(ctx: FloDoorContext, jobId: string): Promise<JobStatusReport> {
   const view = await getPipelineJobStatusViaDoor(ctx.env, jobId);
   if (!view) {
-    throw new Error(`No job with id "${jobId}" exists on the workflow engine.`);
+    throw new BusinessError(`No job with id "${jobId}" exists on the workflow engine.`);
   }
   return buildJobStatusReport(jobId, view);
 }
@@ -76,7 +77,7 @@ export const getJobStageStatusOperation = defineFloOperation({
   handler: async (input: { jobId: string; stageId: string }, ctx: FloDoorContext) => {
     const report = await readReport(ctx, input.jobId);
     const resolved = resolveSubJob(report, input.stageId);
-    if (!resolved.ok) throw new Error(resolved.reason);
+    if (!resolved.ok) throw new BusinessError(resolved.reason);
     return { jobId: report.jobId, ...resolved.subJob };
   },
 });
