@@ -57,25 +57,38 @@ export const SupraDocGetResponse = z.union([
 ]);
 
 /**
- * #7793: each operation declares method/path/scope/description +
- * input/output schemas once, in the SupraReg declaration fields,
- * so OPERATION_CATALOGUE (@supra/reg/operations) aggregates it
- * with no per-operation list edit. Paths are the V2 door routes
- * (src/api/v2/routes/supradocRoutes.ts).
+ * #7793: the ONE definition per operation — uniform fields +
+ * input/output schemas declared once here.
+ * scripts/generate-operations.mjs reads SUPRADOC_OPERATIONS
+ * directly and generates API/MCP/OpenAPI/client/SupraReg seed;
+ * no catalogue file, no declaration aggregation, no adapter.
+ * Paths are the V2 door routes (src/api/v2/routes/supradocRoutes.ts).
  */
 export const SUPRADOC_OPERATIONS = {
   generate_report_asset: {
+    capability: "supradoc", slug: "doc", operation: "generate_report_asset",
+    apiName: "generate_report_asset", mcpName: "generate_report_asset",
+    source: "supradoc/doors/schema.ts:SUPRADOC_OPERATIONS",
     input: SupraDocGenerateInput, output: SupraDocGenerateResponse,
+    inputSchema: SupraDocGenerateInput, outputSchema: SupraDocGenerateResponse,
     method: "post", path: "/api/v2/supradoc/generate", scope: "write",
     description: "Generate report asset from canonical payload (formats selectable; optional schedule/publish/payment)",
   },
   get_report_asset: {
+    capability: "supradoc", slug: "doc", operation: "get_report_asset",
+    apiName: "get_report_asset", mcpName: "get_report_asset",
+    source: "supradoc/doors/schema.ts:SUPRADOC_OPERATIONS",
     input: SupraDocGetInput, output: SupraDocGetResponse,
+    inputSchema: SupraDocGetInput, outputSchema: SupraDocGetResponse,
     method: "get", path: "/api/v2/supradoc/assets/{key}", scope: "read",
     description: "Get one report asset by key",
   },
   list_report_assets: {
+    capability: "supradoc", slug: "doc", operation: "list_report_assets",
+    apiName: "list_report_assets", mcpName: "list_report_assets",
+    source: "supradoc/doors/schema.ts:SUPRADOC_OPERATIONS",
     input: SupraDocListInput, output: SupraDocListResponse,
+    inputSchema: SupraDocListInput, outputSchema: SupraDocListResponse,
     method: "get", path: "/api/v2/supradoc/assets", scope: "read",
     description: "List acting user report assets",
   },

@@ -91,13 +91,8 @@ export function createV2App(): OpenAPIHono<V2HonoEnv> {
   const V2McpCatalogResponseSchema = z.object({
     server: z.object({ name: z.string(), title: z.string(), version: z.string(), protocolVersion: z.string() }),
     tools: z.array(z.record(z.string(), z.unknown())),
-    endpoints: z.array(z.record(z.string(), z.unknown())),
-    v2Tools: z.array(z.record(z.string(), z.unknown())),
-    platformTools: z.array(z.record(z.string(), z.unknown())),
-    scannerTools: z.array(z.record(z.string(), z.unknown())),
     resources: z.array(z.unknown()),
     prompts: z.array(z.unknown()),
-    totalTools: z.number(),
   });
 
   app.openapi(

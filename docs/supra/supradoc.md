@@ -355,3 +355,10 @@ coded per-format outcomes; existing platform data generates by
 runId/reportId reference resolved owner-scoped from the canonical row.
 Proof: `tests/supradoc_live_generation_7800.test.ts` (generate → store →
 list → retrieve, exact live payload).
+
+Operation generation (#7800 amendment, 2026-12-21): SUPRADOC_OPERATIONS
+carries the uniform definition fields; `scripts/generate-operations.mjs`
+reads it directly (no catalogue intermediate) and generates the doors
+manifest + SupraReg seed rows, typed client and OpenAPI types with
+parity census. The MCP catalogue endpoint serves one generated shape
+(server/tools/resources/prompts); legacy per-surface fields are retired.

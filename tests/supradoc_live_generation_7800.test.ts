@@ -77,10 +77,16 @@ describe("SupraDoc live generation (#7800)", () => {
     expect(stranger).toMatchObject({ ok: false, code: "SUPRADOC_RUN_DATA_UNAVAILABLE" });
   });
 
-  it("unified catalogue serves the client-parsed shape incl. SupraDoc tools", async () => {
-    const catalog = parseMcpCatalog(await buildUnifiedV2McpCatalog());
+  it("unified catalogue serves the one client-parsed shape incl. SupraDoc tools", async () => {
+    const raw = await buildUnifiedV2McpCatalog();
+    const catalog = parseMcpCatalog(raw);
     expect(catalog.server.name).toBeTruthy();
     expect(catalog.tools.map((t) => t.name)).toContain("generate_report_asset");
+    // Legacy dual shape retired (#7800 amendment): no alias fields.
+    for (const legacy of ["endpoints", "v2Tools", "platformTools", "scannerTools", "totalTools"]) {
+      expect(raw, `legacy catalogue field ${legacy} retired`).not.toHaveProperty(legacy);
+    }
+    expect(Object.keys(raw).sort()).toEqual(["prompts", "resources", "server", "tools"]);
   });
 
   it("generated form: AJV validates, HTML5 required does not block optional schedule", () => {
