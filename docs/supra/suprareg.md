@@ -190,6 +190,31 @@ a `jsonSchema` literal and a `zodSchema` in `IMcpToolCommand`
 (`src/patterns/interfaces.ts:230-241`) — with no pin that they match; zod as
 the single schema source is #6439 scope item 2.
 
+### Operation catalogue (#7793)
+
+`OPERATION_CATALOGUE` (`src/supra/suprareg/catalogue/operationCatalogue.ts`,
+read via `@supra/reg/operations`) is the one registry of MCP/API
+operations. Owner ruling: no commands/interaction layer; one platform
+registry = SupraReg; new operations auto-appear. Each capability
+declares its operations once in its own home (`*_DOOR_OPERATIONS` /
+`*_OPERATIONS`); the aggregator holds one import + one family adapter
+per capability (SupraTik, SupraPub, SupraSec, SupraRes screener,
+SupraSet, SupraLin, SupraDoc today) and derives the catalogue — no
+per-operation list edit anywhere. The declaration shape
+(`catalogue/operations.ts`, pure and client-safe) carries slug,
+operation, actual + canonical (`api_<slug>_<op>` / `mcp_<slug>_<op>`,
+#7843) names, scope, method/path (supravia-SW-10), description, and
+input/output Zod schema references. The aggregator is server-only
+(it imports capability doors), so it rides the `@supra/reg/operations`
+subpath, never the client catalogue barrel or the `@supra/reg`
+seeding barrel; reads are `operationEntries(slug?)` /
+`operationEntry(name)` in the `pickerEntries` style — a separate
+typed accessor, not a `PickerKind`, because operations carry
+schemas/method/path, not picker precedence. Enforcement:
+`tests/suprareg_operation_catalogue_7793.test.ts` (derived census,
+suprareg-SW-1). Forbidden alternative: a hand-listed operation/tool
+metadata list beside a capability registry.
+
 ### Module bindings (decision 12)
 
 Code never addresses a file by its path. Code addresses a stable

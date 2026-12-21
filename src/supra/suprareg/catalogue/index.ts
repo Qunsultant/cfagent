@@ -27,6 +27,7 @@ import type { PickerEntry, PickerKind } from "./types";
 import { UNIVERSES } from "./universes";
 
 export * from "./types";
+export * from "./operations"; // #7793 operation declaration shape (pure; aggregator is server-only)
 export * from "./capabilities";
 export * from "./vocabulary";
 export { BROKER_MODES_BY_ID, type BrokerSlug } from "./brokers";
