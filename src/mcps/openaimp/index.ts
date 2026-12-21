@@ -164,7 +164,7 @@ export function isGeneratedScreenerTool(name: string): boolean {
  * openaimp catalog from the one SupraMkt registry — the chat
  * turn discovers them through this server exactly like every
  * catalog tool, but they are NOT platform commands: no
- * McpToolFactory / PlatformCommandRegistry registration, and
+ * factory / command-registry registration, and
  * executeMCPTool dispatches them directly to the generated
  * door. The 9 foss_* aliases and the unprefixed legacy names
  * are gone, not renamed.
