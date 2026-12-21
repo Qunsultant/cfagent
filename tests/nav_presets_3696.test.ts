@@ -104,10 +104,10 @@ describe("nav presets pin (#3696/#3697)", () => {
     const expected = leftNavConfigIds().filter((id) =>
       isTabFeatureEnabled(id),
     );
-    // Measured on this tree: autopilot, order, orders, voice, and
-    // payments are flag-gated off under the test-env defaults, so the
-    // page renders 21 pills, not 26.
-    expect(rendered.length).toBe(22); // #7838 v2 own entry
+    // #7838: pill count derives from the config + feature flags
+    // (autopilot, order, orders, voice, payments are flag-gated off
+    // under test-env defaults); equality with the derived set is the pin.
+    expect(rendered.length).toBe(expected.length);
     expect([...rendered].sort()).toEqual([...expected].sort());
     for (const id of rendered) {
       expect(leftNavConfigIds()).toContain(id);

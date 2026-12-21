@@ -86,19 +86,21 @@ function walk(dir: string, out: string[] = []): string[] {
 
 describe("screener direct generated doors (#7838)", () => {
   it("one registry generates v2 API + MCP names with identical remainder", () => {
-    expect(SCREENER_OPERATIONS).toHaveLength(12);
+    expect(SCREENER_OPERATIONS).toHaveLength(13);
     for (const op of SCREENER_OPERATIONS) {
       expect(op.path).toBe(screenerRoutePath(op.name));
       expect(checkPathGrammar(op.path, op.resource)).toEqual([]);
       expect(op.apiName).toBe(`api_${op.name}`);
       expect(op.mcpName).toBe(`mcp_${op.name}`);
-      expect(op.audience).toBe("consumer");
+      // Audience derived from personaCompositions: research/
+      // execution consumer; the task ledger (schedules:list) tenant.
+      expect(op.audience, op.id).toBe(op.id === "tasks" ? "tenant" : "consumer");
     }
     expect(SCREENER_MCP_TOOL_METADATA.map((t) => t.name)).toEqual(
       SCREENER_OPERATIONS.map((o) => o.mcpName),
     );
-    expect(screenerCatalogue()).toHaveLength(12);
-    expect(SUPRARES_SCREENER_REGISTRY_ENTRY.operations).toHaveLength(12);
+    expect(screenerCatalogue()).toHaveLength(13);
+    expect(SUPRARES_SCREENER_REGISTRY_ENTRY.operations).toHaveLength(13);
   });
 
   it("solution files carry no DO/legacy/command/intermediary reference", () => {

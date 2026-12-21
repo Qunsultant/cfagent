@@ -1,5 +1,5 @@
 /**
- * Issue #7835 — the ONE schema home for the 12 stock-screener
+ * Issue #7835 — the ONE schema home for the 13 stock-screener
  * operations (SupraVia reference implementation, supravia-SW-2/3/5).
  *
  * Every screener operation is defined once in screenerRoutes.ts
@@ -441,6 +441,43 @@ export const ScreenerHistoryResponseSchema = z.object({
 export const ScreenerTasksResponseSchema = z.object({
   ok: z.literal(true),
   result: z.array(ScreenerTaskSchema),
+});
+
+/** Parameterized run lookup: identity in the path (runs/{runId}). */
+export const ScreenerRunIdParamsSchema = z.strictObject({
+  runId: z.string().min(1),
+});
+
+/** One run's live stages: the task ledger's transitions, projected. */
+export const ScreenerRunStageSchema = z.object({
+  status: z.string(),
+  at: z.string(),
+  note: z.string().optional(),
+});
+
+/**
+ * GET /api/v2/screener/runs/{runId} — status/stages/error/results
+ * from the ledger (task ledger + canonical run collation). A run
+ * still in flight answers results: null; a completed run carries
+ * its collated result; an unknown or another owner's runId is a
+ * coded 404 (SCREENER_RUN_NOT_FOUND), never an empty success.
+ */
+export const ScreenerRunLookupResponseSchema = z.object({
+  ok: z.literal(true),
+  result: z.object({
+    runId: z.string(),
+    status: z.string(),
+    stages: z.array(ScreenerRunStageSchema),
+    error: z.string().nullable(),
+    universe: z.string().optional(),
+    sector: z.string().optional(),
+    trigger: z.string().optional(),
+    createdAt: z.string().optional(),
+    updatedAt: z.string().optional(),
+    totalScanned: z.number().optional(),
+    matchedCount: z.number().optional(),
+    results: ScreenerRunResultSchema.nullable(),
+  }),
 });
 
 /** limit query shared by history/tasks (handler-clamped). */

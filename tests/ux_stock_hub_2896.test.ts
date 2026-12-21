@@ -14,6 +14,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ROUTES, hasNavEntry, getRoute } from "../src/client/routes";
+import { navEntryIdsInOrder } from "./navRegistryDerived";
 import { SUB_MENU_CONFIGS } from "../src/client/navConfig";
 import { NAV_ICON_MAP } from "../src/client/components/NavigationMenu";
 import {
@@ -45,16 +46,12 @@ describe("Equity Hub split (#2896)", () => {
     const old = getRoute("screeners");
     expect(old).toBeDefined();
     expect(hasNavEntry(old!)).toBe(false);
-    // Issue #2974 removes the Research & Dual Feed nav entry: 32 → 31.
-    // Issue #4574 retires the queues nav entry (Queues merges into
-    // Schedules): 31 → 30.
-    // #4575 merged audit + NLQ into the one Audit & Vault entry: 30 → 29.
-    // Issue #4585 adds the DataHub and SecurityHub nav entries: 29 → 31.
-    // #4626 retires the Approvals + Options Flows nav entries: 31 → 29.
-    // Issue 4682 retires the referrals, ads, and social nav entries
-    // into the one Marketing Hub entry: 29 → 27.
-    // Issue #5169 adds the Observability nav entry: 27 → 28.
-    expect(ROUTES.filter(hasNavEntry)).toHaveLength(29); // #7838 v2 own entry
+    // #7838: nav-entry set/order derive from the registry.
+    expect(
+      ROUTES.filter(hasNavEntry)
+        .sort((a, b) => a.navEntry!.navOrder - b.navEntry!.navOrder)
+        .map((r) => r.id),
+    ).toEqual(navEntryIdsInOrder);
   });
 
   it("defines the Hub tab set: stocks, new-screen (+run-screen alias), research (+ patterns, presets #2954, opportunity-hunt #6273)", () => {

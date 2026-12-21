@@ -1475,6 +1475,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/screener/runs/{runId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one screener run by id: status, stages, error, results (ledger)
+         * @description Read one screener run by id: status, stages, error, results (ledger)
+         */
+        get: operations["api_screener_run_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/screener/runs": {
         parameters: {
             query?: never;
@@ -43099,6 +43119,9 @@ export interface components {
             universe?: string;
             /** @example yahoo */
             provider?: string;
+            /** @enum {string|null} */
+            dataMode?: "broker-yahoo" | "yahoo-only" | null;
+            brokerInvolved?: boolean;
             totalScanned?: number;
             matchedCount?: number;
             opportunities?: components["schemas"]["StockStandout"][];
@@ -43158,8 +43181,17 @@ export interface components {
                     version: string;
                 };
                 patternQualifications?: string[];
-                providerId?: string;
+                /**
+                 * @description Per-run market-data provider option; absent uses the tenant-resolved provider.
+                 * @enum {string}
+                 */
+                providerId?: "etrade" | "yahoo" | "alpaca" | "public";
                 brokerId?: string;
+                /**
+                 * @description broker-yahoo: Yahoo data with broker execution context. yahoo-only: Yahoo data, no broker involved.
+                 * @enum {string}
+                 */
+                dataMode?: "broker-yahoo" | "yahoo-only";
                 /** @description True enqueues the screen as a workflow run (202); stripped before spec building. */
                 async?: boolean;
                 /** @description Checkout contact for the paid path only (monetization ON); stripped like async. */
@@ -43332,8 +43364,17 @@ export interface components {
                 version: string;
             };
             patternQualifications?: string[];
-            providerId?: string;
+            /**
+             * @description Per-run market-data provider option; absent uses the tenant-resolved provider.
+             * @enum {string}
+             */
+            providerId?: "etrade" | "yahoo" | "alpaca" | "public";
             brokerId?: string;
+            /**
+             * @description broker-yahoo: Yahoo data with broker execution context. yahoo-only: Yahoo data, no broker involved.
+             * @enum {string}
+             */
+            dataMode?: "broker-yahoo" | "yahoo-only";
             /** @description True enqueues the screen as a workflow run (202); stripped before spec building. */
             async?: boolean;
             /** @description Checkout contact for the paid path only (monetization ON); stripped like async. */
@@ -43890,6 +43931,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -43904,6 +43953,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -43918,6 +43975,36 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -43965,6 +44052,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -43979,6 +44074,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -43993,6 +44096,36 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44027,6 +44160,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44041,6 +44182,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44055,6 +44204,36 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44180,6 +44359,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44194,6 +44381,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44208,6 +44403,36 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44244,6 +44469,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44258,6 +44491,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44272,6 +44513,36 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44306,6 +44577,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44320,6 +44599,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44334,6 +44621,36 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44370,6 +44687,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44384,6 +44709,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44398,6 +44731,36 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44434,6 +44797,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44448,6 +44819,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44462,6 +44841,36 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44498,6 +44907,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44512,6 +44929,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44526,6 +44951,36 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44627,6 +45082,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44641,6 +45104,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44655,6 +45126,230 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_run_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read one screener run by id: status, stages, error, results (ledger) response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                        result: {
+                            runId: string;
+                            status: string;
+                            stages: {
+                                status: string;
+                                at: string;
+                                note?: string;
+                            }[];
+                            error: string | null;
+                            universe?: string;
+                            sector?: string;
+                            trigger?: string;
+                            createdAt?: string;
+                            updatedAt?: string;
+                            totalScanned?: number;
+                            matchedCount?: number;
+                            results: {
+                                timestamp?: string;
+                                trigger?: string;
+                                provider?: string;
+                                broker?: string;
+                                environment?: string;
+                                mode?: string;
+                                modeSource?: string;
+                                yahooDataMode?: string;
+                                universe?: string;
+                                sector?: string;
+                                success?: boolean;
+                                totalScanned?: number;
+                                expectedCount?: number;
+                                matchedCount?: number;
+                                opportunities?: {
+                                    symbol: string;
+                                    companyName: string;
+                                    signal: string;
+                                    momentumScore: number;
+                                    lastPrice: number;
+                                    changePercent: number;
+                                }[];
+                                allStocks?: {
+                                    symbol: string;
+                                    companyName: string;
+                                    signal: string;
+                                    momentumScore: number;
+                                    lastPrice: number;
+                                    changePercent: number;
+                                    rsi14: number | null;
+                                    source: string;
+                                }[];
+                                pareto?: unknown;
+                                discoveryMessage?: string;
+                                filterSummary?: string;
+                                criteria?: {
+                                    [key: string]: unknown;
+                                };
+                                partial?: unknown;
+                                rejections?: {
+                                    symbol: string;
+                                    reason: string;
+                                }[];
+                                portfolioContext?: unknown;
+                                pdfKey?: string;
+                                reportUrl?: string;
+                                pdfStatus?: string;
+                                pdfError?: string;
+                                xlsxKey?: string;
+                                xlsxStatus?: string;
+                                xlsxError?: string;
+                                csvKey?: string;
+                                csvStatus?: string;
+                                csvError?: string;
+                                technicalsCoverage?: unknown;
+                                sentimentCoverage?: unknown;
+                                quoteTrace?: unknown;
+                                error?: string;
+                                skippedDuplicate?: boolean;
+                                taskId?: string;
+                                runId?: string;
+                                appliedLearnings?: string[];
+                            } | null;
+                        };
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44758,6 +45453,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44772,6 +45475,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44786,6 +45497,36 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44856,6 +45597,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44870,6 +45619,14 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };
@@ -44884,6 +45641,36 @@ export interface operations {
                         code?: string;
                         message?: string;
                         success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
                     };
                 };
             };

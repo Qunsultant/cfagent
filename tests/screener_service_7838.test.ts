@@ -71,6 +71,7 @@ function fakeService(overrides: Partial<Record<string, unknown>> = {}) {
     latest: record("latest", run),
     history: record("history", [run]),
     tasks: record("tasks", []),
+    runRead: record("runRead", { runId: "stask-1", status: "completed", stages: [{ status: "completed", at: run.timestamp }], error: null, results: run }),
     ...overrides,
   } as unknown as ScreenerService;
   return { service, calls };
@@ -92,6 +93,7 @@ describe("screener service execute-level (#7838)", () => {
       latest: {},
       history: { limit: 5 },
       tasks: { limit: 5 },
+      run_read: { runId: "stask-1" },
     };
     for (const op of SCREENER_OPERATIONS) {
       const res = await executeScreenerInput(
@@ -100,20 +102,21 @@ describe("screener service execute-level (#7838)", () => {
         env,
         undefined,
         caller,
-        { service, classifyCaller: asConsumer },
+        { service, classifyCaller: async () => op.audience },
       );
       expect(res.status, op.id).toBe(op.id === "presets_create" ? 201 : 200);
     }
-    expect(calls).toHaveLength(12);
+    expect(calls).toHaveLength(13);
     expect(calls.every((c) => c.userLogin === "alice")).toBe(true);
   });
 
   it("latest/history/tasks answer the one {ok:true,result} envelope", async () => {
     const { service } = fakeService();
-    for (const id of ["latest", "history", "tasks"] as const) {
-      const res = await executeScreenerInput(id, {}, env, undefined, caller, {
+    for (const id of ["latest", "history", "run_read", "tasks"] as const) {
+      const res = await executeScreenerInput(id, { runId: "stask-1" }, env, undefined, caller, {
         service,
-        classifyCaller: asConsumer,
+        // tasks is the job ledger (tenant); the rest consumer.
+        classifyCaller: async () => (id === "tasks" ? "tenant" : "consumer"),
       });
       const body = (await res.json()) as Record<string, unknown>;
       expect(body.ok, id).toBe(true);
