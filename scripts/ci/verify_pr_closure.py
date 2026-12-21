@@ -111,48 +111,9 @@ def check_unmerged_diff(
     if not changed_files:
         return True, [], f"Zero unmerged functional differences between '{target}' and '{base}'."
 
-    # Check if target represents a superseded revision of an issue that landed on base
-    code, log_out, _ = run_git(["log", f"{merge_base}..{sha}", "--format=%s %b"])
-    # The head branch name (watchdog passes it via --head-ref) carries the
-    # issue number when the caller invokes by bare SHA; an empty head ref
-    # (e.g. workflow_dispatch runs) contributes nothing.
-    target_text = " ".join(part for part in [target, head_ref, log_out] if part)
-    issues = set(re.findall(r"(?:#|issue-|\bfeat\(|\bfix\(|\bdocs\()(\d{3,5})\b", target_text))
-
-    # Leading bare issue numbers in commit subjects (push-files message
-    # convention, e.g. "3515 S3 batch 6: ..."). The target string alone does
-    # not carry the number when the caller passes a bare SHA (the watchdog
-    # passes $HEAD_SHA), so extract from the commits themselves. Anchored to
-    # subject start + whitespace/colon so date-like subjects
-    # ("2026-11-18 ...") do NOT match.
-    code, subjects_out, _ = run_git(["log", f"{merge_base}..{sha}", "--format=%s"])
-    if code == 0 and subjects_out:
-        for subject in subjects_out.splitlines():
-            match = re.match(r"^(\d{3,5})[\s:]", subject)
-            if match:
-                issues.add(match.group(1))
-
-    landed_issues: List[Tuple[str, str]] = []
-    for issue in sorted(issues):
-        code, m_log, _ = run_git(["log", f"{merge_base}..{base_sha}", f"--grep={issue}", "--oneline"])
-        if code == 0 and m_log:
-            landed_issues.append((issue, m_log.splitlines()[0]))
-
-    if landed_issues:
-        # Verify that no added file on target was discarded (every added file must exist on base)
-        missing_added: List[Dict[str, str]] = []
-        for f in changed_files:
-            if f["status"].startswith("A"):
-                code, _, _ = run_git(["cat-file", "-e", f"{base_sha}:{f['path']}"])
-                if code != 0:
-                    missing_added.append(f)
-
-        if not missing_added:
-            summary = "; ".join(f"issue #{iss} landed in {commit[:8]}" for iss, commit in landed_issues)
-            return True, [], (
-                f"PR/branch '{target}' verified superseded without work loss ({summary}). "
-                f"All additive files and contributions absorbed into '{base}'."
-            )
+    # No landed-issue shortcut (#3437): an issue landing on base does not
+    # prove this target's modified files were absorbed. Safe only on zero
+    # unmerged functional diff (above) or patch-equivalence (git cherry).
 
     file_summary = "\n".join(f"  {f['status']}\t{f['path']}" for f in changed_files)
     message = (
