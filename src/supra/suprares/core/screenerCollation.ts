@@ -18,7 +18,7 @@ import { screenerRunResultFromReportBody } from "../../../services/runSummaries"
 import { resolveCanonicalReportBody } from "../../../services/scheduledReports";
 import { projectedReportHit } from "../../../services/runLedgerReads";
 import { createBlobStore, type BlobStoreEnv } from "../../../services/blobStoreR2Adapter";
-import { r2KeyForStorageKey } from "../../../services/reportBlobStore";
+import { r2KeyForStorageKey } from "@supra/doc/storage";
 import { getScreenerConfig } from "../../../trading";
 
 

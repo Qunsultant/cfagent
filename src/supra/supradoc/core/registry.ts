@@ -36,7 +36,7 @@
  * After the vocab consolidation, one name per type and format
  * everywhere — no aliases in code, doc, or tests.
  */
-import type { GenerateReportDocument } from "../../../services/generateJobs";
+import type { GenerateReportDocument } from "./generateJobs";
 import {
   SUPRADOC_NO_FAMILY_RESULT,
   SUPRADOC_RENDERER_UNREGISTERED,

@@ -49,7 +49,7 @@ import { ensureAuditReportSchema } from "../../../data/d1AuditReportAdapter";
 import { resolveIaaaTenant } from "@supra/sec/doors/iaaaGithubEndToEnd";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import type { Env } from "../../../types";
-import type { ScreenerPdfOptions } from "../../../trading";
+import type { ScreenerPdfOptions } from "../index";
 
 /** Report families the report-asset door can generate. */
 export type AssetType = "screener" | "options" | "research" | "opportunity-hunt" | "goal-screen" | "discovery";
@@ -195,7 +195,18 @@ export async function getSupraDocReportAsset(
   // a row owned by someone else all fail the same way — not found.
   if (!row || row.userLogin !== actingLogin) return null;
   const found = await fetchSupraDocArtifact({ env }, key);
-  return found ? { bytes: found.bytes, fileName: found.fileName } : null;
+  if (found) return { bytes: found.bytes, fileName: found.fileName };
+  // Issue #7800 inline fallback (no blob store at write time).
+  try {
+    const body = JSON.parse(row.body) as { formats?: Array<{key?:string;fileName?:string;inlineBase64?:string}> };
+    const hit = body.formats?.find((f) => f.key === key && f.inlineBase64);
+    if (hit?.inlineBase64) {
+      const bin = atob(hit.inlineBase64); const bytes = new Uint8Array(bin.length);
+      for (let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+      return { bytes, fileName: hit.fileName ?? "report" };
+    }
+  } catch { /* fall through */ }
+  return null;
 }
 
 /**

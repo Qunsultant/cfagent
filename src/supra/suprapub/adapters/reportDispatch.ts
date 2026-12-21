@@ -17,7 +17,7 @@ import type { Env } from "../../../types";
 import { defaultStockScreenProvider, ETradeEmailTradingService } from "../../../trading";
 import { ETradeWebhookService } from "./tradingWebhooks";
 import type { ParentScreenReportInput } from "../../../workflows/workflowPorts";
-import { resolveStockReportFormatStatus } from "../../../services/stockReportFormatStatus";
+import { resolveStockReportFormatStatus } from "@supra/doc/storage";
 import {
   getCanonicalReport,
   isCanonicalReportOwnedBy,
@@ -35,7 +35,7 @@ import {
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 import { recordOptionsServeReport } from "../../../services/optionsServeRecord";
-import { storeParentScreenReportCanonical } from "../../../services/parentScreenReportStore";
+import { storeParentScreenReportCanonical } from "@supra/doc/storage";
 import type { ScreenerRunOutcome } from "../core/screenerFollowups";
 import type { UniversalEnvContext } from "../../../config/environment";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
@@ -809,7 +809,7 @@ export async function persistParentScreenReportCanonical(
   void execution;
   void universal;
   // Issue #6835: the implementation lives in the D1 service
-  // seam (services/parentScreenReportStore); this door-facing
+  // seam (supra/supradoc/adapters/parentScreenReportStore); this door-facing
   // wrapper keeps the ctx-shaped signature for the
   // Orchestrator surface.
   return storeParentScreenReportCanonical(deps.env, input);

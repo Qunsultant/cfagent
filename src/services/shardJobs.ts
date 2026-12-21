@@ -49,7 +49,7 @@
  */
 
 import { createAsyncJobPorts } from "../data/createAsyncJobPorts";
-import { assembleOptionsResultForServe } from "./unifiedReportPipeline";
+import { assembleOptionsResultForServe } from "@supra/doc";
 import {
   checkpointFromStageRows,
   type StageRowLike,

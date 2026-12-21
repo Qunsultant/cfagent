@@ -116,7 +116,7 @@ import {
   normalizeJobRunKind,
   normalizeJobRunTrigger,
 } from "../../../data/jobRunRecordPorts";
-import { buildGenerateJobRegistry } from "../../../services/generateJobs";
+import { buildGenerateJobRegistry } from "@supra/doc";
 import { cfpaySendEmail, cfpaySendEmailWithAttachments, getCfpayConfig } from "../../../services/cfpayA2A";
 import { createEmailSender } from "./cloudflareEmailSender";
 import { validateEmailRecipient } from "@supra/sec/throttle/webhookReplay";
