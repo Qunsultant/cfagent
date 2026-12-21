@@ -16,9 +16,11 @@ import {
   attachFeedJobDispatch,
   type FeedJobDispatchReadBridge,
 } from "../src/agents/orchestrator/meshDoors";
-import { feedJobDispatchBridgeFromContext } from "@supra/tap/commands";
+import {
+  feedJobDispatchBridgeFromContext,
+  type FloDoorDeps,
+} from "@supra/flo/doors";
 import type { FeedJobSurfaceView } from "@supra/tap";
-import type { McpToolContext } from "../src/patterns/interfaces";
 
 const JOB_ID = "yahoo-technicals";
 const SESSION_ID = "test-session";
@@ -227,7 +229,7 @@ describe("6722 feedJobDispatchBridgeFromContext", () => {
       env: { AGENT_DB: { prepare: () => ({}) } },
       storage: { sql: {} },
       sessionId: SESSION_ID,
-    } as unknown as McpToolContext;
+    } as unknown as FloDoorDeps;
     const result = feedJobDispatchBridgeFromContext(context);
     expect(result?.sessionId).toBe(SESSION_ID);
     expect(typeof result?.ports.read.listRunning).toBe("function");
@@ -235,10 +237,10 @@ describe("6722 feedJobDispatchBridgeFromContext", () => {
 
   it("no AGENT_DB binding or session id → undefined (reads unjoined)", async () => {
     expect(
-      feedJobDispatchBridgeFromContext({ env: {}, storage: {}, sessionId: SESSION_ID } as unknown as McpToolContext),
+      feedJobDispatchBridgeFromContext({ env: {}, storage: {}, sessionId: SESSION_ID } as unknown as FloDoorDeps),
     ).toBe(undefined);
     expect(
-      feedJobDispatchBridgeFromContext({ env: {}, storage: { sql: {} } } as unknown as McpToolContext),
+      feedJobDispatchBridgeFromContext({ env: {}, storage: { sql: {} } } as unknown as FloDoorDeps),
     ).toBe(undefined);
   });
 });

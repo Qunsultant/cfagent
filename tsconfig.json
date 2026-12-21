@@ -25,9 +25,6 @@
       "@supra/via": [
         "./src/supra/supravia/index.ts"
       ],
-      "@supra/tap/commands": [
-        "./src/supra/supratap/feed/commands/feedJobCommands.ts"
-      ],
       "@supra/tap/registry": [
         "./src/supra/supratap/feed/registry.ts"
       ],
@@ -39,6 +36,9 @@
       ],
       "@supra/tik": [
         "src/supra/supratik/index.ts"
+      ],
+      "@supra/flo/doors": [
+        "./src/supra/supraflo/doors/index.ts"
       ],
       "@supra/flo": [
         "./src/supra/supraflo/index.ts"

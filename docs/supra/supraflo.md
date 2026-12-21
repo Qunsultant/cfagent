@@ -321,3 +321,24 @@ intermediary. RJSF core with native Fluent v9 widgets/templates in the
 seam (#7960): no `@rjsf/fluentui-rc` theme, no migration/northstar peer
 chain, no `.npmrc` legacy-peer-deps exception — clean `npm ci` and
 Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
+
+## JOB doors direct registration (#7793, 2026-12-20)
+
+The 36 JOB commands (async-job reads, job status/control,
+scheduled goals, feed/enrich/analyze/generate/deliver/
+pipeline-chain run/status/list/manage, feed schedule get/set)
+register directly from the SupraFlo home: one operations
+registry (`src/supra/supraflo/doors/operations.ts`, server-only
+`@supra/flo/doors` entry) generates `mcp_flo_<operation>` tools
+and `api_flo_<operation>` routes (`/api/v2/flo/api_flo_*`) with
+identical remainders — the retired command name verbatim — from
+one Zod schema per operation, the SupraTik doors pattern.
+Invocation executes the handler in-process: never
+`PlatformCommandRegistry`, never the SupraFlo MCP job wrapper.
+Only the run_* operations and `trigger_scheduled_goal` carry
+the `supraflo` classification, because their handler itself
+submits/runs the job; status/list/manage/control are
+synchronous. Scheduled-goal doors stay on the flo slug:
+SupraTik `goal_list`/`goal_run_now` operate the `tik_goals`
+store, while these read/trigger the `unified_schedules`
+catalogue and submit jobs — no tik operation is duplicated.

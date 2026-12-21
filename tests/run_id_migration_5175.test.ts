@@ -62,9 +62,10 @@ describe("5175 slice 3 — run-id migration", () => {
     expect(src).not.toContain("job:${crypto.randomUUID()}");
     expect(src).not.toContain("job:${");
     // The read path accepts the new form: get_async_job's schema
-    // (and get_scan_job's, which returns the same receipt id) admits
-    // `job:<uuid>` AND the legacy bare UUID.
-    const commands = read("src/mcps/openaimp/commands.ts");
+    // (moved to the direct SupraFlo door, #7793; get_scan_job's,
+    // which returns the same receipt id) admits `job:<uuid>` AND
+    // the legacy bare UUID.
+    const commands = read("src/supra/supraflo/doors/asyncJobs.ts");
     expect(commands).toContain('v.startsWith("job:")');
     expect(commands).toContain("jobId must be a UUID or a job:<uuid> id");
   });

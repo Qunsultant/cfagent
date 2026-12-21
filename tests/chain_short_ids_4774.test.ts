@@ -187,7 +187,7 @@ describe("chain short ids (#4774)", () => {
     expect(jobs).not.toContain("where is the pipeline?");
     expect(jobs).toContain("where is the feedsrc chain?");
 
-    const commands = src("mcps/openaimp/chainJobCommands.ts");
+    const commands = src("supra/supraflo/doors/pipelineJobs.ts"); // #7793 moved home
     expect(commands).not.toContain("The pipeline chain's");
     expect(commands).not.toContain("Run a composed pipeline chain");
     expect(commands).not.toContain("Report one pipeline chain's");

@@ -75,13 +75,13 @@ other doors. Scope column is #1843's declaration, consumed here.
 | `knowledge_search` | mcp:read | L (I / R on other doors) |
 | `query_platform_knowledge` | mcp:read | L (I / R on other doors) |
 | `web_search` | mcp:read | L (I / R on other doors); provider-gated at the seam (#2731) — no provider key configured in production, so calls fail loud with `web_search_provider_not_configured` until the owner sets the secret |
-| `get_async_job` | mcp:read | L (I / R on other doors) |
-| `list_async_jobs` | mcp:read | L (I / R on other doors) |
-| `resolve_id` | mcp:read | L (I / R on other doors) — the #5175 id resolver: reads the mas_runs registry only, never mints |
-| `get_job_status` | mcp:read | L (I / R on other doors) — the engine job's status plus its per-stage (sub-job) roll-up with recorded start/end/duration (#4361); reads the ScheduledAgent door, never a second stage source |
-| `get_job_stage_status` | mcp:read | L (I / R on other doors) — one stage of an engine job by job id + stage address (#4361); unknown or ambiguous addresses refuse by name |
-| `set_job_execution_mode` | mcp:write | L (I / R on other doors) — sets a job's execution mode for its next run (#4363); a live run refuses with the next-run-only rule, online+sync is refused |
-| `stock_copilot_stage_control` | mcp:write | L (I / R on other doors) — drives one stage (run/rerun/stop/resume/cancel) of one stock run through the engine control plane (#4362); requires the acting identity, refuses unknown stages by name |
+| `mcp_flo_get_async_job` | mcp:read | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `get_async_job` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_list_async_jobs` | mcp:read | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `list_async_jobs` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_resolve_id` | mcp:read | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `resolve_id` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_get_job_status` | mcp:read | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `get_job_status` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_get_job_stage_status` | mcp:read | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `get_job_stage_status` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_set_job_execution_mode` | mcp:write | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `set_job_execution_mode` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_stock_copilot_stage_control` | mcp:write | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `stock_copilot_stage_control` command; identity from the verified caller, fail-closed where the operation is identity-gated |
 | `broker_order_create` | mcp:trade | L (I / R on other doors) — proposes on the routed broker and submits the proposal for approval (#5767); places nothing, and the settle step stays behind the human decision |
 | `broker_order_preview` | mcp:trade | L (I / R on other doors) — the broker's own preview terms for a described order (#5767); places nothing, stores no draft, and never substitutes for the approval flow's approvable draft |
 | `broker_order_replace` | mcp:trade | L (I / R on other doors) — replaces ONE open order on the platform-selected broker (#5766); only stated fields are sent, and a broker that cannot replace refuses by name instead of cancel-and-re-place |
@@ -89,7 +89,7 @@ other doors. Scope column is #1843's declaration, consumed here.
 | `broker_order_cancel_ticker` | mcp:trade | L (I / R on other doors) — cancels open orders for ONE ticker on the platform-selected broker (#5806); requires acting identity and refuses unsupported brokers by name |
 | `broker_order_cancel_all` | mcp:trade | L (I / R on other doors) — two-step preview-token cancel-all on the platform-selected broker (#3885/#5806); requires acting identity and refuses unsupported brokers by name |
 | `broker_orders_list` | mcp:read | L (I / R on other doors) — lists open or all orders on the platform-selected broker (#5806); requires acting identity and refuses unsupported brokers by name |
-| `stock_copilot_job_control` | mcp:write | L (I / R on other doors) — drives one WHOLE engine job (start/pause/resume/cancel/retry) through the same control plane (#5739); requires the acting identity before dispatch, refuses an unknown job by name |
+| `mcp_flo_stock_copilot_job_control` | mcp:write | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `stock_copilot_job_control` command; identity from the verified caller, fail-closed where the operation is identity-gated |
 | `etrade_get_quote` | mcp:read | L (I / R on other doors) |
 | `etrade_get_positions` | mcp:read | L (I / R on other doors) |
 | `etrade_auth_status` | mcp:read | L (I / R on other doors) |
@@ -119,19 +119,19 @@ other doors. Scope column is #1843's declaration, consumed here.
 | `public_get_quote` | mcp:read | L (I / R on other doors) — live quote with provenance from the Public MCP data allow-list (#3990); the copilot's quote tool for its broker |
 | `browser_inspect_page` | mcp:read | L (I / R on other doors) |
 | `web_fetch` | mcp:read | L (I / R on other doors) — the standalone unrendered page fetch (#2760, tracker #2708 A3): acting login carried in the tool audit from context only (no identity argument); failures propagate as named `web_fetch_*` errors, never fabricated content |
-| `get_feed_job_status` | mcp:read | L via door 2 only — acting identity required (#3535); refused on doors 1/3 (no acting-identity carrier there) |
-| `list_feed_jobs` | mcp:read | L via door 2 only — acting identity required (#3535); refused on doors 1/3 (no acting-identity carrier there) |
-| `get_feed_job_schedule` | mcp:read | L via door 2 only — acting identity required (#3530); refused on doors 1/3 (no acting-identity carrier there) |
-| `get_enrich_job_status` | mcp:read | L via door 2 only — acting identity required (#3536); refused on doors 1/3 (no acting-identity carrier there) |
-| `list_enrich_jobs` | mcp:read | L via door 2 only — acting identity required (#3536); refused on doors 1/3 (no acting-identity carrier there) |
-| `get_analyze_job_status` | mcp:read | L via door 2 only — acting identity required (#3537); refused on doors 1/3 (no acting-identity carrier there) |
-| `list_analyze_jobs` | mcp:read | L via door 2 only — acting identity required (#3537); refused on doors 1/3 (no acting-identity carrier there) |
-| `get_generate_job_status` | mcp:read | L via door 2 only — acting identity required (#3538); refused on doors 1/3 (no acting-identity carrier there) |
-| `list_generate_jobs` | mcp:read | L via door 2 only — acting identity required (#3538); refused on doors 1/3 (no acting-identity carrier there) |
-| `get_deliver_job_status` | mcp:read | L via door 2 only — acting identity required (#3539); refused on doors 1/3 (no acting-identity carrier there) |
-| `list_deliver_jobs` | mcp:read | L via door 2 only — acting identity required (#3539); refused on doors 1/3 (no acting-identity carrier there) |
-| `get_pipeline_chain_status` | mcp:read | L via door 2 only — acting identity required (#3540); refused on doors 1/3 (no acting-identity carrier there) |
-| `list_pipeline_chains` | mcp:read | L via door 2 only — acting identity required (#3540); refused on doors 1/3 (no acting-identity carrier there) |
+| `mcp_flo_get_feed_job_status` | mcp:read | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `get_feed_job_status` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_list_feed_jobs` | mcp:read | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `list_feed_jobs` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_get_feed_job_schedule` | mcp:read | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `get_feed_job_schedule` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_get_enrich_job_status` | mcp:read | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `get_enrich_job_status` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_list_enrich_jobs` | mcp:read | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `list_enrich_jobs` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_get_analyze_job_status` | mcp:read | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `get_analyze_job_status` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_list_analyze_jobs` | mcp:read | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `list_analyze_jobs` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_get_generate_job_status` | mcp:read | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `get_generate_job_status` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_list_generate_jobs` | mcp:read | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `list_generate_jobs` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_get_deliver_job_status` | mcp:read | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `get_deliver_job_status` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_list_deliver_jobs` | mcp:read | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `list_deliver_jobs` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_get_pipeline_chain_status` | mcp:read | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `get_pipeline_chain_status` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_list_pipeline_chains` | mcp:read | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `list_pipeline_chains` command; identity from the verified caller, fail-closed where the operation is identity-gated |
 | `ai_search_financial_docs` | mcp:read | L (I / R on other doors) |
 | `ai_search_agent_search` | mcp:read | L (I / R on other doors) |
 | `agentdb.chain.status` | mcp:read | L (I / R on other doors) |
@@ -139,7 +139,7 @@ other doors. Scope column is #1843's declaration, consumed here.
 | `agentdb.audit.history` | mcp:read | L (I / R on other doors) |
 | `agentdb.reports.list` | mcp:read | L (I / R on other doors) |
 | `agentdb.trace.get` | mcp:read | L (I / R on other doors) — the #2428 mesh-trace read surface: assembles one trace's recorded hops; the tenant is IAAA-resolved, never an argument, and hops under another tenant are excluded |
-| `list_scheduled_goals` | mcp:read | L via door 2 only — acting identity required (#2341); refused on doors 1/3 (no acting-identity carrier there) |
+| `mcp_flo_list_scheduled_goals` | mcp:read | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `list_scheduled_goals` command; identity from the verified caller, fail-closed where the operation is identity-gated |
 | `get_trading_accounts` | mcp:read | L via door 2 only — acting identity required (#2349); refused on doors 1/3 (no acting-identity carrier there) |
 | `get_trading_positions` | mcp:read | L via door 2 only — acting identity required (#2349); refused on doors 1/3 (no acting-identity carrier there) |
 | `get_trading_quote` | mcp:read | L via door 2 only — acting identity required (#2349); refused on doors 1/3 (no acting-identity carrier there) |
@@ -162,7 +162,7 @@ other doors. Scope column is #1843's declaration, consumed here.
 | `manage_session_memory` | mcp:write | L (I / R on other doors) |
 | `goal.compile` | mcp:write | L (I / R on other doors) |
 | `goal.schedule` | mcp:write | L (I / R on other doors) |
-| `trigger_scheduled_goal` | mcp:write | L via door 2 only — acting identity required (#2341); refused on doors 1/3 (no acting-identity carrier there) |
+| `mcp_flo_trigger_scheduled_goal` | mcp:write | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `trigger_scheduled_goal` command; identity from the verified caller, fail-closed where the operation is identity-gated |
 | `browser_snap_transaction` | mcp:write | L via door 2 only — acting identity required (#2351); refused on doors 1/3 (no acting-identity carrier there) |
 | `browser_capture_page` | mcp:write | L via door 2 only — acting identity required (#2351); refused on doors 1/3 (no acting-identity carrier there) |
 | `slack_dispatch_transaction_snap` | mcp:write | L via door 2 only — acting identity required (#2351); refused on doors 1/3 (no acting-identity carrier there) |
@@ -183,19 +183,19 @@ other doors. Scope column is #1843's declaration, consumed here.
 | `options_copilot_stage_control` | mcp:write | L via door 2 only — acting identity required (#4066); refused on doors 1/3 (no acting-identity carrier there). Drives one stage of one options run through the engine control plane; control-plane refusals surface as named errors, never as success |
 | `stock_copilot_control` | mcp:write | L via door 2 only — acting identity required (#3513); refused on doors 1/3 (no acting-identity carrier there). Updates loop pause/resume and enabled sessions |
 | `stock_copilot_remediate_gaps` | mcp:write | L via door 2 only — acting identity required (#3769); refused on doors 1/3 (no acting-identity carrier there). Autonomous platform gap diagnosis and auto-healing action |
-| `run_feed_job` | mcp:write | L via door 2 only — acting identity required (#3535); refused on doors 1/3 (no acting-identity carrier there) |
-| `manage_feed_job` | mcp:write | L via door 2 only — acting identity required (#3535); refused on doors 1/3 (no acting-identity carrier there) |
-| `set_feed_job_schedule` | mcp:write | L via door 2 only — acting identity required (#3530); refused on doors 1/3 (no acting-identity carrier there) |
-| `run_enrich_job` | mcp:write | L via door 2 only — acting identity required (#3536); refused on doors 1/3 (no acting-identity carrier there) |
-| `manage_enrich_job` | mcp:write | L via door 2 only — acting identity required (#3536); refused on doors 1/3 (no acting-identity carrier there) |
-| `run_analyze_job` | mcp:write | L via door 2 only — acting identity required (#3537); refused on doors 1/3 (no acting-identity carrier there) |
-| `manage_analyze_job` | mcp:write | L via door 2 only — acting identity required (#3537); refused on doors 1/3 (no acting-identity carrier there) |
-| `run_generate_job` | mcp:write | L via door 2 only — acting identity required (#3538); refused on doors 1/3 (no acting-identity carrier there) |
-| `manage_generate_job` | mcp:write | L via door 2 only — acting identity required (#3538); refused on doors 1/3 (no acting-identity carrier there) |
-| `run_deliver_job` | mcp:write | L via door 2 only — acting identity required (#3539); refused on doors 1/3 (no acting-identity carrier there) |
-| `manage_deliver_job` | mcp:write | L via door 2 only — acting identity required (#3539); refused on doors 1/3 (no acting-identity carrier there) |
-| `run_pipeline_chain` | mcp:write | L via door 2 only — acting identity required (#3540); refused on doors 1/3 (no acting-identity carrier there) |
-| `manage_pipeline_chain` | mcp:write | L via door 2 only — acting identity required (#3540); refused on doors 1/3 (no acting-identity carrier there) |
+| `mcp_flo_run_feed_job` | mcp:write | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `run_feed_job` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_manage_feed_job` | mcp:write | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `manage_feed_job` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_set_feed_job_schedule` | mcp:write | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `set_feed_job_schedule` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_run_enrich_job` | mcp:write | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `run_enrich_job` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_manage_enrich_job` | mcp:write | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `manage_enrich_job` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_run_analyze_job` | mcp:write | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `run_analyze_job` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_manage_analyze_job` | mcp:write | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `manage_analyze_job` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_run_generate_job` | mcp:write | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `run_generate_job` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_manage_generate_job` | mcp:write | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `manage_generate_job` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_run_deliver_job` | mcp:write | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `run_deliver_job` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_manage_deliver_job` | mcp:write | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `manage_deliver_job` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_run_pipeline_chain` | mcp:write | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `run_pipeline_chain` command; identity from the verified caller, fail-closed where the operation is identity-gated |
+| `mcp_flo_manage_pipeline_chain` | mcp:write | Generated SupraFlo door (#7793) — direct registration from the engine home, scope carried over exactly from the retired `manage_pipeline_chain` command; identity from the verified caller, fail-closed where the operation is identity-gated |
 | `run_research_job` | mcp:write | L via door 2 only — acting identity required (#5117); dispatches `research:<runId>` or controls `(runId, stageId)` |
 | `define_pipeline_chain` | mcp:write | L via door 2 only — acting identity required (#5117); defines declarative pipeline chains on `JobPipelineControl` |
 | `research_config` | mcp:write | L via door 2 only — acting identity required (#5976); `get` reads the effective OODA configuration, `update` applies validated changes through the same door the settings page uses |

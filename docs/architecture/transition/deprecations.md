@@ -42,6 +42,15 @@ journal is the retry record; the blob seam refuses by name
 (`OPTIONS_CHAIN_REPORTS_BUCKET_UNBOUND`) when `REPORTS_BUCKET` is
 unbound, rather than silently dropping bytes to legacy DO storage.
 
+## 2026-12-20 — #7793 SupraFlo JOB slice archives the job command files
+
+- Files: `src/mcps/openaimp/jobStatusCommands.ts`, `jobStageControlCommands.ts`, `jobExecutionModeCommands.ts`, `enrichJobCommands.ts`, `analyzeJobCommands.ts`, `generateJobCommands.ts`, `deliverJobCommands.ts`, `chainJobCommands.ts`, `src/supra/supratap/feed/commands/feedJobCommands.ts` → `archive/` path-mirrored `.deprecated.ts` copies (header + identical content)
+- Date: 2026-12-20
+- Reason: Issue #7793 (command-registry retirement). The 36 JOB operations moved to direct registration from the SupraFlo home (`src/supra/supraflo/doors/operations.ts`, `@supra/flo/doors`): `mcp_flo_*` tools + `api_flo_*` routes from one registry, no PlatformCommandRegistry registration, no SupraFlo MCP job wrapper. Registry pin baseline 166 → 130.
+- Replacement: the SupraFlo door operations (`src/supra/supraflo/doors/asyncJobs.ts`, `jobControl.ts`, `pipelineJobs.ts`).
+- Consumers at deprecation: zero live — registrations, catalog, chat-turn tools, scopes and inventory all derive from the SupraFlo registry in the same PR.
+- Deletion condition: zero consumers plus an owner decision plus a gate amendment; `archive/` is the end state.
+
 ## 2026-12-15 — #7793 deprecates the command registry and direct agent execution
 
 - Files: `src/services/platformCommandRegistry.ts`, `src/services/platformTurnTools.ts` (direct in-process catalog execution)

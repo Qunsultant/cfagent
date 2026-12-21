@@ -10,8 +10,9 @@
  * here is cycle-safe (feed/ imports nothing from this file) and
  * changes no binding. The two server-only entries keep their
  * aliases for the proven browser-build reason in the feed barrel
- * header: @supra/tap/commands and @supra/tap/registry pull the
- * Workers-only door graph; @supra/tap/seeds likewise, with cycle
+ * header: @supra/tap/registry is server-only (the feed-job MCP
+ * commands moved to @supra/flo/doors, #7793); @supra/tap/seeds
+ * likewise, with cycle
  * evidence in supratik/core/feedSchedules.ts (the barrel graph
  * cycles through the schedule services; seed files are leaves).
  * Remainder, named: as #7553 folds

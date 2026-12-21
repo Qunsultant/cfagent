@@ -1,4 +1,12 @@
 /**
+ * @deprecated Superseded by the SupraFlo door operations
+ * (src/supra/supraflo/doors/operations.ts, #7793): the JOB
+ * commands register directly from the SupraFlo home as
+ * mcp_flo_* tools / api_flo_* routes — no
+ * PlatformCommandRegistry command remains. Archived
+ * path-mirrored with content preserved (gitops §22).
+ */
+/**
  * Issue #3538 (Pipeline J5) — the generate-job copilot commands:
  * the General Copilot tools (and, through the one catalog, the
  * Stock Copilot surface) for the pipeline's generate jobs — the

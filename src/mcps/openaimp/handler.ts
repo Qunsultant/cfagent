@@ -80,6 +80,7 @@ import {
   OPENAIMP_MCP_SERVER_NAME,
   executeMCPTool,
   isGeneratedScreenerTool,
+  isGeneratedSupraFloTool,
   readMCPResource,
   type MCPRequest,
   type MCPResponse,
@@ -231,7 +232,7 @@ export function createOpenaimpMcpServer(context: OpenaimpMcpHandlerContext): Ser
     try {
       if (
         resolvedDelivery.mode === "queued" && context.submitJob && (McpToolFactory.getTool(name) || isGeneratedScreenerTool(name)) &&
-        !isSynchronousMcpTool(name)
+        !isSynchronousMcpTool(name) && !isGeneratedSupraFloTool(name)
       ) {
         const port = context.permissionPort ?? createProductionMcpPermissionPort();
         const principal = context.principal ?? { kind: "system" as const, login: null };

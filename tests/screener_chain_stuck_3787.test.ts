@@ -47,6 +47,22 @@ import type { Env } from "../src/types";
 import { DEFAULT_SCHEDULES } from "../src/schedule";
 import { OPERATION_CATALOG } from "../src/orchestrate";
 
+
+/** #7793: adapt the turn context to the SupraFlo door context. */
+function floCtx(context: any): FloDoorDeps {
+  return {
+    env: context.env,
+    actingLogin: context.actingLogin?.(),
+    sessionId: context.sessionId,
+    audit: context.audit ?? (() => {}),
+    getJob: context.getJob,
+    listJobs: context.listJobs,
+    storage: context.storage,
+    traceparent: context.traceparent?.(),
+    scopedJobListModes: context.scopedJobListModes,
+  };
+}
+
 const MIN = 60 * 1000;
 const REAP_MESSAGE =
   "Execution stopped before a result was recorded; the outcome may be unknown. Verify external side effects before submitting again.";
@@ -262,9 +278,10 @@ describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () =>
 /* ------------------------------------------------------------------ */
 
 import {
-  RunPipelineChainCommand,
-  GetPipelineChainStatusCommand,
-} from "../src/mcps/openaimp/chainJobCommands";
+  runPipelineChainOperation,
+  getPipelineChainStatusOperation,
+  type FloDoorDeps,
+} from "@supra/flo/doors";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import {
   JobPipelineControl,
@@ -529,9 +546,8 @@ describe("stalled J1–J7 pipeline-chain run (#3787b)", () => {
     const { db, sql, sessionId } = await makeBridgeStore();
     const harness = await makeChainHarness({ hangChainRun: true });
     const { context } = await makeChainContext(sql, harness);
-    const cmd = new RunPipelineChainCommand();
-    const raced = await Promise.race([
-      cmd.execute({ source: "yahoo nasdaq100 pipeline" }, context).then(() => "settled" as const),
+        const raced = await Promise.race([
+      runPipelineChainOperation.handler({ source: "yahoo nasdaq100 pipeline" }, floCtx(context)).then(() => "settled" as const),
       new Promise((r) => setTimeout(() => r("timeout" as const), 100)),
     ]);
     expect(raced).toBe("timeout");
@@ -552,9 +568,9 @@ describe("stalled J1–J7 pipeline-chain run (#3787b)", () => {
     const { db, sql } = await makeBridgeStore();
     const harness = await makeChainHarness({});
     const { context } = await makeChainContext(sql, harness);
-    const result = await new RunPipelineChainCommand().execute(
+    const result = await runPipelineChainOperation.handler(
       { source: "yahoo nasdaq100 pipeline" },
-      context,
+      floCtx(context),
     );
     expect(result.state).toBe("completed");
     const rows = db
@@ -571,16 +587,16 @@ describe("screening chain run with missing feed data (#3787c)", () => {
     const { db, sql } = await makeBridgeStore();
     const harness = await makeChainHarness({ emptyFeed: true });
     const { context } = await makeChainContext(sql, harness);
-    const result = await new RunPipelineChainCommand().execute(
+    const result = await runPipelineChainOperation.handler(
       { source: "yahoo nasdaq100 pipeline" },
-      context,
+      floCtx(context),
     );
     expect(result.state).toBe("failed");
     expect(result.error ?? "").toContain("FEED_NO_QUOTES_RETURNED");
 
-    const status = await new GetPipelineChainStatusCommand().execute(
+    const status = await getPipelineChainStatusOperation.handler(
       { source: "yahoo nasdaq100 pipeline" },
-      context,
+      floCtx(context),
     );
     expect(status.frontier).toBe("feed");
     expect(status.pipeline?.lastRunStatus).toBe("failure");

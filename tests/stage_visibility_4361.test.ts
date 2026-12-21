@@ -28,9 +28,26 @@ import {
 } from "../src/services/jobStageStatus";
 import { handleJobStatusRoutes, jobStatusPayload } from "../src/server/routes/handlers/jobStatus";
 import {
-  GetJobStageStatusCommand,
-  GetJobStatusCommand,
-} from "../src/mcps/openaimp/jobStatusCommands";
+  getJobStageStatusOperation,
+  getJobStatusOperation,
+  type FloDoorDeps,
+} from "@supra/flo/doors";
+
+
+/** #7793: adapt the turn context to the SupraFlo door context. */
+function floCtx(context: any): FloDoorDeps {
+  return {
+    env: context.env,
+    actingLogin: context.actingLogin?.(),
+    sessionId: context.sessionId,
+    audit: context.audit ?? (() => {}),
+    getJob: context.getJob,
+    listJobs: context.listJobs,
+    storage: context.storage,
+    traceparent: context.traceparent?.(),
+    scopedJobListModes: context.scopedJobListModes,
+  };
+}
 
 const T0 = Date.parse("2026-11-13T12:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -247,11 +264,11 @@ describe("4361-P04 the single-sub-job endpoint", () => {
 describe("4361-P05 the MCP mirror", () => {
   it("returns the same payload as REST from the same source", async () => {
     const context = { env: fakeEnv(view()) } as any;
-    const job = await new GetJobStatusCommand().execute({ jobId: "screen-4361" }, context);
+    const job = await getJobStatusOperation.handler({ jobId: "screen-4361" }, floCtx(context));
     expect(job).toEqual(jobStatusPayload(buildJobStatusReport("screen-4361", view())));
-    const stage = await new GetJobStageStatusCommand().execute(
+    const stage = await getJobStageStatusOperation.handler(
       { jobId: "screen-4361", stageId: "feed" },
-      context,
+      floCtx(context),
     );
     expect((stage as any).stageId).toBe("job:root");
     expect((stage as any).status).toBe("completed");
@@ -259,29 +276,32 @@ describe("4361-P05 the MCP mirror", () => {
 
   it("refuses an unknown job and an unknown stage by name", async () => {
     const missing = { env: fakeEnv(null) } as any;
-    await expect(new GetJobStatusCommand().execute({ jobId: "nope" }, missing)).rejects.toThrow(
+    await expect(getJobStatusOperation.handler({ jobId: "nope" }, floCtx(missing))).rejects.toThrow(
       /No job with id "nope"/,
     );
     const found = { env: fakeEnv(view()) } as any;
     await expect(
-      new GetJobStageStatusCommand().execute({ jobId: "screen-4361", stageId: "publish" }, found),
+      getJobStageStatusOperation.handler({ jobId: "screen-4361", stageId: "publish" }, floCtx(found)),
     ).rejects.toThrow(/publish/);
   });
 
   it("is registered, synchronous and permission-gated; get_async_job is untouched", () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const root = join(here, "..");
+    // #7793: direct registration from the SupraFlo home, no command.
+    const ops = readFileSync(join(root, "src/supra/supraflo/doors/operations.ts"), "utf8");
+    expect(ops).toContain("getJobStatusOperation");
+    expect(ops).toContain("getJobStageStatusOperation");
     const commands = readFileSync(join(root, "src/mcps/openaimp/commands.ts"), "utf8");
-    expect(commands).toContain("new GetJobStatusCommand()");
-    expect(commands).toContain("new GetJobStageStatusCommand()");
+    expect(commands).not.toContain("GetJobStatusCommand");
     const perms = readFileSync(join(root, "src/supra/suprasec/core/authz/mcpPermissionPorts.ts"), "utf8");
-    expect(perms).toContain("get_job_status: \"mcp:read\"");
-    expect(perms).toContain("get_job_stage_status: \"mcp:read\"");
+    expect(getJobStatusOperation.scope).toBe("read");
+    expect(getJobStageStatusOperation.scope).toBe("read");
     const modes = readFileSync(join(root, "src/config/asyncJobModes.ts"), "utf8");
-    expect(modes).toContain("\"get_job_status\"");
-    expect(modes).toContain("\"get_job_stage_status\"");
+    expect(modes).toContain("\"mcp_flo_get_job_status\"");
+    expect(modes).toContain("\"mcp_flo_get_job_stage_status\"");
     // get_async_job keeps its verbatim passthrough shape (the issue's regression rule).
-    const legacy = commands.slice(commands.indexOf("class GetAsyncJobCommand"));
-    expect(legacy.slice(0, 1500)).toContain("return job;");
+    const legacy = readFileSync(join(root, "src/supra/supraflo/doors/asyncJobs.ts"), "utf8");
+    expect(legacy).toContain("return job;");
   });
 });

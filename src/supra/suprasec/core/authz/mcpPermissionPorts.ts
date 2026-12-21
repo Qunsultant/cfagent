@@ -183,14 +183,8 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   // #2731: web_search — read-only; provider-gated at the seam
   // (src/services/webSearch.ts), not by scope.
   web_search: "mcp:read",
-  get_async_job: "mcp:read",
   // Issue #5175 slice 5: the id resolver — read-only, synchronous.
-  resolve_id: "mcp:read",
-  get_job_status: "mcp:read",
-  get_job_stage_status: "mcp:read",
-  stock_copilot_stage_control: "mcp:write",
   // Issue #5739 — whole-job control rides the same scope as the stage tool.
-  stock_copilot_job_control: "mcp:write",
   // Issue #5765 — cancelling an order is a trade action on the trade tier.
   broker_order_cancel: "mcp:trade",
   // Issue #5806 — scoped cancel-ticker and cancel-all on the trade tier.
@@ -204,8 +198,6 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   broker_order_create: "mcp:trade",
   // Issue #5806 — listing orders on the selected broker is a read.
   broker_orders_list: "mcp:read",
-  set_job_execution_mode: "mcp:write",
-  list_async_jobs: "mcp:read",
   etrade_get_quote: "mcp:read",
   etrade_get_positions: "mcp:read",
   etrade_auth_status: "mcp:read",
@@ -247,39 +239,63 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   browser_inspect_page: "mcp:read",
   ai_search_financial_docs: "mcp:read",
   ai_search_agent_search: "mcp:read",
+  // #7793: direct SupraFlo JOB doors (mcp_flo_*), scopes carried
+  // over exactly from the retired legacy registry declarations.
+  mcp_flo_get_async_job: "mcp:read",
+  mcp_flo_resolve_id: "mcp:read",
+  mcp_flo_list_async_jobs: "mcp:read",
+  mcp_flo_list_scheduled_goals: "mcp:read",
+  mcp_flo_trigger_scheduled_goal: "mcp:write",
+  mcp_flo_get_job_status: "mcp:read",
+  mcp_flo_get_job_stage_status: "mcp:read",
+  mcp_flo_stock_copilot_stage_control: "mcp:write",
+  mcp_flo_stock_copilot_job_control: "mcp:write",
+  mcp_flo_set_job_execution_mode: "mcp:write",
+  mcp_flo_run_feed_job: "mcp:write",
+  mcp_flo_get_feed_job_status: "mcp:read",
+  mcp_flo_list_feed_jobs: "mcp:read",
+  mcp_flo_manage_feed_job: "mcp:write",
+  mcp_flo_get_feed_job_schedule: "mcp:read",
+  mcp_flo_set_feed_job_schedule: "mcp:write",
+  mcp_flo_run_enrich_job: "mcp:write",
+  mcp_flo_get_enrich_job_status: "mcp:read",
+  mcp_flo_list_enrich_jobs: "mcp:read",
+  mcp_flo_manage_enrich_job: "mcp:write",
+  mcp_flo_run_analyze_job: "mcp:write",
+  mcp_flo_get_analyze_job_status: "mcp:read",
+  mcp_flo_list_analyze_jobs: "mcp:read",
+  mcp_flo_manage_analyze_job: "mcp:write",
+  mcp_flo_run_generate_job: "mcp:write",
+  mcp_flo_get_generate_job_status: "mcp:read",
+  mcp_flo_list_generate_jobs: "mcp:read",
+  mcp_flo_manage_generate_job: "mcp:write",
+  mcp_flo_run_deliver_job: "mcp:write",
+  mcp_flo_get_deliver_job_status: "mcp:read",
+  mcp_flo_list_deliver_jobs: "mcp:read",
+  mcp_flo_manage_deliver_job: "mcp:write",
+  mcp_flo_run_pipeline_chain: "mcp:write",
+  mcp_flo_get_pipeline_chain_status: "mcp:read",
+  mcp_flo_list_pipeline_chains: "mcp:read",
+  mcp_flo_manage_pipeline_chain: "mcp:write",
   "agentdb.chain.status": "mcp:read",
   "agentdb.jobs.history": "mcp:read",
   "agentdb.audit.history": "mcp:read",
   "agentdb.reports.list": "mcp:read",
   "agentdb.trace.get": "mcp:read",
   // #2341 (mesh S5): the ScheduledAgent door's read — a pure list/inspect.
-  list_scheduled_goals: "mcp:read",
   // #3535: the ScheduledAgent pipeline door's reads — feed-job
   // status and the feed-job list (pure inspect of the host's
   // merged surface views).
-  get_feed_job_status: "mcp:read",
-  list_feed_jobs: "mcp:read",
   // #3530 slice B: the stored feed-job schedule — a pure inspect
   // read, like the status reads above.
-  get_feed_job_schedule: "mcp:read",
-  get_enrich_job_status: "mcp:read",
-  list_enrich_jobs: "mcp:read",
   // #3537: the analyze-job reads — pure inspect of the host's
   // merged surface views, like the feed/enrich reads above.
-  get_analyze_job_status: "mcp:read",
-  list_analyze_jobs: "mcp:read",
   // #3538: the generate-job reads — pure inspect of the host's
   // merged surface views, like the analyze reads above.
-  get_generate_job_status: "mcp:read",
-  list_generate_jobs: "mcp:read",
   // #3539: the deliver-job reads — pure inspect of the host's
   // merged surface views, like the generate reads above.
-  get_deliver_job_status: "mcp:read",
-  list_deliver_jobs: "mcp:read",
   // #3540: the pipeline-chain reads — pure inspect of the host's
   // end-to-end roll-up views, like the deliver reads above.
-  get_pipeline_chain_status: "mcp:read",
-  list_pipeline_chains: "mcp:read",
   // #2349 (mesh S6): the TradingAgent door's reads (accounts,
   // positions, quote) and the ReportAssetAgent door's list/get —
   // pure reads of the acting user's own data through their agents.
@@ -312,42 +328,28 @@ export const MCP_TOOL_SCOPES: Record<string, McpScope> = {
   "goal.schedule": "mcp:write",
   // #2341 (mesh S5): firing a goal changes state (and is budget-gated
   // inside ScheduledAgent/PaymentsAgent); the trigger itself moves no money.
-  trigger_scheduled_goal: "mcp:write",
   // #3535: the ScheduledAgent pipeline door's writes — running a
   // feed job pulls + persists a dataset; managing one changes
   // the job's run state (pause/resume/cancel/retry).
-  run_feed_job: "mcp:write",
-  manage_feed_job: "mcp:write",
   // #3530 slice B: configuring a feed job's stored schedule is a
   // write on the same control plane as managing its runs.
-  set_feed_job_schedule: "mcp:write",
   // Issue #5111 (Sub-issue 2 of #5094): account binding configuration changes control-plane state only.
   broker_account_binding: "mcp:write",
-  run_enrich_job: "mcp:write",
-  manage_enrich_job: "mcp:write",
   // #3537: the analyze-job writes — running an analyze job
   // computes + persists a dataset; managing one changes the
   // job's run state (pause/resume/cancel/retry).
-  run_analyze_job: "mcp:write",
-  manage_analyze_job: "mcp:write",
   // #3538: the generate-job writes — running a generate job
   // renders + persists the generated results; managing one
   // changes the job's run state (pause/resume/cancel/retry).
-  run_generate_job: "mcp:write",
-  manage_generate_job: "mcp:write",
   // #3539: the deliver-job writes — running a deliver job
   // delivers the persisted reports to the configured channels
   // and persists the per-channel outcomes; managing one changes
   // the job's run state (pause/resume/cancel/retry).
-  run_deliver_job: "mcp:write",
-  manage_deliver_job: "mcp:write",
   // #3540: the pipeline-chain writes — running a chain executes
   // the lineage's five stages end-to-end (pulls, derives, and
   // delivers); managing one changes the chain's run state or
   // one of its stages' states (pause/resume/cancel/retry,
   // stage_pause/stage_resume/stage_cancel).
-  run_pipeline_chain: "mcp:write",
-  manage_pipeline_chain: "mcp:write",
   // #5117: nightly research job & runtime chain definition.
   // #5976: the one OODA configuration — `get` reads, `update` writes, so the
   // tool carries the write scope (the narrower read-only door would let an

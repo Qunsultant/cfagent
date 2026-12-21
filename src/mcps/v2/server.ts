@@ -21,6 +21,7 @@ import type { V2CallerState, V2HonoEnv } from "@supra/sec/doors/callerMiddleware
 import type { Env } from "../../types";
 import { supraViaDoorCatalogue } from "../../supra/supravia/doorCatalogue";
 import { supraFloAsyncJobsCatalogue } from "@supra/flo";
+import { SUPRAFLO_MCP_TOOL_METADATA, registerSupraFloMcpTools } from "@supra/flo/doors";
 import { SUPRAPUB_MCP_TOOL_METADATA, registerSupraPubMcpTools } from "@supra/pub/doors";
 import {
   SupraSetDoorRefusal,
@@ -62,6 +63,8 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
   ...SUPRAPUB_MCP_TOOL_METADATA,
   // SupraSec mcp_sec_* metadata derived from its operations registry (#7780).
   ...SUPRASEC_MCP_TOOL_METADATA, ...SUPRATIK_MCP_TOOL_METADATA, ...SCREENER_MCP_TOOL_METADATA,
+  // SupraFlo mcp_flo_* metadata derived from its operations registry (#7793).
+  ...SUPRAFLO_MCP_TOOL_METADATA,
   {
     name: "flo_async_jobs_catalogue",
     scope: "mcp:read",
@@ -257,6 +260,10 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
   registerSupraPubMcpTools(server, env, caller);
   // SupraTik mcp_tik_* tools generated from the one-schema registry (#7853).
   registerSupraTikMcpTools(server, env);
+  // SupraFlo mcp_flo_* JOB tools registered directly from the
+  // SupraFlo home (#7793) — never through PlatformCommandRegistry
+  // or the SupraFlo MCP job wrapper.
+  registerSupraFloMcpTools(server, env, caller);
 
   server.registerTool(
     "flo_async_jobs_catalogue",

@@ -112,8 +112,6 @@ import type {
   BrowserInspectResult,
 } from "../../types";
 import {
-  listScheduledGoalsViaDoor,
-  triggerScheduledGoalViaDoor,
   checkPaymentBudgetViaDoor,
   getPaymentsOverviewViaDoor,
   proposeStockTradeViaDoor,
@@ -131,8 +129,6 @@ import {
   scrapePageTablesViaDoor,
   sendPreTradeApprovalTicketViaDoor,
   dispatchTransactionSnapViaDoor,
-  type ScheduledGoalsDoorResult,
-  type ScheduledGoalTriggerDoorResult,
   type PaymentBudgetDoorResult,
   type PaymentsOverviewDoorResult,
   type TradeProposalDoorResult,
@@ -232,65 +228,9 @@ async function recordDoorHop(
 /* list_scheduled_goals                                                */
 /* ------------------------------------------------------------------ */
 
-export class ListScheduledGoalsCommand implements IMcpToolCommand<{
-  goalId?: string;
-}> {
-  readonly name = "list_scheduled_goals";
-  readonly description =
-    "List the scheduled-goal catalogue from the D1 goal service (the catalogue lives in `unified_schedules`, `kind='goal'` rows), or inspect one goal when goalId is given. Read-only. Requires the chat turn's acting identity; the catalogue is the shared operator catalogue the schedule routes expose to any signed-in user.";
-  readonly zodSchema = z.object({
-    goalId: z.string().min(1).optional().describe("Optional goal id to inspect"),
-  });
-
-  async execute(
-    input: { goalId?: string },
-    context: McpToolContext,
-  ): Promise<ScheduledGoalsDoorResult> {
-    const actingLogin = context.actingLogin?.();
-    // Issue #6935 slice 5 — the hop target is the D1 goal service,
-    // not the ScheduledAgent door anymore (the list backend moved).
-    await recordDoorHop(context, this.name, "D1GoalService");
-    const result = await listScheduledGoalsViaDoor(context.env, actingLogin, input.goalId);
-    context.audit("list_scheduled_goals", "mcp", {
-      actingLogin: actingLogin ?? null,
-      goalId: input.goalId ?? null,
-      count: result.goals.length,
-    });
-    return result;
-  }
-}
-
 /* ------------------------------------------------------------------ */
 /* trigger_scheduled_goal                                              */
 /* ------------------------------------------------------------------ */
-
-export class TriggerScheduledGoalCommand implements IMcpToolCommand<{
-  goalId: string;
-}> {
-  readonly name = "trigger_scheduled_goal";
-  readonly description =
-    "Trigger one scheduled goal now through the ScheduledAgent door. Returns the agent's real tick outcome (jobs created/skipped, errors) — a budget-denied firing is reported in the tick, never as success. Requires the chat turn's acting identity.";
-  readonly zodSchema = z.object({
-    goalId: z.string().min(1).describe("The scheduled goal id"),
-  });
-
-  async execute(
-    input: { goalId: string },
-    context: McpToolContext,
-  ): Promise<ScheduledGoalTriggerDoorResult> {
-    const actingLogin = context.actingLogin?.();
-    await recordDoorHop(context, this.name, "ScheduledAgent");
-    const result = await triggerScheduledGoalViaDoor(context.env, actingLogin, input.goalId);
-    context.audit("trigger_scheduled_goal", "mcp", {
-      actingLogin: actingLogin ?? null,
-      goalId: input.goalId,
-      jobsCreated: result.tick.jobsCreated,
-      jobsSkipped: result.tick.jobsSkipped,
-      errors: result.tick.errors.length,
-    });
-    return result;
-  }
-}
 
 /* ------------------------------------------------------------------ */
 /* check_payment_budget                                                */

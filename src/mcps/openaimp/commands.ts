@@ -28,7 +28,6 @@ import {
 } from "../../services/platformDomainCommands";
 import { getMarketplacePortsForMcp } from "../../services/workerMcpResources";
 import { auditEventPort } from "../../data/createAuditEventPorts";
-import { GetJobStageStatusCommand, GetJobStatusCommand } from "./jobStatusCommands";
 import {
   BrokerOrderCancelAllCommand,
   BrokerOrderCancelCommand,
@@ -38,18 +37,8 @@ import {
   BrokerOrderReplaceCommand,
   BrokerOrdersListCommand,
 } from "./brokerOrderCommands";
-import {
-  StockCopilotJobControlCommand,
-  StockCopilotStageControlCommand,
-} from "./jobStageControlCommands";
-import { SetJobExecutionModeCommand } from "./jobExecutionModeCommands";
 import type { IMcpToolCommand, McpToolContext } from "../../patterns/interfaces";
 import { computeMarketplaceRevenueSummary } from "../../data/marketplacePorts";
-// Issue #5175 slice 5: the resolver reads through slice 2's resolve
-// port (never a second read path); the shared shape is idResolution.
-import { createRunRegistryPorts } from "../../data/createRunRegistryPorts";
-import type { RunRegistrySqlExecutor } from "../../data/runRegistryPorts";
-import { toIdResolution } from "../../services/idResolution";
 import {
   createProductionMcpPermissionPort,
   declareToolScope,
@@ -154,8 +143,6 @@ import {
 } from "./agentDbReadCommands";
 import { WebSearchCommand } from "./webSearchCommands";
 import {
-  ListScheduledGoalsCommand,
-  TriggerScheduledGoalCommand,
   CheckPaymentBudgetCommand,
   GetPaymentBudgetCommand,
   GetPaymentsOverviewCommand,
@@ -184,48 +171,10 @@ import {
   StockCopilotRemediateGapsCommand,
 } from "./meshDoorCommands";
 import {
-  RunFeedJobCommand,
-  GetFeedJobStatusCommand,
-  ListFeedJobsCommand,
-  ManageFeedJobCommand,
-  GetFeedJobScheduleCommand,
-  SetFeedJobScheduleCommand,
-} from "@supra/tap/commands";
-import {
-  RunEnrichJobCommand,
-  GetEnrichJobStatusCommand,
-  ListEnrichJobsCommand,
-  ManageEnrichJobCommand,
-} from "./enrichJobCommands";
-import {
-  RunAnalyzeJobCommand,
-  GetAnalyzeJobStatusCommand,
-  ListAnalyzeJobsCommand,
-  ManageAnalyzeJobCommand,
-} from "./analyzeJobCommands";
-import {
   RunResearchJobCommand,
   DefinePipelineChainCommand,
   ResearchConfigCommand,
 } from "./researchJobCommands";
-import {
-  RunGenerateJobCommand,
-  GetGenerateJobStatusCommand,
-  ListGenerateJobsCommand,
-  ManageGenerateJobCommand,
-} from "./generateJobCommands";
-import {
-  RunDeliverJobCommand,
-  GetDeliverJobStatusCommand,
-  ListDeliverJobsCommand,
-  ManageDeliverJobCommand,
-} from "./deliverJobCommands";
-import {
-  RunPipelineChainCommand,
-  GetPipelineChainStatusCommand,
-  ListPipelineChainsCommand,
-  ManagePipelineChainCommand,
-} from "./chainJobCommands";
 import { ManageTenantsCommand } from "./bizCopilotTenantCommands";
 
 import { searchPlatformKnowledge } from "../../services/platformKnowledge";
@@ -252,14 +201,6 @@ import {
   nlqConfigErrorEvent,
   resolveNlqMode,
 } from "../../config/nlqModes";
-import {
-  JOB_LIST_ENVELOPE_SWITCH,
-  applyJobListEnvelope,
-  jobsConfigErrorEvent,
-  levelsForJobListEnvelope,
-  resolveJobListEnvelope,
-  type JobListEnvelope,
-} from "../../config/asyncJobModes";
 import {
   ADS_REVENUE_SWITCHES,
   adsRevenueConfigErrorEvent,
@@ -435,43 +376,6 @@ function resolveMemoryReadForList(
     });
     context.audit(memoryConfigErrorEvent(), "orchestrator", {
       setting: MEMORY_READ_MODE_SWITCH,
-      value: resolved.raw ?? "",
-      resolved: legacy,
-    });
-  }
-  return resolved.mode;
-}
-
-/**
- * #1724: resolves JOB_LIST_ENVELOPE for one list_async_jobs execution
- * in run > session > user > env > builtin order. `legacy` is the
- * calling surface's own legacy envelope (MCP list → "count"). Invalid
- * wins fail closed to `legacy`, logged + audited as jobs.config_error.
- * Callers resolve ONLY for list: the single-job full record is never
- * enveloped by this switch.
- */
-function resolveJobListEnvelopeForTool(
-  context: McpToolContext,
-  run: unknown,
-  legacy: JobListEnvelope
-): JobListEnvelope {
-  const resolved = resolveJobListEnvelope(
-    levelsForJobListEnvelope(
-      context.scopedJobListModes,
-      run,
-      (context.env as unknown as Record<string, unknown> | undefined)?.[JOB_LIST_ENVELOPE_SWITCH]
-    ),
-    legacy
-  );
-  if (resolved.invalid) {
-    structuredLog.error(jobsConfigErrorEvent(), {
-      message: `[jobs] invalid ${JOB_LIST_ENVELOPE_SWITCH} value ${JSON.stringify(resolved.raw)} — failing closed to "${legacy}"`,
-      switch: JOB_LIST_ENVELOPE_SWITCH,
-      raw: resolved.raw ?? null,
-      resolved: legacy,
-    });
-    context.audit(jobsConfigErrorEvent(), "orchestrator", {
-      setting: JOB_LIST_ENVELOPE_SWITCH,
       value: resolved.raw ?? "",
       resolved: legacy,
     });
@@ -791,80 +695,6 @@ export class ExecuteNlqCommand implements IMcpToolCommand<{ query: string; mode?
     );
     context.audit("nlq.executed", "nlq", { query, domain: result.domain, operation: plan.operation, count: result.count });
     return result;
-  }
-}
-
-export class GetAsyncJobCommand implements IMcpToolCommand<{ jobId: string }> {
-  readonly name = "get_async_job";
-  readonly description = "Get status and completed result for an asynchronous platform job by its job ID.";
-  // Issue #5175 slice 3: async-job ids mint as `job:<uuid>` through
-  // the one leaf minter, so the read path accepts the canonical form
-  // AND the legacy bare UUID (rows minted before the migration keep
-  // resolving). A `job:` prefix with a non-UUID body is still
-  // rejected, as is any other shape.
-  readonly zodSchema = z.object({
-    jobId: z
-      .string()
-      .refine(
-        (v) => {
-          const body = v.startsWith("job:") ? v.slice("job:".length) : v;
-          return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body);
-        },
-        { message: "jobId must be a UUID or a job:<uuid> id" },
-      ).describe("Async job ID returned when work was submitted"),
-  });
-
-  async execute(input: { jobId: string }, context: McpToolContext) {
-    if (!context.getJob) throw new Error("Async job status is unavailable in this MCP context.");
-    const job = await Promise.resolve(context.getJob(input.jobId));
-    if (!job) throw new Error("Async job not found.");
-    return job;
-  }
-}
-
-// Issue #5175 slice 5 — resolve_id (mcp:read, synchronous): the MCP
-// door for the one id authority's resolution surface. Same resolver
-// as GET /api/ids/resolve, same shared shape (toIdResolution): a run,
-// alias, or derived id resolves to its canonical run via the mas_runs
-// registry; an unresolvable id answers found:false (never a throw,
-// never an invented row). Read-only — it never mints. The store is
-// the /mcp sync-path carrier (context.storage.sql, the
-// chainJobCommands precedent); a context without it fails closed,
-// exactly like the other storage-needing doors.
-export class ResolveIdCommand implements IMcpToolCommand<{ id: string }> {
-  readonly name = "resolve_id";
-  readonly description = "Resolve any run, alias, or derived id to its canonical run via the mas_runs registry. Read-only; never mints.";
-  readonly zodSchema = z.object({
-    id: z.string().min(1, "id must not be empty").describe("Run, alias, or derived id to resolve (e.g. run:<time>-<counter>, a legacy screener:<timestamp> id, or stage:<runBody>:<stage>:<unit>)"),
-  });
-
-  async execute(input: { id: string }, context: McpToolContext) {
-    const sql = (context.storage as { sql?: unknown } | undefined)?.sql;
-    if (!sql) throw new Error("Run registry is unavailable in this MCP context.");
-    const resolve = createRunRegistryPorts(sql as RunRegistrySqlExecutor).resolve;
-    return toIdResolution(input.id, resolve.resolveId(input.id));
-  }
-}
-
-export class ListAsyncJobsCommand implements IMcpToolCommand<{ envelope?: string }> {
-  readonly name = "list_async_jobs";
-  readonly description = "List recent asynchronous jobs and their status for this session.";
-  // NOTE: z.string(), not z.enum(), deliberately (the #1723 `mode`
-  // precedent): an unrecognized value must reach the resolver so it
-  // fails closed WITH a jobs.config_error audit, not die in schema
-  // validation with no audit trail.
-  readonly zodSchema = z.object({
-    envelope: z.string().optional().describe("JOB_LIST_ENVELOPE run override"),
-  });
-
-  async execute(input: { envelope?: string }, context: McpToolContext) {
-    if (!context.listJobs) throw new Error("Async job listing is unavailable in this MCP context.");
-    const jobs = await Promise.resolve(context.listJobs());
-    // #1724: run-level JOB_LIST_ENVELOPE (the per-call `envelope`
-    // input); unset = MCP legacy ("count"). The rows themselves are
-    // result-stripped by the route context, unchanged in both modes.
-    const mode = resolveJobListEnvelopeForTool(context, input.envelope, "count");
-    return applyJobListEnvelope(jobs, mode);
   }
 }
 
@@ -1331,14 +1161,6 @@ export const McpToolFactory = PlatformCommandRegistry;
     self.registerTool(new GetPaymentGatewaysCommand());
     self.registerTool(new GetTransactionsCommand());
     self.registerTool(new ExecuteNlqCommand());
-    self.registerTool(new GetAsyncJobCommand());
-    // Issue #5175 slice 5: the id resolver (mcp:read, synchronous).
-    self.registerTool(new ResolveIdCommand());
-    self.registerTool(new ListAsyncJobsCommand());
-    self.registerTool(new GetJobStatusCommand());
-    self.registerTool(new GetJobStageStatusCommand());
-    self.registerTool(new StockCopilotStageControlCommand());
-    self.registerTool(new StockCopilotJobControlCommand());
     self.registerTool(new BrokerOrderCancelCommand());
     self.registerTool(new BrokerOrderCancelTickerCommand());
     self.registerTool(new BrokerOrderCancelAllCommand());
@@ -1346,7 +1168,6 @@ export const McpToolFactory = PlatformCommandRegistry;
     self.registerTool(new BrokerOrderPreviewCommand());
     self.registerTool(new BrokerOrderCreateCommand());
     self.registerTool(new BrokerOrdersListCommand());
-    self.registerTool(new SetJobExecutionModeCommand());
     self.registerTool(new ListDatabaseTablesCommand());
     self.registerTool(new QueryTableDataCommand());
     self.registerTool(new ManageCategoriesCommand());
@@ -1494,59 +1315,10 @@ export const McpToolFactory = PlatformCommandRegistry;
     // the tool context's actingLogin carrier — the identified chat
     // turn — and fail closed without it; scopes are declared in
     // MCP_TOOL_SCOPES like every other tool (#1744).
-    self.registerTool(new ListScheduledGoalsCommand());
-    self.registerTool(new TriggerScheduledGoalCommand());
-    // Issue #3535: the feed-job doors — run / status / list /
-    // manage the job pipeline's per-source feed jobs through the
-    // ScheduledAgent host's control plane (#3543). Same identity
-    // discipline as batch A.
-    self.registerTool(new RunFeedJobCommand());
-    self.registerTool(new GetFeedJobStatusCommand());
-    self.registerTool(new ListFeedJobsCommand());
-    self.registerTool(new ManageFeedJobCommand());
-    // Issue #3530 slice B: the feed-job schedule doors — read the
-    // stored schedule and configure it through slice A's door,
-    // beside the feed-job doors above.
-    self.registerTool(new GetFeedJobScheduleCommand());
-    self.registerTool(new SetFeedJobScheduleCommand());
-    // Issue #3536: the enrich-job doors — run / status / list /
-    // manage the job pipeline's per-source enrich jobs through
-    // the same ScheduledAgent host control plane. Same identity
-    // discipline as the feed-job doors.
-    self.registerTool(new RunEnrichJobCommand());
-    self.registerTool(new GetEnrichJobStatusCommand());
-    self.registerTool(new ListEnrichJobsCommand());
-    self.registerTool(new ManageEnrichJobCommand());
-    self.registerTool(new RunAnalyzeJobCommand());
-    self.registerTool(new GetAnalyzeJobStatusCommand());
-    self.registerTool(new ListAnalyzeJobsCommand());
-    self.registerTool(new ManageAnalyzeJobCommand());
-    // Issue #3538: the generate-job doors — run / status / list /
-    // manage the job pipeline's per-source generate jobs through
-    // the same ScheduledAgent host control plane. Same identity
-    // discipline as the analyze-job doors.
-    self.registerTool(new RunGenerateJobCommand());
-    self.registerTool(new GetGenerateJobStatusCommand());
-    self.registerTool(new ListGenerateJobsCommand());
-    self.registerTool(new ManageGenerateJobCommand());
-    // Issue #3539: the deliver-job doors — run / status / list /
-    // manage the job pipeline's per-source deliver jobs through
-    // the same ScheduledAgent host control plane. Same identity
-    // discipline as the generate-job doors.
-    self.registerTool(new RunDeliverJobCommand());
-    self.registerTool(new GetDeliverJobStatusCommand());
-    self.registerTool(new ListDeliverJobsCommand());
-    self.registerTool(new ManageDeliverJobCommand());
-    // Issue #3540: the pipeline-chain doors — run / status /
-    // list / manage the composed pipeline chains (feed →
-    // enrich → analyze → generate → deliver as one job) through
-    // the same ScheduledAgent host control plane, including
-    // per-stage pause/resume/cancel inside a chain run. Same
-    // identity discipline as the deliver-job doors.
-    self.registerTool(new RunPipelineChainCommand());
-    self.registerTool(new GetPipelineChainStatusCommand());
-    self.registerTool(new ListPipelineChainsCommand());
-    self.registerTool(new ManagePipelineChainCommand());
+    // #7793: the JOB commands (async-job reads, job status/control,
+    // scheduled goals, feed/enrich/analyze/generate/deliver/pipeline-
+    // chain doors) register directly from the SupraFlo home as
+    // mcp_flo_* tools (@supra/flo/doors) — no command here.
     self.registerTool(new CheckPaymentBudgetCommand());
     self.registerTool(new GetPaymentBudgetCommand());
     self.registerTool(new GetPaymentsOverviewCommand());
