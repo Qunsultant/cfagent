@@ -39,6 +39,7 @@
  */
 import { SUPRADOC_OPERATIONS } from "@supra/doc";
 import { SUPRALIN_DOOR_OPERATIONS } from "@supra/lin";
+import { SUPRAPAY_DOOR_OPERATIONS } from "@supra/pay";
 import { SUPRAPUB_DOOR_OPERATIONS } from "@supra/pub/doors";
 import {
   SUPRASEC_DOOR_OPERATIONS,
@@ -158,6 +159,34 @@ const docOperations = (): OperationDeclaration[] =>
     }),
   );
 
+const payOperations = (): OperationDeclaration[] =>
+  SUPRAPAY_DOOR_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "suprapay",
+      slug: "pay",
+      operation: op.operation,
+      apiName: op.apiName,
+      // Served MCP name is the legacy name (operation remainder);
+      // canonical mcp_pay_<operation> is derived by defineOperation
+      // as the rename target. The rename itself is NOT done here:
+      // it breaks live consumers addressing tools by served name
+      // and needs its own coordinated slice (flagged in the PR).
+      mcpName: op.mcpName,
+      // Catalogue scope is the coarse read/write axis only. The
+      // authorization scope stays mcp:payments for every operation,
+      // exactly as declared via declareToolScope in the SupraPay
+      // door registry; the SupraSec gate resolves that declaration,
+      // never this catalogue field.
+      scope: op.method === "get" ? "read" : "write",
+      method: op.method,
+      path: op.path,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      outputSchema: op.outputSchema,
+      source: "suprapay/doors/operations.ts:SUPRAPAY_DOOR_OPERATIONS",
+    }),
+  );
+
 /**
  * The catalogue. One adapter call per capability family — never
  * a per-operation entry. Order is family order, then declaration
@@ -171,6 +200,7 @@ export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ...SUPRASET_DOOR_OPERATIONS,
   ...SUPRALIN_DOOR_OPERATIONS,
   ...docOperations(),
+  ...payOperations(),
 ];
 
 /** Picker-style read: all operations, or one capability slug's. */

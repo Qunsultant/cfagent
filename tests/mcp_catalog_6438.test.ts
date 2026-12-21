@@ -27,6 +27,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import {
+  GENERATED_PAY_TOOLS,
   GENERATED_SCREENER_TOOLS,
   MCP_PROMPTS,
   MCP_RESOURCES,
@@ -34,6 +35,7 @@ import {
   MCP_TOOLS,
 } from "../src/mcps/openaimp/index";
 import { SCREENER_OPERATIONS } from "../src/supra/suprares/doors/screenerRoutes";
+import { SUPRAPAY_DOOR_OPERATIONS } from "@supra/pay";
 import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import {
   buildMcpCatalog,
@@ -128,13 +130,15 @@ describe("mcp catalog 6438 — the served catalogue is the served registry", () 
       sortedNames(MCP_TOOLS.map((t) => t.name)),
     );
     // Factory commands are a strict subset; the remainder is exactly
-    // the generated screener tools (count derived from SCREENER_OPERATIONS), never platform commands.
+    // the generated screener + SupraPay direct-door tools (counts
+    // derived from their operation registries), never platform commands.
     expect(GENERATED_SCREENER_TOOLS).toHaveLength(SCREENER_OPERATIONS.length);
+    expect(GENERATED_PAY_TOOLS).toHaveLength(SUPRAPAY_DOOR_OPERATIONS.length);
     expect(
       sortedNames(catalog.tools.map((t) => t.name).filter(
         (n) => !factory.some((t) => t.name === n),
       )),
-    ).toEqual(sortedNames(GENERATED_SCREENER_TOOLS.map((t) => t.name)));
+    ).toEqual(sortedNames([...GENERATED_SCREENER_TOOLS, ...GENERATED_PAY_TOOLS].map((t) => t.name)));
     const byName = new Map(MCP_TOOLS.map((t) => [t.name, t]));
     for (const tool of catalog.tools) {
       const expected = byName.get(tool.name);
