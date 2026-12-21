@@ -213,6 +213,14 @@ export const CAPABILITY_OASF_SKILLS: Record<string, OasfSkillRef[]> = {
  */
 export const MCP_FAMILY_OASF_SKILLS: Record<string, OasfSkillRef[]> = {
   "generated-screener-doors": [SK.financialReporting, SK.regulatedFinanceOperations],
+  // #7793: generated SupraKno knowledge/web/NLQ doors (non-factory toolNames).
+  "generated-suprakno-doors": [
+    SK.ragDocumentOrDatabaseQa,
+    SK.semanticUnderstanding,
+    SK.queryGeneration,
+    SK.webSearch,
+    SK.webScraping,
+  ],
   "core-mcp-commands": [
     SK.ragDocumentOrDatabaseQa,
     SK.paymentsIntegration,
