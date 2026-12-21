@@ -41,15 +41,6 @@ export const SupraDocGenerateMcpInput = z.object({
 });
 export const SupraDocGetInput = z.object({ key: z.string().min(1) });
 export const SupraDocListInput = z.object({ limit: z.number().int().min(1).max(200).optional() });
-export const SUPRADOC_OPERATIONS = {
-  generate_report_asset: { input: SupraDocGenerateInput },
-  get_report_asset: { input: SupraDocGetInput },
-  list_report_assets: { input: SupraDocListInput },
-} as const;
-export type SupraDocOperation = keyof typeof SUPRADOC_OPERATIONS;
-/** Queue-ready request envelope; SupraFlo registration later consumes this shape unchanged. */
-export interface SupraDocQueuedRequest { operation: SupraDocOperation; actingLogin: string; input: unknown; queuedAt: string; stages: readonly ["generate","store","serve-register","publish"]; }
-
 /** Response contracts: same one schema home as inputs; V2 route and MCP share these shapes. */
 export const SupraDocFailure = z.object({ ok: z.literal(false), code: z.string(), error: z.string() });
 export const SupraDocOutcome = z.object({ format: z.string(), status: z.string(), key: z.string().optional(), fileName: z.string().optional(), error: z.string().optional() });
@@ -63,6 +54,34 @@ export const SupraDocGetResponse = z.union([
   z.object({ ok: z.literal(true), fileName: z.string(), byteLength: z.number(), base64: z.string() }),
   SupraDocFailure,
 ]);
+
+/**
+ * #7793: each operation declares method/path/scope/description +
+ * input/output schemas once, in the SupraReg declaration fields,
+ * so OPERATION_CATALOGUE (@supra/reg/operations) aggregates it
+ * with no per-operation list edit. Paths are the V2 door routes
+ * (src/api/v2/routes/supradocRoutes.ts).
+ */
+export const SUPRADOC_OPERATIONS = {
+  generate_report_asset: {
+    input: SupraDocGenerateInput, output: SupraDocGenerateResponse,
+    method: "post", path: "/api/v2/supradoc/generate", scope: "write",
+    description: "Generate report asset from canonical payload (formats selectable; optional schedule/publish/payment)",
+  },
+  get_report_asset: {
+    input: SupraDocGetInput, output: SupraDocGetResponse,
+    method: "get", path: "/api/v2/supradoc/assets/{key}", scope: "read",
+    description: "Get one report asset by key",
+  },
+  list_report_assets: {
+    input: SupraDocListInput, output: SupraDocListResponse,
+    method: "get", path: "/api/v2/supradoc/assets", scope: "read",
+    description: "List acting user report assets",
+  },
+} as const;
+export type SupraDocOperation = keyof typeof SUPRADOC_OPERATIONS;
+/** Queue-ready request envelope; SupraFlo registration later consumes this shape unchanged. */
+export interface SupraDocQueuedRequest { operation: SupraDocOperation; actingLogin: string; input: unknown; queuedAt: string; stages: readonly ["generate","store","serve-register","publish"]; }
 
 /** Coded outcome -> HTTP status, defined once in the door schema home.
  * A coded failure is never HTTP 200; unknown codes fail closed as 500. */
