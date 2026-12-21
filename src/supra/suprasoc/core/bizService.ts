@@ -57,6 +57,7 @@ import type { CommercialStore } from "../../../data/commercialPorts";
 import type { TenantDirectory } from "../../../data/tenantDirectoryPorts";
 import type { StoreOperators } from "../../../data/storeOperatorsPorts";
 import { axisIds, resolveValue } from "../../../config/vocabulary";
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "supra/suprasoc/core/bizService",
@@ -158,7 +159,7 @@ export async function manageCategories(input: any, context: SocDoorContext) {
 
   if (action === "create") {
     const name = String(input.name || "").trim();
-    if (!name) throw new Error("Category name is required for create");
+    if (!name) throw new BusinessError("Category name is required for create");
     const slug = categoryCreateSlug(name, input.slug, mode);
     const id = categoryCreateId(slug, name, input.id, mode);
     const values = categoryCreateValues(name, input, mode, await categoriesRepo.count());
@@ -176,9 +177,9 @@ export async function manageCategories(input: any, context: SocDoorContext) {
   }
 
   if (action === "update") {
-    if (!input.id) throw new Error("Category id is required for update");
+    if (!input.id) throw new BusinessError("Category id is required for update");
     const existing = await categoriesRepo.findById(input.id);
-    if (mode === "rest" && !existing) throw new Error(`Category ${input.id} not found`);
+    if (mode === "rest" && !existing) throw new BusinessError(`Category ${input.id} not found`);
     const patch = existing
       ? categoryUpdatePatch(existing, input, mode)
       : categoryUpdatePatch(
@@ -201,14 +202,14 @@ export async function manageCategories(input: any, context: SocDoorContext) {
     // {success: true}); mcp mode keeps the legacy throw.
     if (!input.id) {
       if (mode === "rest") return { success: true };
-      throw new Error("Category id is required for delete");
+      throw new BusinessError("Category id is required for delete");
     }
     const deleted = await categoriesRepo.delete(input.id);
     context.audit("category.deleted", "orchestrator", { id: input.id });
     return { success: true, deleted, id: input.id };
   }
 
-  throw new Error(`Unsupported action: ${action}`);
+  throw new BusinessError(`Unsupported action: ${action}`);
 }
 
 export async function manageReferrals(input: any, context: SocDoorContext) {
@@ -226,7 +227,7 @@ export async function manageReferrals(input: any, context: SocDoorContext) {
   if (action === "create") {
     const title = String(input.title || "").trim();
     const url = String(input.url || "").trim();
-    if (!title || !url) throw new Error("title and url are required for referral creation");
+    if (!title || !url) throw new BusinessError("title and url are required for referral creation");
 
     const defaults = referralCreateValues(input, mode);
     const referral = await referralsRepo.create({
@@ -249,12 +250,12 @@ export async function manageReferrals(input: any, context: SocDoorContext) {
     // the legacy throw + new-count return.
     if (!input.id) {
       if (mode === "rest") return { success: true };
-      throw new Error("Referral id is required for track_click");
+      throw new BusinessError("Referral id is required for track_click");
     }
     const current = await referralsRepo.findById(input.id);
     if (!current) {
       if (mode === "rest") return { success: true };
-      throw new Error(`Referral ${input.id} not found`);
+      throw new BusinessError(`Referral ${input.id} not found`);
     }
     const updated = await referralsRepo.update(input.id, { clicks: (current.clicks || 0) + 1 });
     if (mode === "rest") return { success: true };
@@ -264,14 +265,14 @@ export async function manageReferrals(input: any, context: SocDoorContext) {
   if (action === "delete") {
     if (!input.id) {
       if (mode === "rest") return { success: true };
-      throw new Error("Referral id is required for delete");
+      throw new BusinessError("Referral id is required for delete");
     }
     const deleted = await referralsRepo.delete(input.id);
     context.audit("referral.deleted", "orchestrator", { id: input.id });
     return { success: true, deleted, id: input.id };
   }
 
-  throw new Error(`Unsupported action: ${action}`);
+  throw new BusinessError(`Unsupported action: ${action}`);
 }
 
 export async function manageExternalAds(input: any, context: SocDoorContext) {
@@ -288,7 +289,7 @@ export async function manageExternalAds(input: any, context: SocDoorContext) {
   if (action === "create") {
     const title = String(input.title || "").trim();
     const targetUrl = String(input.targetUrl || "").trim();
-    if (!title || !targetUrl) throw new Error("title and targetUrl are required for external ad creation");
+    if (!title || !targetUrl) throw new BusinessError("title and targetUrl are required for external ad creation");
 
     const values = externalAdCreateValues(title, input, mode);
     const ad = await externalAdsRepo.create({
@@ -305,10 +306,10 @@ export async function manageExternalAds(input: any, context: SocDoorContext) {
   if (action === "update") {
     // #1721: legacy MCP had no update action — mcp mode keeps the
     // verbatim throw; route mode applies the route field set.
-    if (mode === "mcp") throw new Error("Unsupported action: update");
-    if (!input.id) throw new Error("Ad id is required for update");
+    if (mode === "mcp") throw new BusinessError("Unsupported action: update");
+    if (!input.id) throw new BusinessError("Ad id is required for update");
     const existing = await externalAdsRepo.findById(input.id);
-    if (!existing) throw new Error(`Ad ${input.id} not found`);
+    if (!existing) throw new BusinessError(`Ad ${input.id} not found`);
     const updated = await externalAdsRepo.update(input.id, externalAdUpdatePatch(existing, input));
     if (updated) {
       context.audit("external_ad.updated", "orchestrator", { id: updated.id, title: updated.title });
@@ -321,12 +322,12 @@ export async function manageExternalAds(input: any, context: SocDoorContext) {
     // or a missing ad (the route's silent shape); mcp mode throws.
     if (!input.id) {
       if (mode === "rest") return { success: false };
-      throw new Error("Ad id is required for impression recording");
+      throw new BusinessError("Ad id is required for impression recording");
     }
     const ad = await externalAdsRepo.findById(input.id);
     if (!ad) {
       if (mode === "rest") return { success: false };
-      throw new Error(`Ad ${input.id} not found`);
+      throw new BusinessError(`Ad ${input.id} not found`);
     }
     const newImp = (ad.impressions || 0) + 1;
     const updated = await externalAdsRepo.update(input.id, {
@@ -339,12 +340,12 @@ export async function manageExternalAds(input: any, context: SocDoorContext) {
   if (action === "click") {
     if (!input.id) {
       if (mode === "rest") return { success: false };
-      throw new Error("Ad id is required for click recording");
+      throw new BusinessError("Ad id is required for click recording");
     }
     const ad = await externalAdsRepo.findById(input.id);
     if (!ad) {
       if (mode === "rest") return { success: false };
-      throw new Error(`Ad ${input.id} not found`);
+      throw new BusinessError(`Ad ${input.id} not found`);
     }
     const newClicks = (ad.clicks || 0) + 1;
     const updated = await externalAdsRepo.update(input.id, {
@@ -357,7 +358,7 @@ export async function manageExternalAds(input: any, context: SocDoorContext) {
     return { success: true, clicks: updated?.clicks, earnings: updated?.earnings };
   }
 
-  throw new Error(`Unsupported action: ${action}`);
+  throw new BusinessError(`Unsupported action: ${action}`);
 }
 
 const EMPTY_LEDGER_PORT = {
@@ -435,7 +436,7 @@ export interface ManageTenantsSeams {
 function requireTenantId(input: ManageTenantsInput): string {
   const tenantId = input.tenantId?.trim() ?? "";
   if (!tenantId) {
-    throw new Error(`tenantId is required for action '${input.action}'`);
+    throw new BusinessError(`tenantId is required for action '${input.action}'`);
   }
   return tenantId;
 }
@@ -450,7 +451,7 @@ function requireTenantId(input: ManageTenantsInput): string {
 function resolveAxisValue(axis: "provider" | "broker", raw: string): string {
   const one = resolveValue(axis, raw);
   if (one.ok) return one.value;
-  throw new Error(`${one.code}: ${one.message}`);
+  throw new BusinessError(`${one.code}: ${one.message}`);
 }
 
 /** Exported for the #5500 pin — a pure function; no production caller changes. */
@@ -477,7 +478,7 @@ export function buildIntent(input: ManageTenantsInput): BizCopilotTenantIntent {
         patch.brokerId = resolveAxisValue("broker", input.brokerId);
       }
       if (Object.keys(patch).length === 0) {
-        throw new Error("at least one settings field is required for action 'settings-update'");
+        throw new BusinessError("at least one settings field is required for action 'settings-update'");
       }
       return { action: "settings-update", tenantId, patch };
     }
@@ -485,7 +486,7 @@ export function buildIntent(input: ManageTenantsInput): BizCopilotTenantIntent {
       const tenantId = requireTenantId(input);
       const userId = input.userId?.trim() ?? "";
       if (!userId) {
-        throw new Error("userId is required for action 'membership-write-refused'");
+        throw new BusinessError("userId is required for action 'membership-write-refused'");
       }
       return { action: "membership-write-refused", tenantId, userId };
     }
