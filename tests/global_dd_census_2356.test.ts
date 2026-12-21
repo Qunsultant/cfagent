@@ -88,11 +88,7 @@ function stripComments(src: string): string {
   return out;
 }
 const STRIPPED = new Map(SRC_FILES.map((f) => [f, stripComments(TEXT.get(f)!)]));
-// #7530 DO-exit: capability adapter homes are data layer too —
-// adapters land under src/supra/<capability>/adapters/ and speak
-// D1 there; above-layer means outside both homes.
-const isAboveLayer = (f: string): boolean =>
-  !f.startsWith("src/data/") && !/^src\/supra\/[^/]+\/adapters\//.test(f);
+const isAboveLayer = (f: string): boolean => !f.startsWith("src/data/");
 
 const STORAGE_EXEC_PATTERN =
   /(?:\bsql|\bstorage|this\.sql|ctx\.storage(?:\.sql)?|\.sql)\s*\.\s*exec\s*\(/g;
@@ -592,9 +588,11 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   unified_schedules: {
     layer: ["src/data/doSqliteUnifiedScheduleAdapter.ts"],
   },
-  mas_enrichment_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/supra/supratap/adapters/d1EnrichmentAdapter.ts"] },
+  mas_enrichment_runs: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
   mas_messages: {
-    layer: ["src/data/schemaComponent/doDmlEntries.ts"],
+    // #7977: D1 transcript/history rowid reads live in the D1 DML
+    // catalogue (dmlEntries.ts), alongside the DO catalogue entries.
+    layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/dmlEntries.ts"],
   },
   mas_events: {
     layer: ["src/data/schemaComponent/doDmlEntries.ts", "src/data/schemaComponent/dmlEntries.ts"],
@@ -615,46 +613,46 @@ const PORTED_TABLE_WRITERS: Record<string, { layer: string[]; bypass?: Record<st
   mas_referrals: { layer: [] },
   webhook_replay_nonces: { layer: [] },
   mas_options_chain_cache: { layer: [] },
-  mas_reports: { layer: ["src/data/doSqliteCanonicalReportStoreAdapter.ts", "src/supra/suprakno/adapters/d1CanonicalReportStoreAdapter.ts"] },
-  mas_goals: { layer: ["src/data/doSqliteGoalScenarioAdapter.ts", "src/supra/suprares/adapters/d1GoalScenarioAdapter.ts"] },
-  mas_scenarios: { layer: ["src/data/doSqliteGoalScenarioAdapter.ts", "src/supra/suprares/adapters/d1GoalScenarioAdapter.ts"] },
-  mas_outcomes: { layer: ["src/data/doSqliteGoalScenarioAdapter.ts", "src/supra/suprares/adapters/d1GoalScenarioAdapter.ts"] },
+  mas_reports: { layer: ["src/data/doSqliteCanonicalReportStoreAdapter.ts"] },
+  mas_goals: { layer: ["src/data/doSqliteGoalScenarioAdapter.ts"] },
+  mas_scenarios: { layer: ["src/data/doSqliteGoalScenarioAdapter.ts"] },
+  mas_outcomes: { layer: ["src/data/doSqliteGoalScenarioAdapter.ts"] },
   mas_job_outcomes: {
-    layer: ["src/data/doSqliteJobOutcomeAdapter.ts", "src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts"],
+    layer: ["src/data/doSqliteJobOutcomeAdapter.ts"],
   },
   mas_job_outcomes_meta: {
-    layer: ["src/data/doSqliteJobOutcomeAdapter.ts", "src/data/schemaComponent/doDmlEntries.ts", "src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts"],
+    layer: ["src/data/doSqliteJobOutcomeAdapter.ts", "src/data/schemaComponent/doDmlEntries.ts"],
   },
-  mas_strategy_reviews: { layer: ["src/data/doSqliteStrategyReviewAdapter.ts", "src/supra/suprares/adapters/d1StrategyReviewAdapter.ts"] },
-  mas_outcome_tracking: { layer: ["src/data/doSqliteOutcomeTrackingAdapter.ts", "src/supra/supralin/adapters/d1OutcomeTrackingAdapter.ts"] },
-  mas_comparison_arm_outcomes: { layer: ["src/data/doSqliteComparisonLedgerAdapter.ts", "src/supra/supralin/adapters/d1ComparisonLedgerAdapter.ts"] },
-  mas_screening_activity: { layer: ["src/data/doSqliteScreeningActivityAdapter.ts", "src/supra/suprarec/adapters/d1ScreeningActivityAdapter.ts"] },
-  mas_challengers: { layer: ["src/data/doSqliteChallengerAdapter.ts", "src/supra/suprares/adapters/d1ChallengerAdapter.ts"] },
-  mas_challenger_approvals: { layer: ["src/data/doSqliteChallengerAdapter.ts", "src/supra/suprares/adapters/d1ChallengerAdapter.ts"] },
-  mas_challenger_promotions: { layer: ["src/data/doSqliteChallengerAdapter.ts", "src/supra/suprares/adapters/d1ChallengerAdapter.ts"] },
-  mas_strategy_bank_active: { layer: ["src/data/doSqliteChallengerAdapter.ts", "src/supra/suprares/adapters/d1ChallengerAdapter.ts"] },
-  mas_strategy_weights_v2: { layer: ["src/data/doSqliteStrategyWeightsAdapter.ts", "src/supra/suprares/adapters/d1StrategyWeightsAdapter.ts"] },
-  mas_strategy_weight_versions: { layer: ["src/data/doSqliteStrategyWeightsAdapter.ts", "src/supra/suprares/adapters/d1StrategyWeightsAdapter.ts"] },
-  mas_strategy_weight_caps: { layer: ["src/data/doSqliteStrategyPolicyAdapter.ts", "src/supra/suprares/adapters/d1StrategyPolicyAdapter.ts"] },
-  mas_strategy_gates: { layer: ["src/data/doSqliteStrategyPolicyAdapter.ts", "src/supra/suprares/adapters/d1StrategyPolicyAdapter.ts"] },
-  mas_strategy_bank_proposals: { layer: ["src/data/doSqliteReselectionAdapter.ts", "src/supra/suprares/adapters/d1ReselectionAdapter.ts"] },
-  mas_adaptation_audit: { layer: ["src/data/doSqliteAdaptationAuditAdapter.ts", "src/supra/supralin/adapters/d1AdaptationAuditAdapter.ts"] },
+  mas_strategy_reviews: { layer: ["src/data/doSqliteStrategyReviewAdapter.ts"] },
+  mas_outcome_tracking: { layer: ["src/data/doSqliteOutcomeTrackingAdapter.ts"] },
+  mas_comparison_arm_outcomes: { layer: ["src/data/doSqliteComparisonLedgerAdapter.ts"] },
+  mas_screening_activity: { layer: ["src/data/doSqliteScreeningActivityAdapter.ts"] },
+  mas_challengers: { layer: ["src/data/doSqliteChallengerAdapter.ts"] },
+  mas_challenger_approvals: { layer: ["src/data/doSqliteChallengerAdapter.ts"] },
+  mas_challenger_promotions: { layer: ["src/data/doSqliteChallengerAdapter.ts"] },
+  mas_strategy_bank_active: { layer: ["src/data/doSqliteChallengerAdapter.ts"] },
+  mas_strategy_weights_v2: { layer: ["src/data/doSqliteStrategyWeightsAdapter.ts"] },
+  mas_strategy_weight_versions: { layer: ["src/data/doSqliteStrategyWeightsAdapter.ts"] },
+  mas_strategy_weight_caps: { layer: ["src/data/doSqliteStrategyPolicyAdapter.ts"] },
+  mas_strategy_gates: { layer: ["src/data/doSqliteStrategyPolicyAdapter.ts"] },
+  mas_strategy_bank_proposals: { layer: ["src/data/doSqliteReselectionAdapter.ts"] },
+  mas_adaptation_audit: { layer: ["src/data/doSqliteAdaptationAuditAdapter.ts"] },
   mas_async_jobs: {
     // #7505: live statements are DML catalogue entries; the deprecated DO adapter is frozen.
     layer: ["src/data/doSqliteAsyncJobAdapter.deprecated.ts", "src/data/schemaComponent/dmlEntries.ts"],
   },
-  mas_runs: { layer: ["src/data/doSqliteRunRegistryAdapter.ts", "src/supra/suprarec/adapters/d1RunRegistryAdapter.ts"] },
-  mas_run_aliases: { layer: ["src/data/doSqliteRunRegistryAdapter.ts", "src/supra/suprarec/adapters/d1RunRegistryAdapter.ts"] },
+  mas_runs: { layer: ["src/data/doSqliteRunRegistryAdapter.ts"] },
+  mas_run_aliases: { layer: ["src/data/doSqliteRunRegistryAdapter.ts"] },
   mas_autopilot: { layer: ["src/data/schemaComponent/doDmlEntries.ts"] },
   mas_policy_verdicts: { layer: ["src/data/doSqlitePolicyVerdictAdapter.ts"] },
   mas_report_confirmations: { layer: ["src/data/doSqliteReportConfirmationAdapter.ts"] },
-  mas_screener_presets: { layer: ["src/data/doSqliteScreenerPresetAdapter.ts", "src/supra/suprares/adapters/d1ScreenerPresetAdapter.ts"] },
-  usage_events: { layer: ["src/data/doSqliteUsageEventAdapter.ts", "src/supra/supralin/adapters/d1UsageEventAdapter.ts"] },
+  mas_screener_presets: { layer: ["src/data/doSqliteScreenerPresetAdapter.ts"] },
+  usage_events: { layer: ["src/data/doSqliteUsageEventAdapter.ts"] },
   research_settings: { layer: ["src/data/doSqliteResearchStoreAdapter.ts"] },
   research_task_store: { layer: ["src/data/doSqliteResearchStoreAdapter.ts"] },
   research_runs: { layer: ["src/data/doSqliteResearchStoreAdapter.ts"] },
   research_evaluations: { layer: ["src/data/doSqliteResearchStoreAdapter.ts"] },
-  screen_run_locks: { layer: ["src/data/doSqliteScreenRunLockAdapter.ts", "src/supra/suprarec/adapters/d1ScreenRunLockAdapter.ts"] },
+  screen_run_locks: { layer: ["src/data/doSqliteScreenRunLockAdapter.ts"] },
   quote_source_setting: { layer: ["src/data/schemaComponent/dmlEntries.ts"] },
   resource_sql_ops: { layer: ["src/data/schemaComponent/dmlEntries.ts"] },
   resource_daily_rollups: { layer: ["src/data/schemaComponent/dmlEntries.ts"] },
