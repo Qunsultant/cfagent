@@ -1010,7 +1010,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/services/stockCopilotRsiMode.ts", "resolveStockCopilotRsiMode", "standalone", 1, "CANONICAL"],
   ["src/services/stockCopilotRsiMode.ts", "resolveStockCopilotRsiModeState", "standalone", 1, "CANONICAL"],
   ["src/services/stockCopilotSessions.ts", "resolveCopilotSessions", "standalone", 1, "CANONICAL"],
-  ["src/services/stockReportFormatStatus.ts", "resolveStockReportFormatStatus", "standalone", 1, "CANONICAL"],
+  ["src/supra/supradoc/core/stockReportFormatStatus.ts", "resolveStockReportFormatStatus", "standalone", 1, "CANONICAL"],
   ["src/supra/suprapub/core/tenantChannelGate.ts", "resolveTenantChannelGate", "standalone", 1, "CANONICAL"],
   ["src/supra/suprapub/core/tenantChannelGate.ts", "resolveTenantChannelGateForTenant", "standalone", 1, "CANONICAL"], // #7890 by-tenant gate (validated ExecutionContext tenant, no login re-resolution)
   ["src/supra/suprapub/adapters/deliveryRetry.ts", "resolveDeliveryRetryPolicy", "standalone", 1, "CANONICAL"], // #7890 one pub.retry policy read shared by send door + queue consumer
@@ -1094,7 +1094,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   // Issue #6659 — the report-body access point's env policy resolver.
   // CANONICAL: it answers a NEW question (the report-body store's policy),
   // not a tenant/context question the universal resolver owns.
-  ["src/config/reportBodyStore.ts", "resolveReportBodyStorePolicy", "standalone", 1, "CANONICAL"],
+  ["src/supra/supradoc/config/reportBodyStore.ts", "resolveReportBodyStorePolicy", "standalone", 1, "CANONICAL"],
   // Issue #4171 — the feed workflow-residency activation's resolvers.
   // CANONICAL: each answers a NEW question no existing resolver answers
   // (the feed residency switch, the feed workflow outcome poll bound,

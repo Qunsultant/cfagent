@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { generateOptionsPdf, optionsPdfFileName } from "@supra/doc";
 import { generateScreenerPdf, screenerPdfFileName } from "@supra/doc";
 import { fetchSupraDocArtifact } from "../src/supra/supradoc/adapters/fetch";
-import { r2KeyForStorageKey } from "../src/services/reportBlobStore";
+import { r2KeyForStorageKey } from "@supra/doc/storage";
 import { deliverScreenerToSlackA2A } from "@supra/pub";
 import { handleScreenerResearchRoutes as handleScreenerResearchRoutesOnly } from "../src/server/routes/handlers/screenerResearch";
 import { createScreenerService } from "../src/supra/suprares/core/screenerService";

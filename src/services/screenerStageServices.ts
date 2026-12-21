@@ -67,7 +67,7 @@ import { ScreenerTaskLedger, evaluateScreenerOutcome } from "./screenerTaskLedge
 import { applyPortfolioContextToOpportunities } from "./portfolioContextRanking";
 import { generateStockReportArtifacts } from "@supra/doc";
 import { generateAndStoreGoalScreenArtifacts } from "@supra/doc";
-import { getReportPdf } from "./reportBlobStore";
+import { getReportPdf } from "@supra/doc/storage";
 import { ETradeService } from "./etrade";
 import { createD1McpStore } from "../data/d1McpStore";
 import { checkAndChargeUserRequestQuotaAsync, resolveUserRequestQuota } from "@supra/sec/throttle/userRequestQuota";

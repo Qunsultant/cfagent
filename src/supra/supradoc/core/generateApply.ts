@@ -110,7 +110,7 @@ import {
   type GenerateJobDefinition,
   type GenerateJobRegistry,
 } from "./generateJobs";
-import { bytesToBase64 } from "../../../services/reportBlobStore";
+import { bytesToBase64 } from "../adapters/reportBlobStore";
 import type {
   GeneratedCanonicalRecord,
   GeneratedDatasetStore,

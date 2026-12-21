@@ -684,7 +684,7 @@ export const SCHEDULER_CENSUS: readonly SchedulerCensusEntry[] = [
     supratikPath: "The one recurring cycle outside the scheduler: a market-data refresh loop, not a schedule — it re-drives its own refresh, it never arms a schedule row or dispatches a job.",
   },
   {
-    file: "src/services/reportBodyStore.ts",
+    file: "src/supra/supradoc/adapters/reportBodyStore.ts",
     kind: "timer",
     count: 1,
     disposition: "declared-consumer",

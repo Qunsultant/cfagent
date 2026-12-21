@@ -41,7 +41,7 @@ import {
   runCanonicalIndexBackfillPage,
   shouldFireReportsIndexBackfillTick,
   REPORTS_BACKFILL_FAILED_CODE,
-} from "../../../services/reportSemanticIndex";
+} from "@supra/doc/storage";
 // Issue #3527 S5 — the reports canonical-index sweep is a
 // registered scheduled job now: its outcomes record into the same
 // #2037 sink + #1333 run store as the other tick jobs. Helpers
@@ -1821,7 +1821,7 @@ function runConfirmationToItem(row: {
   // keeps lexical-only when the bindings are absent.
   if (path.endsWith("/reports/semantic-search") && request.method === "GET") {
     try {
-      const { semanticSearchReports, mergeSearchHits } = await import("../../../services/reportSemanticIndex");
+      const { semanticSearchReports, mergeSearchHits } = await import("@supra/doc/storage");
       const { searchScheduledReports } = await import("../../../services/scheduledReports");
       const query = url.searchParams.get("q") || "";
       if (!query.trim()) {

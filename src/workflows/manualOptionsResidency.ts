@@ -248,7 +248,7 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
         const key = `${OPTIONS_XLSX_KEY_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
         await withRetry(async () => {
           const { generateOptionsXlsx, optionsXlsxFileName } = await import("@supra/doc");
-          const { putReportPdf } = await import("../services/reportBlobStore");
+          const { putReportPdf } = await import("@supra/doc/storage");
           const bytes = generateOptionsXlsx(result as never);
           const fileName = optionsXlsxFileName(result as never);
           await putReportPdf(env, input.storage as never, key, fileName, bytes);
@@ -282,7 +282,7 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
         const key = `${OPTIONS_CSV_KEY_PREFIX}${crypto.randomUUID().slice(0, 8)}`;
         await withRetry(async () => {
           const { generateOptionsCsv, optionsCsvFileName } = await import("@supra/doc");
-          const { putReportPdf } = await import("../services/reportBlobStore");
+          const { putReportPdf } = await import("@supra/doc/storage");
           const bytes = new TextEncoder().encode(generateOptionsCsv(result as never));
           const fileName = optionsCsvFileName(result as never);
           await putReportPdf(env, input.storage as never, key, fileName, bytes, "text/csv");
@@ -381,7 +381,7 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
           (env as { SLACK_CHANNEL?: string }).SLACK_CHANNEL;
         const summary = `📊 Options Contract Screen — ${symbolsLabel(screenFilter, screenUniverseLabel)}\n${shaped["totalUnderlyingsScanned"] ?? 0} underlyings scanned · ${shaped["totalContractsEvaluated"] ?? 0} contracts evaluated · ${shaped["matchedCount"] ?? 0} matched.\n${String(shaped["filterSummary"] ?? "")}`;
         try {
-          const { getReportPdf } = await import("../services/reportBlobStore");
+          const { getReportPdf } = await import("@supra/doc/storage");
           const pdfData = shaped["pdfKey"] ? await getReportPdf(env, input.storage as never, String(shaped["pdfKey"])) : null;
           const xlsxData = shaped["xlsxKey"] ? await getReportPdf(env, input.storage as never, String(shaped["xlsxKey"])) : null;
           const csvData = shaped["csvKey"] ? await getReportPdf(env, input.storage as never, String(shaped["csvKey"])) : null;
@@ -448,7 +448,7 @@ export function createManualOptionsResidencyDelivery(input: ManualOptionsResiden
           try {
             const { ETradeEmailTradingService } = await import("../trading");
             const emailService = new ETradeEmailTradingService(env as never, undefined, userLogin);
-            const { getReportPdf } = await import("../services/reportBlobStore");
+            const { getReportPdf } = await import("@supra/doc/storage");
             const pdfData = shaped["pdfKey"] ? await getReportPdf(env, input.storage as never, String(shaped["pdfKey"])) : null;
             const xlsxData = shaped["xlsxKey"] ? await getReportPdf(env, input.storage as never, String(shaped["xlsxKey"])) : null;
             const sent = await sendOptionsRunEmail(

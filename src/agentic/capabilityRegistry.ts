@@ -577,7 +577,7 @@ export const COMPOSITION_MEMORY: MemoryEntry[] = [
   {
     id: "memory-report-semantic-index",
     capability: "Stored reports embedded at generation time for semantic recall",
-    source: "src/services/reportSemanticIndex.ts (#337)",
+    source: "src/supra/supradoc/adapters/reportSemanticIndex.ts (#337)",
     status: "shipped",
     verification: "tests/report-semantic-index.test.ts",
   },

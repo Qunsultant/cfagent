@@ -73,11 +73,11 @@ import { getSymbolEventCalendar } from "./eventCalendar";
 import { resolvePipelinePolicy } from "@supra/set";
 import { SHARD_RETRY_BUCKET } from "./shardJobs";
 import { withRetry } from "./resilience";
-import { getReportPdf, putReportPdf } from "./reportBlobStore";
+import { getReportPdf, putReportPdf } from "@supra/doc/storage";
 import { persistOptionsServeReportFromEnv, recordPipelineGenerateReportFromEnv } from "@supra/pub/research";
 import { createWorkflowScreenDeliverService } from "@supra/pub/screen";
 import { type ScreenerRunOutcome } from "@supra/pub/delivery";
-import type { PipelineGenerateReportDoor } from "./canonicalReportLeg";
+import type { PipelineGenerateReportDoor } from "@supra/doc/storage";
 import type { ScheduledReportInput } from "./scheduledReports";
 import {
   assembleOptionsResultForServe,

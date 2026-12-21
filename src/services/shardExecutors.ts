@@ -977,7 +977,7 @@ async function storeFormat(
   // Serve-side honesty: the blob must read back, or the store
   // shard fails — a mas_reports row must never point at bytes
   // that are not there.
-  const { getReportPdf } = await import("./reportBlobStore");
+  const { getReportPdf } = await import("@supra/doc/storage");
   const stored = await getReportPdf(deps.env as any, deps.storage as any, key);
   if (!stored) {
     // Issue #2621 P0 (options only): an unverifiable blob
@@ -1074,7 +1074,7 @@ export async function executeShardJob(
     const prefix = chain.screenType === "options"
       ? (format === "xlsx" ? "options:xlsx:" : "options:csv:")
       : (format === "xlsx" ? "screener:xlsx:" : "screener:csv:");
-    const { putReportPdf } = await import("./reportBlobStore");
+    const { putReportPdf } = await import("@supra/doc/storage");
     // Issue #2869 slice 3: the tabular leg runs through the
     // tabular-aware stage consumer (src/workflows/
     // stageTabularConsumer.ts) — persisted assemble dataset

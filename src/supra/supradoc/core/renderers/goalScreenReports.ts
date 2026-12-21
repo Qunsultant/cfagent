@@ -328,7 +328,7 @@ export async function generateAndStoreGoalScreenArtifacts(
   // → env-only, as before.
   settings?: Record<string, string | undefined>
 ): Promise<GoalScreenArtifactOutcome> {
-  const { putReportPdf } = await import("../../../../services/reportBlobStore");
+  const { putReportPdf } = await import("../../adapters/reportBlobStore");
   const { resolvePipelinePolicy } = await import("@supra/set");
   const { withRetry } = await import("../../../../services/resilience");
   const { codedMessage, hasOutcomeCodePrefix } = await import("../../../../outcomes/outcomeAspects");

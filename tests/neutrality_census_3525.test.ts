@@ -1857,8 +1857,8 @@ const BASELINE: Array<[string, string, number]> = [
   // the hardcoded platform name inside the provider. This is the value that
   // replaces a hardcode, so the row is a replacement, not a new brand use.
   ["src/config/researchJobConfig.ts", "etrade", 1],
-  ["src/config/reportGeneratorModes.ts", "etrade", 1],
-  ["src/config/reportGeneratorModes.ts", "yahoo", 3],
+  ["src/supra/supradoc/config/reportGeneratorModes.ts", "etrade", 1],
+  ["src/supra/supradoc/config/reportGeneratorModes.ts", "yahoo", 3],
   ["src/config/restTwinsModes.ts", "alpaca", 1],
   ["src/config/restTwinsModes.ts", "etrade", 3],
   // #7221 INTEGRATION: the trades in-memory mode resolver names the

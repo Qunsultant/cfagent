@@ -172,7 +172,7 @@ import { storeReportAtGeneration } from "./scheduledReports";
 import { storeOptionsCanonicalReport } from "./optionsServeRecord";
 import { getEventCalendarCoverage, getSymbolEventCalendar } from "./eventCalendar";
 import { createD1DeliveryClaims } from "../data/d1DeliveryClaimsAdapter";
-import { getReportPdf, putReportPdf, r2OnlyBlobMetaStorage } from "./reportBlobStore";
+import { getReportPdf, putReportPdf, r2OnlyBlobMetaStorage } from "@supra/doc/storage";
 import { generateOptionsXlsx, optionsXlsxFileName } from "@supra/doc";
 import { generateOptionsCsv, optionsCsvFileName } from "@supra/doc";
 import { OPTIONS_CSV_KEY_PREFIX } from "@supra/doc";

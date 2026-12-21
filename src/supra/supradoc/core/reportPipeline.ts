@@ -241,7 +241,7 @@ export async function generateReportStage(
     // (retry.report — PIPELINE_REPORT_RETRY_* / pipeline.retry.report).
     const { resolvePipelinePolicy } = await import("@supra/set");
     const { withRetry } = await import("../../../services/resilience");
-    const { putReportPdf, r2OnlyBlobMetaStorage } = await import("../../../services/reportBlobStore");
+    const { putReportPdf, r2OnlyBlobMetaStorage } = await import("../adapters/reportBlobStore");
     const storage = residencyStorage ?? r2OnlyBlobMetaStorage;
     const policy = resolvePipelinePolicy(env as Record<string, unknown>, settings);
     const asset = await withRetry(

@@ -48,7 +48,7 @@ import {
   REPORT_GENERATOR_1731_PINS,
   REPORT_GENERATOR_1731_SWITCHES,
   reportGeneratorPin,
-} from "../src/config/reportGeneratorModes";
+} from "@supra/doc/storage";
 import {
   generateReportPdf,
   getReportFileName,

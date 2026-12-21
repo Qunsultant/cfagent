@@ -38,7 +38,7 @@ import type { ScreenerRunResult } from "../../suprares/ports/screenerPorts";
 
 import { BusinessError, codedMessage } from "../../../outcomes/outcomeAspects";
 import { resolvePipelinePolicy } from "@supra/set";
-import { getReportPdf, putReportPdf } from "../../../services/reportBlobStore";
+import { getReportPdf, putReportPdf } from "../adapters/reportBlobStore";
 import { withRetry } from "../../../services/resilience";
 import * as XLSX from "@e965/xlsx";
 // Issue #7213: the report modules are imported directly, not through the
@@ -58,7 +58,7 @@ import {
   renderTabularXlsx,
 } from "@supra/doc";
 import { runReportPipeline } from "./reportPipeline";
-import type { StockReportFormatStatus } from "../../../services/stockReportFormatStatus";
+import type { StockReportFormatStatus } from "./stockReportFormatStatus";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
 

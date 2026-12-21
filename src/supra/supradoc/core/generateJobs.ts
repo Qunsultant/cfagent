@@ -60,7 +60,7 @@
  */
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import * as XLSX from "@e965/xlsx";
-import { base64ToBytes } from "../../../services/reportBlobStore";
+import { base64ToBytes } from "../adapters/reportBlobStore";
 import { scrubFailureMessage, type DataProviderId, type IndexId } from "../../../trading";
 import {
   type AnalyzedDatasetArtifact,
@@ -363,7 +363,7 @@ import {
   createTenantAwareCanonicalReportStore,
   type CanonicalReportStoreSeam,
   type PipelineGenerateReportDoor,
-} from "../../../services/canonicalReportLeg";
+} from "./canonicalReportLeg";
 
 /**
  * @deprecated SupraDoc (#7152) — the tenant-aware canonical leg

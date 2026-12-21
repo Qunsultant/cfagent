@@ -183,7 +183,7 @@ describe("4d family census: surface-1 execution sites", () => {
   it("every consumer file reaches zero; the two named remainders hold exactly", () => {
     const zero = [
       "src/services/scheduledReports.ts",
-      "src/services/reportSemanticIndex.ts",
+      "src/supra/supradoc/adapters/reportSemanticIndex.ts",
       "src/services/screenerPresetResolution.ts",
       "src/agents/orchestrator/autopilot.ts",
       "src/agents/orchestrator/chatTurnHelpers.ts",
@@ -221,7 +221,7 @@ describe("4d family census: surface-1 execution sites", () => {
       // global_dd_census_2356 pin note); 23 since #2863:
       // getRowByRunIdForOwner; 25 since #4507: the two dedupe
       // SELECTs (pair scan + per-pair row list).
-      ["src/data/doSqliteCanonicalReportStoreAdapter.ts", 25],
+      ["src/supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts", 25],
       // 5 since #5235: listAllWithDetail SELECT (revenue-summary
       // coverage cut). 9 since #3185: the ensure probe (PRAGMA) +
       // conditional tenant_id ALTER + tenant index exec + the
@@ -235,11 +235,11 @@ describe("4d family census: surface-1 execution sites", () => {
     }
     for (const f of [
       "src/data/orchestratorTablePorts.ts",
-      "src/data/canonicalReportStorePorts.ts",
+      "src/supra/supradoc/ports/canonicalReportStorePorts.ts",
       "src/data/inMemoryOrchestratorTableAdapters.ts",
-      "src/data/inMemoryCanonicalReportStoreAdapters.ts",
+      "src/supra/supradoc/adapters/inMemoryCanonicalReportStoreAdapters.ts",
       "src/data/createOrchestratorTablePorts.ts",
-      "src/data/createCanonicalReportStorePorts.ts",
+      "src/supra/supradoc/adapters/createCanonicalReportStorePorts.ts",
     ]) {
       expect(count(read(f), STORAGE_EXEC_PATTERN), f).toBe(0);
       expect(count(read(f), AS_ANY_EXEC_PATTERN), f).toBe(0);
@@ -280,7 +280,7 @@ describe("4d family census: writer sets", () => {
   it("the canonical-report write side and usage_events name exactly the new adapters", () => {
     // #7298 migrated mas_reports into D1; #7279 externalized DDL into 0000_initial_schema.sql.
     expect(writerSet("mas_reports")).toEqual([
-      "src/data/doSqliteCanonicalReportStoreAdapter.ts",
+      "src/supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts",
       "src/data/migrations/0000_initial_schema.sql",
     ]);
     expect(writerSet("usage_events")).toEqual([

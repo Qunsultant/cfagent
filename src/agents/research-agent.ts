@@ -997,7 +997,7 @@ export class ResearchAgent extends PortThink {
     bytes: Uint8Array
   ): Promise<string | null> {
     try {
-      const { putReportPdf } = await import("../services/reportBlobStore");
+      const { putReportPdf } = await import("@supra/doc/storage");
       const perRunKey = `${RESEARCH_PDF_KEY_PREFIX}${fileName}`;
       await putReportPdf(this.env, this.ctx.storage, perRunKey, fileName, bytes);
       await putReportPdf(this.env, this.ctx.storage, RESEARCH_PDF_LATEST_KEY, fileName, bytes);
@@ -1019,7 +1019,7 @@ export class ResearchAgent extends PortThink {
     pdfKey: string
   ): Promise<{ bytes: Uint8Array; fileName: string } | null> {
     try {
-      const { getReportPdf } = await import("../services/reportBlobStore");
+      const { getReportPdf } = await import("@supra/doc/storage");
       const key = pdfKey === "latest" ? RESEARCH_PDF_LATEST_KEY : pdfKey;
       return await getReportPdf(this.env, this.ctx.storage, key);
     } catch {
@@ -1049,7 +1049,7 @@ export class ResearchAgent extends PortThink {
   ): Promise<import("../trading").ResearchWorkbookOutcome> {
     const { withRetry } = await import("../services/resilience");
     const { resolvePipelinePolicy } = await import("@supra/set");
-    const { putReportPdf } = await import("../services/reportBlobStore");
+    const { putReportPdf } = await import("@supra/doc/storage");
     const { generateResearchReportXlsx, generateResearchReportCsv } = await import("@supra/doc");
     const { researchReportFileName } = await import("../trading");
     const policy = resolvePipelinePolicy(this.env as unknown as Record<string, unknown>).retry.report;

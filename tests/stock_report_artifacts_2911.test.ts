@@ -23,7 +23,7 @@ import path from "node:path";
 import {
   resolveStockReportFormatStatus,
   stockReportFormatStatusLabel,
-} from "../src/services/stockReportFormatStatus";
+} from "@supra/doc/storage";
 import {
   generateStockReportArtifacts,
   generateStockTabularBytes,

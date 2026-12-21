@@ -34,7 +34,7 @@ import {
 import { InMemoryAnalyzedDatasetStore } from "../src/data/inMemoryAnalyzedDatasetAdapter";
 import { InMemoryGeneratedDatasetStore } from "../src/data/inMemoryGeneratedDatasetAdapter";
 import type { AnalyzedDatasetStoreInput } from "../src/data/analyzedDatasetPorts";
-import { base64ToBytes } from "../src/services/reportBlobStore";
+import { base64ToBytes } from "@supra/doc/storage";
 import type { DataProviderId, IndexId } from "../src/trading";
 
 const T0 = Date.parse("2026-11-07T12:00:00.000Z");

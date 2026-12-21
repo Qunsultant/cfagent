@@ -18,7 +18,7 @@ import {
   goalScreenFileName,
   isGoalScreenArtifactKey,
 } from "@supra/doc";
-import { r2KeyForStorageKey } from "../src/services/reportBlobStore";
+import { r2KeyForStorageKey } from "@supra/doc/storage";
 import { runSummaryFromReport } from "../src/services/runSummaries";
 import type { GoalDrivenScreenResult } from "../src/services/goalDrivenScreen";
 
@@ -108,7 +108,7 @@ describe("goal-screen empty reports (#1335)", () => {
     const { generateAndStoreGoalScreenArtifacts } = await import(
       "@supra/doc"
     );
-    const { getReportPdf } = await import("../src/services/reportBlobStore");
+    const { getReportPdf } = await import("@supra/doc/storage");
     const map = new Map<string, unknown>();
     const storage = {
       get: async (k: string) => map.get(k),

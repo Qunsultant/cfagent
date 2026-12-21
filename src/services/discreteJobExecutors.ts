@@ -90,7 +90,7 @@ import {
   runCanonicalIndexBackfillAll,
   shouldFireReportsIndexBackfillTick,
   type CanonicalIndexBackfillOutcome,
-} from "./reportSemanticIndex";
+} from "@supra/doc/storage";
 
 const structuredLog = createStructuredLogger(createObservabilitySink({}), {
   component: "services/discreteJobExecutors",

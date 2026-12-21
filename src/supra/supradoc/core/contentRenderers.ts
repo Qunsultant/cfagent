@@ -47,7 +47,7 @@ import {
   renderReportFormat,
   type GenerateReportDocument,
 } from "./generateJobs";
-import { base64ToBytes } from "../../../services/reportBlobStore";
+import { base64ToBytes } from "../adapters/reportBlobStore";
 import {
   SUPRADOC_UNSUPPORTED_FORMAT,
   SupraDocError,

@@ -19,11 +19,11 @@ import type { BlobObject, BlobStore } from "../src/services/blobStorePorts";
 import {
   clearReportBodyNegativeCache,
   createReportBodyStore,
-} from "../src/services/reportBodyStore";
+} from "@supra/doc/storage";
 import {
   DEFAULT_REPORT_BODY_STORE_POLICY,
   resolveReportBodyStorePolicy,
-} from "../src/config/reportBodyStore";
+} from "@supra/doc/storage";
 
 function fakeStore(initial: Record<string, string> = {}) {
   const objects = new Map(Object.entries(initial));

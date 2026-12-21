@@ -22,7 +22,7 @@ import {
   createCanonicalReportStorePorts,
   createInMemoryCanonicalReportStorePorts,
   type CanonicalReportStorePorts,
-} from "../src/data/createCanonicalReportStorePorts";
+} from "@supra/doc/storage";
 import {
   createInMemoryOrchestratorTablePorts,
   createOrchestratorTablePorts,

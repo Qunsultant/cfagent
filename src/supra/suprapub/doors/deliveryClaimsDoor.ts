@@ -2,7 +2,7 @@
  * Issue #4438 — the durable delivery-suppression claims door
  * (audit item E-3 from #3943's §15): the seam + door + both
  * ends' adapters, in one leaf module (the canonical leg's
- * shape, src/services/canonicalReportLeg.ts).
+ * shape, src/supra/supradoc/core/canonicalReportLeg.ts).
  *
  * The problem: the workflow residency has no host SQLite of
  * its own, so its deliver stage claimed into a bare

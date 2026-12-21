@@ -38,7 +38,7 @@
  */
 import type { AgentContext } from "agents";
 import type { SqlStorage } from "../orm";
-import { createFormatAssetStore } from "../services/reportBlobStore";
+import { createFormatAssetStore } from "@supra/doc/storage";
 import type { Env } from "../types";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import { createD1JobStageEventStore } from "../data/d1JobStageEventAdapter";
@@ -166,7 +166,7 @@ import {
   optionsChainStepDepsForWorkflow,
   type OptionsChainStepDeps,
 } from "../services/optionsChainPipelineJobs";
-import type { PipelineGenerateReportDoor } from "../services/canonicalReportLeg";
+import type { PipelineGenerateReportDoor } from "@supra/doc/storage";
 import { createDefaultResearchStepDeps } from "../services/researchPipelineJobs";
 import { buildAnalyzeJobRegistry } from "../services/analyzeJobs";
 import {

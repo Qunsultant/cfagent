@@ -349,7 +349,7 @@ describe("Goal Screen Workflow & Reports End-to-End (#2625)", () => {
       getGoalScreenArtifactByKey: vi.fn(async (key: string) => {
         const { isGoalScreenArtifactKey } = await import("@supra/doc");
         if (!isGoalScreenArtifactKey(key)) return null;
-        const { getReportPdf } = await import("../src/services/reportBlobStore");
+        const { getReportPdf } = await import("@supra/doc/storage");
         return getReportPdf(env, blobStorage, key);
       }),
     };

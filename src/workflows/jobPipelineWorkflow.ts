@@ -36,7 +36,7 @@ import { PortThinkWorkflow } from "./portThinkWorkflow";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import type { DefaultProgress } from "agents/workflows";
 import type { Env } from "../types";
-import { createFormatAssetStore } from "../services/reportBlobStore";
+import { createFormatAssetStore } from "@supra/doc/storage";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import {
   createJobPipelineStoresFromD1,
@@ -123,7 +123,7 @@ import type { JobRunOutcome } from "../services/jobPipelineEngine";
 import { createShardJobAdapter } from "../data/createShardJobPorts";
 import { meshTraceStoreForEnv } from "../data/createMeshTracePorts";
 import { recordWorkflowTraceHop } from "../observability/meshTrace";
-import { storeParentScreenReportCanonical } from "../services/parentScreenReportStore";
+import { storeParentScreenReportCanonical } from "@supra/doc/storage";
 import type { ScreenerCollationTailDeps } from "./screenerCollation";
 import { screenCommandFromArtifact } from "./screenerCollation";
 

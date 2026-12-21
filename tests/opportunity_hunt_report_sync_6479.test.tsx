@@ -31,7 +31,7 @@ import {
   renderOpportunityHuntPdf,
 } from "@supra/doc";
 import { cleanForPdf } from "@supra/doc";
-import { formatReportTimestamp } from "../src/services/reportTimestamp";
+import { formatReportTimestamp } from "@supra/doc/storage";
 
 const { mockSeries, mockChart, mockCreateChart } = vi.hoisted(() => {
   const mockSeries = {

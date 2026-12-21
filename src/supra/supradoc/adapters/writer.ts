@@ -20,7 +20,7 @@
  *   null on bad input / unbound AGENT_DB / store error).
  */
 import { scrubFailureMessage } from "../../../trading";
-import { createFormatAssetStore } from "../../../services/reportBlobStore";
+import { createFormatAssetStore } from "./reportBlobStore";
 import {
   storeReportAtGeneration,
   type CanonicalStoreResult,

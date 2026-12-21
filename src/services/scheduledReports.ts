@@ -55,7 +55,7 @@
  *
  * Issue #2359 (#1976 step 4d, ADR 0022 D-A): the seam's
  * STATEMENTS moved behind the canonical-report store ports
- * (src/data/canonicalReportStorePorts.ts — the write port 3c
+ * (src/supra/supradoc/ports/canonicalReportStorePorts.ts — the write port 3c
  * deferred, the read port, and the usage-event port for the
  * metering section below). Issue #6101 (step 8): the seam reads and
  * writes D1 agent_reports through the audit-report port
@@ -89,7 +89,7 @@ import { DataFoundationCode } from "../aspects/errorCodes";
 import {
   createCanonicalReportStorePorts,
   type CanonicalReportStorePorts,
-} from "../data/createCanonicalReportStorePorts";
+} from "@supra/doc/storage";
 import { createAuditReportAdapter } from "../data/createAuditReportPorts";
 import { ensureAuditReportSchema } from "../data/d1AuditReportAdapter";
 import type {
@@ -105,8 +105,8 @@ import type { JobRunRecord } from "./jobRunRecords";
 import {
   type CanonicalReportForIndex,
   type IndexEnv,
-} from "./reportSemanticIndex";
-import { type CanonicalReportForAiSearchIndex } from "./reportAiSearchIndex";
+} from "@supra/doc/storage";
+import { type CanonicalReportForAiSearchIndex } from "@supra/doc/storage";
 import { publishDocument, reportBodyR2Key, vectorizeTargetAttempted } from "@supra/doc/publish";
 
 /**
@@ -119,7 +119,7 @@ import { publishDocument, reportBodyR2Key, vectorizeTargetAttempted } from "@sup
 export { reportBodyR2Key } from "@supra/doc/publish";
 // Issue #6659 — the ONE access point for report bodies (bounded reads,
 // terminal absence, negative cache, per-caller metrics).
-import { createReportBodyStore } from "./reportBodyStore";
+import { createReportBodyStore } from "@supra/doc/storage";
 import { postUsageEventBestEffort } from "./usageEventProjectionPosting";
 import { createStructuredLogger } from "../observability/structuredLogger";
 import { createObservabilitySink } from "../observability/createObservabilityPorts";
@@ -1419,7 +1419,7 @@ export async function storeReportAtGeneration(
  * callers at deprecation: src/supra/suprapub/adapters/reportDispatch.ts
  * (4 sites — outside the consolidation slice's files, migration
  * is a coordinator follow-up); src/api/huntHonoApp.ts,
- * src/services/parentScreenReportStore.ts and
+ * src/supra/supradoc/adapters/parentScreenReportStore.ts and
  * src/supra/suprapub/adapters/workflowScreenDelivery.ts are migrated.
  */
 export async function storeReportAtGenerationWithR2(

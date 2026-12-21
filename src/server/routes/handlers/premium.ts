@@ -81,7 +81,7 @@ import {
 } from "../../../config/agenticPaymentsModes";
 import { levelsFromOutcome } from "../../../config/modeSwitch";
 import { universalModesOf } from "../../../config/universalModes";
-import { createCanonicalReportStorePorts } from "../../../data/createCanonicalReportStorePorts";
+import { createCanonicalReportStorePorts } from "@supra/doc/storage";
 import { createCommercialAdapter } from "../../../data/createCommercialPorts";
 import { createSubscriptionAdapter } from "../../../data/createSubscriptionPorts";
 import { resolveTenantDataProviderSelection } from "../../../services/tenantProviders";

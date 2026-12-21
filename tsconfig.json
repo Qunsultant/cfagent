@@ -213,6 +213,7 @@
       "@supra/pod": ["./src/supra/suprapod/index.ts"],
       "@supra/doc/publish": ["./src/supra/supradoc/publish.ts"],
       "@supra/doc/client": ["./src/supra/supradoc/client/index.ts"],
+      "@supra/doc/storage": ["./src/supra/supradoc/storage.ts"],
       "@supra/doc": ["./src/supra/supradoc/index.ts"]
     }
   },

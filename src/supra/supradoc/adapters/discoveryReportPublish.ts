@@ -63,7 +63,7 @@ export async function generateAndStoreDiscoveryReport(args: {
   }
   const { withRetry } = await import("../../../services/resilience");
   const { resolvePipelinePolicy } = await import("@supra/set");
-  const { putReportPdf } = await import("../../../services/reportBlobStore");
+  const { putReportPdf } = await import("./reportBlobStore");
   const policy = resolvePipelinePolicy(args.env as Record<string, unknown>, args.settings).retry.report;
   const id = reportId(args.input);
 
