@@ -59,6 +59,7 @@
       "@supra/pub": ["./src/supra/suprapub/index.ts"],
       "@supra/reg/client": ["./src/supra/suprareg/client/index.ts"],
       "@supra/reg/seeding": ["./src/supra/suprareg/seeding/index.ts"],
+      "@supra/reg/operations": ["./src/supra/suprareg/catalogue/operationCatalogue.ts"],
       "@supra/reg": ["./src/supra/suprareg/index.ts"],
       "@supra/rec/ports": ["./src/supra/suprarec/ports/index.ts"],
       "@supra/rec": ["./src/supra/suprarec/index.ts"],

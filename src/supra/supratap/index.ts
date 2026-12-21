@@ -23,6 +23,7 @@
  * evidence of the commands/registry kind.
  */
 export * from "./feed/index";
+export * from "./adapters/providers/ishares/holdingsCsvFetcher";
 
 /** Home identity marker (#7631 directory structure). */
 export const SUPRATAP_IDENTITY = {
