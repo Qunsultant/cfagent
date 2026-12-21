@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { optionsPdfFileName } from "../src/trading/optionsReportPdf";
+import { optionsPdfFileName } from "@supra/doc";
 import type { OptionScreenResult } from "../src/types";
 
 /**

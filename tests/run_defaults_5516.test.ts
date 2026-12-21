@@ -129,7 +129,7 @@ describe("#5516 run-level defaults are externalized", () => {
       "src/services/orderCancellation.ts",
       "src/supra/suprapub/adapters/orderExecutionNotifier.ts",
       "src/supra/suprapub/adapters/screenerPublishers.ts",
-      "src/trading/screenerReportPdf.ts",
+      "src/supra/supradoc/core/renderers/screenerReportPdf.ts",
       "src/trading/screeningSchemas.ts",
       "src/client/TradeHub.tsx",
       "src/client/BrokerDynamicMenu.tsx",
