@@ -455,7 +455,7 @@ export type DoNameForUser =
 
 /**
  * Issue #1759 — the cutover decision, executed (see the header
- * note and docs/architecture/security/iaaa-login-key-cutover-1759.md):
+ * note and docs/architecture/design/sechub-design.md):
  * ALIAS-FOREVER for DO names. A DO name is resolved for a user,
  * not for a login string:
  * - A wired user WITH an alias resolves to the alias login — the

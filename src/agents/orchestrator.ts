@@ -19,9 +19,6 @@ import type { ToolSet } from "ai";
 import { getWorkersAIModel } from "./model";
 import { actorGateway } from "../services/cloudflareActorGateway";
 import { copilotRegistrationForSourceTab } from "../services/copilotChannels";
-import { runBizCopilotTenantBranch } from "../services/bizCopilotTenants";
-import { runBizCopilotAccountBranch } from "../services/bizCopilotAccounts";
-import { runBizCopilotChannelBranch } from "../services/bizCopilotChannels";
 import type { JobOutcomeInput } from "../data/jobOutcomePorts";
 import type { JobRunTrigger } from "../data/jobRunRecordPorts";
 import {
@@ -3060,21 +3057,9 @@ export class OrchestratorAgent extends PortThink {
       }
     }
 
-    // Issue #4515 (BizCopilot slice 1): the BizCopilot tenant
-    // branch — the auto-options-research branch's shape. The
-    // branch lives in src/services/bizCopilotTenants.ts (the
-    // orchestrator stays within its #992 size budget); the
-    // deterministic outcome below is narrated by the model.
-    const bizCopilotTenantContext = await runBizCopilotTenantBranch({ sourceTab, userText, env: this.env, userLogin,
-      audit: (type, payload) => this.audit(type, "orchestrator", payload) });
-
-    // Issue #4516 (BizCopilot slice 2): the account branch, same shape as the tenant branch above (see src/services/bizCopilotAccounts.ts).
-    const bizCopilotAccountContext = await runBizCopilotAccountBranch({ sourceTab, userText, env: this.env, userLogin,
-      getOrm: () => this.getOrm(), audit: (type, payload) => this.audit(type, "orchestrator", payload) });
-
-    // Issue #4517 (BizCopilot slice 3): the channel branch, same shape as the branches above (see src/services/bizCopilotChannels.ts).
-    const bizCopilotChannelContext = await runBizCopilotChannelBranch({ sourceTab, userText, env: this.env, userLogin,
-      audit: (type, payload) => this.audit(type, "orchestrator", payload) });
+    // Issue #7466: BizCopilot tenant/account/channel administration
+    // runs only through the manage_tenants / manage_accounts /
+    // manage_channels MCP tools — no deterministic branch in the turn.
 
     const { memoryContext, vectorContext } = await this.assembleGrounding(userText);
     // #2488/#2496: the CHAT_NLQ_MODE gate at the Think layer. The
@@ -3228,16 +3213,9 @@ export class OrchestratorAgent extends PortThink {
         // the gate; its steering stays the flagged-off default.
         chatNlqEnabled: nlqGate.mode === "on",
         copilotExecutionMode,
-        // Issue #4515: the BizCopilot tenant outcome, when the
-        // branch executed — the model narrates it, nothing else.
-        bizCopilotTenantContext,
-        // Issue #4516: the BizCopilot account outcome — the model narrates it, nothing else.
-        bizCopilotAccountContext,
-        // Issue #4517: the BizCopilot channel outcome — the model narrates it, nothing else.
-        bizCopilotChannelContext,
       }),
       maxSteps: this.maxSteps,
-      ...(isAutoOptionsResearchRequest || bizCopilotTenantContext || bizCopilotAccountContext || bizCopilotChannelContext
+      ...(isAutoOptionsResearchRequest
         ? { activeTools: [] as string[] }
         : nlqGate.activeTools
           ? { activeTools: nlqGate.activeTools }

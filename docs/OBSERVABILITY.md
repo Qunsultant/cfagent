@@ -46,7 +46,7 @@ session-scoped event record, read by the Audit Vault page
 (`?tab=audit-vault`). It is NOT the canonical audit store — that is
 the IAAA audit store (`recordAuditEvent`, SessionStore DO
 `iaaa-audit:` keys), decided with evidence in
-`docs/architecture/security/audit-canonical-store-5084.md`. Whether
+`docs/architecture/security/sechub-architecture.md`. Whether
 the Vault should read the canonical store is its own decision
 (issue #5264).
 

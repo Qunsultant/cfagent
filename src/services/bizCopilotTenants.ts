@@ -50,12 +50,11 @@
  * trail, and adoption is a PR.
  */
 
-import { handlePlatformTenantRoutes, isTenantIdShaped } from "../server/routes/handlers/platformTenants";
+import { handlePlatformTenantRoutes } from "../server/routes/handlers/platformTenants";
 import { platformPath, platformPathParams } from "../data/platformUrlCatalog";
 import type { CommercialStore } from "../data/commercialPorts";
 import type { TenantDirectory } from "../data/tenantDirectoryPorts";
 import type { StoreOperators } from "../data/storeOperatorsPorts";
-import { copilotRegistrationForSourceTab } from "./copilotChannels";
 
 /** The Tenants page every BizCopilot tenant result links, so the user can open and verify what was done. */
 export const BIZCOPILOT_TENANTS_PAGE_URL =
@@ -96,215 +95,12 @@ export type BizCopilotTenantIntent =
       patch?: BizCopilotTenantSettingsPatch;
     };
 
-function normalize(text: string): string {
-  return text.trim().replace(/\s+/g, " ").replace(/[?.!]+$/, "").trim();
-}
 
 function isInterval(value: string): number | null {
   const n = Number(value);
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
-/**
- * Parse one tenant command. Returns null for anything that is not
- * an explicit tenant command — the turn then proceeds normally.
- * A recognizable command shape with its tenant id missing
- * returns a needs-identifier intent instead of null (#4701): the
- * turn then answers asking for the id, never falling through to
- * a model that denies the capability exists.
- */
-export function parseBizCopilotTenantIntent(text: string): BizCopilotTenantIntent | null {
-  const raw = normalize(text);
-  if (!raw) return null;
-  const lower = raw.toLowerCase();
-
-  // Membership writes are a deterministic refusal, never a route call.
-  const membership = /^(?:add|invite|remove)(?: a)? (?:member|user) (\S+) (?:to|from) (?:tenant )?(\S+)$/i.exec(raw);
-  if (membership) {
-    const userId = membership[1];
-    const tenantId = membership[2];
-    if (userId && isTenantIdShaped(tenantId)) {
-      return { action: "membership-write-refused", tenantId, userId };
-    }
-    return null;
-  }
-
-  if (/^(?:list|show|display)(?: me)? (?:all )?(?:the )?tenants?$/.test(lower)) {
-    return { action: "list" };
-  }
-
-  const create = /^(?:create|add)(?: a)? tenant (?:named |called )?(\S+)$/i.exec(raw);
-  if (create) {
-    const tenantId = create[1];
-    if (isTenantIdShaped(tenantId)) return { action: "create", tenantId };
-    return null;
-  }
-
-  const members = /^(?:show|display|list)(?: me)? (?:the )?members(?: of)? (?:tenant )?(\S+)$/i.exec(raw);
-  if (members) {
-    const tenantId = members[1];
-    if (isTenantIdShaped(tenantId)) return { action: "detail", tenantId };
-    return null;
-  }
-
-  const settingsRead =
-    /^(?:(?:show|display|get)(?: me)? (?:the )?settings|what are (?:the )?settings)(?: for| of)? (?:tenant )?(\S+)$/i.exec(raw);
-  if (settingsRead) {
-    const tenantId = settingsRead[1];
-    if (isTenantIdShaped(tenantId)) return { action: "settings-read", tenantId };
-    return null;
-  }
-
-  const adsOff = /^(?:(?:turn|switch|set) ads (on|off)|(?:enable|disable) ads)(?: for)? (?:tenant )?(\S+)$/.exec(lower);
-  if (adsOff) {
-    const tenantId = adsOff[2];
-    if (!isTenantIdShaped(tenantId)) return null;
-    const enabled = adsOff[1] === "on" || lower.startsWith("enable");
-    return { action: "settings-update", tenantId, patch: { adsEnabled: enabled } };
-  }
-
-  const refreshToggle =
-    /^(?:(?:turn|switch|set) auto-?refresh (on|off)|(?:enable|disable) auto-?refresh)(?: for)? (?:tenant )?(\S+)$/.exec(lower);
-  if (refreshToggle) {
-    const tenantId = refreshToggle[2];
-    if (!isTenantIdShaped(tenantId)) return null;
-    const enabled = refreshToggle[1] === "on" || lower.startsWith("enable");
-    return { action: "settings-update", tenantId, patch: { autoRefreshEnabled: enabled } };
-  }
-
-  const refreshInterval =
-    /^set auto-?refresh interval (?:to )?(\d+) ?(?:seconds?|s)?(?: for)? (?:tenant )?(\S+)$/.exec(lower);
-  if (refreshInterval) {
-    const intervalS = isInterval(refreshInterval[1]);
-    const tenantId = refreshInterval[2];
-    if (intervalS === null || !isTenantIdShaped(tenantId)) return null;
-    return { action: "settings-update", tenantId, patch: { autoRefreshIntervalS: intervalS } };
-  }
-
-  const providersBoth =
-    /^set data provider to (\S+) and broker to (\S+)(?: for)? (?:tenant )?(\S+)$/i.exec(raw);
-  if (providersBoth) {
-    const tenantId = providersBoth[3];
-    if (!isTenantIdShaped(tenantId)) return null;
-    return {
-      action: "settings-update",
-      tenantId,
-      patch: { dataProviderId: providersBoth[1], brokerId: providersBoth[2] },
-    };
-  }
-
-  const providerOne = /^set (?:data )?provider to (\S+)(?: for)? (?:tenant )?(\S+)$/i.exec(raw);
-  if (providerOne) {
-    const tenantId = providerOne[2];
-    if (!isTenantIdShaped(tenantId)) return null;
-    return { action: "settings-update", tenantId, patch: { dataProviderId: providerOne[1] } };
-  }
-
-  const brokerOne = /^set broker to (\S+)(?: for)? (?:tenant )?(\S+)$/i.exec(raw);
-  if (brokerOne) {
-    const tenantId = brokerOne[2];
-    if (!isTenantIdShaped(tenantId)) return null;
-    return { action: "settings-update", tenantId, patch: { brokerId: brokerOne[1] } };
-  }
-
-  const detail = /^(?:show|display|get)(?: me)? (?:the )?tenant (\S+)(?: (?:details|members|info))?$/i.exec(raw);
-  if (detail) {
-    const tenantId = detail[1];
-    if (isTenantIdShaped(tenantId)) return { action: "detail", tenantId };
-    return null;
-  }
-
-  // Needs-identifier asks (#4701): the command shapes above with
-  // the tenant id missing. These run AFTER the complete shapes so
-  // a complete command always wins; each returns the deterministic
-  // ask outcome, never a route call. The trailing "for" / "for
-  // tenant" / "of tenant" tails are accepted — the id is still
-  // missing, so the ask is the same.
-  if (/^(?:create|add)(?: a)? tenant$/i.test(raw)) {
-    return { action: "needs-identifier", command: "create", tenantId: null };
-  }
-
-  if (/^(?:show|display|get)(?: me)? (?:the )?tenant(?: (?:details|members|info))?$/i.test(raw)) {
-    return { action: "needs-identifier", command: "detail", tenantId: null };
-  }
-
-  if (/^(?:show|display|list)(?: me)? (?:the )?members(?: (?:for|of))?(?: tenant)?$/i.test(raw)) {
-    return { action: "needs-identifier", command: "members", tenantId: null };
-  }
-
-  if (
-    /^(?:(?:show|display|get)(?: me)? (?:the )?settings|what are (?:the )?settings)(?: (?:for|of))?(?: tenant)?$/i.test(
-      raw,
-    )
-  ) {
-    return { action: "needs-identifier", command: "settings-read", tenantId: null };
-  }
-
-  const adsAsk = /^(?:(?:turn|switch|set) ads (on|off)|(?:enable|disable) ads)(?: for(?: tenant)?)?$/.exec(lower);
-  if (adsAsk) {
-    return {
-      action: "needs-identifier",
-      command: "settings-update",
-      tenantId: null,
-      patch: { adsEnabled: adsAsk[1] === "on" || lower.startsWith("enable") },
-    };
-  }
-
-  const refreshAsk =
-    /^(?:(?:turn|switch|set) auto-?refresh (on|off)|(?:enable|disable) auto-?refresh)(?: for(?: tenant)?)?$/.exec(lower);
-  if (refreshAsk) {
-    return {
-      action: "needs-identifier",
-      command: "settings-update",
-      tenantId: null,
-      patch: { autoRefreshEnabled: refreshAsk[1] === "on" || lower.startsWith("enable") },
-    };
-  }
-
-  const intervalAsk = /^set auto-?refresh interval (?:to )?(\d+) ?(?:seconds?|s)?(?: for(?: tenant)?)?$/.exec(lower);
-  if (intervalAsk) {
-    const intervalS = isInterval(intervalAsk[1]);
-    if (intervalS === null) return null;
-    return {
-      action: "needs-identifier",
-      command: "settings-update",
-      tenantId: null,
-      patch: { autoRefreshIntervalS: intervalS },
-    };
-  }
-
-  const providersBothAsk = /^set data provider to (\S+) and broker to (\S+)(?: for(?: tenant)?)?$/i.exec(raw);
-  if (providersBothAsk) {
-    return {
-      action: "needs-identifier",
-      command: "settings-update",
-      tenantId: null,
-      patch: { dataProviderId: providersBothAsk[1], brokerId: providersBothAsk[2] },
-    };
-  }
-
-  const providerAsk = /^set (?:data )?provider to (\S+)(?: for(?: tenant)?)?$/i.exec(raw);
-  if (providerAsk) {
-    return {
-      action: "needs-identifier",
-      command: "settings-update",
-      tenantId: null,
-      patch: { dataProviderId: providerAsk[1] },
-    };
-  }
-
-  const brokerAsk = /^set broker to (\S+)(?: for(?: tenant)?)?$/i.exec(raw);
-  if (brokerAsk) {
-    return {
-      action: "needs-identifier",
-      command: "settings-update",
-      tenantId: null,
-      patch: { brokerId: brokerAsk[1] },
-    };
-  }
-
-  return null;
-}
 
 interface BizCopilotTenantExecutorDeps {
   /** Worker env (carries the AGENT_DB binding) — the same env the HTTP dispatch passes. */
@@ -409,61 +205,6 @@ function settingsUpdateAskMessage(patch: BizCopilotTenantSettingsPatch): string 
   return "Which tenant should this settings change apply to? Name the tenant id — for example: Turn ads off for tenant acme.";
 }
 
-/**
- * The BizCopilot turn branch (called from
- * OrchestratorAgent.portBeforeTurn): on a BizCopilot turn whose
- * text parses as an explicit tenant command, execute it
- * deterministically through the Tenants page's own routes and
- * return the outcome context for the system prompt. Returns ""
- * when the turn is not a BizCopilot tenant command — the turn
- * then proceeds normally. Route-level failures are outcomes in
- * the returned context, never thrown; only an unexpected
- * transport failure inside the handler throws, and the caller
- * turns it into an ERROR context.
- */
-export async function runBizCopilotTenantBranch(deps: {
-  sourceTab?: string;
-  userText: string;
-  env: { AGENT_DB?: unknown };
-  userLogin: string;
-  audit: (type: string, payload: Record<string, unknown>) => void;
-  /** Test seams: the route handler composes the adapters from env when these are absent, exactly as the HTTP dispatch does. */
-  commercial?: CommercialStore | null;
-  directory?: TenantDirectory | null;
-  operators?: Pick<StoreOperators, "listOperators"> | null;
-}): Promise<string> {
-  if (copilotRegistrationForSourceTab(deps.sourceTab) !== BIZCOPILOT_REGISTRATION_ID) return "";
-  const intent = parseBizCopilotTenantIntent(deps.userText);
-  if (!intent) return "";
-  try {
-    const context = await executeBizCopilotTenantIntent(intent, {
-      env: deps.env,
-      userLogin: deps.userLogin,
-      commercial: deps.commercial,
-      directory: deps.directory,
-      operators: deps.operators,
-    });
-    deps.audit("bizcopilot.tenant_action_executed", {
-      sourceTab: deps.sourceTab,
-      action: intent.action,
-      tenantId: "tenantId" in intent ? intent.tenantId : null,
-      ...("command" in intent ? { command: intent.command } : {}),
-    });
-    return context;
-  } catch (error) {
-    deps.audit("bizcopilot.tenant_action_failed", {
-      sourceTab: deps.sourceTab,
-      action: intent.action,
-      tenantId: "tenantId" in intent ? intent.tenantId : null,
-      ...("command" in intent ? { command: intent.command } : {}),
-      error: error instanceof Error ? error.message : String(error),
-    });
-    return [
-      "BIZCOPILOT_TENANT_ERROR:",
-      error instanceof Error ? error.message : "The tenant action failed.",
-    ].join("\n");
-  }
-}
 
 /**
  * Execute a parsed tenant intent through the Tenants page's own

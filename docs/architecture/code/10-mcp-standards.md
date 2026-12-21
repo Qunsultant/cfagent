@@ -7,7 +7,7 @@ end-to-end rule for the tool itself.
 
 **Canonical sources.** ADR 0012 (scopes — `05` E6),
 `docs/architecture/agentic/mcp-server-inventory.md` (current, verified
-against the live registry), `docs/architecture/security/mcp-security.md`,
+against the live registry), `docs/architecture/security/sechub-architecture.md`,
 `src/config/asyncJobModes.ts`.
 
 **The surface at `9925ead8`.** `src/mcps/` holds 23 files: the `openaimp`

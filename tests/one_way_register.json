@@ -974,10 +974,12 @@
         "v2Api": [
           "src/api/v2/routes/messagingSocialRoutes.ts"
         ],
-        "mcp": [],
+        "mcp": [
+          "src/mcps/openaimp/bizCopilotAccountCommands.ts",
+          "src/mcps/openaimp/bizCopilotChannelCommands.ts"
+        ],
         "service": [],
         "missing": [
-          "mcp",
           "service"
         ]
       },
