@@ -97,6 +97,10 @@ export type RecOutput = z.infer<typeof recOutputSchema>;
  * hold; absent carriers keep the core's existing defaults/refusals.
  */
 export interface RecDoorContext {
+  // Hosts may hold only env carriers (MEMORY_READ_MODE / AGENT_DB);
+  // the core reads env defensively and refuses coded when a needed
+  // binding is absent, so env is not required to be a full Env.
+  env?: unknown;
   sessionId?: string;
   audit?: McpToolContext["audit"];
   orm?: McpToolContext["orm"];
@@ -112,7 +116,7 @@ export interface RecDoorOperation {
   scope: McpScope;
   method: "get" | "post";
   path: string;
-  inputSchema: z.ZodTypeAny;
+  inputSchema: z.ZodType<Record<string, unknown>>;
   outputSchema: typeof recOutputSchema;
   handler: (
     env: Env,
@@ -215,7 +219,7 @@ function define(
   description: string,
   scope: McpScope,
   method: RecDoorOperation["method"],
-  inputSchema: z.ZodTypeAny,
+  inputSchema: z.ZodType<Record<string, unknown>>,
 ): RecDoorOperation {
   return {
     operation,
@@ -336,12 +340,12 @@ export function isSupraRecTool(name: string): boolean {
 export async function executeSupraRecOperation(
   name: string,
   input: Record<string, unknown>,
-  context: RecDoorContext & { env: Env },
+  context: RecDoorContext,
 ): Promise<unknown> {
   const op = findSupraRecOperation(name);
   if (!op) throw new BusinessError(`SupraRec operation '${name}' is not registered`);
   const parsed = op.inputSchema.parse(input ?? {}) as Record<string, unknown>;
-  return RAW_EXECUTORS[op.operation](context.env, parsed, context);
+  return RAW_EXECUTORS[op.operation](context.env as Env, parsed, context);
 }
 
 export function registerSupraRecMcpTools(

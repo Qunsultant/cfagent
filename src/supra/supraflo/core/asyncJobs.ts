@@ -2630,7 +2630,7 @@ async function executeMcpToolCapability(
         toolName,
         {
           sessionId: ctx.sessionKey(),
-          audit: (type, agent, detail) => ctx.audit(type, agent, detail),
+          audit: (type, agent, detail) => ctx.audit(type, agent as AgentName, detail),
           decisionSink: createObservabilitySink(ctx.env),
         },
       );
@@ -2638,7 +2638,7 @@ async function executeMcpToolCapability(
         env: ctx.env,
         orm: ctx.getOrm(),
         sessionId: ctx.sessionKey(),
-        audit: (type, agent, detail) => ctx.audit(type, agent, detail),
+        audit: (type, agent, detail) => ctx.audit(type, agent as AgentName, detail),
       });
     }
     return executePlatformCommand(toolName, args, {
