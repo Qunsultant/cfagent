@@ -223,16 +223,11 @@ import { searchPlatformKnowledge } from "../../services/platformKnowledge";
 import { searchAiSearchNamespaceChunks } from "../../agents/aiSearchPaths";
 import {
   KNOWLEDGE_MODE_SWITCH,
-  MEMORY_READ_MODE_SWITCH,
   applyMemoryReadCap,
   knowledgeConfigErrorEvent,
   levelsForKnowledge,
-  levelsForMemory,
-  memoryConfigErrorEvent,
   resolveKnowledgeMode,
-  resolveMemoryReadMode,
   type KnowledgeMode,
-  type MemoryReadMode,
 } from "../../config/knowledgeMemoryModes";
 import {
   NLQ_MODE_SWITCH,
@@ -387,42 +382,6 @@ function resolveKnowledgeForTool(
     });
     context.audit(knowledgeConfigErrorEvent(), "orchestrator", {
       setting: KNOWLEDGE_MODE_SWITCH,
-      value: resolved.raw ?? "",
-      resolved: legacy,
-    });
-  }
-  return resolved.mode;
-}
-
-/**
- * #1723: resolves MEMORY_READ_MODE for one memory-list execution in
- * run > session > user > env > builtin order. `legacy` is the calling
- * surface's own legacy cap. Invalid wins fail closed to `legacy`,
- * logged + audited as memory.config_error. Callers resolve ONLY for
- * list: remember/delete/clear never consult the switch.
- */
-function resolveMemoryReadForList(
-  context: McpToolContext,
-  run: unknown,
-  legacy: MemoryReadMode
-): MemoryReadMode {
-  const resolved = resolveMemoryReadMode(
-    levelsForMemory(
-      context.scopedMemoryModes,
-      run,
-      (context.env as unknown as Record<string, unknown> | undefined)?.[MEMORY_READ_MODE_SWITCH]
-    ),
-    legacy
-  );
-  if (resolved.invalid) {
-    structuredLog.error(memoryConfigErrorEvent(), {
-      message: `[memory] invalid ${MEMORY_READ_MODE_SWITCH} value ${JSON.stringify(resolved.raw)} — failing closed to "${legacy}"`,
-      switch: MEMORY_READ_MODE_SWITCH,
-      raw: resolved.raw ?? null,
-      resolved: legacy,
-    });
-    context.audit(memoryConfigErrorEvent(), "orchestrator", {
-      setting: MEMORY_READ_MODE_SWITCH,
       value: resolved.raw ?? "",
       resolved: legacy,
     });
