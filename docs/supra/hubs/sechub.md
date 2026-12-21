@@ -235,8 +235,21 @@ key fails closed) — check whether #6819 can close.
 - Security-out-of-DO program: #6803 (Phase 0 #6804; slices #6837, #6989, #7036,
   #7080, #7126, #7143, #7173)
 - Security Hub service catalog (12 services):
-  `docs/architecture/security/security-hub-service-catalog.md`
+  `docs/architecture/security/sechub-architecture.md`
 - IAAA epic: #945; DID program: #5066; Observability: #5080
 - One-Way process: #7048 (CPO); SupraSec One-Way parent #7066
 - Platform definition: `docs/supra/suprahub.md`; capability owners:
   `config/brand.json`
+
+
+## Document index (#8003)
+
+- Plans: [sechub-plans.md](../../plans/sechub-plans.md)
+- Architecture: [sechub-architecture.md](../../architecture/security/sechub-architecture.md)
+- Design: [sechub-design.md](../../architecture/design/sechub-design.md)
+- Capabilities: [SupraSec](../suprasec.md), [SupraAud](../supraaud.md), [SupraWho](../suprawho.md), [SupraIVV](../supraivv.md)
+- Fleet rules: [document-index.md](../../agents/document-index.md), [documentation](../../documentation/index.md)
+- ADR: [adr/security](../../architecture/adr/security/)
+- Todo: [todo](../../architecture/security/todo/)
+
+SecHub not deployed (profile-gated off); no extraction until owner authorizes; fix SupraHub first. #CISO-bhdm
