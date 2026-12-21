@@ -45,8 +45,8 @@ The repo already has this pattern (ADR 0002, port-first): domain code depends on
 
 This question is not new. It was already decided, once, by the CBO lane with owner direction:
 
-- **ADR 0034 D7** (`docs/architecture/adr/0034-cbo-api-layer.md:253`): "use API Shield schema validation on the free tier, configured as code (Terraform provider or Cloudflare API calls in CI/CD, versioned in the repo, applied post-build)." Free-tier facts as verified 2026-11-18: 100 saved endpoints, 5 uploaded schemas, 200 KiB, Block-only; JWT + discovery Enterprise-only; mTLS on every plan; 1 rate-limit rule.
-- **Amended by D11** (`0034-cbo-api-layer.md:378`): the gateway is an OPTIONAL edge adapter only — the server is fully functional without it, and no slice may depend on edge validation being present.
+- **ADR 0034 D7** (`docs/architecture/adr/security/0003-cbo-api-layer.md:253`): "use API Shield schema validation on the free tier, configured as code (Terraform provider or Cloudflare API calls in CI/CD, versioned in the repo, applied post-build)." Free-tier facts as verified 2026-11-18: 100 saved endpoints, 5 uploaded schemas, 200 KiB, Block-only; JWT + discovery Enterprise-only; mTLS on every plan; 1 rate-limit rule.
+- **Amended by D11** (`security/0003-cbo-api-layer.md:378`): the gateway is an OPTIONAL edge adapter only — the server is fully functional without it, and no slice may depend on edge validation being present.
 - **Design doc §7** (`docs/architecture/application/cbo-api-layer-design.md:371`): same decision, with rollout (money paths first, split into ≤5 schemas, staging validation before Block) and a per-zone budget note (the `api` hostname shares the zone's 100-endpoint/5-schema budget).
 - **`docs/architecture/business/payments-cbo.md:244`**: same summary.
 
@@ -202,5 +202,5 @@ Notes: Cloudflare calculates schema size *after processing an upload*, so the up
 - Cloudflare API Shield overview — https://developers.cloudflare.com/api-shield/ ("Enterprise-only paid add-on")
 - Cloudflare Schema Validation — https://developers.cloudflare.com/api-shield/security/schema-validation/ (updated 2026-11-11)
 - Cloudflare Schema Validation API — https://developers.cloudflare.com/api-shield/security/schema-validation/api/ (updated 2026-09-29)
-- Repo: `docs/architecture/adr/0034-cbo-api-layer.md` D7/D11; `docs/architecture/application/cbo-api-layer-design.md` §7; `docs/architecture/business/payments-cbo.md:244`; `docs/supra/supralab.md` §3.3.3 (API Shield "not used"); `docs/supra/supravia.md`; `docs/supra/suprareg.md`; `src/security/openapiSpec.ts:987,1113`; `src/server/routes/core.ts:340-357`; `src/api/ingress.ts`; `wrangler.jsonc` (full read, main `54fe2f707`)
+- Repo: `docs/architecture/adr/security/0003-cbo-api-layer.md` D7/D11; `docs/architecture/application/cbo-api-layer-design.md` §7; `docs/architecture/business/payments-cbo.md:244`; `docs/supra/supralab.md` §3.3.3 (API Shield "not used"); `docs/supra/supravia.md`; `docs/supra/suprareg.md`; `src/security/openapiSpec.ts:987,1113`; `src/server/routes/core.ts:340-357`; `src/api/ingress.ts`; `wrangler.jsonc` (full read, main `54fe2f707`)
 - Free-tier WAF/rate-limit/Access figures: third-party summaries of Cloudflare's plans pages, checked Oct–Nov 2026 (see §3.3) — confirm in the dashboard before budgeting.

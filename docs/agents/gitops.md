@@ -665,15 +665,23 @@ update an ADR when it:
 - overturns a decision recorded in an existing ADR.
 
 Routine slices, bug fixes, docs-only conforming edits, and
-configuration changes do not need an ADR. Each ADR is one file,
-`NNNN-short-title.md`, with: Status (proposed → accepted →
+configuration changes do not need an ADR. ADRs are categorized by
+decision class (owner direction 2026-12-20, #8051): one folder per
+class under `docs/architecture/adr/<class>/`, each folder with its own
+numbering, cited as class + number. Anything built that is unnecessary
+or useless gets a deprecation ADR under `adr/deprecations/` (what,
+why, successor, zero-caller proof, archive path); every lane
+identifies deprecations daily. Each ADR is one file,
+`<class>/NNNN-short-title.md`, with: Status (proposed → accepted →
 superseded/deprecated), Context, Decision, Consequences, and
-Alternatives considered. ADRs are never deleted or rewritten: a changed
-decision gets a new ADR that supersedes the old one, and the old ADR's
-Status is updated to superseded with a pointer. The issue that makes
-the decision references the ADR, and the ADR references the issue and
-the implementing PR. `docs/architecture/adr/README.md` is the index and
-the template.
+Alternatives considered. ADRs are never deleted: a changed decision
+gets a new ADR that supersedes the old one, and the old ADR's Status
+is updated to superseded with a pointer; moves are renames preserving
+the old number in the header and the index mapping. The issue that
+makes the decision references the ADR, and the ADR references the
+issue and the implementing PR. `docs/architecture/adr/README.md` is
+the categorized index, folder survey, old-to-new mapping, and
+template; `tests/adr_structure_pin_8051.test.ts` pins the structure.
 
 ## 6. Branching and synchronization
 

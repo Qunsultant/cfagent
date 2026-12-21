@@ -1499,12 +1499,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/EXTERNAL_APIS_AND_ENDPOINTS_DIRECTORY.md", "alpaca", 3],
   ["docs/EXTERNAL_APIS_AND_ENDPOINTS_DIRECTORY.md", "etrade", 10],
   ["docs/EXTERNAL_APIS_AND_ENDPOINTS_DIRECTORY.md", "yahoo", 5],
-  ["docs/architecture/adr/0019-enrichment-yahoo-alpaca.md", "alpaca", 17],
-  ["docs/architecture/adr/0019-enrichment-yahoo-alpaca.md", "yahoo", 18],
+  ["docs/architecture/adr/integration/0004-enrichment-yahoo-alpaca.md", "alpaca", 17],
+  ["docs/architecture/adr/integration/0004-enrichment-yahoo-alpaca.md", "yahoo", 18],
   // #4935: ADR 0033's audit ledger names the broker publication module
   // it inventories (INTEGRATION — naming the provider is the
   // inventory's job).
-  ["docs/architecture/adr/data/0033-cross-store-consistency-contract.md", "etrade", 1],
+  ["docs/architecture/adr/data/0009-cross-store-consistency-contract.md", "etrade", 1],
   ["docs/architecture/agentic/agent-capabilities.md", "alpaca", 1],
   ["docs/architecture/agentic/job-system.md", "alpaca", 6],
   ["docs/architecture/agentic/job-system.md", "nasdaq", 2],
@@ -2507,13 +2507,15 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/product/options-report-inventory.md", "etrade", 4],
   ["docs/architecture/product/options-report-inventory.md", "yahoo", 1],
   ["docs/archive/assessment-01.md", "etrade", 3],
-  ["docs/architecture/adr/0001-derived-stable-identity.md", "etrade", 2],
-  ["docs/architecture/adr/0004-screener-workflows.md", "etrade", 2],
-  ["docs/architecture/adr/0008-market-data-circuit-breakers.md", "alpaca", 4],
-  ["docs/architecture/adr/0008-market-data-circuit-breakers.md", "etrade", 5],
-  ["docs/architecture/adr/0008-market-data-circuit-breakers.md", "yahoo", 7],
+  ["docs/architecture/adr/security/0001-derived-stable-identity.md", "etrade", 2],
+  ["docs/architecture/adr/application/0001-screener-workflows.md", "etrade", 2],
+  ["docs/architecture/adr/integration/0002-market-data-circuit-breakers.md", "alpaca", 4],
+  ["docs/architecture/adr/integration/0002-market-data-circuit-breakers.md", "etrade", 5],
+  ["docs/architecture/adr/integration/0002-market-data-circuit-breakers.md", "yahoo", 7],
   ["docs/architecture/adr/README.md", "alpaca", 2],
-  ["docs/architecture/adr/README.md", "yahoo", 1],
+  // #8051: categorized index + old-to-new mapping both link the
+  // enrichment ADR filename; dispositioned HISTORICAL.
+  ["docs/architecture/adr/README.md", "yahoo", 2],
   ["docs/architecture/agentic/stockcopilot-evoluation.md", "alpaca", 20],
   ["docs/architecture/agentic/stockcopilot-evoluation.md", "etrade", 3],
   ["docs/architecture/agentic/stockcopilot-evoluation.md", "nasdaq", 3],
@@ -2767,7 +2769,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/CLOUDFLARE_SCHEDULING_AND_ETAPI_TUNING.md", "nasdaq", 1],
   ["docs/EXTERNAL_APIS_AND_ENDPOINTS_DIRECTORY.md", "nasdaq", 6],
   ["docs/SYSTEM_CONFIG_TIERS_AND_MODELS.md", "nasdaq", 1],
-  ["docs/architecture/adr/0008-market-data-circuit-breakers.md", "nasdaq", 2],
+  ["docs/architecture/adr/integration/0002-market-data-circuit-breakers.md", "nasdaq", 2],
   ["docs/architecture/application/screener.md", "nasdaq", 6],
   ["docs/architecture/blueprint/abok-target-blueprint.md", "nasdaq", 4],
   ["docs/architecture/business/platform-capabilities.md", "nasdaq", 4],
@@ -2839,9 +2841,9 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/trading/universes.ts", "nasdaq", 3],
   ["src/types.ts", "nasdaq", 1],
   // ---- FALSE-POSITIVE (28 rows / 32 lines) ----
-  ["docs/architecture/adr/data/0002-data-foundation-layer.md", "fidelity", 1],
-  ["docs/architecture/adr/0005-actor-port.md", "fidelity", 1],
-  ["docs/architecture/adr/data/0022-data-foundation.md", "fidelity", 1],
+  ["docs/architecture/adr/data/0001-data-foundation-layer.md", "fidelity", 1],
+  ["docs/architecture/adr/agentic/0001-actor-port.md", "fidelity", 1],
+  ["docs/architecture/adr/data/0005-data-foundation.md", "fidelity", 1],
   ["docs/architecture/agentic/think-or-DO.md", "fidelity", 3],
   ["docs/architecture/code/component-taxonomy-01.md", "fidelity", 1],
   ["docs/architecture/technical/cloudflare-01.md", "fidelity", 1],
@@ -2938,11 +2940,11 @@ const BASELINE: Array<[string, string, number]> = [
   // providers the decision is about (HISTORICAL — dated decision
   // records, 0028 etrade 10 / public.com 7 / alpaca 24 / yahoo 11 /
   // nasdaq 4, index public.com 1 / alpaca 1->2).
-  ["docs/architecture/adr/data/0028-data-provider-broker-taxonomy.md", "etrade", 10],
-  ["docs/architecture/adr/data/0028-data-provider-broker-taxonomy.md", "public.com", 7],
-  ["docs/architecture/adr/data/0028-data-provider-broker-taxonomy.md", "alpaca", 24],
-  ["docs/architecture/adr/data/0028-data-provider-broker-taxonomy.md", "yahoo", 11],
-  ["docs/architecture/adr/data/0028-data-provider-broker-taxonomy.md", "nasdaq", 4],
+  ["docs/architecture/adr/data/0006-data-provider-broker-taxonomy.md", "etrade", 10],
+  ["docs/architecture/adr/data/0006-data-provider-broker-taxonomy.md", "public.com", 7],
+  ["docs/architecture/adr/data/0006-data-provider-broker-taxonomy.md", "alpaca", 24],
+  ["docs/architecture/adr/data/0006-data-provider-broker-taxonomy.md", "yahoo", 11],
+  ["docs/architecture/adr/data/0006-data-provider-broker-taxonomy.md", "nasdaq", 4],
   ["docs/architecture/adr/README.md", "public.com", 1],
   ["src/agents/registry.ts", "alpaca", 1],
   ["src/services/oasfRecords.ts", "public.com", 1],
@@ -3333,7 +3335,7 @@ const BASELINE: Array<[string, string, number]> = [
   // paper), and the Public.com hosted-MCP client. Provenance naming of the
   // serving integration, not platform framing or brand copy; removing them
   // would falsify the case study and the screen definitions.
-  ["docs/architecture/adr/0042-supratik-one-scheduler.md", "etrade", 1],
+  ["docs/architecture/adr/scheduling/0003-supratik-one-scheduler.md", "etrade", 1],
   ["docs/architecture/agentic/agent-exposure-api-a2a-mcp-agent-as-a-tool.md", "etrade", 12],
   ["docs/architecture/agentic/agent-exposure-api-a2a-mcp-agent-as-a-tool.md", "public.com", 1],
   ["docs/architecture/design/supratik-d1-parameter-scheme.md", "etrade", 3],
@@ -3766,7 +3768,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/FeedJobConfigSection.tsx", "alpaca", 1],
   ["src/supra/supratap/feed/config/feedJobConfig.ts", "alpaca", 1],
   ["src/supra/supratap/feed/ports/feedJobConfigPorts.ts", "alpaca", 2],
-  ["docs/architecture/adr/0047-one-seeding-place.md", "yahoo", 1],
+  ["docs/architecture/adr/platform/0005-one-seeding-place.md", "yahoo", 1],
   ["docs/architecture/data/seeding-inventory.md", "etrade", 1],
   ["docs/architecture/data/seeding-inventory.md", "alpaca", 1],
   ["docs/architecture/data/seeding-inventory.md", "yahoo", 1],

@@ -1,6 +1,6 @@
 # Conceptual data model — SupraHub platform
 
-**Status:** v1, 2026-12-02. **Issue:** #6422 (partial delivery — section 1, conceptual model, of the 14-section contents list locked as [comment 7360741651](https://github.com/Qunsultant/cfagent/issues/6422#issuecomment-7360741651)). **Parent programme:** #6113. **Sources:** S0 census 2026-12-02 (main tip `54fe2f70`), picker census 2026-12-02 (main tip `9aeae1d0`), ADR 0035 (`docs/architecture/adr/data/0035-d1-first-write.md`).
+**Status:** v1, 2026-12-02. **Issue:** #6422 (partial delivery — section 1, conceptual model, of the 14-section contents list locked as [comment 7360741651](https://github.com/Qunsultant/cfagent/issues/6422#issuecomment-7360741651)). **Parent programme:** #6113. **Sources:** S0 census 2026-12-02 (main tip `54fe2f70`), picker census 2026-12-02 (main tip `9aeae1d0`), ADR 0035 (`docs/architecture/adr/data/0010-d1-first-write.md`).
 
 **What this is:** the conceptual model — the business-level shape of the data. Subject areas, entities, and relationships, in business language. No tables, no columns, no types. The logical model (entities, attributes, keys, 3NF) and the physical model (D1 tables, PKs, FKs, migrations) are built by the #6113 slices (S1–S8) and assembled into #6422 at the end.
 

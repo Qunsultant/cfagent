@@ -647,7 +647,7 @@ be verified in code, it is flagged as such (§14.8) rather than asserted.
 | WAI-ARIA Authoring Practices | Reference for custom widget behavior, roles, keyboard interaction | `ux-architecture.md` §3; behavior layer is Radix per the survey (not yet adopted); axe in CI is a #3136 scope item, not verified live |
 | Microsoft Human–AI Interaction (HAX) | Capability disclosure, uncertainty, correction, control, feedback, change communication — explicitly not a certification | `ux-architecture.md` §3 |
 | OWASP agentic / LLM security guidance | Permission boundaries, untrusted content handling, tool-action transparency, misuse-resistant interaction | `ux-architecture.md` §3 |
-| ADR-0004 UX token architecture — no exemptions | Token compliance mandatory across the ENTIRE platform, NO exemptions, including tests and `ui_primitives_1337.json` | `docs/architecture/adr/0004-ux-token-architecture-no-exemptions.md` |
+| ADR-0004 UX token architecture — no exemptions | Token compliance mandatory across the ENTIRE platform, NO exemptions, including tests and `ui_primitives_1337.json` | `docs/architecture/adr/ux/0001-ux-token-architecture-no-exemptions.md` |
 | ADD.md — Standards conformance | 15-factor methodology; AOP (exception handling, coded messages, logging, externalized configuration, security, transaction management); Semantic Layer Standards; Contract-First & Composability; OpenTelemetry & cloud-native observability | `docs/architecture/enterprise/ADD-guidelines.md` |
 | Neutrality census #3525 | Shrink-only provider-brand census: a new file×term row must be neutralized or baselined with a census disposition + reason in the same PR; counts may only shrink | `tests/neutrality_census_3525.test.ts` |
 | Composed-page gate #4825 | Rendered tabs == registry tabs (count + labels, in registry order); exactly one h1; exactly one template shell; filled slots in canonical order; exactly one visible sub-tab panel; the #6501 tab-strip invariant (DOM presence is not visibility) | `tests/template_composed_gate_4825.test.tsx`; `ux-architecture.md` §20 |
@@ -825,8 +825,8 @@ their own issue/PR, not a docs PR.**
 - **AG-UI / A2UI / A2A / UCP / ACP-commerce are surveyed, not implemented.** #3082 Phase 0
   survey is not yet published (issue open, `lane:cpo-dhmp`, part of #3046); zero in code.
   A2A exists server-side only (`src/a2a/`) with no UI surface.
-- **Two ADRs carry the number 0004** (`0004-screener-workflows.md` and
-  `0004-ux-token-architecture-no-exemptions.md`) — a numbering collision, not a standard.
+- **Two ADRs carry the number 0004** (`application/0001-screener-workflows.md` and
+  `ux/0001-ux-token-architecture-no-exemptions.md`) — a numbering collision, not a standard.
 - **Primitive count:** #3082 Phase 2 cites "the 26 components in `src/client/components/ui/`";
   the directory now holds 43 files. Not an error — the set grew — but a doc citing "26"
   would be stale. §12 cites 43.

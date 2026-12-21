@@ -3,6 +3,13 @@
  "note": "Pin registry: changed path prefix -> pin/census tests that must run. Catalogue test enforces completeness; scattered pin files archive only after assertions migrate into catalogue.",
  "entries": [
   {
+   "test": "tests/adr_structure_pin_8051.test.ts",
+   "kind": "pin",
+   "triggers": [
+    "docs/architecture/adr/"
+   ]
+  },
+  {
    "test": "tests/aop_migration_pins_2363.test.ts",
    "kind": "pin",
    "triggers": []
@@ -246,18 +253,18 @@
     "docs/architecture/UX/token-mapping-order-options-autopilot.md",
     "docs/architecture/UX/ux-actions.md",
     "docs/architecture/UX/ux-token-architecture-plan.md",
-    "docs/architecture/adr/0001-derived-stable-identity.md",
-    "docs/architecture/adr/0004-screener-workflows.md",
-    "docs/architecture/adr/0005-actor-port.md",
-    "docs/architecture/adr/0008-market-data-circuit-breakers.md",
-    "docs/architecture/adr/0019-enrichment-yahoo-alpaca.md",
-    "docs/architecture/adr/0042-supratik-one-scheduler.md",
-    "docs/architecture/adr/0047-one-seeding-place.md",
+    "docs/architecture/adr/security/0001-derived-stable-identity.md",
+    "docs/architecture/adr/application/0001-screener-workflows.md",
+    "docs/architecture/adr/agentic/0001-actor-port.md",
+    "docs/architecture/adr/integration/0002-market-data-circuit-breakers.md",
+    "docs/architecture/adr/integration/0004-enrichment-yahoo-alpaca.md",
+    "docs/architecture/adr/scheduling/0003-supratik-one-scheduler.md",
+    "docs/architecture/adr/platform/0005-one-seeding-place.md",
     "docs/architecture/adr/README.md",
-    "docs/architecture/adr/data/0002-data-foundation-layer.md",
-    "docs/architecture/adr/data/0022-data-foundation.md",
-    "docs/architecture/adr/data/0028-data-provider-broker-taxonomy.md",
-    "docs/architecture/adr/data/0033-cross-store-consistency-contract.md",
+    "docs/architecture/adr/data/0001-data-foundation-layer.md",
+    "docs/architecture/adr/data/0005-data-foundation.md",
+    "docs/architecture/adr/data/0006-data-provider-broker-taxonomy.md",
+    "docs/architecture/adr/data/0009-cross-store-consistency-contract.md",
     "docs/architecture/agentic/agent-capabilities.md",
     "docs/architecture/agentic/agent-exposure-api-a2a-mcp-agent-as-a-tool.md",
     "docs/architecture/agentic/agents-sdk-conformance-matrix.md",

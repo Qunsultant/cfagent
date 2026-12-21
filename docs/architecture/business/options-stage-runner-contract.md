@@ -10,7 +10,7 @@ and the Cloudflare-reuse step it belongs to.
 (reuse step 2, port-only additions), #2614 (step 4, step retries +
 `waitForEvent`), #2615 (step 5, `StageRunnerPort` on workflows), #2617 (step 7,
 narrow DO-alarm `JobPort`), #2618 (step 8, unbounded fan-out removal).
-Decision record: [ADR 0027](../adr/0027-one-stage-runner-contract.md).
+Decision record: [ADR 0027](../adr/application/0003-one-stage-runner-contract.md).
 
 ## 1. Why this contract exists
 

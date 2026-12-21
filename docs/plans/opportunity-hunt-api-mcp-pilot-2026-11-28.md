@@ -142,7 +142,7 @@ None — the user authorized this plan and its pilot on 2026-11-28 ("do this now
 
 - Investment platform: `docs/agentic-org/platforms.md`.
 - Platform plan: `docs/architecture/agentic/agents-workflows-schedules-queues-platforms-lifecycle.md`.
-- Strategy catalog: plan `docs/plans/strategy-catalog-2026-11-26.md`, design `docs/architecture/design/strategy-catalog.md`, ADR `docs/architecture/adr/data/0040-d1-system-of-record.md`.
+- Strategy catalog: plan `docs/plans/strategy-catalog-2026-11-26.md`, design `docs/architecture/design/strategy-catalog.md`, ADR `docs/architecture/adr/data/0011-d1-system-of-record.md`.
 - This plan's parent: #6273; plan issue #6725; slices under #6273 (see §3).
 
 ## 16. Operating rules carried forward

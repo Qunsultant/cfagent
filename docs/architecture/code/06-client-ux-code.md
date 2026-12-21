@@ -6,7 +6,7 @@ This file is a short operational extract with pointers; the UX programme's
 canonical statement is ADR 0004 (UX token architecture), and nothing here
 restates it at length.
 
-**Canonical sources.** ADR 0004 (`0004-ux-token-architecture-no-exemptions.md`
+**Canonical sources.** ADR 0004 (`ux/0001-ux-token-architecture-no-exemptions.md`
 — canonical for F1/F2; note ADR 0004 exists twice, see the README's
 known-conflicts table), repo AGENTS.md (UX paragraph), gitops §7 "No drift"
 item 2, `docs/architecture/standards/standards.md` §§9.1–9.2, ADR 0021,

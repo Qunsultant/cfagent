@@ -21,7 +21,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 
-const ADR_PATH = "docs/architecture/adr/0031-legacy-chain-per-stage-scheduling.md";
+const ADR_PATH = "docs/architecture/adr/scheduling/0002-legacy-chain-per-stage-scheduling.md";
 const adr = readFileSync(ADR_PATH, "utf8");
 const index = readFileSync("docs/architecture/adr/README.md", "utf8");
 const schedulesRoute = readFileSync("src/server/routes/handlers/schedules.ts", "utf8");
@@ -30,12 +30,12 @@ const shardJobs = readFileSync("src/services/shardJobs.ts", "utf8");
 
 describe("4426-P01 the decision is recorded and indexed", () => {
   it("is an accepted ADR", () => {
-    expect(adr).toContain("# 0031. Legacy shard chain per-stage scheduling");
+    expect(adr).toContain("# 0002. Legacy shard chain per-stage scheduling");
     expect(adr).toContain("- Status: Accepted");
   });
 
   it("is listed in the ADR index", () => {
-    expect(index).toContain("| [0031](0031-legacy-chain-per-stage-scheduling.md) |");
+    expect(index).toContain("| [0002](scheduling/0002-legacy-chain-per-stage-scheduling.md) |");
   });
 });
 

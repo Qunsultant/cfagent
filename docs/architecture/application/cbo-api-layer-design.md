@@ -4,7 +4,7 @@
 - Date: 2026-11-18
 - Owner: Mars; author lane #CBO-mlops
 - Issue: #5343
-- ADR: [ADR 0034](../adr/0034-cbo-api-layer.md) (the decision record; this
+- ADR: [ADR 0034](../adr/security/0003-cbo-api-layer.md) (the decision record; this
   doc is the full detail behind it)
 - Design base: `origin/main` at `46b6537d6` (2026-11-18). All file:line
   citations were re-verified against this base unless marked otherwise.
@@ -721,7 +721,7 @@ redirect mechanics (§15.2–§15.3).
 Follow CDO's ORM and adapter approach. Do NOT invent data-side
 solutions.
 
-- ADR 0002 (`docs/architecture/adr/data/0002-data-foundation-layer.md`):
+- ADR 0002 (`docs/architecture/adr/data/0001-data-foundation-layer.md`):
   port-first (R1 — domain code depends only on interfaces in
   `src/data/*`; no store client, no `env.AGENT_DB`, no SQL in domain
   code), dialect isolation (R2), portable versioned migrations (R3),
