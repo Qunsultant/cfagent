@@ -22,10 +22,12 @@
  * Fail closed: composing from env without AGENT_DB throws — there
  * is no DO fallback and no in-memory fallback in production.
  */
-import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { createDrizzleD1Db } from "./d1QueryLogger";
 import { masMessages } from "./drizzleSchema";
+import { DML_CATALOGUE } from "./schemaComponent/dmlCatalogue";
+import { executeDmlSql } from "./schemaComponent/dmlExecutor";
 import {
   legacyRowToSessionMessage,
   type ActorSessionPort,
@@ -77,18 +79,29 @@ export async function listMessagesBySessionD1(
   sessionId: string,
   limit: number,
 ): Promise<MessageRecord[]> {
-  const rows = await db
-    .select()
-    .from(masMessages)
-    .where(
-      and(
-        eq(masMessages.sessionId, sessionId),
-        ne(masMessages.agent, ACTOR_SESSION_AGENT),
-      ),
-    )
-    .orderBy(desc(masMessages.createdAt), desc(sql`rowid`))
-    .limit(limit);
-  return rows as unknown as MessageRecord[];
+  // Rowid tie-break lives in the DML catalogue (#4384 pin: no
+  // raw sql templates in src/data/d1*.ts).
+  const rows = (await executeDmlSql(
+    DML_CATALOGUE,
+    db,
+    "dml.d1.mas_messages.read_history",
+    { sessionId, agent: ACTOR_SESSION_AGENT, limit },
+  )) as Array<{
+    id: string;
+    session_id: string;
+    role: string;
+    content: string;
+    agent: string;
+    created_at: string;
+  }>;
+  return rows.map((row) => ({
+    id: row.id,
+    sessionId: row.session_id,
+    role: row.role,
+    content: row.content,
+    agent: row.agent,
+    createdAt: row.created_at,
+  })) as unknown as MessageRecord[];
 }
 
 /** Purge every row of one session, both streams; returns rows removed. */
@@ -123,11 +136,12 @@ export function createD1ActorSession(
   );
   const session: ActorSessionPort = {
     async getMessages(): Promise<UiChatMessage[]> {
-      const rows = await db
-        .select({ content: masMessages.content })
-        .from(masMessages)
-        .where(actorRows)
-        .orderBy(sql`rowid`);
+      const rows = (await executeDmlSql(
+        DML_CATALOGUE,
+        db,
+        "dml.d1.mas_messages.read_actor_transcript",
+        { sessionId, agent: ACTOR_SESSION_AGENT },
+      )) as Array<{ content: string }>;
       const out: UiChatMessage[] = [];
       for (const row of rows) {
         try {
@@ -159,18 +173,15 @@ export function createD1ActorSession(
       }
     },
     async deleteMessages(ids: string[]): Promise<void> {
-      if (!ids?.length) return;
-      await db
-        .delete(masMessages)
-        .where(
-          and(
-            actorRows,
-            inArray(
-              masMessages.id,
-              ids.map((id) => actorRowId(sessionId, id)),
-            ),
-          ),
-        );
+      // One row per statement (#7523: no unbounded bound id list;
+      // D1 binds at most 100 parameters per statement).
+      for (const id of ids ?? []) {
+        await db
+          .delete(masMessages)
+          .where(
+            and(actorRows, eq(masMessages.id, actorRowId(sessionId, id))),
+          );
+      }
     },
     async migrateLegacyRows(rows: LegacyChatRow[]): Promise<void> {
       await session.appendMessages(
