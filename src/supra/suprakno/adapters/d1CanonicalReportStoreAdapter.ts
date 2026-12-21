@@ -23,7 +23,7 @@ import type {
   CanonicalReportStoreSqlExecutor,
   CanonicalReportWritePort,
   InsertCanonicalReportRow,
-} from "../../../data/canonicalReportStorePorts";
+} from "@supra/doc/storage";
 
 import {
   createStructuredLogger,

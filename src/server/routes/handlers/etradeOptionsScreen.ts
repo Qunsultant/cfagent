@@ -17,23 +17,11 @@ import {
   createLazySupraPubSuppressor,
 } from "@supra/pub";
 import { unauthenticatedResponse } from "./routeIdentity";
-import {
-  DynamicOptionsScreener,
-  UnifiedOptionsService,
-  parseOptionsScreenRequest,
-  buildStrategyReportInput,
-  strategyReportArtifactLinks,
-  buildOpportunityScanSummary,
-  bodyPresentFields,
-  OptionsDataAgent,
-  RecommendationAgent,
-  StrategyRiskAgent,
-  resolveStrategyMode,
-  type OpportunityScanResult,
-} from "../../../trading";
+import { DynamicOptionsScreener, UnifiedOptionsService, parseOptionsScreenRequest, buildOpportunityScanSummary, bodyPresentFields, OptionsDataAgent, RecommendationAgent, StrategyRiskAgent, resolveStrategyMode, type OpportunityScanResult } from "../../../trading";
+import { buildStrategyReportInput, strategyReportArtifactLinks } from "@supra/doc";
 // Issue #7213: the options report adapter is imported directly, not through
 // the trading barrel — the barrel no longer re-exports it.
-import { adaptOpportunityScanToOptionScreenResult } from "../../../trading/optionsReportXlsx";
+import { adaptOpportunityScanToOptionScreenResult } from "@supra/doc";
 import {
   createScannerScreenPorts,
   type ScannerPipelineRequest,
@@ -623,7 +611,7 @@ export async function executeUnifiedOptions(args: {
     // scheduled path in ScheduledTasksService — no direct-generator
     // fallback; on failure pdfKey/reportUrl stay undefined.
     try {
-      const { runReportPipeline } = await import("../../../services/unifiedReportPipeline");
+      const { runReportPipeline } = await import("@supra/doc");
       const pipelineResult = await runReportPipeline(
         ctx.env as any,
         null as any, // Storage handled by ReportAssetAgent internally

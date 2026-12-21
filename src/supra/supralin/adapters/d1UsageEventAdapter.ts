@@ -15,8 +15,8 @@ import type {
   UsageEventDetailRow,
   UsageEventPort,
   UsageEventRow,
-} from "../../../data/canonicalReportStorePorts";
-import { DuplicateUsageEventError } from "../../../data/canonicalReportStorePorts";
+} from "@supra/doc/storage";
+import { DuplicateUsageEventError } from "@supra/doc/storage";
 
 const TABLE = "usage_events";
 

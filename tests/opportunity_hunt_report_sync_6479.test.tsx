@@ -29,9 +29,9 @@ import { OpportunityHuntReportView } from "../src/client/OpportunityHuntReportVi
 import {
   generateOpportunityHuntPdf,
   renderOpportunityHuntPdf,
-} from "../src/trading/opportunityHuntReportPdf";
-import { cleanForPdf } from "../src/trading/pdfText";
-import { formatReportTimestamp } from "../src/services/reportTimestamp";
+} from "@supra/doc";
+import { cleanForPdf } from "@supra/doc";
+import { formatReportTimestamp } from "@supra/doc/storage";
 
 const { mockSeries, mockChart, mockCreateChart } = vi.hoisted(() => {
   const mockSeries = {

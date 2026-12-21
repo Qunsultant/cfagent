@@ -10,7 +10,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { inflateSync } from "node:zlib";
-import { generateOptionsPdf } from "../src/trading/optionsReportPdf";
+import { generateOptionsPdf } from "@supra/doc";
 
 function pdfDrawnText(bytes: Uint8Array): string {
   const latin = Buffer.from(bytes).toString("latin1");

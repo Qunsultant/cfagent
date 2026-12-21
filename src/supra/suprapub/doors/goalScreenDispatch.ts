@@ -20,7 +20,7 @@
  */
 import type { DatabaseORM } from "../../../orm";
 import type { GoalDrivenScreenResult } from "../../../services/goalDrivenScreen";
-import { recordGoalRunOutcome } from "../../../services/goalScreenReports";
+import { recordGoalRunOutcome } from "@supra/doc";
 import type { Env } from "../../../types";
 import { recordScreeningActivity } from "../../../services/screeningActivity";
 import { yahooDataModeLabel } from "../../../workflows/stockScreenPlanner";

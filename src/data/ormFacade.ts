@@ -43,7 +43,7 @@ import {
   type ScheduledReportInput,
   type CanonicalStoreResult,
 } from "../services/scheduledReports";
-import type { IndexEnv } from "../services/reportSemanticIndex";
+import type { IndexEnv } from "@supra/doc/storage";
 import { ensureSharedTable, ensureAttributionEnvelopeColumns, ensureAuditChainColumns, ensurePromotionsIndex, ensureTransactionTenantColumn } from "./ormSchema";
 import { ormTableSql } from "./schemaComponent/ormCatalogue.deprecated";
 import { DO_DML_CATALOGUE } from "./schemaComponent/doDmlCatalogue";
@@ -71,8 +71,8 @@ import type { MemoryPort } from "./memoryPorts";
 import type { TransactionLedgerPort } from "./transactionLedgerPorts";
 import type {
   CanonicalReportPort,
-} from "./canonicalReportPorts";
-import type { UsageEventPort } from "./canonicalReportStorePorts";
+} from "@supra/doc/storage";
+import type { UsageEventPort } from "@supra/doc/storage";
 import { DoSqliteUsageEventStore } from "./doSqliteUsageEventAdapter";
 import {
   type MarketplacePorts,

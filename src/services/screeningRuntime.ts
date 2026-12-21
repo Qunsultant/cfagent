@@ -81,7 +81,7 @@ import type {
   ScenarioRecord,
 } from "./goalScenarioStore";
 import type { ScenarioConfigSnapshot } from "./goalScenarioEngine";
-import { recordGoalRunOutcome } from "./goalScreenReports";
+import { recordGoalRunOutcome } from "@supra/doc";
 import {
   backtestScreenCandidates,
   type BacktestResult,

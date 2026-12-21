@@ -227,6 +227,8 @@ export default defineConfig({
       { find: "@supra/pre", replacement: configPath("./src/supra/suprapre/index.ts") },
       { find: "@supra/aud", replacement: configPath("./src/supra/supraaud/index.ts") },
       { find: "@supra/doc/publish", replacement: configPath("./src/supra/supradoc/publish.ts") },
+      { find: "@supra/doc/client", replacement: configPath("./src/supra/supradoc/client/index.ts") },
+      { find: "@supra/doc/storage", replacement: configPath("./src/supra/supradoc/storage.ts") },
       { find: "@supra/doc", replacement: configPath("./src/supra/supradoc/index.ts") },
       { find: "@", replacement: configPath("./src") },
     ],
@@ -423,6 +425,8 @@ export default defineConfig({
       "@supra/pre": configPath("./src/supra/suprapre/index.ts"),
       "@supra/aud": configPath("./src/supra/supraaud/index.ts"),
       "@supra/doc/publish": configPath("./src/supra/supradoc/publish.ts"),
+      "@supra/doc/client": configPath("./src/supra/supradoc/client/index.ts"),
+      "@supra/doc/storage": configPath("./src/supra/supradoc/storage.ts"),
       "@supra/doc": configPath("./src/supra/supradoc/index.ts"),
       "cloudflare:workers": configPath("./tests/stubs/cloudflareWorkers.ts"),
       // The /workflows alias stays for tests that import the SDK

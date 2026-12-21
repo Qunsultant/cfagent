@@ -25,7 +25,7 @@
  * (src/data/schemaComponent/doCatalogue.ts, parameterized on the
  * table name) and is ensured only by
  * DoSqliteCanonicalReportStore.ensureSchema in
- * src/data/doSqliteCanonicalReportStoreAdapter.ts for the same reason.
+ * src/supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts for the same reason.
  *
  * Per-DO schema-initialization coverage (verified on main @ bf1534c0):
  *  - OrchestratorAgent (wrangler ORCHESTRATOR_AGENT binding, exported as

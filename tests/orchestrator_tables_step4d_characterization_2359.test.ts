@@ -119,8 +119,8 @@ import {
   storeReportAtGeneration,
   storeReportAtGenerationWithR2,
 } from "../src/services/scheduledReports";
-import { runCanonicalIndexBackfillPage } from "../src/services/reportSemanticIndex";
-import { DoSqliteCanonicalReportStore } from "../src/data/doSqliteCanonicalReportStoreAdapter";
+import { runCanonicalIndexBackfillPage } from "@supra/doc/storage";
+import { DoSqliteCanonicalReportStore } from "@supra/doc/storage";
 import { DoSqliteUsageEventStore } from "../src/data/doSqliteUsageEventAdapter";
 import { MockD1Database } from "./mock-d1";
 import { createD1MessageDb, listMessagesBySessionD1 } from "../src/data/d1MessageAdapter";
