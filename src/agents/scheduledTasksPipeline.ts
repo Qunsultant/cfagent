@@ -203,10 +203,8 @@ import {
   type PipelineChainSurfaceView,
 } from "../services/chainPipelineJobs";
 import { createCaptureWiredFeedProvider } from "@supra/tap";
-import {
-  createHoldingsCsvFetcher,
-  fetchWikipediaIndexHtml,
-} from "../services/indexListJob";
+import { createHoldingsCsvFetcher } from "@supra/tap";
+import { fetchWikipediaIndexHtml } from "../services/indexListJob";
 import type { ResolvedFeedJobConfig } from "@supra/tap";
 import {
   createEtfHoldingsIndexMembershipAdapter,
@@ -489,7 +487,7 @@ export function feedStepDepsForScheduledAgent(
               feedJobConfig?.wikipediaLayouts,
             ),
             // #6799 — the holdings fetcher is bound for real (iShares CSV,
-            // indexListJob.createHoldingsCsvFetcher): a Russell hydration
+            // @supra/tap createHoldingsCsvFetcher): a Russell hydration
             // fetches through it. The URL template, product map, and
             // user agent come from the resolved feed-job config when
             // the operation resolved it; the fetcher's verified file
