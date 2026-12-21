@@ -113,7 +113,10 @@ function define(
           err && typeof err === "object" && "code" in err && typeof (err as { code: unknown }).code === "string"
             ? (err as { code: string }).code
             : undefined;
-        if (code) {
+        // Only stable snake_case refusal codes ride in-band; a
+        // BusinessError carrying a plain validation message (code ===
+        // message, policy-gate m1 conversion) keeps the legacy throw.
+        if (code && /^[a-z][a-z0-9_]*$/.test(code)) {
           return envelope(operation, {
             ok: false,
             code,

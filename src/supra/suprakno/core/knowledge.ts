@@ -8,6 +8,7 @@
  * `results` shape), dispatched by KNOWLEDGE_MODE (#1723) with each
  * operation's legacy contract as its builtin default.
  */
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { searchPlatformKnowledge } from "../../../services/platformKnowledge";
 import { searchAiSearchNamespaceChunks } from "../../../agents/aiSearchPaths";
 import {
@@ -77,7 +78,7 @@ async function runSearchContract(query: string, context: KnoDoorContext, toolNam
         : undefined;
     const outcome = await searchAiSearchNamespaceChunks(context.env, query, { callerLogin });
     if (!outcome.ok && outcome.code === "search_failed") {
-      throw new Error(outcome.error ?? "AI Search namespace search failed");
+      throw new BusinessError(outcome.error ?? "AI Search namespace search failed");
     }
     const chunks: unknown[] = outcome.ok ? (outcome.chunks ?? []) : [];
     if (chunks.length === 0 || isPlatformQuery) {
@@ -133,7 +134,7 @@ export interface KnoKnowledgeSearchInput { query: string; mode?: string; categor
 
 export async function knoKnowledgeSearch(input: KnoKnowledgeSearchInput, context: KnoDoorContext) {
   const query = String(input.query || "").trim();
-  if (!query) throw new Error("query is required");
+  if (!query) throw new BusinessError("query is required");
   const mode = resolveKnowledgeForTool(context, input.mode, "search");
   if (mode === "platform") return runPlatformContract(query, input.category, context, "mcp_kno_knowledge_search");
   return runSearchContract(query, context, "mcp_kno_knowledge_search");
@@ -141,7 +142,7 @@ export async function knoKnowledgeSearch(input: KnoKnowledgeSearchInput, context
 
 export async function knoQueryPlatformKnowledge(input: KnoKnowledgeSearchInput, context: KnoDoorContext) {
   const query = String(input.query || "").trim();
-  if (!query) throw new Error("query is required");
+  if (!query) throw new BusinessError("query is required");
   const mode = resolveKnowledgeForTool(context, input.mode, "platform");
   if (mode === "search") return runSearchContract(query, context, "mcp_kno_query_platform_knowledge");
   return runPlatformContract(query, input.category, context, "mcp_kno_query_platform_knowledge");

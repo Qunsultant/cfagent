@@ -15,6 +15,7 @@
  * Absent both, the door answers the coded refusal
  * `nlq_execution_unavailable` — never a fabricated result.
  */
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { executeNaturalLanguageQuery } from "../../../agents/nlq";
 import {
   NLQ_MODE_SWITCH,
@@ -75,7 +76,7 @@ export async function knoExecuteNlq(
   executor: KnoNlqExecutor = executeNaturalLanguageQuery,
 ) {
   const query = String(input.query || "").trim();
-  if (!query) throw new Error("query is required");
+  if (!query) throw new BusinessError("query is required");
   const mode = resolveNlqDoorMode(context, input.mode);
   if (mode === "mcp" && context.facade) {
     return context.facade.executeNlq(query);

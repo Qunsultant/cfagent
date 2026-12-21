@@ -8,6 +8,7 @@
  * propagate — the door layer surfaces them as coded refusals, never
  * fabricated or silently-empty results.
  */
+import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { WebSearchError, executeWebSearch } from "../../../services/webSearch";
 import { fetchWebPage, WebFetchError, type WebFetchResult } from "../../../services/webFetch";
 import type { KnoDoorContext } from "../ports/context";
@@ -17,7 +18,7 @@ export async function knoWebSearch(
   context: KnoDoorContext,
 ) {
   const query = String(input.query || "").trim();
-  if (!query) throw new Error("query is required");
+  if (!query) throw new BusinessError("query is required");
   try {
     const outcome = await executeWebSearch(context.env, query, input.count);
     context.audit("mcp.tool_called", "orchestrator", {
