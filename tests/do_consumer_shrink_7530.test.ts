@@ -5,7 +5,7 @@ import { join } from "node:path";
 /**
  * #7530 consumer-move shrink pin: files referencing doSqlite may only
  * shrink as consumers move onto the D1 adapters (createD1DoExitPorts).
- * Baseline derived 2026-12-20 on the #8011 tree; a new doSqlite
+ * Baseline re-derived 2026-12-21 on current main (113 files; SupraDoc move) on the #8011 tree; a new doSqlite
  * reference fails, a removed one must delete its baseline row in the
  * same PR. ENEO is done when this list is empty and #7531 archives
  * the DO adapters.
@@ -15,15 +15,11 @@ const BASELINE = new Set([
   "src/agents/orchestrator.ts",
   "src/agents/research-agent.ts",
   "src/data/analyzedDatasetPorts.ts",
-  "src/data/canonicalReportStorePorts.ts",
   "src/data/challengerPorts.ts",
   "src/data/comparisonLedgerPorts.ts",
-  "src/data/createAutopilotPorts.ts",
-  "src/data/createCanonicalReportStorePorts.ts",
   "src/data/createEvidenceSatellitePorts.ts",
   "src/data/createJobPipelinePorts.ts",
   "src/data/createMarketplacePorts.ts",
-  "src/data/createOptionsDiscoveryPorts.ts",
   "src/data/createOrchestratorTablePorts.ts",
   "src/data/createOrmPorts.ts",
   "src/data/createResearchStorePorts.ts",
@@ -42,7 +38,6 @@ const BASELINE = new Set([
   "src/data/discoveryRunPorts.ts",
   "src/data/discoverySetupPorts.ts",
   "src/data/doSqliteAnalyzedDatasetAdapter.ts",
-  "src/data/doSqliteCanonicalReportStoreAdapter.ts",
   "src/data/doSqliteDeliveryDatasetAdapter.ts",
   "src/data/doSqliteEnrichedDatasetAdapter.ts",
   "src/data/doSqliteEnrichmentAdapter.ts",
@@ -109,15 +104,16 @@ const BASELINE = new Set([
   "src/services/strategyPolicyState.ts",
   "src/services/strategyReviews.ts",
   "src/services/strategyWeightsV2.ts",
-  "src/supra/suprakno/adapters/d1CanonicalReportStoreAdapter.ts",
+  "src/supra/supradoc/adapters/createCanonicalReportStorePorts.ts",
+  "src/supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts",
+  "src/supra/supradoc/adapters/index.ts",
+  "src/supra/supradoc/ports/canonicalReportStorePorts.ts",
+  "src/supra/supradoc/storage.ts",
   "src/supra/suprakno/adapters/d1StockCopilotSurfaceAdapter.ts",
   "src/supra/supralin/core/usageEventsDoors.ts",
   "src/supra/supralin/core/usageEventsReconcile.ts",
-  "src/supra/suprarec/adapters/d1JobOutcomeAdapter.ts",
-  "src/supra/suprarec/adapters/d1ScreeningActivityAdapter.ts",
   "src/supra/suprares/adapters/d1StrategyWeightsAdapter.ts",
   "src/supra/suprares/ports/strategyProfilePorts.ts",
-  "src/supra/supratap/adapters/d1EnrichmentAdapter.ts",
   "src/supra/supratik/adapters/do.ts",
   "src/trading/dataProviders/captureStore.ts",
   "src/trading/dataProviders/providerConfigStore.ts",
