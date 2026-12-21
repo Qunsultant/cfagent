@@ -290,12 +290,9 @@ parameterized by `HUB_CONFIG` (the hub wrangler config) and
 bundle the entry, and the runtime image carries only `bundle/` +
 the generated `wrangler.hub.jsonc` + production deps — never the
 whole platform source/docs/dist tree the suprahub `Dockerfile`
-copies. Compose `tekhub` builds it with
-`HUB_CONFIG=wrangler.tekhub.jsonc`, `HUB_PORT=8788`; suprahub keeps
-the platform image. Per-hub bundle budgets live in
-`config/hub-image.json`; runtime contents are pinned by
-`tests/hub_image_packaging.test.ts`. Measured tekhub bundle:
-5,013 KiB (gzip 937 KiB), runtime payload ~5.0 MB.
+copies. Per-hub bundle budgets live in `config/hub-image.json`; runtime
+contents are pinned by `tests/hub_image_packaging.test.ts`. Measured
+hub bundle: 5,013 KiB (gzip 937 KiB), runtime payload ~5.0 MB.
 
 ## Direct generated doors (#7838, 2026-12-17)
 
