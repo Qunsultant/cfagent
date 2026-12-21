@@ -975,6 +975,16 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "Generated from the one SupraRes operation registry (#7838, suprahub-SW-22): not McpToolFactory/platform commands; caller consumes the generated door directly, service executes, SupraFlo workflow runs the screen.",
   },
   {
+    id: "suprasoc-bizcopilot-doors",
+    name: "SupraSoc BizCopilot doors",
+    source: "src/supra/suprasoc/doors/bizCopilotMcpTools.ts",
+    status: "live",
+    commands: [],
+    toolNames: ["manage_accounts", "manage_channels"],
+    notes:
+      "Direct SupraSoc capability doors (#7466, #7793 shrink-only): not McpToolFactory/platform commands; the SupraSoc operations registry generates the catalog, /mcp/v2 registration, and dispatch, reusing the BizCopilot account/channel executors verbatim.",
+  },
+  {
     id: "mas-tools",
     name: "MAS tools",
     source: "src/agents/mas.ts (createMAS)",
@@ -2251,10 +2261,13 @@ export function mcpCommandOwners(): Map<string, string> {
   const owners = new Map<string, string>();
   for (const family of MESH_TOOL_FAMILIES) {
     for (const command of family.commands) owners.set(command, family.id);
-    // #7838: generated-door tools (toolNames, non-factory) are catalog
-    // tools too — their family owns them for OASF/catalog purposes.
+    // #7838/#7466: direct-door tools (toolNames, non-factory) are
+    // catalog tools too — a *-doors family owns its toolNames for
+    // OASF/catalog purposes, whatever their name prefix.
     for (const tool of family.toolNames ?? []) {
-      if (tool.startsWith("mcp_")) owners.set(tool, family.id);
+      if (tool.startsWith("mcp_") || family.id.endsWith("-doors")) {
+        owners.set(tool, family.id);
+      }
     }
   }
   return owners;
