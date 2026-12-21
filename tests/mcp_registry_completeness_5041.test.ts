@@ -8,11 +8,8 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { isSynchronousMcpTool, SYNCHRONOUS_MCP_TOOLS } from "../src/config/asyncJobModes";
-import {
-  ALLOWED_QUERY_TABLES,
-  McpToolFactory,
-  QueryTableDataCommand,
-} from "../src/mcps/openaimp/commands";
+import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { ALLOWED_QUERY_TABLES, executeQueryTableData } from "@supra/rec";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
 import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
 
@@ -23,8 +20,8 @@ import { McpAgentToolAdapter } from "../src/agents/mcpAdapter";
  * `QUEUED_MCP_TOOLS` fails the completeness pin below.
  */
 const QUEUED_MCP_TOOLS = new Set<string>([
-  "list_database_tables",
-  "query_table_data",
+  "mcp_rec_list_database_tables",
+  "mcp_rec_query_table_data",
   "manage_categories",
   "manage_ads",
   "manage_watchlists",
@@ -74,8 +71,8 @@ const QUEUED_MCP_TOOLS = new Set<string>([
   "get_transactions",
   "execute_nlq",
   "manage_external_ads",
-  "manage_session_memory",
-  "get_audit_events",
+  "mcp_rec_manage_session_memory",
+  "mcp_rec_get_audit_events",
   "alpaca_get_option_chain",
   "trading_limits",
   "alpaca_cancel_order",
@@ -132,17 +129,16 @@ describe("#5041 MCP registry completeness", () => {
     expect(SYNCHRONOUS_MCP_TOOLS.size).toBeGreaterThan(0);
   });
 
-  it("gates query_table_data to ALLOWED_QUERY_TABLES and rejects sensitive tables", async () => {
-    const cmd = new QueryTableDataCommand();
+  it("gates mcp_rec_query_table_data to ALLOWED_QUERY_TABLES and rejects sensitive tables", async () => {
     const getTableData = vi.fn().mockReturnValue({ rows: [], total: 0 });
     const ctx = { orm: { getTableData } } as never;
 
     expect(ALLOWED_QUERY_TABLES.has("mas_categories")).toBe(true);
-    await cmd.execute({ tableName: "mas_categories" }, ctx);
+    await executeQueryTableData({ tableName: "mas_categories" }, ctx);
     expect(getTableData).toHaveBeenCalledTimes(1);
 
     for (const sensitive of ["mas_events", "mas_transactions", "mas_trades", "mas_policy_verdicts", "mas_settings"]) {
-      await expect(cmd.execute({ tableName: sensitive }, ctx)).rejects.toThrow(
+      await expect(executeQueryTableData({ tableName: sensitive }, ctx)).rejects.toThrow(
         /not in ALLOWED_QUERY_TABLES/,
       );
     }

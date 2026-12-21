@@ -65,30 +65,28 @@ const cannedTool = (canned: Record<string, unknown>) => {
 };
 
 describe("delegation: reduced routes execute through IMcpToolCommand", () => {
-  it("GET /schema/tables returns command output, not a direct ORM read", async () => {
-    const { sql, orm, audit } = setup();
-    const spy = cannedTool({ list_database_tables: { count: 3, tables: ["cmd_a"] } });
+  it("GET /schema/tables returns SupraRec door output, not a command (#7793)", async () => {
+    const { orm, audit } = setup();
+    const spy = cannedTool({});
     const res = await handleSchemaRoutes(undefined, undefined, {
       getOrm: () => orm,
     } as never, req("GET", "/api/schema/tables"), urlOf("/api/schema/tables"), "/api/schema/tables", "s1");
     expect(res).not.toBeNull();
-    expect(await res!.json()).toEqual({ count: 3, tables: ["cmd_a"] });
-    expect(spy).toHaveBeenCalledWith("list_database_tables", {}, expect.anything());
+    const body = await res!.json();
+    expect(body.tables.some((x: any) => x.name === "mas_categories")).toBe(true);
+    expect(spy).not.toHaveBeenCalled();
     expect(audit).not.toHaveBeenCalled();
   });
 
-  it("POST /schema/query defaults the table to mas_categories at the route", async () => {
+  it("POST /schema/query defaults the table to mas_categories at the route (SupraRec door)", async () => {
     const { orm } = setup();
-    const spy = cannedTool({ query_table_data: { tableName: "mas_categories", rows: [{ cmd: 1 }], total: 1 } });
+    const spy = cannedTool({});
     const res = await handleSchemaRoutes(undefined, undefined, {
       getOrm: () => orm,
     } as never, req("POST", "/api/schema/query", {}), urlOf("/api/schema/query"), "/api/schema/query", "s1");
-    expect(await res!.json()).toEqual({ tableName: "mas_categories", rows: [{ cmd: 1 }], total: 1 });
-    expect(spy).toHaveBeenCalledWith(
-      "query_table_data",
-      expect.objectContaining({ tableName: "mas_categories" }),
-      expect.anything()
-    );
+    const body = await res!.json();
+    expect(body.tableName).toBe("mas_categories");
+    expect(spy).not.toHaveBeenCalled();
   });
 
   it("GET /revenue returns the get_revenue_summary command output", async () => {
@@ -158,50 +156,32 @@ describe("delegation: reduced routes execute through IMcpToolCommand", () => {
     expect(spy).toHaveBeenCalledWith("get_transactions", { limit: 50, mode: "rest" }, expect.anything());
   });
 
-  it("GET /audit filters by session, parses payloads, and clamps the limit", async () => {
+  it("GET /audit filters by session, parses payloads, and clamps the limit (SupraRec door, #7793)", async () => {
     const { sql, orm, audit } = setup();
-    const spy = cannedTool({
-      get_audit_events: {
-        count: 2,
-        events: [
-          { id: "e1", sessionId: "s1", type: "t", agent: "a", payload: '{"k":1}', createdAt: "t1" },
-          { id: "e2", sessionId: "other", type: "t", agent: "a", payload: '{"k":2}', createdAt: "t2" },
-        ],
-      },
-    });
+    const spy = cannedTool({});
+    const mock = new MockD1Database();
+    const store = new D1AuditEventStore(createD1AuditEventDb(mock as never));
+    await store.create({ id: "e1", sessionId: "s1", type: "t", agent: "a", payload: '{"k":1}', createdAt: "t1" } as unknown as AuditEvent);
+    await store.create({ id: "e2", sessionId: "other", type: "t", agent: "a", payload: '{"k":2}', createdAt: "t2" } as unknown as AuditEvent);
     const res = await handleAuditRoutes(undefined, undefined, {
       ensureTables: () => sql,
       getOrm: () => orm,
       audit,
+      env: { AGENT_DB: mock },
       recordAudit: () => ({ id: "x", type: "t", agent: "a", payload: {}, created_at: "t" }),
     } as never, req("GET", "/api/audit?limit=2"), urlOf("/api/audit?limit=2"), "/api/audit", "s1");
-    // Old REST shape preserved exactly, plus the #2371 additive field:
-    // 5 stored fields, created_at snake_case, sessionId projected out,
-    // payload JSON-parsed, and resolvedAspects (null here — payload
-    // { k: 1 } carries no cataloged code). The pin update rides the
-    // #2371 slice that added the field; the filter/parse/clamp
-    // contract below is unchanged.
     expect(await res!.json()).toEqual({
       count: 1,
       events: [{ id: "e1", type: "t", agent: "a", payload: { k: 1 }, created_at: "t1", resolvedAspects: null }],
     });
-    // #1968: the route passes its query params into the command (here
-    // just the limit) instead of the old empty input — filtering happens
-    // in the command, before the limit is applied.
-    expect(spy).toHaveBeenCalledWith("get_audit_events", { limit: 2 }, expect.anything());
+    expect(spy).not.toHaveBeenCalled();
   });
 
-  it("GET /memory returns command memories, sliced to 100", async () => {
+  it("GET /memory returns door memories, sliced to 100 (#7793)", async () => {
     const { sql, orm, audit } = setup();
-    const spy = cannedTool({
-      manage_session_memory: {
-        count: 2,
-        memories: [
-          { key: "k1", value: "v1", updatedAt: "u1" },
-          { key: "k2", value: "v2", updatedAt: "u2" },
-        ],
-      },
-    });
+    const spy = cannedTool({});
+    orm.memory.create({ key: "k1", value: "v1", updatedAt: "u1" });
+    orm.memory.create({ key: "k2", value: "v2", updatedAt: "u2" });
     const res = await handleMemoryResetRoutes(undefined, undefined, {
       ensureTables: () => sql,
       getOrm: () => orm,
@@ -213,16 +193,17 @@ describe("delegation: reduced routes execute through IMcpToolCommand", () => {
     expect(await res!.json()).toEqual({
       count: 2,
       memories: [
-        { key: "k1", value: "v1", updatedAt: "u1" },
         { key: "k2", value: "v2", updatedAt: "u2" },
+        { key: "k1", value: "v1", updatedAt: "u1" },
       ],
     });
-    expect(spy).toHaveBeenCalledWith("manage_session_memory", { action: "list" }, expect.anything());
+    expect(spy).not.toHaveBeenCalled();
   });
 
-  it("DELETE /memory?key= deletes through the command and keeps its audit", async () => {
+  it("DELETE /memory?key= deletes through the door and keeps its audit (#7793)", async () => {
     const { sql, orm, audit } = setup();
-    const spy = cannedTool({ manage_session_memory: { success: true, deleted: true, key: "k1" } });
+    const spy = cannedTool({});
+    orm.memory.create({ key: "k1", value: "v1", updatedAt: "u1" });
     const res = await handleMemoryResetRoutes(undefined, undefined, {
       ensureTables: () => sql,
       getOrm: () => orm,
@@ -232,13 +213,15 @@ describe("delegation: reduced routes execute through IMcpToolCommand", () => {
       clearConversationMessages: async () => {},
     } as never, req("DELETE", "/api/memory?key=k1"), urlOf("/api/memory?key=k1"), "/api/memory", "s1");
     expect(await res!.json()).toEqual({ success: true });
-    expect(spy).toHaveBeenCalledWith("manage_session_memory", { action: "delete", key: "k1" }, expect.anything());
+    expect(spy).not.toHaveBeenCalled();
+    expect(orm.memory.findById("k1")).toBeNull();
     expect(audit).toHaveBeenCalledWith("memory.deleted", "memory", { key: "k1" });
   });
 
-  it("DELETE /memory clears through the command and keeps its audit", async () => {
+  it("DELETE /memory clears through the door and keeps its audit (#7793)", async () => {
     const { sql, orm, audit } = setup();
-    const spy = cannedTool({ manage_session_memory: { success: true, cleared: true } });
+    const spy = cannedTool({});
+    orm.memory.create({ key: "k1", value: "v1", updatedAt: "u1" });
     const res = await handleMemoryResetRoutes(undefined, undefined, {
       ensureTables: () => sql,
       getOrm: () => orm,
@@ -248,7 +231,8 @@ describe("delegation: reduced routes execute through IMcpToolCommand", () => {
       clearConversationMessages: async () => {},
     } as never, req("DELETE", "/api/memory"), urlOf("/api/memory"), "/api/memory", "s1");
     expect(await res!.json()).toEqual({ success: true });
-    expect(spy).toHaveBeenCalledWith("manage_session_memory", { action: "clear" }, expect.anything());
+    expect(spy).not.toHaveBeenCalled();
+    expect(orm.memory.findMany()).toEqual([]);
     expect(audit).toHaveBeenCalledWith("memory.cleared", "memory", {});
   });
 });
@@ -410,14 +394,14 @@ describe("bridge: restToolBridge dispatches by command name", () => {
   it("source pin: reduced routes dispatch through the bridge, not inline queries", async () => {
     const { readFileSync } = await import("node:fs");
     const schemaSrc = readFileSync("src/server/routes/handlers/schema.ts", "utf8");
-    expect(schemaSrc).toContain("runRestTool");
+    expect(schemaSrc).toContain("executeSupraRecOperation");
     expect(schemaSrc).not.toContain("orm.listTables()");
     expect(schemaSrc).not.toContain("orm.getTableData(");
     const auditSrc = readFileSync("src/server/routes/handlers/audit.ts", "utf8");
-    expect(auditSrc).toContain("runRestTool");
+    expect(auditSrc).toContain("executeSupraRecOperation");
     expect(auditSrc).not.toContain("FROM mas_events WHERE session_id");
     const memorySrc = readFileSync("src/server/routes/handlers/memoryReset.ts", "utf8");
-    expect(memorySrc).toContain("runRestTool");
+    expect(memorySrc).toContain("executeSupraRecOperation");
     expect(memorySrc).not.toContain("FROM mas_memory ORDER BY");
     const paymentsSrc = readFileSync("src/server/routes/handlers/payments.ts", "utf8");
     expect(paymentsSrc).toContain("executePlatformCommand");

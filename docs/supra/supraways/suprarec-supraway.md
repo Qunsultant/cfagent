@@ -123,3 +123,14 @@ a capability and has no folder).
 Outcome shapes are Rec-owned; capabilities record through the port
 into the one event log, never a capability-local ledger or table.
 Enforcement: `tests/suprapub_wiring_c_7890.test.ts`.
+
+## Records/data direct doors (#7793)
+
+Records/data operations are consumed through the generated
+`api_rec_*` / `mcp_rec_*` doors from the one SupraRec operations
+registry — never through a command registry, command class, or
+agent-side direct execution. Agents discover `mcp_rec_*` tools
+through their built-in MCP client; in-process hosts (REST bridge
+routes, queued mcp.tool executor) call the same door executor.
+Enforcement: `tests/suprarec_direct_doors_7793.test.ts` plus the
+#7793 registration ratchet (baseline lowered in the same PR).

@@ -500,18 +500,18 @@
       },
       "doc": "docs/supra/suprarec.md",
       "doors": {
-        "v2Api": [],
+        "v2Api": [
+          "src/api/v2/routes/suprarecRoutes.ts"
+        ],
         "mcp": [
-          "src/mcps/openaimp/agentDbReadCommands.ts",
+          "src/supra/suprarec/doors/operations.ts",
           "src/mcps/openaimp/executionStore.ts",
           "src/mcps/openaimp/jobStatusCommands.ts"
         ],
         "service": [
           "src/supra/suprarec/core/seedingRunRecord.ts"
         ],
-        "missing": [
-          "v2Api"
-        ]
+        "missing": []
       }
     },
     {

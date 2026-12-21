@@ -43,9 +43,9 @@ import {
 } from "../src/config/knowledgeMemoryModes";
 import {
   KnowledgeSearchCommand,
-  ManageSessionMemoryCommand,
   QueryPlatformKnowledgeCommand,
 } from "../src/mcps/openaimp/commands";
+import { executeManageSessionMemory } from "@supra/rec";
 import { handleMemoryResetRoutes, type MemoryResetRouteDeps } from "../src/server/routes/handlers/memoryReset";
 import { readMCPResource } from "../src/mcps/openaimp/index";
 
@@ -330,29 +330,29 @@ describe("memory read mode resolver", () => {
 describe("manage_session_memory list under MEMORY_READ_MODE", () => {
   it("MCP list default is uncapped (legacy)", async () => {
     const ctx = toolCtx({ orm: makeMemoryOrm(150) });
-    const out = await new ManageSessionMemoryCommand().execute({ action: "list" }, ctx);
+    const out = await executeManageSessionMemory({ action: "list" }, ctx);
     expect(out.count).toBe(150);
     expect(out.memories).toHaveLength(150);
   });
   it("MCP list mode=capped returns the first 100", async () => {
     const ctx = toolCtx({ orm: makeMemoryOrm(150) });
-    const out = await new ManageSessionMemoryCommand().execute({ action: "list", mode: "capped" }, ctx);
+    const out = await executeManageSessionMemory({ action: "list", mode: "capped" }, ctx);
     expect(out.count).toBe(100);
     expect(out.memories).toHaveLength(100);
   });
   it("MCP list env=capped caps; invalid fails closed to uncapped + audits", async () => {
     const ctx = toolCtx({ orm: makeMemoryOrm(150), env: { MEMORY_READ_MODE: "capped" } });
-    const capped = await new ManageSessionMemoryCommand().execute({ action: "list" }, ctx);
+    const capped = await executeManageSessionMemory({ action: "list" }, ctx);
     expect(capped.count).toBe(100);
     const badCtx = toolCtx({ orm: makeMemoryOrm(150), env: { MEMORY_READ_MODE: "bogus" } });
-    const out = await new ManageSessionMemoryCommand().execute({ action: "list" }, badCtx);
+    const out = await executeManageSessionMemory({ action: "list" }, badCtx);
     expect(out.count).toBe(150);
     const calls = (badCtx.audit as any).mock.calls as Array<[string, string, Record<string, unknown>]>;
     expect(calls.find(([t]) => t === "memory.config_error")).toBeTruthy();
   });
   it("remember is NOT gated by the read mode and still audits memory.remembered once", async () => {
     const ctx = toolCtx({ orm: makeMemoryOrm(3) });
-    const out = await new ManageSessionMemoryCommand().execute(
+    const out = await executeManageSessionMemory(
       { action: "remember", key: "k-new", value: "v-new", mode: "capped" },
       ctx
     );
@@ -422,7 +422,7 @@ describe("scope boundaries (no merge into corpus, no new store)", () => {
     expect(corpus).not.toContain("KNOWLEDGE_MODE");
     expect(corpus).not.toContain("knowledge_search");
     const memoryRoute = readFileSync("src/server/routes/handlers/memoryReset.ts", "utf8");
-    expect(memoryRoute).toContain('runRestTool("manage_session_memory", { action: "remember"');
+    expect(memoryRoute).toContain('executeSupraRecOperation("mcp_rec_manage_session_memory", { action: "remember"');
     expect(memoryRoute).not.toMatch(/CREATE TABLE/i);
   });
   it("audit resource session filter is untouched by this slice", () => {

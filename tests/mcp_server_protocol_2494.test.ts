@@ -146,7 +146,7 @@ describe("MCP server protocol acceptance (#2494)", () => {
       jsonrpc: "2.0",
       id: 4,
       method: "tools/call",
-      params: { name: "list_database_tables", arguments: {} },
+      params: { name: "mcp_rec_list_database_tables", arguments: {} },
     });
     expect(resp.error).toBeUndefined();
     expect(resp.result.isError).toBe(false);
@@ -167,14 +167,14 @@ describe("MCP server protocol acceptance (#2494)", () => {
         jsonrpc: "2.0",
         id: 5,
         method: "tools/call",
-        params: { name: "list_database_tables", arguments: {} },
+        params: { name: "mcp_rec_list_database_tables", arguments: {} },
       },
       { submitJob }
     );
     expect(resp.error).toBeUndefined();
     expect(submitJob).toHaveBeenCalledWith({
       capability: "mcp.tool",
-      payload: { toolName: "list_database_tables", arguments: {} },
+      payload: { toolName: "mcp_rec_list_database_tables", arguments: {} },
       // #3810: MCP submissions stamp trigger "agent" at the queue point.
       trigger: "agent",
     });
@@ -188,7 +188,7 @@ describe("MCP server protocol acceptance (#2494)", () => {
         jsonrpc: "2.0",
         id: 6,
         method: "tools/call",
-        params: { name: "list_database_tables", arguments: {} },
+        params: { name: "mcp_rec_list_database_tables", arguments: {} },
       },
       { principal: ANONYMOUS, submitJob }
     );

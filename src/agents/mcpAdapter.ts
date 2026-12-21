@@ -29,7 +29,7 @@
 import { tool } from "ai";
 import { z } from "zod";
 import type { IMcpToolCommand, McpToolContext } from "../patterns/interfaces";
-import { McpToolFactory } from "../mcps/openaimp/commands";
+import { executeSupraRecOperation } from "@supra/rec";
 import { recordTraceHopBestEffort } from "../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../observability/meshTrace";
 import {
@@ -186,7 +186,7 @@ export function createAgentMcpTools(context: McpToolContext) {
     },
   });
 
-  // 2. Memory helper aliases mapping to manage_session_memory
+  // 2. Memory helper aliases mapping to the SupraRec door mcp_rec_manage_session_memory (#7793: no command-registry direct execution; queued calls execute through the door in the mcp.tool executor, direct calls through executeSupraRecOperation)
   tools["rememberFact"] = tool({
     description: "Persist a key fact, user preference, or project context into durable SQLite memory for this session.",
     inputSchema: z.object({
@@ -199,7 +199,7 @@ export function createAgentMcpTools(context: McpToolContext) {
       const port = context.permissionPort ?? createProductionMcpPermissionPort();
       const principal = context.principal ?? { kind: "agent-turn" as const, login: null };
       if (context.submitJob) {
-        await authorizeMcpToolCall(port, principal, "manage_session_memory", {
+        await authorizeMcpToolCall(port, principal, "mcp_rec_manage_session_memory", {
           sessionId: context.sessionId,
           audit: context.audit,
           decisionSink: context.permissionDecisionSink,
@@ -209,24 +209,32 @@ export function createAgentMcpTools(context: McpToolContext) {
         const actingLogin = context.actingLogin?.();
         return context.submitJob({
           capability: "mcp.tool",
-          payload: { toolName: "manage_session_memory", arguments: { action: "remember", key, value } },
+          payload: { toolName: "mcp_rec_manage_session_memory", arguments: { action: "remember", key, value } },
           trigger: "agent",
           ...(typeof actingLogin === "string" && actingLogin.trim()
             ? { triggeredBy: actingLogin.trim() }
             : {}),
         });
       }
-      const command = McpToolFactory.getTool("manage_session_memory");
-      if (!command) throw new Error("Memory command missing");
       return executeWithPermissionGate({
         port,
         principal,
-        toolName: "manage_session_memory",
+        toolName: "mcp_rec_manage_session_memory",
         sessionId: context.sessionId,
         audit: context.audit,
         decisionSink: context.permissionDecisionSink,
-        run: (executionId) =>
-          command.execute({ action: "remember", key, value }, { ...context, executionId }),
+        run: () =>
+          executeSupraRecOperation(
+            "mcp_rec_manage_session_memory",
+            { action: "remember", key, value },
+            {
+              env: context.env,
+              orm: context.orm,
+              sessionId: context.sessionId,
+              audit: context.audit,
+              scopedMemoryModes: context.scopedMemoryModes,
+            },
+          ),
       });
     },
   });
@@ -241,7 +249,7 @@ export function createAgentMcpTools(context: McpToolContext) {
       const port = context.permissionPort ?? createProductionMcpPermissionPort();
       const principal = context.principal ?? { kind: "agent-turn" as const, login: null };
       if (context.submitJob) {
-        await authorizeMcpToolCall(port, principal, "manage_session_memory", {
+        await authorizeMcpToolCall(port, principal, "mcp_rec_manage_session_memory", {
           sessionId: context.sessionId,
           audit: context.audit,
           decisionSink: context.permissionDecisionSink,
@@ -251,23 +259,32 @@ export function createAgentMcpTools(context: McpToolContext) {
         const actingLogin = context.actingLogin?.();
         return context.submitJob({
           capability: "mcp.tool",
-          payload: { toolName: "manage_session_memory", arguments: { action: "list" } },
+          payload: { toolName: "mcp_rec_manage_session_memory", arguments: { action: "list" } },
           trigger: "agent",
           ...(typeof actingLogin === "string" && actingLogin.trim()
             ? { triggeredBy: actingLogin.trim() }
             : {}),
         });
       }
-      const command = McpToolFactory.getTool("manage_session_memory");
-      if (!command) throw new Error("Memory command missing");
       return executeWithPermissionGate({
         port,
         principal,
-        toolName: "manage_session_memory",
+        toolName: "mcp_rec_manage_session_memory",
         sessionId: context.sessionId,
         audit: context.audit,
         decisionSink: context.permissionDecisionSink,
-        run: (executionId) => command.execute({ action: "list" }, { ...context, executionId }),
+        run: () =>
+          executeSupraRecOperation(
+            "mcp_rec_manage_session_memory",
+            { action: "list" },
+            {
+              env: context.env,
+              orm: context.orm,
+              sessionId: context.sessionId,
+              audit: context.audit,
+              scopedMemoryModes: context.scopedMemoryModes,
+            },
+          ),
       });
     },
   });

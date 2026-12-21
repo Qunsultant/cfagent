@@ -1,0 +1,227 @@
+/**
+ * SupraRec records/data core (#7793): moved — never copied — from
+ * src/services/platformDomainCommands.ts, where these executors ran
+ * behind PlatformCommandRegistry commands (list_database_tables,
+ * query_table_data, manage_session_memory, get_audit_events) and
+ * bootstrap domain registrations of the same names. The one
+ * execution path is now the SupraRec door registry
+ * (doors/operations.ts): api_rec_* / mcp_rec_* generated from one
+ * schema per operation. No command, registry, alias or fallback
+ * remains for these operations.
+ */
+import { BusinessError } from "../../../outcomes/outcomeAspects";
+import type { McpToolContext } from "../../../patterns/interfaces";
+import { auditEventPort } from "../../../data/createAuditEventPorts";
+import { requireOrm } from "../../../data/ormFacade";
+import {
+  clearD1SessionMemory,
+  deleteD1SessionMemoryKey,
+  listD1SessionMemory,
+  queryD1TableData,
+  upsertD1SessionMemory,
+} from "../../../data/d1WorkerApiQueryAdapter";
+import {
+  applyMemoryReadCap,
+  levelsForMemory,
+  MEMORY_READ_MODE_SWITCH,
+  memoryConfigErrorEvent,
+  resolveMemoryReadMode,
+  type MemoryReadMode,
+} from "../../../config/knowledgeMemoryModes";
+import { createStructuredLogger } from "../../../observability/structuredLogger";
+import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
+import { listD1CatalogueTableMetadata } from "../../../services/workerMcpResources";
+
+const structuredLog = createStructuredLogger(createObservabilitySink({}), {
+  component: "supra/suprarec/core/recordsData",
+});
+
+export function computeMemoryReadCapMode(
+  context: McpToolContext,
+  run: unknown,
+  legacy: MemoryReadMode,
+): MemoryReadMode {
+  const resolved = resolveMemoryReadMode(
+    levelsForMemory(
+      context.scopedMemoryModes,
+      run,
+      (context.env as unknown as Record<string, unknown> | undefined)?.[
+        MEMORY_READ_MODE_SWITCH
+      ],
+    ),
+    legacy,
+  );
+  if (resolved.invalid) {
+    structuredLog.error(memoryConfigErrorEvent(), {
+      message: `[memory] invalid ${MEMORY_READ_MODE_SWITCH} value ${JSON.stringify(resolved.raw)} — failing closed to "${legacy}"`,
+      switch: MEMORY_READ_MODE_SWITCH,
+      raw: resolved.raw ?? null,
+      resolved: legacy,
+    });
+    context.audit(memoryConfigErrorEvent(), "orchestrator", {
+      setting: MEMORY_READ_MODE_SWITCH,
+      value: resolved.raw ?? "",
+      resolved: legacy,
+    });
+  }
+  return resolved.mode;
+}
+
+export const ALLOWED_QUERY_TABLES = new Set<string>([
+  "mas_categories",
+  "mas_referrals",
+  "mas_ads",
+  "mas_external_ads",
+  "mas_reports",
+  "mas_watchlists",
+  "mas_learnings",
+  "mas_jobs",
+  "mas_async_jobs",
+  "mas_job_outcomes",
+]);
+
+export async function executeListDatabaseTables(_input: any, context: McpToolContext) {
+  if (context.orm) {
+    const tables = context.orm.listTables();
+    return { count: tables.length, tables };
+  }
+  if ((context.env as { AGENT_DB?: unknown } | undefined)?.AGENT_DB) {
+    const tables = listD1CatalogueTableMetadata();
+    return { count: tables.length, tables };
+  }
+  throw requireOrm(context.orm, "list_database_tables");
+}
+
+export async function executeQueryTableData(
+  input: { tableName: string; search?: string; limit?: number; offset?: number },
+  context: McpToolContext,
+) {
+  const allowUnlisted = (context as { allowUnlistedTables?: boolean }).allowUnlistedTables === true;
+  if (!allowUnlisted && !ALLOWED_QUERY_TABLES.has(input.tableName)) {
+    throw new BusinessError(
+      `Table '${input.tableName}' is not in ALLOWED_QUERY_TABLES; sensitive audit/financial/settings tables cannot be queried via query_table_data.`,
+    );
+  }
+  if (!context.orm && (context.env as { AGENT_DB?: unknown } | undefined)?.AGENT_DB) {
+    const d1 = (context.env as { AGENT_DB: D1Database }).AGENT_DB;
+    const knownTables = new Set<string>([
+      ...ALLOWED_QUERY_TABLES,
+      ...listD1CatalogueTableMetadata().map((t: { name: string }) => t.name),
+    ]);
+    return queryD1TableData(d1, input.tableName, knownTables, {
+      limit: input.limit,
+      offset: input.offset,
+    });
+  }
+  const orm = requireOrm(context.orm, "query_table_data");
+  return orm.getTableData(input.tableName, {
+    search: input.search,
+    limit: input.limit,
+    offset: input.offset,
+  });
+}
+
+export async function executeManageSessionMemory(input: any, context: McpToolContext) {
+  if (!context.orm && (context.env as { AGENT_DB?: unknown } | undefined)?.AGENT_DB) {
+    const d1 = (context.env as { AGENT_DB: D1Database }).AGENT_DB;
+    const action = input.action;
+    if (action === "list") {
+      const mode = computeMemoryReadCapMode(context, input.mode, "uncapped");
+      const memories = applyMemoryReadCap(await listD1SessionMemory(d1), mode);
+      return { count: memories.length, memories };
+    }
+    if (action === "remember") {
+      const key = String(input.key || "").trim();
+      const value = String(input.value || "").trim();
+      if (!key || !value) throw new BusinessError("key and value are required to remember fact");
+      const now = new Date().toISOString();
+      await upsertD1SessionMemory(d1, key, value, now);
+      context.audit("memory.remembered", "memory", { key, value });
+      return { success: true, stored: true, key, value, memory: { key, value, updatedAt: now } };
+    }
+    if (action === "delete") {
+      if (!input.key) throw new BusinessError("key is required to delete memory fact");
+      const key = String(input.key).trim();
+      const deleted = await deleteD1SessionMemoryKey(d1, key);
+      return { success: true, deleted, key };
+    }
+    if (action === "clear") {
+      await clearD1SessionMemory(d1);
+      return { success: true, cleared: true };
+    }
+    throw new BusinessError(`Unsupported action: ${action}`);
+  }
+  const orm = requireOrm(context.orm, "manage_session_memory");
+  const action = input.action;
+
+  if (action === "list") {
+    const mode = computeMemoryReadCapMode(context, input.mode, "uncapped");
+    const memories = applyMemoryReadCap(
+      orm.memory.findMany({ orderBy: "updated_at DESC" }),
+      mode,
+    );
+    return { count: memories.length, memories };
+  }
+
+  if (action === "remember") {
+    const key = String(input.key || "").trim();
+    const value = String(input.value || "").trim();
+    if (!key || !value) throw new BusinessError("key and value are required to remember fact");
+    const now = new Date().toISOString();
+    const existing = orm.memory.findById(key);
+    const record = existing
+      ? orm.memory.update(key, { value, updatedAt: now })
+      : orm.memory.create({ key, value, updatedAt: now });
+    context.audit("memory.remembered", "memory", { key, value });
+    return { success: true, stored: true, key, value, memory: record };
+  }
+
+  if (action === "delete") {
+    if (!input.key) throw new BusinessError("key is required to delete memory fact");
+    const key = input.key.trim();
+    const deleted = orm.memory.delete(key);
+    return { success: true, deleted, key };
+  }
+
+  if (action === "clear") {
+    orm.memory.clear();
+    return { success: true, cleared: true };
+  }
+
+  throw new BusinessError(`Unsupported action: ${action}`);
+}
+
+export async function executeGetAuditEvents(
+  input: { limit?: number; type?: string; agent?: string; before?: string; after?: string },
+  context: McpToolContext,
+) {
+  const limit = Number(input.limit) || 50;
+  const where: Record<string, unknown> = {};
+  if (context.sessionId) where.sessionId = context.sessionId;
+  if (input.type) where.type = input.type;
+  if (input.agent) where.agent = input.agent;
+  const hasTimeFilter = Boolean(input.before || input.after);
+  const scanLimit = hasTimeFilter ? 1000 : limit;
+  const port = await auditEventPort(context.env as unknown as { AGENT_DB?: unknown });
+  if (!port) {
+    throw new BusinessError("get_audit_events: no audit event port (AGENT_DB unbound)");
+  }
+  let events = await port.findMany({
+    where: where as { sessionId?: string; type?: string; agent?: string },
+    orderBy: "created_at DESC",
+    limit: scanLimit,
+  });
+  if (hasTimeFilter) {
+    const beforeMs = input.before ? Date.parse(input.before) : NaN;
+    const afterMs = input.after ? Date.parse(input.after) : NaN;
+    events = events.filter((e) => {
+      const ms = Date.parse(e.createdAt);
+      if (Number.isNaN(ms)) return true;
+      if (!Number.isNaN(beforeMs) && ms >= beforeMs) return false;
+      if (!Number.isNaN(afterMs) && ms <= afterMs) return false;
+      return true;
+    });
+  }
+  const sliced = events.slice(0, limit);
+  return { count: sliced.length, events: sliced };
+}

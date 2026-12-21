@@ -270,7 +270,7 @@ export const MCP_FAMILY_OASF_SKILLS: Record<string, OasfSkillRef[]> = {
     SK.portfolioManagement,
     SK.financialReporting,
   ],
-  "agentdb-read-mcp-commands": [
+  "generated-rec-doors": [ // #7793 SupraRec direct doors
     SK.queryGeneration,
     SK.logManagement,
     SK.distributedTracing,

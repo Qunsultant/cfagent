@@ -695,14 +695,10 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "broker_order_create",
       "broker_orders_list",
       "set_job_execution_mode",
-      "list_database_tables",
-      "query_table_data",
       "manage_categories",
       "manage_referrals",
       "manage_external_ads",
       "get_revenue_summary",
-      "manage_session_memory",
-      "get_audit_events",
       // Issue #4741 (BizCopilot): tenant administration via the MCP tool.
       "manage_tenants",
     ],
@@ -853,18 +849,24 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     commandSources: [{ file: "src/mcps/openaimp/tradingLimitCommands.ts", kind: "readonly-name" }],
   },
   {
-    id: "agentdb-read-mcp-commands",
-    name: "AgentDB read MCP commands",
-    source: "src/mcps/openaimp/agentDbReadCommands.ts",
+    id: "generated-rec-doors",
+    name: "Generated SupraRec doors (records/data)",
+    source: "src/supra/suprarec/doors/operations.ts",
     status: "live",
-    commands: [
-      "agentdb.chain.status",
-      "agentdb.jobs.history",
-      "agentdb.audit.history",
-      "agentdb.reports.list",
-      "agentdb.trace.get",
+    commands: [],
+    toolNames: [
+      "mcp_rec_list_database_tables",
+      "mcp_rec_query_table_data",
+      "mcp_rec_manage_session_memory",
+      "mcp_rec_get_audit_events",
+      "mcp_rec_agentdb_chain_status",
+      "mcp_rec_agentdb_jobs_history",
+      "mcp_rec_agentdb_audit_history",
+      "mcp_rec_agentdb_reports_list",
+      "mcp_rec_agentdb_trace_get",
     ],
-    commandSources: [{ file: "src/mcps/openaimp/agentDbReadCommands.ts", kind: "readonly-name" }],
+    notes:
+      "Generated from the one SupraRec operation registry (#7793): not McpToolFactory/platform commands; caller consumes the generated api_rec_ / mcp_rec_ door directly. Formerly the list_database_tables/query_table_data/manage_session_memory/get_audit_events commands plus the agentdb.* read commands (agentDbReadCommands.ts archived path-mirrored).",
   },
   {
     id: "mesh-door-mcp-commands",
@@ -1722,7 +1724,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     status: "not-exposed",
     operations: [],
     reason:
-      "agentdb.reports.list reads the D1 read projection, not this class. " +
+      "mcp_rec_agentdb_reports_list reads the D1 read projection, not this class. " +
       NO_ACTING_LOGIN_CARRIER,
   },
   {
@@ -2022,7 +2024,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
 // `agent_mesh_trace_hops` (migration 0023) behind the
 // src/data/meshTracePorts.ts port, are emitted to the ADR 0011
 // observability stream per hop, and are assembled by the
-// `agentdb.trace.get` read command. tests/mesh_traces_s17_2428
+// `mcp_rec_agentdb_trace_get` read door. tests/mesh_traces_s17_2428
 // .test.ts pins this record against the carriers in code.
 // ---------------------------------------------------------------------------
 

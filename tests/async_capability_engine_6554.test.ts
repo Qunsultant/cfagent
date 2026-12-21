@@ -128,7 +128,7 @@ describe("every executor capability executes via the engine's async mode (#6554)
   it("mcp.tool: the tool runs as an engine unit and the row completes", async () => {
     const h = makeHarness();
     const { jobId, row } = await runJob(h, "mcp.tool", {
-      toolName: "list_database_tables",
+      toolName: "mcp_rec_list_database_tables",
       arguments: {},
     });
     expect(row?.status).toBe("completed");

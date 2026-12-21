@@ -37,11 +37,21 @@
  * Allowlists and baselines are now exact: shrinking requires removing
  * the entry / lowering the baseline in the same PR.
  *
+ * Records/data slice (2026-12-20, #7793): the four records/data
+ * commands + their four bootstrap registrations and the five
+ * AgentDB read commands moved to direct SupraRec doors
+ * (api_rec_ / mcp_rec_ from @supra/rec) — registrations 166 -> 153
+ * (148 self.registerTool + 5 bootstrap: draft_payment,
+ * confirm_payment_draft, get_payment_gateways, get_transactions
+ * [SupraPay slice], get_revenue_summary [revenue owner slice]).
+ * Agent mcpAdapter manage_session_memory direct execution rerouted
+ * to the SupraRec door, so AGENT_COMMAND_FACTORY_ALLOWLIST is empty.
+ *
  * Counting rules:
  *  - Command registrations: `self.registerTool(` call sites in
- *    src/mcps/openaimp/commands.ts (157) plus
+ *    src/mcps/openaimp/commands.ts (148) plus
  *    `registerBootstrapDomainCommand("` calls in
- *    src/services/platformDomainCommands.ts (9) = 166. The two direct
+ *    src/services/platformDomainCommands.ts (5) = 153. The two direct
  *    `PlatformCommandRegistry.registerTool(` sites are the register
  *    function and the bootstrap wrapper themselves, pinned separately
  *    at exactly 2 so a new direct registration anywhere also fails.
@@ -54,7 +64,7 @@
  *    registry, ever), `platformTurnTools` direct execution (the
  *    2-file shrink-only allowlist below, retired when the orchestrator
  *    is back on the built-in MCP client), or `McpToolFactory` from the
- *    commands layer (the 1-file shrink-only allowlist below).
+ *    commands layer (the shrink-only allowlist below, now empty).
  *  - Execution consumers: files importing `executePlatformCommand` —
  *    the 5-file allowlist below, exact.
  */
@@ -71,7 +81,7 @@ const SRC_DIR = path.join(REPO_ROOT, "src");
 const SCANNED_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
 
 /** #7793 shrink-only baselines — lower these as slices land, never raise. */
-const REGISTRATION_BASELINE = 166;
+const REGISTRATION_BASELINE = 153;
 const DIRECT_REGISTRATION_BASELINE = 2;
 
 const REGISTRY_CONSUMER_ALLOWLIST = [
@@ -96,7 +106,7 @@ const AGENT_TURN_TOOLS_ALLOWLIST = [
  * and the built-in MCP client. Shrink-only; retired when
  * manage_session_memory moves behind its capability door (#7793).
  */
-const AGENT_COMMAND_FACTORY_ALLOWLIST = ["src/agents/mcpAdapter.ts"];
+const AGENT_COMMAND_FACTORY_ALLOWLIST: string[] = [];
 
 /** Files importing executePlatformCommand — exact, shrink-only. */
 const EXECUTE_PLATFORM_COMMAND_ALLOWLIST = [

@@ -74,13 +74,13 @@ describe("MCP tool scope declarations (#1744)", () => {
     expect(MCP_TOOL_SCOPES["execute_durable_twap"]).toBe("mcp:trade");
     expect(MCP_TOOL_SCOPES["draft_payment"]).toBe("mcp:payments");
     expect(MCP_TOOL_SCOPES["confirm_payment_draft"]).toBe("mcp:payments");
-    expect(MCP_TOOL_SCOPES["get_audit_events"]).toBe("mcp:admin");
-    expect(MCP_TOOL_SCOPES["list_database_tables"]).toBe("mcp:admin");
-    expect(MCP_TOOL_SCOPES["query_table_data"]).toBe("mcp:admin");
+    expect(MCP_TOOL_SCOPES["mcp_rec_get_audit_events"]).toBe("mcp:admin");
+    expect(MCP_TOOL_SCOPES["mcp_rec_list_database_tables"]).toBe("mcp:admin");
+    expect(MCP_TOOL_SCOPES["mcp_rec_query_table_data"]).toBe("mcp:admin");
     expect(MCP_TOOL_SCOPES["chain.run"]).toBe("mcp:execute");
     expect(MCP_TOOL_SCOPES["execute_nlq"]).toBe("mcp:execute");
-    expect(MCP_TOOL_SCOPES["manage_session_memory"]).toBe("mcp:write");
-    expect(MCP_TOOL_SCOPES["agentdb.reports.list"]).toBe("mcp:read");
+    expect(MCP_TOOL_SCOPES["mcp_rec_manage_session_memory"]).toBe("mcp:write");
+    expect(MCP_TOOL_SCOPES["mcp_rec_agentdb_reports_list"]).toBe("mcp:read");
     expect(MCP_TOOL_SCOPES["etrade_get_quote"]).toBe("mcp:read");
   });
 });

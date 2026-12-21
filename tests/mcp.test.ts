@@ -71,11 +71,11 @@ describe("Model Context Protocol (MCP) Server", () => {
       expect(names).toContain("execute_nlq");
       expect(names).toContain("get_async_job");
       expect(names).toContain("list_async_jobs");
-      expect(names).toContain("list_database_tables");
+      expect(names).toContain("mcp_rec_list_database_tables");
       expect(names).toContain("manage_categories");
       expect(names).toContain("manage_external_ads");
       expect(names).toContain("get_revenue_summary");
-      expect(names).toContain("manage_session_memory");
+      expect(names).toContain("mcp_rec_manage_session_memory");
     });
 
     it("executes tool: list_database_tables", async () => {
@@ -84,7 +84,7 @@ describe("Model Context Protocol (MCP) Server", () => {
           jsonrpc: "2.0",
           id: 4,
           method: "tools/call",
-          params: { name: "list_database_tables", arguments: {} },
+          params: { name: "mcp_rec_list_database_tables", arguments: {} },
         },
         { env: mockEnv, orm, sessionId: "session_1", audit: auditMock }
       );
@@ -107,7 +107,7 @@ describe("Model Context Protocol (MCP) Server", () => {
           jsonrpc: "2.0",
           id: 30,
           method: "tools/call",
-          params: { name: "list_database_tables", arguments: {} },
+          params: { name: "mcp_rec_list_database_tables", arguments: {} },
         },
         { env: mockEnv, orm, sessionId: "session_1", audit: auditMock, submitJob }
       );
@@ -115,7 +115,7 @@ describe("Model Context Protocol (MCP) Server", () => {
       expect(submitJob).toHaveBeenCalledWith({
         capability: "mcp.tool",
         payload: {
-          toolName: "list_database_tables",
+          toolName: "mcp_rec_list_database_tables",
           arguments: {},
         },
         // #3810: MCP submissions stamp trigger "agent" at the queue point.
@@ -250,7 +250,7 @@ describe("Model Context Protocol (MCP) Server", () => {
           id: 10,
           method: "tools/call",
           params: {
-            name: "manage_session_memory",
+            name: "mcp_rec_manage_session_memory",
             arguments: { action: "remember", key: "preferred_currency", value: "EUR" },
           },
         },

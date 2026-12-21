@@ -28,7 +28,7 @@
  *   "capped"   = first MEMORY_READ_CAP (100) rows.
  *   "uncapped" = all rows.
  * Applies to REST GET /memory (presentation slice), MCP
- * manage_session_memory list, and the sqlite://memory/facts resource.
+ * mcp_rec_manage_session_memory list, and the sqlite://memory/facts resource.
  * Remember/delete/clear are NOT gated by it in any mode.
  *
  * Built-in default — per-surface legacy (recorded explicitly so the

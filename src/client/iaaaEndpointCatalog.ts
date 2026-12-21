@@ -2135,7 +2135,7 @@ const MCP_UNMAPPED_NOTES: Record<string, string> = {
  * names (#6438). The panel fetches GET /api/v2/mcp/catalog and calls this
  * with the served names, so a newly registered tool gets its transport
  * and unmapped rows with no edit here. The one shares-source row
- * (get_audit_events) is static — it is the only mapping — and stays in
+ * (mcp_rec_get_audit_events) is static — it is the only mapping — and stays in
  * IAAA_CORRELATION_ROWS below.
  */
 export function buildMcpCorrelationRows(toolNames: string[]): CorrelationRow[] {
@@ -2150,9 +2150,9 @@ export function buildMcpCorrelationRows(toolNames: string[]): CorrelationRow[] {
       source: MCP_TRANSPORT_SOURCE,
       note: "Transport only: the tool is served through the MCP endpoint; it does not share a worker HTTP handler.",
     })),
-    // Every served tool except get_audit_events has no worker HTTP
+    // Every served tool except mcp_rec_get_audit_events has no worker HTTP
     // handler counterpart beyond the transport itself.
-    ...toolNames.filter((name) => name !== "get_audit_events").map(
+    ...toolNames.filter((name) => name !== "mcp_rec_get_audit_events").map(
       (name): CorrelationRow => ({
         kind: "endpoint-mcp",
         left: "api-mcp",
@@ -2170,7 +2170,7 @@ export const IAAA_CORRELATION_ROWS: CorrelationRow[] = [
   {
     kind: "endpoint-mcp",
     left: "iaaa-overview",
-    right: "get_audit_events",
+    right: "mcp_rec_get_audit_events",
     relation: "shares-source",
     source: "src/supra/suprasec/core/audit/iaaaAuditStore.ts single key iaaa-audit:events; GET /api/v2/mcp/catalog (served catalogue, issue 6438)",
     note: "Both read the same audit store, but they are not one handler — and the MCP tool is gated by the transport's session-or-key check, not by the overview route's platform-admin rule.",

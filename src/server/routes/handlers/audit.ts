@@ -26,7 +26,7 @@ import type { AgentName } from "../../../types";
 import { DatabaseORM, type SqlStorage } from "../../../orm";
 import { codedMessage, resolveOutcome } from "../../../outcomes/outcomeAspects";
 import { requestInvalidResponse } from "../../../api/requestValidation";
-import { runRestTool } from "./restToolBridge";
+import { executeSupraRecOperation } from "@supra/rec";
 import { auditEventPort } from "../../../data/createAuditEventPorts";
 import {
   AUDIT_WRITE_MODE_SWITCH,
@@ -273,7 +273,7 @@ export async function handleAuditRoutes(
   }
 
   // Audit logs endpoint
-  // #1644: the event query executes through the get_audit_events command.
+  // #1644: the event query executes through the SupraRec door mcp_rec_get_audit_events (#7793; formerly the get_audit_events command).
   // The route keeps its contract as presentation: the 1..100 limit clamp,
   // the session_id filter (defense-in-depth — the ORM is per-DO-instance,
   // and recordAudit writes this instance's session key on every row),
@@ -298,7 +298,7 @@ export async function handleAuditRoutes(
       const before = url.searchParams.get("before") ?? url.searchParams.get("to") ?? undefined;
       const after = url.searchParams.get("after") ?? url.searchParams.get("from") ?? undefined;
       const orm = deps.getOrm?.() ?? (deps.ensureTables ? new DatabaseORM(deps.ensureTables()) : (undefined as unknown as DatabaseORM));
-      const out = (await runRestTool("get_audit_events", {
+      const out = (await executeSupraRecOperation("mcp_rec_get_audit_events", {
         limit: before || after ? 1000 : limit,
         ...(type ? { type } : {}),
         ...(agent ? { agent } : {}),

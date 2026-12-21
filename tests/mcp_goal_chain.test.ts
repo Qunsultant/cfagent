@@ -158,7 +158,7 @@ describe("mcp goal/chain tools (#1466) — tools/list", () => {
       "execute_nlq",
       "get_async_job",
       "list_async_jobs",
-      "list_database_tables",
+      "mcp_rec_list_database_tables",
     ]) {
       expect(names).toContain(tool);
     }

@@ -1,4 +1,15 @@
 /**
+ * DEPRECATED — archived path-mirrored (#7793, 2026-12-20).
+ * Successor: SupraRec home (@supra/rec) —
+ * src/supra/suprarec/core/agentDbReads.ts behind the
+ * api_rec_agentdb_*/mcp_rec_agentdb_* doors in
+ * src/supra/suprarec/doors/operations.ts. Zero callers: the five
+ * AgentDb* commands are no longer registered on
+ * PlatformCommandRegistry and nothing imports this file.
+ * Content preserved below as the retirement record; never import
+ * from archive/.
+ */
+/**
  * Issue #1697 ([AGENTIC] Slice 4, MCP read tools + dashboard
  * routes, sub-issue of #1546) — read-only MCP tools over the
  * slices 1–3 AgentDB projections.

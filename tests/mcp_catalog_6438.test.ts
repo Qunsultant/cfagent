@@ -27,6 +27,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import {
+  GENERATED_REC_TOOLS,
   GENERATED_SCREENER_TOOLS,
   MCP_PROMPTS,
   MCP_RESOURCES,
@@ -128,13 +129,14 @@ describe("mcp catalog 6438 — the served catalogue is the served registry", () 
       sortedNames(MCP_TOOLS.map((t) => t.name)),
     );
     // Factory commands are a strict subset; the remainder is exactly
-    // the generated screener tools (count derived from SCREENER_OPERATIONS), never platform commands.
+    // the generated screener + SupraRec tools, never platform commands.
     expect(GENERATED_SCREENER_TOOLS).toHaveLength(SCREENER_OPERATIONS.length);
+    expect(GENERATED_REC_TOOLS).toHaveLength(9);
     expect(
       sortedNames(catalog.tools.map((t) => t.name).filter(
         (n) => !factory.some((t) => t.name === n),
       )),
-    ).toEqual(sortedNames(GENERATED_SCREENER_TOOLS.map((t) => t.name)));
+    ).toEqual(sortedNames([...GENERATED_SCREENER_TOOLS, ...GENERATED_REC_TOOLS].map((t) => t.name)));
     const byName = new Map(MCP_TOOLS.map((t) => [t.name, t]));
     for (const tool of catalog.tools) {
       const expected = byName.get(tool.name);
@@ -349,7 +351,7 @@ describe("mcp catalog 6438 — IAAA gaps name no registered openaimp tool", () =
 
   it("the static correlation rows hold only the shares-source MCP row; per-tool rows are built", () => {
     const staticMcp = IAAA_CORRELATION_ROWS.filter((row) => row.kind === "endpoint-mcp");
-    expect(staticMcp.map((row) => row.right)).toEqual(["get_audit_events"]);
+    expect(staticMcp.map((row) => row.right)).toEqual(["mcp_rec_get_audit_events"]);
     const built = buildMcpCorrelationRows(["alpha_tool", "beta_tool"]);
     expect(built).toHaveLength(4);
     expect(built.filter((row) => row.relation === "transport").map((row) => row.right)).toEqual([

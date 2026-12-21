@@ -134,11 +134,11 @@ other doors. Scope column is #1843's declaration, consumed here.
 | `list_pipeline_chains` | mcp:read | L via door 2 only — acting identity required (#3540); refused on doors 1/3 (no acting-identity carrier there) |
 | `ai_search_financial_docs` | mcp:read | L (I / R on other doors) |
 | `ai_search_agent_search` | mcp:read | L (I / R on other doors) |
-| `agentdb.chain.status` | mcp:read | L (I / R on other doors) |
-| `agentdb.jobs.history` | mcp:read | L (I / R on other doors) |
-| `agentdb.audit.history` | mcp:read | L (I / R on other doors) |
-| `agentdb.reports.list` | mcp:read | L (I / R on other doors) |
-| `agentdb.trace.get` | mcp:read | L (I / R on other doors) — the #2428 mesh-trace read surface: assembles one trace's recorded hops; the tenant is IAAA-resolved, never an argument, and hops under another tenant are excluded |
+| `mcp_rec_agentdb_chain_status` | mcp:read | L (I / R on other doors) |
+| `mcp_rec_agentdb_jobs_history` | mcp:read | L (I / R on other doors) |
+| `mcp_rec_agentdb_audit_history` | mcp:read | L (I / R on other doors) |
+| `mcp_rec_agentdb_reports_list` | mcp:read | L (I / R on other doors) |
+| `mcp_rec_agentdb_trace_get` | mcp:read | L (I / R on other doors) — the #2428 mesh-trace read surface: assembles one trace's recorded hops; the tenant is IAAA-resolved, never an argument, and hops under another tenant are excluded |
 | `list_scheduled_goals` | mcp:read | L via door 2 only — acting identity required (#2341); refused on doors 1/3 (no acting-identity carrier there) |
 | `get_trading_accounts` | mcp:read | L via door 2 only — acting identity required (#2349); refused on doors 1/3 (no acting-identity carrier there) |
 | `get_trading_positions` | mcp:read | L via door 2 only — acting identity required (#2349); refused on doors 1/3 (no acting-identity carrier there) |
@@ -159,7 +159,7 @@ other doors. Scope column is #1843's declaration, consumed here.
 | `manage_categories` | mcp:write | L (I / R on other doors) |
 | `manage_referrals` | mcp:write | L (I / R on other doors) |
 | `manage_external_ads` | mcp:write | L (I / R on other doors) |
-| `manage_session_memory` | mcp:write | L (I / R on other doors) |
+| `mcp_rec_manage_session_memory` | mcp:write | L (I / R on other doors) |
 | `goal.compile` | mcp:write | L (I / R on other doors) |
 | `goal.schedule` | mcp:write | L (I / R on other doors) |
 | `trigger_scheduled_goal` | mcp:write | L via door 2 only — acting identity required (#2341); refused on doors 1/3 (no acting-identity carrier there) |
@@ -261,9 +261,9 @@ other doors. Scope column is #1843's declaration, consumed here.
 
 | Tool | Scope | /mcp verdict |
 |---|---|---|
-| `get_audit_events` | mcp:admin | L (I / R on other doors) |
-| `list_database_tables` | mcp:admin | L (I / R on other doors) |
-| `query_table_data` | mcp:admin | L (I / R on other doors) |
+| `mcp_rec_get_audit_events` | mcp:admin | L (I / R on other doors) |
+| `mcp_rec_list_database_tables` | mcp:admin | L (I / R on other doors) |
+| `mcp_rec_query_table_data` | mcp:admin | L (I / R on other doors) |
 | `get_revenue_summary` | mcp:admin | L (I / R on other doors) |
 | `manage_tenants` | mcp:admin | L (I / R on other doors) |
 
