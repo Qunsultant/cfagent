@@ -183,7 +183,10 @@ describe("catalog file definitions (JSON first)", () => {
     const slice = defaultRegistry
       .ids()
       .filter((id) => id !== "long_call" && id !== "short_put");
-    expect(slice).toHaveLength(listFileDefinitions("strategy", "options").length - 1); // minus client-only iron_condor_unbalanced
+    // pin-source: options strategy definition files on disk (SW-23)
+    expect(new Set(slice)).toEqual(
+      new Set(listFileDefinitions("strategy", "options").map((d) => d.id)),
+    );
     expect(getFileDefinition("long_call")).toBeUndefined();
     expect(getFileDefinition("short_put")).toBeUndefined();
     expect(getFileDefinition("iron_condor_unbalanced")).toBeDefined();
