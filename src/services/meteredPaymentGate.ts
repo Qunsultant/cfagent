@@ -42,7 +42,7 @@
 import type {
   InsertUsageEventRow,
   UsageEventPort,
-} from "../data/canonicalReportStorePorts";
+} from "@supra/doc/storage";
 import { assertStoreTier, type StoreTier } from "../data/commercialPorts";
 import type { AgenticPaymentReceipt } from "../types";
 

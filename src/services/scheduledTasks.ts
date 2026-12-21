@@ -136,7 +136,7 @@ import { optionsArtifactKey } from "../workflows/optionsScreenPorts";
 // OpportunityScanResult, not the OptionScreenResult the workbook
 // generator reads â€” adapt at this seam (XLSX; #1569 applies the
 // same adapter at the CSV seam below).
-import { adaptOpportunityScanToOptionScreenResult } from "../trading/optionsReportXlsx";
+import { adaptOpportunityScanToOptionScreenResult } from "@supra/doc";
 import type { ScanRunStore } from "../trading";
 import type { ETradeCaptureDeps } from "../trading";
 import type {
@@ -172,10 +172,10 @@ import { storeReportAtGeneration } from "./scheduledReports";
 import { storeOptionsCanonicalReport } from "./optionsServeRecord";
 import { getEventCalendarCoverage, getSymbolEventCalendar } from "./eventCalendar";
 import { createD1DeliveryClaims } from "../data/d1DeliveryClaimsAdapter";
-import { getReportPdf, putReportPdf, r2OnlyBlobMetaStorage } from "./reportBlobStore";
-import { generateOptionsXlsx, optionsXlsxFileName } from "../trading/optionsReportXlsx";
-import { generateOptionsCsv, optionsCsvFileName } from "../trading/screenerReportCsv";
-import { OPTIONS_CSV_KEY_PREFIX } from "../trading/screenerReportCsv";
+import { getReportPdf, putReportPdf, r2OnlyBlobMetaStorage } from "@supra/doc/storage";
+import { generateOptionsXlsx, optionsXlsxFileName } from "@supra/doc";
+import { generateOptionsCsv, optionsCsvFileName } from "@supra/doc";
+import { OPTIONS_CSV_KEY_PREFIX } from "@supra/doc";
 
 const OPTIONS_XLSX_KEY_PREFIX = "options:xlsx:";
 
@@ -3583,7 +3583,7 @@ export class ScheduledTasksService {
       // Issue #914: Use the unified report pipeline (delegates to
       // ReportAssetAgent per #680, single owner for PDF generation).
       try {
-        const { runReportPipeline } = await import("./unifiedReportPipeline");
+        const { runReportPipeline } = await import("@supra/doc");
         const pipelineResult = await runReportPipeline(
           this.env as any,
           null as any, // Storage handled by ReportAssetAgent internally
