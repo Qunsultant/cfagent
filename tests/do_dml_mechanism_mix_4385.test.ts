@@ -196,7 +196,7 @@ describe("DO mechanism mix (#4385)", () => {
     ]);
   });
 
-  it("the remaining inline count is 235 (246 − 4 write − 7 read: #7385 deleted the SessionQuota kv_store funnel)", () => {
+  it("the remaining inline count is 230 (235 − 2 write − 3 read: #8015 archived the DO screener-preset adapter; presets are D1-only)", () => {
     let write = 0;
     let read = 0;
     for (const file of doFiles()) {
@@ -204,9 +204,9 @@ describe("DO mechanism mix (#4385)", () => {
       write += counts.write;
       read += counts.read;
     }
-    expect(write).toBe(115);
-    expect(read).toBe(120);
-    expect(write + read).toBe(235);
+    expect(write).toBe(113);
+    expect(read).toBe(117);
+    expect(write + read).toBe(230);
   });
 
   it("the named exemptions hold their recorded counts, with reasons", () => {
