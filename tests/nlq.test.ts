@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { generateObject, generateText } from "ai";
 import { planNLQ, executeNLQQuery, executeNaturalLanguageQuery, formatMarketCap, extractOrderParameters } from "../src/agents/nlq";
 import { DatabaseORM } from "../src/orm";
+import { marketplaceSeedData } from "../src/data/marketplacePorts";
 import { MockSqlStorage } from "./mock-sql";
 import { DynamicMarketScreener } from "../src/trading/screener";
 import { MOCK_TEST_UNIVERSE } from "./fixtures/mockUniverse";
@@ -31,6 +32,11 @@ describe("Natural Language Query (NLQ) Engine", () => {
     sql = new MockSqlStorage();
     orm = new DatabaseORM(sql);
     orm.initializeSchema("test_session_user");
+    // #7893: DO marketplace seeding deleted (D1 seeds); seed explicitly.
+    const seed = marketplaceSeedData(new Date().toISOString());
+    for (const row of seed.categories) orm.categories.create(row as never);
+    for (const row of seed.externalAds) orm.externalAds.create(row as never);
+    for (const row of seed.ads) orm.ads.create(row as never);
   });
 
   describe("NLQ Planner Fast-paths", () => {

@@ -94,6 +94,17 @@ Shared readDoorInput: body JSON for post/put/patch, query parameters (primitive/
 
 registerSupraTikMcpTools declares each operation scope via SupraSec declareToolScope (mcp:read/mcp:write from registry), so scope enforcement resolves mcp_tik_* instead of no declared scope. Caller propagation, field-complete outputs, generated UI, legacy removal remain sequential.
 
+## onStart evacuation (#7893)
+
+Copilot schedule reconcile + superseded declared-task prune are
+config-change triggered (`reconcileScheduledTasks`, context-change
+path), not wake-triggered. Legacy alarm retirement
+(async-job + system-schedule) left onStart behind the managed
+setting `orchestrator.legacyOnStartLegsEnabled` (default OFF,
+UX-controllable) pending zero-inventory proof; removal #7897
+(inventory via #7506). ScheduledAgent's own onStart legs are
+#7894 (COO/TekHub).
+
 ## ScheduledAgent onStart evacuation (#7894)
 
 ScheduledAgent has no onStart legs. The 11 wake legs converted to SupraTik service triggers: runServiceTriggers in src/supra/supratik/core/serviceTriggers.ts, invoked by the cron service schedule before onCron and callable as a config/operator trigger. Tables leg deleted: schedule settings move to D1 unified_schedule_settings (migration 20261217144600_schedule_settings_d1_7894, no-copy, starts empty), schedule tasks in unified_schedules. Async recover/stale/sweep run as one sweep in the service trigger, not duplicated per wake. Heartbeat alarm is interim residue until the SupraTik no-DO alarm plane (#7605); removal condition: alarm plane owns heartbeat, then delete ensureHeartbeatAlarm leg. Fleet pin: ScheduledAgent removed from onStart allowlist. Cutover report required before merge/switch: settings reset to defaults under no-copy, sync DO settings readers are the switch gate.
