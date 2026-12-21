@@ -37351,57 +37351,7 @@ export interface paths {
             cookie?: never;
         };
         /** SupraPub delivery door catalogue (channels, API + MCP surfaces). */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SupraPub delivery door catalogue (channels, API + MCP surfaces). */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            /** @enum {string} */
-                            capability: "SupraPub";
-                            channels: ("slack" | "email" | "webhook" | "social")[];
-                            doors: {
-                                name: string;
-                                /** @enum {string} */
-                                surface: "api" | "mcp" | "edge";
-                                path: string;
-                                description: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["pub_door_catalogue"];
         put?: never;
         post?: never;
         delete?: never;
@@ -37418,62 +37368,7 @@ export interface paths {
             cookie?: never;
         };
         /** SupraPub email channel descriptor (configured transports, API + MCP surfaces). */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SupraPub email channel descriptor (configured transports, API + MCP surfaces). */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            /** @enum {string} */
-                            capability: "SupraPub";
-                            /** @enum {string} */
-                            channel: "email";
-                            transports: {
-                                cloudflareEmailBinding: boolean;
-                                cfpayEmail: boolean;
-                            };
-                            doors: {
-                                name: string;
-                                /** @enum {string} */
-                                surface: "api" | "mcp";
-                                path: string;
-                                description: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["pub_email_channel"];
         put?: never;
         post?: never;
         delete?: never;
@@ -37490,68 +37385,7 @@ export interface paths {
             cookie?: never;
         };
         /** SupraPub social channel descriptor (posting flags, platform disposition and token presence, API + MCP surfaces). */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SupraPub social channel descriptor (posting flags, platform disposition and token presence, API + MCP surfaces). */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            /** @enum {string} */
-                            capability: "SupraPub";
-                            /** @enum {string} */
-                            channel: "social";
-                            postingEnabled: boolean;
-                            livePublishing: boolean;
-                            platforms: {
-                                /** @enum {string} */
-                                platform: "threads" | "x" | "facebook" | "instagram" | "linkedin";
-                                /** @enum {string} */
-                                disposition: "autonomous" | "approval";
-                                tokenConfigured: boolean;
-                                accountConfigured?: boolean;
-                            }[];
-                            doors: {
-                                name: string;
-                                /** @enum {string} */
-                                surface: "api" | "mcp";
-                                path: string;
-                                description: string;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["pub_social_channel"];
         put?: never;
         post?: never;
         delete?: never;
@@ -37570,62 +37404,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** SupraPub send door: deliver one message once per deliveryKey (slack/email; webhook/social not_configured). */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        channel: "slack" | "email" | "webhook" | "social";
-                        destination?: string;
-                        subject?: string;
-                        text: string;
-                        deliveryKey: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description SupraPub send door: deliver one message once per deliveryKey (slack/email; webhook/social not_configured). */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok: boolean;
-                            /** @enum {string} */
-                            status: "delivered" | "already_delivered" | "failed" | "not_configured";
-                            /** @enum {string} */
-                            channel: "slack" | "email" | "webhook" | "social";
-                            error?: string;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["pub_send"];
         delete?: never;
         options?: never;
         head?: never;
@@ -37642,74 +37421,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** SupraTik schedule create */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        id?: string;
-                        operation: string;
-                        cron?: string;
-                        /** @default UTC */
-                        timezone?: string;
-                        budgetCents?: number;
-                        /**
-                         * @default automatic
-                         * @enum {string}
-                         */
-                        executionMode?: "automatic" | "approval_required" | "manual";
-                        /** @default false */
-                        subDailyOptIn?: boolean;
-                        provenance?: {
-                            [key: string]: unknown;
-                        };
-                        /** @default false */
-                        builtinSeed?: boolean;
-                        tenantId?: string;
-                        ownerLogin?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description SupraTik schedule create */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_schedule_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -37724,49 +37436,7 @@ export interface paths {
             cookie?: never;
         };
         /** SupraTik schedule list */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SupraTik schedule list */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["api_tik_schedule_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -37783,49 +37453,7 @@ export interface paths {
             cookie?: never;
         };
         /** SupraTik schedule get */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SupraTik schedule get */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["api_tik_schedule_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -37843,49 +37471,7 @@ export interface paths {
         };
         get?: never;
         /** SupraTik schedule update */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SupraTik schedule update */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        put: operations["api_tik_schedule_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -37904,49 +37490,7 @@ export interface paths {
         put?: never;
         post?: never;
         /** SupraTik schedule delete */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SupraTik schedule delete */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        delete: operations["api_tik_schedule_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -37962,56 +37506,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** SupraTik schedule pause */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        id: string;
-                        reason?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description SupraTik schedule pause */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_schedule_pause"];
         delete?: never;
         options?: never;
         head?: never;
@@ -38028,56 +37523,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** SupraTik schedule resume */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        id: string;
-                        reason?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description SupraTik schedule resume */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_schedule_resume"];
         delete?: never;
         options?: never;
         head?: never;
@@ -38094,56 +37540,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** SupraTik schedule run now */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        id: string;
-                        reason?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description SupraTik schedule run now */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_schedule_run_now"];
         delete?: never;
         options?: never;
         head?: never;
@@ -38160,60 +37557,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** SupraTik schedule preview */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        cron: string;
-                        /** @default UTC */
-                        timezone?: string;
-                        at?: string;
-                        /** @default 5 */
-                        count?: number;
-                    };
-                };
-            };
-            responses: {
-                /** @description SupraTik schedule preview */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_schedule_preview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -38230,60 +37574,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** SupraTik schedule validate cron */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        cron: string;
-                        /** @default UTC */
-                        timezone?: string;
-                        at?: string;
-                        /** @default 5 */
-                        count?: number;
-                    };
-                };
-            };
-            responses: {
-                /** @description SupraTik schedule validate cron */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_schedule_validate_cron"];
         delete?: never;
         options?: never;
         head?: never;
@@ -38300,60 +37591,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** SupraTik schedule occurrences */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        cron: string;
-                        /** @default UTC */
-                        timezone?: string;
-                        at?: string;
-                        /** @default 5 */
-                        count?: number;
-                    };
-                };
-            };
-            responses: {
-                /** @description SupraTik schedule occurrences */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_schedule_occurrences"];
         delete?: never;
         options?: never;
         head?: never;
@@ -38370,56 +37608,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** SupraTik schedule clone */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        id: string;
-                        reason?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description SupraTik schedule clone */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_schedule_clone"];
         delete?: never;
         options?: never;
         head?: never;
@@ -38436,74 +37625,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** SupraTik goal create */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        id?: string;
-                        title: string;
-                        objective: string;
-                        scheduleId?: string;
-                        operation: string;
-                        budgetCents?: number;
-                        /**
-                         * @default approval_required
-                         * @enum {string}
-                         */
-                        executionMode?: "automatic" | "approval_required" | "manual";
-                        /** @default false */
-                        subDailyOptIn?: boolean;
-                        provenance?: {
-                            [key: string]: unknown;
-                        };
-                        /** @default false */
-                        builtinSeed?: boolean;
-                        tenantId?: string;
-                        ownerLogin?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description SupraTik goal create */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_goal_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -38518,49 +37640,7 @@ export interface paths {
             cookie?: never;
         };
         /** SupraTik goal list */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SupraTik goal list */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["api_tik_goal_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -38577,49 +37657,7 @@ export interface paths {
             cookie?: never;
         };
         /** SupraTik goal get */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SupraTik goal get */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["api_tik_goal_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -38637,49 +37675,7 @@ export interface paths {
         };
         get?: never;
         /** SupraTik goal update */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SupraTik goal update */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        put: operations["api_tik_goal_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -38698,49 +37694,7 @@ export interface paths {
         put?: never;
         post?: never;
         /** SupraTik goal delete */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SupraTik goal delete */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        delete: operations["api_tik_goal_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -38756,56 +37710,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** SupraTik goal pause */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        id: string;
-                        reason?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description SupraTik goal pause */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_goal_pause"];
         delete?: never;
         options?: never;
         head?: never;
@@ -38822,56 +37727,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** SupraTik goal resume */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        id: string;
-                        reason?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description SupraTik goal resume */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_goal_resume"];
         delete?: never;
         options?: never;
         head?: never;
@@ -38888,56 +37744,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** SupraTik goal run now */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        id: string;
-                        reason?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description SupraTik goal run now */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_goal_run_now"];
         delete?: never;
         options?: never;
         head?: never;
@@ -38952,49 +37759,7 @@ export interface paths {
             cookie?: never;
         };
         /** SupraTik run list */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SupraTik run list */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["api_tik_run_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -39011,49 +37776,7 @@ export interface paths {
             cookie?: never;
         };
         /** SupraTik run get */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SupraTik run get */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["api_tik_run_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -39072,56 +37795,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** SupraTik run cancel */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        id: string;
-                        reason?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description SupraTik run cancel */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_run_cancel"];
         delete?: never;
         options?: never;
         head?: never;
@@ -39138,56 +37812,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** SupraTik run retry */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        id: string;
-                        reason?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description SupraTik run retry */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_run_retry"];
         delete?: never;
         options?: never;
         head?: never;
@@ -39202,49 +37827,7 @@ export interface paths {
             cookie?: never;
         };
         /** SupraTik run logs */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SupraTik run logs */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["api_tik_run_logs"];
         put?: never;
         post?: never;
         delete?: never;
@@ -39261,49 +37844,7 @@ export interface paths {
             cookie?: never;
         };
         /** SupraTik run artifacts */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SupraTik run artifacts */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["api_tik_run_artifacts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -39320,49 +37861,7 @@ export interface paths {
             cookie?: never;
         };
         /** SupraTik approval list */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SupraTik approval list */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["api_tik_approval_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -39379,49 +37878,7 @@ export interface paths {
             cookie?: never;
         };
         /** SupraTik approval get */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SupraTik approval get */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["api_tik_approval_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -39440,56 +37897,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** SupraTik approval approve */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        id: string;
-                        reason?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description SupraTik approval approve */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_approval_approve"];
         delete?: never;
         options?: never;
         head?: never;
@@ -39506,56 +37914,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** SupraTik approval reject */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        id: string;
-                        reason?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description SupraTik approval reject */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_approval_reject"];
         delete?: never;
         options?: never;
         head?: never;
@@ -39570,49 +37929,7 @@ export interface paths {
             cookie?: never;
         };
         /** List schedule ticks */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List schedule ticks */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["api_tik_schedule_tick_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -39631,59 +37948,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Bulk pause, resume or trigger schedules in scope */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        verb: "pause" | "resume" | "trigger";
-                        scope?: {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-            };
-            responses: {
-                /** @description Bulk pause, resume or trigger schedules in scope */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_schedule_bulk_action"];
         delete?: never;
         options?: never;
         head?: never;
@@ -39700,55 +37965,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Cancel all schedules */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        confirm?: boolean;
-                    };
-                };
-            };
-            responses: {
-                /** @description Cancel all schedules */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_schedule_cancel_all"];
         delete?: never;
         options?: never;
         head?: never;
@@ -39765,56 +37982,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Cancel a schedule */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        id: string;
-                        reason?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Cancel a schedule */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_schedule_cancel"];
         delete?: never;
         options?: never;
         head?: never;
@@ -39829,49 +37997,7 @@ export interface paths {
             cookie?: never;
         };
         /** List schedule operations catalogue */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List schedule operations catalogue */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["api_tik_schedule_operation_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -39888,49 +38014,7 @@ export interface paths {
             cookie?: never;
         };
         /** List builtin goals */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List builtin goals */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["api_tik_goal_builtin_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -39947,49 +38031,7 @@ export interface paths {
             cookie?: never;
         };
         /** List schedule systems */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List schedule systems */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["api_tik_system_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -40006,49 +38048,7 @@ export interface paths {
             cookie?: never;
         };
         /** List creatable schedule callbacks */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List creatable schedule callbacks */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["api_tik_callback_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -40067,61 +38067,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Create a workflow stage schedule */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        jobId: string;
-                        nodePath: string;
-                        /** @enum {string} */
-                        scheduleType: "cron" | "interval";
-                        cron?: string;
-                        intervalSeconds?: number;
-                        reason?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Create a workflow stage schedule */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_workflow_stage_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -40138,58 +38084,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Trigger a system job */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        route: string;
-                        body?: {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-            };
-            responses: {
-                /** @description Trigger a system job */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_system_trigger"];
         delete?: never;
         options?: never;
         head?: never;
@@ -40204,49 +38099,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get schedule channel flags */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Get schedule channel flags */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["api_tik_schedule_flags_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -40265,56 +38118,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Update schedule channel flag */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        flag: string;
-                        enabled: boolean;
-                    };
-                };
-            };
-            responses: {
-                /** @description Update schedule channel flag */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_schedule_flags_update"];
         delete?: never;
         options?: never;
         head?: never;
@@ -40329,49 +38133,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get schedule controls */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Get schedule controls */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["api_tik_schedule_controls_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -40390,60 +38152,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Update schedule controls */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        minIntervalSeconds?: number | null;
-                        firingEnabled?: boolean | null;
-                        startPaused?: boolean | null;
-                        firingRateAlertThreshold?: number | null;
-                        firingRateAlertWindowMinutes?: number | null;
-                        missedScheduleGraceMinutes?: number | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description Update schedule controls */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_schedule_controls_update"];
         delete?: never;
         options?: never;
         head?: never;
@@ -40458,49 +38167,7 @@ export interface paths {
             cookie?: never;
         };
         /** SupraTik catalogue */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SupraTik catalogue */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["api_tik_catalogue"];
         put?: never;
         post?: never;
         delete?: never;
@@ -40517,49 +38184,7 @@ export interface paths {
             cookie?: never;
         };
         /** SupraTik health */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SupraTik health */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["api_tik_health"];
         put?: never;
         post?: never;
         delete?: never;
@@ -40578,60 +38203,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** SupraTik tick evaluate */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        cron: string;
-                        /** @default UTC */
-                        timezone?: string;
-                        at?: string;
-                        /** @default 5 */
-                        count?: number;
-                    };
-                };
-            };
-            responses: {
-                /** @description SupraTik tick evaluate */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_tick_evaluate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -40648,53 +38220,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** SupraTik retire async job alarms */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, unknown>;
-                };
-            };
-            responses: {
-                /** @description SupraTik retire async job alarms */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            operation: string;
-                            apiName: string;
-                            mcpName: string;
-                            data?: unknown;
-                        };
-                    };
-                };
-                /** @description Invalid input */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["api_tik_retire_async_job_alarms"];
         delete?: never;
         options?: never;
         head?: never;
@@ -40711,380 +38237,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Generate report asset from canonical payload (formats selectable; optional schedule/publish/payment) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    /**
-                     * @example {
-                     *       "type": "screener",
-                     *       "formats": [
-                     *         "pdf",
-                     *         "markdown"
-                     *       ],
-                     *       "data": {
-                     *         "title": "Daily screener",
-                     *         "opportunities": []
-                     *       }
-                     *     }
-                     */
-                    "application/json": {
-                        /** @enum {string} */
-                        type: "screener";
-                        data: {
-                            title?: string;
-                            summary?: string;
-                            opportunities: {
-                                [key: string]: unknown;
-                            }[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
-                        config?: {
-                            title?: string;
-                            summary?: string;
-                        };
-                        schedule?: {
-                            cron: string;
-                            timezone?: string;
-                        };
-                        publish?: {
-                            channels: ("slack" | "email" | "webhook" | "chat")[];
-                            destination?: string;
-                        };
-                        payment?: {
-                            /** @enum {string} */
-                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
-                            receiptId?: string;
-                        };
-                        queue?: {
-                            /** @enum {string} */
-                            priority?: "low" | "normal" | "high";
-                            idempotencyKey?: string;
-                        };
-                        key?: string;
-                        fileName?: string;
-                    } | {
-                        /** @enum {string} */
-                        type: "options";
-                        data: {
-                            title?: string;
-                            summary?: string;
-                            scannedAt?: string;
-                            generatedAt?: string;
-                            contracts?: {
-                                [key: string]: unknown;
-                            }[];
-                            opportunities?: {
-                                [key: string]: unknown;
-                            }[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
-                        config?: {
-                            title?: string;
-                            summary?: string;
-                        };
-                        schedule?: {
-                            cron: string;
-                            timezone?: string;
-                        };
-                        publish?: {
-                            channels: ("slack" | "email" | "webhook" | "chat")[];
-                            destination?: string;
-                        };
-                        payment?: {
-                            /** @enum {string} */
-                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
-                            receiptId?: string;
-                        };
-                        queue?: {
-                            /** @enum {string} */
-                            priority?: "low" | "normal" | "high";
-                            idempotencyKey?: string;
-                        };
-                        key?: string;
-                        fileName?: string;
-                    } | {
-                        /** @enum {string} */
-                        type: "research";
-                        data: {
-                            title?: string;
-                            summary?: string;
-                            runId: string;
-                            ideas: {
-                                [key: string]: unknown;
-                            }[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
-                        config?: {
-                            title?: string;
-                            summary?: string;
-                        };
-                        schedule?: {
-                            cron: string;
-                            timezone?: string;
-                        };
-                        publish?: {
-                            channels: ("slack" | "email" | "webhook" | "chat")[];
-                            destination?: string;
-                        };
-                        payment?: {
-                            /** @enum {string} */
-                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
-                            receiptId?: string;
-                        };
-                        queue?: {
-                            /** @enum {string} */
-                            priority?: "low" | "normal" | "high";
-                            idempotencyKey?: string;
-                        };
-                        key?: string;
-                        fileName?: string;
-                    } | {
-                        /** @enum {string} */
-                        type: "opportunity-hunt";
-                        data: {
-                            title?: string;
-                            summary?: string;
-                            setups: {
-                                [key: string]: unknown;
-                            }[];
-                            asOf: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
-                        config?: {
-                            title?: string;
-                            summary?: string;
-                        };
-                        schedule?: {
-                            cron: string;
-                            timezone?: string;
-                        };
-                        publish?: {
-                            channels: ("slack" | "email" | "webhook" | "chat")[];
-                            destination?: string;
-                        };
-                        payment?: {
-                            /** @enum {string} */
-                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
-                            receiptId?: string;
-                        };
-                        queue?: {
-                            /** @enum {string} */
-                            priority?: "low" | "normal" | "high";
-                            idempotencyKey?: string;
-                        };
-                        key?: string;
-                        fileName?: string;
-                    } | {
-                        /** @enum {string} */
-                        type: "goal-screen";
-                        data: {
-                            title?: string;
-                            summary?: string;
-                            goalKind: string;
-                            hits: {
-                                [key: string]: unknown;
-                            }[];
-                            counts: {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
-                        config?: {
-                            title?: string;
-                            summary?: string;
-                        };
-                        schedule?: {
-                            cron: string;
-                            timezone?: string;
-                        };
-                        publish?: {
-                            channels: ("slack" | "email" | "webhook" | "chat")[];
-                            destination?: string;
-                        };
-                        payment?: {
-                            /** @enum {string} */
-                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
-                            receiptId?: string;
-                        };
-                        queue?: {
-                            /** @enum {string} */
-                            priority?: "low" | "normal" | "high";
-                            idempotencyKey?: string;
-                        };
-                        key?: string;
-                        fileName?: string;
-                    } | {
-                        /** @enum {string} */
-                        type: "discovery";
-                        data: {
-                            title?: string;
-                            summary?: string;
-                            symbols: string[];
-                            outcomes: {
-                                [key: string]: unknown;
-                            }[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                        formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
-                        config?: {
-                            title?: string;
-                            summary?: string;
-                        };
-                        schedule?: {
-                            cron: string;
-                            timezone?: string;
-                        };
-                        publish?: {
-                            channels: ("slack" | "email" | "webhook" | "chat")[];
-                            destination?: string;
-                        };
-                        payment?: {
-                            /** @enum {string} */
-                            mode: "entitled" | "pay-to-publish" | "pay-to-send";
-                            receiptId?: string;
-                        };
-                        queue?: {
-                            /** @enum {string} */
-                            priority?: "low" | "normal" | "high";
-                            idempotencyKey?: string;
-                        };
-                        key?: string;
-                        fileName?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Generated asset outcomes */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": ({
-                            /** @enum {boolean} */
-                            ok: true;
-                            key: string;
-                            fileName: string;
-                            outcomes?: {
-                                format: string;
-                                status: string;
-                                key?: string;
-                                fileName?: string;
-                                error?: string;
-                            }[];
-                        } & {
-                            [key: string]: unknown;
-                        }) | {
-                            /** @enum {boolean} */
-                            ok: false;
-                            code: string;
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Invalid input (SUPRADOC_INPUT_INVALID / SUPRADOC_INVALID_JSON / SUPRADOC_FORMAT_NOT_IN_CATALOGUE) */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: false;
-                            code: string;
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Authentication/identity required (SUPRADOC_UNAUTHENTICATED / SUPRADOC_IDENTITY_REQUIRED) */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: false;
-                            code: string;
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Payment required (SUPRADOC_PAYMENT_REQUIRED) */
-                402: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: false;
-                            code: string;
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Asset not found (SUPRADOC_ASSET_NOT_FOUND) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: false;
-                            code: string;
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Generation failed (SUPRADOC_GENERATION_FAILED) */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: false;
-                            code: string;
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Capability not landed, coded refusal (SUPRADOC_*_NOT_LANDED) */
-                501: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: false;
-                            code: string;
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
+        post: operations["generate_report_asset"];
         delete?: never;
         options?: never;
         head?: never;
@@ -41099,125 +38252,7 @@ export interface paths {
             cookie?: never;
         };
         /** List acting user report assets */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Assets */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            assets: ({
-                                key: string;
-                                fileName: string;
-                                storedAt: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } | {
-                            /** @enum {boolean} */
-                            ok: false;
-                            code: string;
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Invalid input (SUPRADOC_INPUT_INVALID / SUPRADOC_INVALID_JSON / SUPRADOC_FORMAT_NOT_IN_CATALOGUE) */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: false;
-                            code: string;
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Authentication/identity required (SUPRADOC_UNAUTHENTICATED / SUPRADOC_IDENTITY_REQUIRED) */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: false;
-                            code: string;
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Payment required (SUPRADOC_PAYMENT_REQUIRED) */
-                402: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: false;
-                            code: string;
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Asset not found (SUPRADOC_ASSET_NOT_FOUND) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: false;
-                            code: string;
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Generation failed (SUPRADOC_GENERATION_FAILED) */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: false;
-                            code: string;
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Capability not landed, coded refusal (SUPRADOC_*_NOT_LANDED) */
-                501: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: false;
-                            code: string;
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
+        get: operations["list_report_assets"];
         put?: never;
         post?: never;
         delete?: never;
@@ -41234,123 +38269,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get one report asset by key */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    key: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Asset */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            fileName: string;
-                            byteLength: number;
-                            base64: string;
-                        } | {
-                            /** @enum {boolean} */
-                            ok: false;
-                            code: string;
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Invalid input (SUPRADOC_INPUT_INVALID / SUPRADOC_INVALID_JSON / SUPRADOC_FORMAT_NOT_IN_CATALOGUE) */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: false;
-                            code: string;
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Authentication/identity required (SUPRADOC_UNAUTHENTICATED / SUPRADOC_IDENTITY_REQUIRED) */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: false;
-                            code: string;
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Payment required (SUPRADOC_PAYMENT_REQUIRED) */
-                402: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: false;
-                            code: string;
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Asset not found (SUPRADOC_ASSET_NOT_FOUND) */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: false;
-                            code: string;
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Generation failed (SUPRADOC_GENERATION_FAILED) */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: false;
-                            code: string;
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Capability not landed, coded refusal (SUPRADOC_*_NOT_LANDED) */
-                501: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: false;
-                            code: string;
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
+        get: operations["get_report_asset"];
         put?: never;
         post?: never;
         delete?: never;
@@ -41509,43 +38428,7 @@ export interface paths {
             cookie?: never;
         };
         /** SupraSet door catalogue (settings estate, API + MCP surfaces) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SupraSet door catalogue */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {string} */
-                            capability: "supraset";
-                            /** @enum {string} */
-                            alias: "@supra/set";
-                            surfaces: ("api" | "mcp")[];
-                            apiEndpoints: string[];
-                            mcpTools: string[];
-                        };
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["set_door_catalogue"];
         put?: never;
         post?: never;
         delete?: never;
@@ -41562,51 +38445,7 @@ export interface paths {
             cookie?: never;
         };
         /** Read one global managed setting (D1 mas_settings) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    key: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Stored value, or null when absent */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            key: string;
-                            value: string | null;
-                        };
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description D1 settings store is not bound */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["set_get_setting"];
         put?: never;
         post?: never;
         delete?: never;
@@ -41625,80 +38464,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Write one global managed setting (platform-admin only) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        key: string;
-                        value: string;
-                        /**
-                         * @default global
-                         * @enum {string}
-                         */
-                        scope?: "global" | "tenant" | "login";
-                        scopeId?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Stored value */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            key: string;
-                            value: string;
-                        };
-                    };
-                };
-                /** @description Unsupported scope or missing scopeId */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Platform-admin membership required, or the key is not writable through the generic port */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description D1 settings store is not bound */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["set_write_setting"];
         delete?: never;
         options?: never;
         head?: never;
@@ -41713,62 +38479,7 @@ export interface paths {
             cookie?: never;
         };
         /** Read one per-login stock-copilot setting (own login, or platform admin) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    login: string;
-                    key: "stock_copilot:cadence" | "stock_copilot:execution_mode" | "stock_copilot:chat_execution_mode" | "stock_copilot:rsi_mode" | "stock_copilot:sessions" | "stock_copilot:strategies" | "stock_copilot:universe" | "stock_copilot:pause_until" | "stock_copilot:around_the_clock" | "stock_copilot:invocation_mode" | "etrade:environment";
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Stored value, or null when absent (defaulted names the fallback) */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {string} */
-                            key: "stock_copilot:cadence" | "stock_copilot:execution_mode" | "stock_copilot:chat_execution_mode" | "stock_copilot:rsi_mode" | "stock_copilot:sessions" | "stock_copilot:strategies" | "stock_copilot:universe" | "stock_copilot:pause_until" | "stock_copilot:around_the_clock" | "stock_copilot:invocation_mode" | "etrade:environment";
-                            value: string | null;
-                            login: string;
-                            defaulted: boolean;
-                        };
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description A caller reads only their own login's settings (unless platform admin) */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description D1 settings store is not bound */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["set_get_copilot_setting"];
         put?: never;
         post?: never;
         delete?: never;
@@ -41787,69 +38498,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Write one per-login stock-copilot setting (own login, or platform admin) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    login: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        key: "stock_copilot:cadence" | "stock_copilot:execution_mode" | "stock_copilot:chat_execution_mode" | "stock_copilot:rsi_mode" | "stock_copilot:sessions" | "stock_copilot:strategies" | "stock_copilot:universe" | "stock_copilot:pause_until" | "stock_copilot:around_the_clock" | "stock_copilot:invocation_mode" | "etrade:environment";
-                        value: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Stored value */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {string} */
-                            key: "stock_copilot:cadence" | "stock_copilot:execution_mode" | "stock_copilot:chat_execution_mode" | "stock_copilot:rsi_mode" | "stock_copilot:sessions" | "stock_copilot:strategies" | "stock_copilot:universe" | "stock_copilot:pause_until" | "stock_copilot:around_the_clock" | "stock_copilot:invocation_mode" | "etrade:environment";
-                            value: string | null;
-                            login: string;
-                            defaulted: boolean;
-                        };
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description A caller writes only their own login's settings (unless platform admin) */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description D1 settings store is not bound */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["set_write_copilot_setting"];
         delete?: never;
         options?: never;
         head?: never;
@@ -41864,103 +38513,10 @@ export interface paths {
             cookie?: never;
         };
         /** Read the report-dispatch HITL flag (default ON) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description HITL enabled state */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            enabled: boolean;
-                        };
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description D1 settings store is not bound */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["set_get_report_dispatch_hitl"];
         put?: never;
         /** Set the report-dispatch HITL flag (platform-admin only) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        enabled: boolean;
-                    };
-                };
-            };
-            responses: {
-                /** @description HITL enabled state */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            enabled: boolean;
-                        };
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Platform-admin membership required */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description D1 settings store is not bound */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["set_write_report_dispatch_hitl"];
         delete?: never;
         options?: never;
         head?: never;
@@ -41975,105 +38531,10 @@ export interface paths {
             cookie?: never;
         };
         /** Read the report-confirmation TTL (default 24h) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description TTL in ms; defaulted names the 24h default */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ttlMs: number;
-                            defaulted: boolean;
-                        };
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description D1 settings store is not bound */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["set_get_report_confirmation_ttl"];
         put?: never;
         /** Set the report-confirmation TTL (platform-admin only) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        ttlMs: number;
-                    };
-                };
-            };
-            responses: {
-                /** @description TTL in ms */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ttlMs: number;
-                            defaulted: boolean;
-                        };
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Platform-admin membership required */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description D1 settings store is not bound */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["set_write_report_confirmation_ttl"];
         delete?: never;
         options?: never;
         head?: never;
@@ -42088,238 +38549,10 @@ export interface paths {
             cookie?: never;
         };
         /** Read the effective research config (stored overrides over defaults) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Effective research config */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            marketCapMin: number;
-                            priceCap: number | null;
-                            universe: string;
-                            etfsIncluded: boolean;
-                            maxIdeas: number;
-                            quoteFreshnessSeconds: number;
-                            maxQuoteAgeSeconds: number;
-                            maxSpreadPct: number;
-                            minOptionVolume: number;
-                            minOpenInterest: number;
-                            minDte: number;
-                            nearExpiryMinDte: number;
-                            nearExpiryMaxDte: number;
-                            leapsExpiryMinDte: number;
-                            maxExpiriesPerBand: number;
-                            calibratedNearMaxDte: number;
-                            calibratedLeapsMaxDte: number;
-                            assignmentRiskDte: number;
-                            ownershipStrategiesAllowed: boolean;
-                            pmccEnabled: boolean;
-                            autoEmail: boolean;
-                            emailTo: string;
-                            riskFreeRate: number;
-                            dividendYield: number;
-                            feePerContract: number;
-                            slippagePerContract: number;
-                            maxCandidates: number;
-                            maxChainsPerRun: number;
-                            oodaMaxIterations: number;
-                            rulesVersion: string;
-                            stageModes: {
-                                [key: string]: unknown;
-                            };
-                            rules: {
-                                [key: string]: unknown;
-                            };
-                            stageTimeouts: {
-                                [key: string]: unknown;
-                            };
-                            stageRetryBuckets: {
-                                [key: string]: unknown;
-                            };
-                            settlementWaitMs: number | null;
-                        };
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description D1 settings store is not bound */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["set_get_research_config"];
         put?: never;
         /** Write a research-config patch (platform-admin only; unknown keys are refused) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        marketCapMin?: number;
-                        priceCap?: number | null;
-                        universe?: string;
-                        etfsIncluded?: boolean;
-                        maxIdeas?: number;
-                        quoteFreshnessSeconds?: number;
-                        maxQuoteAgeSeconds?: number;
-                        maxSpreadPct?: number;
-                        minOptionVolume?: number;
-                        minOpenInterest?: number;
-                        minDte?: number;
-                        nearExpiryMinDte?: number;
-                        nearExpiryMaxDte?: number;
-                        leapsExpiryMinDte?: number;
-                        maxExpiriesPerBand?: number;
-                        calibratedNearMaxDte?: number;
-                        calibratedLeapsMaxDte?: number;
-                        assignmentRiskDte?: number;
-                        ownershipStrategiesAllowed?: boolean;
-                        pmccEnabled?: boolean;
-                        autoEmail?: boolean;
-                        emailTo?: string;
-                        riskFreeRate?: number;
-                        dividendYield?: number;
-                        feePerContract?: number;
-                        slippagePerContract?: number;
-                        maxCandidates?: number;
-                        maxChainsPerRun?: number;
-                        oodaMaxIterations?: number;
-                        rulesVersion?: string;
-                        stageModes?: {
-                            [key: string]: unknown;
-                        };
-                        rules?: {
-                            [key: string]: unknown;
-                        };
-                        stageTimeouts?: {
-                            [key: string]: unknown;
-                        };
-                        stageRetryBuckets?: {
-                            [key: string]: unknown;
-                        };
-                        settlementWaitMs?: number | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description Effective research config after the patch */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            marketCapMin: number;
-                            priceCap: number | null;
-                            universe: string;
-                            etfsIncluded: boolean;
-                            maxIdeas: number;
-                            quoteFreshnessSeconds: number;
-                            maxQuoteAgeSeconds: number;
-                            maxSpreadPct: number;
-                            minOptionVolume: number;
-                            minOpenInterest: number;
-                            minDte: number;
-                            nearExpiryMinDte: number;
-                            nearExpiryMaxDte: number;
-                            leapsExpiryMinDte: number;
-                            maxExpiriesPerBand: number;
-                            calibratedNearMaxDte: number;
-                            calibratedLeapsMaxDte: number;
-                            assignmentRiskDte: number;
-                            ownershipStrategiesAllowed: boolean;
-                            pmccEnabled: boolean;
-                            autoEmail: boolean;
-                            emailTo: string;
-                            riskFreeRate: number;
-                            dividendYield: number;
-                            feePerContract: number;
-                            slippagePerContract: number;
-                            maxCandidates: number;
-                            maxChainsPerRun: number;
-                            oodaMaxIterations: number;
-                            rulesVersion: string;
-                            stageModes: {
-                                [key: string]: unknown;
-                            };
-                            rules: {
-                                [key: string]: unknown;
-                            };
-                            stageTimeouts: {
-                                [key: string]: unknown;
-                            };
-                            stageRetryBuckets: {
-                                [key: string]: unknown;
-                            };
-                            settlementWaitMs: number | null;
-                        };
-                    };
-                };
-                /** @description The patch was refused (unknown key, rules change without a version bump, invalid value) — nothing was written */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Platform-admin membership required */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description D1 settings store is not bound */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["set_write_research_config"];
         delete?: never;
         options?: never;
         head?: never;
@@ -42336,67 +38569,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Deliver a settings-change notification (fact only — the subscriber re-resolves the selection) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        kind: "broker_selection_changed" | "mode_changed";
-                        login: string;
-                        /** Format: date-time */
-                        changedAt: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Notification accepted (the subscriber never throws for a bad payload — it logs and ignores it) */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            accepted: boolean;
-                        };
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description A caller notifies only for their own login (unless platform admin) */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description D1 settings store is not bound */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["set_notify_settings_changed"];
         delete?: never;
         options?: never;
         head?: never;
@@ -42464,43 +38637,7 @@ export interface paths {
             cookie?: never;
         };
         /** SupraLin door catalogue (reconciles + audit estate, API + MCP surfaces) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SupraLin door catalogue */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {string} */
-                            capability: "supralin";
-                            /** @enum {string} */
-                            alias: "@supra/lin";
-                            surfaces: ("api" | "mcp")[];
-                            apiEndpoints: string[];
-                            mcpTools: string[];
-                        };
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        get: operations["lin_door_catalogue"];
         put?: never;
         post?: never;
         delete?: never;
@@ -42519,77 +38656,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Record one audit event in D1 mas_events (platform-admin only; fail-closed when AGENT_DB is unbound) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        type: string;
-                        agent: string;
-                        payload: {
-                            [key: string]: unknown;
-                        };
-                        envelope?: {
-                            tenantId?: string | null;
-                            principalId?: string | null;
-                            traceId?: string | null;
-                            correlationId?: string | null;
-                        };
-                    };
-                };
-            };
-            responses: {
-                /** @description The stored audit record */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            id: string;
-                            type: string;
-                            agent: string;
-                            payload: {
-                                [key: string]: unknown;
-                            };
-                            created_at: string;
-                        };
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Platform-admin membership required */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Audit store is not bound */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["lin_record_audit_event"];
         delete?: never;
         options?: never;
         head?: never;
@@ -42606,64 +38673,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Reconcile usage events Worker-side over the D1 primary store (platform-admin only; unbound AGENT_DB is a named refusal) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        limit?: number;
-                    };
-                };
-            };
-            responses: {
-                /** @description Reconcile report */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            checked: number;
-                            reconciled: number;
-                            alreadyCurrent: number;
-                            tenantDeterministic: number;
-                            tenantApproximate: number;
-                            tenantUnattributed: number;
-                            prunedDo: number;
-                            prunedMirror: number;
-                            errors: {
-                                id: string;
-                                error: string;
-                            }[];
-                            refused?: string;
-                        };
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Platform-admin membership required */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["lin_reconcile_usage_events"];
         delete?: never;
         options?: never;
         head?: never;
@@ -42680,74 +38690,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Reconcile terminal rails jobs into the shard-job projection (platform-admin only; fail-closed when AGENT_DB is unbound) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        tenantId: string;
-                        railsJobs: {
-                            jobId: string;
-                            chainId?: string;
-                            status: string;
-                            stage?: string;
-                            capability: string;
-                            error?: string;
-                            createdAt: string;
-                            updatedAt: string;
-                        }[];
-                    };
-                };
-            };
-            responses: {
-                /** @description Reconcile report */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            checked: number;
-                            reconciled: number;
-                            alreadyCurrent: number;
-                            errors: string[];
-                        };
-                    };
-                };
-                /** @description Authentication required */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Platform-admin membership required */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-                /** @description Shard-job store is not bound */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["V2Error"];
-                    };
-                };
-            };
-        };
+        post: operations["lin_reconcile_shard_jobs"];
         delete?: never;
         options?: never;
         head?: never;
@@ -51160,6 +47103,3900 @@ export interface operations {
             };
         };
     };
+    pub_door_catalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SupraPub delivery door catalogue (channels, API + MCP surfaces). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                        /** @enum {string} */
+                        capability: "SupraPub";
+                        channels: ("slack" | "email" | "webhook" | "social")[];
+                        doors: {
+                            name: string;
+                            /** @enum {string} */
+                            surface: "api" | "mcp" | "edge";
+                            path: string;
+                            description: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    pub_email_channel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SupraPub email channel descriptor (configured transports, API + MCP surfaces). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                        /** @enum {string} */
+                        capability: "SupraPub";
+                        /** @enum {string} */
+                        channel: "email";
+                        transports: {
+                            cloudflareEmailBinding: boolean;
+                            cfpayEmail: boolean;
+                        };
+                        doors: {
+                            name: string;
+                            /** @enum {string} */
+                            surface: "api" | "mcp";
+                            path: string;
+                            description: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    pub_social_channel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SupraPub social channel descriptor (posting flags, platform disposition and token presence, API + MCP surfaces). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                        /** @enum {string} */
+                        capability: "SupraPub";
+                        /** @enum {string} */
+                        channel: "social";
+                        postingEnabled: boolean;
+                        livePublishing: boolean;
+                        platforms: {
+                            /** @enum {string} */
+                            platform: "threads" | "x" | "facebook" | "instagram" | "linkedin";
+                            /** @enum {string} */
+                            disposition: "autonomous" | "approval";
+                            tokenConfigured: boolean;
+                            accountConfigured?: boolean;
+                        }[];
+                        doors: {
+                            name: string;
+                            /** @enum {string} */
+                            surface: "api" | "mcp";
+                            path: string;
+                            description: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    pub_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    channel: "slack" | "email" | "webhook" | "social";
+                    destination?: string;
+                    subject?: string;
+                    text: string;
+                    deliveryKey: string;
+                };
+            };
+        };
+        responses: {
+            /** @description SupraPub send door: deliver one message once per deliveryKey (slack/email; webhook/social not_configured). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                        /** @enum {string} */
+                        status: "delivered" | "already_delivered" | "failed" | "not_configured";
+                        /** @enum {string} */
+                        channel: "slack" | "email" | "webhook" | "social";
+                        error?: string;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_schedule_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    id?: string;
+                    operation: string;
+                    cron?: string;
+                    /** @default UTC */
+                    timezone?: string;
+                    budgetCents?: number;
+                    /**
+                     * @default automatic
+                     * @enum {string}
+                     */
+                    executionMode?: "automatic" | "approval_required" | "manual";
+                    /** @default false */
+                    subDailyOptIn?: boolean;
+                    provenance?: {
+                        [key: string]: unknown;
+                    };
+                    /** @default false */
+                    builtinSeed?: boolean;
+                    tenantId?: string;
+                    ownerLogin?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description SupraTik schedule create */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_schedule_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SupraTik schedule list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_schedule_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SupraTik schedule get */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_schedule_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SupraTik schedule update */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_schedule_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SupraTik schedule delete */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_schedule_pause: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    id: string;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description SupraTik schedule pause */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_schedule_resume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    id: string;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description SupraTik schedule resume */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_schedule_run_now: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    id: string;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description SupraTik schedule run now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_schedule_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    cron: string;
+                    /** @default UTC */
+                    timezone?: string;
+                    at?: string;
+                    /** @default 5 */
+                    count?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description SupraTik schedule preview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_schedule_validate_cron: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    cron: string;
+                    /** @default UTC */
+                    timezone?: string;
+                    at?: string;
+                    /** @default 5 */
+                    count?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description SupraTik schedule validate cron */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_schedule_occurrences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    cron: string;
+                    /** @default UTC */
+                    timezone?: string;
+                    at?: string;
+                    /** @default 5 */
+                    count?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description SupraTik schedule occurrences */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_schedule_clone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    id: string;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description SupraTik schedule clone */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_goal_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    id?: string;
+                    title: string;
+                    objective: string;
+                    scheduleId?: string;
+                    operation: string;
+                    budgetCents?: number;
+                    /**
+                     * @default approval_required
+                     * @enum {string}
+                     */
+                    executionMode?: "automatic" | "approval_required" | "manual";
+                    /** @default false */
+                    subDailyOptIn?: boolean;
+                    provenance?: {
+                        [key: string]: unknown;
+                    };
+                    /** @default false */
+                    builtinSeed?: boolean;
+                    tenantId?: string;
+                    ownerLogin?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description SupraTik goal create */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_goal_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SupraTik goal list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_goal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SupraTik goal get */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_goal_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SupraTik goal update */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_goal_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SupraTik goal delete */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_goal_pause: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    id: string;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description SupraTik goal pause */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_goal_resume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    id: string;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description SupraTik goal resume */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_goal_run_now: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    id: string;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description SupraTik goal run now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_run_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SupraTik run list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_run_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SupraTik run get */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_run_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    id: string;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description SupraTik run cancel */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_run_retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    id: string;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description SupraTik run retry */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_run_logs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SupraTik run logs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_run_artifacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SupraTik run artifacts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_approval_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SupraTik approval list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_approval_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SupraTik approval get */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_approval_approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    id: string;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description SupraTik approval approve */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_approval_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    id: string;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description SupraTik approval reject */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_schedule_tick_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List schedule ticks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_schedule_bulk_action: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    verb: "pause" | "resume" | "trigger";
+                    scope?: {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Bulk pause, resume or trigger schedules in scope */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_schedule_cancel_all: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    confirm?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Cancel all schedules */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_schedule_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    id: string;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Cancel a schedule */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_schedule_operation_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List schedule operations catalogue */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_goal_builtin_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List builtin goals */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_system_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List schedule systems */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_callback_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List creatable schedule callbacks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_workflow_stage_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    jobId: string;
+                    nodePath: string;
+                    /** @enum {string} */
+                    scheduleType: "cron" | "interval";
+                    cron?: string;
+                    intervalSeconds?: number;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Create a workflow stage schedule */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_system_trigger: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    route: string;
+                    body?: {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Trigger a system job */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_schedule_flags_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Get schedule channel flags */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_schedule_flags_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    flag: string;
+                    enabled: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Update schedule channel flag */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_schedule_controls_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Get schedule controls */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_schedule_controls_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    minIntervalSeconds?: number | null;
+                    firingEnabled?: boolean | null;
+                    startPaused?: boolean | null;
+                    firingRateAlertThreshold?: number | null;
+                    firingRateAlertWindowMinutes?: number | null;
+                    missedScheduleGraceMinutes?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Update schedule controls */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_catalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SupraTik catalogue */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_health: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SupraTik health */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_tick_evaluate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    cron: string;
+                    /** @default UTC */
+                    timezone?: string;
+                    at?: string;
+                    /** @default 5 */
+                    count?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description SupraTik tick evaluate */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    api_tik_retire_async_job_alarms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": Record<string, unknown>;
+            };
+        };
+        responses: {
+            /** @description SupraTik retire async job alarms */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation: string;
+                        apiName: string;
+                        mcpName: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    generate_report_asset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "type": "screener",
+                 *       "formats": [
+                 *         "pdf",
+                 *         "markdown"
+                 *       ],
+                 *       "data": {
+                 *         "title": "Daily screener",
+                 *         "opportunities": []
+                 *       }
+                 *     }
+                 */
+                "application/json": {
+                    /** @enum {string} */
+                    type: "screener";
+                    data: {
+                        title?: string;
+                        summary?: string;
+                        opportunities: {
+                            [key: string]: unknown;
+                        }[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                    formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                    config?: {
+                        title?: string;
+                        summary?: string;
+                    };
+                    schedule?: {
+                        cron: string;
+                        timezone?: string;
+                    };
+                    publish?: {
+                        channels: ("slack" | "email" | "webhook" | "chat")[];
+                        destination?: string;
+                    };
+                    payment?: {
+                        /** @enum {string} */
+                        mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                        receiptId?: string;
+                    };
+                    queue?: {
+                        /** @enum {string} */
+                        priority?: "low" | "normal" | "high";
+                        idempotencyKey?: string;
+                    };
+                    key?: string;
+                    fileName?: string;
+                } | {
+                    /** @enum {string} */
+                    type: "options";
+                    data: {
+                        title?: string;
+                        summary?: string;
+                        scannedAt?: string;
+                        generatedAt?: string;
+                        contracts?: {
+                            [key: string]: unknown;
+                        }[];
+                        opportunities?: {
+                            [key: string]: unknown;
+                        }[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                    formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                    config?: {
+                        title?: string;
+                        summary?: string;
+                    };
+                    schedule?: {
+                        cron: string;
+                        timezone?: string;
+                    };
+                    publish?: {
+                        channels: ("slack" | "email" | "webhook" | "chat")[];
+                        destination?: string;
+                    };
+                    payment?: {
+                        /** @enum {string} */
+                        mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                        receiptId?: string;
+                    };
+                    queue?: {
+                        /** @enum {string} */
+                        priority?: "low" | "normal" | "high";
+                        idempotencyKey?: string;
+                    };
+                    key?: string;
+                    fileName?: string;
+                } | {
+                    /** @enum {string} */
+                    type: "research";
+                    data: {
+                        title?: string;
+                        summary?: string;
+                        runId: string;
+                        ideas: {
+                            [key: string]: unknown;
+                        }[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                    formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                    config?: {
+                        title?: string;
+                        summary?: string;
+                    };
+                    schedule?: {
+                        cron: string;
+                        timezone?: string;
+                    };
+                    publish?: {
+                        channels: ("slack" | "email" | "webhook" | "chat")[];
+                        destination?: string;
+                    };
+                    payment?: {
+                        /** @enum {string} */
+                        mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                        receiptId?: string;
+                    };
+                    queue?: {
+                        /** @enum {string} */
+                        priority?: "low" | "normal" | "high";
+                        idempotencyKey?: string;
+                    };
+                    key?: string;
+                    fileName?: string;
+                } | {
+                    /** @enum {string} */
+                    type: "opportunity-hunt";
+                    data: {
+                        title?: string;
+                        summary?: string;
+                        setups: {
+                            [key: string]: unknown;
+                        }[];
+                        asOf: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                    formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                    config?: {
+                        title?: string;
+                        summary?: string;
+                    };
+                    schedule?: {
+                        cron: string;
+                        timezone?: string;
+                    };
+                    publish?: {
+                        channels: ("slack" | "email" | "webhook" | "chat")[];
+                        destination?: string;
+                    };
+                    payment?: {
+                        /** @enum {string} */
+                        mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                        receiptId?: string;
+                    };
+                    queue?: {
+                        /** @enum {string} */
+                        priority?: "low" | "normal" | "high";
+                        idempotencyKey?: string;
+                    };
+                    key?: string;
+                    fileName?: string;
+                } | {
+                    /** @enum {string} */
+                    type: "goal-screen";
+                    data: {
+                        title?: string;
+                        summary?: string;
+                        goalKind: string;
+                        hits: {
+                            [key: string]: unknown;
+                        }[];
+                        counts: {
+                            [key: string]: unknown;
+                        };
+                    } & {
+                        [key: string]: unknown;
+                    };
+                    formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                    config?: {
+                        title?: string;
+                        summary?: string;
+                    };
+                    schedule?: {
+                        cron: string;
+                        timezone?: string;
+                    };
+                    publish?: {
+                        channels: ("slack" | "email" | "webhook" | "chat")[];
+                        destination?: string;
+                    };
+                    payment?: {
+                        /** @enum {string} */
+                        mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                        receiptId?: string;
+                    };
+                    queue?: {
+                        /** @enum {string} */
+                        priority?: "low" | "normal" | "high";
+                        idempotencyKey?: string;
+                    };
+                    key?: string;
+                    fileName?: string;
+                } | {
+                    /** @enum {string} */
+                    type: "discovery";
+                    data: {
+                        title?: string;
+                        summary?: string;
+                        symbols: string[];
+                        outcomes: {
+                            [key: string]: unknown;
+                        }[];
+                    } & {
+                        [key: string]: unknown;
+                    };
+                    formats?: ("pdf" | "xlsx" | "csv" | "json" | "markdown" | "ux" | "chat")[];
+                    config?: {
+                        title?: string;
+                        summary?: string;
+                    };
+                    schedule?: {
+                        cron: string;
+                        timezone?: string;
+                    };
+                    publish?: {
+                        channels: ("slack" | "email" | "webhook" | "chat")[];
+                        destination?: string;
+                    };
+                    payment?: {
+                        /** @enum {string} */
+                        mode: "entitled" | "pay-to-publish" | "pay-to-send";
+                        receiptId?: string;
+                    };
+                    queue?: {
+                        /** @enum {string} */
+                        priority?: "low" | "normal" | "high";
+                        idempotencyKey?: string;
+                    };
+                    key?: string;
+                    fileName?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Generated asset outcomes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": ({
+                        /** @enum {boolean} */
+                        ok: true;
+                        key: string;
+                        fileName: string;
+                        outcomes?: {
+                            format: string;
+                            status: string;
+                            key?: string;
+                            fileName?: string;
+                            error?: string;
+                        }[];
+                    } & {
+                        [key: string]: unknown;
+                    }) | {
+                        /** @enum {boolean} */
+                        ok: false;
+                        code: string;
+                        error: string;
+                    };
+                };
+            };
+            /** @description Invalid input (SUPRADOC_INPUT_INVALID / SUPRADOC_INVALID_JSON / SUPRADOC_FORMAT_NOT_IN_CATALOGUE) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: false;
+                        code: string;
+                        error: string;
+                    };
+                };
+            };
+            /** @description Authentication/identity required (SUPRADOC_UNAUTHENTICATED / SUPRADOC_IDENTITY_REQUIRED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: false;
+                        code: string;
+                        error: string;
+                    };
+                };
+            };
+            /** @description Payment required (SUPRADOC_PAYMENT_REQUIRED) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: false;
+                        code: string;
+                        error: string;
+                    };
+                };
+            };
+            /** @description Asset not found (SUPRADOC_ASSET_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: false;
+                        code: string;
+                        error: string;
+                    };
+                };
+            };
+            /** @description Generation failed (SUPRADOC_GENERATION_FAILED) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: false;
+                        code: string;
+                        error: string;
+                    };
+                };
+            };
+            /** @description Capability not landed, coded refusal (SUPRADOC_*_NOT_LANDED) */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: false;
+                        code: string;
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    list_report_assets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Assets */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                        assets: ({
+                            key: string;
+                            fileName: string;
+                            storedAt: string;
+                        } & {
+                            [key: string]: unknown;
+                        })[];
+                    } | {
+                        /** @enum {boolean} */
+                        ok: false;
+                        code: string;
+                        error: string;
+                    };
+                };
+            };
+            /** @description Invalid input (SUPRADOC_INPUT_INVALID / SUPRADOC_INVALID_JSON / SUPRADOC_FORMAT_NOT_IN_CATALOGUE) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: false;
+                        code: string;
+                        error: string;
+                    };
+                };
+            };
+            /** @description Authentication/identity required (SUPRADOC_UNAUTHENTICATED / SUPRADOC_IDENTITY_REQUIRED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: false;
+                        code: string;
+                        error: string;
+                    };
+                };
+            };
+            /** @description Payment required (SUPRADOC_PAYMENT_REQUIRED) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: false;
+                        code: string;
+                        error: string;
+                    };
+                };
+            };
+            /** @description Asset not found (SUPRADOC_ASSET_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: false;
+                        code: string;
+                        error: string;
+                    };
+                };
+            };
+            /** @description Generation failed (SUPRADOC_GENERATION_FAILED) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: false;
+                        code: string;
+                        error: string;
+                    };
+                };
+            };
+            /** @description Capability not landed, coded refusal (SUPRADOC_*_NOT_LANDED) */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: false;
+                        code: string;
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    get_report_asset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Asset */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                        fileName: string;
+                        byteLength: number;
+                        base64: string;
+                    } | {
+                        /** @enum {boolean} */
+                        ok: false;
+                        code: string;
+                        error: string;
+                    };
+                };
+            };
+            /** @description Invalid input (SUPRADOC_INPUT_INVALID / SUPRADOC_INVALID_JSON / SUPRADOC_FORMAT_NOT_IN_CATALOGUE) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: false;
+                        code: string;
+                        error: string;
+                    };
+                };
+            };
+            /** @description Authentication/identity required (SUPRADOC_UNAUTHENTICATED / SUPRADOC_IDENTITY_REQUIRED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: false;
+                        code: string;
+                        error: string;
+                    };
+                };
+            };
+            /** @description Payment required (SUPRADOC_PAYMENT_REQUIRED) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: false;
+                        code: string;
+                        error: string;
+                    };
+                };
+            };
+            /** @description Asset not found (SUPRADOC_ASSET_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: false;
+                        code: string;
+                        error: string;
+                    };
+                };
+            };
+            /** @description Generation failed (SUPRADOC_GENERATION_FAILED) */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: false;
+                        code: string;
+                        error: string;
+                    };
+                };
+            };
+            /** @description Capability not landed, coded refusal (SUPRADOC_*_NOT_LANDED) */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: false;
+                        code: string;
+                        error: string;
+                    };
+                };
+            };
+        };
+    };
+    set_door_catalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SupraSet door catalogue */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        capability: "supraset";
+                        /** @enum {string} */
+                        alias: "@supra/set";
+                        surfaces: ("api" | "mcp")[];
+                        apiEndpoints: string[];
+                        mcpTools: string[];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    set_get_setting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stored value, or null when absent */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                        key: string;
+                        value: string | null;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description D1 settings store is not bound */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    set_write_setting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    key: string;
+                    value: string;
+                    /**
+                     * @default global
+                     * @enum {string}
+                     */
+                    scope?: "global" | "tenant" | "login";
+                    scopeId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Stored value */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                        key: string;
+                        value: string;
+                    };
+                };
+            };
+            /** @description Unsupported scope or missing scopeId */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Platform-admin membership required, or the key is not writable through the generic port */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description D1 settings store is not bound */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    set_get_copilot_setting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                login: string;
+                key: "stock_copilot:cadence" | "stock_copilot:execution_mode" | "stock_copilot:chat_execution_mode" | "stock_copilot:rsi_mode" | "stock_copilot:sessions" | "stock_copilot:strategies" | "stock_copilot:universe" | "stock_copilot:pause_until" | "stock_copilot:around_the_clock" | "stock_copilot:invocation_mode" | "etrade:environment";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stored value, or null when absent (defaulted names the fallback) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        key: "stock_copilot:cadence" | "stock_copilot:execution_mode" | "stock_copilot:chat_execution_mode" | "stock_copilot:rsi_mode" | "stock_copilot:sessions" | "stock_copilot:strategies" | "stock_copilot:universe" | "stock_copilot:pause_until" | "stock_copilot:around_the_clock" | "stock_copilot:invocation_mode" | "etrade:environment";
+                        value: string | null;
+                        login: string;
+                        defaulted: boolean;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description A caller reads only their own login's settings (unless platform admin) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description D1 settings store is not bound */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    set_write_copilot_setting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                login: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    key: "stock_copilot:cadence" | "stock_copilot:execution_mode" | "stock_copilot:chat_execution_mode" | "stock_copilot:rsi_mode" | "stock_copilot:sessions" | "stock_copilot:strategies" | "stock_copilot:universe" | "stock_copilot:pause_until" | "stock_copilot:around_the_clock" | "stock_copilot:invocation_mode" | "etrade:environment";
+                    value: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Stored value */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        key: "stock_copilot:cadence" | "stock_copilot:execution_mode" | "stock_copilot:chat_execution_mode" | "stock_copilot:rsi_mode" | "stock_copilot:sessions" | "stock_copilot:strategies" | "stock_copilot:universe" | "stock_copilot:pause_until" | "stock_copilot:around_the_clock" | "stock_copilot:invocation_mode" | "etrade:environment";
+                        value: string | null;
+                        login: string;
+                        defaulted: boolean;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description A caller writes only their own login's settings (unless platform admin) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description D1 settings store is not bound */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    set_get_report_dispatch_hitl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description HITL enabled state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        enabled: boolean;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description D1 settings store is not bound */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    set_write_report_dispatch_hitl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    enabled: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description HITL enabled state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        enabled: boolean;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Platform-admin membership required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description D1 settings store is not bound */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    set_get_report_confirmation_ttl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TTL in ms; defaulted names the 24h default */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ttlMs: number;
+                        defaulted: boolean;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description D1 settings store is not bound */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    set_write_report_confirmation_ttl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    ttlMs: number;
+                };
+            };
+        };
+        responses: {
+            /** @description TTL in ms */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ttlMs: number;
+                        defaulted: boolean;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Platform-admin membership required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description D1 settings store is not bound */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    set_get_research_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Effective research config */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        marketCapMin: number;
+                        priceCap: number | null;
+                        universe: string;
+                        etfsIncluded: boolean;
+                        maxIdeas: number;
+                        quoteFreshnessSeconds: number;
+                        maxQuoteAgeSeconds: number;
+                        maxSpreadPct: number;
+                        minOptionVolume: number;
+                        minOpenInterest: number;
+                        minDte: number;
+                        nearExpiryMinDte: number;
+                        nearExpiryMaxDte: number;
+                        leapsExpiryMinDte: number;
+                        maxExpiriesPerBand: number;
+                        calibratedNearMaxDte: number;
+                        calibratedLeapsMaxDte: number;
+                        assignmentRiskDte: number;
+                        ownershipStrategiesAllowed: boolean;
+                        pmccEnabled: boolean;
+                        autoEmail: boolean;
+                        emailTo: string;
+                        riskFreeRate: number;
+                        dividendYield: number;
+                        feePerContract: number;
+                        slippagePerContract: number;
+                        maxCandidates: number;
+                        maxChainsPerRun: number;
+                        oodaMaxIterations: number;
+                        rulesVersion: string;
+                        stageModes: {
+                            [key: string]: unknown;
+                        };
+                        rules: {
+                            [key: string]: unknown;
+                        };
+                        stageTimeouts: {
+                            [key: string]: unknown;
+                        };
+                        stageRetryBuckets: {
+                            [key: string]: unknown;
+                        };
+                        settlementWaitMs: number | null;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description D1 settings store is not bound */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    set_write_research_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    marketCapMin?: number;
+                    priceCap?: number | null;
+                    universe?: string;
+                    etfsIncluded?: boolean;
+                    maxIdeas?: number;
+                    quoteFreshnessSeconds?: number;
+                    maxQuoteAgeSeconds?: number;
+                    maxSpreadPct?: number;
+                    minOptionVolume?: number;
+                    minOpenInterest?: number;
+                    minDte?: number;
+                    nearExpiryMinDte?: number;
+                    nearExpiryMaxDte?: number;
+                    leapsExpiryMinDte?: number;
+                    maxExpiriesPerBand?: number;
+                    calibratedNearMaxDte?: number;
+                    calibratedLeapsMaxDte?: number;
+                    assignmentRiskDte?: number;
+                    ownershipStrategiesAllowed?: boolean;
+                    pmccEnabled?: boolean;
+                    autoEmail?: boolean;
+                    emailTo?: string;
+                    riskFreeRate?: number;
+                    dividendYield?: number;
+                    feePerContract?: number;
+                    slippagePerContract?: number;
+                    maxCandidates?: number;
+                    maxChainsPerRun?: number;
+                    oodaMaxIterations?: number;
+                    rulesVersion?: string;
+                    stageModes?: {
+                        [key: string]: unknown;
+                    };
+                    rules?: {
+                        [key: string]: unknown;
+                    };
+                    stageTimeouts?: {
+                        [key: string]: unknown;
+                    };
+                    stageRetryBuckets?: {
+                        [key: string]: unknown;
+                    };
+                    settlementWaitMs?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Effective research config after the patch */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        marketCapMin: number;
+                        priceCap: number | null;
+                        universe: string;
+                        etfsIncluded: boolean;
+                        maxIdeas: number;
+                        quoteFreshnessSeconds: number;
+                        maxQuoteAgeSeconds: number;
+                        maxSpreadPct: number;
+                        minOptionVolume: number;
+                        minOpenInterest: number;
+                        minDte: number;
+                        nearExpiryMinDte: number;
+                        nearExpiryMaxDte: number;
+                        leapsExpiryMinDte: number;
+                        maxExpiriesPerBand: number;
+                        calibratedNearMaxDte: number;
+                        calibratedLeapsMaxDte: number;
+                        assignmentRiskDte: number;
+                        ownershipStrategiesAllowed: boolean;
+                        pmccEnabled: boolean;
+                        autoEmail: boolean;
+                        emailTo: string;
+                        riskFreeRate: number;
+                        dividendYield: number;
+                        feePerContract: number;
+                        slippagePerContract: number;
+                        maxCandidates: number;
+                        maxChainsPerRun: number;
+                        oodaMaxIterations: number;
+                        rulesVersion: string;
+                        stageModes: {
+                            [key: string]: unknown;
+                        };
+                        rules: {
+                            [key: string]: unknown;
+                        };
+                        stageTimeouts: {
+                            [key: string]: unknown;
+                        };
+                        stageRetryBuckets: {
+                            [key: string]: unknown;
+                        };
+                        settlementWaitMs: number | null;
+                    };
+                };
+            };
+            /** @description The patch was refused (unknown key, rules change without a version bump, invalid value) — nothing was written */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Platform-admin membership required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description D1 settings store is not bound */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    set_notify_settings_changed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "broker_selection_changed" | "mode_changed";
+                    login: string;
+                    /** Format: date-time */
+                    changedAt: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Notification accepted (the subscriber never throws for a bad payload — it logs and ignores it) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                        accepted: boolean;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description A caller notifies only for their own login (unless platform admin) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description D1 settings store is not bound */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
     api_sec_door_catalogue: {
         parameters: {
             query?: never;
@@ -51517,6 +51354,240 @@ export interface operations {
                 };
             };
             /** @description D1 settings store is not bound */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    lin_door_catalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SupraLin door catalogue */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        capability: "supralin";
+                        /** @enum {string} */
+                        alias: "@supra/lin";
+                        surfaces: ("api" | "mcp")[];
+                        apiEndpoints: string[];
+                        mcpTools: string[];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    lin_record_audit_event: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    type: string;
+                    agent: string;
+                    payload: {
+                        [key: string]: unknown;
+                    };
+                    envelope?: {
+                        tenantId?: string | null;
+                        principalId?: string | null;
+                        traceId?: string | null;
+                        correlationId?: string | null;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description The stored audit record */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        type: string;
+                        agent: string;
+                        payload: {
+                            [key: string]: unknown;
+                        };
+                        created_at: string;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Platform-admin membership required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Audit store is not bound */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    lin_reconcile_usage_events: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    limit?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Reconcile report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        checked: number;
+                        reconciled: number;
+                        alreadyCurrent: number;
+                        tenantDeterministic: number;
+                        tenantApproximate: number;
+                        tenantUnattributed: number;
+                        prunedDo: number;
+                        prunedMirror: number;
+                        errors: {
+                            id: string;
+                            error: string;
+                        }[];
+                        refused?: string;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Platform-admin membership required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+        };
+    };
+    lin_reconcile_shard_jobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    tenantId: string;
+                    railsJobs: {
+                        jobId: string;
+                        chainId?: string;
+                        status: string;
+                        stage?: string;
+                        capability: string;
+                        error?: string;
+                        createdAt: string;
+                        updatedAt: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Reconcile report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        checked: number;
+                        reconciled: number;
+                        alreadyCurrent: number;
+                        errors: string[];
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Platform-admin membership required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2Error"];
+                };
+            };
+            /** @description Shard-job store is not bound */
             503: {
                 headers: {
                     [name: string]: unknown;

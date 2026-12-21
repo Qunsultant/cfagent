@@ -45,6 +45,7 @@
  * tests/suprasec_registry_parity_7877.test.ts.
  */
 import { z } from "zod";
+import { defineOperation, type OperationDeclaration } from "../../suprareg/catalogue/operations";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
 import type { Env } from "../../../types";
 import {
@@ -378,3 +379,23 @@ export function supraSecDoorCatalogue(): SupraSecDoorCatalogue {
     })),
   });
 }
+
+/** #7793: SupraReg declarations derived in-home from the one registry. */
+export const SUPRASEC_OPERATION_DECLARATIONS: readonly OperationDeclaration[] =
+  SUPRASEC_DOOR_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "suprasec",
+      slug: "sec",
+      operation: deriveSupraSecOperationRemainder(op.name).replace(/^sec_/, ""),
+      operationId: op.operationId,
+      apiName: deriveSupraSecApiName(op.name),
+      mcpName: deriveSupraSecMcpToolName(op.name),
+      scope: op.method === "get" ? "read" : "write",
+      method: op.method,
+      path: deriveSupraSecApiPath(op.name),
+      description: op.description,
+      inputSchema: op.inputSchema,
+      outputSchema: op.outputSchema,
+      source: "suprasec/doors/operations.ts:SUPRASEC_DOOR_OPERATIONS",
+    }),
+  );

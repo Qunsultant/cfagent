@@ -203,7 +203,7 @@ async function main() {
   try {
     const fastGates = [
       // #7793: generation is automated, never manual — stale generated
-      // API/MCP/SupraReg outputs fail preflight by name (gen:check).
+      // operation doors/client/seed/OpenAPI fail preflight by name.
       () => npm(["run", "gen:check"]),
       () => npm(["run", "typecheck"]),
       () => nodeScript("scripts/lint-changed.mjs", ["--base", baseSha]),

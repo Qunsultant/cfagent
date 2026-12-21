@@ -8,15 +8,32 @@ Capability doc: [`../suprareg.md`](../suprareg.md). Catalogue index: [`../supraw
 
 Governing ways that apply to this capability: the cross-cutting ways in the [catalogue index](../supraway.md) (singular responsibility, isolate, consume, unify, one-way building, AOP-by-default, split-on-touch, move-on-touch, capability-maintenance) and the substrate ways of SupraSec, SupraReg, SupraSet, SupraRec, and SupraWho.
 
-SupraReg owns no capability-specific way yet; the governing ways above are its complete way set. A new SupraReg way joins this file as `suprareg-SW-1` with pattern and enforcement defined, approved on entry.
+## Capability ways
 
-## suprareg-SW-1 — Generated operation registration
+### Operation auto-catalogue way (suprareg-SW-1)
 
-Pattern: every API operation and MCP tool is registered in SupraReg by
-generation (`scripts/generate-operations.mjs` deriving the generated
-operation index from the OpenAPI document + unified MCP catalogue),
-never by a hand-maintained list and never by a manual codegen step.
-Enforcement: `npm run build` regenerates; preflight and CI run
-`npm run gen:check` fail-closed on drift; the census in
-`tests/operation_generation_7793.test.ts` pins the wiring and the
-archived manual generator.
+Every MCP/API operation is declared once in its capability home
+(`*_DOOR_OPERATIONS` / `*_OPERATIONS`, SupraReg declaration shape in
+`src/supra/suprareg/catalogue/operations.ts`) and automatically
+appears in `OPERATION_CATALOGUE` (`@supra/reg/operations`): each
+home derives `*_OPERATION_DECLARATIONS` in-home and the aggregator
+is generated from those exports
+(`scripts/generate-operations.mjs`), never a per-operation entry
+and never a hand adapter. The same one definition generates the
+API door, MCP door, OpenAPI operation, typed client and SupraReg
+operation seed row; unmigrated legacy operations are an exact
+shrink-only census, not registration. Canonical names derive as
+`api_<slug>_<operation>` / `mcp_<slug>_<operation>` (#7843); legacy
+families record actual names with the canonical target alongside.
+No commands/interaction layer sits between a declaration and its
+catalogue entry (#7793).
+
+**Intent:** one platform registry; a new operation cannot exist
+uncatalogued, and the catalogue cannot drift from declarations.
+**Determinism:** derivation from declarations + census pin.
+**Evidence:** `tests/suprareg_operation_catalogue_7793.test.ts` +
+`tests/operation_generation_7793.test.ts` —
+derived invariant (SW-23): every door-home declaration export is
+aggregated, every catalogue entry traces to a declaration, every
+literal `registerTool` name in a capability home is catalogued.
+Added 2026-12-20 by #7793 foundation slice.

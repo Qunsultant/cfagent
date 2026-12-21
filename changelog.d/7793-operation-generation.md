@@ -1,4 +1,2 @@
 ### Added
-
-- Automated API/MCP generation (#7793): one generator derives every API operation and MCP tool into the SupraReg generated operation index and the OpenAPI types; wired into `npm run gen`, build, preflight and CI (`gen:check` fail-closed on drift). The manual API-only generator is archived path-mirrored.
-- Version bump: minor
+- feat(suprareg): one operation definition generates API+MCP+OpenAPI+typed client+SupraReg seed; generated aggregator replaces hand catalogue; legacy remainder exact shrink-only census (#7793)

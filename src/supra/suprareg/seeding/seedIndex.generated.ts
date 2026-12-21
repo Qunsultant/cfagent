@@ -2,6 +2,13 @@
 export interface SeedSetEntry { id: string; owner: string; dependencies: readonly string[]; version: number; path: string; }
 export const SEED_INDEX: readonly SeedSetEntry[] = [
   {
+    "id": "suprareg-operation-seeds",
+    "owner": "suprareg",
+    "dependencies": [],
+    "version": 1,
+    "path": "src/supra/suprareg/seeds/index.ts"
+  },
+  {
     "id": "supratap-seeds",
     "owner": "supratap",
     "dependencies": [

@@ -180,6 +180,45 @@ a `jsonSchema` literal and a `zodSchema` in `IMcpToolCommand`
 (`src/patterns/interfaces.ts:230-241`) — with no pin that they match; zod as
 the single schema source is #6439 scope item 2.
 
+### Operation catalogue (#7793)
+
+`OPERATION_CATALOGUE` (`src/supra/suprareg/catalogue/operationCatalogue.ts`,
+read via `@supra/reg/operations`) is the one registry of MCP/API
+operations. Owner ruling: no commands/interaction layer; one platform
+registry = SupraReg; new operations auto-appear. Each capability
+declares its operations once in its own home (`*_DOOR_OPERATIONS` /
+`*_OPERATIONS`, one Zod schema per operation) and derives its
+`*_OPERATION_DECLARATIONS` in-home; the aggregator is GENERATED
+(`catalogue/operationCatalogue.generated.ts`, scanned from those
+exports by `scripts/generate-operations.mjs`) — no hand-maintained
+catalogue, no per-family adapter, no per-operation list edit
+anywhere. The same generator derives, from the definitions only:
+the generated doors manifest + SupraReg operation seed rows
+(kind `operation`, seed set `suprareg-operation-seeds`), the typed
+client (`src/client/v2/operationClient.generated.ts`), and the
+OpenAPI types (operationIds derived from definitions). It proves
+parity for migrated operations against the served API/MCP surfaces
+and censuses the unmigrated legacy remainder in
+`generated/operations/legacy-census.json` — exact and shrink-only,
+never indexed as registration; platform parity is claimed only
+for the migrated set. Generation runs in `npm run gen`/`build`;
+`npm run gen:check` (preflight/CI) fails closed on drift. The declaration shape
+(`catalogue/operations.ts`, pure and client-safe) carries slug,
+operation, actual + canonical (`api_<slug>_<op>` / `mcp_<slug>_<op>`,
+#7843) names, scope, method/path (supravia-SW-10), description, and
+input/output Zod schema references. The aggregator is server-only
+(it imports capability doors), so it rides the `@supra/reg/operations`
+subpath, never the client catalogue barrel or the `@supra/reg`
+seeding barrel; reads are `operationEntries(slug?)` /
+`operationEntry(name)` in the `pickerEntries` style — a separate
+typed accessor, not a `PickerKind`, because operations carry
+schemas/method/path, not picker precedence. Enforcement:
+`tests/suprareg_operation_catalogue_7793.test.ts` +
+`tests/operation_generation_7793.test.ts` (derived censuses,
+suprareg-SW-1). Forbidden alternatives: a hand-listed operation/tool
+metadata list beside a capability registry, and indexing the served
+API/MCP surfaces separately as registration.
+
 ### Module bindings (decision 12)
 
 Code never addresses a file by its path. Code addresses a stable
@@ -269,20 +308,3 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
-
-## Operation generation and auto-registration (#7793)
-
-Generation is automated, never manual. `scripts/generate-operations.mjs`
-is the one API/MCP generator: it derives every API operation from the
-OpenAPI document (itself derived from the one Zod schema surface) and
-every MCP tool from the unified MCP catalogue, and writes the SupraReg
-generated operation index
-(`src/supra/suprareg/catalogue/operations.generated.ts`) plus the
-OpenAPI types (`generated/openapi/platformV2.ts`) from the same bundle.
-`npm run gen` runs it with the other generators; `npm run build`
-regenerates before bundling; preflight and CI fast gates run
-`npm run gen:check`, which fails closed by name when a route or tool
-was added without regenerating. Adding an operation therefore
-auto-registers it in SupraReg — there is no hand-maintained operation
-list and no commands/interaction layer between an MCP client and a
-directly registered tool.

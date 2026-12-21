@@ -1400,11 +1400,11 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Archived: `archive/src/server/routes/handlers/screenerPresets.deprecated.ts` (path mirrored).
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
 
-## 2026-12-20 — Manual OpenAPI-only generator (#7793)
+## 2026-12-20 — Manual OpenAPI types generator (#7793)
 
-- Files deprecated by archive move (path-mirrored): `scripts/generate-openapi-types.mjs` → `archive/scripts/generate-openapi-types.deprecated.mjs`.
+- Files deprecated by rename + archive move (path-mirrored): `scripts/generate-openapi-types.mjs` → `archive/scripts/generate-openapi-types.deprecated.mjs`.
 - Date: 2026-12-20
-- Reason: generation was manual-only and API-only; no MCP generation existed and nothing auto-registered operations in SupraReg.
-- Replacement: `scripts/generate-operations.mjs` — one generator deriving API operations + MCP tools into the SupraReg generated operation index and the OpenAPI types, wired into build/preflight/CI (`npm run gen`, `gen:check`).
-- Consumers at deprecation: none — `gen:openapi` re-pointed to the replacement in the same PR.
+- Reason: manual, API-only generation beside the operation definitions; generation is automated from the one operation definition (#7793/#7949).
+- Replacement: `scripts/generate-operations.mjs` (`npm run gen:operations`, wired into gen/build/preflight/CI check).
+- Consumers at deprecation: none — `gen:openapi` re-pointed in the same PR.
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.

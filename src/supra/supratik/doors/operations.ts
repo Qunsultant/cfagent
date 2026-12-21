@@ -1,4 +1,5 @@
 import { declareToolScope } from "@supra/sec/authz/mcpPermissionPorts";
+import { defineOperation, type OperationDeclaration } from "../../suprareg/catalogue/operations";
 import { z } from "zod";
 import type { Env } from "../../../types";
 import { supraTikDoorExecutor } from "./executor";
@@ -164,3 +165,27 @@ export function registerSupraTikMcpTools(server: McpServer, env: Env): void {
     });
   }
 }
+
+/**
+ * #7793: SupraReg operation declarations derived in-home from the
+ * one registry above — the generated aggregator
+ * (suprareg/catalogue/operationCatalogue.generated.ts) imports this
+ * export; no hand adapter in SupraReg.
+ */
+export const SUPRATIK_OPERATION_DECLARATIONS: readonly OperationDeclaration[] =
+  SUPRATIK_DOOR_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "supratik",
+      slug: "tik",
+      operation: op.operation,
+      apiName: op.apiName,
+      mcpName: op.mcpName,
+      scope: op.scope,
+      method: op.method,
+      path: op.path,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      outputSchema: op.outputSchema,
+      source: "supratik/doors/operations.ts:SUPRATIK_DOOR_OPERATIONS",
+    }),
+  );
