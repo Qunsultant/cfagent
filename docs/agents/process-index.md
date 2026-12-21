@@ -50,3 +50,6 @@
 - New process: create its document in `docs/agents/`, add its index line in the same PR.
 - Documentation created is promoted to GitHub the same day (`documentation-promotion.md`).
 - Daily governance runs `governance-checklist.md` within existing token quota; no additional expenditure.
+
+
+Documentation process: [document-index.md](document-index.md) and [docs/documentation/](../documentation/index.md) (#8003). #CISO-bhdm
