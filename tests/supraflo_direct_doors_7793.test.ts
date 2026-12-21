@@ -23,7 +23,7 @@ import {
   executeSupraFloOperation,
   floOperationByMcpName,
   registerSupraFloMcpTools,
-  type FloDoorContext,
+  type FloDoorDeps,
 } from "@supra/flo/doors";
 import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import { isSynchronousMcpTool } from "../src/config/asyncJobModes";
@@ -52,9 +52,9 @@ const JOB_SUBMISSION = new Set([
   "trigger_scheduled_goal",
 ]);
 
-function ctx(overrides: Partial<FloDoorContext> = {}): FloDoorContext {
+function ctx(overrides: Partial<FloDoorDeps> = {}): FloDoorDeps {
   return {
-    env: {} as FloDoorContext["env"],
+    env: {} as FloDoorDeps["env"],
     actingLogin: "operator",
     sessionId: "operator",
     audit: () => {},
@@ -178,7 +178,7 @@ describe("issue #7793 — SupraFlo JOB doors", () => {
     };
     registerSupraFloMcpTools(
       fakeServer as never,
-      {} as FloDoorContext["env"],
+      {} as FloDoorDeps["env"],
       { userLogin: "operator" },
     );
     expect([...registered.keys()]).toEqual(

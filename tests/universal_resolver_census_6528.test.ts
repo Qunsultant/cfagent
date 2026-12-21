@@ -740,7 +740,7 @@ const BASELINE: Array<[string, string, Kind, number, Disposition]> = [
   ["src/mcps/openaimp/brokerOrderCommands.ts", "resolveRequestedEnv", "standalone", 1, "CANONICAL"],
   ["src/mcps/openaimp/cancelOrderCommands.ts", "resolveSelectedAlpacaPlatform", "standalone", 1, "CANONICAL"],
   ["src/mcps/openaimp/commands.ts", "resolveCommandMode", "standalone", 1, "CANONICAL"],
-  ["src/mcps/openaimp/commands.ts", "resolveJobListEnvelopeForTool", "standalone", 1, "CANONICAL"],
+  ["src/supra/supraflo/doors/asyncJobs.ts", "resolveJobListEnvelopeForTool", "standalone", 1, "CANONICAL"],
   ["src/mcps/openaimp/commands.ts", "resolveKnowledgeForTool", "standalone", 1, "CANONICAL"],
   ["src/mcps/openaimp/commands.ts", "resolveMemoryReadForList", "standalone", 1, "CANONICAL"],
   ["src/mcps/openaimp/commands.ts", "resolveNlqCommandMode", "standalone", 1, "CANONICAL"],

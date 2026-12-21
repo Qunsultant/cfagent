@@ -33,7 +33,7 @@ export const floMcpNameFor = (operation: string) => "mcp_flo_" + operation;
  * absent carriers fall back to the owner-scoped D1 reads in the
  * async-job handlers, never to a fabricated record.
  */
-export interface FloDoorContext {
+export interface FloDoorDeps {
   env: Env;
   actingLogin?: string;
   sessionId?: string;
@@ -56,7 +56,7 @@ export interface FloDoorOperation {
   executionMode: "sync" | "supraflo";
   inputSchema: z.ZodTypeAny;
   outputSchema: typeof floOutputSchema;
-  handler: (input: never, ctx: FloDoorContext) => Promise<unknown>;
+  handler: (input: never, ctx: FloDoorDeps) => Promise<unknown>;
 }
 
 /** One output envelope for both generated doors (the tik pattern):
@@ -77,7 +77,7 @@ export function defineFloOperation<I>(def: {
   scope: "read" | "write";
   executionMode?: "sync" | "supraflo";
   inputSchema: z.ZodType<I>;
-  handler: (input: I, ctx: FloDoorContext) => Promise<unknown>;
+  handler: (input: I, ctx: FloDoorDeps) => Promise<unknown>;
 }): FloDoorOperation {
   return {
     operation: def.operation,

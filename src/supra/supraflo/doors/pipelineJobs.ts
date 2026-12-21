@@ -20,7 +20,7 @@
  * Identity rides ctx.actingLogin only — no login input exists.
  */
 import { z } from "zod";
-import { defineFloOperation, type FloDoorContext } from "./operation";
+import { defineFloOperation, type FloDoorDeps } from "./operation";
 import {
   configureFeedJobScheduleViaDoor,
   getAnalyzeJobStatusViaDoor,
@@ -61,7 +61,7 @@ import { createRunBridgePorts } from "../../../agents/orchestrator/runBridge";
 
 /** #6722 dispatch read bridge, moved with the feed doors. */
 export function feedJobDispatchBridgeFromContext(
-  ctx: FloDoorContext,
+  ctx: FloDoorDeps,
 ): FeedJobDispatchReadBridge | undefined {
   try {
     if (typeof ctx.sessionId !== "string" || !ctx.sessionId) return undefined;
@@ -74,7 +74,7 @@ export function feedJobDispatchBridgeFromContext(
   }
 }
 
-function dispatchBridgeOpts(ctx: FloDoorContext): { dispatchBridge: FeedJobDispatchReadBridge } | undefined {
+function dispatchBridgeOpts(ctx: FloDoorDeps): { dispatchBridge: FeedJobDispatchReadBridge } | undefined {
   const dispatchBridge = feedJobDispatchBridgeFromContext(ctx);
   return dispatchBridge ? { dispatchBridge } : undefined;
 }
@@ -147,7 +147,7 @@ function validateFeedJobSchedulePatch(input: FeedJobSchedulePatchInput): {
 
 /** #3787 chain run bridge, moved with the chain doors. */
 export function chainRunBridgeFromContext(
-  ctx: FloDoorContext,
+  ctx: FloDoorDeps,
 ): PipelineChainRunBridge | undefined {
   try {
     if (typeof ctx.sessionId !== "string" || !ctx.sessionId) return undefined;
@@ -171,7 +171,7 @@ export const runFeedJobOperation = defineFloOperation({
     symbols: z.array(z.string().min(1)).optional().describe("Run input: explicit tickers; the pull fetches exactly these symbols."),
     dataset: z.string().min(1).optional().describe("Run input: the dataset to pull (quotes, fundamentals, historicalBars, news, optionsChains, screenUniverse)."),
   }),
-  handler: async (input: { source: string; universe?: string; symbols?: string[]; dataset?: string }, ctx: FloDoorContext) => {
+  handler: async (input: { source: string; universe?: string; symbols?: string[]; dataset?: string }, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const runInputs: Record<string, unknown> = {
       ...(input.universe !== undefined ? { universe: input.universe } : {}),
@@ -201,7 +201,7 @@ export const getFeedJobStatusOperation = defineFloOperation({
   inputSchema: z.object({
     source: z.string().min(1).describe("Feed job source or name"),
   }),
-  handler: async (input: { source: string }, ctx: FloDoorContext) => {
+  handler: async (input: { source: string }, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await getFeedJobStatusViaDoor(
       ctx.env,
@@ -223,7 +223,7 @@ export const listFeedJobsOperation = defineFloOperation({
   description: "List every feed job (Yahoo quotes, fundamentals, technicals, and sentiment, Yahoo S&P 100 quotes, Alpaca, E*TRADE, Public, and the Nasdaq-100 universe job) with its merged status: pipeline state, last run, rows persisted, freshness, and next scheduled run. Requires the chat turn's acting identity.",
   scope: "read",
   inputSchema: z.object({}),
-  handler: async (_input: {}, ctx: FloDoorContext) => {
+  handler: async (_input: {}, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await listFeedJobsViaDoor(ctx.env, actingLogin, dispatchBridgeOpts(ctx));
     ctx.audit("mcp.tool_called", "orchestrator", {
@@ -244,7 +244,7 @@ export const manageFeedJobOperation = defineFloOperation({
       .enum(["pause", "resume", "cancel", "retry"])
       .describe("The management operation"),
   }),
-  handler: async (input: { source: string; action: FeedJobManagementAction }, ctx: FloDoorContext) => {
+  handler: async (input: { source: string; action: FeedJobManagementAction }, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await manageFeedJobViaDoor(
       ctx.env,
@@ -270,7 +270,7 @@ export const getFeedJobScheduleOperation = defineFloOperation({
   inputSchema: z.object({
     source: z.string().min(1).describe("Feed job source or name"),
   }),
-  handler: async (input: { source: string }, ctx: FloDoorContext) => {
+  handler: async (input: { source: string }, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const view = await getFeedJobStatusViaDoor(
       ctx.env,
@@ -305,7 +305,7 @@ export const setFeedJobScheduleOperation = defineFloOperation({
       .describe("The cadence in whole minutes"),
     cron: z.string().optional().describe("A cron expression"),
   }),
-  handler: async (input: FeedJobSchedulePatchInput, ctx: FloDoorContext) => {
+  handler: async (input: FeedJobSchedulePatchInput, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     requireActingLogin(actingLogin);
     const patch = validateFeedJobSchedulePatch(input);
@@ -340,7 +340,7 @@ export const runEnrichJobOperation = defineFloOperation({
   inputSchema: z.object({
     source: z.string().min(1).describe("Enrich job source or name"),
   }),
-  handler: async (input: { source: string }, ctx: FloDoorContext) => {
+  handler: async (input: { source: string }, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await runEnrichJobViaDoor(ctx.env, actingLogin, input.source);
     ctx.audit("mcp.tool_called", "orchestrator", {
@@ -360,7 +360,7 @@ export const getEnrichJobStatusOperation = defineFloOperation({
   inputSchema: z.object({
     source: z.string().min(1).describe("Enrich job source or name"),
   }),
-  handler: async (input: { source: string }, ctx: FloDoorContext) => {
+  handler: async (input: { source: string }, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await getEnrichJobStatusViaDoor(ctx.env, actingLogin, input.source);
     ctx.audit("mcp.tool_called", "orchestrator", {
@@ -377,7 +377,7 @@ export const listEnrichJobsOperation = defineFloOperation({
   description: "List every enrich job (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its merged status: pipeline state, last run, rows persisted in the enriched copy, freshness, lineage, and next scheduled run. Requires the chat turn's acting identity.",
   scope: "read",
   inputSchema: z.object({}),
-  handler: async (_input: {}, ctx: FloDoorContext) => {
+  handler: async (_input: {}, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await listEnrichJobsViaDoor(ctx.env, actingLogin);
     ctx.audit("mcp.tool_called", "orchestrator", {
@@ -398,7 +398,7 @@ export const manageEnrichJobOperation = defineFloOperation({
       .enum(["pause", "resume", "cancel", "retry"])
       .describe("The management operation"),
   }),
-  handler: async (input: { source: string; action: EnrichJobManagementAction }, ctx: FloDoorContext) => {
+  handler: async (input: { source: string; action: EnrichJobManagementAction }, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await manageEnrichJobViaDoor(
       ctx.env,
@@ -424,7 +424,7 @@ export const runAnalyzeJobOperation = defineFloOperation({
   inputSchema: z.object({
     source: z.string().min(1).describe("Analyze job source or name"),
   }),
-  handler: async (input: { source: string }, ctx: FloDoorContext) => {
+  handler: async (input: { source: string }, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await runAnalyzeJobViaDoor(ctx.env, actingLogin, input.source);
     ctx.audit("mcp.tool_called", "orchestrator", {
@@ -444,7 +444,7 @@ export const getAnalyzeJobStatusOperation = defineFloOperation({
   inputSchema: z.object({
     source: z.string().min(1).describe("Analyze job source or name"),
   }),
-  handler: async (input: { source: string }, ctx: FloDoorContext) => {
+  handler: async (input: { source: string }, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await getAnalyzeJobStatusViaDoor(ctx.env, actingLogin, input.source);
     ctx.audit("mcp.tool_called", "orchestrator", {
@@ -461,7 +461,7 @@ export const listAnalyzeJobsOperation = defineFloOperation({
   description: "List every analyze job (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its merged status: pipeline state, last run, rows persisted in the analyzed copy, freshness, lineage, and next scheduled run. Requires the chat turn's acting identity.",
   scope: "read",
   inputSchema: z.object({}),
-  handler: async (_input: {}, ctx: FloDoorContext) => {
+  handler: async (_input: {}, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await listAnalyzeJobsViaDoor(ctx.env, actingLogin);
     ctx.audit("mcp.tool_called", "orchestrator", {
@@ -482,7 +482,7 @@ export const manageAnalyzeJobOperation = defineFloOperation({
       .enum(["pause", "resume", "cancel", "retry"])
       .describe("The management operation"),
   }),
-  handler: async (input: { source: string; action: AnalyzeJobManagementAction }, ctx: FloDoorContext) => {
+  handler: async (input: { source: string; action: AnalyzeJobManagementAction }, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await manageAnalyzeJobViaDoor(
       ctx.env,
@@ -508,7 +508,7 @@ export const runGenerateJobOperation = defineFloOperation({
   inputSchema: z.object({
     source: z.string().min(1).describe("Generate job source or name"),
   }),
-  handler: async (input: { source: string }, ctx: FloDoorContext) => {
+  handler: async (input: { source: string }, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await runGenerateJobViaDoor(ctx.env, actingLogin, input.source);
     ctx.audit("mcp.tool_called", "orchestrator", {
@@ -528,7 +528,7 @@ export const getGenerateJobStatusOperation = defineFloOperation({
   inputSchema: z.object({
     source: z.string().min(1).describe("Generate job source or name"),
   }),
-  handler: async (input: { source: string }, ctx: FloDoorContext) => {
+  handler: async (input: { source: string }, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await getGenerateJobStatusViaDoor(ctx.env, actingLogin, input.source);
     ctx.audit("mcp.tool_called", "orchestrator", {
@@ -545,7 +545,7 @@ export const listGenerateJobsOperation = defineFloOperation({
   description: "List every generate job (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its merged status: pipeline state, last run, reports and formats persisted in the generated copy, freshness, lineage, canonical leg outcomes, and next scheduled run. Requires the chat turn's acting identity.",
   scope: "read",
   inputSchema: z.object({}),
-  handler: async (_input: {}, ctx: FloDoorContext) => {
+  handler: async (_input: {}, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await listGenerateJobsViaDoor(ctx.env, actingLogin);
     ctx.audit("mcp.tool_called", "orchestrator", {
@@ -566,7 +566,7 @@ export const manageGenerateJobOperation = defineFloOperation({
       .enum(["pause", "resume", "cancel", "retry"])
       .describe("The management operation"),
   }),
-  handler: async (input: { source: string; action: GenerateJobManagementAction }, ctx: FloDoorContext) => {
+  handler: async (input: { source: string; action: GenerateJobManagementAction }, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await manageGenerateJobViaDoor(
       ctx.env,
@@ -592,7 +592,7 @@ export const runDeliverJobOperation = defineFloOperation({
   inputSchema: z.object({
     source: z.string().min(1).describe("Deliver job source or name"),
   }),
-  handler: async (input: { source: string }, ctx: FloDoorContext) => {
+  handler: async (input: { source: string }, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await runDeliverJobViaDoor(ctx.env, actingLogin, input.source);
     ctx.audit("mcp.tool_called", "orchestrator", {
@@ -612,7 +612,7 @@ export const getDeliverJobStatusOperation = defineFloOperation({
   inputSchema: z.object({
     source: z.string().min(1).describe("Deliver job source or name"),
   }),
-  handler: async (input: { source: string }, ctx: FloDoorContext) => {
+  handler: async (input: { source: string }, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await getDeliverJobStatusViaDoor(ctx.env, actingLogin, input.source);
     ctx.audit("mcp.tool_called", "orchestrator", {
@@ -629,7 +629,7 @@ export const listDeliverJobsOperation = defineFloOperation({
   description: "List every deliver job (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its merged status: pipeline state, last run, channel pairs delivered in the delivery copy, freshness, lineage, per-channel outcomes, and next scheduled run. Requires the chat turn's acting identity.",
   scope: "read",
   inputSchema: z.object({}),
-  handler: async (_input: {}, ctx: FloDoorContext) => {
+  handler: async (_input: {}, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await listDeliverJobsViaDoor(ctx.env, actingLogin);
     ctx.audit("mcp.tool_called", "orchestrator", {
@@ -650,7 +650,7 @@ export const manageDeliverJobOperation = defineFloOperation({
       .enum(["pause", "resume", "cancel", "retry"])
       .describe("The management operation"),
   }),
-  handler: async (input: { source: string; action: DeliverJobManagementAction }, ctx: FloDoorContext) => {
+  handler: async (input: { source: string; action: DeliverJobManagementAction }, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await manageDeliverJobViaDoor(
       ctx.env,
@@ -676,7 +676,7 @@ export const runPipelineChainOperation = defineFloOperation({
   inputSchema: z.object({
     source: z.string().min(1).describe("feedsrc chain source or name"),
   }),
-  handler: async (input: { source: string }, ctx: FloDoorContext) => {
+  handler: async (input: { source: string }, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const runBridge = chainRunBridgeFromContext(ctx);
     const result = await runPipelineChainViaDoor(
@@ -702,7 +702,7 @@ export const getPipelineChainStatusOperation = defineFloOperation({
   inputSchema: z.object({
     source: z.string().min(1).describe("feedsrc chain source or name"),
   }),
-  handler: async (input: { source: string }, ctx: FloDoorContext) => {
+  handler: async (input: { source: string }, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await getPipelineChainStatusViaDoor(ctx.env, actingLogin, input.source);
     ctx.audit("mcp.tool_called", "orchestrator", {
@@ -720,7 +720,7 @@ export const listPipelineChainsOperation = defineFloOperation({
   description: "List every feedsrc chain (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its end-to-end status: chain run state, per-stage states, the current frontier, each stage job's own latest run state, and the next scheduled chain run. Requires the chat turn's acting identity.",
   scope: "read",
   inputSchema: z.object({}),
-  handler: async (_input: {}, ctx: FloDoorContext) => {
+  handler: async (_input: {}, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await listPipelineChainsViaDoor(ctx.env, actingLogin);
     ctx.audit("mcp.tool_called", "orchestrator", {
@@ -757,7 +757,7 @@ export const managePipelineChainOperation = defineFloOperation({
       source: string;
       action: PipelineChainManagementAction;
       stage?: string;
-    }, ctx: FloDoorContext) => {
+    }, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await managePipelineChainViaDoor(
       ctx.env,

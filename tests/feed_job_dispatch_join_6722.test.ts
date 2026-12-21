@@ -18,7 +18,7 @@ import {
 } from "../src/agents/orchestrator/meshDoors";
 import {
   feedJobDispatchBridgeFromContext,
-  type FloDoorContext,
+  type FloDoorDeps,
 } from "@supra/flo/doors";
 import type { FeedJobSurfaceView } from "@supra/tap";
 
@@ -229,7 +229,7 @@ describe("6722 feedJobDispatchBridgeFromContext", () => {
       env: { AGENT_DB: { prepare: () => ({}) } },
       storage: { sql: {} },
       sessionId: SESSION_ID,
-    } as unknown as FloDoorContext;
+    } as unknown as FloDoorDeps;
     const result = feedJobDispatchBridgeFromContext(context);
     expect(result?.sessionId).toBe(SESSION_ID);
     expect(typeof result?.ports.read.listRunning).toBe("function");
@@ -237,10 +237,10 @@ describe("6722 feedJobDispatchBridgeFromContext", () => {
 
   it("no AGENT_DB binding or session id → undefined (reads unjoined)", async () => {
     expect(
-      feedJobDispatchBridgeFromContext({ env: {}, storage: {}, sessionId: SESSION_ID } as unknown as FloDoorContext),
+      feedJobDispatchBridgeFromContext({ env: {}, storage: {}, sessionId: SESSION_ID } as unknown as FloDoorDeps),
     ).toBe(undefined);
     expect(
-      feedJobDispatchBridgeFromContext({ env: {}, storage: { sql: {} } } as unknown as FloDoorContext),
+      feedJobDispatchBridgeFromContext({ env: {}, storage: { sql: {} } } as unknown as FloDoorDeps),
     ).toBe(undefined);
   });
 });

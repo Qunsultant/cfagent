@@ -20,7 +20,7 @@ import {
   getFeedJobStatusOperation,
   listFeedJobsOperation,
   manageFeedJobOperation,
-  type FloDoorContext,
+  type FloDoorDeps,
 } from "@supra/flo/doors";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import { JobPipelineControl, jobRunRecorderFromStore } from "../src/services/jobPipelineEngine";
@@ -44,7 +44,7 @@ import type { Env } from "../src/types";
 
 
 /** #7793: adapt the turn context to the SupraFlo door context. */
-function floCtx(context: any): FloDoorContext {
+function floCtx(context: any): FloDoorDeps {
   return {
     env: context.env,
     actingLogin: context.actingLogin?.(),

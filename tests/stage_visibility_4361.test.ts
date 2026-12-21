@@ -30,12 +30,12 @@ import { handleJobStatusRoutes, jobStatusPayload } from "../src/server/routes/ha
 import {
   getJobStageStatusOperation,
   getJobStatusOperation,
-  type FloDoorContext,
+  type FloDoorDeps,
 } from "@supra/flo/doors";
 
 
 /** #7793: adapt the turn context to the SupraFlo door context. */
-function floCtx(context: any): FloDoorContext {
+function floCtx(context: any): FloDoorDeps {
   return {
     env: context.env,
     actingLogin: context.actingLogin?.(),

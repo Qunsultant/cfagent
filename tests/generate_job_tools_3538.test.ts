@@ -21,7 +21,7 @@ import {
   getGenerateJobStatusOperation,
   listGenerateJobsOperation,
   manageGenerateJobOperation,
-  type FloDoorContext,
+  type FloDoorDeps,
 } from "@supra/flo/doors";
 import { MeshDoorError } from "../src/agents/orchestrator/meshDoors";
 import type { McpToolContext } from "../src/patterns/interfaces";
@@ -62,7 +62,7 @@ import type { Env } from "../src/types";
 
 
 /** #7793: adapt the turn context to the SupraFlo door context. */
-function floCtx(context: any): FloDoorContext {
+function floCtx(context: any): FloDoorDeps {
   return {
     env: context.env,
     actingLogin: context.actingLogin?.(),

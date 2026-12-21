@@ -18,7 +18,7 @@
  */
 import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { z } from "zod";
-import { defineFloOperation, type FloDoorContext } from "./operation";
+import { defineFloOperation, type FloDoorDeps } from "./operation";
 import { createRunRegistryPorts } from "../../../data/createRunRegistryPorts";
 import type { RunRegistrySqlExecutor } from "../../../data/runRegistryPorts";
 import { toIdResolution } from "../../../services/idResolution";
@@ -45,7 +45,7 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
 
 /** #1724 envelope resolution, moved with list_async_jobs. */
 function resolveJobListEnvelopeForTool(
-  ctx: FloDoorContext,
+  ctx: FloDoorDeps,
   run: unknown,
   legacy: JobListEnvelope,
 ): JobListEnvelope {
@@ -75,7 +75,7 @@ function resolveJobListEnvelopeForTool(
 
 /** #2428 mesh-trace hop, moved with the scheduled-goal doors. */
 async function recordDoorHop(
-  ctx: FloDoorContext,
+  ctx: FloDoorDeps,
   commandName: string,
   targetClass: string,
 ): Promise<void> {
@@ -108,7 +108,7 @@ export const getAsyncJobOperation = defineFloOperation({
         { message: "jobId must be a UUID or a job:<uuid> id" },
       ).describe("Async job ID returned when work was submitted"),
   }),
-  handler: async (input: { jobId: string }, ctx: FloDoorContext) => {
+  handler: async (input: { jobId: string }, ctx: FloDoorDeps) => {
     // Chat-turn carrier when supplied; otherwise the owner-scoped
     // D1 read the /mcp worker handler used (dynamic import: the
     // service composes over this home, a static import cycles).
@@ -130,7 +130,7 @@ export const resolveIdOperation = defineFloOperation({
   inputSchema: z.object({
     id: z.string().min(1, "id must not be empty").describe("Run, alias, or derived id to resolve (e.g. run:<time>-<counter>, a legacy screener:<timestamp> id, or stage:<runBody>:<stage>:<unit>)"),
   }),
-  handler: async (input: { id: string }, ctx: FloDoorContext) => {
+  handler: async (input: { id: string }, ctx: FloDoorDeps) => {
     const sql = (ctx.storage as { sql?: unknown } | undefined)?.sql;
     if (sql) {
       const resolve = createRunRegistryPorts(sql as RunRegistrySqlExecutor).resolve;
@@ -153,7 +153,7 @@ export const listAsyncJobsOperation = defineFloOperation({
   inputSchema: z.object({
     envelope: z.string().optional().describe("JOB_LIST_ENVELOPE run override"),
   }),
-  handler: async (input: { envelope?: string }, ctx: FloDoorContext) => {
+  handler: async (input: { envelope?: string }, ctx: FloDoorDeps) => {
     const listJobs = ctx.listJobs ?? (async () => {
       if (!ctx.actingLogin || !(ctx.env as { AGENT_DB?: unknown })?.AGENT_DB) {
         throw new BusinessError("Async job listing is unavailable in this MCP context.");
@@ -175,7 +175,7 @@ export const listScheduledGoalsOperation = defineFloOperation({
   inputSchema: z.object({
     goalId: z.string().min(1).optional().describe("Optional goal id to inspect"),
   }),
-  handler: async (input: { goalId?: string }, ctx: FloDoorContext) => {
+  handler: async (input: { goalId?: string }, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     await recordDoorHop(ctx, "list_scheduled_goals", "D1GoalService");
     const result = await listScheduledGoalsViaDoor(ctx.env, actingLogin, input.goalId);
@@ -196,7 +196,7 @@ export const triggerScheduledGoalOperation = defineFloOperation({
   inputSchema: z.object({
     goalId: z.string().min(1).describe("The scheduled goal id"),
   }),
-  handler: async (input: { goalId: string }, ctx: FloDoorContext) => {
+  handler: async (input: { goalId: string }, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     await recordDoorHop(ctx, "trigger_scheduled_goal", "ScheduledAgent");
     const result = await triggerScheduledGoalViaDoor(ctx.env, actingLogin, input.goalId);

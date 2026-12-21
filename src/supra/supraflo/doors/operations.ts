@@ -3,7 +3,7 @@ import { declareToolScope, resolveToolScope } from "@supra/sec/authz/mcpPermissi
 import type { Env } from "../../../types";
 import {
   floOutputSchema,
-  type FloDoorContext,
+  type FloDoorDeps,
   type FloDoorOperation,
   type FloOutput,
 } from "./operation";
@@ -55,7 +55,7 @@ export {
   floApiNameFor,
   floMcpNameFor,
   floOutputSchema,
-  type FloDoorContext,
+  type FloDoorDeps,
   type FloDoorOperation,
   type FloOutput,
 } from "./operation";
@@ -154,7 +154,7 @@ export function declareSupraFloToolScopes(): void {
 export async function executeSupraFloOperation(
   op: FloDoorOperation,
   input: Record<string, unknown>,
-  ctx: FloDoorContext,
+  ctx: FloDoorDeps,
 ): Promise<unknown> {
   const parsed = op.inputSchema.parse(input ?? {});
   return op.handler(parsed as never, ctx);

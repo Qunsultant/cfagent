@@ -49,7 +49,7 @@ import { OPERATION_CATALOG } from "../src/orchestrate";
 
 
 /** #7793: adapt the turn context to the SupraFlo door context. */
-function floCtx(context: any): FloDoorContext {
+function floCtx(context: any): FloDoorDeps {
   return {
     env: context.env,
     actingLogin: context.actingLogin?.(),
@@ -280,7 +280,7 @@ describe("run bridge (#3787): mas_async_jobs rows for non-async-job runs", () =>
 import {
   runPipelineChainOperation,
   getPipelineChainStatusOperation,
-  type FloDoorContext,
+  type FloDoorDeps,
 } from "@supra/flo/doors";
 import type { McpToolContext } from "../src/patterns/interfaces";
 import {

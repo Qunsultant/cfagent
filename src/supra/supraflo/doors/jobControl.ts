@@ -10,7 +10,7 @@
  */
 import { BusinessError } from "../../../outcomes/outcomeAspects";
 import { z } from "zod";
-import { defineFloOperation, type FloDoorContext } from "./operation";
+import { defineFloOperation, type FloDoorDeps } from "./operation";
 import {
   controlPipelineJobViaDoor,
   controlPipelineStageViaDoor,
@@ -26,7 +26,7 @@ import {
 } from "../../../services/jobStageStatus";
 import { jobStatusPayload } from "../../../server/routes/handlers/jobStatus";
 
-async function readReport(ctx: FloDoorContext, jobId: string): Promise<JobStatusReport> {
+async function readReport(ctx: FloDoorDeps, jobId: string): Promise<JobStatusReport> {
   const view = await getPipelineJobStatusViaDoor(ctx.env, jobId);
   if (!view) {
     throw new BusinessError(`No job with id "${jobId}" exists on the workflow engine.`);
@@ -63,7 +63,7 @@ export const getJobStatusOperation = defineFloOperation({
   description: "Get a workflow job's status and its per-stage (sub-job) status, each with start, end and duration — live while the job runs.",
   scope: "read",
   inputSchema: z.object({ jobId: z.string().min(1) .describe("The job id (for a chat screen: the job id the run reported)")}),
-  handler: async (input: { jobId: string }, ctx: FloDoorContext) => {
+  handler: async (input: { jobId: string }, ctx: FloDoorDeps) => {
     const report = await readReport(ctx, input.jobId);
     return jobStatusPayload(report);
   },
@@ -74,7 +74,7 @@ export const getJobStageStatusOperation = defineFloOperation({
   description: "Get one stage (sub-job) of a workflow job by job id and stage address — its status, start, end, duration and units.",
   scope: "read",
   inputSchema: z.object({ jobId: z.string().min(1).describe("The job id the stage belongs to"), stageId: z.string().min(1) .describe("The stage address: the stage id (job:root), the stage kind (feed), or the node path")}),
-  handler: async (input: { jobId: string; stageId: string }, ctx: FloDoorContext) => {
+  handler: async (input: { jobId: string; stageId: string }, ctx: FloDoorDeps) => {
     const report = await readReport(ctx, input.jobId);
     const resolved = resolveSubJob(report, input.stageId);
     if (!resolved.ok) throw new BusinessError(resolved.reason);
@@ -91,7 +91,7 @@ export const stockCopilotStageControlOperation = defineFloOperation({
     stage: z.string().min(1).describe("The stage address: stage id (job:root), stage kind (feed), or node path"),
     operation: z.enum(STOCK_STAGE_OPERATIONS).describe("The stage operation, with the pinned engine meanings"),
   }),
-  handler: async (input: StockStageControlInput, ctx: FloDoorContext) => {
+  handler: async (input: StockStageControlInput, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await controlPipelineStageViaDoor(
       ctx.env,
@@ -119,7 +119,7 @@ export const stockCopilotJobControlOperation = defineFloOperation({
     jobId: z.string().min(1).describe("The engine job id to control"),
     operation: z.enum(PIPELINE_JOB_OPERATIONS).describe("start | pause | resume | cancel | retry"),
   }),
-  handler: async (input: StockJobControlInput, ctx: FloDoorContext) => {
+  handler: async (input: StockJobControlInput, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await controlPipelineJobViaDoor(
       ctx.env,
@@ -151,7 +151,7 @@ export const setJobExecutionModeOperation = defineFloOperation({
       shape: z.enum(["monolith", "sharded"]).optional(),
     }).describe("The axes to set; omitted axes keep the family default"),
   }),
-  handler: async (input: SetJobExecutionModeInput, ctx: FloDoorContext) => {
+  handler: async (input: SetJobExecutionModeInput, ctx: FloDoorDeps) => {
     const actingLogin = ctx.actingLogin;
     const result = await setPipelineJobExecutionModeViaDoor(
       ctx.env,

@@ -23,7 +23,7 @@ import { handleJobStatusRoutes } from "../src/server/routes/handlers/jobStatus";
 import { controlPipelineStageViaDoor } from "../src/agents/orchestrator/meshDoors";
 import {
   stockCopilotStageControlOperation,
-  type FloDoorContext,
+  type FloDoorDeps,
 } from "@supra/flo/doors";
 
 const here = dirname(fileURLToPath(import.meta.url));
