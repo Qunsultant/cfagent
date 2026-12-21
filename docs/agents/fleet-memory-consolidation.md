@@ -17,6 +17,18 @@
 > an existing process document so the review can fold them home. One
 > update per lane, in the open, so the combined result is the fleet's
 > memory rather than one lane's.
+>
+> **Per-lane documents (2026-12-20):** each lane creates its own document
+> in the subfolder `docs/agents/fleet-memory/`, named for the lane (for
+> example `fleet-memory/clo-arsi.md`), synthesizing its `MEMORY.md` into
+> something useful: lane role and boundaries, daily process, the platform
+> rulings it carries, and its lessons. All per-lane documents are reviewed
+> and combined into a single document, which is then kept updated as part
+> of each lane's daily routine: **updating your lane's fleet-memory
+> document — and, after the combine, the combined document — from your
+> `MEMORY.md` is a daily-routine requirement for every lane**, on the same
+> footing as the daily AGENTS.md/gitops.md review. A lane document that
+> goes stale against its `MEMORY.md` is a daily-governance failure.
 
 ## 1. Fleet goal
 

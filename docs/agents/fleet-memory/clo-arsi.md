@@ -31,7 +31,11 @@ completed. No user tasks beyond these three.
    `docs/agents/gitops.md` (GitHub delivery only), review them against the
    day's rulings, and apply them — never silently. The user's ask-first
    ruling on issue creation stands over any daily issue-filing instruction
-   until the user decides otherwise.
+   until the user decides otherwise. Keeping this lane's fleet-memory
+   document (`docs/agents/fleet-memory/clo-arsi.md`, and the combined
+   document after the consolidation combine) updated from `MEMORY.md` is
+   part of this daily routine, per
+   [`../fleet-memory-consolidation.md`](../fleet-memory-consolidation.md).
 2. **Merge-window watch** — only while this lane has an open PR: hourly,
    every 15 minutes when a merge is pending, paused once merged, no
    watching at all with no active PR. Post a fresh `MERGE WINDOW` in
