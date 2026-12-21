@@ -612,12 +612,12 @@ export function EquityHub({
   // not a schedule criterion, and limit is represented by top-level
   // maxItems.
   const buildHubScreenFilters = () => ({
-    // Issue #2886 (S2): criteria first — the panel's carried-over
-    // non-panel keys (extra) must never override the form's own
-    // visible fields (universe, sector, price range, trend, limit,
-    // search), which are spread after this and win on a clash.
-    // The seven panel fields never collide with the form fields,
-    // so their behaviour is unchanged by the reorder.
+    // Criteria first — the form's own visible fields (universe,
+    // sector, price range, trend, limit, search) are spread after
+    // this and win on a clash with the generated panel's rows for
+    // the same keys (#8015: the panel now exposes all 29 fields;
+    // on this page the form fields remain the visible authority
+    // for the keys they own).
     ...stockCriteriaToFilter(stockCriteria),
     universe,
     ...(sector && sector !== "ALL" ? { sector } : {}),
@@ -646,9 +646,8 @@ export function EquityHub({
     } : {}),
     // Issue #1496 (#940-B): enabled panel criteria only; a toggled-off
     // criterion is absent, never sent as a null/zero the engine would
-    // misread. All seven fields genuinely filter on the manual path
-    // (evaluateUniverse), on both providers. (The criteria spread
-    // itself sits at the top of this literal — issue #2886 S2.)
+    // misread. (The criteria spread itself sits at the top of this
+    // literal.)
   });
 
   const runScreen = async (event: React.FormEvent<HTMLFormElement>) => {

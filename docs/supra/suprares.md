@@ -184,3 +184,21 @@ audience minimum is enforced in `executeScreenerInput` with a named
 403 (`SCREENER_AUDIENCE_FORBIDDEN`); service-token callers classify
 as tenant. The retired presets handler is archived at
 `archive/src/server/routes/handlers/screenerPresets.deprecated.ts`.
+
+## Filter/preset parity (#8015, 2026-12-20)
+
+One filter definition, generated form: the server vocabulary
+(`stockScreenerFilterFields` / `optionScreenerFilterFields`, 29 + 29
+fields) is mirrored client-side by the one generated-form schema in
+`src/supra/suprares/components/screenerFilterFields.ts` — one
+descriptor per field (label, hint, control kind, enum options,
+neutral value, display-unit scale). The stock and options criteria
+panels are generated from it by the one `ScreenerCriteriaPanel`
+component; no hand-defined rows, no invisible carry, no dropped
+preset keys. Parity is pin-enforced
+(`tests/screener_filter_parity_8015.test.ts`: descriptor keys ==
+server zod field keys, count and names, both asset classes; full
+29-field preset round-trip). Vocabulary lists (sectors, universes,
+providers) stay SupraReg-owned (#7954) and are validated server-side,
+never redefined in the form schema. Preset criteria are the same
+filter definition, validated by the run path's strict parsers.

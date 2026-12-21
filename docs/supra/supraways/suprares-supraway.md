@@ -420,3 +420,17 @@ server-side before the service runs. Enforcement:
 `tests/screener_service_7838.test.ts` (execute-level per operation,
 audience 403, header spoof, options projection, collation fixture,
 regenerate) plus the thin-router inventory delegations.
+
+### Generated criteria form way (suprares-SW-24)
+
+The criteria form is generated from the one filter field definition,
+never hand-defined per panel. Intent: every server filter field is
+editable in the client by construction, and a field added to the
+vocabulary fails the parity pin until its form descriptor lands.
+Determinism: deterministic. Dispatch: any. Residency: client.
+Mechanism: `src/supra/suprares/components/screenerFilterFields.ts`
+(one descriptor per field, `satisfies Record<keyof …Filter, …>`) +
+the one generated `ScreenerCriteriaPanel`; stock/options panels are
+thin bindings. Enforcement:
+`tests/screener_filter_parity_8015.test.ts` (client fields == server
+fields, 29 + 29; full-filter round-trip). Added 2026-12-20 by #8015.
