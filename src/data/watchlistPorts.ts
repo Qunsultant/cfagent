@@ -11,3 +11,13 @@ import type { WatchlistRecord } from "../types";
 import type { RepositoryPort } from "./repositoryPorts";
 
 export interface WatchlistPort extends RepositoryPort<WatchlistRecord> {}
+
+/**
+ * Issue #7980 (#7456 PR3) — the async (D1) mirror of
+ * WatchlistPort. Implemented by D1WatchlistAdapter over
+ * mas_watchlists in D1.
+ */
+import type { AsyncFullRepositoryPort } from "./repositoryPorts";
+
+export interface AsyncWatchlistPort
+  extends AsyncFullRepositoryPort<WatchlistRecord> {}
