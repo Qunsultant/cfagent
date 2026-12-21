@@ -203,6 +203,7 @@ export {
 } from "./service/settingsService";
 export { registerSupraSetMcpTools } from "./mcp/settingsTools";
 export {
+  SUPRASET_DOOR_OPERATIONS,
   SUPRASET_API_ENDPOINTS,
   SUPRASET_MCP_TOOLS,
   SupraSetDoorCatalogueSchema,
