@@ -262,11 +262,6 @@ const BASELINE: Array<[string, string, Kind, Disposition]> = [
   ["src/features/featureFlagPorts.ts", "FeatureEvaluationContext", "config-env", "CONFIG-ENTRY"],
   ["src/mcps/openaimp/handler.ts", "OpenaimpMcpHandlerContext", "mcp", "CANONICAL"],
   ["src/patterns/interfaces.ts", "McpToolContext", "mcp", "CANONICAL"],
-  // #7793: SupraRSI door context — the capability-owned slice of
-  // McpToolContext the direct doors consume (verified caller +
-  // audit + host seams); reusing McpToolContext would re-couple the
-  // capability to the deprecated command registry.
-  ["src/supra/suprarsi/ports/context.ts", "SupraRsiDoorContext", "mcp", "CANONICAL"],
   ["src/supra/suprasec/doors/apiRequestContext.ts", "ApiRequestContextDeps", "security", "CANONICAL"],
   ["src/supra/suprasec/doors/apiRequestContext.ts", "ApiRequestContextOutcome", "security", "CANONICAL"],
   ["src/supra/suprasec/doors/commercialExecutionContext.ts", "LedgerWriteContextLog", "security", "CANONICAL"],

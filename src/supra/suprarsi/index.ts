@@ -18,12 +18,12 @@ export {
   SUPRARSI_DOOR_CATALOGUE,
   SUPRARSI_MCP_TOOL_METADATA,
   registerSupraRsiMcpTools,
-  supraRsiDoorContext,
+  supraRsiDoorDeps,
   rsiOutputSchema,
   type RsiDoorOperation,
   type RsiOutput,
 } from "./doors/operations";
-export type { SupraRsiDoorCaller, SupraRsiDoorContext } from "./ports/context";
+export type { SupraRsiDoorCaller, SupraRsiDoorDeps } from "./ports/context";
 export {
   BrowserInspectCommand,
   BrowserScreenshotCommand,

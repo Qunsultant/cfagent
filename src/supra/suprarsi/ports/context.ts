@@ -17,7 +17,7 @@ import type { EtradeScopedModes } from "../../../config/etradeModes";
 import type { GoalChainScopedModes } from "../../../config/goalChainModes";
 import type { ResearchDispatchTarget } from "../../../workflows/researchScreenEngine";
 
-export interface SupraRsiDoorContext {
+export interface SupraRsiDoorDeps {
   env: Env;
   orm?: DatabaseORM;
   sessionId: string;

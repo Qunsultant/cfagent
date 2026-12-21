@@ -55,7 +55,7 @@
 
 import { z } from "zod";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
-import type { SupraRsiDoorContext } from "../ports/context";
+import type { SupraRsiDoorDeps } from "../ports/context";
 import {
   compileChain,
   compileGoal,
@@ -189,7 +189,7 @@ export class GoalCompileCommand {
 
   async execute(
     input: { goal: string; budgetCents: number; budgetCapCents?: number | null; mode?: string },
-    context: SupraRsiDoorContext,
+    context: SupraRsiDoorDeps,
   ): Promise<GoalCompileResult> {
     const cap = asBudgetCap(input.budgetCapCents);
     // #1729 (G01): resolve GOAL_COMPILE_MODE in order run
@@ -309,7 +309,7 @@ export class GoalScheduleCommand {
       budgetCapCents?: number | null;
       cron?: string | null;
     },
-    context: SupraRsiDoorContext,
+    context: SupraRsiDoorDeps,
   ): Promise<GoalScheduleResult> {
     let chain = input.chain ?? null;
     if (!chain) {
@@ -365,7 +365,7 @@ export class ChainRunCommand {
 
   async execute(
     input: { chain: CompiledChain },
-    context: SupraRsiDoorContext,
+    context: SupraRsiDoorDeps,
   ): Promise<ChainRunResult> {
     if (!input.chain || typeof input.chain !== "object") {
       throw new BusinessError("chain.run: a compiled chain is required.");

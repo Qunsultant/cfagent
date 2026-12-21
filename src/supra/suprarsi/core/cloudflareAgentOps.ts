@@ -8,7 +8,7 @@
  * stay in src/mcps/openaimp/cloudflareAgentCommands.ts (not RSI).
  */
 import { z } from "zod";
-import type { SupraRsiDoorContext } from "../ports/context";
+import type { SupraRsiDoorDeps } from "../ports/context";
 import {
   ETRADE_PREVIEW_MODE_SWITCH,
   etradeConfigErrorEvent,
@@ -33,7 +33,7 @@ export class BrowserInspectCommand {
     selector: z.string().optional().describe("Optional CSS selector to target"),
   });
 
-  async execute(input: { url: string; selector?: string }, context: SupraRsiDoorContext) {
+  async execute(input: { url: string; selector?: string }, context: SupraRsiDoorDeps) {
     const browser = new BrowserService(context.env);
     const result = await browser.inspectPage({ url: input.url, selector: input.selector });
     context.audit("browser.inspect", "browser", { url: input.url, success: result.success });
@@ -49,7 +49,7 @@ export class BrowserScreenshotCommand {
   readonly description = "Capture screenshot of financial charts or brokerage confirmations using Cloudflare Browser Agent. The result's screenshotKind field states the truth: \"capture\" means a real browser capture; \"placeholder\" means Browser Rendering was unavailable and the image is a labelled placeholder illustration with no page content — never present a placeholder as a screenshot of the page.";
   readonly zodSchema = z.object({ url: z.string() .describe("URL of the page/chart to screenshot")});
 
-  async execute(input: { url: string }, context: SupraRsiDoorContext) {
+  async execute(input: { url: string }, context: SupraRsiDoorDeps) {
     const browser = new BrowserService(context.env);
     const result = await browser.captureScreenshot(input.url);
     context.audit("browser.screenshot", "browser", { url: input.url, success: result.success, screenshotKind: result.screenshotKind });
@@ -69,7 +69,7 @@ export class DispatchTradingWebhookCommand {
     targetUrl: z.string().optional().describe("Optional target webhook URL"),
   });
 
-  async execute(input: { eventType: string; data: Record<string, any>; targetUrl?: string }, context: SupraRsiDoorContext) {
+  async execute(input: { eventType: string; data: Record<string, any>; targetUrl?: string }, context: SupraRsiDoorDeps) {
     const webhookService = new ETradeWebhookService(context.orm, context.env, context.sessionId);
     const result = await webhookService.dispatchOutboundWebhook(input.eventType, input.data, input.targetUrl);
     context.audit("webhook.dispatch", "webhook", { eventType: input.eventType, success: result.success });
@@ -120,7 +120,7 @@ export class SandboxRunCommand {
     timeoutMs: z.number().optional().describe("Timeout in milliseconds (default: 30000)"),
   });
 
-  async execute(input: { command: string; timeoutMs?: number }, context: SupraRsiDoorContext) {
+  async execute(input: { command: string; timeoutMs?: number }, context: SupraRsiDoorDeps) {
     const sandbox = new SandboxService(undefined, context.env);
     const result = await sandbox.runCommand({ command: input.command, timeoutMs: input.timeoutMs });
     context.audit("sandbox.execute", "sandbox", { command: input.command, executed: result.executed, exitCode: result.exitCode });
@@ -140,7 +140,7 @@ export class QuantBacktestCommand {
     startBars: z.number().optional().describe("Number of synthetic bars to generate (default: 100)"),
   });
 
-  async execute(input: { symbol: string; strategy?: any; startBars?: number }, context: SupraRsiDoorContext) {
+  async execute(input: { symbol: string; strategy?: any; startBars?: number }, context: SupraRsiDoorDeps) {
     const sandbox = new SandboxService(undefined, context.env);
     const result = await sandbox.runQuantBacktest({
       symbol: input.symbol,
@@ -167,7 +167,7 @@ export class ThinkTradeValidationCommand {
     accountBalanceUSD: z.number().optional().describe("Optional caller-supplied account balance in USD (same input the REST route accepts; otherwise the harness resolves live broker state or fails closed INPUTS_UNAVAILABLE)"),
   });
 
-  async execute(input: { symbol: string; action: "BUY" | "SELL"; quantity: number; orderType?: any; price?: number; accountBalanceUSD?: number }, context: SupraRsiDoorContext) {
+  async execute(input: { symbol: string; action: "BUY" | "SELL"; quantity: number; orderType?: any; price?: number; accountBalanceUSD?: number }, context: SupraRsiDoorDeps) {
     const thinkHarness = new ETradeThinkHarness(context.orm, context.env);
     const result = await thinkHarness.evaluateTradeWithThinking({
       symbol: input.symbol,
@@ -211,7 +211,7 @@ export class DurableTWAPOrderCommand {
     runId: z.string().optional().describe("Optional durable run identity (#2763): re-invoke with the same runId to resume an interrupted TWAP preview run from its last checkpoint instead of re-previewing completed slices. Omit for a one-off run."),
   });
 
-  async execute(input: { symbol: string; action: "BUY" | "SELL"; totalQuantity: number; slices: number; intervalSeconds?: number; mode?: string; runId?: string }, context: SupraRsiDoorContext) {
+  async execute(input: { symbol: string; action: "BUY" | "SELL"; totalQuantity: number; slices: number; intervalSeconds?: number; mode?: string; runId?: string }, context: SupraRsiDoorDeps) {
     // #1734 (slice (n)): TWAP previously hardcoded the LOCAL draft,
     // bypassing #1726's preview pair — the appendix (n) requirement
     // that a TWAP slice adopt the E03/E04 gate posture, not inherit

@@ -20,7 +20,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Env } from "../../../types";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import type { SupraRsiDoorCaller, SupraRsiDoorContext } from "../ports/context";
+import type { SupraRsiDoorCaller, SupraRsiDoorDeps } from "../ports/context";
 import {
   BrowserInspectCommand,
   BrowserScreenshotCommand,
@@ -81,10 +81,10 @@ const structuredLog = createStructuredLogger(createObservabilitySink({}), {
  * arguments. Identity-gated operations (research) fail closed when
  * no caller login is present, exactly as they did on actingLogin.
  */
-export function supraRsiDoorContext(
+export function supraRsiDoorDeps(
   env: Env,
   caller?: SupraRsiDoorCaller | null,
-): SupraRsiDoorContext {
+): SupraRsiDoorDeps {
   const userLogin = caller?.userLogin?.trim() ? caller.userLogin : undefined;
   return {
     env,
@@ -99,7 +99,7 @@ interface RsiOperationImpl {
   name: string;
   description: string;
   zodSchema: z.ZodTypeAny;
-  execute: (input: never, context: SupraRsiDoorContext) => Promise<unknown>;
+  execute: (input: never, context: SupraRsiDoorDeps) => Promise<unknown>;
 }
 
 function define(impl: RsiOperationImpl, scope: McpScope): RsiDoorOperation {
@@ -121,7 +121,7 @@ function define(impl: RsiOperationImpl, scope: McpScope): RsiDoorOperation {
       mcpName: mcpNameFor(operation),
       data: await impl.execute(
         input as never,
-        supraRsiDoorContext(env, caller),
+        supraRsiDoorDeps(env, caller),
       ),
     }),
   };

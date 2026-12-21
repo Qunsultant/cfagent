@@ -15,7 +15,7 @@
 import type { Env } from "../../../types";
 import { z } from "zod";
 import { BusinessError } from "../../../outcomes/outcomeAspects";
-import type { SupraRsiDoorContext } from "../ports/context";
+import type { SupraRsiDoorDeps } from "../ports/context";
 import {
   dispatchResearchEngineRun,
   executeResearchStageControl,
@@ -65,7 +65,7 @@ export class RunResearchJobCommand {
     op: z.enum(["status", "run", "rerun", "stop", "resume", "cancel"]).optional(),
   });
 
-  async execute(input: RunResearchJobInput, context: SupraRsiDoorContext) {
+  async execute(input: RunResearchJobInput, context: SupraRsiDoorDeps) {
     const actingLogin = context.actingLogin?.()?.trim() || "";
     if (!actingLogin || actingLogin === "default") {
       throw new BusinessError("FAILURE_RESEARCH_OWNER_MISSING");
@@ -192,7 +192,7 @@ export class DefinePipelineChainCommand {
     cron: z.string().optional(),
   });
 
-  async execute(input: DefinePipelineChainInput, context: SupraRsiDoorContext) {
+  async execute(input: DefinePipelineChainInput, context: SupraRsiDoorDeps) {
     const actingLogin = context.actingLogin?.()?.trim() || "";
     if (!actingLogin || actingLogin === "default") {
       throw new BusinessError("FAILURE_RESEARCH_OWNER_MISSING");
@@ -307,7 +307,7 @@ export class ResearchConfigCommand {
     patch: z.record(z.string(), z.unknown()).optional().describe("For update: the settings to change, keyed by research setting name."),
   });
 
-  async execute(input: ResearchConfigInput, context: SupraRsiDoorContext) {
+  async execute(input: ResearchConfigInput, context: SupraRsiDoorDeps) {
     const actingLogin = context.actingLogin?.()?.trim() || "";
     if (!actingLogin || actingLogin === "default") {
       throw new BusinessError("FAILURE_RESEARCH_OWNER_MISSING");
