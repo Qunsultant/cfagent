@@ -17,3 +17,4 @@ export * from "./seeding/fileDefinitions";
 export * from "./api/catalogRoutes";
 export * from "./integrity/index";
 export * from "./catalogue/index"; // #7743 one catalogue/pickers
+export * from "./core/capabilityDescriptor"; // #7610 One-Way census descriptor

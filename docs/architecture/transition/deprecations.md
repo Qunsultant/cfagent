@@ -42,6 +42,14 @@ journal is the retry record; the blob seam refuses by name
 (`OPTIONS_CHAIN_REPORTS_BUCKET_UNBOUND`) when `REPORTS_BUCKET` is
 unbound, rather than silently dropping bytes to legacy DO storage.
 
+## 2026-12-15 — #7793 deprecates the command registry and direct agent execution
+
+- Files: `src/services/platformCommandRegistry.ts`, `src/services/platformTurnTools.ts` (direct in-process catalog execution)
+- Date: 2026-12-15
+- Reason: Owner ruling 2026-12-15. The orchestrator remains a Think agent owning only the chat turn and delegation; it consumes capabilities through its built-in MCP client calling our MCP server. Every capability has a service with v2 API + MCP doors generated from one field-level schema, so a command registry between the doors and the services is a duplicate catalogue with no end-state place. #6769 created it and #6771 made the agent consume it directly; both are superseded by this ruling. supravia-SW-7 corrected in the same change.
+- Exit: shrink-only. No new command registrations. Each capability's operations move into its service with generated doors; the registry entry is removed in that capability's slice. Direct agent execution retires when the orchestrator is back on the built-in MCP client. Deletion at zero consumers plus owner decision plus gate amendment, per this ledger's rule.
+- Consumers at deprecation: MCP server (`src/mcps/v2/server.ts`, `src/mcps/openaimp/*`), REST bridge (`restToolBridge.ts`, `payments.ts`), chat turn tools (`platformTurnTools.ts`), SupraFlo async jobs. Each migrates to the owning capability service's doors.
+
 ## 2026-12-10 — #7402 S3 deprecates the old strategy-profile port path
 
 - File: `src/data/strategyProfilePorts.ts` → `src/data/strategyProfilePorts.deprecated.ts`
@@ -1382,4 +1390,21 @@ unbound, rather than silently dropping bytes to legacy DO storage.
 - Reason: reports/research estate already extracted to SupraPub (#7579); these were the residual agent-owned modules. Agent owns nothing deterministic.
 - Replacement: `src/supra/suprapub/adapters/researchScheduleRun.ts` via `@supra/pub/research`; SupraSet `REPORT_CONFIRMATION_TTL_MS_DEFAULT` + managed setting `report_confirmation_ttl_ms`; canonical seed already superseded by `src/data/d1AuditReportAdapter.ts` (#6101).
 - Consumers at deprecation: none — all consumers re-pointed to barrels in the same PR.
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+### screenerPresets handler (#7838)
+- Date: 2026-12-17
+- Reason: presets moved whole to the SupraRes screener service, D1 only; the DO/SQLite branch was deleted and an unbound AGENT_DB is a named 503.
+- Replacement: `src/supra/suprares/core/screenerPresetService.ts` via `createScreenerService` (generated doors, routeDispatch, brokerScreenerWorkerApi).
+- Consumers at deprecation: none — zero callers both ways in `src/` at archive time.
+- Archived: `archive/src/server/routes/handlers/screenerPresets.deprecated.ts` (path mirrored).
+- Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.
+
+## 2026-12-20 — SupraDoc storage/index/config residency (#7800)
+
+- Files deprecated by rename + archive move (path-mirrored, superseded-by header): `src/config/{reportBodyStore,reportGeneratorModes}.ts`, `src/services/{reportBodyStore,reportBlobStore,reportAiSearchIndex,reportSemanticIndex,parentScreenReportStore,canonicalReportLeg,reportTimestamp,stockReportFormatStatus}.ts`, `src/data/{canonicalReportPorts,canonicalReportStorePorts,createCanonicalReportStorePorts,doSqliteCanonicalReportStoreAdapter,inMemoryCanonicalReportStoreAdapters}.ts` → `archive/<old path>.deprecated.ts`.
+- Date: 2026-12-20
+- Reason: SupraDoc singularity — report storage, indexing and storage configuration are SupraDoc code and live in the SupraDoc home; `src/services/`, `src/data/` and `src/config/` held them as parallel residency.
+- Replacement: `src/supra/supradoc/{adapters,ports,config,core}/` behind `@supra/doc/storage` (client-safe vocabulary via `@supra/doc/client`).
+- Consumers at deprecation: none on old paths — all consumers rerouted in the same PR; zero old-path imports pinned by `tests/supradoc_singularity_7800.test.ts`.
 - Deletion condition: `archive/` is the end state; deletion from `archive/` only via a Policy Gate amendment.

@@ -271,6 +271,8 @@ export function buildStockScreenWorkflowCommand(
     ...(spec.screenMode
       ? { screenMode: spec.screenMode, screenIntent: spec.screenIntent }
       : {}),
+    // Issue #7838: the spec's validated execution mode rides the command.
+    ...(spec.executionMode ? { executionMode: spec.executionMode } : {}),
   });
 }
 
@@ -293,7 +295,7 @@ export async function startStockScreenWorkflowOrNull(args: {
    * injected starter keeps its own (env, command) contract.
    * Absent → the env-only backstop, exactly as before.
    */
-  readSettingRaw?: (key: string) => string | null;
+  readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   /** Injectable for tests; defaults to tryStartScreenerWorkflow. */
   starter?: ScreenWorkflowStarter;
 }): Promise<ScreenExecutionBrokerResult | null> {

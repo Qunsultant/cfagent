@@ -18,6 +18,8 @@
  */
 import { describe, it, expect } from "vitest";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { V2_MCP_TOOL_METADATA } from "../src/mcps/v2/server";
+import { SCREENER_MCP_TOOL_METADATA } from "../src/supra/suprares/doors/screenerRoutes";
 import {
   MCP_SCOPES,
   MCP_TOOL_SCOPES,
@@ -50,9 +52,19 @@ describe("MCP tool scope declarations (#1744)", () => {
   });
 
   it("every declared scope names a registered tool (no stale declarations)", () => {
-    const registered = new Set(McpToolFactory.getAllTools().map((t) => t.name));
+    // Registered = legacy factory tools + generated v2 MCP tools.
+    const registered = new Set([
+      ...McpToolFactory.getAllTools().map((t) => t.name),
+      ...V2_MCP_TOOL_METADATA.map((t) => t.name),
+    ]);
     for (const name of Object.keys(MCP_TOOL_SCOPES)) {
       expect(registered.has(name), `declared tool ${name} is not registered`).toBe(true);
+    }
+  });
+
+  it("every generated screener tool declares its generated scope", () => {
+    for (const tool of SCREENER_MCP_TOOL_METADATA) {
+      expect(MCP_TOOL_SCOPES[tool.name], tool.name).toBe(tool.scope);
     }
   });
 

@@ -1,7 +1,7 @@
 /**
  * Issue #6683 — the sector filter accepts sector-* ids (#5515).
  *
- * The Stock Hub's Sector select now submits the 11 GICS sector-* ids
+ * The Equity Hub's Sector select now submits the 11 GICS sector-* ids
  * (`sector-information-technology`, ...). The screener's sector check
  * compares against GICS display names ("Information Technology", ...),
  * so a sector-* id is resolved to its GICS name first — a legacy

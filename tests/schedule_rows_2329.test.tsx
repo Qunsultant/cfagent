@@ -244,7 +244,7 @@ function installFetch(schedules: any[]) {
     const method = String(init.method || "GET").toUpperCase();
     const body = init.body ? JSON.parse(String(init.body)) : undefined;
     recorded.push({ url, method, body });
-    if (url === "/api/schedules" && method === "GET") {
+    if (url.includes("api_tik_schedule_list") && method === "GET") {
       return { ok: true, status: 200, json: async () => ({ count: schedules.length, schedules }) };
     }
     if (url.startsWith("/api/audit")) return { ok: true, status: 200, json: async () => ({ events: [] }) };
@@ -259,7 +259,7 @@ function installFetch(schedules: any[]) {
     if (url.includes("/api/broker/options/profiles")) {
       return { ok: true, status: 200, json: async () => ({ count: PROFILES.length, profiles: PROFILES }) };
     }
-    const byId = url.match(/^\/api\/schedules\/([^/?]+)$/);
+    const byId = url.includes("api_tik_schedule_get") ? [null, new URL(url, "http://x").searchParams.get("id")] : null;
     if (byId && method === "GET") {
       if (detailStatus !== 200) {
         return { ok: false, status: detailStatus, json: async () => ({ error: "detail read failed" }) };
@@ -424,7 +424,7 @@ describe("#2329 the schedule dialogs", () => {
     expect(text).toContain("no thesis, no target");
     expect(text).toContain('"inputModel": "no-view"');
 
-    const gets = recorded.filter((c) => c.method === "GET" && c.url === `/api/schedules/${noViewItem.id}`);
+    const gets = recorded.filter((c) => c.method === "GET" && c.url.includes("api_tik_schedule_get") && c.url.includes(noViewItem.id));
     expect(gets).toHaveLength(1);
 
     // One close control: the dialog's own header close button.
@@ -457,7 +457,7 @@ describe("#2329 the schedule dialogs", () => {
     expect(dialog.textContent).toContain("cannot be undone");
 
     await click(buttonIn(dialog, "Cancel schedule"));
-    const cancels = recorded.filter((c) => c.method === "POST" && c.url === "/api/schedules/cancel");
+    const cancels = recorded.filter((c) => c.method === "POST" && c.url === "/api/v2/tik/api_tik_schedule_cancel");
     expect(cancels).toHaveLength(1);
     expect(cancels[0].body.id).toBe(optionsItem.id);
   });

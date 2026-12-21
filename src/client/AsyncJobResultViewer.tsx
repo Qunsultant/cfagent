@@ -18,7 +18,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "./components/ui";
-import { platformApiClient } from "./v2/apiClient";
+import { platformApiClientArchived } from "./v2/apiClient";
 
 export interface AsyncJobResultViewerProps {
   jobId: string | null | undefined;
@@ -47,7 +47,7 @@ export function AsyncJobResultViewer({
     setError("");
     void (async () => {
       try {
-        const { data: job, error, response } = await platformApiClient.GET("/api/jobs/{jobId}", {
+        const { data: job, error, response } = await platformApiClientArchived("GET", "/api/jobs/{jobId}", {
           params: { path: { jobId } },
         });
         if (!response.ok) {

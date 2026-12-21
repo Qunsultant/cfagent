@@ -26,9 +26,9 @@
  */
 import {
   deliverGatedSlack,
-  createDeliverySuppressor,
+  createLazySupraPubSuppressor,
   deliveryDestinationFor,
-  type DeliverySuppressor,
+  type AsyncDeliverySuppressor,
   resolveOptionsRunEmailRecipient,
   sendOptionsRunEmail,
 } from "@supra/pub";
@@ -40,7 +40,7 @@ import {
   recordUnifiedOptionsRun,
   type UnifiedOptionsRunRecord,
 } from "../services/optionsServeRecord";
-import type { CanonicalReportStoreSeam } from "../services/generateJobs";
+import type { CanonicalReportStoreSeam } from "@supra/doc";
 import { recordUnifiedOptionsRunThroughLeg } from "./optionsCanonicalLeg";
 import { resolveTenantProviders } from "../services/tenantProviders";
 import {
@@ -93,7 +93,7 @@ export interface ManualOptionsScreenInput {
    * ⇒ a fresh in-memory suppressor (the runDeliverJob fallback
    * idiom): claims then hold only for this deliver fn's lifetime.
    */
-  suppressor?: DeliverySuppressor;
+  suppressor?: AsyncDeliverySuppressor;
   /**
    * The engine's tenant-aware canonical leg (#4060): when bound,
    * the shapeReport re-record rides the same leg the persist stage
@@ -112,7 +112,7 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
   // Issue #4064: the duplicate-delivery suppressor for this entry
   // — the ONE module, injected store. Absent ⇒ a fresh in-memory
   // suppressor (the runDeliverJob fallback idiom).
-  const suppressor = input.suppressor ?? createDeliverySuppressor();
+  const suppressor = input.suppressor ?? createLazySupraPubSuppressor(ctx.env); // #7893 D1 only
 
   const shapeReport: OptionsShapeReportFn = async ({ runId, userLogin, canonical, screen }) => {
     const result = (screen as { result: Record<string, unknown> }).result;
@@ -123,7 +123,7 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
     let pdfError: string | undefined;
     let reportUrl: string | undefined;
     try {
-      const { runReportPipeline } = await import("../services/unifiedReportPipeline");
+      const { runReportPipeline } = await import("@supra/doc");
       const pipelineResult = await runReportPipeline(
         ctx.env as never,
         null as never,
@@ -290,7 +290,7 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
       // failure releases the claim so the retry may schedule
       // (the recipient holds nothing yet); a successful schedule
       // holds it — the chain owns the send from here.
-      if (!suppressor.tryClaim(runId, "slack")) {
+      if (!(await suppressor.tryClaim(runId, "slack"))) {
         slackState = "already_delivered";
       } else {
         try {
@@ -313,7 +313,7 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
             userLogin,
           );
         } catch (scheduleErr) {
-          suppressor.release(runId, "slack");
+          await suppressor.release(runId, "slack");
           throw scheduleErr;
         }
       }
@@ -324,7 +324,7 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
       // holds nothing). The claim is taken only here, after the
       // can-attempt checks above, so a Slack-disabled run never
       // claims.
-      if (!suppressor.tryClaim(runId, "slack")) {
+      if (!(await suppressor.tryClaim(runId, "slack"))) {
         slackState = "already_delivered";
       } else {
         const slackChannel =
@@ -360,7 +360,7 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
           });
           slackState = sent.ok ? "sent" : "failed";
           if (!sent.ok) {
-            suppressor.release(runId, "slack");
+            await suppressor.release(runId, "slack");
             structuredLog.warn("manualOptionsScreen.slack_delivery_failed", {
               message: "[Orchestrator] Slack A2A options contract PDF delivery failed",
               runId,
@@ -368,7 +368,7 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
             });
           }
         } catch (slackErr) {
-          suppressor.release(runId, "slack");
+          await suppressor.release(runId, "slack");
           structuredLog.warn("manualOptionsScreen.slack_delivery_error", {
             message: "[Orchestrator] Slack A2A options delivery error",
             runId,
@@ -392,7 +392,7 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
         // Email runs only when the bridge does not own delivery,
         // so this claim can never collide with the executor's.
         const emailDestination = deliveryDestinationFor("email", emailTo);
-        if (!suppressor.tryClaim(runId, emailDestination)) {
+        if (!(await suppressor.tryClaim(runId, emailDestination))) {
           emailState = "already_delivered";
         } else {
           const symbols = symbolsLabel(screenFilter, screenUniverseLabel);
@@ -421,7 +421,7 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
             );
             emailState = sent.sent ? "sent" : "failed";
             if (!sent.sent) {
-              suppressor.release(runId, emailDestination);
+              await suppressor.release(runId, emailDestination);
               structuredLog.warn("manualOptionsScreen.email_delivery_failed", {
                 message: "[Orchestrator] Manual options email delivery failed",
                 runId,
@@ -429,7 +429,7 @@ export function createManualOptionsScreenDelivery(input: ManualOptionsScreenInpu
               });
             }
           } catch (emailErr) {
-            suppressor.release(runId, emailDestination);
+            await suppressor.release(runId, emailDestination);
             structuredLog.warn("manualOptionsScreen.email_error", {
               message: "[Orchestrator] Manual options email error",
               runId,

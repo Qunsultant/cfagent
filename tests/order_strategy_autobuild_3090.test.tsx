@@ -218,11 +218,13 @@ function setInputValue(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
+const FUTURE_EXPIRY = new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10);
+
 describe("strategy auto-build mapping (issue #3090)", () => {
   it("builds a long call from spot with a single OPTN leg and no model fields", () => {
     const def = STRATEGY_LIBRARY.find((d) => d.id === "leaps_call")!;
     expect(def).toBeDefined();
-    const { legs, dte } = buildTradeLegs(def, 180, "2026-12-18");
+    const { legs, dte } = buildTradeLegs(def, 180, FUTURE_EXPIRY);
     expect(dte).toBeGreaterThan(0);
     expect(legs).toHaveLength(1);
     const leg = legs[0];
@@ -230,7 +232,7 @@ describe("strategy auto-build mapping (issue #3090)", () => {
     expect(leg.side).toBe("BUY");
     expect(leg.optionType).toBe("CALL");
     expect(leg.quantity).toBe(1);
-    expect(leg.expirationDate).toBe("2026-12-18");
+    expect(leg.expirationDate).toBe(FUTURE_EXPIRY);
     expect(Number.isFinite(leg.strike)).toBe(true);
     expect((leg.strike as number) > 0).toBe(true);
     // Lossy by design: no model price, greeks, or IV on a ticket leg.
@@ -241,11 +243,11 @@ describe("strategy auto-build mapping (issue #3090)", () => {
 
   it("maps a STOCK leg to an EQ leg with no strike or expiration", () => {
     const def = STRATEGY_LIBRARY.find((d) => {
-      const built = d.buildLegs(180, 30, "2026-12-18", STRATEGY_AUTOBUILD_MODEL_IV);
+      const built = d.buildLegs(180, 30, FUTURE_EXPIRY, STRATEGY_AUTOBUILD_MODEL_IV);
       return built.some((l) => l.optionType === "STOCK");
     });
     expect(def).toBeDefined();
-    const { legs } = buildTradeLegs(def!, 180, "2026-12-18");
+    const { legs } = buildTradeLegs(def!, 180, FUTURE_EXPIRY);
     const eq = legs.find((l) => l.securityType === "EQ");
     expect(eq).toBeDefined();
     expect(Object.keys(eq!).sort()).toEqual(["quantity", "securityType", "side"]);
@@ -255,7 +257,7 @@ describe("strategy auto-build mapping (issue #3090)", () => {
   it("every library strategy fits the editor's 4-leg cap", () => {
     for (const def of STRATEGY_LIBRARY) {
       expect(def.legsCount).toBeLessThanOrEqual(4);
-      const { legs } = buildTradeLegs(def, 180, "2026-12-18");
+      const { legs } = buildTradeLegs(def, 180, FUTURE_EXPIRY);
       expect(legs.length).toBeLessThanOrEqual(4);
     }
   });
@@ -268,11 +270,11 @@ describe("strategy auto-build mapping (issue #3090)", () => {
 
   it("maps a leg's fields and describes it", () => {
     expect(
-      mapStrategyLegToTradeLeg({ side: "SELL", optionType: "PUT", strike: 170, quantity: 2, expirationDate: "2026-12-18" }),
-    ).toEqual({ securityType: "OPTN", side: "SELL", quantity: 2, optionType: "PUT", strike: 170, expirationDate: "2026-12-18" });
+      mapStrategyLegToTradeLeg({ side: "SELL", optionType: "PUT", strike: 170, quantity: 2, expirationDate: FUTURE_EXPIRY }),
+    ).toEqual({ securityType: "OPTN", side: "SELL", quantity: 2, optionType: "PUT", strike: 170, expirationDate: FUTURE_EXPIRY });
     expect(
-      describeTradeLeg({ securityType: "OPTN", side: "SELL", quantity: 2, optionType: "PUT", strike: 170, expirationDate: "2026-12-18" }),
-    ).toBe("SELL 2 PUT $170 exp 2026-12-18");
+      describeTradeLeg({ securityType: "OPTN", side: "SELL", quantity: 2, optionType: "PUT", strike: 170, expirationDate: FUTURE_EXPIRY }),
+    ).toBe(`SELL 2 PUT $170 exp ${FUTURE_EXPIRY}`);
   });
 });
 

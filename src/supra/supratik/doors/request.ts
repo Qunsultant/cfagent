@@ -8,6 +8,9 @@
  * unchanged; only the code home moved.
  */
 import type { ScheduledAgentRuntime } from "../ports/host";
+import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
+import { createD1ScheduleAlarms, createD1SchedulingPort } from "../adapters/d1Alarms";
+import { resolveEffectiveScheduleFloor } from "../../../services/scheduleControls";
 import {
   ACCOUNT_SCOPED_SCHEDULE_CALLBACKS,
   CREATABLE_SCHEDULE_CALLBACKS,
@@ -52,7 +55,6 @@ export const scheduledAgentRequestService = {
     // decided: it stays on the orchestrator — host-bound legacy
     // cleanup) and no copilot re-reconcile (item 4) — the
     // orchestrator keeps both for its own requests until then.
-    await this.ensureScheduleTables();
     const userLogin = request.headers.get("x-user-login") || "";
     const rawEnvironment = (request.headers.get("x-environment") || "").toLowerCase();
     const storage = this.host.storage;
@@ -94,17 +96,26 @@ export const scheduledAgentRequestService = {
    * execution RPCs to the orchestrator, where the follow-ups are wired.
    */
   schedulesRouteContext(this: ScheduledAgentRuntime): SchedulesRouteDeps {
+    const scheduling = createD1SchedulingPort(
+      createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb })
+        .unifiedSchedules,
+      {
+        resolveFloor: () =>
+          resolveEffectiveScheduleFloor(this.host.sql, this.host.workerEnv()).seconds,
+      },
+    );
     return {
+      alarms: scheduling.alarms,
       env: this.host.workerEnv(),
       agentCtx: this.host.ctx,
       audit: (type, agent, payload) => this.audit(type, agent, payload),
-      listSchedules: (criteria) => this.host.listSchedules(criteria),
-      cancelSchedule: (id) => this.host.cancelSchedule(id),
-      getScheduleById: (id) => this.host.getScheduleById(id),
+      listSchedules: () => scheduling.listSchedules() as never,
+      cancelSchedule: (id) => scheduling.cancelSchedule(id),
+      getScheduleById: (id) => scheduling.getScheduleById(id) as never,
       schedule: (when, callback, payload, options) =>
-        this.host.schedule(when, callback as never, payload, options),
+        scheduling.schedule(when, callback, payload, options) as never,
       scheduleEvery: (intervalSeconds, callback, payload) =>
-        this.host.scheduleEvery(intervalSeconds, callback as never, payload),
+        scheduling.scheduleEvery(intervalSeconds, callback, payload) as never,
       getScreenerExecutionContext: () => this.getScreenerExecutionContext(),
       getOrm: () => this.getOrm(),
       autonomousMarketScreen: (payload) => this.autonomousMarketScreen(payload),
@@ -126,13 +137,24 @@ export const scheduledAgentRequestService = {
 
   /** The maintenance context the schedule-maintenance module functions receive. */
   scheduleMaintenanceContext(this: ScheduledAgentRuntime): ScheduleMaintenanceDeps {
+    const scheduling = createD1SchedulingPort(
+      createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb })
+        .unifiedSchedules,
+      {
+        // System maintenance arms config-declared system duties
+        // (hourly strategy-scan baseline, config/system-schedules.json);
+        // the frequency floor guards user-created schedules, and the
+        // schedules route context above enforces the effective floor.
+        resolveFloor: () => 0,
+      },
+    );
     return {
       agentCtx: this.host.ctx,
       env: this.host.workerEnv(),
-      listSchedules: () => this.host.listSchedules(),
-      cancelSchedule: (id) => this.host.cancelSchedule(id),
+      listSchedules: () => scheduling.listSchedules() as never,
+      cancelSchedule: (id) => scheduling.cancelSchedule(id),
       schedule: (when, callback, payload, options) =>
-        this.host.schedule(when, callback as never, payload, options),
+        scheduling.schedule(when, callback, payload, options) as never,
       audit: (type, agent, payload) => this.audit(type, agent, payload),
     };
   },

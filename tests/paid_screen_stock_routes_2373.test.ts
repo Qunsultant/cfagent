@@ -29,7 +29,37 @@
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { handleEtradeBrokerRoutes } from "../src/server/routes/handlers/etradeBroker";
-import { handleMarketDataCompareScreenRoutes } from "../src/server/routes/handlers/marketDataResearch";
+import { handleMarketDataCompareScreenRoutes as handleMarketDataCompareRoutesOnly } from "../src/server/routes/handlers/marketDataResearch";
+import { createScreenerService } from "../src/supra/suprares/core/screenerService";
+import { handleLegacyScreenerServicePath } from "../src/supra/suprares/doors/legacyScreenerDispatch";
+
+/** #7838: screen paths serve through the SupraRes service. */
+async function handleMarketDataCompareScreenRoutes(
+  execution: never,
+  universal: never,
+  ctx: any,
+  request: Request,
+  url: URL,
+  path: string,
+  sessionId: string,
+) {
+  if (path.endsWith("/market-data/screen") || path.endsWith("/foss/screen") || path.endsWith("/yfinance/screen")) {
+    return handleLegacyScreenerServicePath(
+      createScreenerService(ctx.env, {
+        audit: ctx.audit,
+        readSettingRaw: ctx.readSettingRaw,
+        runStockScreenViaEngine: ctx.runStockScreenViaEngine,
+        persistScreenerReportCanonical: ctx.persistScreenerReportCanonical,
+      }),
+      request,
+      path,
+      request.headers.get("x-user-login") ?? "",
+      20,
+    );
+  }
+  return handleMarketDataCompareRoutesOnly(execution, universal, ctx, request, url, path, sessionId);
+}
+
 import {
   buildStockScreenWorkflowCommand,
   startStockScreenWorkflowOrNull,

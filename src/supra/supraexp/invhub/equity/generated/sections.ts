@@ -1,0 +1,115 @@
+/**
+ * InvHub equity generated sections (#7838): the entire StockHub
+ * section set as generated Fluent views. Section ids/titles derive
+ * from the EquityHub composition registry (stocks, new-screen,
+ * run-screen, research, patterns, opportunity-hunt, presets — the
+ * Record below is keyed by EquityHubTabId, so a composition section
+ * without generated wiring fails typecheck). Each section names only
+ * its published operation + SupraReg picker bindings; form/table/run
+ * wiring derives from the operation schema in invhub/surface.ts.
+ * Sections whose operation is not published yet carry operation:
+ * null and render the honest not-published state.
+ */
+import {
+  EQUITYHUB_TABS_COMPOSITION,
+  type EquityHubTabId,
+} from "../../../composition/equityHubComposition";
+import { STOCK_SCREEN_PROVIDERS } from "../../../../../shared/stockScreenProviders";
+import type { GeneratedSectionDescriptor } from "../../surface";
+
+type SectionWiring = Omit<
+  GeneratedSectionDescriptor,
+  "id" | "area" | "title" | "kind"
+>;
+
+const RUN_FORM: SectionWiring["form"] = {
+  submitLabel: "Run screen",
+  pickProperties: ["universe", "providerId", "dataMode"],
+  pickers: [
+    { property: "universe", kind: "universe", valueCase: "upper" },
+    {
+      property: "providerId",
+      kind: "provider",
+      includeIds: STOCK_SCREEN_PROVIDERS,
+    },
+  ],
+  defaults: { universe: "NASDAQ100" },
+};
+
+const WIRING: Record<EquityHubTabId, SectionWiring> = {
+  stocks: {
+    operation: { path: "/api/v2/screener/runs/latest", method: "get" },
+    table: {
+      rowProperty: "stocks",
+      ariaLabel: "Stocks",
+      emptyText: "No screened stocks yet. Run a screen to populate this table.",
+    },
+  },
+  "new-screen": {
+    operation: { path: "/api/v2/screener/screens", method: "post" },
+    form: RUN_FORM,
+    table: {
+      rowProperty: "stocks",
+      ariaLabel: "Screen results",
+      emptyText: "No matches yet.",
+    },
+  },
+  "run-screen": {
+    operation: { path: "/api/v2/screener/screens", method: "post" },
+    form: RUN_FORM,
+    table: {
+      rowProperty: "stocks",
+      ariaLabel: "Screen results",
+      emptyText: "No matches yet.",
+    },
+  },
+  research: {
+    operation: { path: "/api/v2/screener/screens", method: "get" },
+    table: {
+      rowProperty: "stocks",
+      ariaLabel: "Market research results",
+      emptyText: "No research results yet.",
+    },
+  },
+  patterns: {
+    operation: null,
+    form: {
+      submitLabel: "Apply pattern",
+      pickers: [{ property: "patternId", kind: "pattern" }],
+    },
+    table: {
+      rowProperty: "patterns",
+      ariaLabel: "Patterns",
+      emptyText: "No patterns yet.",
+    },
+  },
+  "opportunity-hunt": {
+    operation: null,
+    form: {
+      submitLabel: "Run hunt",
+      pickers: [{ property: "universe", kind: "universe", valueCase: "upper" }],
+    },
+    table: {
+      rowProperty: "opportunities",
+      ariaLabel: "Opportunity hunt results",
+      emptyText: "No hunt results yet.",
+    },
+  },
+  presets: {
+    operation: { path: "/api/v2/screener/presets", method: "get" },
+    table: {
+      rowProperty: "presets",
+      ariaLabel: "Presets",
+      emptyText: "No presets saved yet.",
+    },
+  },
+};
+
+export const EQUITY_GENERATED_SECTIONS: ReadonlyArray<GeneratedSectionDescriptor> =
+  EQUITYHUB_TABS_COMPOSITION.map((tab) => ({
+    id: `invhub.equity.${tab.id}`,
+    area: "equity" as const,
+    title: tab.label,
+    kind: "generated" as const,
+    ...WIRING[tab.id],
+  }));

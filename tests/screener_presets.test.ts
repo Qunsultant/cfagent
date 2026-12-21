@@ -71,6 +71,7 @@ vi.mock("agents/x402", () => {
 
 import { OrchestratorAgent } from "../src/agents/orchestrator";
 import { MockSqlStorage } from "./mock-sql";
+import { MockD1Database } from "./mock-d1";
 import type { Env } from "../src/types";
 
 const makeEnv = (overrides: Record<string, unknown> = {}): Env =>
@@ -80,6 +81,9 @@ const makeEnv = (overrides: Record<string, unknown> = {}): Env =>
     ORCHESTRATOR_AGENT: {} as any,
     AGENT_SESSIONS: {} as any,
     APP_ENV: "TEST",
+    // #7838: presets are D1-only (DO/SQLite branch deleted); bind the
+    // shared MockD1 harness as AGENT_DB so the door has its store.
+    AGENT_DB: new MockD1Database(),
     ...overrides,
   }) as Env;
 

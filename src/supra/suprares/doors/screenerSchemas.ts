@@ -1,10 +1,10 @@
 /**
- * Issue #7835 — the ONE schema home for the 12 stock-screener
+ * Issue #7835 — the ONE schema home for the 13 stock-screener
  * operations (SupraVia reference implementation, supravia-SW-2/3/5).
  *
  * Every screener operation is defined once in screenerRoutes.ts
- * from the strict zod schemas here; the REST route, the MCP
- * `run_stock_screen` tool schema, the OpenAPI document and the
+ * from the strict zod schemas here; the REST route, the generated
+ * `mcp_screener_screen_run` tool schema, the OpenAPI document and the
  * generated catalogue all derive from that one definition. No
  * screener schema lives in src/api/routeSchemas.ts,
  * src/api/v2/domainSchemas.ts or the MCP command any more.
@@ -24,7 +24,13 @@ import { z } from "zod";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { masScreenerPresets } from "../../../data/drizzleSchema";
 import { screenerUniverseSpellings } from "../../../config/vocabulary";
-import { stockScreenerFilterFields, UNIVERSES, type UniverseId } from "../../../trading";
+import {
+  optionScreenerFilterFields,
+  stockScreenerFilterFields,
+  UNIVERSES,
+  type UniverseId,
+} from "../../../trading";
+import { STOCK_SCREEN_PROVIDERS } from "../../../shared/stockScreenProviders";
 
 /** Generic coded error envelope every screener operation can answer. */
 export const ScreenerErrorResponseSchema = z.object({
@@ -32,10 +38,20 @@ export const ScreenerErrorResponseSchema = z.object({
   code: z.string().optional(),
   message: z.string().optional(),
   success: z.boolean().optional(),
+  // 429 detail contract (#832): retryable + run/quota linkage must
+  // survive response projection on the v2 door.
+  retryable: z.boolean().optional(),
+  runId: z.string().nullable().optional(),
+  status: z.string().optional(),
+  limit: z.number().nullable().optional(),
+  usage: z.number().nullable().optional(),
+  window: z.string().nullable().optional(),
+  resetAt: z.string().nullable().optional(),
+  resetAtMs: z.number().nullable().optional(),
 });
 
 /* ------------------------------------------------------------------ */
-/* Screen run (POST+GET /api/market-data/screen)                       */
+/* Screen run (POST+GET /api/v2/screener/screens)                       */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -63,8 +79,15 @@ export const StockScreenRequestSchema = z
       .strictObject({ patternId: z.string().min(1), version: z.string().min(1) })
       .optional(),
     patternQualifications: z.array(z.string().min(1)).optional(),
-    providerId: z.string().optional(),
+    providerId: z
+      .enum(STOCK_SCREEN_PROVIDERS)
+      .describe("Per-run market-data provider option; absent uses the tenant-resolved provider.")
+      .optional(),
     brokerId: z.string().optional(),
+    dataMode: z
+      .enum(["broker-yahoo", "yahoo-only"])
+      .describe("broker-yahoo: Yahoo data with broker execution context. yahoo-only: Yahoo data, no broker involved.")
+      .optional(),
     async: z
       .boolean()
       .describe("True enqueues the screen as a workflow run (202); stripped before spec building.")
@@ -87,7 +110,7 @@ export const StockScreenRequestSchema = z
   )
   .meta({ id: "StockScreenRequest" });
 
-/** GET /api/market-data/screen query — every param is read as a string. */
+/** GET /api/v2/screener/screens query — every param is read as a string. */
 export const MarketScreenQuerySchema = z.strictObject({
   sector: z.string().optional(),
   search: z.string().optional(),
@@ -101,17 +124,35 @@ export const MarketScreenQuerySchema = z.strictObject({
   email: z.string().optional(),
 });
 
-export const StockRowSchema = z
-  .looseObject({})
-  .describe(
-    "One screened row as stored (ScreenerRunResult.allStocks) — quotes, enrichment, indicators/scores as persisted. The row vocabulary is the persisted run shape, not a fixed column list, so no required fields are claimed here.",
-  )
-  .meta({ id: "StockRow" });
-
-export const StockStandoutSchema = z
-  .looseObject({})
-  .describe("One standout opportunity as stored (ScreenerRunResult.opportunities).")
-  .meta({ id: "StockStandout" });
+const gradeSchema = z.enum(["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "D-", "F"]).nullable();
+export const ScreenedIndicatorsSchema = z.object({
+  sentiment: z.string().nullable(), dayAction: z.string(), sentimentSource: z.string().nullable(),
+  directional: z.boolean(), rangeZone: z.string(), valueZone: z.string(), screenScore: z.number(),
+  intradayPosition: z.number().nullable(), rangePosition: z.number().nullable(), summary: z.string(),
+}).meta({ id: "ScreenedIndicators" });
+export const StockTechnicalsSchema = z.object({
+  rsi14: z.number().nullable(), macdLine: z.number().nullable(), macdSignalLine: z.number().nullable(),
+  macdHistogram: z.number().nullable(), macdSignal: z.string().nullable(), atr14: z.number().nullable(),
+  gapPercent: z.number().nullable(), gapDirection: z.enum(["up", "down", "flat"]).nullable(),
+  historyBars: z.number().int(), historySource: z.string().nullable(),
+}).meta({ id: "StockTechnicals" });
+export const FactorGradesSchema = z.object({
+  value: gradeSchema, momentum: gradeSchema, growth: z.null(), profitability: z.null(), revisions: z.null(),
+  quantRating: z.enum(["Strong Buy", "Buy", "Hold", "Sell", "Strong Sell"]).nullable(),
+  valueScore: z.number().nullable(), momentumScore: z.number().nullable(), compositeScore: z.number().nullable(),
+  gradedFactors: z.array(z.string()),
+}).meta({ id: "FactorGrades" });
+const stockRowFields = {
+  symbol: z.string().min(1), companyName: z.string(), signal: z.string(), momentumScore: z.number(),
+  lastPrice: z.number(), changePercent: z.number(), indicators: ScreenedIndicatorsSchema,
+  factorGrades: FactorGradesSchema, technicals: StockTechnicalsSchema,
+};
+export const StockRowSchema = z.object({
+  ...stockRowFields, rsi14: z.number().nullable(), source: z.string(),
+  peRatio: z.number().nullable().optional(), sector: z.string().optional(),
+}).describe("One screened row (ScannedStock), field-level typed.").meta({ id: "StockRow" });
+export const StockStandoutSchema = z.object(stockRowFields)
+  .describe("One standout opportunity (OpportunityStock), field-level typed.").meta({ id: "StockStandout" });
 
 const StockScreenUniverseResultSchema = z
   .object({
@@ -143,6 +184,8 @@ export const StockScreenResponseSchema = z
   .object({
     universe: z.string().optional(),
     provider: z.string().meta({ examples: ["yahoo"] }).optional(),
+    dataMode: z.enum(["broker-yahoo", "yahoo-only"]).nullable().optional(),
+    brokerInvolved: z.boolean().optional(),
     totalScanned: z.number().int().optional(),
     matchedCount: z.number().int().optional(),
     opportunities: z.array(StockStandoutSchema).optional(),
@@ -155,10 +198,10 @@ export const StockScreenResponseSchema = z
     pdfKey: z.string().optional(),
     pdfStatus: z.string().optional(),
     pdfError: z.string().optional(),
-    reportUrl: z.string().describe("/api/screener/report.pdf?key=… when a PDF exists.").optional(),
+    reportUrl: z.string().describe("/api/v2/screener/report.pdf?key=… when a PDF exists.").optional(),
     xlsxKey: z.string().optional(),
     xlsxStatus: z.string().optional(),
-    xlsxUrl: z.string().describe("/api/screener/report.xlsx?key=… when an XLSX exists.").optional(),
+    xlsxUrl: z.string().describe("/api/v2/screener/report.xlsx?key=… when an XLSX exists.").optional(),
     sharded: z.boolean().meta({ examples: [true] }).optional(),
     universes: z.array(StockScreenUniverseResultSchema).optional(),
     jobId: z.string().optional(),
@@ -170,28 +213,44 @@ export const StockScreenResponseSchema = z
   .meta({ id: "StockScreenResponse" });
 
 /* ------------------------------------------------------------------ */
-/* Presets (GET+POST /api/screener/presets, DELETE …/{id})             */
+/* Presets (GET+POST /api/v2/screener/presets, DELETE …/{id})             */
 /* ------------------------------------------------------------------ */
 
-const presetCriteriaSchema = z
-  .record(z.string(), z.unknown())
-  .describe("Parser-normalized criteria (StockScreenerFilter for stocks, OptionScreenerFilter for options).");
+const stockPresetCriteriaSchema = z
+  .strictObject({ ...stockScreenerFilterFields, universe: z.enum(screenerUniverseSpellings() as [string, ...string[]]).optional() })
+  .describe("Parser-normalized stock screener criteria, field-level typed from the one filter vocabulary.");
+
+const optionsPresetCriteriaSchema = z
+  .strictObject({ ...optionScreenerFilterFields })
+  .describe("Parser-normalized options screener criteria, field-level typed from optionScreenerFilterFields — never the stock vocabulary.");
+
+const presetRowProjection = createSelectSchema(masScreenerPresets)
+  .pick({ id: true, name: true, createdAt: true, updatedAt: true })
+  .extend({
+    name: z.string().max(100),
+    createdAt: z.string().datetime(),
+    updatedAt: z.string().datetime(),
+  });
 
 /**
  * The preset wire shape: a drizzle-zod projection of
  * mas_screener_presets — id/name/timestamps picked from the
- * table, assetClass narrowed to its enum, criteria the parsed
- * criteriaJson. userLogin/tenantId/criteriaJson never surface.
+ * table, criteria the parsed criteriaJson, discriminated by
+ * assetClass so an options preset projects through the options
+ * filter vocabulary and a stocks preset through the stock one.
+ * userLogin/tenantId/criteriaJson never surface.
  */
-export const ScreenerPresetSchema = createSelectSchema(masScreenerPresets)
-  .pick({ id: true, name: true, createdAt: true, updatedAt: true })
-  .extend({
-    name: z.string().max(100),
-    assetClass: z.enum(["stocks", "options"]),
-    criteria: presetCriteriaSchema,
-    createdAt: z.string().datetime(),
-    updatedAt: z.string().datetime(),
-  })
+export const ScreenerPresetSchema = z
+  .discriminatedUnion("assetClass", [
+    presetRowProjection.extend({
+      assetClass: z.literal("stocks"),
+      criteria: stockPresetCriteriaSchema,
+    }),
+    presetRowProjection.extend({
+      assetClass: z.literal("options"),
+      criteria: optionsPresetCriteriaSchema,
+    }),
+  ])
   .meta({ id: "ScreenerPreset" });
 
 export const PresetsListResponseSchema = z
@@ -200,18 +259,36 @@ export const PresetsListResponseSchema = z
 
 /**
  * Create body: drizzle-zod insert projection (name from the
- * table) extended with the enum + criteria. The route registers
- * it partial (auth-first); the handler enforces presence and
- * validates criteria with the run path's strict parsers.
+ * table) discriminated by assetClass, criteria in the matching
+ * filter vocabulary. The route registers the partial variant
+ * (auth-first); the service enforces presence and validates
+ * criteria with the run path's strict parsers.
  */
-export const PresetCreateRequestSchema = createInsertSchema(masScreenerPresets)
+const presetInsertProjection = createInsertSchema(masScreenerPresets)
   .pick({ name: true })
-  .extend({
-    name: z.string().max(100),
-    assetClass: z.enum(["stocks", "options"]),
-    criteria: presetCriteriaSchema.describe("Criteria validated by the run path's strict parsers."),
-  })
+  .extend({ name: z.string().max(100) });
+
+export const PresetCreateRequestSchema = z
+  .discriminatedUnion("assetClass", [
+    presetInsertProjection.extend({
+      assetClass: z.literal("stocks"),
+      criteria: stockPresetCriteriaSchema.describe("Criteria validated by the run path's strict parsers."),
+    }),
+    presetInsertProjection.extend({
+      assetClass: z.literal("options"),
+      criteria: optionsPresetCriteriaSchema.describe("Criteria validated by the run path's strict parsers."),
+    }),
+  ])
   .meta({ id: "PresetCreateRequest" });
+
+/** Auth-first route variant: every field optional, service enforces. */
+export const PresetCreateRequestPartialSchema = z.strictObject({
+  name: z.string().max(100).optional(),
+  assetClass: z.enum(["stocks", "options"]).optional(),
+  criteria: z
+    .union([stockPresetCriteriaSchema, optionsPresetCriteriaSchema])
+    .optional(),
+});
 
 export const PresetCreateResponseSchema = z
   .object({ preset: ScreenerPresetSchema })
@@ -233,11 +310,11 @@ export const RegenerateReportResponseSchema = z
     pdfKey: z.string().optional(),
     pdfError: z.string().optional(),
     timestamp: z.string().datetime().describe("The regenerated run's timestamp.").optional(),
-    reportUrl: z.string().describe("/api/screener/report.pdf?key=… when a PDF exists.").optional(),
+    reportUrl: z.string().describe("/api/v2/screener/report.pdf?key=… when a PDF exists.").optional(),
   })
   .meta({ id: "RegenerateReportResponse" });
 
-/** GET /api/screener/report.pdf|xlsx|csv query — the download key. */
+/** GET /api/v2/screener/report.pdf|report_xlsx|report_csv query — the download key. */
 export const ScreenerReportDownloadQuerySchema = z.strictObject({
   key: z.string().optional(),
 });
@@ -248,7 +325,7 @@ export const ScreenerReportDownloadQuerySchema = z.strictObject({
  * carried, projection never touches binary bodies.
  */
 export const ScreenerReportDownloadResponseSchema = z
-  .looseObject({})
+  .strictObject({})
   .describe("Binary report bytes (application/pdf, spreadsheet, or text/csv).");
 
 /* ------------------------------------------------------------------ */
@@ -262,6 +339,22 @@ export const ScreenerReportDownloadResponseSchema = z
  * schema generations — projection strips undeclared top-level
  * fields without dropping a declared one.
  */
+/** One collated opportunity row (#7146 parent/child read shape). */
+export const ScreenerRunOpportunitySchema = z.object({
+  symbol: z.string(),
+  companyName: z.string(),
+  signal: z.string(),
+  momentumScore: z.number(),
+  lastPrice: z.number(),
+  changePercent: z.number(),
+});
+
+/** One collated all-stocks row (#7146 standalone read shape). */
+export const ScreenerRunStockSchema = ScreenerRunOpportunitySchema.extend({
+  rsi14: z.number().nullable(),
+  source: z.string(),
+});
+
 export const ScreenerRunResultSchema = z.object({
   timestamp: z.string().optional(),
   trigger: z.string().optional(),
@@ -277,8 +370,8 @@ export const ScreenerRunResultSchema = z.object({
   totalScanned: z.number().optional(),
   expectedCount: z.number().optional(),
   matchedCount: z.number().optional(),
-  opportunities: z.array(StockStandoutSchema).optional(),
-  allStocks: z.array(StockRowSchema).optional(),
+  opportunities: z.array(ScreenerRunOpportunitySchema).optional(),
+  allStocks: z.array(ScreenerRunStockSchema).optional(),
   pareto: z.unknown().optional(),
   discoveryMessage: z.string().optional(),
   filterSummary: z.string().optional(),
@@ -287,6 +380,7 @@ export const ScreenerRunResultSchema = z.object({
   rejections: z.array(z.object({ symbol: z.string(), reason: z.string() })).optional(),
   portfolioContext: z.unknown().optional(),
   pdfKey: z.string().optional(),
+  reportUrl: z.string().optional(),
   pdfStatus: z.string().optional(),
   pdfError: z.string().optional(),
   xlsxKey: z.string().optional(),
@@ -349,13 +443,50 @@ export const ScreenerTasksResponseSchema = z.object({
   result: z.array(ScreenerTaskSchema),
 });
 
+/** Parameterized run lookup: identity in the path (runs/{runId}). */
+export const ScreenerRunIdParamsSchema = z.strictObject({
+  runId: z.string().min(1),
+});
+
+/** One run's live stages: the task ledger's transitions, projected. */
+export const ScreenerRunStageSchema = z.object({
+  status: z.string(),
+  at: z.string(),
+  note: z.string().optional(),
+});
+
+/**
+ * GET /api/v2/screener/runs/{runId} — status/stages/error/results
+ * from the ledger (task ledger + canonical run collation). A run
+ * still in flight answers results: null; a completed run carries
+ * its collated result; an unknown or another owner's runId is a
+ * coded 404 (SCREENER_RUN_NOT_FOUND), never an empty success.
+ */
+export const ScreenerRunLookupResponseSchema = z.object({
+  ok: z.literal(true),
+  result: z.object({
+    runId: z.string(),
+    status: z.string(),
+    stages: z.array(ScreenerRunStageSchema),
+    error: z.string().nullable(),
+    universe: z.string().optional(),
+    sector: z.string().optional(),
+    trigger: z.string().optional(),
+    createdAt: z.string().optional(),
+    updatedAt: z.string().optional(),
+    totalScanned: z.number().optional(),
+    matchedCount: z.number().optional(),
+    results: ScreenerRunResultSchema.nullable(),
+  }),
+});
+
 /** limit query shared by history/tasks (handler-clamped). */
 export const ScreenerLimitQuerySchema = z.strictObject({
   limit: z.string().optional(),
 });
 
 /* ------------------------------------------------------------------ */
-/* MCP run_stock_screen input (generated tool schema)                  */
+/* MCP mcp_screener_screen_run input (generated tool schema)                  */
 /* ------------------------------------------------------------------ */
 
 const SCREEN_UNIVERSE_IDS = Object.keys(UNIVERSES) as UniverseId[];

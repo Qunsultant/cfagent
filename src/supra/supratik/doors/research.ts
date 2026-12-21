@@ -14,7 +14,7 @@ import {
   getAutopilotState as getAutopilotStateModule,
   incrementAutopilotOrdersToday as incrementAutopilotOrdersTodayModule,
   type AutopilotDeps,
-} from "../../../agents/orchestrator/autopilot";
+} from "../../../services/autopilotPolicy";
 import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from "@supra/set";
 import {
   createReportConfirmation as createReportConfirmationModule,
@@ -161,18 +161,16 @@ export const scheduledAgentResearchService = {
   autopilotContext(this: ScheduledAgentRuntime): AutopilotDeps {
     return {
       env: this.host.workerEnv(),
-      ensureTables: () => this.host.sql,
-      getOrm: () => this.getOrm(),
       audit: (type, agent, payload) => this.audit(type, agent, payload),
     };
   },
 
-  /** Issue #992: extracted to ./orchestrator/autopilot.ts (getAutopilotState); Issue #7215 — the same read on this host, for the reflection route's deps. */
+  /** Issue #992: service src/services/autopilotPolicy.ts (getAutopilotState); Issue #7215 — the same read on this host, for the reflection route's deps. */
   async getAutopilotState(this: ScheduledAgentRuntime): Promise<{ running: boolean }> {
     return getAutopilotStateModule(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY);
   },
 
-  /** Issue #992: extracted to ./orchestrator/autopilot.ts (incrementAutopilotOrdersToday); Issue #7215 — the same counter on this host, for the reflection route's deps. */
+  /** Issue #992: service src/services/autopilotPolicy.ts (incrementAutopilotOrdersToday); Issue #7215 — the same counter on this host, for the reflection route's deps. */
   async incrementAutopilotOrdersToday(this: ScheduledAgentRuntime): Promise<void> {
     return incrementAutopilotOrdersTodayModule(undefined, undefined, this.autopilotContext(), AUTOPILOT_STATE_KEY);
   },

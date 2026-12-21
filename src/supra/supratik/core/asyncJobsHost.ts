@@ -14,6 +14,8 @@ import {
   nlqStockScreenPort,
 } from "../../../agents/orchestrator/nlqPorts";
 import type { AsyncJobSubmission } from "../../../types";
+import { createD1UnifiedSchedulePorts } from "../../../data/createUnifiedSchedulePorts";
+import { createD1SchedulingPort } from "../adapters/d1Alarms";
 import {
   ensureAsyncJobTables,
   recoverQueuedAsyncJobs as recoverQueuedAsyncJobsModule,
@@ -47,8 +49,13 @@ export const scheduledAgentAsyncJobsService = {
         return this.host.sql;
       },
       sessionKey: () => this.sessionKey(),
+      // #7838 — async one-shots arm as D1 records, fired by the
+      // Worker firer; no SDK alarm.
       schedule: (when, callback, payload, options) =>
-        this.host.schedule(when, callback as never, payload, options),
+        createD1SchedulingPort(
+          createD1UnifiedSchedulePorts({ d1: this.host.bindings.agentDb })
+            .unifiedSchedules,
+        ).schedule(when, callback, payload, options) as never,
       audit: (type, agent, payload) => this.audit(type, agent, payload),
       getOrm: () => this.getOrm(),
       routeRequest: () => {
@@ -86,14 +93,14 @@ export const scheduledAgentAsyncJobsService = {
     return submitAsyncJobModule(undefined, undefined, this.asyncJobsContext(), job);
   },
 
-  /** Issue #3121 (SupraTik phase 1, item 5) — re-arm this host's queued async jobs (onStart recovery, same leg as the orchestrator's). */
+  /** Issue #3121 (SupraTik phase 1, item 5) — re-arm this host's queued async jobs (service-trigger recovery, same leg as the orchestrator's). */
   async recoverQueuedAsyncJobs(this: ScheduledAgentRuntime): Promise<void> {
     // #7506: the recovery result feeds Orchestrator alarm retirement;
     // this host IS the alarm host, so nothing retires here.
     await recoverQueuedAsyncJobsModule(undefined, undefined, this.asyncJobsContext());
   },
 
-  /** Issue #3121 (SupraTik phase 1, item 5) — fail fast this host's orphaned `running` rows (onStart recovery, same leg as the orchestrator's). */
+  /** Issue #3121 (SupraTik phase 1, item 5) — fail fast this host's orphaned `running` rows (service-trigger recovery, same leg as the orchestrator's). */
   async recoverStaleRunningAsyncJobs(this: ScheduledAgentRuntime): Promise<{ examined: number; failed: number }> {
     return recoverStaleRunningAsyncJobsModule(undefined, undefined, this.asyncJobsContext());
   },

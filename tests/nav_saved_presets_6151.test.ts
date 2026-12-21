@@ -310,15 +310,15 @@ describe("normalizePresetMap + name rules (#6151 S3)", () => {
     const explicit = normalizePresetMap({
       "options-screener": false,
       "options-screener:discovery": true,
-      "stock-hub": true,
+      "stock-screener-v2": true,
     });
     expect(explicit["options-screener"]).toBe(false);
     expect(explicit["options-screener:discovery"]).toBe(true);
-    expect(explicit["stock-hub"]).toBe(true);
+    expect(explicit["stock-screener-v2"]).toBe(true);
     // Unnamed follows the parent either way.
     const follows = normalizePresetMap({
       "options-screener": true,
-      "stock-hub": false,
+      "stock-screener-v2": false,
     });
     expect(follows["options-screener:discovery"]).toBe(true);
     const followsHidden = normalizePresetMap({ "options-screener": false });
@@ -338,11 +338,11 @@ describe("normalizePresetMap + name rules (#6151 S3)", () => {
     const map = normalizePresetMap({
       "options-screener": true,
       "no-such-tab": true,
-      "stock-hub": "yes" as unknown as boolean,
+      "stock-screener-v2": "yes" as unknown as boolean,
     });
     expect(Object.keys(map).sort()).toEqual([...enumerateNavAvailabilityIds()].sort());
     expect("no-such-tab" in map).toBe(false);
-    expect(map["stock-hub"]).toBe(false);
+    expect(map["stock-screener-v2"]).toBe(false);
   });
 
   it("isPresetMapInput accepts any non-array object (an empty map is the hide-everything selection)", () => {
@@ -396,14 +396,14 @@ describe("saved presets — store round-trip (#6151 S3)", () => {
   it("in-memory: create/list/get/rename/delete + delete-active keeps the map", async () => {
     const store = new InMemoryNavPresetAdapter();
     await store.ensureSchema();
-    const created = await store.createPreset("user-1", "Morning", mapWith("stock-hub", false));
+    const created = await store.createPreset("user-1", "Morning", mapWith("stock-screener-v2", false));
     expect(created.id.startsWith("preset-")).toBe(true);
-    expect(created.map["stock-hub"]).toBe(false);
+    expect(created.map["stock-screener-v2"]).toBe(false);
     await expect(
-      store.createPreset("user-1", "Morning", mapWith("stock-hub", true)),
+      store.createPreset("user-1", "Morning", mapWith("stock-screener-v2", true)),
     ).rejects.toThrow("FAILURE_NAV_PRESET_CONFLICT");
     // The same name under another user is fine — uniqueness is per user.
-    await store.createPreset("user-2", "Morning", mapWith("stock-hub", true));
+    await store.createPreset("user-2", "Morning", mapWith("stock-screener-v2", true));
     expect((await store.listPresets("user-1")).map((p) => p.id)).toEqual([created.id]);
     const renamed = await store.renamePreset("user-1", created.id, "Evening");
     expect(renamed.name).toBe("Evening");
@@ -417,7 +417,7 @@ describe("saved presets — store round-trip (#6151 S3)", () => {
     expect(await store.listPresets("user-1")).toEqual([]);
     const state = await store.getState("user-1");
     expect(state?.activePresetId).toBeNull();
-    expect(state?.map?.["stock-hub"]).toBe(false);
+    expect(state?.map?.["stock-screener-v2"]).toBe(false);
   });
 
   it("D1: ensure + create/list/state round-trip through MockD1Database", async () => {
@@ -426,16 +426,16 @@ describe("saved presets — store round-trip (#6151 S3)", () => {
     const applied = await ensureNavPresetSchema(db);
     expect(applied).toEqual([]);
     const store = new D1NavPresetAdapter(db);
-    const created = await store.createPreset("user-1", "Morning", mapWith("stock-hub", false));
+    const created = await store.createPreset("user-1", "Morning", mapWith("stock-screener-v2", false));
     expect((await store.listPresets("user-1")).map((p) => p.id)).toEqual([created.id]);
     expect((await store.getPreset("user-1", created.id))?.name).toBe("Morning");
     await expect(
-      store.createPreset("user-1", "Morning", mapWith("stock-hub", true)),
+      store.createPreset("user-1", "Morning", mapWith("stock-screener-v2", true)),
     ).rejects.toThrow("FAILURE_NAV_PRESET_CONFLICT");
     await store.setState("user-1", { activePresetId: created.id, map: created.map });
     const state = await store.getState("user-1");
     expect(state?.activePresetId).toBe(created.id);
-    expect(state?.map?.["stock-hub"]).toBe(false);
+    expect(state?.map?.["stock-screener-v2"]).toBe(false);
     // ensure is idempotent — a second apply lands nothing new.
     expect(await ensureNavPresetSchema(db)).toEqual([]);
     expect(await store.deletePreset("user-1", created.id)).toBe(true);
@@ -485,12 +485,12 @@ describe("saved preset routes (#6151 S3)", () => {
     const sessionId = await mintSession(world);
     const save = await callPresets(world, "/api/platform/nav-presets", sessionId, "POST", {
       name: "Morning",
-      map: mapWith("stock-hub", false),
+      map: mapWith("stock-screener-v2", false),
     });
     expect(save?.status).toBe(201);
     const saved = (await save?.json()) as { preset: { id: string; name: string; map: Record<string, boolean> } };
     expect(saved.preset.name).toBe("Morning");
-    expect(saved.preset.map["stock-hub"]).toBe(false);
+    expect(saved.preset.map["stock-screener-v2"]).toBe(false);
     const list = await callPresets(world, "/api/platform/nav-presets", sessionId, "GET");
     const listed = (await list?.json()) as { presets: Array<{ id: string }>; activePresetId: string | null; stateMap: null };
     expect(listed.presets.map((p) => p.id)).toEqual([saved.preset.id]);
@@ -572,7 +572,7 @@ describe("saved preset routes (#6151 S3)", () => {
     const navBody = (await nav?.json()) as { visibleTabs: Record<string, boolean> };
     expect(navBody.visibleTabs["options-screener"]).toBe(false);
     expect(navBody.visibleTabs["options-screener:discovery"]).toBe(false);
-    expect(navBody.visibleTabs["stock-hub"]).toBe(true);
+    expect(navBody.visibleTabs["stock-screener-v2"]).toBe(true);
   });
 
   it("a selection write persists the custom map (gated) as the nav base", async () => {
@@ -595,7 +595,7 @@ describe("saved preset routes (#6151 S3)", () => {
     const written = (await write?.json()) as { visibleTabs: Record<string, boolean> };
     // No subscription for the mapped product: the gated tab hides.
     expect(written.visibleTabs["autopilot"]).toBe(false);
-    expect(written.visibleTabs["stock-hub"]).toBe(true);
+    expect(written.visibleTabs["stock-screener-v2"]).toBe(true);
     const nav = await callNav(world, sessionId, mapping);
     const navBody = (await nav?.json()) as { visibleTabs: Record<string, boolean> };
     expect(navBody.visibleTabs["autopilot"]).toBe(false);
@@ -676,7 +676,8 @@ describe("saved preset routes (#6151 S3)", () => {
       visibleTabs: Record<string, boolean>;
       availablePresets: string[];
     };
-    expect(body.visibleTabs).toEqual(expandPresetKey("alltabs"));
+    // #7838: Free/non-paid persona default is the consumer composition.
+    expect(body.visibleTabs).toEqual(expandPresetKey("consumer"));
     expect(body.availablePresets).toEqual(Object.keys(NAV_TAB_PRESETS));
   });
 });

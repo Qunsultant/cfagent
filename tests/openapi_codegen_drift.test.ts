@@ -102,7 +102,7 @@ describe("OpenAPI codegen drift & full v2 API/MCP convergence (#7376)", () => {
     });
   });
 
-  it("includes Opportunity Hunt, OODA Research, legacy endpoints, and MCP mounts in OpenAPI 3.1", () => {
+  it("includes Opportunity Hunt, OODA Research, MCP mounts in OpenAPI 3.1", () => {
     const doc = getPlatformOpenApiDocument() as {
       paths: Record<string, Record<string, unknown>>;
     };
@@ -128,7 +128,6 @@ describe("OpenAPI codegen drift & full v2 API/MCP convergence (#7376)", () => {
       "POST /api/ops/usage-events-reconcile",
       "GET /api/v2/mcp/catalog",
       "POST /mcp/v2",
-      "POST /mcp",
       "POST /mcp/scanner",
     ];
     for (const entry of expectedPaths) {

@@ -75,7 +75,7 @@ import {
   type SeedManifestEntry,
   type KnowledgeDocMeta,
 } from "./knowledgeCorpus";
-import { r2KeyForStorageKey } from "./reportBlobStore";
+import { r2KeyForStorageKey } from "@supra/doc/storage";
 import type { BlobStore } from "./blobStorePorts";
 import type { CorpusIndexBackfillOutcome } from "./corpusAiSearchIndex";
 import { createStructuredLogger } from "../observability/structuredLogger";

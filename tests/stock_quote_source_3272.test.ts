@@ -6,8 +6,9 @@
  *      is the platform's, the data is the broker's.
  *   2. A symbol that cannot be quoted is reported under its own name and
  *      contributes no row; nothing is filled in from another source.
- *   3. The route refuses an empty or oversized universe and a broker without a
- *      quote read, naming it — never a silent "no matches".
+ *   3. The route refuses an empty universe and a broker without a quote
+ *      read, naming it — never a silent "no matches"; an explicit list
+ *      larger than one shard shards across units (#7963), never truncates.
  *   4. The screening provider catalogue advertises the neutral route, so the
  *      client can discover it.
  */
@@ -228,22 +229,29 @@ describe("the neutral stock screen route (#3272)", () => {
     expect(body.failures).toEqual([{ symbol: "NOPE", reason: "no such symbol" }]);
   });
 
-  it("caps an explicit symbolic list", async () => {
-    const tooMany = post({ symbols: Array.from({ length: MAX_SCREEN_SYMBOLS + 1 }, (_, i) => `S${i}`) });
-    const tooManyRes = await handleBrokerScreenRoutes(undefined, undefined, ctx(), tooMany.request, tooMany.url, tooMany.url.pathname, "sid");
-    expect(tooManyRes!.status).toBe(400);
-    expect((await tooManyRes!.json()).message).toContain(String(MAX_SCREEN_SYMBOLS));
-    expect(seam).not.toHaveBeenCalled();
+  it("shards an explicit list larger than one shard instead of refusing (#7963)", async () => {
+    const many = post({ symbols: Array.from({ length: MAX_SCREEN_SYMBOLS + 1 }, (_, i) => `S${i}`) });
+    const res = await handleBrokerScreenRoutes(undefined, undefined, ctx(), many.request, many.url, many.url.pathname, "sid");
+    expect(res!.status).toBe(200);
+    const input = seam.mock.calls[0][0];
+    expect(input.commandOverrides.shards.map((s: any) => s.symbols.length)).toEqual([
+      MAX_SCREEN_SYMBOLS,
+      1,
+    ]);
+    expect(input.commandOverrides.maxSymbols).toBe(MAX_SCREEN_SYMBOLS + 1);
   });
 
   it("resolves a default universe rather than demanding symbols", async () => {
     // Since the stock-UI slice, an empty body means "the default universe";
-    // in this hermetic suite the listings feed is blocked, so the honest
-    // answer is a coded 503 — never a curated substitute.
+    // in this hermetic suite the listings feed is blocked, so #7838 serves
+    // the labeled curated catalogue — provenance named, never silent.
     const empty = post({});
     const res = await handleBrokerScreenRoutes(undefined, undefined, ctx(), empty.request, empty.url, empty.url.pathname, "sid");
-    expect(res!.status).toBe(503);
-    expect((await res!.json()).code).toBe("LISTINGS_UNAVAILABLE");
+    expect(res!.status).toBe(200);
+    const body = await res!.json();
+    expect(body.universeProvenance).toMatch(
+      /universe source: (curated index-membership catalogue|last-good listings cached)/
+    );
   });
 
   it("refuses a broker with no quote read, without constructing it", async () => {

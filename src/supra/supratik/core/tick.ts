@@ -66,7 +66,7 @@ export interface DirectTickFetchHost extends ReflectionBrokerDeps {
   /** The service login the tick runs as (background attribution). */
   userLogin: string;
   getOrm: () => DatabaseORM;
-  readSettingRaw: (key: string) => string | null;
+  readSettingRaw: (key: string) => Promise<string | null>;
   audit: (
     type: string,
     agent: string,

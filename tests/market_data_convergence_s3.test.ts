@@ -6,7 +6,7 @@
  *     screenUniverse produces the same scored row shape as an
  *     E*TRADE-provider run. Yahoo's RSI-14 is a DATA field the
  *     pipeline's own RSI filter consumes.
- * (b) market-data route: POST /api/market-data/screen executes through ScreenerAgent
+ * (b) market-data route: POST /api/v2/screener/screens executes through ScreenerAgent
  *     with provider "yahoo" and stores a canonical report in the REST
  *     idiom (persistScreenerReportCanonical → source "screener", body
  *     carrying provider + trigger provenance), so the run is visible
@@ -37,9 +37,39 @@ import {
 import { DynamicMarketScreener } from "../src/trading/screener";
 import { buildSchedulePayload } from "../src/trading/screeningSchemas";
 import {
-  handleMarketDataCompareScreenRoutes,
+  handleMarketDataCompareScreenRoutes as handleMarketDataCompareRoutesOnly,
   type MarketDataResearchRouteDeps,
 } from "../src/server/routes/handlers/marketDataResearch";
+
+import { createScreenerService } from "../src/supra/suprares/core/screenerService";
+import { handleLegacyScreenerServicePath } from "../src/supra/suprares/doors/legacyScreenerDispatch";
+
+/** #7838: screen paths serve through the SupraRes service. */
+async function handleMarketDataCompareScreenRoutes(
+  execution: never,
+  universal: never,
+  ctx: any,
+  request: Request,
+  url: URL,
+  path: string,
+  sessionId: string,
+) {
+  if (path.endsWith("/market-data/screen") || path.endsWith("/foss/screen") || path.endsWith("/yfinance/screen")) {
+    return handleLegacyScreenerServicePath(
+      createScreenerService(ctx.env, {
+        audit: ctx.audit,
+        readSettingRaw: ctx.readSettingRaw,
+        runStockScreenViaEngine: ctx.runStockScreenViaEngine,
+        persistScreenerReportCanonical: ctx.persistScreenerReportCanonical,
+      }),
+      request,
+      path,
+      request.headers.get("x-user-login") ?? "",
+      20,
+    );
+  }
+  return handleMarketDataCompareRoutesOnly(execution, universal, ctx, request, url, path, sessionId);
+}
 import { persistScreenerReportCanonical } from "@supra/pub/research";
 import {
   handlePremiumRoutes,
@@ -259,7 +289,7 @@ function marketDataResult(overrides: Record<string, unknown> = {}) {
 }
 
 describe("S3 (b) — market-data route persists a canonical report with provider provenance", () => {
-  it("POST /api/market-data/screen runs the pipeline (provider tenant-resolved: alpaca default) and stores the canonical copy", async () => {
+  it("POST /api/v2/screener/screens runs the pipeline (provider tenant-resolved: alpaca default) and stores the canonical copy", async () => {
     const runScreen = vi.fn(async () => marketDataResult());
     const persist = vi.fn();
     const audit = vi.fn();
@@ -559,7 +589,7 @@ describe("S3 (f) — ScreenersHub Yahoo adapter declares the pipeline's filter s
     );
     const [etrade, yahoo] = getScreeningProviders("stocks");
     expect(yahoo.id).toBe("yahoo-finance");
-    expect(yahoo.endpointByAssetClass.stocks).toBe("/api/market-data/screen");
+    expect(yahoo.endpointByAssetClass.stocks).toBe("/api/v2/screener/screens");
     for (const filter of ["search", "limit", "exchange", "price-range", "trend"] as const) {
       expect(providerSupportsFilter(yahoo, "stocks", filter)).toBe(true);
       expect(providerSupportsFilter(yahoo, "stocks", filter)).toBe(

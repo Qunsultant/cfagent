@@ -27,6 +27,7 @@
  */
 
 import type { Env } from "../../types";
+import { agentDbBinding } from "../../config/envBindings";
 import { getServiceUserLogin, isLoginShaped, isSharedOrchestratorAddress, SHARED_ORCHESTRATOR_INSTANCE } from "@supra/sec/identity/serviceIdentity";
 import { backgroundDispatchHeaders } from "@supra/sec/identity/backgroundAttribution";
 import { createDeadLetterRecord, logDeadLetter, type DeadLetterRecord } from "../../messaging/deadLetter";
@@ -48,6 +49,9 @@ import {
 } from "@supra/pub";
 import { getPipelineDispatcher } from "../../agents/pipelineDispatcher";
 import { fireDuePipelineSchedules } from "../../services/pipelineTick";
+import { createD1UnifiedSchedulePorts } from "../../data/createUnifiedSchedulePorts";
+import { fireDueUnifiedSchedules } from "../../supra/supratik/core/fireDueUnifiedSchedules";
+import { dispatchScheduleCallbackFromWorker } from "../../supra/supratik/core/dispatchScheduleCallback";
 import type { JobStageEventRecord } from "../../data/jobStageEventPorts";
 import { createScreenerEventsWorkHandler } from "../../messaging/screenerEventsConsumer";
 import { createDeadLetterStoreAdapter, ensureDeadLetterStoreSchema } from "../../data/createDeadLetterStorePorts";
@@ -155,7 +159,7 @@ async function consumeQueuedAnalysisDoneInWorker(
     attempt,
     generate: async (input) => {
       generatedPersisted = input.result as unknown as Record<string, unknown>;
-      const { generateStockReportArtifacts } = await import("../../services/stockReportArtifacts");
+      const { generateStockReportArtifacts } = await import("@supra/doc");
       return generateStockReportArtifacts({
         env: env as never,
         storage: storage as never,
@@ -448,46 +452,33 @@ export async function handleScheduledEvent(event: any, env: Env, ctx?: any): Pro
         env as unknown as Record<string, unknown>,
       ),
       orchestrator: agent,
-      scheduledAgent: (() => {
-        const stub = actorGateway.stub<{
-          onCron(): Promise<unknown>;
-          listSchedules(): Promise<Array<{ id: string; callback: string }>>;
-          getTickHistory(): Promise<Array<{ timestamp: string }>>;
-          ensureHeartbeatAlarm(
-            intervalSeconds: number,
-            opts?: { force?: boolean },
-          ): Promise<{ armed: boolean; alreadyArmed: boolean }>;
-        }>(env.SCHEDULED_AGENT, "default");
-        return {
-          onCron: () => stub.onCron(),
-          listSchedules: () => stub.listSchedules(),
-          getTickHistory: () => stub.getTickHistory(),
-          ensureHeartbeatAlarm: (
-            intervalSeconds: number,
-            opts?: { force?: boolean },
-          ) => stub.ensureHeartbeatAlarm(intervalSeconds, opts),
-          /**
-           * Issue #6926 — the outer observation's run-history read is
-           * the D1 run ledger, not ScheduledAgent.listJobRuns (the DO
-           * half is gone: the heartbeat rows the watchdog reads are
-           * written to D1 by recordJobRun). Unbound AGENT_DB reads
-           * as an empty history (the consumer treats "no heartbeat
-           * row" as stale, never as healthy).
-           */
-          listJobRuns: async (
-            jobId?: string,
-            limit?: number,
-          ): Promise<
-            Array<{ jobId: string; operation: string; started: string }>
-          > => {
-            const store = createJobRunRecordAdapter(env);
-            if (!store) return [];
-            return jobId
-              ? store.listByJob(jobId, limit ?? 50)
-              : store.listRecent(limit ?? 50);
+      // Issue #7838 — no ScheduledAgent RPC legs: the watchdog
+      // observation reads the D1 run ledger directly, and due
+      // schedules fire through unifiedTick below.
+      scheduledAgent: {
+        listJobRuns: async (
+          jobId?: string,
+          limit?: number,
+        ): Promise<
+          Array<{ jobId: string; operation: string; started: string }>
+        > => {
+          const store = createJobRunRecordAdapter(env);
+          if (!store) return [];
+          return jobId
+            ? store.listByJob(jobId, limit ?? 50)
+            : store.listRecent(limit ?? 50);
+        },
+      },
+      unifiedTick: (now: Date) =>
+        fireDueUnifiedSchedules(
+          {
+            store: createD1UnifiedSchedulePorts({ d1: agentDbBinding(env) })
+              .unifiedSchedules,
+            dispatch: (callback, payload) =>
+              dispatchScheduleCallbackFromWorker(env, callback, payload),
           },
-        };
-      })(),
+          now,
+        ),
       // The renewal call lives in the entry point; this only binds
       // the environment (the S5-P08 thinness pin keeps the call
       // itself out of this dispatcher).

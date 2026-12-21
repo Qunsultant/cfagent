@@ -484,13 +484,13 @@ describe("5891 deleteSchedule client checks cancelled", () => {
       "fetch",
       vi.fn(async (input: any) => {
         const url = String(input);
-        if (url === "/api/schedules/gone-row" ) {
-          return Response.json({ scheduleId: "gone-row", cancelled: false });
+        if (url.includes("api_tik_schedule_delete") && url.includes("gone-row") ) {
+          return Response.json({ data: { scheduleId: "gone-row", cancelled: false } });
         }
-        if (url === "/api/schedules/refused-row") {
+        if (url.includes("api_tik_schedule_delete") && url.includes("refused-row")) {
           return Response.json({ error: "Schedule kind 'followup' cannot be deleted." }, { status: 400 });
         }
-        return Response.json({ scheduleId: "screen-1", cancelled: true });
+        return Response.json({ data: { scheduleId: "screen-1", cancelled: true } });
       }),
     );
   });

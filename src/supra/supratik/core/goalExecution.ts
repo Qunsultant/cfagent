@@ -919,7 +919,7 @@ export const scheduledAgentGoalExecutionService = {
    * when absent; on force, cancel the existing `onCron` schedules
    * only (other callbacks are left alone) and re-create. The SDK's
    * `scheduleEvery` is itself idempotent, so calling this from
-   * `onStart` is safe. Refuses a non-positive interval instead of
+   * `service-trigger` is safe. Refuses a non-positive interval instead of
    * arming a broken alarm.
    * Issue #6861 slice 1 — the arm carries its source: the payload
    * is stamped with the system provenance for the heartbeat alarm
@@ -938,28 +938,16 @@ export const scheduledAgentGoalExecutionService = {
         intervalSeconds,
       });
     }
+    // #7838 — heartbeat alarm retired: cancel any armed heartbeat
+    // alarm, arm nothing. The Worker cron firer is the clock.
+    void opts;
     const existing = await this.host.listSchedules();
-    const heartbeat = existing.filter(
-      (schedule) => schedule.callback === HEARTBEAT_ALARM_CALLBACK,
-    );
-    if (heartbeat.length > 0 && !opts?.force) {
-      return { armed: false, alreadyArmed: true };
-    }
-    if (opts?.force) {
-      for (const schedule of heartbeat) {
+    for (const schedule of existing) {
+      if (schedule.callback === HEARTBEAT_ALARM_CALLBACK) {
         await this.host.cancelSchedule(schedule.id);
       }
     }
-    const heartbeatPayload = stampScheduleProvenance(
-      {},
-      systemProvenance(HEARTBEAT_ALARM_ORIGIN),
-    );
-    await this.host.scheduleEvery(
-      intervalSeconds,
-      HEARTBEAT_ALARM_CALLBACK,
-      heartbeatPayload,
-    );
-    return { armed: true, alreadyArmed: false };
+    return { armed: false, alreadyArmed: false };
   },
 
   /**

@@ -297,6 +297,29 @@ exclusion in the PortThink adoption, not an exemption. No behavior
 change, no binding change: `instanceof` chains are preserved and the
 wrangler bindings name the classes, not the base.
 
+### W13 supersession — plain WorkflowEntrypoint host (SupraFlo decoupling, #7838)
+
+W13's ThinkWorkflow prescription is superseded. The port base
+(`PortThinkWorkflow`, name and generic signature unchanged) now
+extends the plain platform `WorkflowEntrypoint` from
+`cloudflare:workers`; no src/ module imports
+`@cloudflare/think/workflows`. Grounds: no workflow class uses agent
+tracking (`this.agent`) — runs are tracked via D1 projection rows +
+instance status, exactly as W13 recorded — so the AgentWorkflow host
+DO bought nothing, while every start had to carry the
+`__agentName`/`__agentBinding`/`__workflowName` stamp or
+`AgentWorkflow._initAgent` threw before `run()` (#4140: 324 errored
+screener firings; #5776 centralized the stamp). The stamp is deleted
+from `cfWorkflowAdapter` and `workflowInstanceSeam`; params pass
+through verbatim. W13's original blocker — WorkflowEntrypoint
+undefined under vitest — is closed by the WorkflowEntrypoint stub in
+`tests/stubs/cloudflareWorkers.ts` (aliased in vite.config.ts).
+Payload validation is not strict (no `.strict()`/unknown-key
+rejection in the workflow flows), so in-flight instances started
+with the stamp still run; new starts simply omit it. W13's
+thin-adapter shape and `any` agent-type argument (now an inert
+signature carrier) stand.
+
 ## Consequences
 
 - Every synchronous screener route (etrade, market-data, premium)

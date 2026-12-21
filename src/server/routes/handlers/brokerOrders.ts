@@ -63,7 +63,7 @@ import {
   scopedCancelLedger,
 } from "../../../services/brokerOrderCancel";
 import { createSqlCancelPreviewStore } from "../../../services/cancelPreviewStore";
-import { resolveTradingLimits } from "../../../trading";
+import { resolveTradingLimitsAsync } from "../../../trading";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
 import type { DatabaseORM } from "../../../orm";
 import type { EtradeBrokerRouteDeps } from "./etradeBroker";
@@ -247,7 +247,7 @@ export async function handleBrokerOrderRoutes(
   // handle at all, which clears the live broker-orders 500), else
   // the DO adapter over the host's sync trades repository, else
   // undefined (no persist — today's absence behaviour).
-  const trades = createTradePorts(ctx.env, ctx.getOrm?.(), { readSetting: ctx.readSettingRaw });
+  const trades = await createTradePorts(ctx.env, ctx.getOrm?.(), { readSetting: ctx.readSettingRaw });
 
   // Issue #3888: the externalized trading limits — one read/change
   // surface, resolved by src/trading/limits.ts so the engine, the
@@ -839,7 +839,7 @@ export async function handleBrokerOrderRoutes(
         );
       }
 
-      const limits = resolveTradingLimits({
+      const limits = await resolveTradingLimitsAsync({
         symbol,
         env: ctx.env,
         readSetting: (key) => ctx.readSettingRaw(key),
@@ -919,7 +919,7 @@ export async function handleBrokerOrderRoutes(
         );
       }
 
-      const limits = resolveTradingLimits({
+      const limits = await resolveTradingLimitsAsync({
         env: ctx.env,
         readSetting: (key) => ctx.readSettingRaw(key),
       });

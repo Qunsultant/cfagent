@@ -85,7 +85,7 @@ describe("AdminQueueWipePanel", () => {
               : FULL_DUMP,
           );
         }
-        if (url === "/api/schedules/cancel-all" && body.confirm !== true) {
+        if (url === "/api/v2/tik/api_tik_schedule_cancel_all" && body.confirm !== true) {
           return jsonResponse({
             cancelled: 0,
             confirmRequired: true,
@@ -97,7 +97,7 @@ describe("AdminQueueWipePanel", () => {
             pausedPreserved: 1,
           });
         }
-        if (url === "/api/schedules/cancel-all" && body.confirm === true) {
+        if (url === "/api/v2/tik/api_tik_schedule_cancel_all" && body.confirm === true) {
           wiped = true;
           return jsonResponse({ cancelled: 2, cancelledIds: ["a1", "b2"], failed: [], pausedPreserved: 1 });
         }

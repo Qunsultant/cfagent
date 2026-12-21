@@ -2,7 +2,7 @@
  * Issue #7146 (Gap 3) — the shared read-only coverage probe for a
  * no-email stock screen run: would the gate cover this run without
  * minting a checkout? This is the ONE probe the UI seam
- * (paidStockScreenSeam) and the mesh door (meshScreenDoor) both
+ * (paidStockScreenSeam) and the generated screener door both
  * use — it was extracted verbatim from the seam so the two
  * surfaces cannot drift apart (the door previously had no probe
  * at all, so a covered-free Copilot request dead-ended on

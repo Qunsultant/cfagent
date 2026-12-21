@@ -27,7 +27,7 @@
 import { OpenAPIHono, z } from "@hono/zod-openapi";
 import { handleBrokerOrderWorkerRoutes } from "../../../server/routes/brokerOrdersWorkerApi";
 import { handleBrokerScreenerWorkerRoutes } from "../../../server/routes/brokerScreenerWorkerApi";
-import { handleTradingApproveRoutes, handleTradingOmniRoutes, handleTradingScheduleRoutes } from "../../../server/routes/trading";
+import { handleTradingApproveRoutes, handleTradingOmniRoutes, handleTradingLedgerRoutes } from "../../../server/routes/trading";
 import { handleTradingBrokerWorkerRoutes } from "../../../server/routes/tradingBrokerApi";
 import type { Env } from "../../../types";
 import {
@@ -147,7 +147,7 @@ export function registerTradingRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
     },
     {
       method: "get",
-      path: "/api/broker/positions",
+      path: "/api/v2/broker/positions",
       summary: "List open brokerage positions",
       handler: wrapTradingBroker,
       responseSchema: BrokerReadResultResponseSchema,
@@ -345,7 +345,7 @@ export function registerTradingRoutes(app: OpenAPIHono<DomainHonoEnv>): void {
       method: "get",
       path: "/api/ledger/runs",
       summary: "Read chronological ledger of trading & execution runs",
-      handler: (req, env, url, path) => handleTradingScheduleRoutes(req, env, url, path),
+      handler: (req, env, url, path) => handleTradingLedgerRoutes(req, env, url, path),
       requestQuery: LedgerRunsQuerySchema,
       responseSchema: LedgerRunsResponseSchema,
     },

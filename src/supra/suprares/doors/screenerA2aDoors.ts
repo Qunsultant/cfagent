@@ -55,6 +55,14 @@ import { createScreenerDoors } from "../doors/screenerDoors";
 import type { PlatformContext } from "../../supraset/core/platformContext";
 import { screenerPlatformContextFor } from "./screenerPlatformContext";
 import { pickerEntry } from "../../suprareg/catalogue/index";
+import {
+  audienceRefusalBody,
+  classifyScreenerCaller,
+  minimumPersonaForSurface,
+  personaMeetsAudience,
+  type ScreenerCaller,
+} from "./screenerPersona";
+import type { PersonaId } from "../../supraset/core/personaSettings";
 import type { ScenarioDefinition } from "../../../services/goalScenarioEngine";
 
 /**
@@ -81,6 +89,7 @@ export type ScreenerA2AOperation = (typeof SCREENER_A2A_OPERATIONS)[number];
 export const GOAL_TASK_READBACK_LIMIT = 200;
 
 type ScreenerA2AErrorToken =
+  | "forbidden"
   | "missing_operation"
   | "unknown_operation"
   | "invalid_input"
@@ -94,6 +103,7 @@ type ScreenerA2AErrorToken =
  * ERR_TOOL_EXECUTION_FAILED. No catalog keys are invented here.
  */
 const SCREENER_A2A_CATALOG_CODES: Record<ScreenerA2AErrorToken, AgentErrorCode> = {
+  forbidden: AgentErrorCode.UNKNOWN_AGENT_ERROR,
   missing_operation: AgentErrorCode.UNKNOWN_AGENT_ERROR,
   unknown_operation: AgentErrorCode.UNKNOWN_AGENT_ERROR,
   invalid_input: AgentErrorCode.UNKNOWN_AGENT_ERROR,
@@ -135,7 +145,24 @@ export interface ScreenerA2ADoors {
   listScreenerTasks(userLogin: string, limit?: number): Promise<ScreenerTask[]>;
 }
 
+/**
+ * Persona enforcement (#7838/#7946): each A2A operation's nav
+ * surface; its audience is derived from personaCompositions
+ * (run/latest/history consumer research/execution; list_tasks
+ * is the job ledger — schedules:list, tenant minimum). The A2A
+ * caller is the service principal (tenant), never an end user.
+ */
+export const SCREENER_A2A_OPERATION_SURFACES: Record<ScreenerA2AOperation, string> = {
+  "screener.run_screen": "stock-screener-v2:screener",
+  "screener.run_goal_screen": "goal-screen",
+  "screener.latest": "stock-screener-v2:runs",
+  "screener.history": "stock-screener-v2:runs",
+  "screener.list_tasks": "schedules:list",
+};
+
 export interface ScreenerA2ADeps {
+  /** Test seam: persona classification (production: service principal). */
+  classifyCaller?: (env: Env, caller: ScreenerCaller) => Promise<PersonaId | null>;
   /**
    * The SupraRes read doors. Optional: absent, the dispatch builds
    * the real doors from env (createScreenerDoors); tests inject a
@@ -506,6 +533,25 @@ export async function dispatchScreenerA2A(
     trigger: typeof args.trigger === "string" ? args.trigger : undefined,
   });
   try {
+    const surface = SCREENER_A2A_OPERATION_SURFACES[op];
+    const audience = minimumPersonaForSurface(surface) ?? "admin";
+    const persona = await (deps.classifyCaller ?? classifyScreenerCaller)(env, {
+      userLogin: getServiceUserLogin(env) ?? "",
+      principalKind: "service-token",
+    });
+    if (!personaMeetsAudience(persona, audience)) {
+      const refusal = audienceRefusalBody(op, audience, persona);
+      return {
+        ok: false,
+        operation,
+        code: "forbidden",
+        errorToken: screenerErrorCatalogCode("forbidden"),
+        correlationId,
+        platformContext,
+        result: refusal,
+        error: refusal.error,
+      };
+    }
     const { result, failureError } = await executeOperation(op, args, env, deps);
     if (failureError !== undefined) {
       return {

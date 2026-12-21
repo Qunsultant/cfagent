@@ -23,7 +23,7 @@
  *   owns (#7606).
  * - core/ — the deterministic services: tick/tickEngine,
  *   callbacks and callback execution, goals/stores, synthesized
- *   schedules, approvals, agentic loop, watchdog, onStart,
+ *   schedules, approvals, agentic loop, watchdog, service triggers,
  *   async jobs, settings, contexts, research, copilot,
  *   retention, audit, jobs, autopilot.
  * - doors/ — schedules routes, discrete-job dispatch, MCP,
@@ -86,7 +86,10 @@ export * from "./core/autopilot";
 export * from "./core/feedSchedules";
 export { scheduledAgentStoresService } from "./core/stores";
 export { scheduledAgentWatchdogService } from "./core/watchdog";
-export { scheduledAgentOnStartService } from "./core/onStart";
+export { scheduledAgentServiceTriggerService } from "./core/serviceTriggers";
+export { createD1ScheduleAlarms, isD1AlarmRecord, d1RecordToAlarm } from "./adapters/d1Alarms";
+export { fireDueUnifiedSchedules, type UnifiedFirerDeps, type UnifiedFirerResult } from "./core/fireDueUnifiedSchedules";
+export { dispatchScheduleCallbackFromWorker } from "./core/dispatchScheduleCallback";
 export { scheduledAgentContextsService } from "./core/contexts";
 export { scheduledAgentAsyncJobsService } from "./core/asyncJobsHost";
 export { scheduledAgentSettingsService } from "./core/settings";

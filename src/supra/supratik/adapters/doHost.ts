@@ -27,7 +27,7 @@
 import { scheduledAgentStoresService } from "../core/stores";
 import { scheduledAgentWatchdogService } from "../core/watchdog";
 import { scheduledAgentPipelineService } from "../doors/pipeline";
-import { scheduledAgentOnStartService } from "../core/onStart";
+import { scheduledAgentServiceTriggerService } from "../core/serviceTriggers";
 import { scheduledAgentRequestService } from "../doors/request";
 import { scheduledAgentContextsService } from "../core/contexts";
 import { scheduledAgentAsyncJobsService } from "../core/asyncJobsHost";
@@ -55,7 +55,7 @@ export const scheduledAgentService = {
   ...scheduledAgentStoresService,
   ...scheduledAgentWatchdogService,
   ...scheduledAgentPipelineService,
-  ...scheduledAgentOnStartService,
+  ...scheduledAgentServiceTriggerService,
   ...scheduledAgentRequestService,
   ...scheduledAgentContextsService,
   ...scheduledAgentAsyncJobsService,
@@ -153,7 +153,6 @@ function createHostPort(agent: AgentLike): ScheduledAgentHostPort {
       typeof base.reconcileScheduledTasks === "function"
         ? () => hostMethod(agent, "reconcileScheduledTasks")()
         : undefined,
-    superOnStart: (props) => base.onStart.call(agent, props),
     superBeforeTurn: (ctx) => base.beforeTurn.call(agent, ctx),
     get activeTurn() {
       return agent.activeTurn;

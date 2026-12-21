@@ -38,8 +38,8 @@ describe("Issue #1793 — Screener Presets Layout and Report Persistence", () =>
     expect(doors).toContain('screenerPdf: "screener:latest.pdf"');
   });
 
-  it("StockHub wraps preset manager and criteria panel in full-width responsive deck (#2896)", () => {
-    const src = readFileSync(path.join(repoRoot, "src/client/StockHub.tsx"), "utf-8");
+  it("EquityHub wraps preset manager and criteria panel in full-width responsive deck (#2896)", () => {
+    const src = readFileSync(path.join(repoRoot, "src/client/EquityHub.tsx"), "utf-8");
     // The bespoke `screener-criteria-presets-deck` div is a responsive
     // Grid after the #3051 primitives migration (autofit-lg is
     // minmax(360px, 1fr), the old deck's grid); the preset manager and
@@ -57,7 +57,7 @@ describe("Issue #1793 — Screener Presets Layout and Report Persistence", () =>
 
   it("RawContractsScreener wraps preset manager and options criteria panel in full-width deck", () => {
     const src = readFileSync(path.join(repoRoot, "src/client/options/RawContractsScreener.tsx"), "utf-8");
-    // Same responsive-Grid deck as StockHub after #3051 (a bare <div>
+    // Same responsive-Grid deck as EquityHub after #3051 (a bare <div>
     // here would stack the panels; the deck keeps them side-by-side).
     const presetIndex = src.indexOf("<ScreenerPresetManager");
     expect(presetIndex).toBeGreaterThan(-1);
@@ -70,8 +70,8 @@ describe("Issue #1793 — Screener Presets Layout and Report Persistence", () =>
     expect(deckClose).toBeGreaterThan(criteriaIndex);
   });
 
-  it("StockHub manualResult retains full report and quote trace metadata (#2896)", () => {
-    const src = readFileSync(path.join(repoRoot, "src/client/StockHub.tsx"), "utf-8");
+  it("EquityHub manualResult retains full report and quote trace metadata (#2896)", () => {
+    const src = readFileSync(path.join(repoRoot, "src/client/EquityHub.tsx"), "utf-8");
     expect(src).toContain("pdfStatus: (data as any).pdfStatus");
     expect(src).toContain("pdfError: (data as any).pdfError");
     expect(src).toContain("xlsxKey: (data as any).xlsxKey");

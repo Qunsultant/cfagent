@@ -180,7 +180,7 @@ import {
   TRADING_PAID_SERVICES,
   payerScopeId,
 } from "../src/services/agenticPayments";
-import { createInMemoryCanonicalReportStorePorts } from "../src/data/createCanonicalReportStorePorts";
+import { createInMemoryCanonicalReportStorePorts } from "@supra/doc/storage";
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { MockD1Database } from "./mock-d1";

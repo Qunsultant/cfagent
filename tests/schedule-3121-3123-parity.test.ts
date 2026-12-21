@@ -566,7 +566,7 @@ describe("3123-P07 one management path", () => {
     expect(source("src/server/routes/handlers/schedules.ts")).toContain("unifiedScheduleManagement");
     expect(source("src/server/routes/handlers/schedules.ts")).not.toContain("pausedStore()");
     expect(source("src/server/routes/handlers/schedules.ts")).not.toContain("pausedRecordToListItem");
-    expect(source("src/supra/supratik/core/onStart.ts")).toContain("unifiedScheduleManagement");
+    expect(source("src/supra/supratik/core/serviceTriggers.ts")).toContain("unifiedScheduleManagement");
   });
 
   it("the panels make no direct schedule fetches", () => {

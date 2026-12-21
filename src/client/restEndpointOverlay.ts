@@ -207,13 +207,13 @@ export const REST_ENDPOINT_OVERLAY: RestEndpointOverlayEntry[] = [
   -d '{"draftId":"pay_1a2b3c4d","decision":"approved","note":"Approved"}'`,
   },
   {
-    route: "POST /api/mcp",
+    route: "POST /mcp/v2",
     id: "api_mcp_jsonrpc",
     category: "System & Audit",
     title: "MCP JSON-RPC 2.0 Endpoint",
     description: "Unified Model Context Protocol handler supporting initialize, ping, tools/list, tools/call, resources/list, resources/read, prompts/list, prompts/get.",
     sampleBody: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_revenue_summary", arguments: {} } },
-    sampleCurl: `curl -X POST https://agent.openaimp.com/api/mcp \\
+    sampleCurl: `curl -X POST https://agent.openaimp.com/mcp/v2 \\
   -H "Content-Type: application/json" \\
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`,
   },

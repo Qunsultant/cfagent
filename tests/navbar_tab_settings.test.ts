@@ -12,8 +12,10 @@ import {
   completeVisibleTabs,
   derivePresetKey,
   leftNavConfigIds,
+  leftNavSectionIds,
 } from "../src/client/navPresets";
 import { TAB_TO_FEATURE_MAP } from "../src/client/featureFlags";
+import { personaCompositionTopIds } from "./navRegistryDerived";
 
 /** Every feature flag on: pins the map/parent behaviour, not the flags. */
 const ALL_FLAGS_ON: Record<string, boolean> = Object.fromEntries(
@@ -27,7 +29,9 @@ describe("Navbar Visible Tabs Settings", () => {
     }
   });
 
-  it("provides the eight decided presets and no retired keys", () => {
+  // #7838: the eight decided presets plus the four persona-
+  // composition presets (consumer/tenant/platform-composition/admin).
+  it("provides the twelve presets and no retired keys", () => {
     expect(NAV_PRESET_KEYS).toEqual([
       "alltabs",
       "research",
@@ -37,6 +41,10 @@ describe("Navbar Visible Tabs Settings", () => {
       "platform",
       "minimal",
       "none",
+      "consumer",
+      "tenant",
+      "platform-composition",
+      "admin",
     ]);
     expect(Object.keys(NAV_TAB_PRESETS).sort()).toEqual(
       [...NAV_PRESET_KEYS].sort(),
@@ -48,17 +56,40 @@ describe("Navbar Visible Tabs Settings", () => {
       (NAV_TAB_PRESETS as Record<string, unknown>).traderFocus,
     ).toBeUndefined();
 
-    // Measured on main at build time: 26 left-nav config ids.
+    // #7838: on-counts derive from the built config / registry
+    // compositions, not hand numbers.
     const countOn = (map: Record<string, boolean>) =>
       Object.values(map).filter(Boolean).length;
-    expect(countOn(NAV_TAB_PRESETS.alltabs)).toBe(26);
-    expect(countOn(NAV_TAB_PRESETS.research)).toBe(7);
+    const onIds = (map: Record<string, boolean>) =>
+      Object.entries(map)
+        .filter(([, on]) => on)
+        .map(([id]) => id)
+        .sort();
+    expect(onIds(NAV_TAB_PRESETS.alltabs)).toEqual(
+      [...leftNavConfigIds()].sort(),
+    );
+    expect(onIds(NAV_TAB_PRESETS.research)).toEqual(
+      [...leftNavSectionIds("Intelligence")].sort(),
+    );
     expect(countOn(NAV_TAB_PRESETS.trading)).toBe(6);
     expect(countOn(NAV_TAB_PRESETS.payment)).toBe(4);
     expect(countOn(NAV_TAB_PRESETS.marketing)).toBe(2);
     expect(countOn(NAV_TAB_PRESETS.platform)).toBe(8);
-    expect(countOn(NAV_TAB_PRESETS.minimal)).toBe(5);
+    expect(countOn(NAV_TAB_PRESETS.minimal)).toBe(6);
     expect(countOn(NAV_TAB_PRESETS.none)).toBe(0);
+    // #7838 composition presets: exactly the top-level ids of each
+    // registry composition; admin is the whole menu (= alltabs).
+    expect(onIds(NAV_TAB_PRESETS.consumer)).toEqual(
+      [...personaCompositionTopIds("consumer")].sort(),
+    );
+    expect(onIds(NAV_TAB_PRESETS.tenant)).toEqual(
+      [...personaCompositionTopIds("tenant")].sort(),
+    );
+    expect(onIds(NAV_TAB_PRESETS["platform-composition"])).toEqual(
+      [...personaCompositionTopIds("platform")].sort(),
+    );
+    expect(NAV_TAB_PRESETS.admin).toEqual(NAV_TAB_PRESETS.alltabs);
+    expect(countOn(NAV_TAB_PRESETS.admin)).toBe(leftNavConfigIds().length);
 
     // Every preset map is keyed by the config ids, nothing else.
     const configIds = leftNavConfigIds();
@@ -73,7 +104,7 @@ describe("Navbar Visible Tabs Settings", () => {
     // Research is the Intelligence section (ooda joined it in #5116,
     // so the decided six-id list is seven on current main).
     for (const id of [
-      "stock-hub",
+      "stock-screener-v2",
       "options-screener",
       "goal-screen",
       "ooda",
@@ -96,7 +127,7 @@ describe("Navbar Visible Tabs Settings", () => {
     ]) {
       expect(NAV_TAB_PRESETS.trading[id]).toBe(true);
     }
-    expect(NAV_TAB_PRESETS.trading["stock-hub"]).toBe(false);
+    expect(NAV_TAB_PRESETS.trading["stock-screener-v2"]).toBe(false);
 
     // Payment is the Billing section plus sandbox.
     for (const id of ["orders", "billing", "payments", "sandbox"]) {
@@ -122,7 +153,7 @@ describe("Navbar Visible Tabs Settings", () => {
       "autopilot",
       "order",
       "portfolio",
-      "stock-hub",
+      "stock-screener-v2",
       "chat",
     ]) {
       expect(NAV_TAB_PRESETS.minimal[id]).toBe(true);
@@ -177,7 +208,7 @@ describe("Navbar Visible Tabs Settings", () => {
     expect(isNavIdVisible("orders", legacy)).toBe(false);
     expect(isNavIdVisible("schedules", legacy)).toBe(false);
     expect(isNavIdVisible("sandbox", legacy)).toBe(false);
-    expect(isNavIdVisible("stock-hub", legacy)).toBe(true);
+    expect(isNavIdVisible("stock-screener-v2", legacy)).toBe(true);
     expect(isNavIdVisible("docs", legacy)).toBe(true);
     // No map at all (tests, unmounted shell) still shows everything.
     expect(isNavIdVisible("goal-screen")).toBe(true);
@@ -247,7 +278,7 @@ describe("Navbar Visible Tabs Settings", () => {
     expect(derivePresetKey(buildPresetMap("none"))).toBe("none");
     const custom = {
       ...buildPresetMap("minimal"),
-      "stock-hub": false,
+      "stock-screener-v2": false,
     };
     expect(derivePresetKey(custom)).toBeNull();
   });
@@ -266,7 +297,7 @@ describe("Navbar Visible Tabs Settings", () => {
     const completed = completeVisibleTabs(legacy, "minimal");
     expect(completed.autopilot).toBe(false);
     expect(completed["goal-screen"]).toBe(false);
-    expect(completed["stock-hub"]).toBe(true);
+    expect(completed["stock-screener-v2"]).toBe(true);
     // Legacy deselect-all (no preset key ever written): stays empty.
     const deselectAll: Record<string, boolean> = {};
     for (const item of NAVIGATION_ITEMS) deselectAll[item.id] = false;

@@ -1,13 +1,13 @@
 /**
  * Issue #618 (phase-2 P2-3.3) — the stale-task sweep from #615 is wired
  * into the orchestrator's existing maintenance path: a scheduled
- * callback sweeps both ledgers for the instance's user, onStart runs
+ * callback sweeps both ledgers for the instance's user, service trigger runs
  * one sweep immediately, and the recurring sweep is a stored monthly
- * schedule seeded by the onStart reconcile (#6503 — the 6-hourly
+ * schedule seeded by the service-trigger reconcile (#6503 — the 6-hourly
  * interval arm and its ensureStaleSweepSchedule are retired).
  *
  * Issue #3121 (SupraTik phase 1) — the dispatch + reconcile moved to
- * ScheduledAgent (items 2–3): the onStart reconcile leg and the
+ * ScheduledAgent (items 2–3): the service-trigger reconcile leg and the
  * callback methods live on ScheduledAgent now; the one-shot sweep legs
  * stay on the orchestrator's onStart too (additive, per-instance rows),
  * and the ledger-sweep execution stays in
@@ -31,7 +31,7 @@ const orchestrator = fs.readFileSync(
 // #7606: onStart + callback wrappers live in the SupraTik core.
 const scheduler =
   fs.readFileSync(
-    path.join(process.cwd(), "src/supra/supratik/core/onStart.ts"),
+    path.join(process.cwd(), "src/supra/supratik/core/serviceTriggers.ts"),
     "utf8"
   ) +
   "\n" +
@@ -110,9 +110,9 @@ describe("stale sweep wiring (#618)", () => {
     expect(orchestrator).not.toContain("ensureStaleSweepSchedule");
   });
 
-  it("the onStart reconcile seeds the stored schedule idempotently (get-first)", () => {
+  it("the service-trigger reconcile seeds the stored schedule idempotently (get-first)", () => {
     // The reconcile leg moved to ScheduledAgent's onStart (item 3).
-    const start = schedulerRegion("async onStart(");
+    const start = schedulerRegion("async runServiceTriggers(");
     expect(start).toContain("reconcileSystemScheduleRecords");
     // Issue #7420 — the sweep definitions live in config now, not
     // in the seed function's literals: the seed derives from
@@ -138,13 +138,13 @@ describe("stale sweep wiring (#618)", () => {
     );
   });
 
-  it("onStart runs an initial sweep and reconciles the stored schedule", () => {
+  it("service trigger runs an initial sweep and reconciles the stored schedule", () => {
     // SupraTik phase 1, item 6: the one-shot ledger-sweep leg moved
     // to ScheduledAgent's onStart with the job's home (the sweep
     // targets shared tables, so a second one-shot on the
     // orchestrator would be pure duplication); the reconcile leg
     // lives there since item 3. Both assertions read the scheduler.
-    const start = schedulerRegion("async onStart(");
+    const start = schedulerRegion("async runServiceTriggers(");
     expect(start).toContain("sweepStaleLedgerTasks");
     expect(start).toContain("reconcileSystemScheduleRecords");
   });
@@ -181,9 +181,9 @@ describe("stale async-job sweep wiring (#3784)", () => {
     expect(orchestrator).not.toContain("ensureStaleAsyncJobSweepSchedule");
   });
 
-  it("the onStart reconcile seeds the stored schedule idempotently (get-first)", () => {
+  it("the service-trigger reconcile seeds the stored schedule idempotently (get-first)", () => {
     // The reconcile leg moved to ScheduledAgent's onStart (item 3).
-    const start = schedulerRegion("async onStart(");
+    const start = schedulerRegion("async runServiceTriggers(");
     expect(start).toContain("reconcileSystemScheduleRecords");
     // Issue #7420 — the sweep definitions live in config now, not
     // in the seed function's literals: the seed derives from
@@ -206,12 +206,13 @@ describe("stale async-job sweep wiring (#3784)", () => {
     );
   });
 
-  it("onStart runs an initial async-job sweep and reconciles the stored schedule", () => {
-    // The one-shot sweep leg stays on the orchestrator's onStart
-    // (additive, per-instance rows — item 5); the reconcile leg lives
-    // on ScheduledAgent's onStart (item 3).
+  it("orchestrator onStart is empty; the stored schedule reconciles on ScheduledAgent", () => {
+    // #7893: nothing deterministic runs on Orchestrator wake — the
+    // one-shot sweep leg is deleted; the stored-schedule stale
+    // sweep is the recovery path. The reconcile leg lives on
+    // ScheduledAgent's service trigger (item 3).
     const start = region("async onStart(");
-    expect(start).toContain("sweepStaleAsyncJobs");
-    expect(schedulerRegion("async onStart(")).toContain("reconcileSystemScheduleRecords");
+    expect(start).not.toContain("sweepStaleAsyncJobs");
+    expect(schedulerRegion("async runServiceTriggers(")).toContain("reconcileSystemScheduleRecords");
   });
 });

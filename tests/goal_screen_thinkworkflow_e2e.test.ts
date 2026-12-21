@@ -1,6 +1,6 @@
 /**
  * Issue #2625 — Goal Screen end-to-end execution:
- * 1. Underlying ThinkWorkflow (JobPipelineWorkflow) orchestration for goal-screen runs.
+ * 1. Underlying workflow host (JobPipelineWorkflow, plain WorkflowEntrypoint) orchestration for goal-screen runs.
  * 2. Complete artifact generation and storage (PDF, XLSX, CSV) in blob storage.
  * 3. Persistence of canonical reports and job outcomes with report references.
  * 4. Serving all three artifact formats via /api/screening/goal-screen/report.{pdf,xlsx,csv}.
@@ -15,7 +15,7 @@
  * does. No child workflows, no poll loop, no virtual clock.
  */
 import { describe, expect, it, vi } from "vitest";
-import { ThinkWorkflow } from "@cloudflare/think/workflows";
+import { WorkflowEntrypoint } from "cloudflare:workers";
 import * as XLSX from "@e965/xlsx";
 import { JobPipelineWorkflow } from "../src/workflows/jobPipelineWorkflow";
 import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
@@ -37,7 +37,7 @@ import {
   generateGoalScreenCsv,
   generateGoalScreenPdf,
   generateGoalScreenXlsx,
-} from "../src/services/goalScreenReports";
+} from "@supra/doc";
 import { persistWorkflowGoalScreenReport } from "@supra/pub/screen";
 import { handleScreenerResearchRoutes } from "../src/server/routes/handlers/screenerResearch";
 import { getScheduledReportById } from "../src/services/scheduledReports";
@@ -121,9 +121,9 @@ class InMemoryBlobStorage {
   }
 }
 
-describe("Goal Screen ThinkWorkflow & Reports End-to-End (#2625)", () => {
-  it("JobPipelineWorkflow extends ThinkWorkflow", () => {
-    expect(JobPipelineWorkflow.prototype instanceof ThinkWorkflow).toBe(true);
+describe("Goal Screen Workflow & Reports End-to-End (#2625)", () => {
+  it("JobPipelineWorkflow extends plain WorkflowEntrypoint (SupraFlo decoupling)", () => {
+    expect(JobPipelineWorkflow.prototype instanceof WorkflowEntrypoint).toBe(true);
   });
 
   it("produces valid PDF, XLSX, and CSV artifacts with matching schemas", async () => {
@@ -347,9 +347,9 @@ describe("Goal Screen ThinkWorkflow & Reports End-to-End (#2625)", () => {
 
     const screenerAgent = {
       getGoalScreenArtifactByKey: vi.fn(async (key: string) => {
-        const { isGoalScreenArtifactKey } = await import("../src/services/goalScreenReports");
+        const { isGoalScreenArtifactKey } = await import("@supra/doc");
         if (!isGoalScreenArtifactKey(key)) return null;
-        const { getReportPdf } = await import("../src/services/reportBlobStore");
+        const { getReportPdf } = await import("@supra/doc/storage");
         return getReportPdf(env, blobStorage, key);
       }),
     };

@@ -6,7 +6,7 @@
  *   badge  "Alpaca LIVE TRADING"        (server had resolved environment: TEST)
  *   copy   "connected live Alpaca â€¦"    (same)
  *   hero   "ACTIVE POSITIONS 0"         (before â†» Refresh Positions)
- *   API    /api/broker/positions 200 {environment:"paper", result:{positions:[MSFT x2]}}
+ *   API    /api/v2/broker/positions 200 {environment:"paper", result:{positions:[MSFT x2]}}
  */
 import { describe, expect, it } from "vitest";
 import { heroTradingType, portfolioSummary } from "../src/client/brokerPortfolio";

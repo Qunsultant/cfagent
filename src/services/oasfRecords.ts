@@ -41,6 +41,7 @@
 import { AGENT_CARDS, type AgentCard } from "../a2a/agent-cards";
 import {
   MESH_SURFACES,
+  MESH_TOOL_FAMILIES,
   getIdentityRecord,
   mcpCommandOwners,
 } from "../agents/registry";
@@ -211,6 +212,9 @@ export const CAPABILITY_OASF_SKILLS: Record<string, OasfSkillRef[]> = {
  * missing here fails generation loudly.
  */
 export const MCP_FAMILY_OASF_SKILLS: Record<string, OasfSkillRef[]> = {
+  "generated-screener-doors": [SK.financialReporting, SK.regulatedFinanceOperations],
+  // #7466: SupraSoc BizCopilot direct doors (account/channel admin).
+  "suprasoc-bizcopilot-doors": [SK.taskManagement, SK.teamMessaging, SK.paymentsIntegration],
   "core-mcp-commands": [
     SK.ragDocumentOrDatabaseQa,
     SK.paymentsIntegration,
@@ -331,7 +335,9 @@ export function oasfSkillsForCapability(capability: string): OasfSkillRef[] {
 }
 
 export function oasfSkillsForMcpTool(toolName: string): OasfSkillRef[] {
-  const familyId = mcpCommandOwners().get(toolName);
+  const familyId =
+    mcpCommandOwners().get(toolName) ??
+    MESH_TOOL_FAMILIES.find((f) => f.toolNames?.includes(toolName))?.id;
   if (!familyId) {
     throw new Error(
       `oasf: unmapped MCP tool "${toolName}" — no owning family in MESH_TOOL_FAMILIES (registry drift)`,

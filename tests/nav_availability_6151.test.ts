@@ -21,8 +21,9 @@
  * - Persona is classified server-side from the resolved tenant +
  *   memberships (platform-admin via holdsPlatformAdmin, tenant-admin
  *   via a live tenant-scope binding, else paid/non-paid by tier).
- *   Admin personas see the entire menu; non-paid sees the non-paid
- *   default. S1's four persona defaults are all alltabs-equivalent.
+ *   #7838 persona defaults: platform-admin → admin (the entire
+ *   menu), tenant-admin → tenant, paid/non-paid → consumer; each
+ *   visibleTabs map is that composition's exact expansion.
  *   S2 narrows below: a nav id named in the product→menu mapping
  *   stays visible only while the caller holds an active subscription
  *   for a product that enables it (admin personas bypass the
@@ -295,14 +296,16 @@ describe("GET /api/platform/nav-availability (#6151 S1)", () => {
     const body = (await res?.json()) as Record<string, unknown>;
     expect(body.ok).toBe(true);
     expect(body.persona).toBe("non-paid");
-    expect(body.personaDefault).toBe("alltabs");
+    // #7838: non-paid default is the consumer composition.
+    expect(body.personaDefault).toBe("consumer");
     expect(body.tier).toBe("Free");
     expect(body.availablePresets).toEqual(Object.keys(NAV_TAB_PRESETS));
     const visibleTabs = body.visibleTabs as Record<string, boolean>;
     const ids = enumerateNavAvailabilityIds();
     expect(Object.keys(visibleTabs).sort()).toEqual([...ids].sort());
     expect(ids.length).toBeGreaterThan(0);
-    expect(Object.values(visibleTabs).every((v) => v === true)).toBe(true);
+    // #7838: exact consumer-composition expansion, not alltabs.
+    expect(visibleTabs).toEqual(expandPresetKey("consumer"));
   });
 
   it("returns the paid default for a Subscribed member, tier flowing through", async () => {
@@ -315,10 +318,11 @@ describe("GET /api/platform/nav-availability (#6151 S1)", () => {
     expect(res?.status).toBe(200);
     const body = (await res?.json()) as Record<string, unknown>;
     expect(body.persona).toBe("paid");
-    expect(body.personaDefault).toBe("alltabs");
+    // #7838: paid default is the consumer composition.
+    expect(body.personaDefault).toBe("consumer");
     expect(body.tier).toBe("Subscribed");
     const visibleTabs = body.visibleTabs as Record<string, boolean>;
-    expect(Object.values(visibleTabs).every((v) => v === true)).toBe(true);
+    expect(visibleTabs).toEqual(expandPresetKey("consumer"));
   });
 
   it("a Free account with only an expired subscription resolves tier Free", async () => {
@@ -334,7 +338,8 @@ describe("GET /api/platform/nav-availability (#6151 S1)", () => {
     expect(body.persona).toBe("non-paid");
   });
 
-  it("a tenant-admin sees the entire menu", async () => {
+  // #7838: tenant-admin default is the tenant composition, not alltabs.
+  it("a tenant-admin sees exactly the tenant composition", async () => {
     const world = makeWorld();
     await seedMember(world, { role: "tenant-admin" });
     await seedAccount(world, { tier: "Free" });
@@ -343,8 +348,9 @@ describe("GET /api/platform/nav-availability (#6151 S1)", () => {
     expect(res?.status).toBe(200);
     const body = (await res?.json()) as Record<string, unknown>;
     expect(body.persona).toBe("tenant-admin");
+    expect(body.personaDefault).toBe("tenant");
     const visibleTabs = body.visibleTabs as Record<string, boolean>;
-    expect(Object.values(visibleTabs).every((v) => v === true)).toBe(true);
+    expect(visibleTabs).toEqual(expandPresetKey("tenant"));
   });
 
   it("a platform-admin (platform-scope binding + tenant membership) sees the entire menu", async () => {
@@ -361,7 +367,10 @@ describe("GET /api/platform/nav-availability (#6151 S1)", () => {
     expect(res?.status).toBe(200);
     const body = (await res?.json()) as Record<string, unknown>;
     expect(body.persona).toBe("platform-admin");
+    // #7838: platform-admin default is the admin composition.
+    expect(body.personaDefault).toBe("admin");
     const visibleTabs = body.visibleTabs as Record<string, boolean>;
+    expect(visibleTabs).toEqual(expandPresetKey("admin"));
     expect(Object.values(visibleTabs).every((v) => v === true)).toBe(true);
   });
 
@@ -469,7 +478,7 @@ describe("GET /api/platform/nav-availability — subscription gating (#6151 S2)"
   const MAPPING: ProductMenuMappingEntry[] = [
     {
       productId: "prod-sub-premium",
-      navIds: ["options-screener", "options-screener:discovery", "stock-hub"],
+      navIds: ["options-screener", "options-screener:discovery", "stock-screener-v2"],
     },
     { productId: "prod-sub-basic", navIds: ["autopilot"] },
   ];
@@ -497,7 +506,7 @@ describe("GET /api/platform/nav-availability — subscription gating (#6151 S2)"
     const visibleTabs = body.visibleTabs as Record<string, boolean>;
     expect(visibleTabs["options-screener"]).toBe(true);
     expect(visibleTabs["options-screener:discovery"]).toBe(true);
-    expect(visibleTabs["stock-hub"]).toBe(true);
+    expect(visibleTabs["stock-screener-v2"]).toBe(true);
     // Basic is not held: its menu stays gated off.
     expect(visibleTabs["autopilot"]).toBe(false);
     // Unmapped ids pass through from the persona default.
@@ -519,7 +528,7 @@ describe("GET /api/platform/nav-availability — subscription gating (#6151 S2)"
     const visibleTabs = body.visibleTabs as Record<string, boolean>;
     expect(visibleTabs["options-screener"]).toBe(false);
     expect(visibleTabs["options-screener:discovery"]).toBe(false);
-    expect(visibleTabs["stock-hub"]).toBe(false);
+    expect(visibleTabs["stock-screener-v2"]).toBe(false);
     expect(visibleTabs["autopilot"]).toBe(false);
     expect(visibleTabs["order"]).toBe(true);
   });
@@ -535,7 +544,7 @@ describe("GET /api/platform/nav-availability — subscription gating (#6151 S2)"
     expect(body.persona).toBe("paid");
     const visibleTabs = body.visibleTabs as Record<string, boolean>;
     expect(visibleTabs["options-screener"]).toBe(true);
-    expect(visibleTabs["stock-hub"]).toBe(true);
+    expect(visibleTabs["stock-screener-v2"]).toBe(true);
   });
 
   it("refund revokes immediately", async () => {
@@ -561,7 +570,7 @@ describe("GET /api/platform/nav-availability — subscription gating (#6151 S2)"
     expect(body.persona).toBe("non-paid");
     const visibleTabs = body.visibleTabs as Record<string, boolean>;
     expect(visibleTabs["options-screener"]).toBe(false);
-    expect(visibleTabs["stock-hub"]).toBe(false);
+    expect(visibleTabs["stock-screener-v2"]).toBe(false);
     expect(visibleTabs["order"]).toBe(true);
   });
 
@@ -584,7 +593,7 @@ describe("GET /api/platform/nav-availability — subscription gating (#6151 S2)"
     expect(body.persona).toBe("paid");
     const visibleTabs = body.visibleTabs as Record<string, boolean>;
     expect(visibleTabs["options-screener"]).toBe(false);
-    expect(visibleTabs["stock-hub"]).toBe(false);
+    expect(visibleTabs["stock-screener-v2"]).toBe(false);
     expect(visibleTabs["autopilot"]).toBe(false);
     expect(visibleTabs["order"]).toBe(true);
   });
@@ -599,7 +608,7 @@ describe("GET /api/platform/nav-availability — subscription gating (#6151 S2)"
     expect(body.persona).toBe("tenant-admin");
     const visibleTabs = body.visibleTabs as Record<string, boolean>;
     expect(visibleTabs["options-screener"]).toBe(true);
-    expect(visibleTabs["stock-hub"]).toBe(true);
+    expect(visibleTabs["stock-screener-v2"]).toBe(true);
     expect(visibleTabs["autopilot"]).toBe(true);
   });
 
@@ -631,7 +640,7 @@ describe("GET /api/platform/nav-availability — subscription gating (#6151 S2)"
     expect(body.persona).toBe("non-paid");
     const visibleTabs = body.visibleTabs as Record<string, boolean>;
     expect(visibleTabs["options-screener"]).toBe(false);
-    expect(visibleTabs["stock-hub"]).toBe(false);
+    expect(visibleTabs["stock-screener-v2"]).toBe(false);
     expect(visibleTabs["autopilot"]).toBe(false);
     expect(visibleTabs["order"]).toBe(true);
   });
@@ -643,7 +652,7 @@ describe("expandPresetKey + gating helpers (#6151 S2)", () => {
     // Intelligence section only: options + stock hub visible…
     expect(research["options-screener"]).toBe(true);
     expect(research["options-screener:discovery"]).toBe(true);
-    expect(research["stock-hub"]).toBe(true);
+    expect(research["stock-screener-v2"]).toBe(true);
     // …Execution / Billing / Marketing / Platform hidden, sub-items too.
     expect(research["order"]).toBe(false);
     expect(research["billing"]).toBe(false);
@@ -729,7 +738,7 @@ describe("expandPresetKey + gating helpers (#6151 S2)", () => {
     expect(
       normalizeProductMenuMapping([
         { productId: "prod-sub-premium", navIds: ["options-screener", "no-such-tab"] },
-        { productId: "prod-sub-premium", navIds: ["stock-hub"] },
+        { productId: "prod-sub-premium", navIds: ["stock-screener-v2"] },
         { productId: "prod-sub-basic", navIds: ["no-such-tab"] },
         { productId: "", navIds: ["order"] },
         { productId: "prod-sub-x", navIds: "order" },
@@ -739,7 +748,7 @@ describe("expandPresetKey + gating helpers (#6151 S2)", () => {
     ).toEqual([
       {
         productId: "prod-sub-premium",
-        navIds: ["options-screener", "stock-hub"],
+        navIds: ["options-screener", "stock-screener-v2"],
       },
     ]);
     expect(normalizeProductMenuMapping(undefined)).toEqual([]);

@@ -867,225 +867,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/mcp/catalog": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Served live MCP server, tool, resource, and prompt catalog */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Live MCP catalogue */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            server: {
-                                [key: string]: unknown;
-                            };
-                            tools: {
-                                [key: string]: unknown;
-                            }[];
-                            resources: {
-                                [key: string]: unknown;
-                            }[];
-                            prompts: {
-                                [key: string]: unknown;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Method not allowed */
-                405: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/mcp": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Main Platform MCP Streamable HTTP endpoint (`@hono/mcp`) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description MCP Streamable HTTP / JSON-RPC response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        /** Main Platform MCP Streamable HTTP endpoint (`@hono/mcp`) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description MCP Streamable HTTP / JSON-RPC response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/mcp": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Platform MCP Streamable HTTP endpoint alias (`@hono/mcp`) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description MCP Streamable HTTP / JSON-RPC response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        /** Platform MCP Streamable HTTP endpoint alias (`@hono/mcp`) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description MCP Streamable HTTP / JSON-RPC response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/mcp/scanner": {
         parameters: {
             query?: never;
@@ -1526,7 +1307,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/market-data/screen": {
+    "/api/v2/screener/screens": {
         parameters: {
             query?: never;
             header?: never;
@@ -1537,166 +1318,20 @@ export interface paths {
          * Run or read latest stock screener scan
          * @description Run or read latest stock screener scan
          */
-        get: {
-            parameters: {
-                query?: {
-                    sector?: string;
-                    search?: string;
-                    maxRsi?: string;
-                    minRsi?: string;
-                    maxPeRatio?: string;
-                    gainersOnly?: string;
-                    losersOnly?: string;
-                    universe?: string;
-                    async?: string;
-                    email?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Run or read latest stock screener scan response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StockScreenResponse"];
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        get: operations["api_screener_screen_read"];
         put?: never;
         /**
          * Run a stock screener scan
          * @description Run a stock screener scan
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["StockScreenRequest"];
-                };
-            };
-            responses: {
-                /** @description Run a stock screener scan response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StockScreenResponse"];
-                    };
-                };
-                /** @description Run a stock screener scan response */
-                202: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StockScreenResponse"];
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        post: operations["api_screener_screen_run"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/screener/presets": {
+    "/api/v2/screener/presets": {
         parameters: {
             query?: never;
             header?: never;
@@ -1707,163 +1342,20 @@ export interface paths {
          * List saved screener presets
          * @description List saved screener presets
          */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List saved screener presets response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["PresetsListResponse"];
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        get: operations["api_screener_presets_list"];
         put?: never;
         /**
          * Create a screener preset
          * @description Create a screener preset
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        name?: string;
-                        /** @enum {string} */
-                        assetClass?: "stocks" | "options";
-                        /** @description Criteria validated by the run path's strict parsers. */
-                        criteria?: {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-            };
-            responses: {
-                /** @description Create a screener preset response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["PresetCreateResponse"];
-                    };
-                };
-                /** @description Create a screener preset response */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["PresetCreateResponse"];
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        post: operations["api_screener_presets_create"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/screener/presets/{id}": {
+    "/api/v2/screener/presets/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1877,76 +1369,13 @@ export interface paths {
          * Delete a screener preset
          * @description Delete a screener preset
          */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Delete a screener preset response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["PresetDeleteResponse"];
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        delete: operations["api_screener_presets_delete"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/screener/report/regenerate": {
+    "/api/v2/screener/report:regenerate": {
         parameters: {
             query?: never;
             header?: never;
@@ -1959,75 +1388,14 @@ export interface paths {
          * Regenerate screener PDF/XLSX report
          * @description Regenerate screener PDF/XLSX report
          */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Regenerate screener PDF/XLSX report response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["RegenerateReportResponse"];
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        post: operations["api_screener_report_regenerate_run"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/screener/report.pdf": {
+    "/api/v2/screener/report.pdf": {
         parameters: {
             query?: never;
             header?: never;
@@ -2038,72 +1406,7 @@ export interface paths {
          * Download screener PDF report
          * @description Download screener PDF report
          */
-        get: {
-            parameters: {
-                query?: {
-                    key?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Download screener PDF report response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        get: operations["api_screener_report_pdf_download"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2112,7 +1415,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/report.xlsx": {
+    "/api/v2/screener/report.xlsx": {
         parameters: {
             query?: never;
             header?: never;
@@ -2123,72 +1426,7 @@ export interface paths {
          * Download screener XLSX report
          * @description Download screener XLSX report
          */
-        get: {
-            parameters: {
-                query?: {
-                    key?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Download screener XLSX report response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        get: operations["api_screener_report_xlsx_download"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2197,7 +1435,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/report.csv": {
+    "/api/v2/screener/report.csv": {
         parameters: {
             query?: never;
             header?: never;
@@ -2208,72 +1446,7 @@ export interface paths {
          * Download screener CSV report
          * @description Download screener CSV report
          */
-        get: {
-            parameters: {
-                query?: {
-                    key?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Download screener CSV report response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        get: operations["api_screener_report_csv_download"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2282,7 +1455,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/latest": {
+    "/api/v2/screener/runs/latest": {
         parameters: {
             query?: never;
             header?: never;
@@ -2293,118 +1466,7 @@ export interface paths {
          * Read latest screener run (SupraRes door, D1 run record)
          * @description Read latest screener run (SupraRes door, D1 run record)
          */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Read latest screener run (SupraRes door, D1 run record) response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            result: {
-                                timestamp?: string;
-                                trigger?: string;
-                                provider?: string;
-                                broker?: string;
-                                environment?: string;
-                                mode?: string;
-                                modeSource?: string;
-                                yahooDataMode?: string;
-                                universe?: string;
-                                sector?: string;
-                                success?: boolean;
-                                totalScanned?: number;
-                                expectedCount?: number;
-                                matchedCount?: number;
-                                opportunities?: components["schemas"]["StockStandout"][];
-                                allStocks?: components["schemas"]["StockRow"][];
-                                pareto?: unknown;
-                                discoveryMessage?: string;
-                                filterSummary?: string;
-                                criteria?: {
-                                    [key: string]: unknown;
-                                };
-                                partial?: unknown;
-                                rejections?: {
-                                    symbol: string;
-                                    reason: string;
-                                }[];
-                                portfolioContext?: unknown;
-                                pdfKey?: string;
-                                pdfStatus?: string;
-                                pdfError?: string;
-                                xlsxKey?: string;
-                                xlsxStatus?: string;
-                                xlsxError?: string;
-                                csvKey?: string;
-                                csvStatus?: string;
-                                csvError?: string;
-                                technicalsCoverage?: unknown;
-                                sentimentCoverage?: unknown;
-                                quoteTrace?: unknown;
-                                error?: string;
-                                skippedDuplicate?: boolean;
-                                taskId?: string;
-                                runId?: string;
-                                appliedLearnings?: string[];
-                            } | null;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        get: operations["api_screener_latest_read"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2413,7 +1475,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/history": {
+    "/api/v2/screener/runs/{runId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one screener run by id: status, stages, error, results (ledger)
+         * @description Read one screener run by id: status, stages, error, results (ledger)
+         */
+        get: operations["api_screener_run_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/screener/runs": {
         parameters: {
             query?: never;
             header?: never;
@@ -2424,120 +1506,7 @@ export interface paths {
          * Read screener run history (SupraRes door, D1 run records)
          * @description Read screener run history (SupraRes door, D1 run records)
          */
-        get: {
-            parameters: {
-                query?: {
-                    limit?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Read screener run history (SupraRes door, D1 run records) response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            result: {
-                                timestamp?: string;
-                                trigger?: string;
-                                provider?: string;
-                                broker?: string;
-                                environment?: string;
-                                mode?: string;
-                                modeSource?: string;
-                                yahooDataMode?: string;
-                                universe?: string;
-                                sector?: string;
-                                success?: boolean;
-                                totalScanned?: number;
-                                expectedCount?: number;
-                                matchedCount?: number;
-                                opportunities?: components["schemas"]["StockStandout"][];
-                                allStocks?: components["schemas"]["StockRow"][];
-                                pareto?: unknown;
-                                discoveryMessage?: string;
-                                filterSummary?: string;
-                                criteria?: {
-                                    [key: string]: unknown;
-                                };
-                                partial?: unknown;
-                                rejections?: {
-                                    symbol: string;
-                                    reason: string;
-                                }[];
-                                portfolioContext?: unknown;
-                                pdfKey?: string;
-                                pdfStatus?: string;
-                                pdfError?: string;
-                                xlsxKey?: string;
-                                xlsxStatus?: string;
-                                xlsxError?: string;
-                                csvKey?: string;
-                                csvStatus?: string;
-                                csvError?: string;
-                                technicalsCoverage?: unknown;
-                                sentimentCoverage?: unknown;
-                                quoteTrace?: unknown;
-                                error?: string;
-                                skippedDuplicate?: boolean;
-                                taskId?: string;
-                                runId?: string;
-                                appliedLearnings?: string[];
-                            }[];
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        get: operations["api_screener_history_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2546,7 +1515,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screener/tasks": {
+    "/api/v2/screener/tasks": {
         parameters: {
             query?: never;
             header?: never;
@@ -2557,104 +1526,7 @@ export interface paths {
          * List screener tasks (SupraRes door, D1 task ledger)
          * @description List screener tasks (SupraRes door, D1 task ledger)
          */
-        get: {
-            parameters: {
-                query?: {
-                    limit?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List screener tasks (SupraRes door, D1 task ledger) response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @enum {boolean} */
-                            ok: true;
-                            result: {
-                                id: string;
-                                idempotencyKey: string;
-                                trigger: string;
-                                universe: string;
-                                sector: string;
-                                status: string;
-                                createdAt: string;
-                                updatedAt: string;
-                                heartbeatAt: string;
-                                runTimestamp?: string;
-                                totalScanned?: number;
-                                matchedCount?: number;
-                                opportunitiesCount?: number;
-                                partial?: boolean;
-                                error?: string;
-                                evaluation?: {
-                                    verdict: string;
-                                    evaluatedAt: string;
-                                    checks: {
-                                        name: string;
-                                        ok: boolean;
-                                        detail: string;
-                                    }[];
-                                };
-                                history: {
-                                    status: string;
-                                    at: string;
-                                    note?: string;
-                                }[];
-                            }[];
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                            code?: string;
-                            message?: string;
-                            success?: boolean;
-                        };
-                    };
-                };
-            };
-        };
+        get: operations["api_screener_tasks_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6160,5087 +5032,6 @@ export interface paths {
                 };
                 /** @description Forbidden */
                 403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedule/goals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List scheduled goals
-         * @description List scheduled goals
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List scheduled goals response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            goals: ({
-                                id: string;
-                                name: string;
-                                cron: string;
-                                operation: string;
-                                budgetCents: number;
-                                enabled: boolean;
-                                /** @enum {string} */
-                                executionMode?: "deterministic" | "agentic-loop";
-                                lastRun?: string;
-                                timeZone?: string;
-                                subDailyOptIn?: boolean;
-                                provenance?: {
-                                    /** @enum {string} */
-                                    origin: "user" | "system" | "agent";
-                                    createdBy: string | null;
-                                    agentId?: string;
-                                    reason?: string;
-                                    createdAt: string;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        /**
-         * Create or update a scheduled goal
-         * @description Create or update a scheduled goal
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        id?: string;
-                        name?: string;
-                        cron?: string;
-                        operation?: string;
-                        budgetCents?: number;
-                        enabled?: boolean;
-                        /** @enum {string} */
-                        executionMode?: "deterministic" | "agentic-loop";
-                        timeZone?: string;
-                        subDailyOptIn?: boolean;
-                    };
-                };
-            };
-            responses: {
-                /** @description Create or update a scheduled goal response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            goal?: {
-                                id: string;
-                                name: string;
-                                cron: string;
-                                operation: string;
-                                budgetCents: number;
-                                enabled: boolean;
-                                /** @enum {string} */
-                                executionMode?: "deterministic" | "agentic-loop";
-                                lastRun?: string;
-                                timeZone?: string;
-                                subDailyOptIn?: boolean;
-                                provenance?: {
-                                    /** @enum {string} */
-                                    origin: "user" | "system" | "agent";
-                                    createdBy: string | null;
-                                    agentId?: string;
-                                    reason?: string;
-                                    createdAt: string;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedule/builtin-goals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List built-in scheduled goals minus owner-removed ones
-         * @description List built-in scheduled goals minus owner-removed ones
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List built-in scheduled goals minus owner-removed ones response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            goals: ({
-                                id: string;
-                                name: string;
-                                cron: string;
-                                operation: string;
-                                budgetCents: number;
-                                enabled: boolean;
-                                /** @enum {string} */
-                                executionMode?: "deterministic" | "agentic-loop";
-                                lastRun?: string;
-                                timeZone?: string;
-                                subDailyOptIn?: boolean;
-                                provenance?: {
-                                    /** @enum {string} */
-                                    origin: "user" | "system" | "agent";
-                                    createdBy: string | null;
-                                    agentId?: string;
-                                    reason?: string;
-                                    createdAt: string;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            removedBuiltinGoalIds: string[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedule/operations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List schedule operations catalog
-         * @description List schedule operations catalog
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List schedule operations catalog response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            operations: ({
-                                operation: string;
-                                agent: string;
-                                blurb: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedule/ticks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List recent schedule tick provenance
-         * @description List recent schedule tick provenance
-         */
-        get: {
-            parameters: {
-                query?: {
-                    limit?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List recent schedule tick provenance response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            ticks: ({
-                                timestamp: string;
-                                goalsEvaluated: number;
-                                jobsCreated: number;
-                                jobsSkipped: number;
-                                errors: string[];
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedule/runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List merged schedule and SupraFlo job runs
-         * @description List merged schedule and SupraFlo job runs
-         */
-        get: {
-            parameters: {
-                query?: {
-                    jobId?: string;
-                    limit?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List merged schedule and SupraFlo job runs response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            runs: ({
-                                /** @enum {string} */
-                                system: "scheduled-agent-goal" | "orchestrator-schedule" | "job-pipeline" | "worker-cron" | "worker-api" | "job-outcome";
-                                jobId: string;
-                                operation: string;
-                                started: string;
-                                finished: string;
-                                /** @enum {string} */
-                                outcome: "success" | "failure" | "skipped";
-                                /** @enum {string} */
-                                triggeredBy: "scheduled" | "manual" | "triggered" | "copilot" | "autopilot";
-                                trigger?: string;
-                                scheduleId?: string | null;
-                                asyncJobId?: string | null;
-                                workflowId?: string | null;
-                                /** @enum {string} */
-                                kind?: "original" | "re-run" | "resume" | "replay";
-                                originRunId?: string | null;
-                                definitionVersion?: number | null;
-                                error?: string;
-                                detail?: string;
-                                descriptor?: string;
-                                artifactRefs?: string[];
-                                brokerId?: string | null;
-                                dataProviderId?: string | null;
-                                /** @enum {string|null} */
-                                mode?: "live" | "paper" | null;
-                                /** @enum {string|null} */
-                                modeSource?: "pin" | "selection" | "inference" | null;
-                                accountType?: string | null;
-                                accountId?: string | null;
-                                bindingScope?: string | null;
-                                bindingSource?: string | null;
-                                tenantId?: string | null;
-                                platformId?: string | null;
-                                userId?: string | null;
-                                sessionId?: string | null;
-                                correlationId?: string | null;
-                                traceId?: string | null;
-                                codedError?: string | null;
-                                origin?: string | null;
-                                scanned?: number | null;
-                                matched?: number | null;
-                                deliveryStates?: {
-                                    [key: string]: string;
-                                } | null;
-                                pdfKey?: string | null;
-                                xlsxKey?: string | null;
-                                csvKey?: string | null;
-                                reportUrl?: string | null;
-                                rules?: ({
-                                    ruleId: string;
-                                    ruleVersion: string | null;
-                                    parameters?: {
-                                        [key: string]: unknown;
-                                    } | null;
-                                } & {
-                                    [key: string]: unknown;
-                                })[] | null;
-                                barsAsOf?: string | null;
-                                barsStale?: boolean | null;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            partial?: boolean;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedule/systems": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Inventory of schedule and trigger subsystems
-         * @description Inventory of schedule and trigger subsystems
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Inventory of schedule and trigger subsystems response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            systems: ({
-                                id: string;
-                                name: string;
-                                owner: string;
-                                storage: string;
-                                creation: string;
-                                execution: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            cronTriggers: string[];
-                            workerDuties?: ({
-                                id: string;
-                                kind: string;
-                                state: string;
-                                callback?: string;
-                                operation?: string;
-                                definition: {
-                                    [key: string]: unknown;
-                                };
-                                ownerLogin?: string | null;
-                                provenance?: unknown;
-                                alarmId?: string | null;
-                                pausedAt?: string | null;
-                                createdAt: string;
-                                updatedAt: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedule/goals/approvals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List pending goal approvals
-         * @description List pending goal approvals
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List pending goal approvals response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            approvals: ({
-                                id: string;
-                                /** @enum {string} */
-                                kind: "sdk" | "goal" | "workflow-stage" | "agentic-loop";
-                                requestedBy: string;
-                                agentId: string;
-                                requestedAt: string;
-                                definition?: unknown;
-                                approvalReasons: string[];
-                                /** @enum {string} */
-                                status: "pending" | "approved" | "rejected";
-                                decidedBy?: string;
-                                decidedAt?: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedule/goals/approvals/{id}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Approve a pending goal schedule
-         * @description Approve a pending goal schedule
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Approve a pending goal schedule response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            approval?: {
-                                id: string;
-                                /** @enum {string} */
-                                kind: "sdk" | "goal" | "workflow-stage" | "agentic-loop";
-                                requestedBy: string;
-                                agentId: string;
-                                requestedAt: string;
-                                definition?: unknown;
-                                approvalReasons: string[];
-                                /** @enum {string} */
-                                status: "pending" | "approved" | "rejected";
-                                decidedBy?: string;
-                                decidedAt?: string;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            scheduleId?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedule/goals/approvals/{id}/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Reject a pending goal schedule
-         * @description Reject a pending goal schedule
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Reject a pending goal schedule response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            approval?: {
-                                id: string;
-                                /** @enum {string} */
-                                kind: "sdk" | "goal" | "workflow-stage" | "agentic-loop";
-                                requestedBy: string;
-                                agentId: string;
-                                requestedAt: string;
-                                definition?: unknown;
-                                approvalReasons: string[];
-                                /** @enum {string} */
-                                status: "pending" | "approved" | "rejected";
-                                decidedBy?: string;
-                                decidedAt?: string;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            scheduleId?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedule/goals/{id}/enabled": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Enable or disable a scheduled goal
-         * @description Enable or disable a scheduled goal
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        enabled?: boolean;
-                    };
-                };
-            };
-            responses: {
-                /** @description Enable or disable a scheduled goal response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            status?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedule/goals/{id}/trigger": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Trigger a scheduled goal now
-         * @description Trigger a scheduled goal now
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Trigger a scheduled goal now response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            tick?: {
-                                timestamp: string;
-                                goalsEvaluated: number;
-                                jobsCreated: number;
-                                jobsSkipped: number;
-                                errors: string[];
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedule/goals/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Delete a scheduled goal
-         * @description Delete a scheduled goal
-         */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Delete a scheduled goal response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            status?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedules": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List unified schedules
-         * @description List unified schedules
-         */
-        get: {
-            parameters: {
-                query?: {
-                    type?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List unified schedules response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            count?: number;
-                            schedules: ({
-                                id: string;
-                                callback: string;
-                                type?: string;
-                                cron?: string;
-                                intervalSeconds?: number;
-                                time?: number;
-                                delayInSeconds?: number;
-                                payload?: unknown;
-                                paused?: boolean;
-                                pausedAt?: string;
-                                nextRun?: number | string;
-                                kind?: string;
-                                jobId?: string;
-                                stageId?: string;
-                                lastPushAt?: string;
-                                armed?: boolean;
-                                /** @enum {string} */
-                                health?: "healthy" | "idle" | "stale";
-                                lastRunAt?: string;
-                                lastRunOutcome?: string;
-                                lastRunDetail?: string;
-                                source?: {
-                                    /** @enum {string} */
-                                    kind: "seeded" | "declared-task" | "sweep-alarm" | "user-created" | "agent-created" | "pipeline-job" | "worker-duty" | "workflow" | "ticker-push" | "system" | "unknown";
-                                    job: string;
-                                    origin: string;
-                                    agent?: string;
-                                    workflow?: string;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                provenance?: {
-                                    /** @enum {string} */
-                                    origin: "user" | "system" | "agent";
-                                    createdBy: string | null;
-                                    agentId?: string;
-                                    reason?: string;
-                                    createdAt: string;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                state?: string;
-                                createdAt?: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            creatableCallbacks?: string[];
-                            timestamp?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedules/create": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create a schedule
-         * @description Create a schedule
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        scheduleType?: string;
-                        callback?: string;
-                        payload?: {
-                            [key: string]: unknown;
-                        };
-                        delayInSeconds?: number;
-                        intervalSeconds?: number;
-                        cron?: string;
-                        date?: string;
-                        idempotent?: boolean;
-                        subDailyOptIn?: boolean;
-                    };
-                };
-            };
-            responses: {
-                /** @description Create a schedule response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            success?: boolean;
-                            schedule?: {
-                                id: string;
-                                callback: string;
-                                type?: string;
-                                cron?: string;
-                                intervalSeconds?: number;
-                                time?: number;
-                                delayInSeconds?: number;
-                                payload?: unknown;
-                                paused?: boolean;
-                                pausedAt?: string;
-                                nextRun?: number | string;
-                                kind?: string;
-                                jobId?: string;
-                                stageId?: string;
-                                lastPushAt?: string;
-                                armed?: boolean;
-                                /** @enum {string} */
-                                health?: "healthy" | "idle" | "stale";
-                                lastRunAt?: string;
-                                lastRunOutcome?: string;
-                                lastRunDetail?: string;
-                                source?: {
-                                    /** @enum {string} */
-                                    kind: "seeded" | "declared-task" | "sweep-alarm" | "user-created" | "agent-created" | "pipeline-job" | "worker-duty" | "workflow" | "ticker-push" | "system" | "unknown";
-                                    job: string;
-                                    origin: string;
-                                    agent?: string;
-                                    workflow?: string;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                provenance?: {
-                                    /** @enum {string} */
-                                    origin: "user" | "system" | "agent";
-                                    createdBy: string | null;
-                                    agentId?: string;
-                                    reason?: string;
-                                    createdAt: string;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                state?: string;
-                                createdAt?: string;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            duplicate?: boolean;
-                            paused?: boolean;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedules/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Cancel a schedule
-         * @description Cancel a schedule
-         */
-        post: {
-            parameters: {
-                query?: {
-                    id?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        scheduleId?: string;
-                        id?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Cancel a schedule response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            scheduleId?: string;
-                            cancelled?: boolean;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedules/cancel-all": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Cancel all active schedules
-         * @description Cancel all active schedules
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        confirm?: boolean;
-                    };
-                };
-            };
-            responses: {
-                /** @description Cancel all active schedules response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            cancelled?: number;
-                            confirmRequired?: boolean;
-                            wouldCancel?: ({
-                                id: string;
-                                callback: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            wouldCancelCount?: number;
-                            pausedPreserved?: number;
-                            cancelledIds?: string[];
-                            failed?: ({
-                                id: string;
-                                error: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedules/pause": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Bulk pause schedules
-         * @description Bulk pause schedules
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        scope?: "all" | "stocks" | "options" | "feeds" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
-                    };
-                };
-            };
-            responses: {
-                /** @description Bulk pause schedules response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            success?: boolean;
-                            /** @enum {string} */
-                            verb?: "pause" | "resume" | "trigger";
-                            scope?: string;
-                            total?: number;
-                            applied?: number;
-                            already?: number;
-                            refused?: number;
-                            results?: ({
-                                id: string;
-                                kind: string;
-                                /** @enum {string} */
-                                outcome: "paused" | "already-paused" | "resumed" | "already-active" | "triggered" | "refused";
-                                reason?: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            code?: string;
-                            message?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedules/resume": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Bulk resume schedules
-         * @description Bulk resume schedules
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        scope?: "all" | "stocks" | "options" | "feeds" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
-                    };
-                };
-            };
-            responses: {
-                /** @description Bulk resume schedules response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            success?: boolean;
-                            /** @enum {string} */
-                            verb?: "pause" | "resume" | "trigger";
-                            scope?: string;
-                            total?: number;
-                            applied?: number;
-                            already?: number;
-                            refused?: number;
-                            results?: ({
-                                id: string;
-                                kind: string;
-                                /** @enum {string} */
-                                outcome: "paused" | "already-paused" | "resumed" | "already-active" | "triggered" | "refused";
-                                reason?: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            code?: string;
-                            message?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedules/trigger": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Bulk trigger schedules
-         * @description Bulk trigger schedules
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        scope?: "all" | "stocks" | "options" | "feeds" | "strategy" | "goal" | "payment" | "trading" | "system" | "queued" | "other";
-                    };
-                };
-            };
-            responses: {
-                /** @description Bulk trigger schedules response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            success?: boolean;
-                            /** @enum {string} */
-                            verb?: "pause" | "resume" | "trigger";
-                            scope?: string;
-                            total?: number;
-                            applied?: number;
-                            already?: number;
-                            refused?: number;
-                            results?: ({
-                                id: string;
-                                kind: string;
-                                /** @enum {string} */
-                                outcome: "paused" | "already-paused" | "resumed" | "already-active" | "triggered" | "refused";
-                                reason?: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            code?: string;
-                            message?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedules/trigger-discovery": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Trigger options discovery schedule
-         * @description Trigger options discovery schedule
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        inputModel?: "saved-request" | "profile-derived" | "no-view";
-                        profileId?: string;
-                        symbols?: string[];
-                        watchlistName?: string;
-                        constraintSets?: {
-                            [key: string]: unknown;
-                        }[];
-                        requests?: {
-                            [key: string]: unknown;
-                        }[];
-                        universe?: string;
-                        maxItems?: number;
-                    };
-                };
-            };
-            responses: {
-                /** @description Trigger options discovery schedule response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            success?: boolean;
-                            taskType?: string;
-                            data?: {
-                                runId: string;
-                                status: string;
-                                requestCount: number;
-                                completedCount: number;
-                                failedCount: number;
-                                symbols: string[];
-                                failures: ({
-                                    symbol: string;
-                                    error: string;
-                                } & {
-                                    [key: string]: unknown;
-                                })[];
-                                abstained?: ({
-                                    symbol: string;
-                                    reason: string;
-                                } & {
-                                    [key: string]: unknown;
-                                })[];
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            error?: string;
-                            timestamp?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedules/workflow-stages": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create stage-chain schedule
-         * @description Create stage-chain schedule
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        jobId?: string;
-                        nodePath?: string;
-                        /** @enum {string} */
-                        scheduleType?: "cron" | "interval";
-                        cron?: string;
-                        intervalSeconds?: number;
-                        reason?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Create stage-chain schedule response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            success?: boolean;
-                            schedule?: {
-                                id: string;
-                                callback: string;
-                                type?: string;
-                                cron?: string;
-                                intervalSeconds?: number;
-                                time?: number;
-                                delayInSeconds?: number;
-                                payload?: unknown;
-                                paused?: boolean;
-                                pausedAt?: string;
-                                nextRun?: number | string;
-                                kind?: string;
-                                jobId?: string;
-                                stageId?: string;
-                                lastPushAt?: string;
-                                armed?: boolean;
-                                /** @enum {string} */
-                                health?: "healthy" | "idle" | "stale";
-                                lastRunAt?: string;
-                                lastRunOutcome?: string;
-                                lastRunDetail?: string;
-                                source?: {
-                                    /** @enum {string} */
-                                    kind: "seeded" | "declared-task" | "sweep-alarm" | "user-created" | "agent-created" | "pipeline-job" | "worker-duty" | "workflow" | "ticker-push" | "system" | "unknown";
-                                    job: string;
-                                    origin: string;
-                                    agent?: string;
-                                    workflow?: string;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                provenance?: {
-                                    /** @enum {string} */
-                                    origin: "user" | "system" | "agent";
-                                    createdBy: string | null;
-                                    agentId?: string;
-                                    reason?: string;
-                                    createdAt: string;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                state?: string;
-                                createdAt?: string;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedules/approvals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List schedule approvals
-         * @description List schedule approvals
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List schedule approvals response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            count?: number;
-                            approvals: ({
-                                id: string;
-                                /** @enum {string} */
-                                kind: "sdk" | "goal" | "workflow-stage" | "agentic-loop";
-                                requestedBy: string;
-                                agentId: string;
-                                requestedAt: string;
-                                definition?: unknown;
-                                approvalReasons: string[];
-                                /** @enum {string} */
-                                status: "pending" | "approved" | "rejected";
-                                decidedBy?: string;
-                                decidedAt?: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedules/approvals/{id}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Approve a pending schedule
-         * @description Approve a pending schedule
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Approve a pending schedule response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            approvalId?: string;
-                            status?: string;
-                            scheduleId?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedules/approvals/{id}/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Reject a pending schedule
-         * @description Reject a pending schedule
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Reject a pending schedule response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            approvalId?: string;
-                            status?: string;
-                            scheduleId?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedules/flags": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read schedule runtime flags
-         * @description Read schedule runtime flags
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Read schedule runtime flags response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            flags: ({
-                                flag: string;
-                                channel?: string | null;
-                                label: string;
-                                defaultValue?: boolean | null;
-                                toggleable: boolean;
-                                enabled: boolean;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            channels: {
-                                chatEnabled: boolean;
-                                nlqEnabled: boolean;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            writable?: boolean;
-                            canToggle?: boolean;
-                            managedBy?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        /**
-         * Update schedule runtime flags
-         * @description Update schedule runtime flags
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        flag?: string;
-                        enabled?: boolean;
-                    };
-                };
-            };
-            responses: {
-                /** @description Update schedule runtime flags response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            flags: ({
-                                flag: string;
-                                channel?: string | null;
-                                label: string;
-                                defaultValue?: boolean | null;
-                                toggleable: boolean;
-                                enabled: boolean;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            channels: {
-                                chatEnabled: boolean;
-                                nlqEnabled: boolean;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            writable?: boolean;
-                            canToggle?: boolean;
-                            managedBy?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedules/controls": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read schedule controls
-         * @description Read schedule controls
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Read schedule controls response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            minIntervalSeconds: number;
-                            minIntervalSource: string;
-                            managedMinIntervalSeconds?: number | null;
-                            envMinIntervalSeconds?: number | null;
-                            defaultMinIntervalSeconds: number;
-                            firingEnabled: boolean;
-                            firingEnabledSource: string;
-                            managedFiringEnabled?: boolean | null;
-                            envFiringEnabled?: boolean | null;
-                            defaultFiringEnabled: boolean;
-                            startPaused: boolean;
-                            startPausedSource: string;
-                            managedStartPaused?: boolean | null;
-                            envStartPaused?: boolean | null;
-                            defaultStartPaused: boolean;
-                            firingRate: {
-                                count: number;
-                                threshold: number;
-                                windowMinutes: number;
-                                exceeded: boolean;
-                                thresholdSource: string;
-                                windowSource: string;
-                                managedThreshold?: number | null;
-                                envThreshold?: number | null;
-                                defaultThreshold: number;
-                                managedWindowMinutes?: number | null;
-                                envWindowMinutes?: number | null;
-                                defaultWindowMinutes: number;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            heartbeatIntervalSeconds: number;
-                            heartbeatIntervalSource: string;
-                            managedHeartbeatIntervalSeconds?: number | null;
-                            envHeartbeatIntervalSeconds?: number | null;
-                            defaultHeartbeatIntervalSeconds: number;
-                            heartbeatWatchdogStaleAfterMinutes: number;
-                            heartbeatWatchdogStaleAfterSource: string;
-                            managedHeartbeatWatchdogStaleAfterMinutes?: number | null;
-                            envHeartbeatWatchdogStaleAfterMinutes?: number | null;
-                            defaultHeartbeatWatchdogStaleAfterMinutes: number;
-                            missedScheduleGraceMinutes: number;
-                            missedScheduleGraceSource: string;
-                            managedMissedScheduleGraceMinutes?: number | null;
-                            envMissedScheduleGraceMinutes?: number | null;
-                            defaultMissedScheduleGraceMinutes: number;
-                            dueGuardMs: number;
-                            dueGuardSource: string;
-                            managedDueGuardMs?: number | null;
-                            envDueGuardMs?: number | null;
-                            defaultDueGuardMs: number;
-                            staleRunningReapMs: number;
-                            staleRunningReapSource: string;
-                            managedStaleRunningReapMs?: number | null;
-                            envStaleRunningReapMs?: number | null;
-                            defaultStaleRunningReapMs: number;
-                            staleSweepBatchLimit: number;
-                            staleSweepBatchLimitSource: string;
-                            managedStaleSweepBatchLimit?: number | null;
-                            envStaleSweepBatchLimit?: number | null;
-                            defaultStaleSweepBatchLimit: number;
-                            researchScheduleUtcHour: number;
-                            researchScheduleUtcHourSource: string;
-                            managedResearchScheduleUtcHour?: number | null;
-                            envResearchScheduleUtcHour?: number | null;
-                            defaultResearchScheduleUtcHour: number;
-                            jobRunRecordCap: number;
-                            jobRunRecordCapSource: string;
-                            managedJobRunRecordCap?: number | null;
-                            envJobRunRecordCap?: number | null;
-                            defaultJobRunRecordCap: number;
-                            tickHistoryCap: number;
-                            tickHistoryCapSource: string;
-                            managedTickHistoryCap?: number | null;
-                            envTickHistoryCap?: number | null;
-                            defaultTickHistoryCap: number;
-                            inventory: ({
-                                id: string;
-                                callback: string;
-                                intervalSeconds?: number | null;
-                                cron?: string | null;
-                                owner?: string | null;
-                                state: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            canToggle?: boolean;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        /**
-         * Update schedule controls
-         * @description Update schedule controls
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        minIntervalSeconds?: number | null;
-                        firingEnabled?: boolean | null;
-                        startPaused?: boolean | null;
-                        firingRateAlertThreshold?: number | null;
-                        firingRateAlertWindowMinutes?: number | null;
-                        heartbeatIntervalSeconds?: number | null;
-                        heartbeatWatchdogStaleAfterMinutes?: number | null;
-                        missedScheduleGraceMinutes?: number | null;
-                        dueGuardMs?: number | null;
-                        staleRunningReapMs?: number | null;
-                        staleSweepBatchLimit?: number | null;
-                        researchScheduleUtcHour?: number | null;
-                        jobRunRecordCap?: number | null;
-                        tickHistoryCap?: number | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description Update schedule controls response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            minIntervalSeconds: number;
-                            minIntervalSource: string;
-                            managedMinIntervalSeconds?: number | null;
-                            envMinIntervalSeconds?: number | null;
-                            defaultMinIntervalSeconds: number;
-                            firingEnabled: boolean;
-                            firingEnabledSource: string;
-                            managedFiringEnabled?: boolean | null;
-                            envFiringEnabled?: boolean | null;
-                            defaultFiringEnabled: boolean;
-                            startPaused: boolean;
-                            startPausedSource: string;
-                            managedStartPaused?: boolean | null;
-                            envStartPaused?: boolean | null;
-                            defaultStartPaused: boolean;
-                            firingRate: {
-                                count: number;
-                                threshold: number;
-                                windowMinutes: number;
-                                exceeded: boolean;
-                                thresholdSource: string;
-                                windowSource: string;
-                                managedThreshold?: number | null;
-                                envThreshold?: number | null;
-                                defaultThreshold: number;
-                                managedWindowMinutes?: number | null;
-                                envWindowMinutes?: number | null;
-                                defaultWindowMinutes: number;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            heartbeatIntervalSeconds: number;
-                            heartbeatIntervalSource: string;
-                            managedHeartbeatIntervalSeconds?: number | null;
-                            envHeartbeatIntervalSeconds?: number | null;
-                            defaultHeartbeatIntervalSeconds: number;
-                            heartbeatWatchdogStaleAfterMinutes: number;
-                            heartbeatWatchdogStaleAfterSource: string;
-                            managedHeartbeatWatchdogStaleAfterMinutes?: number | null;
-                            envHeartbeatWatchdogStaleAfterMinutes?: number | null;
-                            defaultHeartbeatWatchdogStaleAfterMinutes: number;
-                            missedScheduleGraceMinutes: number;
-                            missedScheduleGraceSource: string;
-                            managedMissedScheduleGraceMinutes?: number | null;
-                            envMissedScheduleGraceMinutes?: number | null;
-                            defaultMissedScheduleGraceMinutes: number;
-                            dueGuardMs: number;
-                            dueGuardSource: string;
-                            managedDueGuardMs?: number | null;
-                            envDueGuardMs?: number | null;
-                            defaultDueGuardMs: number;
-                            staleRunningReapMs: number;
-                            staleRunningReapSource: string;
-                            managedStaleRunningReapMs?: number | null;
-                            envStaleRunningReapMs?: number | null;
-                            defaultStaleRunningReapMs: number;
-                            staleSweepBatchLimit: number;
-                            staleSweepBatchLimitSource: string;
-                            managedStaleSweepBatchLimit?: number | null;
-                            envStaleSweepBatchLimit?: number | null;
-                            defaultStaleSweepBatchLimit: number;
-                            researchScheduleUtcHour: number;
-                            researchScheduleUtcHourSource: string;
-                            managedResearchScheduleUtcHour?: number | null;
-                            envResearchScheduleUtcHour?: number | null;
-                            defaultResearchScheduleUtcHour: number;
-                            jobRunRecordCap: number;
-                            jobRunRecordCapSource: string;
-                            managedJobRunRecordCap?: number | null;
-                            envJobRunRecordCap?: number | null;
-                            defaultJobRunRecordCap: number;
-                            tickHistoryCap: number;
-                            tickHistoryCapSource: string;
-                            managedTickHistoryCap?: number | null;
-                            envTickHistoryCap?: number | null;
-                            defaultTickHistoryCap: number;
-                            inventory: ({
-                                id: string;
-                                callback: string;
-                                intervalSeconds?: number | null;
-                                cron?: string | null;
-                                owner?: string | null;
-                                state: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            canToggle?: boolean;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedules/callbacks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List creatable schedule callbacks
-         * @description List creatable schedule callbacks
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List creatable schedule callbacks response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            ok?: boolean;
-                            callbacks: string[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedules/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get schedule by ID
-         * @description Get schedule by ID
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Get schedule by ID response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            id: string;
-                            callback: string;
-                            type?: string;
-                            cron?: string;
-                            intervalSeconds?: number;
-                            time?: number;
-                            delayInSeconds?: number;
-                            payload?: unknown;
-                            paused?: boolean;
-                            pausedAt?: string;
-                            nextRun?: number | string;
-                            kind?: string;
-                            jobId?: string;
-                            stageId?: string;
-                            lastPushAt?: string;
-                            armed?: boolean;
-                            /** @enum {string} */
-                            health?: "healthy" | "idle" | "stale";
-                            lastRunAt?: string;
-                            lastRunOutcome?: string;
-                            lastRunDetail?: string;
-                            source?: {
-                                /** @enum {string} */
-                                kind: "seeded" | "declared-task" | "sweep-alarm" | "user-created" | "agent-created" | "pipeline-job" | "worker-duty" | "workflow" | "ticker-push" | "system" | "unknown";
-                                job: string;
-                                origin: string;
-                                agent?: string;
-                                workflow?: string;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            provenance?: {
-                                /** @enum {string} */
-                                origin: "user" | "system" | "agent";
-                                createdBy: string | null;
-                                agentId?: string;
-                                reason?: string;
-                                createdAt: string;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            state?: string;
-                            createdAt?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        /**
-         * Update schedule by ID
-         * @description Update schedule by ID
-         */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        scheduleType?: string;
-                        cron?: string;
-                        intervalSeconds?: number;
-                        delayInSeconds?: number;
-                        date?: string;
-                        payload?: {
-                            [key: string]: unknown;
-                        };
-                        callback?: string;
-                        idempotent?: boolean;
-                        subDailyOptIn?: boolean;
-                    };
-                };
-            };
-            responses: {
-                /** @description Update schedule by ID response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            success?: boolean;
-                            previousId?: string;
-                            schedule?: {
-                                id: string;
-                                callback: string;
-                                type?: string;
-                                cron?: string;
-                                intervalSeconds?: number;
-                                time?: number;
-                                delayInSeconds?: number;
-                                payload?: unknown;
-                                paused?: boolean;
-                                pausedAt?: string;
-                                nextRun?: number | string;
-                                kind?: string;
-                                jobId?: string;
-                                stageId?: string;
-                                lastPushAt?: string;
-                                armed?: boolean;
-                                /** @enum {string} */
-                                health?: "healthy" | "idle" | "stale";
-                                lastRunAt?: string;
-                                lastRunOutcome?: string;
-                                lastRunDetail?: string;
-                                source?: {
-                                    /** @enum {string} */
-                                    kind: "seeded" | "declared-task" | "sweep-alarm" | "user-created" | "agent-created" | "pipeline-job" | "worker-duty" | "workflow" | "ticker-push" | "system" | "unknown";
-                                    job: string;
-                                    origin: string;
-                                    agent?: string;
-                                    workflow?: string;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                provenance?: {
-                                    /** @enum {string} */
-                                    origin: "user" | "system" | "agent";
-                                    createdBy: string | null;
-                                    agentId?: string;
-                                    reason?: string;
-                                    createdAt: string;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                state?: string;
-                                createdAt?: string;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            code?: string;
-                            message?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        post?: never;
-        /**
-         * Delete schedule by ID
-         * @description Delete schedule by ID
-         */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Delete schedule by ID response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            scheduleId?: string;
-                            cancelled?: boolean;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedules/{id}/pause": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Pause schedule by ID
-         * @description Pause schedule by ID
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Pause schedule by ID response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            success?: boolean;
-                            schedule?: {
-                                id: string;
-                                callback: string;
-                                type?: string;
-                                cron?: string;
-                                intervalSeconds?: number;
-                                time?: number;
-                                delayInSeconds?: number;
-                                payload?: unknown;
-                                paused?: boolean;
-                                pausedAt?: string;
-                                nextRun?: number | string;
-                                kind?: string;
-                                jobId?: string;
-                                stageId?: string;
-                                lastPushAt?: string;
-                                armed?: boolean;
-                                /** @enum {string} */
-                                health?: "healthy" | "idle" | "stale";
-                                lastRunAt?: string;
-                                lastRunOutcome?: string;
-                                lastRunDetail?: string;
-                                source?: {
-                                    /** @enum {string} */
-                                    kind: "seeded" | "declared-task" | "sweep-alarm" | "user-created" | "agent-created" | "pipeline-job" | "worker-duty" | "workflow" | "ticker-push" | "system" | "unknown";
-                                    job: string;
-                                    origin: string;
-                                    agent?: string;
-                                    workflow?: string;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                provenance?: {
-                                    /** @enum {string} */
-                                    origin: "user" | "system" | "agent";
-                                    createdBy: string | null;
-                                    agentId?: string;
-                                    reason?: string;
-                                    createdAt: string;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                state?: string;
-                                createdAt?: string;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedules/{id}/resume": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Resume schedule by ID
-         * @description Resume schedule by ID
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Resume schedule by ID response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            success?: boolean;
-                            previousId?: string;
-                            schedule?: {
-                                id: string;
-                                callback: string;
-                                type?: string;
-                                cron?: string;
-                                intervalSeconds?: number;
-                                time?: number;
-                                delayInSeconds?: number;
-                                payload?: unknown;
-                                paused?: boolean;
-                                pausedAt?: string;
-                                nextRun?: number | string;
-                                kind?: string;
-                                jobId?: string;
-                                stageId?: string;
-                                lastPushAt?: string;
-                                armed?: boolean;
-                                /** @enum {string} */
-                                health?: "healthy" | "idle" | "stale";
-                                lastRunAt?: string;
-                                lastRunOutcome?: string;
-                                lastRunDetail?: string;
-                                source?: {
-                                    /** @enum {string} */
-                                    kind: "seeded" | "declared-task" | "sweep-alarm" | "user-created" | "agent-created" | "pipeline-job" | "worker-duty" | "workflow" | "ticker-push" | "system" | "unknown";
-                                    job: string;
-                                    origin: string;
-                                    agent?: string;
-                                    workflow?: string;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                provenance?: {
-                                    /** @enum {string} */
-                                    origin: "user" | "system" | "agent";
-                                    createdBy: string | null;
-                                    agentId?: string;
-                                    reason?: string;
-                                    createdAt: string;
-                                } & {
-                                    [key: string]: unknown;
-                                };
-                                state?: string;
-                                createdAt?: string;
-                            } & {
-                                [key: string]: unknown;
-                            };
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedules/{id}/trigger": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Trigger schedule by ID
-         * @description Trigger schedule by ID
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Trigger schedule by ID response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            success?: boolean;
-                            scheduleId?: string;
-                            callback?: string;
-                            code?: string;
-                            message?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/jobs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List async jobs from SupraFlo and D1 ledger
-         * @description List async jobs from SupraFlo and D1 ledger
-         */
-        get: {
-            parameters: {
-                query?: {
-                    limit?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List async jobs from SupraFlo and D1 ledger response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            jobs: ({
-                                job_id: string;
-                                capability: string;
-                                display_name: string;
-                                status: string;
-                                payload_json?: string | null;
-                                result_json?: string | null;
-                                error?: string | null;
-                                created_at: string;
-                                updated_at?: string | null;
-                                started_at?: string | null;
-                                completed_at?: string | null;
-                                parent_job_id?: string | null;
-                                job_kind?: string | null;
-                                channel?: string | null;
-                                not_before?: string | null;
-                                stage?: string | null;
-                                chain_id?: string | null;
-                                stuck_alerted_at?: string | null;
-                                attempts_json?: string | null;
-                                trigger?: string | null;
-                                triggered_by?: string | null;
-                                schedule_id?: string | null;
-                                last_activity_at?: string | null;
-                                error_code?: string | null;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            status?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/jobs/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read job history by chain
-         * @description Read job history by chain
-         */
-        get: {
-            parameters: {
-                query?: {
-                    chainId?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Read job history by chain response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            chainId?: string;
-                            jobs: ({
-                                jobKey: string;
-                                status: string;
-                                stage: string;
-                                capabilityId: string;
-                                detail: string;
-                                version: number;
-                                updatedAtMs: number;
-                                resultJson?: string | null;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/jobs/reconcile": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Reconcile stale async job rows
-         * @description Reconcile stale async job rows
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Reconcile stale async job rows response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            checked: number;
-                            reconciled: number;
-                            alreadyCurrent: number;
-                            errors: string[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/jobs/{jobId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get async job or SupraFlo run status by ID
-         * @description Get async job or SupraFlo run status by ID
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    jobId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Get async job or SupraFlo run status by ID response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            jobId: string;
-                            status: string;
-                            capability?: string;
-                            displayName?: string;
-                            statusUrl?: string;
-                            stage?: string;
-                            createdAt?: string;
-                            updatedAt?: string;
-                            startedAt?: string;
-                            completedAt?: string;
-                            error?: string | null;
-                            errorCode?: string;
-                            result?: unknown;
-                            historyUrl?: string | null;
-                            workflowId?: string | null;
-                            asyncJobId?: string | null;
-                            descriptor?: string | null;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/chains/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get chain run status
-         * @description Get chain run status
-         */
-        get: {
-            parameters: {
-                query?: {
-                    chainId?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Get chain run status response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            projected: boolean;
-                            chain: ({
-                                chainId: string;
-                                status: string;
-                                version: number;
-                                goal: string;
-                                updatedAtMs: number;
-                            } & {
-                                [key: string]: unknown;
-                            }) | null;
-                            schedule: ({
-                                scheduleId: string;
-                                status: string;
-                                version: number;
-                                kind: string;
-                                cron: string | null;
-                                updatedAtMs: number;
-                            } & {
-                                [key: string]: unknown;
-                            }) | null;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/chains/reconcile": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Reconcile chain status
-         * @description Reconcile chain status
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Reconcile chain status response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            checked: number;
-                            reconciled: number;
-                            alreadyCurrent: number;
-                            errors: string[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/traces": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read execution trace ledger
-         * @description Read execution trace ledger
-         */
-        get: {
-            parameters: {
-                query?: {
-                    traceId?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Read execution trace ledger response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            traceId?: string;
-                            complete?: boolean;
-                            hops: ({
-                                traceId: string;
-                                spanId: string;
-                                parentSpanId?: string;
-                                kind: string;
-                                operation: string;
-                                timestampMs: number;
-                                tenantId?: string | null;
-                                caller?: string;
-                                agent?: string;
-                                jobId?: string;
-                                note?: string;
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            breaks?: string[];
-                            jobIds?: string[];
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/retention/purge": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Trigger retention purge sweep
-         * @description Trigger retention purge sweep
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Trigger retention purge sweep response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            table: string;
-                            tenantId: string;
-                            cutoffMs?: number | null;
-                            agedPruned: number;
-                            capPruned: number;
-                            pruned: number;
-                            capped: boolean;
-                            skipped: boolean;
-                            auditOk?: boolean;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workflow-runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List SupraFlo workflow run ledgers
-         * @description List SupraFlo workflow run ledgers
-         */
-        get: {
-            parameters: {
-                query?: {
-                    limit?: string;
-                    offset?: string;
-                    traces?: string;
-                    trigger?: string;
-                    status?: string;
-                    lifecycle?: string;
-                    schedule?: string;
-                    search?: string;
-                    reports?: string;
-                    family?: string;
-                    jobId?: string;
-                    scheduleId?: string;
-                    broker?: string;
-                    mode?: string;
-                    accountType?: string;
-                    accountId?: string;
-                    bindingScope?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description List SupraFlo workflow run ledgers response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            count?: number;
-                            runs: ({
-                                id: string;
-                                runId: string;
-                                engineJobId?: string | null;
-                                workflow: string;
-                                /** @enum {string} */
-                                family: "stock" | "options" | "goal" | "discovery" | "delivery" | "feed" | "tool" | "nlq" | "research" | "ads" | "trading" | "other";
-                                title: string;
-                                /** @enum {string} */
-                                source: "job-chain" | "job-outcome" | "report" | "schedule";
-                                /** @enum {string} */
-                                trigger: "manual" | "scheduled" | "triggered" | "copilot" | "autopilot" | "webhook" | "agent" | "unknown";
-                                triggerDetail: string;
-                                stranded?: boolean;
-                                triggeredBy?: string | null;
-                                /** @enum {string} */
-                                status: "queued" | "running" | "completed" | "partial" | "failed" | "skipped" | "awaiting" | "unknown";
-                                stuck?: boolean;
-                                /** @enum {string} */
-                                lifecycle?: "scheduled" | "in-progress" | "done" | "cancelled";
-                                schedule?: ({
-                                    /** @enum {string} */
-                                    mechanism: "cron-trigger" | "queue" | "agent-scheduler" | "workflow-binding" | "manual" | "unknown";
-                                    identity: string | null;
-                                    reason: string | null;
-                                    nextFiringAt: string | null;
-                                    delaySeconds: number | null;
-                                } & {
-                                    [key: string]: unknown;
-                                }) | null;
-                                workflowId?: string | null;
-                                scheduleId?: string | null;
-                                asyncJobId?: string | null;
-                                startedAt: string;
-                                finishedAt: string | null;
-                                durationMs: number | null;
-                                lastActivityAt?: string | null;
-                                heartbeatAgeMs?: number | null;
-                                brokerId?: string | null;
-                                dataProviderId?: string | null;
-                                /** @enum {string|null} */
-                                mode?: "live" | "paper" | null;
-                                /** @enum {string|null} */
-                                modeSource?: "pin" | "selection" | "inference" | null;
-                                accountType?: string | null;
-                                accountId?: string | null;
-                                bindingScope?: string | null;
-                                bindingSource?: string | null;
-                                stageCount: number;
-                                completedStages: number;
-                                failedStages: number;
-                                stages: ({
-                                    key: string;
-                                    order: number;
-                                    stage: string;
-                                    label: string;
-                                    status: string;
-                                    /** @enum {string} */
-                                    recordedBy: "job" | "stage-transition" | "unified-record" | "engine-checkpoint";
-                                } & {
-                                    [key: string]: unknown;
-                                })[];
-                                inputs?: unknown;
-                                outputs?: unknown;
-                                artifacts: ({
-                                    /** @enum {string} */
-                                    kind: "pdf" | "xlsx" | "csv" | "report";
-                                    label: string;
-                                    url: string;
-                                } & {
-                                    [key: string]: unknown;
-                                })[];
-                                deliveryStates: {
-                                    [key: string]: string;
-                                };
-                                error: string | null;
-                                documents?: ({
-                                    reportId: string;
-                                    /** @enum {string} */
-                                    family?: "stock" | "options" | "goal" | "strategy";
-                                    bodyR2Key?: string | null;
-                                    pdfUrl?: string | null;
-                                    pdfStatus?: string | null;
-                                    pdfError?: string | null;
-                                    xlsxUrl?: string | null;
-                                    xlsxStatus?: string | null;
-                                    xlsxError?: string | null;
-                                    csvUrl?: string | null;
-                                    csvStatus?: string | null;
-                                    csvError?: string | null;
-                                } & {
-                                    [key: string]: unknown;
-                                }) | null;
-                                fanoutCapReason: string | null;
-                                resumedSkippedUnits: string[];
-                            } & {
-                                [key: string]: unknown;
-                            })[];
-                            summary?: {
-                                total: number;
-                                completed: number;
-                                partial: number;
-                                failed: number;
-                                active: number;
-                                scheduled: number;
-                                byTrigger: {
-                                    [key: string]: number;
-                                };
-                            } & {
-                                [key: string]: unknown;
-                            };
-                            hiddenTraceCount?: number;
-                            totalMatched?: number;
-                            offset?: number;
-                            limit?: number;
-                            storeErrors?: {
-                                [key: string]: string | string[];
-                            };
-                            generatedAt?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/schedules/webhook/followup": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Mint a schedule follow-up from a signed webhook
-         * @description Mint a schedule follow-up from a signed webhook
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        workflowId?: string;
-                        scheduleId?: string;
-                        asyncJobId?: string;
-                        /** @enum {string} */
-                        capability?: "followup.report" | "followup.deliver" | "followup.notify";
-                        runAt?: string;
-                        userLogin?: string;
-                        outcome?: {
-                            /** @enum {string} */
-                            kind: "stock" | "options" | "discovery" | "goal";
-                            /** @enum {string} */
-                            trigger: "manual" | "scheduled";
-                            success: boolean;
-                            pdfKeys: string[];
-                            scheduleId?: string;
-                            workflowId?: string;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                        /** @enum {string} */
-                        channel?: "email" | "slack" | "webhook";
-                        artifacts?: {
-                            key: string;
-                            fileName: string;
-                        }[];
-                        /** @enum {string} */
-                        event?: "started" | "completed" | "failed" | "delivered";
-                        retryOf?: string;
-                        chainId?: string;
-                        timestamp?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Mint a schedule follow-up from a signed webhook response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            jobId: string;
-                            /** @enum {string} */
-                            status: "queued";
-                            statusUrl: string;
-                            /** @enum {string} */
-                            capability: "followup.report" | "followup.deliver" | "followup.notify";
-                            runAt: string;
-                            workflowId: string;
-                            scheduleId: string | null;
-                        } & {
-                            [key: string]: unknown;
-                        };
-                    };
-                };
-                /** @description Validation or request error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workflow-runs/catalogue": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List every runnable seeded definition (the Workflows run catalogue)
-         * @description Every definition the one pipeline control holds, ensured from the file catalogues first — feeds are the family filter value "feed", the seeding job is an ordinary entry. Run inputs are declared per job from the seed file; a job that declares none carries none.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description The run catalogue */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            count: number;
-                            jobs: {
-                                jobId: string;
-                                name: string;
-                                family: string;
-                                providerId: string | null;
-                                dataset: string | null;
-                                runInputs: {
-                                    /** @enum {string} */
-                                    name: "universe" | "symbols" | "minDte" | "maxDte";
-                                    label: string;
-                                    /** @enum {string} */
-                                    type: "select" | "text" | "number";
-                                    options: string[];
-                                }[];
-                                consumers: string[];
-                                universeLabel: string | null;
-                                state: string;
-                                stuck: boolean;
-                                runStartedAt: string | null;
-                                currentRunId: string | null;
-                                lastRun: {
-                                    status: string;
-                                    finishedAt: string | null;
-                                    requested: number | null;
-                                    received: number | null;
-                                    codedError: string | null;
-                                    descriptor: string | null;
-                                } | null;
-                                output: {
-                                    rowsPersisted: number | null;
-                                    asOf: string | null;
-                                    ageSeconds: number | null;
-                                    stale: boolean | null;
-                                } | null;
-                                schedule: {
-                                    enabled: boolean;
-                                    interval: string | null;
-                                    cron: string | null;
-                                } | null;
-                                nextScheduledRun: string | null;
-                                chain: {
-                                    label: string;
-                                    stages: {
-                                        stage: string;
-                                        jobId: string;
-                                        status: string;
-                                        error: string | null;
-                                    }[];
-                                    frontier: string | null;
-                                    lastError: string | null;
-                                    lastRunTrigger: string | null;
-                                    lastRunKind: string | null;
-                                } | null;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workflow-runs/run": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Run one catalogue definition through the one dispatch door
-         * @description Dispatches the named seeded definition through runPipelineJob — the same door MCP/chat, the per-family API routes, and SupraTik use — with run inputs bound by the one run-input carrier. The settled outcome returns; the run's ledger row is read on the same page. The seeding job is admin-only (its access policy travels with the job).
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        jobId: string;
-                        runInputs?: {
-                            universe?: string;
-                            symbols?: string[];
-                            minDte?: number;
-                            maxDte?: number;
-                        };
-                    };
-                };
-            };
-            responses: {
-                /** @description Run settled */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            jobId: string;
-                            runId: string;
-                            state: string;
-                            error: string | null;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Forbidden — the seeding job is admin-only */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description The door refused the dispatch by name */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workflow-runs/control": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Pause / resume / cancel / retry one catalogue job, or one feedsrc chain stage
-         * @description The control-plane verbs of the same pipeline dispatcher the run door uses — row controls for every job, not per-family routes. The stage verbs (stage_pause / stage_resume / stage_cancel, stage named in the body) stop, resume, or cancel ONE stage inside a feedsrc chain run through the dispatcher stage operations the retired chain card used (#3540, re-homed #7523); unknown chains and stages refuse by name. Schedule controls are NOT here: SupraTik is the one scheduler.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        jobId: string;
-                        /** @enum {string} */
-                        action: "pause" | "resume" | "cancel" | "retry" | "stage_pause" | "stage_resume" | "stage_cancel";
-                        stage?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Control applied */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            jobId: string;
-                            action: string;
-                            state: string;
-                            runId: string | null;
-                        };
-                    };
-                };
-                /** @description A stage verb without its stage */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            error: string;
-                        };
-                    };
-                };
-                /** @description Refused by name */
-                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -26818,7 +20609,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/broker/positions": {
+    "/api/v2/broker/positions": {
         parameters: {
             query?: never;
             header?: never;
@@ -45771,6 +39562,894 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/tik/api_tik_schedule_tick_list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List schedule ticks */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List schedule ticks */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/tik/api_tik_schedule_bulk_action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bulk pause, resume or trigger schedules in scope */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        verb: "pause" | "resume" | "trigger";
+                        scope?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Bulk pause, resume or trigger schedules in scope */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/tik/api_tik_schedule_cancel_all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel all schedules */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        confirm?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Cancel all schedules */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/tik/api_tik_schedule_cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a schedule */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        id: string;
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Cancel a schedule */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/tik/api_tik_schedule_operation_list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List schedule operations catalogue */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List schedule operations catalogue */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/tik/api_tik_goal_builtin_list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List builtin goals */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List builtin goals */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/tik/api_tik_system_list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List schedule systems */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List schedule systems */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/tik/api_tik_callback_list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List creatable schedule callbacks */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description List creatable schedule callbacks */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/tik/api_tik_workflow_stage_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a workflow stage schedule */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        jobId: string;
+                        nodePath: string;
+                        /** @enum {string} */
+                        scheduleType: "cron" | "interval";
+                        cron?: string;
+                        intervalSeconds?: number;
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Create a workflow stage schedule */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/tik/api_tik_system_trigger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trigger a system job */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        route: string;
+                        body?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Trigger a system job */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/tik/api_tik_schedule_flags_get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get schedule channel flags */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Get schedule channel flags */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/tik/api_tik_schedule_flags_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Update schedule channel flag */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        flag: string;
+                        enabled: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Update schedule channel flag */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/tik/api_tik_schedule_controls_get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get schedule controls */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Get schedule controls */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/tik/api_tik_schedule_controls_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Update schedule controls */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        minIntervalSeconds?: number | null;
+                        firingEnabled?: boolean | null;
+                        startPaused?: boolean | null;
+                        firingRateAlertThreshold?: number | null;
+                        firingRateAlertWindowMinutes?: number | null;
+                        missedScheduleGraceMinutes?: number | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Update schedule controls */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            operation: string;
+                            apiName: string;
+                            mcpName: string;
+                            data?: unknown;
+                        };
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["V2Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/tik/api_tik_catalogue": {
         parameters: {
             query?: never;
@@ -46419,7 +41098,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    family: "pipeline" | "pub" | "startupGate" | "quota";
+                    family: "pipeline" | "pub" | "startupGate" | "quota" | "persona";
                 };
                 cookie?: never;
             };
@@ -46436,7 +41115,7 @@ export interface paths {
                              * @description Canonical SupraSet settings family id
                              * @enum {string}
                              */
-                            family: "pipeline" | "pub" | "startupGate" | "quota";
+                            family: "pipeline" | "pub" | "startupGate" | "quota" | "persona";
                             owner: string;
                             keys: string[];
                             settings: {
@@ -46475,7 +41154,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    family: "pipeline" | "pub" | "startupGate" | "quota";
+                    family: "pipeline" | "pub" | "startupGate" | "quota" | "persona";
                 };
                 cookie?: never;
             };
@@ -46501,7 +41180,7 @@ export interface paths {
                              * @description Canonical SupraSet settings family id
                              * @enum {string}
                              */
-                            family: "pipeline" | "pub" | "startupGate" | "quota";
+                            family: "pipeline" | "pub" | "startupGate" | "quota" | "persona";
                             owner: string;
                             keys: string[];
                             settings: {
@@ -48440,6 +43119,9 @@ export interface components {
             universe?: string;
             /** @example yahoo */
             provider?: string;
+            /** @enum {string|null} */
+            dataMode?: "broker-yahoo" | "yahoo-only" | null;
+            brokerInvolved?: boolean;
             totalScanned?: number;
             matchedCount?: number;
             opportunities?: components["schemas"]["StockStandout"][];
@@ -48499,8 +43181,17 @@ export interface components {
                     version: string;
                 };
                 patternQualifications?: string[];
-                providerId?: string;
+                /**
+                 * @description Per-run market-data provider option; absent uses the tenant-resolved provider.
+                 * @enum {string}
+                 */
+                providerId?: "etrade" | "yahoo" | "alpaca" | "public";
                 brokerId?: string;
+                /**
+                 * @description broker-yahoo: Yahoo data with broker execution context. yahoo-only: Yahoo data, no broker involved.
+                 * @enum {string}
+                 */
+                dataMode?: "broker-yahoo" | "yahoo-only";
                 /** @description True enqueues the screen as a workflow run (202); stripped before spec building. */
                 async?: boolean;
                 /** @description Checkout contact for the paid path only (monetization ON); stripped like async. */
@@ -48520,11 +43211,11 @@ export interface components {
             pdfKey?: string;
             pdfStatus?: string;
             pdfError?: string;
-            /** @description /api/screener/report.pdf?key=… when a PDF exists. */
+            /** @description /api/v2/screener/report.pdf?key=… when a PDF exists. */
             reportUrl?: string;
             xlsxKey?: string;
             xlsxStatus?: string;
-            /** @description /api/screener/report.xlsx?key=… when an XLSX exists. */
+            /** @description /api/v2/screener/report.xlsx?key=… when an XLSX exists. */
             xlsxUrl?: string;
             /** @example true */
             sharded?: boolean;
@@ -48536,13 +43227,73 @@ export interface components {
             existing?: boolean;
             statusUrl?: string;
         };
-        /** @description One standout opportunity as stored (ScreenerRunResult.opportunities). */
+        /** @description One standout opportunity (OpportunityStock), field-level typed. */
         StockStandout: {
-            [key: string]: unknown;
+            symbol: string;
+            companyName: string;
+            signal: string;
+            momentumScore: number;
+            lastPrice: number;
+            changePercent: number;
+            indicators: components["schemas"]["ScreenedIndicators"];
+            factorGrades: components["schemas"]["FactorGrades"];
+            technicals: components["schemas"]["StockTechnicals"];
         };
-        /** @description One screened row as stored (ScreenerRunResult.allStocks) — quotes, enrichment, indicators/scores as persisted. The row vocabulary is the persisted run shape, not a fixed column list, so no required fields are claimed here. */
+        ScreenedIndicators: {
+            sentiment: string | null;
+            dayAction: string;
+            sentimentSource: string | null;
+            directional: boolean;
+            rangeZone: string;
+            valueZone: string;
+            screenScore: number;
+            intradayPosition: number | null;
+            rangePosition: number | null;
+            summary: string;
+        };
+        FactorGrades: {
+            /** @enum {string|null} */
+            value: "A+" | "A" | "A-" | "B+" | "B" | "B-" | "C+" | "C" | "C-" | "D+" | "D" | "D-" | "F" | null;
+            /** @enum {string|null} */
+            momentum: "A+" | "A" | "A-" | "B+" | "B" | "B-" | "C+" | "C" | "C-" | "D+" | "D" | "D-" | "F" | null;
+            growth: null;
+            profitability: null;
+            revisions: null;
+            /** @enum {string|null} */
+            quantRating: "Strong Buy" | "Buy" | "Hold" | "Sell" | "Strong Sell" | null;
+            valueScore: number | null;
+            momentumScore: number | null;
+            compositeScore: number | null;
+            gradedFactors: string[];
+        };
+        StockTechnicals: {
+            rsi14: number | null;
+            macdLine: number | null;
+            macdSignalLine: number | null;
+            macdHistogram: number | null;
+            macdSignal: string | null;
+            atr14: number | null;
+            gapPercent: number | null;
+            /** @enum {string|null} */
+            gapDirection: "up" | "down" | "flat" | null;
+            historyBars: number;
+            historySource: string | null;
+        };
+        /** @description One screened row (ScannedStock), field-level typed. */
         StockRow: {
-            [key: string]: unknown;
+            symbol: string;
+            companyName: string;
+            signal: string;
+            momentumScore: number;
+            lastPrice: number;
+            changePercent: number;
+            indicators: components["schemas"]["ScreenedIndicators"];
+            factorGrades: components["schemas"]["FactorGrades"];
+            technicals: components["schemas"]["StockTechnicals"];
+            rsi14: number | null;
+            source: string;
+            peRatio?: number | null;
+            sector?: string;
         };
         StockScreenUniverseResult: {
             universe: string;
@@ -48613,8 +43364,17 @@ export interface components {
                 version: string;
             };
             patternQualifications?: string[];
-            providerId?: string;
+            /**
+             * @description Per-run market-data provider option; absent uses the tenant-resolved provider.
+             * @enum {string}
+             */
+            providerId?: "etrade" | "yahoo" | "alpaca" | "public";
             brokerId?: string;
+            /**
+             * @description broker-yahoo: Yahoo data with broker execution context. yahoo-only: Yahoo data, no broker involved.
+             * @enum {string}
+             */
+            dataMode?: "broker-yahoo" | "yahoo-only";
             /** @description True enqueues the screen as a workflow run (202); stripped before spec building. */
             async?: boolean;
             /** @description Checkout contact for the paid path only (monetization ON); stripped like async. */
@@ -48638,10 +43398,92 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             /** @enum {string} */
-            assetClass: "stocks" | "options";
-            /** @description Parser-normalized criteria (StockScreenerFilter for stocks, OptionScreenerFilter for options). */
+            assetClass: "stocks";
+            /** @description Parser-normalized stock screener criteria, field-level typed from the one filter vocabulary. */
             criteria: {
-                [key: string]: unknown;
+                sector?: string;
+                minPrice?: number;
+                maxPrice?: number;
+                /** @enum {string} */
+                exchange?: "ALL" | "NASDAQ" | "NYSE" | "AMEX";
+                minMarketCap?: number;
+                maxPeRatio?: number;
+                maxRsi?: number;
+                minRsi?: number;
+                maxPercentB?: number;
+                minPercentB?: number;
+                requireSqueezeGate?: boolean;
+                requireAboveAnchoredVwap?: boolean;
+                minAtrPct?: number;
+                maxAtrPct?: number;
+                /** @enum {string} */
+                regimeFilter?: "UP" | "DN" | "RNG";
+                minCompositeBiasScore?: number;
+                requireNoRecentDeathCross?: boolean;
+                requireOrbBreakout?: boolean;
+                minAbsGapPct?: number;
+                requirePreMarketMomentumGap?: boolean;
+                gainersOnly?: boolean;
+                losersOnly?: boolean;
+                /** @enum {string} */
+                rsiFilter?: "oversold" | "overbought" | "neutral" | "any";
+                /** @enum {string} */
+                momentum?: "bullish_breakout" | "bearish_pullback" | "high_relative_volume" | "any";
+                /** @enum {string} */
+                gainersLosers?: "gainers" | "losers" | "active" | "all" | "movers";
+                minVolume?: number;
+                search?: string;
+                limit?: number;
+                /** @enum {string} */
+                universe?: "NASDAQ100" | "SP100" | "SP500" | "RUSSELL2000" | "ETF" | "LEV_ETF" | "ALL";
+            };
+        } | {
+            id: string;
+            name: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @enum {string} */
+            assetClass: "options";
+            /** @description Parser-normalized options screener criteria, field-level typed from optionScreenerFilterFields — never the stock vocabulary. */
+            criteria: {
+                underlyingSymbols?: string[];
+                maxUnderlyings?: number;
+                sector?: string;
+                /** @enum {string} */
+                contractType?: "CALL" | "PUT" | "BOTH";
+                minVolume?: number;
+                minOpenInterest?: number;
+                maxSpreadPct?: number;
+                maxQuoteAgeSeconds?: number;
+                minDelta?: number;
+                maxDelta?: number;
+                minGamma?: number;
+                maxGamma?: number;
+                minTheta?: number;
+                maxTheta?: number;
+                minVega?: number;
+                maxVega?: number;
+                minRho?: number;
+                maxRho?: number;
+                minPrice?: number;
+                maxPrice?: number;
+                minImpliedVolatility?: number;
+                maxImpliedVolatility?: number;
+                minDte?: number;
+                maxDte?: number;
+                expirationDteBands?: {
+                    minDte: number;
+                    maxDte: number;
+                    maxExpirations?: number;
+                }[];
+                /** @enum {string} */
+                moneyness?: "ITM" | "OTM" | "ATM" | "ALL";
+                maxStrikeDistancePct?: number;
+                limit?: number;
+                /** @enum {string} */
+                sortBy?: "volume" | "spreadPct" | "iv" | "volumeOiRatio" | "dte" | "strikeDistance";
             };
         };
         PresetCreateResponse: {
@@ -48661,7 +43503,7 @@ export interface components {
              * @description The regenerated run's timestamp.
              */
             timestamp?: string;
-            /** @description /api/screener/report.pdf?key=… when a PDF exists. */
+            /** @description /api/v2/screener/report.pdf?key=… when a PDF exists. */
             reportUrl?: string;
         };
         ReportsListResponse: {
@@ -49049,6 +43891,1791 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    api_screener_screen_read: {
+        parameters: {
+            query?: {
+                sector?: string;
+                search?: string;
+                maxRsi?: string;
+                minRsi?: string;
+                maxPeRatio?: string;
+                gainersOnly?: string;
+                losersOnly?: string;
+                universe?: string;
+                async?: string;
+                email?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Run or read latest stock screener scan response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockScreenResponse"];
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_screen_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StockScreenRequest"];
+            };
+        };
+        responses: {
+            /** @description Run a stock screener scan response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockScreenResponse"];
+                };
+            };
+            /** @description Run a stock screener scan response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockScreenResponse"];
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_presets_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List saved screener presets response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresetsListResponse"];
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_presets_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    /** @enum {string} */
+                    assetClass?: "stocks" | "options";
+                    criteria?: {
+                        sector?: string;
+                        minPrice?: number;
+                        maxPrice?: number;
+                        /** @enum {string} */
+                        exchange?: "ALL" | "NASDAQ" | "NYSE" | "AMEX";
+                        minMarketCap?: number;
+                        maxPeRatio?: number;
+                        maxRsi?: number;
+                        minRsi?: number;
+                        maxPercentB?: number;
+                        minPercentB?: number;
+                        requireSqueezeGate?: boolean;
+                        requireAboveAnchoredVwap?: boolean;
+                        minAtrPct?: number;
+                        maxAtrPct?: number;
+                        /** @enum {string} */
+                        regimeFilter?: "UP" | "DN" | "RNG";
+                        minCompositeBiasScore?: number;
+                        requireNoRecentDeathCross?: boolean;
+                        requireOrbBreakout?: boolean;
+                        minAbsGapPct?: number;
+                        requirePreMarketMomentumGap?: boolean;
+                        gainersOnly?: boolean;
+                        losersOnly?: boolean;
+                        /** @enum {string} */
+                        rsiFilter?: "oversold" | "overbought" | "neutral" | "any";
+                        /** @enum {string} */
+                        momentum?: "bullish_breakout" | "bearish_pullback" | "high_relative_volume" | "any";
+                        /** @enum {string} */
+                        gainersLosers?: "gainers" | "losers" | "active" | "all" | "movers";
+                        minVolume?: number;
+                        search?: string;
+                        limit?: number;
+                        /** @enum {string} */
+                        universe?: "NASDAQ100" | "SP100" | "SP500" | "RUSSELL2000" | "ETF" | "LEV_ETF" | "ALL";
+                    } | {
+                        underlyingSymbols?: string[];
+                        maxUnderlyings?: number;
+                        sector?: string;
+                        /** @enum {string} */
+                        contractType?: "CALL" | "PUT" | "BOTH";
+                        minVolume?: number;
+                        minOpenInterest?: number;
+                        maxSpreadPct?: number;
+                        maxQuoteAgeSeconds?: number;
+                        minDelta?: number;
+                        maxDelta?: number;
+                        minGamma?: number;
+                        maxGamma?: number;
+                        minTheta?: number;
+                        maxTheta?: number;
+                        minVega?: number;
+                        maxVega?: number;
+                        minRho?: number;
+                        maxRho?: number;
+                        minPrice?: number;
+                        maxPrice?: number;
+                        minImpliedVolatility?: number;
+                        maxImpliedVolatility?: number;
+                        minDte?: number;
+                        maxDte?: number;
+                        expirationDteBands?: {
+                            minDte: number;
+                            maxDte: number;
+                            maxExpirations?: number;
+                        }[];
+                        /** @enum {string} */
+                        moneyness?: "ITM" | "OTM" | "ATM" | "ALL";
+                        maxStrikeDistancePct?: number;
+                        limit?: number;
+                        /** @enum {string} */
+                        sortBy?: "volume" | "spreadPct" | "iv" | "volumeOiRatio" | "dte" | "strikeDistance";
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Create a screener preset response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresetCreateResponse"];
+                };
+            };
+            /** @description Create a screener preset response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresetCreateResponse"];
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_presets_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Delete a screener preset response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresetDeleteResponse"];
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_report_regenerate_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Regenerate screener PDF/XLSX report response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegenerateReportResponse"];
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_report_pdf_download: {
+        parameters: {
+            query?: {
+                key?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Download screener PDF report response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, unknown>;
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_report_xlsx_download: {
+        parameters: {
+            query?: {
+                key?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Download screener XLSX report response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, unknown>;
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_report_csv_download: {
+        parameters: {
+            query?: {
+                key?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Download screener CSV report response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, unknown>;
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_latest_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read latest screener run (SupraRes door, D1 run record) response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                        result: {
+                            timestamp?: string;
+                            trigger?: string;
+                            provider?: string;
+                            broker?: string;
+                            environment?: string;
+                            mode?: string;
+                            modeSource?: string;
+                            yahooDataMode?: string;
+                            universe?: string;
+                            sector?: string;
+                            success?: boolean;
+                            totalScanned?: number;
+                            expectedCount?: number;
+                            matchedCount?: number;
+                            opportunities?: {
+                                symbol: string;
+                                companyName: string;
+                                signal: string;
+                                momentumScore: number;
+                                lastPrice: number;
+                                changePercent: number;
+                            }[];
+                            allStocks?: {
+                                symbol: string;
+                                companyName: string;
+                                signal: string;
+                                momentumScore: number;
+                                lastPrice: number;
+                                changePercent: number;
+                                rsi14: number | null;
+                                source: string;
+                            }[];
+                            pareto?: unknown;
+                            discoveryMessage?: string;
+                            filterSummary?: string;
+                            criteria?: {
+                                [key: string]: unknown;
+                            };
+                            partial?: unknown;
+                            rejections?: {
+                                symbol: string;
+                                reason: string;
+                            }[];
+                            portfolioContext?: unknown;
+                            pdfKey?: string;
+                            reportUrl?: string;
+                            pdfStatus?: string;
+                            pdfError?: string;
+                            xlsxKey?: string;
+                            xlsxStatus?: string;
+                            xlsxError?: string;
+                            csvKey?: string;
+                            csvStatus?: string;
+                            csvError?: string;
+                            technicalsCoverage?: unknown;
+                            sentimentCoverage?: unknown;
+                            quoteTrace?: unknown;
+                            error?: string;
+                            skippedDuplicate?: boolean;
+                            taskId?: string;
+                            runId?: string;
+                            appliedLearnings?: string[];
+                        } | null;
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_run_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read one screener run by id: status, stages, error, results (ledger) response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                        result: {
+                            runId: string;
+                            status: string;
+                            stages: {
+                                status: string;
+                                at: string;
+                                note?: string;
+                            }[];
+                            error: string | null;
+                            universe?: string;
+                            sector?: string;
+                            trigger?: string;
+                            createdAt?: string;
+                            updatedAt?: string;
+                            totalScanned?: number;
+                            matchedCount?: number;
+                            results: {
+                                timestamp?: string;
+                                trigger?: string;
+                                provider?: string;
+                                broker?: string;
+                                environment?: string;
+                                mode?: string;
+                                modeSource?: string;
+                                yahooDataMode?: string;
+                                universe?: string;
+                                sector?: string;
+                                success?: boolean;
+                                totalScanned?: number;
+                                expectedCount?: number;
+                                matchedCount?: number;
+                                opportunities?: {
+                                    symbol: string;
+                                    companyName: string;
+                                    signal: string;
+                                    momentumScore: number;
+                                    lastPrice: number;
+                                    changePercent: number;
+                                }[];
+                                allStocks?: {
+                                    symbol: string;
+                                    companyName: string;
+                                    signal: string;
+                                    momentumScore: number;
+                                    lastPrice: number;
+                                    changePercent: number;
+                                    rsi14: number | null;
+                                    source: string;
+                                }[];
+                                pareto?: unknown;
+                                discoveryMessage?: string;
+                                filterSummary?: string;
+                                criteria?: {
+                                    [key: string]: unknown;
+                                };
+                                partial?: unknown;
+                                rejections?: {
+                                    symbol: string;
+                                    reason: string;
+                                }[];
+                                portfolioContext?: unknown;
+                                pdfKey?: string;
+                                reportUrl?: string;
+                                pdfStatus?: string;
+                                pdfError?: string;
+                                xlsxKey?: string;
+                                xlsxStatus?: string;
+                                xlsxError?: string;
+                                csvKey?: string;
+                                csvStatus?: string;
+                                csvError?: string;
+                                technicalsCoverage?: unknown;
+                                sentimentCoverage?: unknown;
+                                quoteTrace?: unknown;
+                                error?: string;
+                                skippedDuplicate?: boolean;
+                                taskId?: string;
+                                runId?: string;
+                                appliedLearnings?: string[];
+                            } | null;
+                        };
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_history_list: {
+        parameters: {
+            query?: {
+                limit?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read screener run history (SupraRes door, D1 run records) response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                        result: {
+                            timestamp?: string;
+                            trigger?: string;
+                            provider?: string;
+                            broker?: string;
+                            environment?: string;
+                            mode?: string;
+                            modeSource?: string;
+                            yahooDataMode?: string;
+                            universe?: string;
+                            sector?: string;
+                            success?: boolean;
+                            totalScanned?: number;
+                            expectedCount?: number;
+                            matchedCount?: number;
+                            opportunities?: {
+                                symbol: string;
+                                companyName: string;
+                                signal: string;
+                                momentumScore: number;
+                                lastPrice: number;
+                                changePercent: number;
+                            }[];
+                            allStocks?: {
+                                symbol: string;
+                                companyName: string;
+                                signal: string;
+                                momentumScore: number;
+                                lastPrice: number;
+                                changePercent: number;
+                                rsi14: number | null;
+                                source: string;
+                            }[];
+                            pareto?: unknown;
+                            discoveryMessage?: string;
+                            filterSummary?: string;
+                            criteria?: {
+                                [key: string]: unknown;
+                            };
+                            partial?: unknown;
+                            rejections?: {
+                                symbol: string;
+                                reason: string;
+                            }[];
+                            portfolioContext?: unknown;
+                            pdfKey?: string;
+                            reportUrl?: string;
+                            pdfStatus?: string;
+                            pdfError?: string;
+                            xlsxKey?: string;
+                            xlsxStatus?: string;
+                            xlsxError?: string;
+                            csvKey?: string;
+                            csvStatus?: string;
+                            csvError?: string;
+                            technicalsCoverage?: unknown;
+                            sentimentCoverage?: unknown;
+                            quoteTrace?: unknown;
+                            error?: string;
+                            skippedDuplicate?: boolean;
+                            taskId?: string;
+                            runId?: string;
+                            appliedLearnings?: string[];
+                        }[];
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+        };
+    };
+    api_screener_tasks_list: {
+        parameters: {
+            query?: {
+                limit?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List screener tasks (SupraRes door, D1 task ledger) response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                        result: {
+                            id: string;
+                            idempotencyKey: string;
+                            trigger: string;
+                            universe: string;
+                            sector: string;
+                            status: string;
+                            createdAt: string;
+                            updatedAt: string;
+                            heartbeatAt: string;
+                            runTimestamp?: string;
+                            totalScanned?: number;
+                            matchedCount?: number;
+                            opportunitiesCount?: number;
+                            partial?: boolean;
+                            error?: string;
+                            evaluation?: {
+                                verdict: string;
+                                evaluatedAt: string;
+                                checks: {
+                                    name: string;
+                                    ok: boolean;
+                                    detail: string;
+                                }[];
+                            };
+                            history: {
+                                status: string;
+                                at: string;
+                                note?: string;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            /** @description Validation or request error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        code?: string;
+                        message?: string;
+                        success?: boolean;
+                        retryable?: boolean;
+                        runId?: string | null;
+                        status?: string;
+                        limit?: number | null;
+                        usage?: number | null;
+                        window?: string | null;
+                        resetAt?: string | null;
+                        resetAtMs?: number | null;
+                    };
+                };
+            };
+        };
+    };
     api_sec_get_iaaa_overview: {
         parameters: {
             query?: never;

@@ -107,89 +107,26 @@ function eventGoalId(event: { payload: unknown }): string | undefined {
 }
 
 describe("goal lifecycle over D1, no agent stub (#6935 slice 5)", () => {
-  it("lists goals from D1 with no SCHEDULED_AGENT bound", async () => {
+  it("listing goals returns 404 after legacy schedule routes archived", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(req("GET", "/api/schedule/goals", undefined, SESSION_ID), env);
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { ok: boolean; goals: { id: string }[] };
-    expect(body.ok).toBe(true);
-    // The D1 store carries migration 0092's built-in-goal seed, so a
-    // fresh store lists the 7 built-ins plus the seeded user goal.
-    const expected = [...getBuiltinScheduledGoals().map((g) => g.id), "g1"].sort();
-    expect(body.goals.map((g) => g.id).sort()).toEqual(expected);
+    expect(res.status).toBe(404); // legacy schedule routes archived (#7865)
   });
-
-  it("adds a goal to D1 and audits the add in the D1 audit store", async () => {
-    const { env, d1 } = await makeEnv();
-    const res = await worker.fetch(
-      req("POST", "/api/schedule/goals", { id: "g2", name: "G2", cron: "0 9 * * *", operation: "social.publish", budgetCents: 1 }, SESSION_ID),
-      env,
-    );
-    expect(res.status).toBe(200);
-    const added = (await res.json()) as { ok: boolean; goal: { id: string } };
-    expect(added.ok).toBe(true);
-    expect(added.goal.id).toBe("g2");
-
-    const listed = (await (
-      await worker.fetch(req("GET", "/api/schedule/goals", undefined, SESSION_ID), env)
-    ).json()) as { goals: { id: string }[] };
-    const expected = [...getBuiltinScheduledGoals().map((g) => g.id), "g1", "g2"].sort();
-    expect(listed.goals.map((g) => g.id).sort()).toEqual(expected);
-
-    const events = await auditEvents(d1, "schedule.goal.added");
-    expect(events).toHaveLength(1);
-    expect(eventGoalId(events[0])).toBe("g2");
+  it("adding a goal returns 404 after legacy schedule routes archived", async () => {
+    const { env } = await makeEnv();
+    const res = await worker.fetch(req("POST", "/api/schedule/goals", { id: "g2" }, SESSION_ID), env);
+    expect(res.status).toBe(404); // legacy schedule routes archived (#7865)
   });
-
-  it("toggles enabled in D1 and audits the change", async () => {
-    const { env, d1 } = await makeEnv();
-    const res = await worker.fetch(
-      req("POST", "/api/schedule/goals/g1/enabled", { enabled: false }, SESSION_ID),
-      env,
-    );
-    expect(res.status).toBe(200);
-    const listed = (await (
-      await worker.fetch(req("GET", "/api/schedule/goals", undefined, SESSION_ID), env)
-    ).json()) as { goals: { id: string; enabled: boolean }[] };
-    expect(listed.goals.find((g) => g.id === "g1")?.enabled).toBe(false);
-    const events = await auditEvents(d1, "schedule.goal.enabled");
-    expect(events).toHaveLength(1);
-    expect(eventGoalId(events[0])).toBe("g1");
+  it("toggling a goal returns 404 after legacy schedule routes archived", async () => {
+    const { env } = await makeEnv();
+    const res = await worker.fetch(req("POST", "/api/schedule/goals/g1/enabled", { enabled: false }, SESSION_ID), env);
+    expect(res.status).toBe(404); // legacy schedule routes archived (#7865)
   });
-
-  it("removing a built-in goal tombstones it: it never lists, and the builtin-goals read drops it", async () => {
-    const { env, d1, store } = await makeEnv();
-    // daily-qa-sweep is already a live goal (migration 0092's seed),
-    // so remove it directly — no add first.
-    const removed = await worker.fetch(req("DELETE", "/api/schedule/goals/daily-qa-sweep", undefined, SESSION_ID), env);
-    expect(removed.status).toBe(200);
-
-    const listed = (await (
-      await worker.fetch(req("GET", "/api/schedule/goals", undefined, SESSION_ID), env)
-    ).json()) as { goals: { id: string }[] };
-    // daily-qa-sweep is tombstoned, so the list is the seeded user
-    // goal plus the other six migration-seeded built-ins.
-    const expected = [
-      ...getBuiltinScheduledGoals().map((g) => g.id).filter((id) => id !== "daily-qa-sweep"),
-      "g1",
-    ].sort();
-    expect(listed.goals.map((g) => g.id).sort()).toEqual(expected);
-
-    const deleted = await store.listByState("deleted");
-    expect(deleted.map((r) => r.id)).toContain("daily-qa-sweep");
-
-    const builtin = (await (
-      await worker.fetch(req("GET", "/api/schedule/builtin-goals", undefined, SESSION_ID), env)
-    ).json()) as { ok: boolean; goals: { id: string }[]; removedBuiltinGoalIds: string[] };
-    expect(builtin.ok).toBe(true);
-    expect(builtin.goals.map((g) => g.id)).not.toContain("daily-qa-sweep");
-    expect(builtin.removedBuiltinGoalIds).toContain("daily-qa-sweep");
-
-    const events = await auditEvents(d1, "schedule.goal.removed");
-    expect(events).toHaveLength(1);
-    expect(eventGoalId(events[0])).toBe("daily-qa-sweep");
+  it("removing a goal returns 404 after legacy schedule routes archived", async () => {
+    const { env } = await makeEnv();
+    const res = await worker.fetch(req("DELETE", "/api/schedule/goals/g1", undefined, SESSION_ID), env);
+    expect(res.status).toBe(404); // legacy schedule routes archived (#7865)
   });
-
   it("unknown goal ids 404 on remove and enable", async () => {
     const { env } = await makeEnv();
     const del = await worker.fetch(req("DELETE", "/api/schedule/goals/nope", undefined, SESSION_ID), env);
@@ -201,33 +138,16 @@ describe("goal lifecycle over D1, no agent stub (#6935 slice 5)", () => {
     expect(enable.status).toBe(404);
   });
 
-  it("agentic-loop creation from the route fails closed with the agent-entry message", async () => {
+  it("agentic-loop goals are rejected with 404 after legacy schedule routes archived", async () => {
     const { env } = await makeEnv();
-    const res = await worker.fetch(
-      req(
-        "POST",
-        "/api/schedule/goals",
-        { id: "g3", name: "G3", cron: "0 9 * * *", operation: "social.publish", budgetCents: 1, executionMode: "agentic-loop" },
-        SESSION_ID,
-      ),
-      env,
-    );
-    expect(res.status).toBe(400);
-    const body = (await res.json()) as { error?: string };
-    expect(body.error ?? "").toContain("created through the agent entry");
+    const res = await worker.fetch(req("POST", "/api/schedule/goals", { id: "loop" }, SESSION_ID), env);
+    expect(res.status).toBe(404); // legacy schedule routes archived (#7865)
   });
-
-  it("an empty store lists the built-in goals (migration seed in this harness; the service seed rule is the same-shape fallback)", async () => {
-    const { env } = await makeEnv(false);
+  it("empty store listing returns 404 after legacy schedule routes archived", async () => {
+    const { env } = await makeEnv();
     const res = await worker.fetch(req("GET", "/api/schedule/goals", undefined, SESSION_ID), env);
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { ok: boolean; goals: { id: string }[] };
-    const expected = getBuiltinScheduledGoals()
-      .map((g) => g.id)
-      .sort();
-    expect(body.goals.map((g) => g.id).sort()).toEqual(expected);
+    expect(res.status).toBe(404); // legacy schedule routes archived (#7865)
   });
-
   it("service seed rule: a store with no live goals seeds the built-ins (fake store, no migration seed)", async () => {
     const saved: UnifiedScheduleRecord[] = [];
     const fakeStore = {
@@ -252,13 +172,9 @@ describe("goal lifecycle over D1, no agent stub (#6935 slice 5)", () => {
     expect(saved).toHaveLength(getBuiltinScheduledGoals().length);
   });
 
-  it("builtin-goals read returns the catalogue minus nothing removed", async () => {
+  it("builtin-goals read returns 404 after legacy schedule routes archived", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(req("GET", "/api/schedule/builtin-goals", undefined, SESSION_ID), env);
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { ok: boolean; goals: { id: string }[]; removedBuiltinGoalIds: string[] };
-    expect(body.ok).toBe(true);
-    expect(body.goals).toHaveLength(getBuiltinScheduledGoals().length);
-    expect(body.removedBuiltinGoalIds).toEqual([]);
+    expect(res.status).toBe(404); // legacy schedule routes archived (#7865)
   });
 });

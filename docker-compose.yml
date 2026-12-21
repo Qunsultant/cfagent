@@ -120,10 +120,17 @@ services:
       - suprahub_wrangler_state:/app/.wrangler/state
     restart: unless-stopped
 
-  # SecHub (#7781) — independently deployable security platform: own
-  # Miniflare service, own D1/volume, zero DO bindings. Loopback host
-  # port; SupraHub consumes it over compose DNS when SECHUB_MODE=standalone.
+  # SecHub (#7781) — FUTURE, off by default (owner 2026-12-17):
+  # one hub for now, SupraHub only; plain `docker compose up` runs
+  # suprahub (+ ollama sidecar), security in-process, sechubdb not
+  # created/used. Configurable, never either/or: enable later with
+  #   SECHUB_MODE=standalone docker compose --profile sechub up -d
+  # Prerequisite before enabling: table ownership settled (#7911) —
+  # one owner per table, doors only, NO projections; today the 36
+  # security tables exist in both agentdb and sechubdb.
   sechub:
+    profiles:
+      - sechub
     build:
       context: .
       dockerfile: Dockerfile

@@ -4,12 +4,14 @@
  * reads RSI(14)/MACD/ATR(14) from the persisted technicals as its
  * primary source and renders ATR as its own column.
  *
- * Pins:
- * - The all-stocks table has an ATR(14) column rendering the
- *   persisted ATR value (2 decimals), with the persisted source
- *   named in the cell tooltip.
+ * Pins (#7838: the table is the generated Fluent section now —
+ * EQUITY_REPORT_PRESENTATION orders/labels the columns, formatCell
+ * renders values; provenance rides its own history-source column
+ * instead of the old hand-built cell tooltip):
+ * - The all-symbols table has ATR(14) and RSI(14) columns; the
+ *   AAPL row renders the persisted ATR value exactly, with the
+ *   persisted source named in its history-source cell.
  * - A row with no technicals renders "—" for ATR, never a zero.
- * - The RSI(14) header names the persisted primary source.
  *
  * Harness follows tests/pdf_report_link_honesty.test.tsx:
  * react-dom/client in jsdom, direct component renders.
@@ -113,29 +115,49 @@ afterEach(async () => {
 });
 
 describe("ScreenerResultsView ATR column (#3931)", () => {
+  /** The generated all-symbols table: header titles + row cell texts. */
+  function allSymbolsTable() {
+    const section = container.querySelector(
+      '[data-section-id="equityhub.all-symbols-table"]',
+    );
+    expect(section).not.toBeNull();
+    const headers = Array.from(
+      section!.querySelectorAll('[role="columnheader"]'),
+    ).map((h) => (h.textContent ?? "").trim());
+    const rows = Array.from(section!.querySelectorAll('[role="row"]'))
+      .slice(1) // header row
+      .map((row) =>
+        Array.from(row.querySelectorAll('[role="gridcell"]')).map((c) =>
+          (c.textContent ?? "").trim(),
+        ),
+      );
+    return { headers, rows };
+  }
+
   it("renders an ATR(14) column with the persisted value and source", async () => {
     await render(React.createElement(ScreenerResultsView, { result: screenRun({}) }));
-    const text = container.textContent ?? "";
-    expect(text).toContain("ATR(14)");
-    // The persisted ATR cell, found by its tooltip, renders the
-    // value with 2 decimals.
-    const atrCell = Array.from(container.querySelectorAll("span")).find((s) =>
-      (s.getAttribute("title") ?? "").includes("ATR(14) from Persisted Yahoo daily bars"),
+    const { headers, rows } = allSymbolsTable();
+    expect(headers).toContain("ATR(14)");
+    expect(headers).toContain("RSI(14)");
+    const atrIdx = headers.indexOf("ATR(14)");
+    const sourceIdx = headers.indexOf("History Source");
+    expect(sourceIdx).toBeGreaterThanOrEqual(0);
+    const aapl = rows.find((r) => r[headers.indexOf("Symbol")] === "AAPL");
+    expect(aapl).toBeDefined();
+    // Persisted ATR 2 renders exactly (generated formatCell), and
+    // the persisted source is named in the same row.
+    expect(aapl![atrIdx]).toBe("2");
+    expect(aapl![sourceIdx]).toBe(
+      "Persisted Yahoo daily bars (as of 2026-11-07)",
     );
-    expect(atrCell).toBeDefined();
-    expect(atrCell?.textContent).toBe("2.00");
-    // The RSI header names the persisted primary source (the
-    // title rides on the header's inner sort label).
-    const rsiTitle = container.querySelector('[title*="Real RSI(14) from persisted"]');
-    expect(rsiTitle).not.toBeNull();
   });
 
   it("renders — for ATR when history is unavailable, never a zero", async () => {
     await render(React.createElement(ScreenerResultsView, { result: screenRun({}) }));
-    // The MSFT row has no technicals: its ATR cell is "—".
-    const dashes = Array.from(container.querySelectorAll("span")).filter(
-      (s) => s.textContent === "—" && (s.getAttribute("title") ?? "").includes("No history — ATR unavailable"),
-    );
-    expect(dashes.length).toBe(1);
+    const { headers, rows } = allSymbolsTable();
+    const atrIdx = headers.indexOf("ATR(14)");
+    const msft = rows.find((r) => r[headers.indexOf("Symbol")] === "MSFT");
+    expect(msft).toBeDefined();
+    expect(msft![atrIdx]).toBe("—");
   });
 });

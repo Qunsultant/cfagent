@@ -50,12 +50,12 @@ import { InMemorySubscriptionAdapter } from "../src/data/inMemorySubscriptionAda
 import { InMemoryProductAdapter } from "../src/data/inMemoryProductAdapter";
 import { InMemoryBillingAdapter } from "../src/services/inMemoryBillingAdapter";
 import { InMemoryRefundPolicyAdapter } from "../src/data/inMemoryRefundAdapter";
-import { InMemoryUsageEventStore } from "../src/data/inMemoryCanonicalReportStoreAdapters";
+import { InMemoryUsageEventStore } from "@supra/doc/storage";
 import { DoSqliteUsageEventStore } from "../src/data/doSqliteUsageEventAdapter";
 import {
   DuplicateUsageEventError,
   type CanonicalReportStoreSqlExecutor,
-} from "../src/data/canonicalReportStorePorts";
+} from "@supra/doc/storage";
 import { activateSubscription } from "../src/services/subscriptionActivation";
 import { activateTrialSubscription } from "../src/services/trialSubscriptionActivation";
 import { moveSubscriptionToVersion } from "../src/services/versionMoves";

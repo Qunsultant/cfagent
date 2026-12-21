@@ -2,7 +2,7 @@
  * SupraDoc fetch (#7152) — the one fetch by key: R2 bytes + D1 row.
  *
  * Thin seam over the existing R2 fetch (`getReportPdf`,
- * src/services/reportBlobStore.ts) and a caller-supplied canonical-row
+ * src/supra/supradoc/adapters/reportBlobStore.ts) and a caller-supplied canonical-row
  * lookup (the caller owns the D1 port — the engine never reads D1
  * directly). Reuse, don't rewrite: the blob layout, the R2-first
  * read, and the legacy-DO lazy migration inside getReportPdf are
@@ -11,7 +11,7 @@
  * SupraVia door: this module is the capability surface a door
  * dispatches into — it is NOT itself a door. Doors in this repo are
  * individual mesh-door modules under src/agents/orchestrator/
- * (e.g. meshScreenDoor.ts `runStockScreenViaDoor`); no door registry
+ * (e.g. the generated screener door); no door registry
  * mechanism exists in src to register into (verified 2026-12-03: no
  * registerDoor/DoorRegistry symbol). The fetch door itself — a
  * `runSupraDocFetchViaDoor`-style mesh door naming this fetch — is
@@ -23,7 +23,7 @@
  * (record at write), the writer (record on the row), and serve
  * (verify) all use — WebCrypto, Workers/workerd-safe.
  */
-import { getReportPdf, r2OnlyBlobMetaStorage } from "../../../services/reportBlobStore";
+import { getReportPdf, r2OnlyBlobMetaStorage } from "./reportBlobStore";
 
 /**
  * The blob meta storage shape (reportBlobStore's local BlobStorage,

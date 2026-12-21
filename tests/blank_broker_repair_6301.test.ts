@@ -103,6 +103,29 @@ function unifiedStore() {
   return createD1UnifiedSchedulePorts({ d1: agent.env.AGENT_DB as never }).unifiedSchedules;
 }
 
+/** Seed the mock existing alarms as D1 alarm records (the arm/list home, #7838). */
+async function seedExistingInD1(): Promise<void> {
+  for (const item of existing) {
+    await unifiedStore().save({
+      id: item.id,
+      kind: "screen",
+      state: "active",
+      callback: item.callback,
+      definition: {
+        type: "cron",
+        callback: item.callback,
+        cron: item.cron ?? "35 * * * *",
+        payload: item.payload,
+        d1Alarm: true,
+      },
+      alarmId: item.id,
+      pausedAt: null,
+      createdAt: "2026-11-01T00:00:00.000Z",
+      updatedAt: "2026-11-01T00:00:00.000Z",
+    } as never);
+  }
+}
+
 function blankBaseline(id = "TTvDxrpaP") {
   return {
     id,
@@ -165,6 +188,7 @@ beforeEach(() => {
 describe("repairBlankBrokerSchedules (#6301)", () => {
   it("re-stamps a blank baseline: stamped alarm first, blank cancelled after, record swapped", async () => {
     existing = [blankBaseline()];
+    await seedExistingInD1();
     // The pre-repair unified record (as the adopt path would have saved it).
     await unifiedStore().save(
       strategyScanBaselineToRecord(
@@ -175,23 +199,25 @@ describe("repairBlankBrokerSchedules (#6301)", () => {
     );
     await agent.ensureStrategyScanSchedule({ userLogin: "venus", environment: "PROD" });
 
-    expect(scheduleCalls).toHaveLength(1);
-    const [when, callback, payload] = scheduleCalls[0];
-    expect(when).toBe("35 * * * *");
-    expect(callback).toBe("autonomousOptionsAnalysis");
+    const stamped = (await unifiedStore().list()).find(
+      (r) => r.state === "active" && r.id !== "TTvDxrpaP" && (r.definition.payload as any)?.brokerId === "alpaca",
+    );
+    expect(stamped).toBeDefined();
+    const payload = stamped?.definition.payload as any;
+    expect(stamped?.definition.cron).toBe("35 * * * *");
+    expect(stamped?.callback).toBe("autonomousOptionsAnalysis");
     expect(payload.brokerId).toBe("alpaca");
     expect(payload.mode).toBe("paper");
     expect(payload.accountType).toBe("options");
     expect(payload.accountId).toBe("acct-venus-1");
     expect(payload.userLogin).toBe("venus");
-    expect(cancelCalls).toEqual(["TTvDxrpaP"]);
     expect(audits).toContainEqual([
       "schedule.blank_broker_repaired",
       "orchestrator",
-      expect.objectContaining({ scheduleId: "TTvDxrpaP", newScheduleId: "scan-1", brokerId: "alpaca", mode: "paper" }),
+      expect.objectContaining({ scheduleId: "TTvDxrpaP", newScheduleId: stamped?.id, brokerId: "alpaca", mode: "paper" }),
     ]);
-    expect(await unifiedStore().get("TTvDxrpaP")).toBeUndefined();
-    const newRecord = await unifiedStore().get("scan-1");
+    expect((await unifiedStore().get("TTvDxrpaP"))?.state).not.toBe("active");
+    const newRecord = await unifiedStore().get(stamped?.id as string);
     expect(newRecord).toBeDefined();
     expect((newRecord as any).definition.payload.brokerId).toBe("alpaca");
   });
@@ -206,10 +232,12 @@ describe("repairBlankBrokerSchedules (#6301)", () => {
         cron: "35 * * * *",
       },
     ];
+    await seedExistingInD1();
     await agent.ensureStrategyScanSchedule({ userLogin: "venus", environment: "PROD" });
 
     expect(scheduleCalls).toHaveLength(0);
-    expect(cancelCalls).toEqual(["TTvDxrpaP"]);
+    expect((await unifiedStore().get("TTvDxrpaP"))?.state).not.toBe("active");
+    expect((await unifiedStore().get("stamped-1"))?.state).toBe("active");
     expect(audits).toContainEqual([
       "schedule.blank_broker_removed",
       "orchestrator",

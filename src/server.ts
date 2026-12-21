@@ -58,11 +58,11 @@ setJobPipelineControlOtelResolver(resolveJobPipelineControlObservers);
 
 import { requireAuth } from "@supra/sec/doors/auth";
 import { proxySechubPathIfStandalone } from "@supra/sec/doors/sechubClient";
+import { handleTradingOmniRoutes, handleTradingQuotesRoutes, handleTradingApproveRoutes } from "./server/routes/trading";
 import { handleCoreEarlyRoutes, handleCoreLateRoutes, ensureBreakerDurability } from "./server/routes/core";
 import { handleNavRoutes } from "./server/routes/nav";
 import { handlePrivacyRoutes, handlePrivacyChainsRoutes, handlePrivacyReportsRoutes } from "./server/routes/privacy";
 import { handleLedgerGraphqlRoutes } from "./server/routes/ledgerGraphql";
-import { handleTradingScheduleRoutes, handleTradingOmniRoutes, handleTradingQuotesRoutes, handleTradingApproveRoutes } from "./server/routes/trading";
 import { handleMessagingSagaRoutes, handleMessagingSocialRoutes, handleMessagingSlackRoutes } from "./server/routes/messaging";
 import { handlePlatformTelemetryRoutes, handlePlatformRetrievalRoutes, handlePlatformMcpRoutes, handlePlatformPaymentsRoutes, handlePlatformBrowserRoutes } from "./server/routes/platform";
 import { handleOtelRoutes } from "./server/routes/otel";
@@ -207,8 +207,6 @@ async function dispatchAfterCsrf(request: Request, env: Env, ctx?: ExecutionCont
     if (managedWebhookResponse) return managedWebhookResponse;
     // Slice 5 (#2902): /api/schedule/* moved to src/server/routes/trading.ts —
     // goals, operations, ticks, runs, systems.
-    const tradingScheduleResponse = await handleTradingScheduleRoutes(request, env, url, path);
-    if (tradingScheduleResponse) return tradingScheduleResponse;
     // Slice 6 (#2902): social family moved to src/server/routes/messaging.ts —
     // /api/social/brief, /api/social/approval, /api/social/approvals,
     // /api/social/posts, /api/social/token-health.
@@ -267,7 +265,7 @@ async function dispatchAfterCsrf(request: Request, env: Env, ctx?: ExecutionCont
     const platformRetrievalResponse = await handlePlatformRetrievalRoutes(request, env, url, path);
     if (platformRetrievalResponse) return platformRetrievalResponse;
     // Slice 7 (#2902): MCP moved to src/server/routes/platform.ts —
-    // /mcp, /api/mcp, /mcp/scanner, /mcp/scanner/*.
+    // /mcp/scanner, /mcp/scanner/* only (#7865 legacy MCP removed).
     const platformMcpResponse = await handlePlatformMcpRoutes(request, env, url, path, ctx);
     if (platformMcpResponse) return platformMcpResponse;
     // Slice 7 (#2902): payments family moved to src/server/routes/platform.ts —

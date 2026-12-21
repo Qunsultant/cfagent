@@ -18,7 +18,7 @@ describe("Settings Consolidation & Unified Preferences", () => {
     expect(NAV_TAB_PRESETS.trading.autopilot).toBe(true);
     expect(NAV_TAB_PRESETS.trading.order).toBe(true);
     expect(NAV_TAB_PRESETS.trading.portfolio).toBe(true);
-    expect(NAV_TAB_PRESETS.trading["stock-hub"]).toBe(false);
+    expect(NAV_TAB_PRESETS.trading["stock-screener-v2"]).toBe(false);
 
     // Non-core tabs are disabled in trading
     expect(NAV_TAB_PRESETS.trading["marketing-hub"]).toBe(false);
@@ -37,11 +37,11 @@ describe("Settings Consolidation & Unified Preferences", () => {
 
   it("supports granular tab toggling without losing other tab states", () => {
     const userTabs = { ...DEFAULT_VISIBLE_NAV_TABS };
-    expect(userTabs["stock-hub"]).toBe(true);
+    expect(userTabs["stock-screener-v2"]).toBe(true);
 
-    // Toggle stock-hub off (#2896: the screeners menu entry became Stock Hub)
-    userTabs["stock-hub"] = false;
-    expect(userTabs["stock-hub"]).toBe(false);
+    // Toggle stock-screener-v2 off (#2896: the screeners menu entry became Equity Hub)
+    userTabs["stock-screener-v2"] = false;
+    expect(userTabs["stock-screener-v2"]).toBe(false);
     expect(userTabs.autopilot).toBe(true);
     expect(userTabs.order).toBe(true);
 

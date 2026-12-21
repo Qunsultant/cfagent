@@ -540,7 +540,7 @@ function measure(): Map<string, number> {
  * Baseline update (#4430, 2026-11-13): the hub's broker-gate 409 offers a
  * user-invoked switch to the workflow-backed variant, so two user-facing
  * labels name the provider they switch to — the switch button in
- * StockHub.tsx and the 409 remediation message in paidScreenSubmit.ts —
+ * EquityHub.tsx and the 409 remediation message in paidScreenSubmit.ts —
  * dispositioned PLATFORM (S2 client copy: the action's label names the
  * provider it switches to, so the user can choose knowingly; the label
  * is the action's subject, not framing). The variant's registry id is
@@ -550,7 +550,7 @@ function measure(): Map<string, number> {
  * never the id rewritten). The surrounding prose was neutralized
  * instead (the switch-action comments, the 409-refusal comments'
  * provider names), and the two E*TRADE comment lines retire outright,
- * leaving StockHub.tsx/etrade and screeningAdapters.ts/etrade at their
+ * leaving EquityHub.tsx/etrade and screeningAdapters.ts/etrade at their
  * seed counts. 2 new rows + 1 raise. (The header's last recorded
  * totals were stale: counted 1181 rows / 9333 lines before this change.)
  * Totals move 1181/9333 -> 1183/9334.
@@ -678,7 +678,7 @@ function measure(): Map<string, number> {
  * its comments).
  * The same diff retires 3 rows outright (the "E*TRADE live"
  * provenance guess and the stale etrade-default comments are gone:
- * StockHub.tsx/etrade 1, reports.ts/etrade 1,
+ * EquityHub.tsx/etrade 1, reports.ts/etrade 1,
  * goalStockScreenSpec.ts/etrade 1), so the PLATFORM slice shrinks
  * 189 -> 188 rows (its header and slice bound are restated; the
  * derived platform total was 990 before this change and is 989
@@ -1338,35 +1338,17 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/business/recommendation-engine-rationalization.md", "etrade", 5],
   ["docs/architecture/reference/cfpay.md", "public.com", 3],
   ["docs/architecture/reference/tabbed-browsing.md", "etrade", 1],
-  ["docs/architecture/security/security-analysis.md", "etrade", 1],
-  ["docs/architecture/security/api-security.md", "etrade", 3],
-  ["docs/architecture/security/audit-store-bounded-backend-1760.md", "etrade", 1],
-  ["docs/architecture/security/authn.md", "etrade", 2],
-  ["docs/architecture/security/authz.md", "etrade", 5],
-  ["docs/architecture/security/design.md", "etrade", 3],
-  ["docs/architecture/security/do-rows-read-rca-2280.md", "etrade", 1],
-  ["docs/architecture/security/iaaa-admin-bootstrap-genesis.md", "etrade", 8],
-  ["docs/architecture/security/iaaa-github-end-to-end-defaults.md", "etrade", 3],
-  ["docs/architecture/security/iaaa-google-defaults.md", "etrade", 1],
-  ["docs/architecture/security/iaaa-lifecycle-wiring-1758.md", "etrade", 6],
-  ["docs/architecture/security/iaaa-login-key-cutover-1759.md", "etrade", 5],
-  ["docs/architecture/security/iaaa-pdp-architecture-1755.md", "etrade", 1],
-  ["docs/architecture/security/iaaa-provider-onboarding.md", "etrade", 1],
-  ["docs/architecture/security/identity-lifecycle.md", "etrade", 4],
-  ["docs/architecture/security/mcp-security.md", "etrade", 2],
-  ["docs/architecture/security/per-user-email-destination-488.md", "etrade", 1],
-  ["docs/architecture/security/rsi-infosec-764-p0-verification.md", "alpaca", 1],
-  ["docs/architecture/security/rsi-infosec-764-p0-verification.md", "etrade", 1],
-  ["docs/architecture/security/security-workflow.md", "etrade", 7],
-  ["docs/architecture/security/service-tokens-2681.md", "etrade", 1],
-  ["docs/architecture/security/sessionstore-resource-measurement-1819.md", "etrade", 6],
-  ["docs/architecture/security/step-up-windows-3102.md", "etrade", 1],
-  ["docs/architecture/security/tool-attribution-audit-1763.md", "etrade", 10],
-  ["docs/architecture/security/unenabled-orchestrations-1771.md", "alpaca", 1],
-  ["docs/architecture/security/unenabled-orchestrations-1771.md", "etrade", 1],
-  ["docs/architecture/security/user-request-quota-2842.md", "etrade", 5],
-  ["docs/architecture/security/workflow-security.md", "etrade", 3],
-  ["docs/architecture/security/zero-trust.md", "etrade", 1],
+  ["docs/architecture/security/sechub-architecture.md", "etrade", 37],
+  ["docs/architecture/security/todo/records/audit-store-bounded-backend-1760.md", "etrade", 1],
+  ["archive/docs/architecture/security/do-rows-read-rca-2280.md", "etrade", 1],
+  ["docs/architecture/design/sechub-design.md", "etrade", 69],
+  ["docs/architecture/security/todo/other-lane/per-user-email-destination-488.md", "etrade", 1],
+  ["docs/architecture/security/todo/records/rsi-infosec-764-p0-verification.md", "alpaca", 1],
+  ["docs/architecture/security/todo/records/rsi-infosec-764-p0-verification.md", "etrade", 1],
+  ["docs/architecture/security/todo/measurements/sessionstore-resource-measurement-1819.md", "etrade", 6],
+  ["docs/architecture/security/todo/records/tool-attribution-audit-1763.md", "etrade", 10],
+  ["docs/architecture/security/todo/other-lane/unenabled-orchestrations-1771.md", "alpaca", 1],
+  ["docs/architecture/security/todo/other-lane/unenabled-orchestrations-1771.md", "etrade", 1],
   ["docs/architecture/server-refactor-contract.md", "etrade", 9],
   ["docs/architecture/standards/options-gof-grasp-solid-3186.md", "etrade", 3],
   ["docs/architecture/standards/standards.md", "etrade", 1],
@@ -1416,7 +1398,12 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/StockCriteriaPanel.tsx", "etrade", 1],
   // #4430 PLATFORM (S2 client copy): the switch-action button label names
   // the provider it switches to — the user must know the target.
-  ["src/client/StockHub.tsx", "yahoo", 1],
+  // Baseline update (#7838, 2026-12-18): Yahoo data modes
+  // (broker-yahoo / yahoo-only) — INTEGRATION: the mode ids and
+  // labels name the provider by design (owner-directed option).
+  // EquityHub.tsx yahoo 1->12, tenantProviders.ts yahoo 2->9,
+  // screenerSchemas.ts yahoo 3->6.
+  ["src/client/EquityHub.tsx", "yahoo", 12],
   ["src/client/VoicePanel.tsx", "etrade", 3],
   ["src/client/WorkflowsHub.tsx", "alpaca", 14],
   ["src/client/WorkflowsHub.tsx", "etrade", 21],
@@ -1486,6 +1473,9 @@ const BASELINE: Array<[string, string, number]> = [
   // identifiers, not framing: the gate measures the exact paths,
   // and neutralizing them would falsify the register).
   ["src/agents/orchestrator/schedulerCensus.ts", "etrade", 2],
+  // #7838: census register names the listings-fetch file by path
+  // (INTEGRATION — data-bearing identifier, same disposition).
+  ["src/agents/orchestrator/schedulerCensus.ts", "nasdaq", 2],
   ["docs/CLOUDFLARE_SCHEDULING_AND_ETAPI_TUNING.md", "etrade", 12],
   ["docs/CLOUDFLARE_SCHEDULING_AND_ETAPI_TUNING.md", "yahoo", 1],
   ["docs/EXTERNAL_APIS_AND_ENDPOINTS_DIRECTORY.md", "alpaca", 3],
@@ -1506,13 +1496,11 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/agentic/mcp-server-inventory.md", "yahoo", 2],
   ["docs/architecture/code/10-mcp-standards.md", "etrade", 1],
   ["docs/architecture/code/13-structure-and-file-organization.md", "etrade", 6],
-  ["docs/architecture/security/etrade.md", "etrade", 38],
-  ["docs/architecture/security/screener-chain-stuck-repair-3787.md", "alpaca", 1],
-  ["docs/architecture/security/screener-chain-stuck-repair-3787.md", "etrade", 1],
-  ["docs/architecture/security/screener-chain-stuck-repair-3787.md", "yahoo", 1],
-  ["docs/architecture/security/vendor-risk-1774.md", "alpaca", 1],
-  ["docs/architecture/security/vendor-risk-1774.md", "etrade", 1],
-  ["docs/architecture/security/vendor-risk-1774.md", "public.com", 1],
+  ["docs/architecture/security/todo/other-lane/screener-chain-stuck-repair-3787.md", "alpaca", 1],
+  ["docs/architecture/security/todo/other-lane/screener-chain-stuck-repair-3787.md", "etrade", 1],
+  ["docs/architecture/security/todo/other-lane/screener-chain-stuck-repair-3787.md", "yahoo", 1],
+  ["docs/architecture/security/sechub-architecture.md", "alpaca", 7],
+  ["docs/architecture/security/sechub-architecture.md", "public.com", 1],
   // #3135 INTEGRATION: the token-mapping doc names the layout file
   // TradeHub.tsx by its registered name (a data-bearing
   // identifier) in the scope list and Used-by columns; neutralizing
@@ -1557,7 +1545,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/agents/orchestrator.ts", "etrade", 20],
   ["src/supra/supraflo/core/asyncJobs.ts", "etrade", 12],
   ["src/supra/suprareg/core/capabilityRoutes.ts", "alpaca", 2],
-  ["src/agents/orchestrator/autopilot.ts", "etrade", 7],
+  // #7979: autopilot policy moved agent folder -> service; same 7 matching lines, row follows the file.
+  ["src/services/autopilotPolicy.ts", "etrade", 7],
   ["src/supra/suprapub/doors/goalScreenDispatch.ts", "yahoo", 1],
   ["src/agents/orchestrator/meshDoors.ts", "alpaca", 12],
   ["src/agents/orchestrator/meshDoors.ts", "etrade", 30],
@@ -1776,7 +1765,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/client/portfolioRiskApi.ts", "alpaca", 1],
   ["src/client/portfolioRiskApi.ts", "etrade", 14],
   ["src/client/router.ts", "etrade", 2],
-  ["src/client/runExport.ts", "etrade", 9],
+  ["src/supra/supradoc/client/runExport.ts", "etrade", 9],
   // #7402 S3: the scan-history legs went neutral, so the two remaining
   // lines are the saved-profiles surface, which stays on its legacy
   // path until the profiles store gains a D1 home.
@@ -1849,8 +1838,8 @@ const BASELINE: Array<[string, string, number]> = [
   // the hardcoded platform name inside the provider. This is the value that
   // replaces a hardcode, so the row is a replacement, not a new brand use.
   ["src/config/researchJobConfig.ts", "etrade", 1],
-  ["src/config/reportGeneratorModes.ts", "etrade", 1],
-  ["src/config/reportGeneratorModes.ts", "yahoo", 3],
+  ["src/supra/supradoc/config/reportGeneratorModes.ts", "etrade", 1],
+  ["src/supra/supradoc/config/reportGeneratorModes.ts", "yahoo", 3],
   ["src/config/restTwinsModes.ts", "alpaca", 1],
   ["src/config/restTwinsModes.ts", "etrade", 3],
   // #7221 INTEGRATION: the trades in-memory mode resolver names the
@@ -2138,7 +2127,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/goalDrivenScreen.ts", "yahoo", 1],
   ["src/services/goalGather.ts", "etrade", 10],
   ["src/services/goalGather.ts", "yahoo", 19],
-  ["src/services/goalScreenReports.ts", "yahoo", 2],
+  ["src/supra/supradoc/core/renderers/goalScreenReports.ts", "yahoo", 2],
   ["src/services/goalScreenWorkflowSubmission.ts", "etrade", 1],
   ["src/services/goalScreenWorkflowSubmission.ts", "yahoo", 2],
   ["src/services/hedgeProposals.ts", "etrade", 10],
@@ -2218,7 +2207,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/tenantProviders.ts", "etrade", 12],
   ["src/services/tenantProviders.ts", "nasdaq", 4],
   ["src/services/tenantProviders.ts", "public.com", 2],
-  ["src/services/tenantProviders.ts", "yahoo", 2],
+  ["src/services/tenantProviders.ts", "yahoo", 9],
   ["src/services/thinkHarness.ts", "etrade", 12],
   ["src/supra/suprapub/adapters/tradingWebhooks.ts", "etrade", 24],
   ["src/supra/suprapub/adapters/webhookTransport.ts", "etrade", 1],
@@ -2329,8 +2318,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/trading/options/strategyEngine.ts", "yahoo", 1],
   ["src/trading/options/syntheticChains.ts", "etrade", 7],
   ["src/trading/options/unifiedOptionsService.ts", "etrade", 40],
-  ["src/trading/optionsReportPdf.ts", "etrade", 2],
-  ["src/trading/optionsReportXlsx.ts", "etrade", 1],
+  ["src/supra/supradoc/core/renderers/optionsReportPdf.ts", "etrade", 2],
+  ["src/supra/supradoc/core/renderers/optionsReportXlsx.ts", "etrade", 1],
   ["src/trading/optionsScreener.ts", "etrade", 17],
   ["src/trading/platformHistory.ts", "yahoo", 24],
   ["src/trading/quotePolicies.ts", "etrade", 6],
@@ -2343,20 +2332,25 @@ const BASELINE: Array<[string, string, number]> = [
   // `screenerPipeline.etrade_quote_failures` structured-log event
   // name; the other three migrated sites carry no brand term.
   // etrade 110->111.
-  ["src/trading/screenerPipeline.ts", "etrade", 118],
-  ["src/trading/screenerPipeline.ts", "yahoo", 84],
-  ["src/trading/screenerReportCsv.ts", "etrade", 1],
-  ["src/trading/screenerReportPdf.ts", "alpaca", 3],
-  ["src/trading/screenerReportPdf.ts", "etrade", 7],
-  ["src/trading/screenerReportPdf.ts", "yahoo", 13],
-  ["src/trading/screenerReportTemplate.ts", "etrade", 1],
-  ["src/trading/screenerReportXlsx.ts", "etrade", 6],
-  ["src/trading/screenerReportXlsx.ts", "yahoo", 7],
+  ["src/trading/screenerPipeline.ts", "etrade", 117],
+  // #7964: provider ids in neutral shared leaf stockScreenProviders.ts (cycle break); counts move, not grow.
+  ["src/shared/stockScreenProviders.ts", "etrade", 1],
+  ["src/shared/stockScreenProviders.ts", "yahoo", 1],
+  ["src/shared/stockScreenProviders.ts", "alpaca", 1],
+  ["src/shared/stockScreenProviders.ts", "nasdaq", 1],
+  ["src/trading/screenerPipeline.ts", "yahoo", 83],
+  ["src/supra/supradoc/core/renderers/screenerReportCsv.ts", "etrade", 1],
+  ["src/supra/supradoc/core/renderers/screenerReportPdf.ts", "alpaca", 3],
+  ["src/supra/supradoc/core/renderers/screenerReportPdf.ts", "etrade", 7],
+  ["src/supra/supradoc/core/renderers/screenerReportPdf.ts", "yahoo", 13],
+  ["src/supra/supradoc/core/renderers/screenerReportTemplate.ts", "etrade", 1],
+  ["src/supra/supradoc/core/renderers/screenerReportXlsx.ts", "etrade", 6],
+  ["src/supra/supradoc/core/renderers/screenerReportXlsx.ts", "yahoo", 7],
   ["src/trading/screeningIndicators.ts", "etrade", 3],
   ["src/trading/screeningProvider.ts", "etrade", 10],
   ["src/trading/screeningProvider.ts", "yahoo", 9],
   ["src/trading/screeningSchemas.ts", "etrade", 4],
-  ["src/trading/screeningSchemas.ts", "yahoo", 3],
+  ["src/trading/screeningSchemas.ts", "yahoo", 5], // #8018 INTEGRATION: dataMode envelope enum/type name the mode ids verbatim (vocabulary owned by stream B)
   ["src/trading/slack/agent.ts", "etrade", 62],
   ["src/trading/slack/agent.ts", "yahoo", 2],
   ["src/trading/stockQuoteSource.ts", "alpaca", 1],
@@ -2473,7 +2467,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/services/scheduledEffectiveMode.ts", "alpaca", 7],
   ["src/services/scheduledTasks.ts", "alpaca", 7],
   ["src/services/shardExecutors.ts", "alpaca", 3],
-  ["src/trading/screenerPipeline.ts", "alpaca", 32],
+  ["src/trading/screenerPipeline.ts", "alpaca", 31],
   ["src/trading/screeningSchemas.ts", "alpaca", 4],
   ["docs/architecture/survey/rca-aapl-bracket-order-3812.md", "alpaca", 20],
   ["docs/architecture/survey/rca-aapl-bracket-order-3812.md", "etrade", 11],
@@ -2529,13 +2523,11 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/privacy/assessment/assessment-01.md", "yahoo", 2],
   ["docs/architecture/product/assessment/assessment-01.md", "etrade", 3],
   ["docs/architecture/scheduling/3121-s0-inventory.md", "etrade", 9],
-  ["docs/architecture/security/assessment-02.md", "etrade", 1],
-  ["docs/architecture/security/assessment/assessment-01.md", "etrade", 5],
-  ["docs/architecture/security/assessment/assessment-01.md", "yahoo", 1],
-  ["docs/architecture/security/gate-coverage-inventory-1754.md", "alpaca", 1],
-  ["docs/architecture/security/gate-coverage-inventory-1754.md", "etrade", 11],
-  ["docs/architecture/security/secrets-inventory-and-rotation-policy.md", "alpaca", 6],
-  ["docs/architecture/security/secrets-inventory-and-rotation-policy.md", "etrade", 4],
+  ["docs/architecture/security/todo/records/assessment-02.md", "etrade", 1],
+  ["docs/architecture/security/todo/records/assessment-01.md", "etrade", 5],
+  ["docs/architecture/security/todo/records/assessment-01.md", "yahoo", 1],
+  ["docs/architecture/security/todo/records/gate-coverage-inventory-1754.md", "alpaca", 1],
+  ["docs/architecture/security/todo/records/gate-coverage-inventory-1754.md", "etrade", 11],
   ["docs/architecture/standards/assessment/assessment-01.md", "etrade", 2],
   ["docs/architecture/survey/1976-data-foundation-survey.md", "etrade", 1],
   ["docs/architecture/survey/1976-step5-sessionstore-audit.md", "etrade", 30],
@@ -2614,7 +2606,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/operations/data/neutrality-census.md", "twelvedata", 1],
   ["docs/operations/data/neutrality-census.md", "webull", 1],
   ["docs/operations/data/neutrality-census.md", "yahoo", 1],
-  ["docs/plans/IAAA-945-spec.md", "etrade", 2],
+  ["docs/plans/sechub-plans.md", "etrade", 3],
   ["docs/plans/UX/baseline/token-coverage.json", "etrade", 2],
   ["docs/architecture/UX/ux-token-architecture-plan.md", "etrade", 2],
   ["docs/plans/architecture-audit-1.md", "alpaca", 3],
@@ -2653,7 +2645,6 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/plans/rsi-ceo-cycle-record-2026-11-05-broker-parity.md", "alpaca", 9],
   ["docs/plans/rsi-ceo-cycle-record-2026-11-05-broker-parity.md", "etrade", 9],
   ["docs/plans/rsi-data-plan-2026-10-20.md", "etrade", 3],
-  ["docs/plans/rsi-infosec-plan-2026-10-20.md", "etrade", 1],
   ["docs/plans/rsi-tech-plan-2026-10-20.md", "etrade", 1],
   ["docs/plans/rsi-tech-plan-2026-10-20.md", "yahoo", 1],
   ["docs/plans/pr_3719_body.md", "alpaca", 3],
@@ -2766,7 +2757,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["docs/architecture/enterprise/assessment/screener.md", "nasdaq", 11],
   ["docs/architecture/enterprise/iros-system-analysis.md", "nasdaq", 3],
   ["docs/architecture/infrastructure/infrastructure.md", "nasdaq", 1],
-  ["docs/architecture/security/screener-chain-stuck-repair-3787.md", "nasdaq", 1],
+  ["docs/architecture/security/todo/other-lane/screener-chain-stuck-repair-3787.md", "nasdaq", 1],
   ["docs/business/valueprop/goal-screener-01.md", "nasdaq", 1],
   ["docs/collaboration.md", "nasdaq", 1],
   ["docs/compliance/facts-n-findings-01.md", "nasdaq", 1],
@@ -2785,7 +2776,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/breakers/breakerPorts.ts", "nasdaq", 1],
   ["src/breakers/createBreakerPorts.ts", "nasdaq", 1],
   ["src/client/TradeHub.tsx", "nasdaq", 1],
-  ["src/client/StockHub.tsx", "nasdaq", 2],
+  ["src/client/EquityHub.tsx", "nasdaq", 2],
   ["src/client/components/AskAgentWidget.tsx", "nasdaq", 1],
   ["src/client/components/AutopilotControlCenter.tsx", "nasdaq", 1],
   ["src/client/marketClock.ts", "nasdaq", 2],
@@ -2819,8 +2810,8 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/trading/liveScreener.ts", "nasdaq", 1],
   ["src/trading/options/flows/flowService.ts", "nasdaq", 2],
   ["src/trading/platformHistory.ts", "nasdaq", 1],
-  ["src/trading/screenerPipeline.ts", "nasdaq", 33],
-  ["src/trading/screenerReportXlsx.ts", "nasdaq", 3],
+  ["src/trading/screenerPipeline.ts", "nasdaq", 32],
+  ["src/supra/supradoc/core/renderers/screenerReportXlsx.ts", "nasdaq", 3],
   ["src/trading/screeningProvider.ts", "nasdaq", 1],
   ["src/trading/screeningSchemas.ts", "nasdaq", 2],
   ["src/trading/universes.ts", "nasdaq", 3],
@@ -3349,7 +3340,7 @@ const BASELINE: Array<[string, string, number]> = [
   // cannot be neutralized without renaming the callback (out of scope,
   // behavioral; same shape as the #3788 scheduleCallbacks.ts row).
   // 1 new row (workerSchedulesContext.ts/etrade 1).
-  ["src/server/routes/workerSchedulesContext.ts", "etrade", 1],
+  ["src/server/routes/workerSchedulesContext.ts", "etrade", 2],
   // #7111 HISTORICAL: dated records — the promoted lane surveys name the
   // providers as they stood on the record date (the capability survey's
   // provider census, the inventory's broker rows, the #6926 DO-residency
@@ -3446,7 +3437,7 @@ const BASELINE: Array<[string, string, number]> = [
   // provider example values and the stored yahooDataMode field name)
   // and NOT-PROVIDER (NASDAQ the exchange enum value / universe id).
   // The routeSchemas rows retire with the move.
-  ["src/supra/suprares/doors/screenerSchemas.ts", "yahoo", 3],
+  ["src/supra/suprares/doors/screenerSchemas.ts", "yahoo", 6],
   ["src/supra/suprares/doors/screenerSchemas.ts", "nasdaq", 2],
   ["src/client/iaaaEndpointCatalog.ts", "alpaca", 1],
   ["src/client/restEndpointOverlay.ts", "etrade", 31],
@@ -3821,6 +3812,24 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/supra/suprareg/catalogue/serviceDefaults.ts", "yahoo", 20],
   ["src/supra/suprareg/catalogue/serviceDefaults.ts", "nasdaq", 11],
   ["src/supra/suprareg/catalogue/universes.ts", "nasdaq", 1],
+  // #7925 INTEGRATION: the path-grammar grandfather census names
+  // existing route paths verbatim (provider segment included) so
+  // the ratchet can shrink by name; no new brand usage.
+  ["src/supra/supravia/doors/pathGrammar.ts", "etrade", 8],
+  // #7838 INTEGRATION: the SupraRes screen service names the serving
+  // provider route and the authenticated-broker refusal verbatim
+  // (provider route id + preserved error contract); legacy dispatch
+  // preserves the same refusal. Naming the provider is their job.
+  ["src/supra/suprares/core/screenerScreenService.ts", "etrade", 1],
+  ["src/supra/suprares/core/screenerScreenService.ts", "yahoo", 1],
+  ["src/supra/suprares/doors/legacyScreenerDispatch.ts", "etrade", 1],
+  // #7838 INTEGRATION: owner-directed selectable broker+Yahoo /
+  // Yahoo-only modes on the Fluent screener surface name the data
+  // provider verbatim (mode ids + labels); naming it is the feature.
+  ["src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx", "yahoo", 15],
+  // #8018 INTEGRATION: the v2 client seam carries the same mode ids +
+  // variant id verbatim; naming the provider is the mode vocabulary.
+  ["src/supra/supraexp/hubs/equityhub/fluent/stockScreenerV2Client.ts", "yahoo", 3],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
@@ -3834,14 +3843,14 @@ const PLATFORM_BASELINE_TOTAL = BASELINE.slice(0, 188).reduce((sum, [, , count])
 describe("#3525 S6 shrink-only provider-brand census pin", () => {
   const measured = measure();
 
-  it("the measurement actually ran (walk found the census population)", () => {
+  it("the measurement actually ran (walk found the census population)", async () => {
     expect(measured.size).toBeGreaterThan(500);
     let total = 0;
     for (const n of measured.values()) total += n;
     expect(total).toBeGreaterThan(5000);
   });
 
-  it("no provider-brand row exists outside the baseline", () => {
+  it("no provider-brand row exists outside the baseline", async () => {
     const offenders = [...measured.keys()].filter((k) => !BASELINE_MAP.has(k));
     expect(
       offenders,
@@ -3849,7 +3858,7 @@ describe("#3525 S6 shrink-only provider-brand census pin", () => {
     ).toEqual([]);
   });
 
-  it("no row's count exceeds its baseline count (shrink-only)", () => {
+  it("no row's count exceeds its baseline count (shrink-only)", async () => {
     const offenders: string[] = [];
     for (const [key, n] of measured) {
       const base = BASELINE_MAP.get(key);
@@ -3861,13 +3870,13 @@ describe("#3525 S6 shrink-only provider-brand census pin", () => {
     ).toEqual([]);
   });
 
-  it("the PLATFORM population only shrinks (programme headline)", () => {
+  it("the PLATFORM population only shrinks (programme headline)", async () => {
     let total = 0;
     for (const [key, n] of measured) if (PLATFORM_KEYS.has(key)) total += n;
     expect(total).toBeLessThanOrEqual(PLATFORM_BASELINE_TOTAL);
   });
 
-  it("the baseline is a well-formed seed: unique rows, every count positive (#3917)", () => {
+  it("the baseline is a well-formed seed: unique rows, every count positive (#3917)", async () => {
     // #3917: the row total and the line total are NOT pinned as literals. They
     // moved on every additive slice and each bump broke every open PR. What
     // must hold is the shape: no duplicate file×term row, no zero/negative

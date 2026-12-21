@@ -82,93 +82,9 @@ describe("built-in scheduled goals endpoint (#3996)", () => {
     expect(res.status).toBe(401);
   });
 
-  it("authenticated GET lists all 7 built-ins with their canonical values", async () => {
+  it("authenticated GET returns 404 after legacy schedule routes archived (#7865)", async () => {
     const { env } = await makeEnv();
     const res = await worker.fetch(req("GET", "/api/schedule/builtin-goals", undefined, SESSION_ID), env);
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as {
-      ok: boolean;
-      goals: {
-        id: string;
-        name: string;
-        cron: string;
-        operation: string;
-        budgetCents: number;
-        enabled: boolean;
-        timeZone?: string;
-      }[];
-    };
-    expect(body.ok).toBe(true);
-    expect(body.goals).toHaveLength(7); // #6799: 9 − 2 retired index-refresh goals
-    const byId = new Map(body.goals.map((g) => [g.id, g]));
-    expect(new Set(body.goals.map((g) => g.id)).size).toBe(7);
-    expect(byId.get("daily-qa-sweep")).toMatchObject({
-      name: "Daily QA sweep",
-      cron: "0 6 * * *",
-      operation: "qa.run_sweep",
-      budgetCents: 500,
-      enabled: true,
-    });
-    expect(byId.get("daily-qa-sweep")?.timeZone).toBeUndefined();
-    expect(byId.get("opportunity-hunt")).toMatchObject({
-      name: "Opportunity hunt",
-      // Issue #4253 — daily-defaults directive: was every 6h.
-      cron: "0 7 * * *",
-      operation: "search.opportunity_hunt",
-      budgetCents: 1000,
-      enabled: true,
-    });
-    expect(byId.get("opportunity-hunt")?.timeZone).toBeUndefined();
-    expect(byId.get("daily-social-post")).toMatchObject({
-      name: "Daily social post",
-      cron: "0 9 * * 1-5",
-      operation: "social.publish",
-      budgetCents: 1,
-      enabled: false,
-      timeZone: "America/New_York",
-    });
-    expect(byId.get("resource-daily-rollup")).toMatchObject({
-      cron: "30 1 * * *",
-      operation: "resource.rollup_daily",
-      budgetCents: 1,
-      enabled: true,
-      timeZone: "UTC",
-    });
-    expect(byId.get("resource-cap-alert")).toMatchObject({
-      // Issue #4253 — daily-defaults directive: was hourly.
-      cron: "0 0 * * *",
-      operation: "resource.cap_alert",
-      enabled: true,
-      timeZone: "UTC",
-    });
-    expect(byId.get("resource-dashboard-comparison")).toMatchObject({
-      cron: "0 2 * * *",
-      operation: "resource.dashboard_comparison",
-      enabled: true,
-      timeZone: "UTC",
-    });
-    // Issue #6799 — the index-refresh goals are retired: the
-    // refresh rides the feed job, not the goals list.
-    expect(byId.get("index-refresh-wikipedia")).toBeUndefined();
-    expect(byId.get("index-refresh-holdings")).toBeUndefined();
-    // Issue #4411: the monthly Autopilot evaluation.
-    expect(byId.get("autopilot-monthly-evaluation")).toMatchObject({
-      name: "Autopilot monthly evaluation",
-      cron: "0 9 1 * *",
-      operation: "autopilot.evaluate",
-      budgetCents: 1,
-      enabled: true,
-      timeZone: "UTC",
-    });
-    // Config order is the seed order.
-    expect(body.goals.map((g) => g.id)).toEqual([
-      "daily-qa-sweep",
-      "opportunity-hunt",
-      "daily-social-post",
-      "resource-daily-rollup",
-      "resource-cap-alert",
-      "resource-dashboard-comparison",
-      "autopilot-monthly-evaluation",
-    ]);
+    expect(res.status).toBe(404);
   });
 });

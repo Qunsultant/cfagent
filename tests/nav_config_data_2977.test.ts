@@ -17,6 +17,12 @@ import {
   DEEP_LINK_OVERRIDES,
   SURFACE_TAB_DEFS,
 } from "../src/client/deepLinks";
+import {
+  expectedNavOrders,
+  navEntryRoutes,
+  registryDeepLinkSurfaces,
+  subMenuGroupIds,
+} from "./navRegistryDerived";
 
 const CATEGORIES = ["Execution", "Intelligence", "Playbooks", "Platform", "Billing", "Marketing"];
 const BADGE_TYPES = ["pro", "live", "ai", "mcp", "new", "neutral"];
@@ -32,17 +38,14 @@ describe("nav-config.json shape (issue #2977)", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("routes: navOrders are exactly 0..27 across the 28 nav entries", () => {
+  it("routes: navOrders are exactly the contiguous 0..n-1 run across the nav entries", () => {
     const orders = (navData.routes as { navEntry?: { navOrder: number } }[])
       .filter((r) => r.navEntry)
       .map((r) => r.navEntry!.navOrder);
-    // Issue 4682: the referrals, ads, and social nav entries retired
-    // into the one Marketing Hub route (navOrder 10); 29 → 27 entries.
-    // Issue #5169: the Observability route joins the table; 27 → 28 entries.
-    expect(orders).toHaveLength(28);
-    expect([...orders].sort((a, b) => a - b)).toEqual(
-      Array.from({ length: 28 }, (_, i) => i),
-    );
+    // #7838: counts derive from the registry (navRegistryDerived) —
+    // the pin is contiguity + uniqueness, not a hand-written size.
+    expect(orders).toHaveLength(navEntryRoutes.length);
+    expect([...orders].sort((a, b) => a - b)).toEqual(expectedNavOrders());
   });
 
   it("routes: categories, badge types, nav groups, and icons are valid", () => {
@@ -61,12 +64,10 @@ describe("nav-config.json shape (issue #2977)", () => {
     }
   });
 
-  it("subMenus: 21 groups, every sub-item has id and label", () => {
+  it("subMenus: every group is unique, every sub-item has id and label", () => {
     const groups = Object.keys(navData.subMenus as Record<string, unknown[]>);
-    // Issue 4682: the Marketing Hub adds the 20th sub-menu group
-    // (referrals, ads, social as its views).
-    // Issue #5169: Observability adds the 21st sub-menu group (archive).
-    expect(groups).toHaveLength(21);
+    expect([...groups].sort()).toEqual([...subMenuGroupIds].sort());
+    expect(new Set(groups).size).toBe(groups.length);
     for (const items of Object.values(navData.subMenus as Record<string, { id: string; label: string }[]>)) {
       for (const item of items) {
         expect(item.id).toBeTruthy();
@@ -92,18 +93,17 @@ describe("nav-config.json shape (issue #2977)", () => {
     }
   });
 
-  it("deepLinkSurfaces: 31 surfaces, unique, pages resolve, values non-empty", () => {
+  it("deepLinkSurfaces: unique, pages resolve, values non-empty", () => {
     const ids = new Set((navData.routes as { id: string }[]).map((r) => r.id));
     const surfaces = navData.deepLinkSurfaces as {
       surface: string;
       page: string | null;
       values: string[];
     }[];
-    // Issue 4682: the Marketing Hub adds the 29th surface.
-    // Issue #5169: Observability adds the 30th surface (archive).
-    // Issue #6164: iaaa-admin-sections adds the 31st surface (iaaaSection).
-    expect(surfaces).toHaveLength(31);
-    expect(new Set(surfaces.map((s) => s.surface)).size).toBe(31);
+    expect(surfaces.map((s) => s.surface)).toEqual(
+      registryDeepLinkSurfaces.map((s) => s.surface),
+    );
+    expect(new Set(surfaces.map((s) => s.surface)).size).toBe(surfaces.length);
     for (const s of surfaces) {
       if (s.page !== null) expect(ids.has(s.page)).toBe(true);
       expect(s.values.length).toBeGreaterThan(0);
@@ -131,7 +131,9 @@ describe("nav-config.json loaders (issue #2977)", () => {
     expect(Object.keys(DEEP_LINK_OVERRIDES)).toHaveLength(
       Object.keys(navData.deepLinks as Record<string, unknown>).length,
     );
-    expect(SURFACE_TAB_DEFS).toHaveLength(31); // Issue 4682: + marketing-hub. Issue #5169: + observability. Issue #6164: + iaaa-admin-sections.
+    expect(SURFACE_TAB_DEFS.map((d) => d.surface)).toEqual(
+      registryDeepLinkSurfaces.map((s) => s.surface),
+    );
     // 5 metadata sections + sandbox menu-only section.
     const built = buildDefaultLeftNavConfig().sections;
     expect(built).toHaveLength(6);

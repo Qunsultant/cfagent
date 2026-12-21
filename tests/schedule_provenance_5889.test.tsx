@@ -101,13 +101,13 @@ function installFetch(schedules: any[]) {
   vi.stubGlobal("fetch", async (input: any, init: any = {}) => {
     const url = String(input);
     const method = String(init.method || "GET").toUpperCase();
-    if (url === "/api/schedules" && method === "GET") {
-      return { ok: true, status: 200, json: async () => ({ count: schedules.length, schedules }) };
+    if (url.includes("api_tik_schedule_list") && method === "GET") {
+      return { ok: true, status: 200, json: async () => ({ data: schedules }) };
     }
-    const detail = url.match(/^\/api\/schedules\/([^/]+)$/);
+    const detail = url.match(/api_tik_schedule_get\?id=([^&]+)/);
     if (detail && method === "GET") {
       const found = schedules.find((s) => s.id === decodeURIComponent(detail[1]));
-      if (found) return { ok: true, status: 200, json: async () => found };
+      if (found) return { ok: true, status: 200, json: async () => ({ data: found }) };
       return { ok: false, status: 404, json: async () => ({ error: "not found" }) };
     }
     return { ok: true, status: 200, json: async () => ({ success: true }) };

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { SUPRATIK_DOOR_CATALOGUE, SUPRATIK_DOOR_OPERATIONS, apiNameFor, mcpNameFor } from "../src/supra/supratik/doors/operations";
 
 describe("SupraTik one-schema doors parity (#7853)", () => {
-  it("has 34 operations with identical api/mcp remainder", () => {
-    expect(SUPRATIK_DOOR_OPERATIONS).toHaveLength(34);
+  it("has 48 operations with identical api/mcp remainder", () => {
+    expect(SUPRATIK_DOOR_OPERATIONS).toHaveLength(48);
     for (const op of SUPRATIK_DOOR_OPERATIONS) {
       expect(op.apiName).toBe(apiNameFor(op.operation));
       expect(op.mcpName).toBe(mcpNameFor(op.operation));
@@ -15,14 +15,14 @@ describe("SupraTik one-schema doors parity (#7853)", () => {
     const api = SUPRATIK_DOOR_CATALOGUE.map((o) => o.apiName.replace("api_tik_", "")).sort();
     const mcp = SUPRATIK_DOOR_CATALOGUE.map((o) => o.mcpName.replace("mcp_tik_", "")).sort();
     expect(api).toEqual(mcp);
-    expect(new Set(api).size).toBe(34);
+    expect(new Set(api).size).toBe(48);
   });
   it("keeps goal and schedule doors separate", () => {
     const ops = SUPRATIK_DOOR_OPERATIONS.map((o) => o.operation);
     expect(ops).toContain("goal_create");
     expect(ops).toContain("schedule_create");
-    expect(ops.filter((o) => o.startsWith("goal_"))).toHaveLength(8);
-    expect(ops.filter((o) => o.startsWith("schedule_"))).toHaveLength(12);
+    expect(ops.filter((o) => o.startsWith("goal_"))).toHaveLength(9);
+    expect(ops.filter((o) => o.startsWith("schedule_"))).toHaveLength(21);
   });
   it("catalogue and health handlers answer without legacy", async () => {
     const catalogue = SUPRATIK_DOOR_OPERATIONS.find((o) => o.operation === "catalogue");

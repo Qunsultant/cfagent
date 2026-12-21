@@ -297,6 +297,7 @@ export interface ExternalApisConfig {
     url: string;
     pageSize: number;
     timeoutMs: number;
+    maxRetries?: number;
     exchanges: string[];
   };
   yahooFinance: {
@@ -602,6 +603,7 @@ const BASELINE_FALLBACK_CONFIG: EtapiConfig = {
       // attempt (issue #246). 20s gives comfortable headroom for the full
       // table dump (1–2MB per exchange).
       timeoutMs: 20000,
+      maxRetries: 2,
       exchanges: ["nasdaq", "nyse", "amex"],
     },
     yahooFinance: {

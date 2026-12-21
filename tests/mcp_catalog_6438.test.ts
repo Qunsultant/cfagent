@@ -7,7 +7,9 @@
  * hand-maintained `src/client/mcpEndpointsData.ts`. The pins below are
  * the completeness contract for that move:
  *
- *  1. The served tools ARE the factory tools — no tool missing, no orphan.
+ *  1. The served tools ARE the MCP_TOOLS discovery registry exactly —
+ *     factory commands plus the generated SupraRes tools (which are
+ *     deliberately not platform commands, #7793); no missing, no orphan.
  *  2. Every served tool carries its permission scope (the scope is the
  *     catalogue's grouping; the 14 hand-written client categories retire).
  *  3. Served resources/prompts/server-info ARE the server registries.
@@ -25,10 +27,14 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import {
+  GENERATED_SCREENER_TOOLS,
+  GENERATED_SUPRASOC_TOOLS,
   MCP_PROMPTS,
   MCP_RESOURCES,
   MCP_SERVER_INFO,
+  MCP_TOOLS,
 } from "../src/mcps/openaimp/index";
+import { SCREENER_OPERATIONS } from "../src/supra/suprares/doors/screenerRoutes";
 import { resolveToolScope } from "@supra/sec/authz/mcpPermissionPorts";
 import {
   buildMcpCatalog,
@@ -115,14 +121,27 @@ function validCatalogPayload(): ServedMcpCatalog {
   };
 }
 
-describe("mcp catalog 6438 — the served catalogue is the factory", () => {
-  it("served tools are exactly the factory tools (names, descriptions, schemas)", () => {
+describe("mcp catalog 6438 — the served catalogue is the served registry", () => {
+  it("served tools are exactly the MCP_TOOLS registry (names, descriptions, schemas)", () => {
     const catalog = buildMcpCatalog();
     const factory = McpToolFactory.getToolDefinitions();
     expect(sortedNames(catalog.tools.map((t) => t.name))).toEqual(
-      sortedNames(factory.map((t) => t.name)),
+      sortedNames(MCP_TOOLS.map((t) => t.name)),
     );
-    const byName = new Map(factory.map((t) => [t.name, t]));
+    // Factory commands are a strict subset; the remainder is exactly
+    // the generated door tools (screener, count derived from
+    // SCREENER_OPERATIONS; SupraSoc BizCopilot #7466), never platform
+    // commands (#7793 shrink-only).
+    expect(GENERATED_SCREENER_TOOLS).toHaveLength(SCREENER_OPERATIONS.length);
+    expect(
+      sortedNames(catalog.tools.map((t) => t.name).filter(
+        (n) => !factory.some((t) => t.name === n),
+      )),
+    ).toEqual(sortedNames([
+      ...GENERATED_SCREENER_TOOLS.map((t) => t.name),
+      ...GENERATED_SUPRASOC_TOOLS.map((t) => t.name),
+    ]));
+    const byName = new Map(MCP_TOOLS.map((t) => [t.name, t]));
     for (const tool of catalog.tools) {
       const expected = byName.get(tool.name);
       expect(expected).toBeDefined();

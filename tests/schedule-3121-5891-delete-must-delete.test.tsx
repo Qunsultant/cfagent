@@ -76,16 +76,16 @@ function installFetch(schedules: any[]) {
       const method = String(init.method || "GET").toUpperCase();
       const body = init.body ? JSON.parse(String(init.body)) : undefined;
       recorded.push({ url, method, body });
-      if (url === "/api/schedules" && method === "GET") {
-        return Response.json({ count: live.length, schedules: live });
+      if (url.includes("api_tik_schedule_list") && method === "GET") {
+        return Response.json({ data: { count: live.length, schedules: live } });
       }
-      const del = url.match(/^\/api\/schedules\/([^/]+)$/);
+      const del = url.match(/api_tik_schedule_delete\?id=([^&]+)/);
       if (del && method === "DELETE") {
         const id = decodeURIComponent(del[1]);
         if (id !== "ticker-push") {
           live = live.filter((s) => s.id !== id);
         }
-        return Response.json({ scheduleId: id, cancelled: true });
+        return Response.json({ data: { scheduleId: id, cancelled: true } });
       }
       return Response.json({ success: true });
     },
@@ -173,7 +173,7 @@ describe("5891 Delete is disabled with the reason on rows it cannot remove", () 
     expect(dialog).toBeTruthy();
     expect(dialog.textContent).toContain("is removed from the schedule store");
     await click(buttonIn(dialog, "Delete schedule"));
-    await waitFor(() => recorded.some((r) => r.method === "DELETE" && r.url === "/api/schedules/token-renewal"), "DELETE token-renewal");
+    await waitFor(() => recorded.some((r) => r.method === "DELETE" && r.url.includes("api_tik_schedule_delete") && r.url.includes("token-renewal")), "DELETE token-renewal");
     await waitForText("Stock Market Screen");
     expect(document.body.textContent).not.toContain("token-renewal");
   });
@@ -205,7 +205,7 @@ describe("5891 the confirm modal promises only what the path can do", () => {
     expect(dialog.textContent).toContain("is removed from the schedule store");
     expect(dialog.textContent).toContain("This cannot be undone.");
     await click(buttonIn(dialog, "Delete schedule"));
-    await waitFor(() => recorded.some((r) => r.method === "DELETE" && r.url === "/api/schedules/screen-1"), "DELETE screen-1");
+    await waitFor(() => recorded.some((r) => r.method === "DELETE" && r.url.includes("api_tik_schedule_delete") && r.url.includes("screen-1")), "DELETE screen-1");
     await waitForText("token-renewal");
     expect(document.body.textContent).not.toContain("screen-1");
   });
@@ -235,12 +235,12 @@ describe("5891 the confirm modal promises only what the path can do", () => {
     // The feed's own controls fire through the feed routes.
     await click(buttonIn(card, "Pause"));
     await waitFor(
-      () => recorded.some((r) => r.method === "POST" && r.url === "/api/schedules/ticker-push/pause"),
+      () => recorded.some((r) => r.method === "POST" && r.url.includes("api_tik_schedule_pause")),
       "POST ticker-push pause",
     );
     await click(buttonIn(card, "Trigger Now"));
     await waitFor(
-      () => recorded.some((r) => r.method === "POST" && r.url === "/api/schedules/ticker-push/trigger"),
+      () => recorded.some((r) => r.method === "POST" && r.url.includes("api_tik_schedule_run_now")),
       "POST ticker-push trigger",
     );
   });

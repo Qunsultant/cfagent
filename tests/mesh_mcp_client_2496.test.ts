@@ -22,7 +22,7 @@
  *     -> the real SDK MCP handler (src/mcps/openaimp/handler),
  *        which queues the call with server-side identity stamps
  *     -> the real executor entry (executeMCPTool, async-job shape)
- *     -> the run_stock_screen door command -> JobPipelineWorkflow.
+ *     -> the mcp_screener_screen_run door command -> JobPipelineWorkflow.
  *
  * Fakes sit only at binding seams: the manager's DO storage (the
  * Lifecycle services' storage binding), the workflow binding /
@@ -53,131 +53,10 @@ import {
 import { executeMCPTool, MCP_TOOLS } from "../src/mcps/openaimp";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { meshTraceStoreForEnv } from "../src/data/createMeshTracePorts";
-import { persistScreenerReportCanonical, type ReportDispatchDeps } from "@supra/pub/research";
-import { InMemoryWorkflowAdapter } from "../src/workflows/inMemoryWorkflowAdapter";
-import { InMemoryShardJobAdapter } from "../src/data/inMemoryShardJobAdapter";
-import { InMemoryMeshTraceStore } from "../src/data/inMemoryMeshTraceAdapter";
-import { recordWorkflowTraceHop } from "../src/observability/meshTrace";
 import { newTraceContext, formatTraceparent } from "../src/observability/observabilityPorts";
-import type { MeshScreenDoorSeams } from "../src/agents/orchestrator/meshScreenDoor";
-import type {
-  ScreenerWorkflowDeps,
-  ShardScreenResult,
-} from "../src/workflows/screenerCollation";
-import type {
-  WorkflowJobCommand,
-  WorkflowPort,
-} from "../src/workflows/workflowPorts";
 import type { AsyncJobRecord, AsyncJobSubmission, Env } from "../src/types";
 
 const LOGIN = "alice";
-
-/* ------------------------------------------------------------------ */
-/* Screen harness (binding-seam fakes, the #2488 seam shape)          */
-/* ------------------------------------------------------------------ */
-
-function screenFullResult(universe: string) {
-  return {
-    timestamp: new Date().toISOString(),
-    trigger: "manual",
-    provider: "etrade",
-    universe,
-    sector: "Technology",
-    success: true,
-    totalScanned: 100,
-    matchedCount: 2,
-    opportunities: [
-      { symbol: "NVDA", companyName: "NVIDIA", lastPrice: 190, changePercent: 2.1 },
-      { symbol: "AMD", companyName: "AMD", lastPrice: 160, changePercent: 1.2 },
-    ],
-    allStocks: [
-      { symbol: "NVDA", companyName: "NVIDIA", sector: "Technology", lastPrice: 190, source: "etrade" },
-      { symbol: "AMD", companyName: "AMD", sector: "Technology", lastPrice: 160, source: "etrade" },
-    ],
-    discoveryMessage: `Discovered listings for ${universe}`,
-    filterSummary: "minPrice >= 10",
-    rejections: [{ symbol: "XYZ", reason: "below min price" }],
-    pdfKey: `screener/${universe}/report.pdf`,
-    userLogin: LOGIN,
-  };
-}
-
-interface ScreenHarness {
-  sql: MockSqlStorage;
-  d1: MockD1Database;
-  traceStore: InMemoryMeshTraceStore;
-  startedCommands: WorkflowJobCommand[];
-  traceparent: string;
-  traceId: string;
-  seams: MeshScreenDoorSeams;
-}
-
-function makeScreenHarness(): ScreenHarness {
-  const sql = new MockSqlStorage();
-  const d1 = new MockD1Database();
-  const shardStore = new InMemoryShardJobAdapter();
-  const traceStore = new InMemoryMeshTraceStore();
-  const startedCommands: WorkflowJobCommand[] = [];
-  const trace = newTraceContext();
-  const traceparent = formatTraceparent(trace);
-
-  // #6101: the canonical report lands in D1 — the harness's
-  // write side (reportCtx) and the executor's door read side share
-  // this one d1 (threaded through executeCapturedJob).
-  const reportCtx = {
-    env: { AGENT_DB: d1 },
-    ensureTables: () => sql,
-  } as unknown as ReportDispatchDeps;
-
-  const deps: ScreenerWorkflowDeps = {
-    screenRunner: {
-      runScreen: async (req) => {
-        const full = screenFullResult(req.universe ?? "TECH");
-        const summary: ShardScreenResult = {
-          success: full.success,
-          timestamp: full.timestamp,
-          universe: full.universe,
-          totalScanned: full.totalScanned,
-          expectedCount: full.totalScanned,
-          matchedCount: full.matchedCount,
-          pdfKey: full.pdfKey,
-          trigger: "manual",
-          full,
-        };
-        return summary;
-      },
-    },
-    shardStore,
-    storeReport: async (payload) => {
-      await persistScreenerReportCanonical(
-        undefined, undefined, reportCtx,
-        payload as Parameters<typeof persistScreenerReportCanonical>[3],
-      );
-    },
-    deliverOutcome: async () => {},
-    nowMs: () => Date.now(),
-    traceHop: (command, event) => recordWorkflowTraceHop(traceStore, command, event),
-  };
-  const adapter = new InMemoryWorkflowAdapter(deps);
-  const recordingPort: WorkflowPort = {
-    start: async (command) => {
-      startedCommands.push(command);
-      return adapter.start(command);
-    },
-    status: (workflowId) => adapter.status(workflowId),
-  };
-  const seams: MeshScreenDoorSeams = {
-    workflowPort: recordingPort,
-    readWorkflowJobHistory: (tenantId, chainId) =>
-      shardStore.listJobsForChain(tenantId, chainId),
-    workflowPollIntervalMs: 1,
-    workflowAwaitDeadlineMs: 60_000,
-    sleep: async () => {},
-    nowMs: () => Date.now(),
-    traceStore,
-  };
-  return { sql, d1, traceStore, startedCommands, traceparent, traceId: trace.traceId, seams };
-}
 
 /* ------------------------------------------------------------------ */
 /* The discovered-turn drive                                           */
@@ -390,7 +269,7 @@ function receiptOf(result: unknown): Record<string, unknown> {
  */
 async function executeCapturedJob(
   drive: MeshDrive,
-  exec: { sql: MockSqlStorage; seams?: MeshScreenDoorSeams; d1?: MockD1Database },
+  exec: { sql: MockSqlStorage; d1?: MockD1Database },
 ): Promise<unknown> {
   expect(drive.submitted).toHaveLength(1);
   const job = drive.submitted[0];
@@ -417,7 +296,6 @@ async function executeCapturedJob(
     traceparent: () =>
       typeof payload.traceparent === "string" ? payload.traceparent : undefined,
     storage: { sql: exec.sql } as never,
-    ...(exec.seams ? { meshScreenDoorSeams: exec.seams } : {}),
   };
   const result = await executeMCPTool(payload.toolName, payload.arguments, context as never);
   drive.jobStore.set("job-2496-1", {
@@ -492,7 +370,7 @@ describe("issue #2496 — SDK MCP client discovery feeds the turn", () => {
     // The retired adapter's canonical names + camelCase aliases do
     // not exist in the turn anymore.
     for (const retired of [
-      "run_stock_screen",
+      "mcp_screener_screen_run",
       "knowledge_search",
       "searchKnowledge",
       "queryPlatformKnowledge",
@@ -538,25 +416,26 @@ describe("issue #2496 — SDK MCP client discovery feeds the turn", () => {
 /* ------------------------------------------------------------------ */
 
 describe("issue #2496 — chat screen through the discovered path (acceptance)", () => {
-  it("turn -> discovery -> server -> queue (stamped) -> executor -> door -> workflow start -> read-back", async () => {
-    const h = makeScreenHarness();
+  it("turn -> discovery -> server -> queue (stamped) -> executor -> generated door refusal is loud, never unfiltered (#7838)", async () => {
     const drive = makeMeshDrive();
     await drive.ensure();
+    const trace = newTraceContext();
+    const traceparent = formatTraceparent(trace);
     drive.turn.login = LOGIN;
-    drive.turn.traceparent = h.traceparent;
+    drive.turn.traceparent = traceparent;
 
     const tools = drive.mergedTools() as Record<
       string,
       { execute: (input: never, opts: never) => Promise<unknown> }
     >;
-    const screenTool = tools[`${OPENAIMP_MCP_TOOL_PREFIX}run_stock_screen`];
+    const screenTool = tools[`${OPENAIMP_MCP_TOOL_PREFIX}mcp_screener_screen_run`];
     expect(screenTool).toBeDefined();
 
-    // The model invokes the DISCOVERED tool. The call crosses the
-    // protocol into the instance's own /mcp route, whose handler
-    // queues it as a durable async job.
+    // The model invokes the DISCOVERED generated tool. The call
+    // crosses the protocol into the instance's own /mcp route,
+    // whose handler queues it as a durable async job.
     const callResult = await screenTool.execute(
-      { universe: "NASDAQ100", filters: { minPrice: 10 } } as never,
+      { universe: "NASDAQ100", filters: { minPrice: 10 }, presetId: "p1" } as never,
       { toolCallId: "call-2496-1", messages: [] } as never,
     );
     const receipt = receiptOf(callResult);
@@ -567,41 +446,22 @@ describe("issue #2496 — chat screen through the discovered path (acceptance)",
     // the handler's queue point, never from tool arguments.
     expect(drive.submitted).toHaveLength(1);
     const payload = drive.submitted[0].payload as Record<string, unknown>;
-    expect(payload.toolName).toBe("run_stock_screen");
+    expect(payload.toolName).toBe("mcp_screener_screen_run");
     expect(payload.actingLogin).toBe(LOGIN);
-    expect(payload.traceparent).toBe(h.traceparent);
+    expect(payload.traceparent).toBe(traceparent);
 
-    // The queue-time trace hop was recorded at the surface that
-    // queues (the route env's in-memory trace store).
-    const hops = await meshTraceStoreForEnv(drive.routeEnv).hopsFor(h.traceId);
+    const hops = await meshTraceStoreForEnv(drive.routeEnv).hopsFor(trace.traceId);
     expect(
-      hops.some((hop) => hop.kind === "job-queue" && hop.operation === "run_stock_screen"),
+      hops.some((hop) => hop.kind === "job-queue" && hop.operation === "mcp_screener_screen_run"),
     ).toBe(true);
 
-    // The job executes through the real executor entry; the door
-    // starts the JobPipelineWorkflow as the acting user.
-    const result = (await executeCapturedJob(drive, { sql: h.sql, seams: h.seams, d1: h.d1 })) as {
-      success: boolean;
-      universe: string;
-      matchedCount: number;
-    };
-    expect(result.success).toBe(true);
-    expect(result.universe).toBe("NASDAQ100");
-    expect(h.startedCommands).toHaveLength(1);
-
-    // The read-back surface survives discovery: the model polls
-    // get_async_job — also a discovered tool — for the result.
-    const readBack = await tools[`${OPENAIMP_MCP_TOOL_PREFIX}get_async_job`].execute(
-      { jobId: "job-2496-1" } as never,
-      { toolCallId: "call-2496-2", messages: [] } as never,
-    );
-    const record = receiptOf(readBack) as {
-      status: string;
-      result?: { success: boolean; universe: string };
-    };
-    expect(record.status).toBe("completed");
-    expect(record.result?.success).toBe(true);
-    expect(record.result?.universe).toBe("NASDAQ100");
+    // The executor dispatches directly to the generated door (no
+    // platform command, no mesh door) and refuses loud — never
+    // unfiltered. System principal acting for the login classifies
+    // consumer (#7838), so preset resolution refuses by name.
+    await expect(
+      executeCapturedJob(drive, { sql: new MockSqlStorage(), d1: new MockD1Database() }),
+    ).rejects.toMatchObject({ code: "preset_not_found" });
   });
 });
 
@@ -621,7 +481,7 @@ describe("issue #2496 — identity carriage is fail-closed", () => {
       { execute: (input: never, opts: never) => Promise<unknown> }
     >;
     await expect(
-      tools[`${OPENAIMP_MCP_TOOL_PREFIX}run_stock_screen`].execute(
+      tools[`${OPENAIMP_MCP_TOOL_PREFIX}mcp_screener_screen_run`].execute(
         { universe: "NASDAQ100" } as never,
         { toolCallId: "call-2496-3", messages: [] } as never,
       ),
@@ -632,7 +492,7 @@ describe("issue #2496 — identity carriage is fail-closed", () => {
 
   it("a door command executed without an actingLogin still refuses identity_required (execution layer unchanged)", async () => {
     await expect(
-      executeMCPTool("run_stock_screen", { universe: "NASDAQ100" }, {
+      executeMCPTool("mcp_screener_screen_run", { universe: "NASDAQ100" }, {
         env: {} as Env,
         orm: {} as never,
         sessionId: "session-2496",
@@ -656,7 +516,7 @@ describe("issue #2496 — identity carriage is fail-closed", () => {
         jsonrpc: "2.0",
         id: 7,
         method: "tools/call",
-        params: { name: "run_stock_screen", arguments: { universe: "SP500" } },
+        params: { name: "mcp_screener_screen_run", arguments: { universe: "SP500" } },
       }),
     });
     const { handleOpenaimpMcpHttpRequest } = await import("../src/mcps/openaimp/handler");
@@ -696,7 +556,7 @@ describe("issue #2496 — identity carriage is fail-closed", () => {
         jsonrpc: "2.0",
         id: 8,
         method: "tools/call",
-        params: { name: "run_stock_screen", arguments: { universe: "SP500" } },
+        params: { name: "mcp_screener_screen_run", arguments: { universe: "SP500" } },
       }),
     });
     const { handleOpenaimpMcpHttpRequest } = await import("../src/mcps/openaimp/handler");
@@ -740,7 +600,7 @@ describe("issue #2496 — CHAT_NLQ_MODE under the provided path", () => {
     const gate = drive.nlqGate(mergedNames);
     expect(gate.activeTools).toBeDefined();
     expect(gate.activeTools).not.toContain(`${OPENAIMP_MCP_TOOL_PREFIX}execute_nlq`);
-    expect(gate.activeTools).toContain(`${OPENAIMP_MCP_TOOL_PREFIX}run_stock_screen`);
+    expect(gate.activeTools).toContain(`${OPENAIMP_MCP_TOOL_PREFIX}mcp_screener_screen_run`);
     expect(gate.activeTools).toContain("createTaskDraft");
     expect(gate.activeTools).toHaveLength(mergedNames.length - 1);
   });
@@ -801,7 +661,7 @@ describe("issue #2496 — the loopback identity carrier", () => {
         jsonrpc: "2.0",
         id: 2,
         method: "tools/call",
-        params: { name: "run_stock_screen", arguments: {} },
+        params: { name: "mcp_screener_screen_run", arguments: {} },
       }),
     });
     expect(seen).toEqual([

@@ -409,3 +409,5 @@ named gap filed under its capability program, never silently absent.
 Moved here from the archived governance-v2 on the #7749 rebase onto
 post-#7724 main, per that note — not lost in the consolidation.
 
+
+| 14 | Unindexed document, flat ADR, RCA/verification in architecture folder, PR without document update/no-change statement | document-index.md (#8003) | Not in docs/index.md/hub index; ADR outside docs/architecture/adr/<domain>/; evidence not on issue; PR body missing document matrix |

@@ -22,6 +22,11 @@ import { legacyDualHomeRedirect, legacyMarketingHubRedirect, TAB_PARAM_OWNERS } 
 import { isTabFeatureEnabled } from "../src/client/featureFlags";
 import { mapTabToTradingSubTab } from "../src/client/chat/types";
 import { SURFACE_TAB_DEFS, surfaceTabHref } from "../src/client/deepLinks";
+import {
+  expectedNavOrders,
+  navEntryRoutes,
+  registryRouteIds,
+} from "./navRegistryDerived";
 
 const ROOT = join(__dirname, "..");
 const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
@@ -85,7 +90,7 @@ describe("legacyDualHomeRedirect (#4626)", () => {
     expect(legacyDualHomeRedirect("?tab=screeners&view=schedules")).toBeNull();
   });
 
-  it("retires ?tab=research onto the Stock Hub research view, carrying researchTab", () => {
+  it("retires ?tab=research onto the Equity Hub research view, carrying researchTab", () => {
     expect(legacyDualHomeRedirect("?tab=research")).toEqual({
       tab: "stock-hub",
       view: "research",
@@ -251,7 +256,7 @@ describe("hub sub-tab mapping follows the canonical home (#4626)", () => {
   it("maps the retired screeners tab onto assets-hub", () => {
     expect(mapTabToTradingSubTab("screeners")).toBe("assets-hub");
     expect(mapTabToTradingSubTab("assets-hub")).toBe("assets-hub");
-    expect(mapTabToTradingSubTab("stock-hub")).toBe("stock-hub");
+    expect(mapTabToTradingSubTab("stock-screener-v2")).toBe("stock-screener-v2");
   });
 });
 
@@ -357,10 +362,9 @@ describe("nav-config keeps the retired routes, drops their nav entries (#4626)",
     const data = JSON.parse(read("src/supra/supraexp/config/nav-config.json")) as {
       routes: { id: string; navEntry?: unknown }[];
     };
-    // Issue 4682: the Marketing Hub route joins the table; 44 → 45.
-    // Issue #5169: the Observability route joins the table; 45 → 46.
-    // Issues 3696/3697: the Navigation Settings route joins the table; 46 → 47.
-    expect(data.routes).toHaveLength(47);
+    // #7838: route count derives from the registry; ids unique.
+    expect(data.routes.map((r) => r.id)).toEqual(registryRouteIds);
+    expect(new Set(data.routes.map((r) => r.id)).size).toBe(data.routes.length);
     const byId = new Map(data.routes.map((r) => [r.id, r]));
     for (const id of ["screeners", "research", "options-flows", "risk-analysis", "approvals"]) {
       expect(byId.has(id)).toBe(true);
@@ -378,10 +382,8 @@ describe("nav-config keeps the retired routes, drops their nav entries (#4626)",
     const orders = data.routes
       .filter((r) => r.navEntry)
       .map((r) => (r.navEntry as { navOrder: number }).navOrder);
-    expect(orders).toHaveLength(28);
-    expect([...orders].sort((a, b) => a - b)).toEqual(
-      Array.from({ length: 28 }, (_, i) => i),
-    );
+    expect(orders).toHaveLength(navEntryRoutes.length);
+    expect([...orders].sort((a, b) => a - b)).toEqual(expectedNavOrders());
   });
 });
 

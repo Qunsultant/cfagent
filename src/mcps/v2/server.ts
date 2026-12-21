@@ -36,6 +36,8 @@ import {
   registerSupraSecMcpTools,
 } from "@supra/sec";
 import { registerSupraLinMcpTools } from "@supra/lin";
+import { registerScreenerMcpTools, SCREENER_MCP_TOOL_METADATA } from "../../supra/suprares/doors/screenerRoutes";
+import { registerSupraSocMcpTools, SUPRASOC_MCP_TOOL_METADATA } from "@supra/soc";
 
 export interface V2McpToolMeta {
   name: string;
@@ -60,7 +62,11 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
   // SupraPub pub_* metadata derived from the operations registry.
   ...SUPRAPUB_MCP_TOOL_METADATA,
   // SupraSec mcp_sec_* metadata derived from its operations registry (#7780).
-  ...SUPRASEC_MCP_TOOL_METADATA, ...SUPRATIK_MCP_TOOL_METADATA,
+  ...SUPRASEC_MCP_TOOL_METADATA, ...SUPRATIK_MCP_TOOL_METADATA, ...SCREENER_MCP_TOOL_METADATA,
+  // SupraSoc BizCopilot manage_accounts/manage_channels metadata
+  // derived from its operations registry (#7466; mcp:admin gate in
+  // SupraSec, metadata scope is the v2 read/write axis).
+  ...SUPRASOC_MCP_TOOL_METADATA,
   {
     name: "flo_async_jobs_catalogue",
     scope: "mcp:read",
@@ -390,6 +396,11 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
   registerSupraSetMcpTools(server, env, caller);
   registerSupraSecMcpTools(server, env, caller);
   registerSupraLinMcpTools(server, env, caller);
+  // mcp_screener_* generated from the one screener registry (#7838).
+  registerScreenerMcpTools(server, env, caller);
+  // SupraSoc BizCopilot tools direct-registered from the capability
+  // home (#7466, #7793 — never platform commands).
+  registerSupraSocMcpTools(server, env, caller);
 
   return server;
 }
@@ -547,9 +558,7 @@ export async function buildUnifiedV2McpCatalog() {
 
   return {
     endpoints: [
-      { path: "/mcp/v2", transport: "Streamable HTTP (@hono/mcp)", auth: "session | api-key | service-token | v2-jwt", mode: "unified-v2+legacy" },
-      { path: "/mcp", transport: "Streamable HTTP (@hono/mcp)", auth: "session | api-key", mode: "platform-mcp" },
-      { path: "/api/mcp", transport: "Streamable HTTP (@hono/mcp)", auth: "session | api-key", mode: "platform-mcp-alias" },
+      { path: "/mcp/v2", transport: "Streamable HTTP (@hono/mcp)", auth: "session | api-key | service-token | v2-jwt", mode: "unified-v2" },
       { path: "/mcp/scanner", transport: "Streamable HTTP (@hono/mcp)", auth: "public + x402", mode: "paid-scanner" },
     ],
     v2Tools: V2_MCP_TOOL_METADATA,

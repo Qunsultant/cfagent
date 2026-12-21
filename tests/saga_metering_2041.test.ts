@@ -23,7 +23,7 @@ import {
   type PaymentWorkflowStep,
 } from "../src/workflows/paymentWorkflowFlow";
 import { handleMeterRoutes } from "../src/server/routes/handlers/meter";
-import type { CanonicalReportStoreSqlExecutor } from "../src/data/canonicalReportStorePorts";
+import type { CanonicalReportStoreSqlExecutor } from "@supra/doc/storage";
 import {
   createD1UsageEventMirrorDb,
   D1UsageEventMirrorAdapter,

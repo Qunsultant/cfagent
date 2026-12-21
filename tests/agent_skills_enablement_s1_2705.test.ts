@@ -140,7 +140,7 @@ describe("the chat-screening-doors pack (#2705)", () => {
       "## Identity carriage",
       "## Refusal codes",
       "## The never-deflect rule",
-      "run_stock_screen",
+      "mcp_screener_screen_run",
       "run_options_strategy_screen",
       "no_opportunities",
       "identity_required",

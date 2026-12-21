@@ -31,7 +31,25 @@ import {
 import { auditEventPort } from "../../data/createAuditEventPorts";
 import { createObservabilitySink } from "../../observability/createObservabilityPorts";
 import type { ObservabilitySink } from "../../observability/observabilityPorts";
-import type { McpPrincipal, ToolPermissionPort } from "@supra/sec/authz/mcpPermissionPorts";
+import {
+  authorizeMcpToolCall,
+  createProductionMcpPermissionPort,
+  declareToolScope,
+  resolveToolScope,
+  type McpPrincipal,
+  type ToolPermissionPort,
+} from "@supra/sec/authz/mcpPermissionPorts";
+import {
+  SCREENER_OPERATIONS,
+  executeScreenerInput,
+  mcpInputToScreenerInput,
+} from "../../supra/suprares/doors/screenerRoutes";
+import { zodSchemaToJsonSchema } from "../../api/commercialSchemas";
+import {
+  SUPRASOC_BIZCOPILOT_OPERATIONS,
+  executeSupraSocBizCopilotTool,
+  isSupraSocBizCopilotTool,
+} from "@supra/soc";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { McpSystemFacade } from "../../patterns/facade";
 import {
@@ -113,7 +131,59 @@ export const MCP_SERVER_INFO = {
 /**
  * All Tools exposed via MCP dynamically collected from McpToolFactory (GoF Factory Pattern)
  */
-export const MCP_TOOLS: MCPToolDefinition[] = McpToolFactory.getToolDefinitions() as MCPToolDefinition[];
+/**
+ * #7838: the generated screener tools (mcp_screener_*) join the
+ * openaimp catalog from the one SupraRes registry — the chat turn
+ * discovers them through this server exactly like every catalog
+ * tool, but they are NOT platform commands: no McpToolFactory /
+ * PlatformCommandRegistry registration (#7793 shrink-only), and
+ * executeMCPTool dispatches them directly to the generated door.
+ */
+for (const op of SCREENER_OPERATIONS) {
+  if (!resolveToolScope(op.mcpName)) {
+    declareToolScope(op.mcpName, op.scope === "write" ? "mcp:write" : "mcp:read");
+  }
+}
+
+export const GENERATED_SCREENER_TOOLS: MCPToolDefinition[] = SCREENER_OPERATIONS.map((op) => ({
+  name: op.mcpName,
+  description: op.summary,
+  inputSchema: (op.mcpInputSchema ?? op.requestBody ?? op.requestQuery ?? op.requestParams
+    ? zodSchemaToJsonSchema(
+        (op.mcpInputSchema ?? op.requestBody ?? op.requestQuery ?? op.requestParams) as never,
+      )
+    : { type: "object", properties: {} }) as MCPToolDefinition["inputSchema"],
+}));
+
+/** Generated-door tools queue like catalog commands; execution is direct. */
+export function isGeneratedScreenerTool(name: string): boolean {
+  return SCREENER_OPERATIONS.some((op) => op.mcpName === name);
+}
+
+/**
+ * #7466: the SupraSoc BizCopilot tools (manage_accounts /
+ * manage_channels) join the openaimp catalog from the one SupraSoc
+ * operations registry — chat discovery exactly like every catalog
+ * tool, but NOT platform commands: no McpToolFactory /
+ * command-registry registration (#7793 shrink-only), and
+ * executeMCPTool dispatches them directly to the SupraSoc door.
+ * Scope stays the static mcp:admin declaration in SupraSec.
+ */
+export { isSupraSocBizCopilotTool };
+export const GENERATED_SUPRASOC_TOOLS: MCPToolDefinition[] =
+  SUPRASOC_BIZCOPILOT_OPERATIONS.map((op) => ({
+    name: op.name,
+    description: op.description,
+    inputSchema: zodSchemaToJsonSchema(
+      op.inputSchema as never,
+    ) as MCPToolDefinition["inputSchema"],
+  }));
+
+export const MCP_TOOLS: MCPToolDefinition[] = [
+  ...(McpToolFactory.getToolDefinitions() as MCPToolDefinition[]),
+  ...GENERATED_SCREENER_TOOLS,
+  ...GENERATED_SUPRASOC_TOOLS,
+];
 
 /**
  * Resources exposed via MCP
@@ -295,6 +365,75 @@ export async function executeMCPTool(
     listJobs?: () => unknown[] | Promise<unknown[]>;
   }
 ): Promise<any> {
+  const screenerOp = SCREENER_OPERATIONS.find((op) => op.mcpName === toolName);
+  if (screenerOp) {
+    // Direct consumption (#7838): caller -> generated door -> service.
+    // Identity fails closed: the acting login carrier is the only
+    // identity source, never tool arguments.
+    const actingLogin = context.actingLogin?.()?.trim();
+    if (!actingLogin) {
+      const err = new Error(
+        `${toolName} refused: no acting identity on this call (identity_required). No screen ran.`,
+      ) as Error & { code: string };
+      err.code = "identity_required";
+      throw err;
+    }
+    const port = context.permissionPort ?? createProductionMcpPermissionPort();
+    const principal = context.principal ?? { kind: "system" as const, login: null };
+    await authorizeMcpToolCall(port, principal, toolName, {
+      sessionId: context.sessionId,
+      audit: context.audit,
+      decisionSink: context.permissionDecisionSink ?? createObservabilitySink(context.env),
+      executionContext: context.executionContext,
+    });
+    const input = (args ?? {}) as Record<string, unknown>;
+    const res = await executeScreenerInput(
+      screenerOp.id,
+      mcpInputToScreenerInput(screenerOp.id, input),
+      context.env,
+      undefined,
+      { userLogin: actingLogin, principalKind: principal.kind },
+    );
+    const text = await res.text();
+    let body: unknown = text;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      // Binary downloads surface status only.
+    }
+    if (res.status >= 400) {
+      const message =
+        body && typeof body === "object" && "error" in body
+          ? String((body as { error: unknown }).error)
+          : `${toolName} failed with HTTP ${res.status}`;
+      const code =
+        body && typeof body === "object" && "code" in body
+          ? String((body as { code: unknown }).code)
+          : undefined;
+      const err = new Error(message) as Error & { code?: string };
+      if (code) err.code = code;
+      throw err;
+    }
+    return screenerOp.binary ? { httpStatus: res.status, contentType: res.headers.get("content-type") } : body;
+  }
+  if (isSupraSocBizCopilotTool(toolName)) {
+    // Direct consumption (#7466): caller -> SupraSoc door -> executor,
+    // under the same mcp:admin scope gate as factory commands.
+    const port = context.permissionPort ?? createProductionMcpPermissionPort();
+    const principal = context.principal ?? { kind: "system" as const, login: null };
+    await authorizeMcpToolCall(port, principal, toolName, {
+      sessionId: context.sessionId,
+      audit: context.audit,
+      decisionSink: context.permissionDecisionSink ?? createObservabilitySink(context.env),
+      executionContext: context.executionContext,
+    });
+    return executeSupraSocBizCopilotTool(toolName, args ?? {}, {
+      env: context.env,
+      orm: context.orm,
+      actingLogin: context.actingLogin,
+      audit: context.audit,
+    } as never);
+  }
   return executePlatformCommand(toolName, args, context);
 }
 

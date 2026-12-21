@@ -32,14 +32,19 @@ import { type ReportDispatchDeps } from "@supra/pub/research";
 import type { ResearchExecutionPath } from "../../services/researchTaskLedger";
 import type { ReportsRouteDeps } from "../../server/routes/handlers/reports";
 import type { McpChatNlqRouteDeps } from "../../server/routes/handlers/mcpChatNlq";
-import type { AutopilotRouteDeps } from "../../server/routes/handlers/autopilot";
 import type { SchedulesRouteDeps } from "../../server/routes/handlers/schedules";
 import type { EtradeBrokerRouteDeps } from "../../server/routes/handlers/etradeBroker";
 import { handleReportsRoutes, makeSubmitFollowupDelivery } from "../../server/routes/handlers/reports";
 import { createReportConfirmationAdapter } from "../../data/createReportConfirmationPorts";
 import { createDirectSettingsChangeNotifier } from "../supraset/service/settingsService";
 import type { SettingsChangeNotifier } from "@supra/pub";
-import { handleScreenerPresetRoutes } from "../../server/routes/handlers/screenerPresets";
+import { createScreenerService } from "../suprares/core/screenerService";
+import {
+  handleMarketDataScreenServiceRoutes,
+  handleScreenerPresetServiceRoutes,
+  handleScreenerReportServiceRoutes,
+} from "../suprares/doors/legacyScreenerDispatch";
+import { getScreenerConfig } from "../../trading";
 import { handleMcpChatNlqRoutes } from "../../server/routes/handlers/mcpChatNlq";
 import { handleSchemaRoutes } from "../../server/routes/handlers/schema";
 import { handleAdsRevenueReferralsRoutes, handleReferralsAdsRoutes } from "../../server/routes/handlers/adsRevenueReferrals";
@@ -53,6 +58,7 @@ import { handleWorkflowRunsRoutes } from "../../server/routes/handlers/workflowR
 import { handleKnowledgeCorpusRoutes } from "../../server/routes/handlers/knowledgeCorpus";
 import { handleSearchHubRoutes } from "../../server/routes/handlers/searchHub";
 import { handleAutopilotRoutes } from "../../server/routes/handlers/autopilot";
+import { AUTOPILOT_STATE_KEY, evaluateAndRecordAutopilotVerdict as evaluateAutopilotVerdictService, getAutopilotState as getAutopilotStateService, incrementAutopilotOrdersToday as incrementAutopilotOrdersService, writeAutopilotState as writeAutopilotStateService } from "../../services/autopilotPolicy";
 import { handleMemoryResetRoutes } from "../../server/routes/handlers/memoryReset";
 import { handlePaymentsRoutes } from "../../server/routes/handlers/payments";
 import { handlePaymentAssuranceLiveRoutes } from "../../server/routes/handlers/paymentAssuranceLive";
@@ -173,10 +179,6 @@ export interface RouteRequestDeps {
    *  production notifier from env, deferred through the DO
    *  context's waitUntil (see below). */
   notifySettingsChanged?: SettingsChangeNotifier;
-  getAutopilotState: AutopilotRouteDeps["getAutopilotState"];
-  writeAutopilotState: AutopilotRouteDeps["writeAutopilotState"];
-  incrementAutopilotOrdersToday: EtradeBrokerRouteDeps["incrementAutopilotOrdersToday"];
-  evaluateAndRecordAutopilotVerdict: AutopilotRouteDeps["evaluateAndRecordAutopilotVerdict"];
   autonomousMarketScreen: SchedulesRouteDeps["autonomousMarketScreen"];
   autoRenewETradeTokens: SchedulesRouteDeps["autoRenewETradeTokens"];
   persistScreenerReportCanonical: EtradeBrokerRouteDeps["persistScreenerReportCanonical"];
@@ -202,8 +204,31 @@ export interface RouteRequestDeps {
 export async function routeRequest(deps: RouteRequestDeps, request: Request): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
+  // Qunsultant/cfagent#7979: autopilot is a service, not agent
+  // surface — route dispatch calls it with env + audit only.
+  const autopilotDeps = { env: deps.env, audit: (type: Parameters<RouteRequestDeps["audit"]>[0], agent: Parameters<RouteRequestDeps["audit"]>[1], payload: Record<string, unknown>) => deps.audit(type, agent, payload) };
   const sql = deps.ensureTables();
   const sessionId = deps.sessionKey();
+  // #7838: the SupraRes screener service — legacy screener paths
+  // (presets, latest, report downloads/regenerate, market-data
+  // screen) invoke it directly; identity is the resolved login
+  // parameter, never a header read inside the service.
+  const screenerService = createScreenerService(deps.env, {
+    audit: (type, agent, payload) => deps.audit(type, agent, payload),
+    readSettingRaw: (key) => deps.readSettingRaw(key),
+    persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
+    // Lazy doors: constructing the service must not require the
+    // screener doors on routes that never touch the screener.
+    doors: new Proxy({} as ReturnType<RouteRequestDeps["getScreenerDoors"]>, {
+      get: (_target, prop) => {
+        const doors = deps.getScreenerDoors() as unknown as Record<string | symbol, unknown>;
+        const value = doors[prop];
+        return typeof value === "function" ? value.bind(doors) : value;
+      },
+    }),
+  });
+  const screenerIdentity = request.headers.get("x-user-login") || sessionId;
+  const screenerHistoryLimit = getScreenerConfig(deps.env).acquisition.historyLimit;
 
   // Phase 5 (#6983) — the composed pair the DO shell resolved once per
   // request (carried on the Request). Absent/denied — or a direct
@@ -284,8 +309,10 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   }, request, url, path, sessionId);
   if (reportsResponse) return reportsResponse;
 
-  // Issue #1495 (#940-A): screener preset routes (screenerPresets.ts), invoked at this exact position in the sequential matching sequence.
-  const presetsResponse = await handleScreenerPresetRoutes(execution, universal, { ensureTables: () => deps.ensureTables() }, request, url, path, sessionId);
+  // Issue #1495 (#940-A) / #7838: screener presets via the SupraRes
+  // service (D1 only), invoked at this exact position in the
+  // sequential matching sequence.
+  const presetsResponse = await handleScreenerPresetServiceRoutes(execution, universal, { service: screenerService, identity: screenerIdentity, historyLimit: screenerHistoryLimit }, request, url, path, sessionId);
   if (presetsResponse) return presetsResponse;
 
   // Issue #359-02: MCP + chat + NLQ routes are handled by
@@ -451,13 +478,12 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // in the sequential matching sequence (between the audit handler and
   // the Persistent Memory endpoint); a non-null return matched.
   const autopilotResponse = await handleAutopilotRoutes(execution, universal, {
-    ensureTables: () => deps.ensureTables(),
     // #5061: verdict-trend thresholds come from the deployment env.
     env: deps.env,
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
-    getAutopilotState: () => deps.getAutopilotState(),
-    writeAutopilotState: (patch) => deps.writeAutopilotState(patch),
-    evaluateAndRecordAutopilotVerdict: (params) => deps.evaluateAndRecordAutopilotVerdict(params),
+    getAutopilotState: () => getAutopilotStateService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
+    writeAutopilotState: (patch) => writeAutopilotStateService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY, patch),
+    evaluateAndRecordAutopilotVerdict: (params) => evaluateAutopilotVerdictService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY, params),
   }, request, url, path, sessionId);
   if (autopilotResponse) return autopilotResponse;
 
@@ -695,9 +721,9 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
     persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
-    evaluateAndRecordAutopilotVerdict: (params) => deps.evaluateAndRecordAutopilotVerdict(params),
-    getAutopilotState: () => deps.getAutopilotState(),
-    incrementAutopilotOrdersToday: () => deps.incrementAutopilotOrdersToday(),
+    evaluateAndRecordAutopilotVerdict: (params) => evaluateAutopilotVerdictService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY, params),
+    getAutopilotState: () => getAutopilotStateService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
+    incrementAutopilotOrdersToday: () => incrementAutopilotOrdersService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
     schedule: ((when, callback, payload) => deps.schedule(when, callback as string, payload)) as EtradeBrokerRouteDeps["schedule"],
     cancelSchedule: (id) => deps.cancelSchedule(id),
   }, request, url, path, sessionId);
@@ -721,9 +747,9 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
     persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
-    evaluateAndRecordAutopilotVerdict: (params) => deps.evaluateAndRecordAutopilotVerdict(params),
-    getAutopilotState: () => deps.getAutopilotState(),
-    incrementAutopilotOrdersToday: () => deps.incrementAutopilotOrdersToday(),
+    evaluateAndRecordAutopilotVerdict: (params) => evaluateAutopilotVerdictService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY, params),
+    getAutopilotState: () => getAutopilotStateService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
+    incrementAutopilotOrdersToday: () => incrementAutopilotOrdersService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
     schedule: ((when, callback, payload) => deps.schedule(when, callback as string, payload)) as EtradeBrokerRouteDeps["schedule"],
     cancelSchedule: (id) => deps.cancelSchedule(id),
   });
@@ -781,9 +807,9 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
     audit: (type, agent, payload) => deps.audit(type, agent, payload),
     getScreenerDoors: (userLogin) => deps.getScreenerDoors(userLogin),
     persistScreenerReportCanonical: (result) => deps.persistScreenerReportCanonical(result),
-    evaluateAndRecordAutopilotVerdict: (params) => deps.evaluateAndRecordAutopilotVerdict(params),
-    getAutopilotState: () => deps.getAutopilotState(),
-    incrementAutopilotOrdersToday: () => deps.incrementAutopilotOrdersToday(),
+    evaluateAndRecordAutopilotVerdict: (params) => evaluateAutopilotVerdictService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY, params),
+    getAutopilotState: () => getAutopilotStateService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
+    incrementAutopilotOrdersToday: () => incrementAutopilotOrdersService(undefined, undefined, autopilotDeps, AUTOPILOT_STATE_KEY),
     schedule: ((when, callback, payload) => deps.schedule(when, callback as string, payload)) as EtradeBrokerRouteDeps["schedule"],
     cancelSchedule: (id) => deps.cancelSchedule(id),
   }, request, url, path, sessionId);
@@ -877,6 +903,12 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   }, request, url, path, sessionId);
   if (marketDataScreeningResponse) return marketDataScreeningResponse;
 
+  // #7838: the market-data screen runs through the SupraRes
+  // service; identity is the server-set login only (no session
+  // fallback — an anonymous screen refuses 401, as before).
+  const screenResponse = await handleMarketDataScreenServiceRoutes(execution, universal, { service: screenerService, identity: screenerIdentity, historyLimit: screenerHistoryLimit, screenUserLogin: request.headers.get("x-user-login") ?? "" }, request, url, path, sessionId);
+  if (screenResponse) return screenResponse;
+
   // ==========================================
   // Cloudflare Agents Task Scheduling Management APIs
   // ==========================================
@@ -887,6 +919,11 @@ export async function routeRequest(deps: RouteRequestDeps, request: Request): Pr
   // sequential path.endsWith sequence (after the market-data compare/screen
   // delegation, before the task schedules block); a non-null return
   // matched. Orchestrator-owned helpers arrive via the context object.
+  // #7838: /screener/latest + report downloads/regenerate via the
+  // SupraRes service (the #7146 collation read), at the position
+  // the handler branches occupied.
+  const screenerServiceResponse = await handleScreenerReportServiceRoutes(execution, universal, { service: screenerService, identity: screenerIdentity, historyLimit: screenerHistoryLimit }, request, url, path, sessionId);
+  if (screenerServiceResponse) return screenerServiceResponse;
   const screenerResearchResponse = await handleScreenerResearchRoutes(execution, universal, {
     getScreenerDoors: (userLogin?: string) => deps.getScreenerDoors(userLogin),
     getScreenerExecutionContext: () => deps.getScreenerExecutionContext(),

@@ -3,7 +3,7 @@
  * Left-nav UX and interaction test suite (issue #2685):
  *  1. Collapsible sidebar and collapsed layout state
  *  2. Dual-target toggle: clicking the menu item row or chevron toggles sub-menus
- *  3. Stock Hub: the stock-specific hub (issue #2896), contains stocks, new-screen & research
+ *  3. Equity Hub: the stock-specific hub (issue #2896), contains stocks, new-screen & research
  *  4. Options Screener: contains options, scanner, options-flows, iv-history; no docs/runs/schedules
  *  5. Workflows menu: hosts docs, workflow-runs, workflows, reports, review, track-record
  *  6. Platform menu: hosts platform-admin, schedules, workflow-runs, queues, agents, audit, nlq
@@ -137,11 +137,11 @@ describe("LeftNavBar UX & Reorganization (issue #2685)", () => {
     expect(itemIds).toContain("omnichannel");
   });
 
-  it("positions Options Screener directly after Stock Hub and Chat under Goal Screen", () => {
+  it("positions Options Screener directly after Equity Hub and Chat under Goal Screen", () => {
     const intel = DEFAULT_LEFT_NAV_CONFIG.sections.find((s) => s.id === "section-intelligence");
     expect(intel).toBeDefined();
     const itemIds = intel!.items.map((i) => i.id);
-    const stockIdx = itemIds.indexOf("stock-hub");
+    const stockIdx = itemIds.indexOf("stock-screener-v2");
     const optIdx = itemIds.indexOf("options-screener");
     const goalIdx = itemIds.indexOf("goal-screen");
     const oodaIdx = itemIds.indexOf("ooda");
@@ -184,7 +184,7 @@ describe("LeftNavBar UX & Reorganization (issue #2685)", () => {
     expect(platformAdminWrapper!.classList.contains("expanded")).toBe(false);
   });
 
-  it("configures Stock Hub with stocks, new-screen, research, patterns, opportunity-hunt and presets sub-menus", () => {
+  it("configures Equity Hub with stocks, new-screen, research, patterns, opportunity-hunt and presets sub-menus", () => {
     const stockSubItems = SUB_MENU_CONFIGS["stock-hub"];
     expect(stockSubItems).toBeDefined();
     const subIds = stockSubItems.map((s) => s.id);
@@ -281,9 +281,9 @@ describe("LeftNavBar UX & Reorganization (issue #2685)", () => {
     const onSelectTab = vi.fn();
     await renderNavBar({ onSelectTab });
 
-    // Find Stock Hub menu item button
+    // Find Equity Hub menu item button
     const buttons = Array.from(container.querySelectorAll(".sidebar-nav-item"));
-    const stockBtn = buttons.find((b) => b.textContent?.includes("Stock Hub")) as HTMLButtonElement;
+    const stockBtn = buttons.find((b) => b.textContent?.includes("Equity Hub")) as HTMLButtonElement;
     expect(stockBtn).toBeDefined();
 
     // Click menu row -> expands sub-menu

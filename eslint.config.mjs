@@ -319,6 +319,8 @@ const STRUCTURE_BOUNDARY_PATTERNS = [
       "@supra/syn/*",
       "@supra/pre/*",
       "@supra/aud/*",
+      // @supra/doc/client is a named light entry (#7800): browser
+      // export helpers without the server graph.
       // @supra/doc/publish is a named composition entry (#7579
       // slice 5, @supra/pub/edge precedent), not a deep import.
       "@supra/doc/core/*",

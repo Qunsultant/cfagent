@@ -21,6 +21,7 @@
  */
 
 import { ETradeWebhookService } from "./tradingWebhooks";
+import { configuredAppBaseUrl } from "../../../config/envBindings";
 import { deliverScreenerToSlack } from "./screenerSlackDelivery";
 import { deliverGatedSlack } from "./gatedSlackDelivery";
 import { createSupraPubSuppressor } from "../core/suppressor";
@@ -32,7 +33,7 @@ import {
 } from "../../../events/screenerEvents";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
-import { getReportPdf, r2OnlyBlobMetaStorage } from "../../../services/reportBlobStore";
+import { getReportPdf, r2OnlyBlobMetaStorage } from "@supra/doc/storage";
 import { ETradeSlackTradingService } from "../../../trading";
 import { defaultUniverseId } from "../../../config/defaultUniverse";
 import { ETradeEmailTradingService } from "../../../trading";
@@ -319,8 +320,8 @@ async function deliverPdfToSlack(
   const botToken = deps.env.SLACK_BOT_TOKEN;
   const channel = (deps.env as any).SCREENER_SLACK_CHANNEL || (deps.env as any).SLACK_CHANNEL;
   const reportUrl = event.pdfKey
-    ? screenerReportUrl(deps.env.APP_BASE_URL, event.pdfKey)
-    : absoluteReportUrl(deps.env.APP_BASE_URL, "/api/screener/report.pdf");
+    ? screenerReportUrl(configuredAppBaseUrl(deps.env), event.pdfKey)
+    : absoluteReportUrl(configuredAppBaseUrl(deps.env), "/api/v2/screener/report.pdf");
 
   if (!botToken) {
     // No bot token: link the downloadable report in the channel message.
@@ -581,8 +582,8 @@ async function publishCompleted(
   const { slackChannel, allowed: slackAllowed } = await resolveAndVerifyPublisherSlackChannel(deps, event);
   const pdf = await fetchScreenerPdf(deps, event.pdfKey, event.pdfStatus, event.pdfError);
   const reportUrl = event.pdfKey
-    ? screenerReportUrl(deps.env.APP_BASE_URL, event.pdfKey)
-    : absoluteReportUrl(deps.env.APP_BASE_URL, "/api/screener/report.pdf");
+    ? screenerReportUrl(configuredAppBaseUrl(deps.env), event.pdfKey)
+    : absoluteReportUrl(configuredAppBaseUrl(deps.env), "/api/v2/screener/report.pdf");
   const plainTextWithDigest = digest ? `💡 ${digest}\n\n${plainText}` : plainText;
   const slackBody = pdf || cfpay
     ? plainTextWithDigest

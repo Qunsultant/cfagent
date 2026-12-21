@@ -13,8 +13,8 @@ function query() {
 }
 
 describe("buildStockScreenRunSpec", () => {
-  it("etrade spec carries deliver=true, no provider when the route passes none, and the parsed delivery envelope", () => {
-    const result = buildStockScreenRunSpec({
+  it("etrade spec carries deliver=true, no provider when the route passes none, and the parsed delivery envelope", async () => {
+    const result = await buildStockScreenRunSpec({
       env: {},
       method: "POST",
       rawFilters: { sector: "Technology", emailTo: "a@example.com", pushToSlack: true, slackChannel: "alerts" },
@@ -38,8 +38,8 @@ describe("buildStockScreenRunSpec", () => {
     });
   });
 
-  it("market-data spec resolves delivery defaults (#6761): explicit email delivers, provider rides verbatim", () => {
-    const result = buildStockScreenRunSpec({
+  it("market-data spec resolves delivery defaults (#6761): explicit email delivers, provider rides verbatim", async () => {
+    const result = await buildStockScreenRunSpec({
       env: {},
       method: "POST",
       rawFilters: { sector: "Technology", emailTo: "a@example.com", pushToSlack: true },
@@ -58,8 +58,8 @@ describe("buildStockScreenRunSpec", () => {
     expect(result.spec.delivery).toEqual({ emailTo: "a@example.com" });
   });
 
-  it("a market-data spec with no provider passed in carries none — never a per-route hardcode (#4431)", () => {
-    const result = buildStockScreenRunSpec({
+  it("a market-data spec with no provider passed in carries none — never a per-route hardcode (#4431)", async () => {
+    const result = await buildStockScreenRunSpec({
       env: {},
       method: "POST",
       rawFilters: { sector: "Technology" },
@@ -72,8 +72,8 @@ describe("buildStockScreenRunSpec", () => {
     expect(result.spec.provider).toBeUndefined();
   });
 
-  it("a pre-admitted mode is passed through, not re-admitted (E*TRADE listings ordering)", () => {
-    const result = buildStockScreenRunSpec({
+  it("a pre-admitted mode is passed through, not re-admitted (E*TRADE listings ordering)", async () => {
+    const result = await buildStockScreenRunSpec({
       env: {},
       method: "POST",
       rawFilters: { sector: "Technology" },
@@ -88,9 +88,9 @@ describe("buildStockScreenRunSpec", () => {
     expect(result.spec.screenIntent).toBe("find momentum");
   });
 
-  it("an invalid filter is a 400-style failure naming the problem, for both sources", () => {
+  it("an invalid filter is a 400-style failure naming the problem, for both sources", async () => {
     for (const source of ["etrade", "market-data"] as const) {
-      const result = buildStockScreenRunSpec({
+      const result = await buildStockScreenRunSpec({
         env: {},
         method: "POST",
         rawFilters: { minRsi: "not-a-number" },
@@ -104,8 +104,8 @@ describe("buildStockScreenRunSpec", () => {
     }
   });
 
-  it("an intent without ND mode refuses, exactly as admitScreenModeSelection does", () => {
-    const result = buildStockScreenRunSpec({
+  it("an intent without ND mode refuses, exactly as admitScreenModeSelection does", async () => {
+    const result = await buildStockScreenRunSpec({
       env: {},
       method: "POST",
       rawFilters: { screenIntent: "stray intent" },
@@ -116,8 +116,8 @@ describe("buildStockScreenRunSpec", () => {
     expect(result.ok).toBe(false);
   });
 
-  it("minScore is carried on the spec but never lands in the engine filters", () => {
-    const result = buildStockScreenRunSpec({
+  it("minScore is carried on the spec but never lands in the engine filters", async () => {
+    const result = await buildStockScreenRunSpec({
       env: {},
       method: "POST",
       rawFilters: { minScore: 42 },

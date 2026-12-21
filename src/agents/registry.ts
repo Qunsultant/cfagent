@@ -99,7 +99,7 @@ export interface MeshChannelEntry {
 
 export interface MeshCommandSource {
   file: string;
-  kind: "readonly-name" | "deprecated-alias";
+  kind: "readonly-name" | "deprecated-alias" | "direct-tool";
 }
 
 export type MeshToolFamilyStatus = "live" | "degraded" | "absent";
@@ -704,6 +704,10 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "manage_session_memory",
       "get_audit_events",
       // Issue #4741 (BizCopilot): tenant administration via the MCP tool.
+      // Issue #7466: manage_accounts/manage_channels are SupraSoc direct
+      // doors (src/supra/suprasoc/doors/bizCopilotMcpTools.ts), not
+      // McpToolFactory commands — accounted in the SupraSoc operations
+      // registry and the MCP catalog, not this factory family (#7793).
       "manage_tenants",
     ],
     commandSources: [{ file: "src/mcps/openaimp/commands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/jobStatusCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/jobStageControlCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/brokerOrderCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/jobExecutionModeCommands.ts", kind: "readonly-name" }, { file: "src/mcps/openaimp/bizCopilotTenantCommands.ts", kind: "readonly-name" }],
@@ -893,7 +897,6 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       "start_trade_approval",
       "decide_trade_approval",
       "get_trade_approval_status",
-      "run_stock_screen",
       "run_options_strategy_screen",
       "options_copilot_stage_control",
       "stock_copilot_status",
@@ -936,6 +939,7 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
     ],
     commandSources: [
       { file: "src/mcps/openaimp/meshDoorCommands.ts", kind: "readonly-name" },
+      { file: "src/supra/supradoc/doors/mcpTools.ts", kind: "direct-tool" },
       { file: "src/supra/supratap/feed/commands/feedJobCommands.ts", kind: "readonly-name" },
       { file: "src/mcps/openaimp/enrichJobCommands.ts", kind: "readonly-name" },
       { file: "src/mcps/openaimp/analyzeJobCommands.ts", kind: "readonly-name" },
@@ -945,7 +949,41 @@ export const MESH_TOOL_FAMILIES: MeshToolFamilyEntry[] = [
       { file: "src/mcps/openaimp/chainJobCommands.ts", kind: "readonly-name" },
     ],
     notes:
-      "G1 outbound doors, batches A (#2341) + B (#2349) + C (#2351), plus S9/G4 batch D (#2375): the chat turn reaches ScheduledAgent, PaymentsAgent, TradingAgent, ReportAssetAgent, BrowserAgent, and SlackAgent through the typed doors in src/agents/orchestrator/meshDoors.ts. The commands require the caller's acting identity (the context actingLogin carrier) and fail closed without one, so they serve the chat door; since #2496 they also serve identified external MCP callers — the /mcp route threads the edge-verified login into the same carrier — while anonymous MCP callers still fail closed, and the A2A doors remain the cross-instance surface for these agents. The TradingAgent door exposes proposals (preview only) and reads, and — since #2375 — the approval door's workflow operations (start_trade_approval / decide_trade_approval / get_trade_approval_status): a chat trade runs as a TradingTradeWorkflow through the approval door, with the authorizer derived server-side; the synchronous settle (executeApprovedOrder) is never on the door. The Browser/Slack doors take no caller-supplied webhookUrl: delivery targets are env configuration only. AiSearchAgent is deliberately not in this family — the chat turn already reaches it through ai_search_agent_search (#2250, see its agent record). Batch E (#2488) adds run_stock_screen over the mesh screen door (src/agents/orchestrator/meshScreenDoor.ts): the chat turn's universe stock screen as a JobPipelineWorkflow run, executed by the door layer's own NLQ-free service — the screen path no longer depends on the NLQ stock-screen port, and the door has no direct-ScreenerAgent fallback. Batch F (#2581) adds run_options_strategy_screen over the mesh options-strategy door (src/agents/orchestrator/meshOptionsStrategyDoor.ts): the chat turn's options strategy screen — structured constraints (catalog strategy type, max loss, min profit) assembled into the engine's filters and evaluated by the existing seam the NLQ options_opportunities action dispatches to (runOptionsStrategyAction), returned directly in the engine's own ranking; the options screen path no longer depends on NLQ being on the turn. Batch G (#3535) adds the feed-job commands (src/supra/supratap/feed/commands/feedJobCommands.ts) over the ScheduledAgent pipeline door (src/agents/orchestrator/meshDoors.ts): run / status / list / manage for the job pipeline's per-source feed jobs (#3535 on host wiring #3543) — the same control-plane operations the Data Providers UX dispatches, never a second engine entry. Batch H (#3536) adds the enrich-job commands (src/mcps/openaimp/enrichJobCommands.ts) over the same door: run / status / list / manage for the pipeline's enrich jobs, the consumers of the feed jobs' persisted datasets. Batch I (#3537) adds the analyze-job commands (src/mcps/openaimp/analyzeJobCommands.ts) over the same door: run / status / list / manage for the pipeline's analyze jobs, the consumers of the enrich jobs' persisted enriched datasets. Batch J (#3538) adds the generate-job commands (src/mcps/openaimp/generateJobCommands.ts) over the same door: run / status / list / manage for the pipeline's generate jobs, the consumers of the analyze jobs' persisted analyzed datasets. Batch K (#3539) adds the deliver-job commands (src/mcps/openaimp/deliverJobCommands.ts) over the same door: run / status / list / manage for the pipeline's deliver jobs, the consumers of the generate jobs' persisted generated datasets. Batch L (#3540) adds the pipeline-chain commands (src/mcps/openaimp/chainJobCommands.ts) over the same door: run / status / list / manage for the composed pipeline chains — the five stage jobs of one lineage executed as one job — including per-stage pause/resume/cancel inside a chain run. Batch M (#4066) adds options_copilot_stage_control over the mesh options stage-control door (src/agents/orchestrator/meshOptionsStageControlDoor.ts): per-stage run/rerun/stop/resume/cancel of an options screen by (runId, stageId) on the 8-stage vocabulary, through the #4061/#3945 control plane, with named refusals and the paid gates preserved.",
+      "G1 outbound doors, batches A (#2341) + B (#2349) + C (#2351), plus S9/G4 batch D (#2375): the chat turn reaches ScheduledAgent, PaymentsAgent, TradingAgent, ReportAssetAgent, BrowserAgent, and SlackAgent through the typed doors in src/agents/orchestrator/meshDoors.ts. The commands require the caller's acting identity (the context actingLogin carrier) and fail closed without one, so they serve the chat door; since #2496 they also serve identified external MCP callers — the /mcp route threads the edge-verified login into the same carrier — while anonymous MCP callers still fail closed, and the A2A doors remain the cross-instance surface for these agents. The TradingAgent door exposes proposals (preview only) and reads, and — since #2375 — the approval door's workflow operations (start_trade_approval / decide_trade_approval / get_trade_approval_status): a chat trade runs as a TradingTradeWorkflow through the approval door, with the authorizer derived server-side; the synchronous settle (executeApprovedOrder) is never on the door. The Browser/Slack doors take no caller-supplied webhookUrl: delivery targets are env configuration only. AiSearchAgent is deliberately not in this family — the chat turn already reaches it through ai_search_agent_search (#2250, see its agent record). Batch E (#2488) screen command is retired (#7838): mcp_screener_screen_run is the generated SupraRes door (src/supra/suprares/doors/screenerRoutes.ts) executing the service directly — no mesh door, no platform command. Batch F (#2581) adds run_options_strategy_screen over the mesh options-strategy door (src/agents/orchestrator/meshOptionsStrategyDoor.ts): the chat turn's options strategy screen — structured constraints (catalog strategy type, max loss, min profit) assembled into the engine's filters and evaluated by the existing seam the NLQ options_opportunities action dispatches to (runOptionsStrategyAction), returned directly in the engine's own ranking; the options screen path no longer depends on NLQ being on the turn. Batch G (#3535) adds the feed-job commands (src/supra/supratap/feed/commands/feedJobCommands.ts) over the ScheduledAgent pipeline door (src/agents/orchestrator/meshDoors.ts): run / status / list / manage for the job pipeline's per-source feed jobs (#3535 on host wiring #3543) — the same control-plane operations the Data Providers UX dispatches, never a second engine entry. Batch H (#3536) adds the enrich-job commands (src/mcps/openaimp/enrichJobCommands.ts) over the same door: run / status / list / manage for the pipeline's enrich jobs, the consumers of the feed jobs' persisted datasets. Batch I (#3537) adds the analyze-job commands (src/mcps/openaimp/analyzeJobCommands.ts) over the same door: run / status / list / manage for the pipeline's analyze jobs, the consumers of the enrich jobs' persisted enriched datasets. Batch J (#3538) adds the generate-job commands (src/mcps/openaimp/generateJobCommands.ts) over the same door: run / status / list / manage for the pipeline's generate jobs, the consumers of the analyze jobs' persisted analyzed datasets. Batch K (#3539) adds the deliver-job commands (src/mcps/openaimp/deliverJobCommands.ts) over the same door: run / status / list / manage for the pipeline's deliver jobs, the consumers of the generate jobs' persisted generated datasets. Batch L (#3540) adds the pipeline-chain commands (src/mcps/openaimp/chainJobCommands.ts) over the same door: run / status / list / manage for the composed pipeline chains — the five stage jobs of one lineage executed as one job — including per-stage pause/resume/cancel inside a chain run. Batch M (#4066) adds options_copilot_stage_control over the mesh options stage-control door (src/agents/orchestrator/meshOptionsStageControlDoor.ts): per-stage run/rerun/stop/resume/cancel of an options screen by (runId, stageId) on the 8-stage vocabulary, through the #4061/#3945 control plane, with named refusals and the paid gates preserved.",
+  },
+  {
+    id: "generated-screener-doors",
+    name: "Generated screener doors (SupraRes)",
+    source: "src/supra/suprares/doors/screenerRoutes.ts",
+    status: "live",
+    commands: [],
+    toolNames: [
+      "mcp_screener_screen_run",
+      "mcp_screener_screen_read",
+      "mcp_screener_presets_list",
+      "mcp_screener_presets_create",
+      "mcp_screener_presets_delete",
+      "mcp_screener_report_regenerate_run",
+      "mcp_screener_report_pdf_download",
+      "mcp_screener_report_xlsx_download",
+      "mcp_screener_report_csv_download",
+      "mcp_screener_latest_read",
+      "mcp_screener_history_list",
+      "mcp_screener_tasks_list",
+      "mcp_screener_run_read",
+    ],
+    notes:
+      "Generated from the one SupraRes operation registry (#7838, suprahub-SW-22): not McpToolFactory/platform commands; caller consumes the generated door directly, service executes, SupraFlo workflow runs the screen.",
+  },
+  {
+    id: "suprasoc-bizcopilot-doors",
+    name: "SupraSoc BizCopilot doors",
+    source: "src/supra/suprasoc/doors/bizCopilotMcpTools.ts",
+    status: "live",
+    commands: [],
+    toolNames: ["manage_accounts", "manage_channels"],
+    notes:
+      "Direct SupraSoc capability doors (#7466, #7793 shrink-only): not McpToolFactory/platform commands; the SupraSoc operations registry generates the catalog, /mcp/v2 registration, and dispatch, reusing the BizCopilot account/channel executors verbatim.",
   },
   {
     id: "mas-tools",
@@ -1230,7 +1268,7 @@ export function doorCostBudget(
 }
 
 // ---------------------------------------------------------------------------
-// Workflows — the six ThinkWorkflow classes and their starters.
+// Workflows — the six workflow classes (plain WorkflowEntrypoint host) and their starters.
 // ---------------------------------------------------------------------------
 
 export const MESH_WORKFLOWS: MeshWorkflowEntry[] = [
@@ -1333,7 +1371,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     operations: [],
     gate: "Session auth at connect; MCP permission scopes (#1744) enforced at the /mcp route (queue-time) and the async-job executor — the discovered tools execute through that route (#2496).",
     notes:
-      "The turn host class: since #2496 every catalog command reaches its turn by runtime DISCOVERY — the class registers the platform's own openaimp MCP server on the Agents SDK MCP client (src/agents/orchestrator/meshMcpClient.ts) and Think auto-merges the discovered set under tool_openaimp_<name> keys alongside the native turn tools; its outbound reach to the fleet is the G1 mesh doors (src/agents/orchestrator/meshDoors.ts). One catalog command is NOT in the turn's usable set by default (#2488): execute_nlq stays registered and wired (catalog, /mcp surface, facade, async nlq.execute capability, A2A, routes, channels) but is flagged off in the turn by the CHAT_NLQ_MODE switch (src/config/chatNlqModes.ts, built-in default off) — under discovery the flag restricts the merged set through TurnConfig.activeTools (chatNlqTurnGate in meshMcpClient.ts) — the turn's mesh runs without NLQ, chat stock screens go through the mesh screen door (run_stock_screen), and chat options strategy screens go through the mesh options-strategy door (run_options_strategy_screen, #2581).",
+      "The turn host class: since #2496 every catalog command reaches its turn by runtime DISCOVERY — the class registers the platform's own openaimp MCP server on the Agents SDK MCP client (src/agents/orchestrator/meshMcpClient.ts) and Think auto-merges the discovered set under tool_openaimp_<name> keys alongside the native turn tools; its outbound reach to the fleet is the G1 mesh doors (src/agents/orchestrator/meshDoors.ts). One catalog command is NOT in the turn's usable set by default (#2488): execute_nlq stays registered and wired (catalog, /mcp surface, facade, async nlq.execute capability, A2A, routes, channels) but is flagged off in the turn by the CHAT_NLQ_MODE switch (src/config/chatNlqModes.ts, built-in default off) — under discovery the flag restricts the merged set through TurnConfig.activeTools (chatNlqTurnGate in meshMcpClient.ts) — the turn's mesh runs without NLQ, chat stock screens go through the generated screener door (mcp_screener_screen_run), and chat options strategy screens go through the mesh options-strategy door (run_options_strategy_screen, #2581).",
   },
   {
     className: "OrchestratorAgent",
@@ -1550,10 +1588,10 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     className: "ScreenerAgent",
     door: "chat-turn",
     status: "exposed",
-    operations: ["run_stock_screen", "run_options_strategy_screen", "nlq.execute"],
-    gate: "The acting login is carried by the tool context's actingLogin carrier (server-stamped at queue time) and fails closed before any workflow start — through the mesh screen door since #2488 (run_stock_screen), through the mesh options-strategy door since #2581 (run_options_strategy_screen, fail-closed before any engine call), and through the NLQ stock-screen port for the NLQ surfaces (#2369).",
+    operations: ["mcp_screener_screen_run", "run_options_strategy_screen", "nlq.execute"],
+    gate: "The acting login is carried by the tool context's actingLogin carrier (server-stamped at queue time) and fails closed before any workflow start — through the generated screener door since #2488 (mcp_screener_screen_run), through the mesh options-strategy door since #2581 (run_options_strategy_screen, fail-closed before any engine call), and through the NLQ stock-screen port for the NLQ surfaces (#2369).",
     notes:
-      "Reached as JobPipelineWorkflow execute steps (runScreen / runGoalScreen) since S8. The chat turn's own screen path is the mesh screen door since #2488 (run_stock_screen → src/agents/orchestrator/meshScreenDoor.ts): an NLQ-free door-layer service with NO direct-ScreenerAgent fallback (an unavailable workflow port is a coded refusal). The NLQ stock-screen port still serves the surfaces that bind it — the async nlq.execute capability (deterministic submitters + A2A dispatch), handleA2A, and the chat error fallback — with its direct ScreenerAgent call as ITS recorded fallback; channel NLQ deps bind no stockScreenPort, so channel screens do NOT run this workflow (they take the NLQ listings branch). Since #2581 the turn also reaches options strategy screening through the mesh options-strategy door (run_options_strategy_screen → src/agents/orchestrator/meshOptionsStrategyDoor.ts): structured constraints assembled into the engine's filters and evaluated by runOptionsStrategyAction — the same seam the NLQ options_opportunities action dispatches to — with pipelineStorage, engineSql (#4066), and env (#4469) threaded so runs persist a durable engine record addressable by options_copilot_stage_control; before #2581 that capability reached the turn only through nlq.execute, which is flagged off the turn by default, and the copilot deflected strategy screens to the UI.",
+      "Reached as JobPipelineWorkflow execute steps (runScreen / runGoalScreen) since S8. The chat turn's own screen path is the generated mcp_screener_screen_run door since #7838 (src/supra/suprares/doors/screenerRoutes.ts), executing the SupraRes service directly. The NLQ stock-screen port still serves the surfaces that bind it — the async nlq.execute capability (deterministic submitters + A2A dispatch), handleA2A, and the chat error fallback — with its direct ScreenerAgent call as ITS recorded fallback; channel NLQ deps bind no stockScreenPort, so channel screens do NOT run this workflow (they take the NLQ listings branch). Since #2581 the turn also reaches options strategy screening through the mesh options-strategy door (run_options_strategy_screen → src/agents/orchestrator/meshOptionsStrategyDoor.ts): structured constraints assembled into the engine's filters and evaluated by runOptionsStrategyAction — the same seam the NLQ options_opportunities action dispatches to — with pipelineStorage, engineSql (#4066), and env (#4469) threaded so runs persist a durable engine record addressable by options_copilot_stage_control; before #2581 that capability reached the turn only through nlq.execute, which is flagged off the turn by default, and the copilot deflected strategy screens to the UI.",
   },
   {
     className: "ScreenerAgent",
@@ -1569,7 +1607,7 @@ export const MESH_CAPABILITY_DOORS: MeshCapabilityDoorEntry[] = [
     status: "not-exposed",
     operations: [],
     reason:
-      "etrade_market_scan drives the pre-mesh listings engine (ETradeService.screenMarketsAsync — raw listings rows by filter): it never starts a workflow and never addresses this class. paid_options_screener drives the paid options screening service, not this class's instance surface. run_stock_screen addresses the class's workflow path and run_options_strategy_screen (#2581) its options-engine path; both are OrchestratorAgent-hosted (recorded on the chat-turn column); on this door they previously refused for lack of an actingLogin carrier — since #2496 the /mcp route carries the caller's edge-verified acting login, so an identified external caller can start a screen as themselves through their own instance (#2488).",
+      "etrade_market_scan drives the pre-mesh listings engine (ETradeService.screenMarketsAsync — raw listings rows by filter): it never starts a workflow and never addresses this class. paid_options_screener drives the paid options screening service, not this class's instance surface. mcp_screener_screen_run addresses the class's workflow path and run_options_strategy_screen (#2581) its options-engine path; both are OrchestratorAgent-hosted (recorded on the chat-turn column); on this door they previously refused for lack of an actingLogin carrier — since #2496 the /mcp route carries the caller's edge-verified acting login, so an identified external caller can start a screen as themselves through their own instance (#2488).",
   },
   {
     className: "ScreenerAgent",
@@ -2224,6 +2262,14 @@ export function mcpCommandOwners(): Map<string, string> {
   const owners = new Map<string, string>();
   for (const family of MESH_TOOL_FAMILIES) {
     for (const command of family.commands) owners.set(command, family.id);
+    // #7838/#7466: direct-door tools (toolNames, non-factory) are
+    // catalog tools too — a *-doors family owns its toolNames for
+    // OASF/catalog purposes, whatever their name prefix.
+    for (const tool of family.toolNames ?? []) {
+      if (tool.startsWith("mcp_") || family.id.endsWith("-doors")) {
+        owners.set(tool, family.id);
+      }
+    }
   }
   return owners;
 }

@@ -147,7 +147,7 @@ describe("nav admin config store — in-memory contract (#6151 S4)", () => {
     await expect(
       store.setUserAllowlist(
         "user-2",
-        { tenantId: "tenant-a", allowedIds: ["order", "stock-hub"], savedPresetsAllowed: true },
+        { tenantId: "tenant-a", allowedIds: ["order", "stock-screener-v2"], savedPresetsAllowed: true },
         "admin-1",
       ),
     ).rejects.toThrow("FAILURE_NAV_ALLOWLIST_EXCEEDS_ALLOWANCE");
@@ -155,12 +155,12 @@ describe("nav admin config store — in-memory contract (#6151 S4)", () => {
     // No allowance for the tenant: no cap.
     await store.setUserAllowlist(
       "user-3",
-      { tenantId: "tenant-b", allowedIds: ["order", "stock-hub"], savedPresetsAllowed: true },
+      { tenantId: "tenant-b", allowedIds: ["order", "stock-screener-v2"], savedPresetsAllowed: true },
       "admin-1",
     );
     expect((await store.getUserAllowlist("user-3"))?.allowedIds).toEqual([
       "order",
-      "stock-hub",
+      "stock-screener-v2",
     ]);
   });
 
@@ -378,10 +378,11 @@ describe("admin-config routes (#6151 S4)", () => {
     expect(
       (first.body.personaDefaults as { persona: string; presetKey: string; overridden: boolean }[]),
     ).toEqual([
-      { persona: "platform-admin", presetKey: "alltabs", overridden: false },
-      { persona: "tenant-admin", presetKey: "alltabs", overridden: false },
-      { persona: "paid", presetKey: "alltabs", overridden: false },
-      { persona: "non-paid", presetKey: "alltabs", overridden: false },
+      // #7838 shipped persona defaults: admin/tenant/consumer/consumer.
+      { persona: "platform-admin", presetKey: "admin", overridden: false },
+      { persona: "tenant-admin", presetKey: "tenant", overridden: false },
+      { persona: "paid", presetKey: "consumer", overridden: false },
+      { persona: "non-paid", presetKey: "consumer", overridden: false },
     ]);
 
     const allowance = await callJson(
@@ -591,7 +592,7 @@ describe("availability narrowing (#6151 S4)", () => {
     const visibleTabs = body.visibleTabs as Record<string, boolean>;
     expect(visibleTabs["order"]).toBe(true);
     expect(visibleTabs["chat"]).toBe(true);
-    expect(visibleTabs["stock-hub"]).toBe(false);
+    expect(visibleTabs["stock-screener-v2"]).toBe(false);
     expect(visibleTabs["options-screener"]).toBe(false);
 
     // The same allowance does not narrow an admin.
@@ -608,7 +609,7 @@ describe("availability narrowing (#6151 S4)", () => {
     const { world, sessionId } = await memberWorld();
     await world.adminConfig.setTenantAllowance(
       "tenant-a",
-      ["order", "chat", "stock-hub"],
+      ["order", "chat", "stock-screener-v2"],
       "admin-1",
     );
     await world.adminConfig.setUserAllowlist(
@@ -620,7 +621,7 @@ describe("availability narrowing (#6151 S4)", () => {
     const visibleTabs = body.visibleTabs as Record<string, boolean>;
     expect(visibleTabs["order"]).toBe(true);
     expect(visibleTabs["chat"]).toBe(false);
-    expect(visibleTabs["stock-hub"]).toBe(false);
+    expect(visibleTabs["stock-screener-v2"]).toBe(false);
     expect(body.availablePresets).toEqual(Object.keys(NAV_TAB_PRESETS));
   });
 
@@ -677,7 +678,8 @@ describe("availability narrowing (#6151 S4)", () => {
   it("a persona-default edit takes effect on the next availability call", async () => {
     const { world, sessionId } = await memberWorld();
     const before = await availability(world, sessionId);
-    expect(before.personaDefault).toBe("alltabs");
+    // #7838: shipped non-paid default is consumer.
+    expect(before.personaDefault).toBe("consumer");
     await world.adminConfig.setPersonaDefault("non-paid", "research", "admin-1");
     const after = await availability(world, sessionId);
     expect(after.personaDefault).toBe("research");
@@ -687,6 +689,7 @@ describe("availability narrowing (#6151 S4)", () => {
     // Deleting the override restores the shipped default.
     await world.adminConfig.deletePersonaDefault("non-paid");
     const restored = await availability(world, sessionId);
-    expect(restored.personaDefault).toBe("alltabs");
+    // #7838: restored shipped default is consumer.
+    expect(restored.personaDefault).toBe("consumer");
   });
 });

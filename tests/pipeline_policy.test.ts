@@ -14,7 +14,7 @@ import {
 } from "@supra/set";
 
 describe("resolvePipelinePolicy", () => {
-  it("defaults: 3 acquisition attempts, notifications fully on", () => {
+  it("defaults: 3 acquisition attempts, notifications fully on", async () => {
     const p = resolvePipelinePolicy();
     expect(p.retry.acquisition.maxAttempts).toBe(3);
     expect(p.retry.delivery.maxAttempts).toBe(3);
@@ -25,7 +25,7 @@ describe("resolvePipelinePolicy", () => {
     expect(p).toEqual(DEFAULT_PIPELINE_POLICY);
   });
 
-  it("env overrides defaults (shared + per-class)", () => {
+  it("env overrides defaults (shared + per-class)", async () => {
     const p = resolvePipelinePolicy({
       PIPELINE_RETRY_ATTEMPTS: "5",
       PIPELINE_DELIVERY_RETRY_ATTEMPTS: "2",
@@ -37,7 +37,7 @@ describe("resolvePipelinePolicy", () => {
     expect(p.retry.acquisition.baseDelayMs).toBe(100);
   });
 
-  it("settings beat env (operator tuning without a deploy)", () => {
+  it("settings beat env (operator tuning without a deploy)", async () => {
     const p = resolvePipelinePolicy(
       { PIPELINE_RETRY_ATTEMPTS: "5" },
       { "pipeline.retry.attempts": "4", "pipeline.retry.delivery.attempts": "6" }
@@ -46,7 +46,7 @@ describe("resolvePipelinePolicy", () => {
     expect(p.retry.delivery.maxAttempts).toBe(6);
   });
 
-  it("clamps attempts to 1..10 and keeps maxDelay >= baseDelay", () => {
+  it("clamps attempts to 1..10 and keeps maxDelay >= baseDelay", async () => {
     const p = resolvePipelinePolicy({
       PIPELINE_RETRY_ATTEMPTS: "99",
       PIPELINE_RETRY_BASE_DELAY_MS: "5000",
@@ -58,7 +58,7 @@ describe("resolvePipelinePolicy", () => {
     expect(p0.retry.acquisition.maxAttempts).toBe(1);
   });
 
-  it("invalid values are ignored, never throw", () => {
+  it("invalid values are ignored, never throw", async () => {
     const p = resolvePipelinePolicy({
       PIPELINE_RETRY_ATTEMPTS: "banana",
       PIPELINE_NOTIFICATIONS: "maybe",
@@ -71,7 +71,7 @@ describe("resolvePipelinePolicy", () => {
     expect(p.notifications.events.completed).toBe(false);
   });
 
-  it("notification toggles: master, channel, event list, -prefix", () => {
+  it("notification toggles: master, channel, event list, -prefix", async () => {
     const off = resolvePipelinePolicy({}, { "pipeline.notifications.enabled": "off" });
     expect(off.notifications.enabled).toBe(false);
 
@@ -98,7 +98,7 @@ describe("resolvePipelinePolicy", () => {
 });
 
 describe("shouldNotify", () => {
-  it("requires master + channel + event all on", () => {
+  it("requires master + channel + event all on", async () => {
     const p = resolvePipelinePolicy();
     expect(shouldNotify(p, "failed", "slack")).toBe(true);
     expect(shouldNotify(p, "completed", "email")).toBe(true);
@@ -117,14 +117,14 @@ describe("shouldNotify", () => {
 });
 
 describe("jitterRatio override (#4782 S3)", () => {
-  it("defaults to 0.25 in every bucket", () => {
+  it("defaults to 0.25 in every bucket", async () => {
     const p = resolvePipelinePolicy();
     expect(p.retry.acquisition.jitterRatio).toBe(0.25);
     expect(p.retry.delivery.jitterRatio).toBe(0.25);
     expect(p.retry.report.jitterRatio).toBe(0.25);
   });
 
-  it("settings beat env beat shared beat default, per bucket and shared", () => {
+  it("settings beat env beat shared beat default, per bucket and shared", async () => {
     const p = resolvePipelinePolicy(
       {
         PIPELINE_RETRY_JITTER_RATIO: "0.5",
@@ -145,7 +145,7 @@ describe("jitterRatio override (#4782 S3)", () => {
     expect(p.retry.report.jitterRatio).toBe(0.4);
   });
 
-  it("per-bucket env beats shared env when no settings are present", () => {
+  it("per-bucket env beats shared env when no settings are present", async () => {
     const p = resolvePipelinePolicy({
       PIPELINE_RETRY_JITTER_RATIO: "0.5",
       PIPELINE_REPORT_RETRY_JITTER_RATIO: "0.4",
@@ -155,7 +155,7 @@ describe("jitterRatio override (#4782 S3)", () => {
     expect(p.retry.report.jitterRatio).toBe(0.4);
   });
 
-  it("clamps jitterRatio to 0..1", () => {
+  it("clamps jitterRatio to 0..1", async () => {
     const p = resolvePipelinePolicy({
       PIPELINE_RETRY_JITTER_RATIO: "1.5",
       PIPELINE_DELIVERY_RETRY_JITTER_RATIO: "-0.2",
@@ -165,7 +165,7 @@ describe("jitterRatio override (#4782 S3)", () => {
     expect(p.retry.report.jitterRatio).toBe(1);
   });
 
-  it("ignores a non-numeric jitterRatio, never throws", () => {
+  it("ignores a non-numeric jitterRatio, never throws", async () => {
     const p = resolvePipelinePolicy(
       { PIPELINE_RETRY_JITTER_RATIO: "abc" },
       { "pipeline.retry.acquisition.jitterRatio": "not-a-number" },
@@ -176,13 +176,13 @@ describe("jitterRatio override (#4782 S3)", () => {
 });
 
 describe("readPipelineSettings (#4782 S3)", () => {
-  it("builds the settings map from a reader, skipping absent keys", () => {
+  it("builds the settings map from a reader, skipping absent keys", async () => {
     const store: Record<string, string> = {
       "pipeline.retry.report.attempts": "1",
       "pipeline.retry.jitterRatio": "0",
     };
     const seen: string[] = [];
-    const map = readPipelineSettings((key) => {
+    const map = await readPipelineSettings((key) => {
       seen.push(key);
       return store[key] ?? null;
     });
@@ -198,7 +198,7 @@ describe("readPipelineSettings (#4782 S3)", () => {
     expect(seen).toContain("pipeline.fetchTimeoutMs");
   });
 
-  it("returns an empty map when the reader has nothing", () => {
-    expect(readPipelineSettings(() => null)).toEqual({});
+  it("returns an empty map when the reader has nothing", async () => {
+    expect(await readPipelineSettings(() => null)).toEqual({});
   });
 });

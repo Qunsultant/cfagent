@@ -296,3 +296,30 @@ the platform image. Per-hub bundle budgets live in
 `config/hub-image.json`; runtime contents are pinned by
 `tests/hub_image_packaging.test.ts`. Measured tekhub bundle:
 5,013 KiB (gzip 937 KiB), runtime payload ~5.0 MB.
+
+## onStart evacuation (#7893)
+
+Async-job queued recovery and stale-running recovery ride the
+stored-schedule stale sweep (`sweepStaleAsyncJobs`, #6503) — the
+SupraFlo service trigger. They no longer run as agent onStart wake
+legs (Orchestrator evacuated in #7893; ScheduledAgent #7894,
+ResearchAgent #7895). Nothing recovers on wake; the pin
+`tests/agent_onstart_empty_7893.test.ts` keeps agent lifecycle
+empty. Each recovery leg is best-effort inside the sweep; the next
+scheduled tick retries.
+
+## Direct generated doors (#7838, 2026-12-17)
+
+Caller -> generated door -> service, per suprahub-SW-22. The screener
+registry (`src/supra/suprares/doors/screenerRoutes.ts`) generates
+`/api/v2/screener/<operation>`, `api_screener_<operation>`,
+`mcp_screener_<operation>`, OpenAPI, catalogue registration, and the
+generated EquityHub sections from one field-level Zod schema per
+operation. Execution is SupraFlo workflow consumed directly; DO-free
+everywhere else; no legacy path, platform command, fallback, alias, or
+intermediary. RJSF core with native Fluent v9 widgets/templates in the
+seam (#7960): no `@rjsf/fluentui-rc` theme, no migration/northstar peer
+chain, no `.npmrc` legacy-peer-deps exception — clean `npm ci` and
+Docker `npm ci --omit=dev` resolve on React 19 with explicit deps.
+
+**DO-exit D1 adapters (#7530):** `src/supra/supraflo/adapters/d1CancelPreviewAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.

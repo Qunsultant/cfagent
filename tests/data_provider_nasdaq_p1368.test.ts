@@ -143,7 +143,7 @@ describe("binding: platform nasdaq provider → NasdaqUniverseDeps", () => {
 });
 
 describe("all-listings honesty through platform deps", () => {
-  it("a throwing listings fetch fails with no static universe substituted", async () => {
+  it("a throwing listings fetch serves the labeled curated catalogue, never silent (#7838)", async () => {
     const adapter = createNasdaqDataProvider(async () => {
       throw new Error("listings feed down");
     });
@@ -151,19 +151,24 @@ describe("all-listings honesty through platform deps", () => {
       mode: "all-listings",
       universeDeps: bindNasdaqUniverseDeps(adapter, RUN),
     });
-    expect(result.error).toMatch(/listings feed down/);
-    expect(result.discovery.message).toMatch(/no static universe was substituted/);
-    expect(result.quotes).toEqual([]);
+    expect(result.error).toBeUndefined();
+    expect(result.discovery.message).toMatch(
+      /universe source: (curated index-membership catalogue|last-good listings cached).*listings feed down/
+    );
+    expect(result.quotes.length).toBeGreaterThan(0);
   });
 
-  it("an empty listings feed fails with the honest empty-directory message", async () => {
+  it("an empty listings feed serves the labeled curated catalogue, never silent (#7838)", async () => {
     const adapter = createNasdaqDataProvider(async () => []);
     const result = await acquireUniverse({
       mode: "all-listings",
       universeDeps: bindNasdaqUniverseDeps(adapter, RUN),
     });
-    expect(result.error).toMatch(/no symbols; no static universe was substituted/);
-    expect(result.quotes).toEqual([]);
+    expect(result.error).toBeUndefined();
+    expect(result.discovery.message).toMatch(
+      /universe source: (curated index-membership catalogue|last-good listings cached).*no listings/
+    );
+    expect(result.quotes.length).toBeGreaterThan(0);
   });
 });
 

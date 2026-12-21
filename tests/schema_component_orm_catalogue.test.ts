@@ -305,8 +305,9 @@ describe("ORM + index-schema catalogue — delegates to externalized SQL (#7279,
       "ALTER TABLE mas_trades ADD COLUMN binding_scope TEXT",
       "ALTER TABLE mas_trades ADD COLUMN binding_source TEXT",
     ]);
-    expect(masReportsInline).toHaveLength(11);
-    expect(inlineAlters).toHaveLength(11);
+    // #7893: DO mas_reports ensure removed from initializeSchema.
+    expect(masReportsInline).toHaveLength(0);
+    expect(inlineAlters).toHaveLength(0);
   });
 
   it("the four index-schema modules execute the externalized CREATE INDEX statements", () => {

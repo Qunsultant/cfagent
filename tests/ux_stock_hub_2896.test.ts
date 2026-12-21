@@ -1,8 +1,8 @@
 /**
- * Stock Hub split (issue #2896).
+ * Equity Hub split (issue #2896).
  *
  * The screener page held everything. The stock-specific tabs move to
- * their own page, Stock Hub, with exactly three tabs — and the stock
+ * their own page, Equity Hub, with exactly three tabs — and the stock
  * screener menu keeps its three sub-menus, repointed at the Hub, each
  * linked to its own tab. The old hub loses both stocks tabs; its
  * default becomes options. One home per tab: nothing is duplicated.
@@ -14,6 +14,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ROUTES, hasNavEntry, getRoute } from "../src/client/routes";
+import { navEntryIdsInOrder } from "./navRegistryDerived";
 import { SUB_MENU_CONFIGS } from "../src/client/navConfig";
 import { NAV_ICON_MAP } from "../src/client/components/NavigationMenu";
 import {
@@ -22,47 +23,43 @@ import {
 } from "../src/client/deepLinks";
 import { mapTabToTradingSubTab } from "../src/client/chat/types";
 import {
-  STOCK_HUB_TABS,
-  isValidStockHubTab,
-} from "../src/client/StockHub";
+  EQUITYHUB_TABS,
+  isValidEquityHubTab,
+} from "../src/client/EquityHub";
 import {
   SCREENER_HUB_TABS,
   isValidScreenerTab,
 } from "../src/client/ScreenersHub";
 
 const oldHubSrc = readFileSync(join(__dirname, "../src/client/ScreenersHub.tsx"), "utf8");
-const stockHubSrc = readFileSync(join(__dirname, "../src/client/StockHub.tsx"), "utf8");
+const stockHubSrc = readFileSync(join(__dirname, "../src/client/EquityHub.tsx"), "utf8");
 const tradingHubSrc = readFileSync(join(__dirname, "../src/client/TradeHub.tsx"), "utf8");
 
-describe("Stock Hub split (#2896)", () => {
-  it("adds a stock-hub route with a nav entry and drops the screeners nav entry", () => {
+describe("Equity Hub split (#2896)", () => {
+  it("adds a stock-screener-v2 route with a nav entry and drops the screeners nav entry", () => {
     const hub = getRoute("stock-hub");
     expect(hub).toBeDefined();
     expect(hasNavEntry(hub!)).toBe(true);
-    expect(hub!.navEntry!.label).toBe("Stock Hub");
+    expect(hub!.navEntry!.label).toBe("Equity Hub");
     expect(hub!.navEntry!.badge).toBe("Stocks");
     expect(NAV_ICON_MAP[hub!.icon]).toBeDefined();
     const old = getRoute("screeners");
     expect(old).toBeDefined();
     expect(hasNavEntry(old!)).toBe(false);
-    // Issue #2974 removes the Research & Dual Feed nav entry: 32 → 31.
-    // Issue #4574 retires the queues nav entry (Queues merges into
-    // Schedules): 31 → 30.
-    // #4575 merged audit + NLQ into the one Audit & Vault entry: 30 → 29.
-    // Issue #4585 adds the DataHub and SecurityHub nav entries: 29 → 31.
-    // #4626 retires the Approvals + Options Flows nav entries: 31 → 29.
-    // Issue 4682 retires the referrals, ads, and social nav entries
-    // into the one Marketing Hub entry: 29 → 27.
-    // Issue #5169 adds the Observability nav entry: 27 → 28.
-    expect(ROUTES.filter(hasNavEntry)).toHaveLength(28);
+    // #7838: nav-entry set/order derive from the registry.
+    expect(
+      ROUTES.filter(hasNavEntry)
+        .sort((a, b) => a.navEntry!.navOrder - b.navEntry!.navOrder)
+        .map((r) => r.id),
+    ).toEqual(navEntryIdsInOrder);
   });
 
   it("defines the Hub tab set: stocks, new-screen (+run-screen alias), research (+ patterns, presets #2954, opportunity-hunt #6273)", () => {
-    expect([...STOCK_HUB_TABS]).toEqual(["stocks", "new-screen", "run-screen", "research", "patterns", "opportunity-hunt", "presets"]);
-    expect(isValidStockHubTab("stocks")).toBe(true);
-    expect(isValidStockHubTab("research")).toBe(true);
-    expect(isValidStockHubTab("opportunity-hunt")).toBe(true);
-    expect(isValidStockHubTab("options")).toBe(false);
+    expect([...EQUITYHUB_TABS]).toEqual(["stocks", "new-screen", "run-screen", "research", "patterns", "opportunity-hunt", "presets"]);
+    expect(isValidEquityHubTab("stocks")).toBe(true);
+    expect(isValidEquityHubTab("research")).toBe(true);
+    expect(isValidEquityHubTab("opportunity-hunt")).toBe(true);
+    expect(isValidEquityHubTab("options")).toBe(false);
   });
 
   it("keeps the stock screener menu's sub-menus, repointed at Hub tabs (+ patterns, presets #2954, opportunity-hunt #6273)", () => {
@@ -111,7 +108,7 @@ describe("Stock Hub split (#2896)", () => {
     expect(oldHubSrc).toContain('registryTab: "assets-hub"');
   });
 
-  it("renders all three Hub tabs in the StockHub copy", () => {
+  it("renders all three Hub tabs in the EquityHub copy", () => {
     expect(stockHubSrc).toContain('tabId="stocks"');
     expect(stockHubSrc).toContain('tabId="new-screen"');
     expect(stockHubSrc).toContain('idBase="cap"');
@@ -119,8 +116,8 @@ describe("Stock Hub split (#2896)", () => {
     expect(stockHubSrc).toContain("<MarketDataResearchHub");
   });
 
-  it("routes ?tab=stock-hub through the trading hub's stock-hub subtab", () => {
-    expect(mapTabToTradingSubTab("stock-hub")).toBe("stock-hub");
-    expect(tradingHubSrc).toContain('effectiveSubTab === "stock-hub"');
+  it("routes ?tab=stock-screener-v2 through the trading hub's stock-screener-v2 subtab", () => {
+    expect(mapTabToTradingSubTab("stock-screener-v2")).toBe("stock-screener-v2");
+    expect(tradingHubSrc).toContain('effectiveSubTab === "stock-screener-v2"');
   });
 });

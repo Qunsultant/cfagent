@@ -23,7 +23,7 @@ export const NEUTRAL_STATUS_ENDPOINT = "/api/broker/status";
 export const LEGACY_QUOTE_ENDPOINT = "/api/etrade/quote";
 export const NEUTRAL_QUOTE_ENDPOINT = "/api/broker/quote";
 export const LEGACY_POSITIONS_ENDPOINT = "/api/etrade/positions";
-export const NEUTRAL_POSITIONS_ENDPOINT = "/api/broker/positions";
+export const NEUTRAL_POSITIONS_ENDPOINT = "/api/v2/broker/positions";
 export const LEGACY_ACCOUNTS_ENDPOINT = "/api/etrade/accounts";
 export const NEUTRAL_ACCOUNTS_ENDPOINT = "/api/broker/accounts";
 export const LEGACY_ALERTS_ENDPOINT = "/api/etrade/alerts?count=50";

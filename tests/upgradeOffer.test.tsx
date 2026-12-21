@@ -23,7 +23,7 @@ import type { OfferPayloadView } from "../src/client/commercialApi";
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 const FALLBACK =
-  "Screens require payment while monetization is on. Start the run through the payment workflow (Stock Hub → Run a new screen) — no screen has started yet.";
+  "Screens require payment while monetization is on. Start the run through the payment workflow (Equity Hub → Run a new screen) — no screen has started yet.";
 
 function eligiblePayload(): OfferPayloadView {
   return {

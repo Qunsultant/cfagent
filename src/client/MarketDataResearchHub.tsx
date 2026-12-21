@@ -230,7 +230,7 @@ export function MarketDataResearchHub({ user, onSendPrompt, onTradeSymbol }: Mar
       const minRsi = override?.minRsi !== undefined ? override.minRsi : screenerMinRsi;
       const maxRsi = override?.maxRsi !== undefined ? override.maxRsi : screenerMaxRsi;
 
-      const { data, error, response } = await platformApiClient.GET("/api/market-data/screen", {
+      const { data, error, response } = await platformApiClient.GET("/api/v2/screener/screens", {
         params: {
           query: {
             ...(search ? { search } : {}),

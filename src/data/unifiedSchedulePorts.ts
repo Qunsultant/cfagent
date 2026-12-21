@@ -201,6 +201,14 @@ export interface ScheduleStore {
    * only; the unified table also holds live rows).
    */
   clearPaused(): Promise<number>;
+  /**
+   * Atomically replace the record iff its stored updatedAt still
+   * equals expectedUpdatedAt (compare-and-swap). The firer's
+   * exactly-once claim: two concurrent ticks read the same row,
+   * only the claim winner dispatches. Returns false when another
+   * writer won (or the row is gone).
+   */
+  claim?(record: UnifiedScheduleRecord, expectedUpdatedAt: string): Promise<boolean>;
 }
 
 /**

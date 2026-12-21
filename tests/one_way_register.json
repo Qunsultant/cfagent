@@ -1,0 +1,1886 @@
+{
+  "version": 2,
+  "issue": 7610,
+  "epic": 7048,
+  "measuredOn": "9713f06e",
+  "note": "One-Way Register, holistic rebuild: the denominator is the whole platform. Capabilities derive from docs/supra/suprahub.md section 3B (ownable set) classified by docs/supra/suprapod.md (base/extensions); homes and standard-layout slots derive from src/supra/<capability>/ on disk; routes derive from the navigation registry src/supra/supraexp/config/nav-config.json; primitives derive from src/client/components/ui/. The census test re-derives every denominator from those registries and fails when anything exists unregistered, so a new capability, folder, route, or primitive is registered in the same PR that introduces it. Canonical slots (OW-*) name one implementation per slot; census baselines are shrink-only.",
+  "spine": {
+    "sources": [
+      "docs/supra/suprahub.md",
+      "docs/supra/suprapod.md"
+    ],
+    "base": [
+      "SupraSec",
+      "SupraReg",
+      "SupraSet",
+      "SupraRec",
+      "SupraWho",
+      "SupraPub",
+      "SupraPay",
+      "SupraVia",
+      "SupraSku",
+      "SupraDoc",
+      "SupraSub",
+      "SupraExp",
+      "SupraFlo",
+      "SupraTik",
+      "SupraQue",
+      "SupraTap",
+      "SupraRes"
+    ],
+    "extensions": [
+      "SupraCap",
+      "SupraSim",
+      "SupraBox",
+      "SupraKno",
+      "SupraLin",
+      "SupraRev",
+      "SupraSoc",
+      "SupraMkt",
+      "SupraExe",
+      "SupraRSI",
+      "SupraSyn",
+      "SupraPre",
+      "SupraAud",
+      "SupraIVV"
+    ],
+    "unclassified": [
+      {
+        "capability": "SupraSrv",
+        "reason": "32nd ownable capability (owner ruling 2026-12-15, #7779) not classified base/extension in suprapod.md; recorded, not hidden"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "name": "SupraFlo",
+      "ownerHub": "TekHub",
+      "layer": "Orchestration Core",
+      "classification": "base",
+      "home": "src/supra/supraflo",
+      "homeStatus": "homed",
+      "slots": {
+        "config": true,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/supraflo.md",
+      "doors": {
+        "v2Api": [
+          "src/api/v2/routes/jobsRoutes.ts",
+          "src/api/v2/routes/sagaRoutes.ts",
+          "src/api/v2/routes/suprafloRoutes.ts",
+          "src/api/v2/routes/workflowRunDoorRoutes.ts"
+        ],
+        "mcp": [
+          "src/mcps/openaimp/chainJobCommands.ts",
+          "src/mcps/openaimp/generateJobCommands.ts",
+          "src/mcps/openaimp/goalChainCommands.ts",
+          "src/mcps/openaimp/jobExecutionModeCommands.ts",
+          "src/mcps/openaimp/jobStageControlCommands.ts"
+        ],
+        "service": [
+          "src/supra/supraflo/core/seeding/seedingJob.ts",
+          "src/supra/supraflo/core/seeding/seedingStep.ts"
+        ],
+        "missing": []
+      }
+    },
+    {
+      "name": "SupraTik",
+      "ownerHub": "OpsHub",
+      "layer": "Orchestration Core",
+      "classification": "base",
+      "home": "src/supra/supratik",
+      "homeStatus": "homed",
+      "slots": {
+        "config": true,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/supratik.md",
+      "doors": {
+        "v2Api": [
+          "src/api/v2/routes/jobsRoutes.ts",
+          "src/api/v2/routes/supratikRoutes.ts"
+        ],
+        "mcp": [],
+        "service": [
+          "src/supra/supratik/adapters/d1.ts",
+          "src/supra/supratik/adapters/do.ts",
+          "src/supra/supratik/core/audit.ts",
+          "src/supra/supratik/core/autopilot.ts",
+          "src/supra/supratik/core/callbacks.ts",
+          "src/supra/supratik/core/copilot.ts",
+          "src/supra/supratik/core/feedSchedules.ts",
+          "src/supra/supratik/core/goals.ts",
+          "src/supra/supratik/core/jobs.ts",
+          "src/supra/supratik/core/research.ts",
+          "src/supra/supratik/core/retention.ts",
+          "src/supra/supratik/core/tick.ts",
+          "src/supra/supratik/core/tickEngine.ts",
+          "src/supra/supratik/doors/jobs.ts",
+          "src/supra/supratik/doors/mcp.ts",
+          "src/supra/supratik/doors/schedules.ts",
+          "src/supra/supratik/ports/budget.ts",
+          "src/supra/supratik/ports/runLedger.ts",
+          "src/supra/supratik/ports/scheduleStore.ts",
+          "src/supra/supratik/ports/tick.ts",
+          "src/supra/supratik/supratikCatalogue.ts"
+        ],
+        "missing": [
+          "mcp"
+        ]
+      }
+    },
+    {
+      "name": "SupraQue",
+      "ownerHub": "TekHub",
+      "layer": "Orchestration Core",
+      "classification": "base",
+      "home": "src/supra/supraque",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/supraque.md",
+      "doors": {
+        "v2Api": [],
+        "mcp": [],
+        "service": [],
+        "missing": [
+          "v2Api",
+          "mcp",
+          "service"
+        ]
+      },
+      "legacyCodeLocation": "legacy layout, name mentioned in src/agents (1 files); implementation move into home pending (move-on-touch)"
+    },
+    {
+      "name": "SupraTap",
+      "ownerHub": "WisHub",
+      "layer": "Data & Features",
+      "classification": "base",
+      "home": "src/supra/supratap",
+      "homeStatus": "homed",
+      "slots": {
+        "config": true,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/supratap.md",
+      "doors": {
+        "v2Api": [
+          "src/api/v2/routes/dataProvidersRoutes.ts",
+          "src/api/v2/routes/marketDataRoutes.ts"
+        ],
+        "mcp": [
+          "src/mcps/openaimp/marketDataCommands.ts",
+          "src/mcps/openaimp/webFetchCommands.ts",
+          "src/mcps/openaimp/webSearchCommands.ts"
+        ],
+        "service": [
+          "src/supra/supratap/feed/adapters/d1FeedDatasetAdapter.ts",
+          "src/supra/supratap/feed/adapters/d1FeedJobConfigAdapter.ts",
+          "src/supra/supratap/feed/adapters/inMemoryFeedDatasetAdapter.ts",
+          "src/supra/supratap/feed/catalog/feedJobCodes.ts",
+          "src/supra/supratap/feed/catalog/feedPipelineJobs.ts",
+          "src/supra/supratap/feed/commands/feedJobCommands.ts",
+          "src/supra/supratap/feed/pipeline/feedDispatchShape.ts",
+          "src/supra/supratap/feed/pipeline/feedJobOutcomes.ts",
+          "src/supra/supratap/feed/pipeline/feedJobs.ts",
+          "src/supra/supratap/feed/pipeline/feedOptionsChainSource.ts",
+          "src/supra/supratap/feed/pipeline/feedProviderWiring.ts",
+          "src/supra/supratap/feed/pipeline/feedRunSettledObserverWiring.ts",
+          "src/supra/supratap/feed/ports/createFeedDatasetPorts.ts",
+          "src/supra/supratap/feed/ports/createFeedJobConfigPorts.ts",
+          "src/supra/supratap/feed/ports/feedDatasetPorts.ts",
+          "src/supra/supratap/feed/ports/feedJobConfigPorts.ts",
+          "src/supra/supratap/feed/registry.ts",
+          "src/supra/supratap/seeds/feedJobs.ts",
+          "src/supra/supratap/seeds/providers.ts"
+        ],
+        "missing": []
+      }
+    },
+    {
+      "name": "SupraBox",
+      "ownerHub": "InvHub",
+      "layer": "Platform Core",
+      "classification": "extension",
+      "home": "src/supra/suprabox",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/suprabox.md",
+      "doors": {
+        "v2Api": [],
+        "mcp": [],
+        "service": [],
+        "missing": [
+          "v2Api",
+          "mcp",
+          "service"
+        ]
+      },
+      "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
+    },
+    {
+      "name": "SupraSim",
+      "ownerHub": "InvHub",
+      "layer": "Research & R&D",
+      "classification": "extension",
+      "home": "src/supra/suprasim",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/suprasim.md",
+      "doors": {
+        "v2Api": [],
+        "mcp": [],
+        "service": [],
+        "missing": [
+          "v2Api",
+          "mcp",
+          "service"
+        ]
+      },
+      "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
+    },
+    {
+      "name": "SupraKno",
+      "ownerHub": "WisHub",
+      "layer": "RSI & Evolution",
+      "classification": "extension",
+      "home": "src/supra/suprakno",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/suprakno.md",
+      "doors": {
+        "v2Api": [],
+        "mcp": [],
+        "service": [],
+        "missing": [
+          "v2Api",
+          "mcp",
+          "service"
+        ]
+      },
+      "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
+    },
+    {
+      "name": "SupraAud",
+      "ownerHub": "SecHub",
+      "layer": "RSI & Evolution",
+      "classification": "extension",
+      "home": "src/supra/supraaud",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/supraaud.md",
+      "docNote": "doc file is supraud.md (missing 'a') \u2014 naming drift, recorded as-is",
+      "doors": {
+        "v2Api": [],
+        "mcp": [],
+        "service": [],
+        "missing": [
+          "v2Api",
+          "mcp",
+          "service"
+        ]
+      },
+      "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
+    },
+    {
+      "name": "SupraSyn",
+      "ownerHub": "RSIHub",
+      "layer": "RSI & Evolution",
+      "classification": "extension",
+      "home": "src/supra/suprasyn",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/suprasyn.md",
+      "doors": {
+        "v2Api": [],
+        "mcp": [],
+        "service": [],
+        "missing": [
+          "v2Api",
+          "mcp",
+          "service"
+        ]
+      },
+      "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
+    },
+    {
+      "name": "SupraRSI",
+      "ownerHub": "RSIHub",
+      "layer": "RSI & Evolution",
+      "classification": "extension",
+      "home": "src/supra/suprarsi",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/architecture/design/suprarsi-design.md",
+      "docNote": "no docs/supra/suprarsi.md yet; design record is the doc home",
+      "doors": {
+        "v2Api": [
+          "src/api/v2/routes/agentsChatRoutes.ts"
+        ],
+        "mcp": [
+          "src/mcps/client/mcpClient.ts",
+          "src/mcps/openaimp/cloudflareAgentCommands.ts"
+        ],
+        "service": [],
+        "missing": [
+          "service"
+        ]
+      },
+      "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
+    },
+    {
+      "name": "SupraExe",
+      "ownerHub": "OpsHub",
+      "layer": "Live Execution",
+      "classification": "extension",
+      "home": "src/supra/supraexe",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/supraexe.md",
+      "doors": {
+        "v2Api": [
+          "src/api/v2/routes/tradingRoutes.ts"
+        ],
+        "mcp": [
+          "src/mcps/openaimp/brokerOrderCommands.ts",
+          "src/mcps/openaimp/cancelOrderCommands.ts",
+          "src/mcps/openaimp/etradeCommands.ts",
+          "src/mcps/public/publicTradingMcp.ts"
+        ],
+        "service": [],
+        "missing": [
+          "service"
+        ]
+      },
+      "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
+    },
+    {
+      "name": "SupraCap",
+      "ownerHub": "InvHub",
+      "layer": "Live Execution",
+      "classification": "extension",
+      "home": "src/supra/supracap",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/supracap.md",
+      "doors": {
+        "v2Api": [
+          "src/api/v2/routes/tradingRoutes.ts"
+        ],
+        "mcp": [
+          "src/mcps/scanner/cloudflareWalletsScanner.ts"
+        ],
+        "service": [],
+        "missing": [
+          "service"
+        ]
+      },
+      "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
+    },
+    {
+      "name": "SupraPre",
+      "ownerHub": "GRCHub",
+      "layer": "Safety & Audit",
+      "classification": "extension",
+      "home": "src/supra/suprapre",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/suprapre.md",
+      "doors": {
+        "v2Api": [
+          "src/api/v2/routes/tradingRoutes.ts"
+        ],
+        "mcp": [
+          "src/mcps/openaimp/tradingLimitCommands.ts"
+        ],
+        "service": [],
+        "missing": [
+          "service"
+        ]
+      },
+      "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
+    },
+    {
+      "name": "SupraRec",
+      "ownerHub": "WisHub",
+      "layer": "Safety & Audit",
+      "classification": "base",
+      "home": "src/supra/suprarec",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/suprarec.md",
+      "doors": {
+        "v2Api": [],
+        "mcp": [
+          "src/mcps/openaimp/agentDbReadCommands.ts",
+          "src/mcps/openaimp/executionStore.ts",
+          "src/mcps/openaimp/jobStatusCommands.ts"
+        ],
+        "service": [
+          "src/supra/suprarec/core/seedingRunRecord.ts"
+        ],
+        "missing": [
+          "v2Api"
+        ]
+      }
+    },
+    {
+      "name": "SupraSet",
+      "ownerHub": "TekHub",
+      "layer": "Platform Core",
+      "classification": "base",
+      "home": "src/supra/supraset",
+      "homeStatus": "homed",
+      "slots": {
+        "config": true,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/supraset.md",
+      "doors": {
+        "v2Api": [
+          "src/api/v2/routes/systemRoutes.ts",
+          "src/api/v2/routes/settingsRoutes.ts",
+          "src/api/v2/routes/suprasetRoutes.ts"
+        ],
+        "mcp": [],
+        "service": [
+          "src/supra/supraset/core/seedingConfig.ts"
+        ],
+        "missing": [
+          "mcp"
+        ]
+      }
+    },
+    {
+      "name": "SupraReg",
+      "ownerHub": "TekHub",
+      "layer": "Platform Core",
+      "classification": "base",
+      "home": "src/supra/suprareg",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/suprareg.md",
+      "doors": {
+        "v2Api": [],
+        "mcp": [
+          "src/mcps/openaimp/catalog.ts"
+        ],
+        "service": [
+          "src/supra/suprareg/core/capabilityDescriptor.ts",
+          "src/supra/suprareg/core/seedAreas.ts"
+        ],
+        "missing": [
+          "v2Api"
+        ]
+      }
+    },
+    {
+      "name": "SupraPub",
+      "ownerHub": "TekHub",
+      "layer": "Orchestration Core",
+      "classification": "base",
+      "home": "src/supra/suprapub",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/suprapub.md",
+      "doors": {
+        "v2Api": [
+          "src/api/v2/routes/messagingSocialRoutes.ts",
+          "src/api/v2/routes/suprapubRoutes.ts"
+        ],
+        "mcp": [
+          "src/mcps/openaimp/deliverJobCommands.ts"
+        ],
+        "service": [
+          "src/supra/suprapub/adapters/cloudflareEmailSender.ts",
+          "src/supra/suprapub/adapters/digestContentProvider.ts",
+          "src/supra/suprapub/adapters/emailTransport.ts",
+          "src/supra/suprapub/adapters/gatedSlackDelivery.ts",
+          "src/supra/suprapub/adapters/lifecycleDigestPass.ts",
+          "src/supra/suprapub/adapters/lifecycleEmail.ts",
+          "src/supra/suprapub/adapters/optionsRunEmail.ts",
+          "src/supra/suprapub/adapters/provisioningWelcome.ts",
+          "src/supra/suprapub/adapters/screenerSlackDelivery.ts",
+          "src/supra/suprapub/adapters/settingsWebhookNotify.ts",
+          "src/supra/suprapub/adapters/slackFiles.ts",
+          "src/supra/suprapub/adapters/slackTransport.ts",
+          "src/supra/suprapub/adapters/slackWebhookRateLimit.ts",
+          "src/supra/suprapub/adapters/tradingWebhooks.ts",
+          "src/supra/suprapub/adapters/userEmailDestination.ts",
+          "src/supra/suprapub/adapters/webhookDelivery.ts",
+          "src/supra/suprapub/adapters/webhookTransport.ts",
+          "src/supra/suprapub/core/channels.ts",
+          "src/supra/suprapub/core/config.ts",
+          "src/supra/suprapub/core/deliver.ts",
+          "src/supra/suprapub/core/destinations.ts",
+          "src/supra/suprapub/core/suppression.ts",
+          "src/supra/suprapub/core/suppressor.ts",
+          "src/supra/suprapub/doors/deliveryDoors.ts",
+          "src/supra/suprapub/doors/emailDoors.ts",
+          "src/supra/suprapub/doors/managedWebhooks.ts",
+          "src/supra/suprapub/doors/scheduleWebhook.ts",
+          "src/supra/suprapub/doors/webhookDoors.ts",
+          "src/supra/suprapub/ports/claimStorePorts.ts",
+          "src/supra/suprapub/ports/destinationPorts.ts",
+          "src/supra/suprapub/ports/emailPorts.ts",
+          "src/supra/suprapub/ports/transportPorts.ts"
+        ],
+        "missing": []
+      }
+    },
+    {
+      "name": "SupraDoc",
+      "ownerHub": "TekHub",
+      "layer": "Orchestration Core",
+      "classification": "base",
+      "home": "src/supra/supradoc",
+      "homeStatus": "homed",
+      "slots": {
+        "config": true,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/supradoc.md",
+      "doors": {
+        "v2Api": [
+          "src/api/v2/routes/supradocRoutes.ts"
+        ],
+        "mcp": [],
+        "service": [],
+        "missing": [
+          "mcp",
+          "service"
+        ]
+      }
+    },
+    {
+      "name": "SupraWho",
+      "ownerHub": "SecHub",
+      "layer": "Platform Core",
+      "classification": "base",
+      "home": "src/supra/suprawho",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/suprawho.md",
+      "doors": {
+        "v2Api": [
+          "src/api/v2/routes/identityRoutes.ts"
+        ],
+        "mcp": [],
+        "service": [
+          "src/supra/suprawho/core/seedingAccess.ts"
+        ],
+        "missing": [
+          "mcp"
+        ]
+      }
+    },
+    {
+      "name": "SupraPay",
+      "ownerHub": "FinHub",
+      "layer": "Live Execution",
+      "classification": "base",
+      "home": "src/supra/suprapay",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/suprapay.md",
+      "doors": {
+        "v2Api": [
+          "src/api/v2/routes/commercialRoutes.ts"
+        ],
+        "mcp": [
+          "src/mcps/openaimp/agenticPaymentCommands.ts"
+        ],
+        "service": [],
+        "missing": [
+          "service"
+        ]
+      },
+      "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
+    },
+    {
+      "name": "SupraVia",
+      "ownerHub": "TekHub",
+      "layer": "Platform Core",
+      "classification": "base",
+      "home": "src/supra/supravia",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/supravia.md",
+      "doors": {
+        "v2Api": [
+          "src/api/v2/routes/domainBridge.ts",
+          "src/api/v2/routes/mcpMountRoutes.ts",
+          "src/api/v2/routes/supraviaRoutes.ts",
+          "src/api/v2/routes/doorInput.ts",
+          "src/api/v2/routes/platformRoutes.ts"
+        ],
+        "mcp": [
+          "src/mcps/openaimp/commands.ts",
+          "src/mcps/openaimp/handler.ts",
+          "src/mcps/openaimp/index.ts",
+          "src/mcps/openaimp/meshDoorCommands.ts",
+          "src/mcps/openaimp/publicCommands.ts",
+          "src/mcps/openaimp/workerHandler.ts",
+          "src/mcps/public/publicMcp.ts",
+          "src/mcps/v2/mcpHonoBridge.ts",
+          "src/mcps/v2/server.ts"
+        ],
+        "service": [
+          "src/supra/supravia/doorCatalogue.ts",
+          "src/supra/supravia/httpEntry.ts",
+          "src/supra/supravia/routeDispatch.ts",
+          "src/supra/supravia/webhookIngress.ts"
+        ],
+        "missing": []
+      }
+    },
+    {
+      "name": "SupraLin",
+      "ownerHub": "WisHub",
+      "layer": "Safety & Audit",
+      "classification": "extension",
+      "home": "src/supra/supralin",
+      "homeStatus": "homed",
+      "slots": {
+        "config": true,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/supralin.md",
+      "doors": {
+        "v2Api": [
+          "src/api/v2/routes/opsRoutes.ts",
+          "src/api/v2/routes/supralinRoutes.ts"
+        ],
+        "mcp": [],
+        "service": [],
+        "missing": [
+          "mcp",
+          "service"
+        ]
+      },
+      "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
+    },
+    {
+      "name": "SupraSec",
+      "ownerHub": "SecHub",
+      "layer": "Safety & Audit",
+      "classification": "base",
+      "home": "src/supra/suprasec",
+      "homeStatus": "homed",
+      "slots": {
+        "config": true,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/suprasec.md",
+      "doors": {
+        "v2Api": [
+          "src/api/v2/routes/authPublicRoutes.ts",
+          "src/api/v2/routes/iaaaRoutes.ts",
+          "src/api/v2/routes/identityRoutes.ts",
+          "src/api/v2/routes/oauthRoutes.ts",
+          "src/api/v2/routes/privacyUserRoutes.ts",
+          "src/api/v2/routes/securitySettingsRoutes.ts"
+        ],
+        "mcp": [
+          "src/mcps/openaimp/accountBindingCommands.ts",
+          "src/mcps/openaimp/mcpPermissionPorts.ts"
+        ],
+        "service": [
+          "src/supra/suprasec/core/seedingDispatch.ts"
+        ],
+        "missing": []
+      }
+    },
+    {
+      "name": "SupraExp",
+      "ownerHub": "ExpHub",
+      "layer": "Experience",
+      "classification": "base",
+      "home": "src/supra/supraexp",
+      "homeStatus": "homed",
+      "slots": {
+        "config": true,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/supraexp.md",
+      "doors": {
+        "v2Api": [
+          "src/api/v2/routes/agentsChatRoutes.ts"
+        ],
+        "mcp": [],
+        "service": [],
+        "missing": [
+          "mcp",
+          "service"
+        ]
+      },
+      "legacyCodeLocation": "surface code in src/client/ + nav registry in src/supra/supraexp/config/; service modules move into home pending (move-on-touch)"
+    },
+    {
+      "name": "SupraSku",
+      "ownerHub": "BizHub",
+      "layer": "Product Management",
+      "classification": "base",
+      "home": "src/supra/suprasku",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/suprasku.md",
+      "doors": {
+        "v2Api": [
+          "src/api/v2/routes/commercialRoutes.ts"
+        ],
+        "mcp": [
+          "src/mcps/openaimp/bizCopilotTenantCommands.ts"
+        ],
+        "service": [],
+        "missing": [
+          "service"
+        ]
+      },
+      "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
+    },
+    {
+      "name": "SupraRes",
+      "ownerHub": "InvHub",
+      "layer": "Research & R&D",
+      "classification": "base",
+      "home": "src/supra/suprares",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/suprares.md",
+      "doors": {
+        "v2Api": [
+          "src/api/v2/routes/opportunityHuntRoutes.ts"
+        ],
+        "mcp": [
+          "src/mcps/openaimp/analyzeJobCommands.ts",
+          "src/mcps/openaimp/enrichJobCommands.ts",
+          "src/mcps/openaimp/researchJobCommands.ts",
+          "src/mcps/scanner/workerScannerHandler.ts"
+        ],
+        "service": [
+          "src/supra/suprares/adapters/d1StrategyProfileAdapter.ts",
+          "src/supra/suprares/doors/strategyProfileDoors.ts",
+          "src/supra/suprares/ports/strategyProfilePorts.ts"
+        ],
+        "missing": []
+      }
+    },
+    {
+      "name": "SupraRev",
+      "ownerHub": "FinHub",
+      "layer": "Product Management",
+      "classification": "extension",
+      "home": "src/supra/suprarev",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/suprarev.md",
+      "doors": {
+        "v2Api": [
+          "src/api/v2/routes/commercialRoutes.ts"
+        ],
+        "mcp": [],
+        "service": [],
+        "missing": [
+          "mcp",
+          "service"
+        ]
+      },
+      "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
+    },
+    {
+      "name": "SupraSoc",
+      "ownerHub": "BizHub",
+      "layer": "Experience",
+      "classification": "extension",
+      "home": "src/supra/suprasoc",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/suprasoc.md",
+      "doors": {
+        "v2Api": [
+          "src/api/v2/routes/messagingSocialRoutes.ts"
+        ],
+        "mcp": [
+          "src/mcps/openaimp/bizCopilotAccountCommands.ts",
+          "src/mcps/openaimp/bizCopilotChannelCommands.ts"
+        ],
+        "service": [],
+        "missing": [
+          "service"
+        ]
+      },
+      "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
+    },
+    {
+      "name": "SupraSub",
+      "ownerHub": "FinHub",
+      "layer": "Live Execution",
+      "classification": "base",
+      "home": "src/supra/suprasub",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/suprasub.md",
+      "doors": {
+        "v2Api": [
+          "src/api/v2/routes/commercialRoutes.ts"
+        ],
+        "mcp": [],
+        "service": [],
+        "missing": [
+          "mcp",
+          "service"
+        ]
+      },
+      "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
+    },
+    {
+      "name": "SupraMkt",
+      "ownerHub": "BizHub",
+      "layer": "Product Management",
+      "classification": "extension",
+      "home": "src/supra/supramkt",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/supramkt.md",
+      "doors": {
+        "v2Api": [],
+        "mcp": [],
+        "service": [],
+        "missing": [
+          "v2Api",
+          "mcp",
+          "service"
+        ]
+      },
+      "legacyCodeLocation": "no src/ file mentions the capability name; domain code lives in the legacy domain-mixed src/ layout (suprahub.md \u00a74), implementation move into home pending (move-on-touch)"
+    },
+    {
+      "name": "SupraIVV",
+      "ownerHub": "SecHub",
+      "layer": "Safety & Audit",
+      "classification": "extension",
+      "home": "src/supra/supraivv",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/supraivv.md",
+      "doors": {
+        "v2Api": [],
+        "mcp": [],
+        "service": [],
+        "missing": [
+          "v2Api",
+          "mcp",
+          "service"
+        ]
+      }
+    },
+    {
+      "name": "SupraSrv",
+      "ownerHub": "OpsHub",
+      "layer": "Platform Core",
+      "classification": "unclassified",
+      "home": "src/supra/suprasrv",
+      "homeStatus": "homed",
+      "slots": {
+        "config": false,
+        "core": true,
+        "ports": true,
+        "adapters": true,
+        "doors": true,
+        "barrel": true
+      },
+      "doc": "docs/supra/suprasrv.md",
+      "doors": {
+        "v2Api": [],
+        "mcp": [],
+        "service": [],
+        "missing": [
+          "v2Api",
+          "mcp",
+          "service"
+        ]
+      }
+    }
+  ],
+  "slots": [
+    {
+      "id": "OW-01",
+      "name": "Tab system",
+      "capability": "SupraExp",
+      "layer": "L-1",
+      "fullStackArea": "FS-1",
+      "canonical": "src/client/components/ui/Tabs.tsx (+TabPanel)",
+      "forbiddenAlternatives": "CapabilityNavBar as a second tab system",
+      "owningLane": "cpo-dhmp",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supraexp.md",
+      "status": "live-duplicate",
+      "census": {
+        "pattern": "CapabilityNavBar",
+        "scope": "src/client",
+        "baselineFiles": 11,
+        "excludePaths": [
+          "src/client/components/CapabilityNavBar.tsx"
+        ]
+      }
+    },
+    {
+      "id": "OW-02",
+      "name": "HTTP error shape",
+      "capability": "SupraLin",
+      "layer": "L-10",
+      "fullStackArea": "FS-2",
+      "canonical": "src/outcomes/outcomeAspects.ts + outcomeCatalog.json (codedMessage)",
+      "forbiddenAlternatives": "Inline Response.json({error}) / {ok:false} error bodies",
+      "owningLane": "cto-mbshr",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supralab.md",
+      "status": "live-duplicate",
+      "census": {
+        "pattern": "Response\\.json\\(\\{\\s*error",
+        "scope": "src",
+        "baselineFiles": 87
+      }
+    },
+    {
+      "id": "OW-03",
+      "name": "Internal result-type errors",
+      "capability": "SupraLin",
+      "layer": "L-3",
+      "fullStackArea": "FS-2",
+      "canonical": "BusinessError from src/outcomes/outcomeAspects.ts",
+      "forbiddenAlternatives": "{ok:false} result unions with raw strings",
+      "owningLane": "cto-mbshr",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supralab.md",
+      "status": "candidate"
+    },
+    {
+      "id": "OW-04",
+      "name": "Header forwarding",
+      "capability": "SupraVia",
+      "layer": "L-7",
+      "fullStackArea": "FS-4",
+      "canonical": "Clone-then-set: new Request(url, request)",
+      "forbiddenAlternatives": "Mutating the incoming request's headers",
+      "owningLane": "cto-mbshr",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supravia.md",
+      "status": "live-duplicate"
+    },
+    {
+      "id": "OW-05",
+      "name": "Platform context resolution",
+      "capability": "SupraWho",
+      "layer": "L-8",
+      "fullStackArea": "FS-3",
+      "canonical": "resolvePlatformContext (src/security/platformContext.ts)",
+      "forbiddenAlternatives": "A second context resolver",
+      "owningLane": "cto-mbshr",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/suprawho.md",
+      "status": "clear"
+    },
+    {
+      "id": "OW-06",
+      "name": "Scheduler",
+      "capability": "SupraTik",
+      "layer": "L-11",
+      "fullStackArea": "FS-7",
+      "canonical": "src/server.ts scheduled() -> handleScheduledEvent",
+      "forbiddenAlternatives": "A second scheduler entry point",
+      "owningLane": "cfo-qunso",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supratik.md",
+      "status": "clear"
+    },
+    {
+      "id": "OW-07",
+      "name": "Workflow engine",
+      "capability": "SupraFlo",
+      "layer": "L-11",
+      "fullStackArea": "FS-7",
+      "canonical": "Cloudflare Workflows + cfWorkflowAdapter.ts",
+      "forbiddenAlternatives": "A second workflow engine",
+      "owningLane": "caio-quns",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supraflo.md",
+      "status": "clear"
+    },
+    {
+      "id": "OW-08",
+      "name": "Queues",
+      "capability": "SupraQue",
+      "layer": "L-7",
+      "fullStackArea": "FS-7",
+      "canonical": "server.ts queue() -> handleQueueBatch; cfQueueMessagingAdapter.ts",
+      "forbiddenAlternatives": "A second queue consumer system",
+      "owningLane": "caio-quns",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supralab.md",
+      "status": "clear"
+    },
+    {
+      "id": "OW-09",
+      "name": "Toast (transient feedback)",
+      "capability": "SupraExp",
+      "layer": "L-1",
+      "fullStackArea": "FS-1",
+      "canonical": "src/client/components/ui/Toast.tsx (ToastProvider + useToast)",
+      "forbiddenAlternatives": "Native alert()/confirm()",
+      "owningLane": "cpo-dhmp",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supraexp.md",
+      "status": "clear",
+      "census": {
+        "pattern": "window\\.(alert|confirm)\\(",
+        "scope": "src/client",
+        "baselineFiles": 0
+      }
+    },
+    {
+      "id": "OW-10",
+      "name": "Notice (persistent feedback)",
+      "capability": "SupraExp",
+      "layer": "L-1",
+      "fullStackArea": "FS-1",
+      "canonical": "src/client/components/ui/Notice.tsx",
+      "forbiddenAlternatives": "Hand-rolled role=\"alert\" inline errors",
+      "owningLane": "cpo-dhmp",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supraexp.md",
+      "status": "live-duplicate",
+      "census": {
+        "pattern": "role=\"alert\"",
+        "scope": "src/client",
+        "baselineFiles": 27
+      }
+    },
+    {
+      "id": "OW-11",
+      "name": "Modal / dialog",
+      "capability": "SupraExp",
+      "layer": "L-1",
+      "fullStackArea": "FS-1",
+      "canonical": "src/client/components/ui/Modal.tsx (ConfirmModal built on it)",
+      "forbiddenAlternatives": "Raw <dialog> elements",
+      "owningLane": "cpo-dhmp",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supraexp.md",
+      "status": "clear",
+      "census": {
+        "pattern": "<dialog",
+        "scope": "src/client",
+        "baselineFiles": 0
+      }
+    },
+    {
+      "id": "OW-12",
+      "name": "Table sort (state + header)",
+      "capability": "SupraExp",
+      "layer": "L-1",
+      "fullStackArea": "FS-1",
+      "canonical": "src/client/tableSort.ts",
+      "forbiddenAlternatives": "Local SortHeader copies / local sort logic",
+      "owningLane": "cpo-dhmp",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supraexp.md",
+      "status": "live-duplicate",
+      "census": {
+        "pattern": "(function|const) SortHeader",
+        "scope": "src/client",
+        "baselineFiles": 5
+      }
+    },
+    {
+      "id": "OW-13",
+      "name": "Table scroll frame",
+      "capability": "SupraExp",
+      "layer": "L-1",
+      "fullStackArea": "FS-1",
+      "canonical": ".ui-scroll-frame",
+      "forbiddenAlternatives": "Inline overflow styles bypassing the frame",
+      "owningLane": "cpo-dhmp",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supraexp.md",
+      "status": "live-duplicate",
+      "census": {
+        "pattern": "overflow(X|Y)?:",
+        "scope": "src/client",
+        "baselineFiles": 11
+      }
+    },
+    {
+      "id": "OW-14",
+      "name": "Session store",
+      "capability": "SupraSec",
+      "layer": "L-4",
+      "fullStackArea": "FS-6",
+      "canonical": "D1 iaaa_sessions via d1SessionAdapter.ts",
+      "forbiddenAlternatives": "A DO session path",
+      "owningLane": "ciso-bhdm",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supralab.md",
+      "status": "clear"
+    },
+    {
+      "id": "OW-15",
+      "name": "Run ledger vs outcome audit",
+      "capability": "SupraRec",
+      "layer": "L-4",
+      "fullStackArea": "FS-6",
+      "canonical": "Run records = SupraRec ledger; outcomes = mas_events sink",
+      "forbiddenAlternatives": "Two stores for the same executions",
+      "owningLane": "caio-quns",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/suprarec.md",
+      "status": "candidate"
+    },
+    {
+      "id": "OW-16",
+      "name": "PDF report builders",
+      "capability": "SupraKno",
+      "layer": "L-3",
+      "fullStackArea": "FS-3",
+      "canonical": "Shared pdfText.ts / pdfDrawing.ts helpers",
+      "forbiddenAlternatives": "Per-type builders duplicating layout",
+      "owningLane": "cpo-dhmp",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supralab.md",
+      "status": "candidate"
+    },
+    {
+      "id": "OW-17",
+      "name": "Single-select controls",
+      "capability": "SupraExp",
+      "layer": "L-1",
+      "fullStackArea": "FS-1",
+      "canonical": "PillGroup vs SegmentedControl \u2014 ruling owed",
+      "forbiddenAlternatives": "Two primitives, overlapping job",
+      "owningLane": "cpo-dhmp",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supraexp.md",
+      "status": "candidate"
+    },
+    {
+      "id": "OW-18",
+      "name": "Markdown rendering",
+      "capability": "SupraExp",
+      "layer": "L-1",
+      "fullStackArea": "FS-1",
+      "canonical": "src/client/chat/MarkdownContent.tsx",
+      "forbiddenAlternatives": "A second markdown renderer",
+      "owningLane": "cpo-dhmp",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supraexp.md",
+      "status": "clear"
+    },
+    {
+      "id": "OW-19",
+      "name": "Card organisms",
+      "capability": "SupraExp",
+      "layer": "L-1",
+      "fullStackArea": "FS-1",
+      "canonical": "Card; DetailCard/SummaryCard/WorkCard (distinct documented jobs)",
+      "forbiddenAlternatives": "Ad-hoc card surfaces",
+      "owningLane": "cpo-dhmp",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supraexp.md",
+      "status": "clear"
+    },
+    {
+      "id": "OW-20",
+      "name": "Feature-flag evaluation",
+      "capability": "SupraSet",
+      "layer": "L-3",
+      "fullStackArea": "FS-3",
+      "canonical": "Flagship",
+      "forbiddenAlternatives": "Per-feature config reads acting as a flag evaluator",
+      "owningLane": "ceo-aimp",
+      "enforcingTest": "tests/one_way_census_7048.test.ts",
+      "docsAnchor": "docs/supra/supraset.md",
+      "status": "clear"
+    }
+  ],
+  "surfaces": {
+    "routesSource": "src/supra/supraexp/config/nav-config.json",
+    "routes": [
+      {
+        "id": "ads",
+        "surface": "shell",
+        "surfaceFile": "src/client/chat/tabs/AdsTab.tsx"
+      },
+      {
+        "id": "agents",
+        "surface": "template",
+        "surfaceFile": "src/client/AgentsPanel.tsx"
+      },
+      {
+        "id": "approvals",
+        "surface": "shell",
+        "surfaceFile": "src/client/ApprovalsPanel.tsx"
+      },
+      {
+        "id": "assets-hub",
+        "surface": "hub",
+        "surfaceFile": "src/client/TradeHub.tsx"
+      },
+      {
+        "id": "audit-vault",
+        "surface": "template",
+        "surfaceFile": "src/client/AuditVaultPage.tsx"
+      },
+      {
+        "id": "autopilot",
+        "surface": "template",
+        "surfaceFile": "src/client/components/AutopilotControlCenter.tsx"
+      },
+      {
+        "id": "billing",
+        "surface": "shell",
+        "surfaceFile": "src/client/BillingServicingPanel.tsx"
+      },
+      {
+        "id": "chat",
+        "surface": "exception",
+        "surfaceFile": null
+      },
+      {
+        "id": "checkout",
+        "surface": "shell",
+        "surfaceFile": "src/client/CheckoutPanel.tsx"
+      },
+      {
+        "id": "data-hub",
+        "surface": "template",
+        "surfaceFile": "src/client/DataHubHome.tsx"
+      },
+      {
+        "id": "docs",
+        "surface": "template",
+        "surfaceFile": "src/client/DocsAndReportsPanel.tsx"
+      },
+      {
+        "id": "endpoints",
+        "surface": "template",
+        "surfaceFile": "src/client/chat/tabs/EndpointsTab.tsx"
+      },
+      {
+        "id": "goal-screen",
+        "surface": "hub",
+        "surfaceFile": "src/client/TradeHub.tsx"
+      },
+      {
+        "id": "ledger",
+        "surface": "hub",
+        "surfaceFile": "src/client/TradeHub.tsx"
+      },
+      {
+        "id": "marketing-hub",
+        "surface": "shell",
+        "surfaceFile": "src/client/MarketingHubHome.tsx"
+      },
+      {
+        "id": "nav-settings",
+        "surface": "template",
+        "surfaceFile": "src/client/NavSettingsPage.tsx"
+      },
+      {
+        "id": "observability",
+        "surface": "template",
+        "surfaceFile": "src/client/ObservabilityHome.tsx"
+      },
+      {
+        "id": "omnichannel",
+        "surface": "hub",
+        "surfaceFile": "src/client/TradeHub.tsx"
+      },
+      {
+        "id": "options",
+        "surface": "template",
+        "surfaceFile": "src/client/OptionsHub.tsx"
+      },
+      {
+        "id": "options-flows",
+        "surface": "shell",
+        "surfaceFile": "src/client/options/flows/OptionsFlowsHub.tsx"
+      },
+      {
+        "id": "options-screener",
+        "surface": "template",
+        "surfaceFile": "src/client/OptionsScreenerPage.tsx"
+      },
+      {
+        "id": "order",
+        "surface": "template",
+        "surfaceFile": "src/client/OrderTicketPanel.tsx"
+      },
+      {
+        "id": "orders",
+        "surface": "hub",
+        "surfaceFile": "src/client/TradeHub.tsx"
+      },
+      {
+        "id": "payment-assurance",
+        "surface": "shell",
+        "surfaceFile": "src/client/PaymentWorkflowAssurance.tsx"
+      },
+      {
+        "id": "payments",
+        "surface": "shell",
+        "surfaceFile": "src/client/PaymentsPage.tsx"
+      },
+      {
+        "id": "platform-admin",
+        "surface": "template",
+        "surfaceFile": "src/client/PlatformAdminPage.tsx"
+      },
+      {
+        "id": "portfolio",
+        "surface": "hub",
+        "surfaceFile": "src/client/TradeHub.tsx"
+      },
+      {
+        "id": "product-hub",
+        "surface": "template",
+        "surfaceFile": "src/client/ProductHub.tsx"
+      },
+      {
+        "id": "referrals",
+        "surface": "shell",
+        "surfaceFile": "src/client/chat/tabs/ReferralsTab.tsx"
+      },
+      {
+        "id": "reports",
+        "surface": "hub",
+        "surfaceFile": "src/client/TradeHub.tsx"
+      },
+      {
+        "id": "research",
+        "surface": "hub",
+        "surfaceFile": "src/client/TradeHub.tsx"
+      },
+      {
+        "id": "revenue",
+        "surface": "shell",
+        "surfaceFile": "src/client/chat/tabs/RevenueTab.tsx"
+      },
+      {
+        "id": "review",
+        "surface": "hub",
+        "surfaceFile": "src/client/TradeHub.tsx"
+      },
+      {
+        "id": "risk-analysis",
+        "surface": "template",
+        "surfaceFile": "src/client/RiskAnalysisPanel.tsx"
+      },
+      {
+        "id": "scanner",
+        "surface": "hub",
+        "surfaceFile": "src/client/TradeHub.tsx"
+      },
+      {
+        "id": "schedules",
+        "surface": "template",
+        "surfaceFile": "src/client/SchedulesHome.tsx"
+      },
+      {
+        "id": "screeners",
+        "surface": "hub",
+        "surfaceFile": "src/client/TradeHub.tsx"
+      },
+      {
+        "id": "search",
+        "surface": "shell",
+        "surfaceFile": "src/client/search/SearchHub.tsx"
+      },
+      {
+        "id": "security-hub",
+        "surface": "template",
+        "surfaceFile": "src/client/SecurityHubHome.tsx"
+      },
+      {
+        "id": "social",
+        "surface": "shell",
+        "surfaceFile": "src/client/SocialPostingPanel.tsx"
+      },
+      {
+        "id": "stock-hub",
+        "surface": "hub",
+        "surfaceFile": "src/client/TradeHub.tsx"
+      },
+      {
+        "id": "stock-screener-v2",
+        "surface": "hub",
+        "surfaceFile": "src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx"
+      },
+      {
+        "id": "track-record",
+        "surface": "hub",
+        "surfaceFile": "src/client/TradeHub.tsx"
+      },
+      {
+        "id": "trading",
+        "surface": "hub",
+        "surfaceFile": "src/client/TradeHub.tsx"
+      },
+      {
+        "id": "voice",
+        "surface": "hub",
+        "surfaceFile": "src/client/TradeHub.tsx"
+      },
+      {
+        "id": "workflow-catalog",
+        "surface": "template",
+        "surfaceFile": "src/client/WorkflowCatalogPage.tsx"
+      },
+      {
+        "id": "workflow-runs",
+        "surface": "shell",
+        "surfaceFile": "src/client/WorkflowRunsPanel.tsx"
+      },
+      {
+        "id": "workflows",
+        "surface": "shell",
+        "surfaceFile": "src/client/WorkflowsHub.tsx"
+      }
+    ],
+    "primitivesSource": "src/client/components/ui",
+    "primitives": [
+      {
+        "file": "ActionBar.tsx",
+        "exports": [
+          "ActionBar"
+        ]
+      },
+      {
+        "file": "ActionButton.tsx",
+        "exports": [
+          "ActionButton"
+        ]
+      },
+      {
+        "file": "Badge.tsx",
+        "exports": [
+          "Badge"
+        ]
+      },
+      {
+        "file": "Button.tsx",
+        "exports": [
+          "Button"
+        ]
+      },
+      {
+        "file": "Card.tsx",
+        "exports": [
+          "Card"
+        ]
+      },
+      {
+        "file": "CardHeader.tsx",
+        "exports": [
+          "CardHeader"
+        ]
+      },
+      {
+        "file": "Checkbox.tsx",
+        "exports": [
+          "Checkbox"
+        ]
+      },
+      {
+        "file": "ContextStrip.tsx",
+        "exports": [
+          "ContextStrip"
+        ]
+      },
+      {
+        "file": "DetailCard.tsx",
+        "exports": [
+          "DetailCard"
+        ]
+      },
+      {
+        "file": "Disclosure.tsx",
+        "exports": [
+          "Disclosure"
+        ]
+      },
+      {
+        "file": "Drawer.tsx",
+        "exports": [
+          "Drawer"
+        ]
+      },
+      {
+        "file": "EmptyState.tsx",
+        "exports": [
+          "EmptyState"
+        ]
+      },
+      {
+        "file": "Field.tsx",
+        "exports": [
+          "FieldShell"
+        ]
+      },
+      {
+        "file": "FileInput.tsx",
+        "exports": [
+          "FileInput"
+        ]
+      },
+      {
+        "file": "Flex.tsx",
+        "exports": [
+          "Flex"
+        ]
+      },
+      {
+        "file": "Grid.tsx",
+        "exports": [
+          "Grid"
+        ]
+      },
+      {
+        "file": "KpiRibbon.tsx",
+        "exports": [
+          "KpiRibbon"
+        ]
+      },
+      {
+        "file": "Menu.tsx",
+        "exports": [
+          "Menu"
+        ]
+      },
+      {
+        "file": "Modal.tsx",
+        "exports": [
+          "Modal"
+        ]
+      },
+      {
+        "file": "Notice.tsx",
+        "exports": [
+          "Notice"
+        ]
+      },
+      {
+        "file": "PageShell.tsx",
+        "exports": [
+          "PageShell",
+          "PageSection"
+        ]
+      },
+      {
+        "file": "PageTemplate.tsx",
+        "exports": [
+          "PageTemplate"
+        ]
+      },
+      {
+        "file": "PillGroup.tsx",
+        "exports": [
+          "PillGroup"
+        ]
+      },
+      {
+        "file": "Popover.tsx",
+        "exports": [
+          "Popover"
+        ]
+      },
+      {
+        "file": "QueueFeed.tsx",
+        "exports": [
+          "QueueFeed"
+        ]
+      },
+      {
+        "file": "SegmentedControl.tsx",
+        "exports": [
+          "SegmentedControl"
+        ]
+      },
+      {
+        "file": "Select.tsx",
+        "exports": [
+          "Select"
+        ]
+      },
+      {
+        "file": "Skeleton.tsx",
+        "exports": [
+          "Skeleton"
+        ]
+      },
+      {
+        "file": "SkipLink.tsx",
+        "exports": [
+          "SkipLink"
+        ]
+      },
+      {
+        "file": "SmallHeader.tsx",
+        "exports": [
+          "SmallHeader"
+        ]
+      },
+      {
+        "file": "Spinner.tsx",
+        "exports": [
+          "Spinner"
+        ]
+      },
+      {
+        "file": "Stack.tsx",
+        "exports": [
+          "Stack"
+        ]
+      },
+      {
+        "file": "SummaryCard.tsx",
+        "exports": [
+          "SummaryCard"
+        ]
+      },
+      {
+        "file": "Table.tsx",
+        "exports": [
+          "Table"
+        ]
+      },
+      {
+        "file": "Tabs.tsx",
+        "exports": [
+          "Tabs",
+          "TabPanel"
+        ]
+      },
+      {
+        "file": "TextInput.tsx",
+        "exports": [
+          "TextInput"
+        ]
+      },
+      {
+        "file": "Toast.tsx",
+        "exports": [
+          "ToastProvider",
+          "useToast"
+        ]
+      },
+      {
+        "file": "WorkCard.tsx",
+        "exports": [
+          "WorkCard"
+        ]
+      },
+      {
+        "file": "WorkspaceGrid.tsx",
+        "exports": [
+          "WorkspaceGrid"
+        ]
+      }
+    ]
+  },
+  "doorsNote": "Doors are claimed per capability: every file in src/api/v2/routes/ and every MCP file under src/mcps/ must be claimed by at least one capability (census-enforced); domain-named door files (schedules, iaaa, commercial) are mapped to their owning capabilities here. Empty door lists are explicit in doors.missing, never omitted. Service doors are the capability home's doors/ + core/ modules; not-yet-homed capabilities have no service door and carry currentLocation instead."
+}

@@ -142,7 +142,9 @@ describe("Issue #3186: Broker Neutrality & Execution Models (LIVE vs Paper)", ()
     });
 
     it("executes all 8 pipeline stages against Alpaca chain source in LIVE and Paper", async () => {
-      const fakeExpiry = { year: 2026, month: 12, day: 18 };
+      const expiryDate = new Date(Date.now() + 90 * 86400000);
+    const fakeExpiry = { year: expiryDate.getUTCFullYear(), month: expiryDate.getUTCMonth() + 1, day: expiryDate.getUTCDate() };
+    const expirySuffix = expiryDate.toISOString().slice(2, 10).replaceAll('-', '');
       const fakeChain: BrokerOptionChain = {
         symbol: "AAPL",
         underlyingPrice: 200,
@@ -150,7 +152,7 @@ describe("Issue #3186: Broker Neutrality & Execution Models (LIVE vs Paper)", ()
         pairs: [
           {
             call: {
-              symbol: "AAPL261218C00200000",
+              symbol: `AAPL${expirySuffix}C00200000`,
               optionType: "CALL",
               strikePrice: 200,
               bid: 5.0,
@@ -160,7 +162,7 @@ describe("Issue #3186: Broker Neutrality & Execution Models (LIVE vs Paper)", ()
               openInterest: 500,
             },
             put: {
-              symbol: "AAPL261218P00200000",
+              symbol: `AAPL${expirySuffix}P00200000`,
               optionType: "PUT",
               strikePrice: 200,
               bid: 4.8,

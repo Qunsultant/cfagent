@@ -6,8 +6,11 @@
  * capability, and this is a service (Worker + D1, API/MCP over it) —
  * never SupraFlo (SupraFlo executes jobs; it does not own alarms or
  * schedules) and never an agent/DO (no deterministic code in agents).
- * The Orchestrator's onStart calls retireAsyncJobAlarmsOnStart here;
- * the agent holds no retirement logic itself.
+ * Issue #7893: the Orchestrator's gated legacy-legs path calls
+ * retireAsyncJobAlarmsOnStart here (managed setting
+ * `orchestrator.legacyOnStartLegsEnabled`, default OFF; removal
+ * #7897 after the #7506 inventory proof) — never onStart, and the
+ * agent holds no retirement logic itself.
  *
  * Field-level zod: the recovery result and the retirement outcome are
  * zod schemas (one schema feeds API + MCP); the TS types are inferred.
@@ -94,19 +97,19 @@ export async function retireAsyncJobAlarms(
       if (await host.cancelSchedule(alarm.id)) cancelled.push(alarm.id);
     } catch {
       // Best-effort: the re-list below reports it remaining and the
-      // next onStart retries.
+      // next service-trigger retries.
     }
   }
   return { cancelled, remaining: alarmsOf(await host.listSchedules()).map((a) => a.id) };
 }
 
-/** The onStart port: the queued recovery plus the alarm host, in one call. */
+/** The service-trigger port: the queued recovery plus the alarm host, in one call. */
 export interface AsyncJobAlarmRetirementOnStartHost extends AsyncJobAlarmRetirementHost {
   recoverQueued: () => Promise<AsyncJobRecoveryResult>;
 }
 
 /**
- * Issue #7506 (slice 2c, fix) — the onStart alarm-retirement
+ * Issue #7506 (slice 2c, fix) — the service-trigger alarm-retirement
  * sequence, in the SupraTik service: re-arm this session's queued
  * rows on the scheduler host, then retire this instance's leftover
  * async-job alarms, keeping the local wakeup of any job whose
@@ -124,7 +127,7 @@ export async function retireAsyncJobAlarmsOnStart(
     recovery,
   );
   structuredLog.info("orchestrator.on_start_async_job_alarms_retired", {
-    message: "[OrchestratorAgent][onStart] Async-job alarms retired to ScheduledAgent.",
+    message: "[OrchestratorAgent][service-trigger] Async-job alarms retired to ScheduledAgent.",
     cancelled: retired.cancelled,
     remaining: retired.remaining,
   });

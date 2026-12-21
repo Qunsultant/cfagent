@@ -64,6 +64,17 @@ export {
   validatePubRetrySetting,
   type PubRetryPolicy,
 } from "./core/pubRetrySettings";
+// Persona surface compositions (SupraExp values, SupraSet family).
+export {
+  DEFAULT_PERSONA_COMPOSITIONS,
+  KNOWN_PERSONA_SURFACE_IDS,
+  PERSONA_IDS,
+  PERSONA_SETTING_DEFAULTS,
+  PERSONA_SETTING_KEYS,
+  readPersonaSettings,
+  validatePersonaSetting,
+  type PersonaId,
+} from "./core/personaSettings";
 // The settings-family contract + door schemas (supravia-SW-2).
 export {
   SUPRASET_SETTING_FAMILIES,
@@ -192,6 +203,7 @@ export {
 } from "./service/settingsService";
 export { registerSupraSetMcpTools } from "./mcp/settingsTools";
 export {
+  SUPRASET_DOOR_OPERATIONS,
   SUPRASET_API_ENDPOINTS,
   SUPRASET_MCP_TOOLS,
   SupraSetDoorCatalogueSchema,

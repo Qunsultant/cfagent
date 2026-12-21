@@ -9,7 +9,7 @@
  * render branch no caller can ever select (no sub-tab setter, no route
  * mapping, its result state never set) — removed, not linked, because
  * the NLQ capability itself lives in Records NLQ and chat.
- * (Issue #2896: the screeners menu became the Stock Hub menu, so
+ * (Issue #2896: the screeners menu became the Equity Hub menu, so
  * Goal Screen's home is its top-level Intelligence item, not a sub.)
  */
 import { readFileSync } from "node:fs";

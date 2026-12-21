@@ -33,6 +33,7 @@ import {
 import { AGENT_CARDS } from "../src/a2a/agent-cards";
 import { A2A_RESOLUTIONS } from "../src/a2a/resolution";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
+import { SCREENER_SCREEN_RUN_MCP_TOOL } from "../src/supra/suprares/doors/screenerNames";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel: string) => readFileSync(resolve(root, rel), "utf8");
@@ -284,7 +285,14 @@ describe("registry vs MCP catalog (#2322)", () => {
   it("every McpToolFactory tool is accounted for by exactly one registry family, and vice versa", () => {
     const factoryNames = McpToolFactory.getAllTools().map((t) => t.name).sort();
     const owners = mcpCommandOwners();
-    expect([...owners.keys()].sort()).toEqual(factoryNames);
+    // #7838/#7466: direct doors are catalog tools owned by their
+    // *-doors family (toolNames), not factory commands.
+    const generated = MESH_TOOL_FAMILIES.filter((f) =>
+      f.id.endsWith("-doors"),
+    ).flatMap((f) => f.toolNames ?? []);
+    expect([...owners.keys()].sort()).toEqual(
+      [...factoryNames, ...generated].sort(),
+    );
     // Exactly one owner per command: family command lists never overlap.
     const listed = MESH_TOOL_FAMILIES.flatMap((f) => f.commands);
     expect(new Set(listed).size).toBe(listed.length);
@@ -298,6 +306,13 @@ describe("registry vs MCP catalog (#2322)", () => {
         const src = read(source.file);
         if (source.kind === "readonly-name") {
           for (const m of src.matchAll(/readonly\s+name\s*=\s*"([^"]+)"/g)) literals.add(m[1]);
+          // #7835: a derived door name is never a hand-carried
+          // literal — resolve the imported constant instead.
+          if (/readonly\s+name\s*=\s*SCREENER_SCREEN_RUN_MCP_TOOL\b/.test(src)) {
+            literals.add(SCREENER_SCREEN_RUN_MCP_TOOL);
+          }
+        } else if (source.kind === "direct-tool") {
+          for (const m of src.matchAll(/\btool\("([^"]+)"/g)) literals.add(m[1]);
         } else {
           for (const m of src.matchAll(/DeprecatedToolAlias\("([^"]+)"/g)) literals.add(m[1]);
         }

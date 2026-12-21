@@ -181,7 +181,7 @@
  * 4 aliased + 19 wrapper): the direct `ScheduleRunLedgerPanel`
  * `/api/workflow-runs?limit=100` and `adminQueueApi`
  * `/api/schedules` list; the aliased `jobsApi` `listSchedules` +
- * `getSchedule`, `StockHub` `/api/schedules/create`, and
+ * `getSchedule`, `EquityHub` `/api/schedules/create`, and
  * `StrategyDiscoveryPanel` `/api/schedules/create`; and 19 of the
  * 21 `api<T>` wrapper sites in `jobsApi` (listGoals,
  * getTickHistory, addGoal, listOperations, listBuiltinGoals,
@@ -248,9 +248,9 @@
  * `/api/trading/slack/test` (trading area, routes not strict yet);
  * the not-in-spec market-data routes (`/api/market-data/providers`,
  * `/research`, `/quote`, `/fundamentals`, `/bars`, `/snapshot`,
- * `/compare`, `/api/market-data/alpaca/*`, `/api/screener/latest`)
+ * `/compare`, `/api/market-data/alpaca/*`, `/api/screener/runs/latest`)
  * and their callers (`MarketDataResearchHub`, `StrategyDiscoveryPanel`,
- * `TradeHub`, `StockHub`); `BrokerDynamicMenu` `apiFetch(url)` (the
+ * `TradeHub`, `EquityHub`); `BrokerDynamicMenu` `apiFetch(url)` (the
  * URL comes from `connectStatusEndpoint`, dynamic, not a literal
  * spec path); `ScheduleRunLedgerPanel` `/api/workflow-runs`,
  * `/api/options/latest`, `/api/autopilot/jobs` (other areas' routes).
@@ -528,7 +528,7 @@ describe("typed-client migration #7390 — slice 2 feeds", () => {
 
   it("slice 2: MarketDataResearchHub screen call goes through the typed client", () => {
     const src = read("MarketDataResearchHub.tsx");
-    expect(src).not.toContain("fetch(`/api/market-data/screen?");
+    expect(src).not.toContain("fetch(`/api/screener/screens?");
     expect(src).toContain("platformApiClient");
   });
 
@@ -879,12 +879,12 @@ describe("typed-client migration #7390 — slice 6 schedules + runs", () => {
     expect(jobsApi).toContain("/api/ledger/runs");
     for (const path of [
       "/api/schedule/goals",
-      "/api/schedule/operations",
-      "/api/schedule/builtin-goals",
+      "/api/v2/tik/api_tik_schedule_operation_list",
+      "/api/v2/tik/api_tik_goal_builtin_list",
       "/api/schedule/systems",
       "/api/schedules",
       "/api/schedules/callbacks",
-      "/api/schedules/cancel",
+      "/api/v2/tik/api_tik_schedule_cancel",
       "/api/schedules/create",
       "/api/schedules/workflow-stages",
     ]) {
@@ -895,25 +895,25 @@ describe("typed-client migration #7390 — slice 6 schedules + runs", () => {
 
   it("slice 6: jobsApi decide calls branch on decision to literal approve/reject typed POSTs", () => {
     const jobsApi = read("jobsApi.ts");
-    expect(jobsApi).toContain('platformApiClient.POST("/api/schedules/approvals/{id}/approve"');
-    expect(jobsApi).toContain('platformApiClient.POST("/api/schedules/approvals/{id}/reject"');
-    expect(jobsApi).toContain('platformApiClient.POST("/api/schedule/goals/approvals/{id}/approve"');
-    expect(jobsApi).toContain('platformApiClient.POST("/api/schedule/goals/approvals/{id}/reject"');
+    expect(jobsApi).toContain('platformApiClient.POST("/api/v2/tik/api_tik_approval_approve"');
+    expect(jobsApi).toContain('platformApiClient.POST("/api/v2/tik/api_tik_approval_reject"');
+    expect(jobsApi).toContain('platformApiClient.POST("/api/v2/tik/api_tik_approval_approve"');
+    expect(jobsApi).toContain('platformApiClient.POST("/api/v2/tik/api_tik_approval_reject"');
     expect(jobsApi).not.toContain("approvals/${encodeURIComponent(id)}/${decision}");
   });
 
-  it("slice 6: jobsApi bulk action uses explicit pause/resume/trigger typed POSTs (no dynamic verb path)", () => {
+  it("slice 6: jobsApi bulk action uses bulk action door typed POST", () => {
     const jobsApi = read("jobsApi.ts");
-    expect(jobsApi).toContain('platformApiClient.POST("/api/schedules/pause"');
-    expect(jobsApi).toContain('platformApiClient.POST("/api/schedules/resume"');
-    expect(jobsApi).toContain('platformApiClient.POST("/api/schedules/trigger"');
+    expect(jobsApi).toContain('platformApiClient.POST("/api/v2/tik/api_tik_schedule_bulk_action"');
+    expect(jobsApi).toContain('platformApiClient.POST("/api/v2/tik/api_tik_schedule_bulk_action"');
+    expect(jobsApi).toContain('platformApiClient.POST("/api/v2/tik/api_tik_schedule_bulk_action"');
     expect(jobsApi).not.toContain("`/api/schedules/${verb}`");
   });
 
   it("slice 6: jobsApi list/get schedules go through the typed client (aliased fetch sites gone)", () => {
     const jobsApi = read("jobsApi.ts");
-    expect(jobsApi).toContain('platformApiClient.GET("/api/schedules"');
-    expect(jobsApi).toContain('platformApiClient.GET("/api/schedules/{id}"');
+    expect(jobsApi).toContain('platformApiClient.GET("/api/v2/tik/api_tik_schedule_list"');
+    expect(jobsApi).toContain('platformApiClient.GET("/api/v2/tik/api_tik_schedule_get"');
     expect(jobsApi).not.toContain('fetch("/api/schedules"');
     expect(jobsApi).not.toContain("fetch(`/api/schedules/${encodeURIComponent(id)}`");
   });
@@ -929,14 +929,14 @@ describe("typed-client migration #7390 — slice 6 schedules + runs", () => {
 
   it("slice 6: adminQueueApi cancel-all + create go through the local postTyped helper (postJson stays for maintenance sites)", () => {
     const queue = read("adminQueueApi.ts");
-    expect(queue).not.toContain('postJson("/api/schedules/cancel-all"');
+    expect(queue).not.toContain('postJson("/api/v2/tik/api_tik_schedule_cancel-all"');
     expect(queue).not.toContain('postJson("/api/schedules/create"');
     expect(queue).toContain("postTyped");
     expect(queue).toContain("platformApiClient");
   });
 
-  it("slice 6: StockHub + StrategyDiscoveryPanel create calls go through the typed client", () => {
-    const stockHub = read("StockHub.tsx");
+  it("slice 6: EquityHub + StrategyDiscoveryPanel create calls go through the typed client", () => {
+    const stockHub = read("EquityHub.tsx");
     expect(stockHub).not.toContain('fetch("/api/schedules/create"');
     expect(stockHub).toContain("platformApiClient");
     const discovery = read(join("options", "StrategyDiscoveryPanel.tsx"));

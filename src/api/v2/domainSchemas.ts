@@ -813,7 +813,7 @@ export const SemanticSearchQuerySchema = z.object({
   q: z.string().optional(),
 });
 
-/** One hybrid search hit (src/services/reportSemanticIndex.ts HybridHit). */
+/** One hybrid search hit (src/supra/supradoc/adapters/reportSemanticIndex.ts HybridHit). */
 export const SemanticSearchHitSchema = z.object({
   reportId: z.string(),
   rank: z.number(),
@@ -3985,7 +3985,7 @@ export const BrokerQuoteQuerySchema = z.object({
 });
 
 /**
- * GET /api/broker/accounts + GET /api/broker/positions response.
+ * GET /api/broker/accounts + GET /api/v2/broker/positions response.
  * `result` is the selected platform's account/position list
  * (account/position records, shape-owned by the platform).
  */

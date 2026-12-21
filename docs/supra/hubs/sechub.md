@@ -60,6 +60,20 @@ no code change: the agent owns chat, SecHub owns operations.
 
 ## 3. Deployment
 
+**Default today (owner 2026-12-17): one hub, SupraHub only.**
+SecHub is wanted in future, not now. Plain `docker compose up`
+runs `suprahub` (+ ollama sidecar); security runs in-process
+(`SECHUB_MODE=in-process`, the default) and `sechubdb` is not
+created or used. The `sechub` compose service is profile-gated
+(`profiles: [sechub]`) — configurable, never either/or. Future
+enablement is a configuration change only:
+`SECHUB_MODE=standalone docker compose --profile sechub up -d`.
+Prerequisite before enabling: table ownership settled (#7911) —
+one owner per table, non-owners via doors only, no
+projections/read-models; today the 36 security tables exist in
+both `agentdb` and `sechubdb`, so standalone must not be enabled
+until duplication is removed.
+
 SecHub deploys independently as its own service in the Docker
 Compose/Miniflare stack (#7433, standalone platform #6808): own service,
 own D1 database and volume, zero Durable Object bindings, consumed over
@@ -221,8 +235,21 @@ key fails closed) — check whether #6819 can close.
 - Security-out-of-DO program: #6803 (Phase 0 #6804; slices #6837, #6989, #7036,
   #7080, #7126, #7143, #7173)
 - Security Hub service catalog (12 services):
-  `docs/architecture/security/security-hub-service-catalog.md`
+  `docs/architecture/security/sechub-architecture.md`
 - IAAA epic: #945; DID program: #5066; Observability: #5080
 - One-Way process: #7048 (CPO); SupraSec One-Way parent #7066
 - Platform definition: `docs/supra/suprahub.md`; capability owners:
   `config/brand.json`
+
+
+## Document index (#8003)
+
+- Plans: [sechub-plans.md](../../plans/sechub-plans.md)
+- Architecture: [sechub-architecture.md](../../architecture/security/sechub-architecture.md)
+- Design: [sechub-design.md](../../architecture/design/sechub-design.md)
+- Capabilities: [SupraSec](../suprasec.md), [SupraAud](../supraaud.md), [SupraWho](../suprawho.md), [SupraIVV](../supraivv.md)
+- Fleet rules: [document-index.md](../../agents/document-index.md), [documentation](../../documentation/index.md)
+- ADR: [adr/security](../../architecture/adr/security/)
+- Todo: [todo](../../architecture/security/todo/)
+
+SecHub not deployed (profile-gated off); no extraction until owner authorizes; fix SupraHub first. #CISO-bhdm

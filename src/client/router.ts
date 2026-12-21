@@ -338,6 +338,8 @@ export function legacyDualHomeRedirect(search: string): LegacyProductRedirect | 
     if (view === "track-record") return { tab: "track-record" };
     return { tab: "assets-hub" };
   }
+  // #7838: stock-hub is the original EquityHub address again;
+  // stock-screener-v2 is the separate Fluent page. No redirect.
   if (tab === "research") {
     const researchTab = params.get("researchTab") ?? "";
     return researchTab

@@ -202,15 +202,16 @@ describe("ensureStrategyScanSchedule saves the baseline record (#4236)", () => {
 
   it("saves a screen record for the armed alarm, origin named", async () => {
     await agent.ensureStrategyScanSchedule({ userLogin: "venus", environment: "PROD" });
-    expect(scheduleCalls).toHaveLength(1);
     const store = d1Store();
-    const record = await store.get("scan-1");
+    const record = (await store.list()).find(
+      (r) => r.state === "active" && r.callback === "autonomousOptionsAnalysis" && r.kind === "screen",
+    );
     expect(record).toBeDefined();
     expect(record?.kind).toBe("screen");
     expect(record?.state).toBe("active");
     expect(record?.callback).toBe("autonomousOptionsAnalysis");
     expect(record?.ownerLogin).toBe("venus");
-    expect(record?.alarmId).toBe("scan-1");
+    expect(record?.alarmId).toBe(record?.id);
     expect(record?.provenance).toEqual(
       expect.objectContaining({
         origin: "system",
@@ -218,7 +219,7 @@ describe("ensureStrategyScanSchedule saves the baseline record (#4236)", () => {
       }),
     );
     // The armed payload carries the same provenance the home badges on.
-    const armedPayload = scheduleCalls[0][2] as Record<string, unknown>;
+    const armedPayload = record?.definition.payload as Record<string, unknown>;
     expect(armedPayload.provenance).toEqual(
       expect.objectContaining({
         origin: "system",
@@ -226,19 +227,29 @@ describe("ensureStrategyScanSchedule saves the baseline record (#4236)", () => {
       }),
     );
     // The record is the list's record: the merged list shows it active.
-    expect((await store.listByState("active")).some((r) => r.id === "scan-1")).toBe(true);
+    expect((await store.listByState("active")).some((r) => r.id === record?.id)).toBe(true);
   });
 
   it("adopts an already-armed baseline into the store without re-arming", async () => {
-    existing = [
-      {
-        id: "x",
+    await d1Store().save({
+      id: "x",
+      kind: "screen",
+      state: "active",
+      callback: "autonomousOptionsAnalysis",
+      definition: {
+        type: "cron",
         callback: "autonomousOptionsAnalysis",
-        payload: { userLogin: "venus", environment: "PROD", universe: "NASDAQ100", trigger: "scheduled" },
+        cron: "35 * * * *",
+        payload: { userLogin: "venus", environment: "PROD", universe: "NASDAQ100", trigger: "scheduled", brokerId: "alpaca", mode: "paper", accountType: "options", accountId: "acct-venus-1", provenance: { origin: "system", createdBy: "system", reason: STRATEGY_SCAN_BASELINE_ORIGIN, createdAt: "2026-11-01T00:00:00.000Z" } },
+        d1Alarm: true,
       },
-    ];
+      alarmId: "x",
+      provenance: { origin: "system", createdBy: "system", reason: STRATEGY_SCAN_BASELINE_ORIGIN, createdAt: "2026-11-01T00:00:00.000Z" },
+      createdAt: "2026-11-01T00:00:00.000Z",
+      updatedAt: "2026-11-01T00:00:00.000Z",
+    } as never);
     await agent.ensureStrategyScanSchedule({ userLogin: "venus", environment: "PROD" });
-    expect(scheduleCalls).toHaveLength(0);
+    expect(scheduleCalls).toHaveLength(0); // host SDK arm never used: D1 arm only
     const store = d1Store();
     const record = await store.get("x");
     expect(record).toBeDefined();
@@ -253,13 +264,23 @@ describe("ensureStrategyScanSchedule saves the baseline record (#4236)", () => {
   });
 
   it("does not adopt a record that already exists (no duplicate save churn)", async () => {
-    existing = [
-      {
-        id: "x",
+    await d1Store().save({
+      id: "x",
+      kind: "screen",
+      state: "active",
+      callback: "autonomousOptionsAnalysis",
+      definition: {
+        type: "cron",
         callback: "autonomousOptionsAnalysis",
-        payload: { userLogin: "venus", environment: "PROD", universe: "NASDAQ100", trigger: "scheduled" },
+        cron: "35 * * * *",
+        payload: { userLogin: "venus", environment: "PROD", universe: "NASDAQ100", trigger: "scheduled", brokerId: "alpaca", mode: "paper", accountType: "options", accountId: "acct-venus-1", provenance: { origin: "system", createdBy: "system", reason: STRATEGY_SCAN_BASELINE_ORIGIN, createdAt: "2026-11-01T00:00:00.000Z" } },
+        d1Alarm: true,
       },
-    ];
+      alarmId: "x",
+      provenance: { origin: "system", createdBy: "system", reason: STRATEGY_SCAN_BASELINE_ORIGIN, createdAt: "2026-11-01T00:00:00.000Z" },
+      createdAt: "2026-11-01T00:00:00.000Z",
+      updatedAt: "2026-11-01T00:00:00.000Z",
+    } as never);
     const store = d1Store();
     await store.save({
       id: "x",
@@ -269,7 +290,7 @@ describe("ensureStrategyScanSchedule saves the baseline record (#4236)", () => {
       definition: {
         type: "cron",
         callback: "autonomousOptionsAnalysis",
-        payload: { userLogin: "venus" },
+        payload: { userLogin: "venus", brokerId: "alpaca", mode: "paper", accountType: "options", accountId: "acct-venus-1" },
         cron: "35 * * * *",
       },
       alarmId: "x",
@@ -277,7 +298,7 @@ describe("ensureStrategyScanSchedule saves the baseline record (#4236)", () => {
       updatedAt: "2026-11-01T00:00:00.000Z",
     });
     await agent.ensureStrategyScanSchedule({ userLogin: "venus", environment: "PROD" });
-    expect(scheduleCalls).toHaveLength(0);
+    expect(scheduleCalls).toHaveLength(0); // host SDK arm never used: D1 arm only
     expect((await store.get("x"))?.createdAt).toBe("2026-11-01T00:00:00.000Z");
   });
 
@@ -300,11 +321,11 @@ describe("ensureStrategyScanSchedule saves the baseline record (#4236)", () => {
       updatedAt: "2026-10-20T16:00:00.000Z",
     });
     await agent.ensureStrategyScanSchedule({ userLogin: "venus", environment: "PROD" });
-    expect(scheduleCalls).toHaveLength(0);
+    expect(scheduleCalls).toHaveLength(0); // host SDK arm never used: D1 arm only
     expect((await store.get("paused-scan"))?.state).toBe("paused");
   });
 
-  it("arming still succeeds when the unified store is unavailable", async () => {
+  it("arming fails closed when the unified store is unavailable (D1-only arm)", async () => {
     // #6503 — the unavailable leg is an unbound AGENT_DB now (the
     // store resolves to null, best-effort); the throwing DO sql
     // below is the old shape of "unavailable" and no longer the
@@ -320,7 +341,9 @@ describe("ensureStrategyScanSchedule saves the baseline record (#4236)", () => {
       },
       id: { toString: () => "strategy-scan-test" },
     };
-    await agent.ensureStrategyScanSchedule({ userLogin: "venus", environment: "PROD" });
-    expect(scheduleCalls).toHaveLength(1);
+    await expect(
+      agent.ensureStrategyScanSchedule({ userLogin: "venus", environment: "PROD" }),
+    ).rejects.toThrow(/AGENT_DB is not bound/);
+    expect(scheduleCalls).toHaveLength(0);
   });
 });

@@ -47,7 +47,7 @@ export interface FollowupChainSuppressor {
 export interface FollowupChainPorts {
   env: Env;
   sessionKey: () => string;
-  readSettingRaw?: (key: string) => string | null;
+  readSettingRaw?: (key: string) => string | null | Promise<string | null>;
   audit: (type: string, payload: Record<string, unknown>) => void;
   suppressor: FollowupChainSuppressor;
   reportPort: {
@@ -157,7 +157,7 @@ export async function runFollowupReport(
     // verify the row exists via the serve stage. A missing row
     // fails the serve job explicitly (the chain's stop point),
     // exactly like a missing PDF key below.
-    const { serveReportStage } = await import("../../../services/unifiedReportPipeline");
+    const { serveReportStage } = await import("@supra/doc");
     // Issue #6558: NO deadline signal here — serveReportStage
     // reads local ORM rows only (no outbound I/O), so there is
     // nothing to abort; the race is a backstop. This is the one
@@ -286,7 +286,7 @@ export async function runFollowupDeliver(
   // deliveries. Absent reader → env-only, as before.
   const pipelinePolicy = resolvePipelinePolicy(
     ports.env as unknown as Record<string, unknown>,
-    ports.readSettingRaw ? readPipelineSettings(ports.readSettingRaw) : undefined,
+    ports.readSettingRaw ? await readPipelineSettings(ports.readSettingRaw) : undefined,
   );
   if (typeof input.skipReason === "string" && input.skipReason) {
     // Issue #1228 (#1209 F2): the 'completed' notify job was
@@ -506,7 +506,7 @@ export async function runFollowupNotify(
   // per-login settings map rides the notify gate.
   const notifyPolicy = resolvePipelinePolicy(
     ports.env as unknown as Record<string, unknown>,
-    ports.readSettingRaw ? readPipelineSettings(ports.readSettingRaw) : undefined,
+    ports.readSettingRaw ? await readPipelineSettings(ports.readSettingRaw) : undefined,
   );
   if (!shouldNotify(notifyPolicy, event, channel)) {
     result = { status: "skipped", reason: `Pipeline policy disables ${event} notifications on ${channel}.`, channel, event };

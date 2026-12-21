@@ -114,7 +114,6 @@ const EXPECTED_GATES = [
   { route: "/api/v2/sec/etrade/oauth/verifier", method: "POST", permission: "integration:connect", gateway: "evaluateRoutePep" },
   { route: "/auth/public/start", method: "GET", permission: "integration:connect", gateway: "evaluateRoutePep" },
   { route: "/api/v2/sec/public/connect", method: "POST", permission: "integration:connect", gateway: "evaluateRoutePep" },
-  { route: "/api/schedule/goals/approvals/:id/(approve|reject)", method: "POST", permission: "action:approve", gateway: "evaluateRoutePep" },
   { route: "/api/schedules/webhook/followup", method: "POST", permission: "task:create", gateway: "evaluateAgentSchedulePdp" },
   { route: "/api/schedules/approvals/:id/(approve|reject)", method: "POST", permission: "action:approve", gateway: "evaluateAgentSchedulePdp" },
   { route: "/api/v2/sec/admin/service-user/etrade/start", method: "POST", permission: "integration:connect", gateway: "evaluateRoutePep" },

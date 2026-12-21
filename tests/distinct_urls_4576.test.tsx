@@ -55,14 +55,14 @@ describe("reports panel address (#4576)", () => {
     expect(def.page).toBe("reports");
     expect(def.pageView).toBeUndefined();
     expect(def.param).toBe("reportsTab");
-    expect(def.values).toEqual(["reports", "ideas", "track"]);
+    expect(def.values).toEqual(["reports", "ideas", "track", "supradoc"]);
   });
 
   it("gives the MorningDigest button that address", () => {
     // Source pin: the button used to navigate to `?tab=screeners&view=reports`,
     // which renders the Forex screener. The reports panel renders on the
     // `reports` route, so the handler names that route and nothing else.
-    const src = readFileSync(resolve(__dirname, "../src/client/StockHub.tsx"), "utf8");
+    const src = readFileSync(resolve(__dirname, "../src/client/EquityHub.tsx"), "utf8");
     expect(src).toContain('onViewQueue={() => navigateToTab("reports")}');
     expect(src).not.toContain('navigateToTab("screeners", "reports")');
   });
@@ -247,9 +247,10 @@ describe("catalog coverage (#4576)", () => {
     }
   });
 
-  it("covers the checkout topup and the stock-hub run-screen tabs", () => {
+  it("covers the checkout topup and the stock-hub run-screen / v2 screener tabs", () => {
     expect(surface("checkout").values).toContain("topup");
     expect(surface("stock-hub").values).toContain("run-screen");
+    expect(surface("stock-screener-v2").values).toEqual(["screener", "runs"]);
   });
 
   it("keeps every surface value addressable and every page a route", () => {

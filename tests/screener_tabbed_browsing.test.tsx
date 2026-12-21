@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { ScreenersHub, SCREENER_HUB_TABS } from "../src/client/ScreenersHub";
-import { StockHub, STOCK_HUB_TABS } from "../src/client/StockHub";
+import { EquityHub, EQUITYHUB_TABS } from "../src/client/EquityHub";
 import { CapabilityNavBar } from "../src/client/components/CapabilityNavBar";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -33,7 +33,7 @@ describe("ScreenersHub Tabbed Browsing Reference Implementation", () => {
     vi.restoreAllMocks();
   });
 
-  it("exports SCREENER_HUB_TABS without the moved stocks tabs, and STOCK_HUB_TABS carries them (#2896; #2954 moves options/scanner/iv-history to OptionsHub; #2971 moves the own pages out)", () => {
+  it("exports SCREENER_HUB_TABS without the moved stocks tabs, and EQUITYHUB_TABS carries them (#2896; #2954 moves options/scanner/iv-history to OptionsHub; #2971 moves the own pages out)", () => {
     expect(SCREENER_HUB_TABS).toBeDefined();
     expect(SCREENER_HUB_TABS).not.toContain("stocks");
     expect(SCREENER_HUB_TABS).not.toContain("new-screen");
@@ -46,9 +46,9 @@ describe("ScreenersHub Tabbed Browsing Reference Implementation", () => {
     expect(SCREENER_HUB_TABS).not.toContain("schedules");
     expect(SCREENER_HUB_TABS).not.toContain("review");
     expect(SCREENER_HUB_TABS).not.toContain("track-record");
-    expect(STOCK_HUB_TABS).toContain("stocks");
-    expect(STOCK_HUB_TABS).toContain("new-screen");
-    expect(STOCK_HUB_TABS).toContain("research");
+    expect(EQUITYHUB_TABS).toContain("stocks");
+    expect(EQUITYHUB_TABS).toContain("new-screen");
+    expect(EQUITYHUB_TABS).toContain("research");
   });
 
   it("deep-links directly into the tab specified by the canonical ?view param", async () => {
@@ -96,11 +96,11 @@ describe("ScreenersHub Tabbed Browsing Reference Implementation", () => {
     expect(bondsPanel?.hasAttribute("hidden")).toBe(false);
   });
 
-  it("updates URL and history state when switching tabs (StockHub, #2896)", async () => {
+  it("updates URL and history state when switching tabs (EquityHub, #2896)", async () => {
     const pushStateSpy = vi.spyOn(window.history, "pushState");
 
     await act(async () => {
-      root?.render(<StockHub activeEnv="TEST" initialTab="stocks" />);
+      root?.render(<EquityHub activeEnv="TEST" initialTab="stocks" />);
     });
 
     // Find the new-screen tab and click it
@@ -121,9 +121,9 @@ describe("ScreenersHub Tabbed Browsing Reference Implementation", () => {
     expect(newScreenPanel?.hasAttribute("hidden")).toBe(false);
   });
 
-  it("responds to browser back/forward (popstate) events (StockHub, #2896)", async () => {
+  it("responds to browser back/forward (popstate) events (EquityHub, #2896)", async () => {
     await act(async () => {
-      root?.render(<StockHub activeEnv="TEST" initialTab="stocks" />);
+      root?.render(<EquityHub activeEnv="TEST" initialTab="stocks" />);
     });
 
     expect(container?.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain("Stocks");
@@ -142,9 +142,9 @@ describe("ScreenersHub Tabbed Browsing Reference Implementation", () => {
     expect(newScreenPanel?.hasAttribute("hidden")).toBe(false);
   });
 
-  it("preserves mounted tab state across tab switches (retained DOM panels, StockHub, #2896)", async () => {
+  it("preserves mounted tab state across tab switches (retained DOM panels, EquityHub, #2896)", async () => {
     await act(async () => {
-      root?.render(<StockHub activeEnv="TEST" initialTab="stocks" />);
+      root?.render(<EquityHub activeEnv="TEST" initialTab="stocks" />);
     });
 
     // Verify stocks panel is visible

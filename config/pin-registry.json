@@ -63,6 +63,14 @@
    "triggers": []
   },
   {
+   "test": "tests/command_registry_deprecation_pin_7793.test.ts",
+   "kind": "pin",
+   "triggers": [
+    "src/agents/orchestrator",
+    "docs/architecture/transition/deprecations.md"
+   ]
+  },
+  {
    "test": "tests/commercial_externalization_census_5230.test.ts",
    "kind": "census",
    "triggers": [
@@ -152,13 +160,20 @@
    "triggers": []
   },
   {
+   "test": "tests/do_exit_zero_do_pin_7533.test.ts",
+   "kind": "pin",
+   "triggers": [
+    "src/supra"
+   ]
+  },
+  {
    "test": "tests/global_dd_census_2356.test.ts",
    "kind": "census",
    "triggers": [
     "src/actors/cfAgentsAdapter.ts",
     "src/agentic/chainExecutor.ts",
     "src/agents/orchestrator.ts",
-    "src/agents/orchestrator/autopilot.ts",
+    "src/services/autopilotPolicy.ts",
     "src/agents/orchestrator/chatTurnHelpers.ts",
     "src/agents/orchestrator/reportDispatch.ts",
     "src/agents/orchestrator/scheduledCallbacks.ts",
@@ -276,6 +291,19 @@
    "triggers": []
   },
   {
+   "test": "tests/one_way_census_7048.test.ts",
+   "kind": "census",
+   "triggers": [
+    "docs/supra/suprahub.md",
+    "docs/supra/suprapod.md",
+    "docs/architecture/one-way-register.md",
+    "src/supra/supraexp/config/nav-config.json",
+    "src/supra/",
+    "src/client/components/ui/",
+    "tests/one_way_register.json"
+   ]
+  },
+  {
    "test": "tests/options_catalog_census_7543.test.ts",
    "kind": "census",
    "triggers": [
@@ -334,7 +362,7 @@
    "kind": "census",
    "triggers": [
     "src/agents/orchestrator.ts",
-    "src/agents/orchestrator/autopilot.ts",
+    "src/services/autopilotPolicy.ts",
     "src/agents/orchestrator/chatTurnHelpers.ts",
     "src/agents/orchestrator/reportDispatch.ts",
     "src/data/canonicalReportStorePorts.ts",
@@ -387,6 +415,15 @@
    "kind": "pin",
    "triggers": [
     "config/pin-registry.json"
+   ]
+  },
+  {
+   "test": "tests/platform_context_catalogue_census_7758.test.ts",
+   "kind": "census",
+   "triggers": [
+    "src",
+    "src/supra/suprareg/catalogue",
+    "tests/platform_context_catalogue_census_7758.json"
    ]
   },
   {

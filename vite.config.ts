@@ -60,6 +60,9 @@ export default defineConfig({
       { find: "@supra/exp", replacement: configPath("./src/supra/supraexp/index.ts") },
       { find: "@supra/res/taxonomy", replacement: configPath("./src/supra/suprares/taxonomy/index.ts") },
       { find: "@supra/res", replacement: configPath("./src/supra/suprares/index.ts") },
+      { find: "@supra/rsi", replacement: configPath("./src/supra/suprarsi/index.ts") },
+      { find: "@supra/ivv", replacement: configPath("./src/supra/supraivv/index.ts") },
+      { find: "@supra/srv", replacement: configPath("./src/supra/suprasrv/index.ts") },
       { find: "@supra/pub/doors", replacement: configPath("./src/supra/suprapub/doors/deliveryDoors.ts") },
       { find: "@supra/pub/edge", replacement: configPath("./src/supra/suprapub/doors/webhookDoors.ts") },
       { find: "@supra/pub/delivery", replacement: configPath("./src/supra/suprapub/delivery.ts") },
@@ -74,6 +77,7 @@ export default defineConfig({
       { find: "@supra/rec", replacement: configPath("./src/supra/suprarec/index.ts") },
       { find: "@supra/reg/client", replacement: configPath("./src/supra/suprareg/client/index.ts") },
       { find: "@supra/reg/seeding", replacement: configPath("./src/supra/suprareg/seeding/index.ts") },
+      { find: "@supra/reg/operations", replacement: configPath("./src/supra/suprareg/catalogue/operationCatalogue.ts") },
       { find: "@supra/reg", replacement: configPath("./src/supra/suprareg/index.ts") },
       { find: "@supra/set", replacement: configPath("./src/supra/supraset/index.ts") },
       { find: "@supra/lin", replacement: configPath("./src/supra/supralin/index.ts") },
@@ -223,6 +227,8 @@ export default defineConfig({
       { find: "@supra/pre", replacement: configPath("./src/supra/suprapre/index.ts") },
       { find: "@supra/aud", replacement: configPath("./src/supra/supraaud/index.ts") },
       { find: "@supra/doc/publish", replacement: configPath("./src/supra/supradoc/publish.ts") },
+      { find: "@supra/doc/client", replacement: configPath("./src/supra/supradoc/client/index.ts") },
+      { find: "@supra/doc/storage", replacement: configPath("./src/supra/supradoc/storage.ts") },
       { find: "@supra/doc", replacement: configPath("./src/supra/supradoc/index.ts") },
       { find: "@", replacement: configPath("./src") },
     ],
@@ -262,8 +268,13 @@ export default defineConfig({
       "@supra/rec/ports": configPath("./src/supra/suprarec/ports/index.ts"),
       "@supra/rec": configPath("./src/supra/suprarec/index.ts"),
       "@supra/res/taxonomy": configPath("./src/supra/suprares/taxonomy/index.ts"),
+      "@supra/res": configPath("./src/supra/suprares/index.ts"),
+      "@supra/rsi": configPath("./src/supra/suprarsi/index.ts"),
+      "@supra/ivv": configPath("./src/supra/supraivv/index.ts"),
+      "@supra/srv": configPath("./src/supra/suprasrv/index.ts"),
       "@supra/reg/client": configPath("./src/supra/suprareg/client/index.ts"),
       "@supra/reg/seeding": configPath("./src/supra/suprareg/seeding/index.ts"),
+      "@supra/reg/operations": configPath("./src/supra/suprareg/catalogue/operationCatalogue.ts"),
       "@supra/reg": configPath("./src/supra/suprareg/index.ts"),
       "@supra/set": configPath("./src/supra/supraset/index.ts"),
       "@supra/lin": configPath("./src/supra/supralin/index.ts"),
@@ -414,10 +425,14 @@ export default defineConfig({
       "@supra/pre": configPath("./src/supra/suprapre/index.ts"),
       "@supra/aud": configPath("./src/supra/supraaud/index.ts"),
       "@supra/doc/publish": configPath("./src/supra/supradoc/publish.ts"),
+      "@supra/doc/client": configPath("./src/supra/supradoc/client/index.ts"),
+      "@supra/doc/storage": configPath("./src/supra/supradoc/storage.ts"),
       "@supra/doc": configPath("./src/supra/supradoc/index.ts"),
       "cloudflare:workers": configPath("./tests/stubs/cloudflareWorkers.ts"),
-      // The /workflows alias stays: both workflow classes are
-      // still ThinkWorkflow by ADR 0004 W13.
+      // The /workflows alias stays for tests that import the SDK
+      // specifier directly (think-harness-stub); no src/ module
+      // imports it since the SupraFlo host decoupling (plain
+      // WorkflowEntrypoint via tests/stubs/cloudflareWorkers.ts).
       "@cloudflare/think/workflows": configPath("./tests/stubs/cloudflareThinkWorkflows.ts"),
       // Issue #2003 (tracker #1951): TEST-ONLY bare alias, fully
       // replacing "@cloudflare/think" under Node vitest. The real
