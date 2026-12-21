@@ -40,7 +40,11 @@ vi.mock("@supra/sec/doors/resolveApiCaller", () => ({
   resolveApiCaller: vi.fn(),
 }));
 
-vi.mock("../src/services/unifiedReportPipeline", () => ({
+// Spread the real barrel (#7800): the import graph now reaches
+// registerSupraDocMcpTools through commands.ts, so a one-export mock
+// no longer satisfies it. Only runReportPipeline is stubbed.
+vi.mock("@supra/doc", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@supra/doc")>()),
   runReportPipeline: vi.fn(),
 }));
 
@@ -50,7 +54,7 @@ import {
   readPersistedTechnicalsBars,
 } from "@supra/tap";
 import { resolveApiCaller } from "@supra/sec/doors/resolveApiCaller";
-import { runReportPipeline } from "../src/services/unifiedReportPipeline";
+import { runReportPipeline } from "@supra/doc";
 import { handleHuntApiRoutes } from "../src/api/huntHonoApp";
 import {
   handleOpportunityHuntRoutes,

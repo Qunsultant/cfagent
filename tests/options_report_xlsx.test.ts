@@ -11,7 +11,7 @@ import {
   generateOptionsXlsx,
   optionsXlsxFileName,
   parseOptionsXlsx,
-} from "../src/trading/optionsReportXlsx";
+} from "@supra/doc";
 import type { OptionScreenResult } from "../src/types";
 
 function fixture(contracts: OptionScreenResult["contracts"]): OptionScreenResult {

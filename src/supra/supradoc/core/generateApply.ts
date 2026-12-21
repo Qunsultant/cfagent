@@ -92,7 +92,7 @@
 import {
   GENERATE_APPLY_STEP,
   generateNotConfigured,
-} from "../../../services/generatePipelineJobs";
+} from "./generateJobs";
 
 // The step name, re-exported so hosts and tests resolve the step
 // through this module (the registerGenerateStep pattern: tests call
@@ -109,8 +109,8 @@ import {
   type GenerateFormat,
   type GenerateJobDefinition,
   type GenerateJobRegistry,
-} from "../../../services/generateJobs";
-import { bytesToBase64 } from "../../../services/reportBlobStore";
+} from "./generateJobs";
+import { bytesToBase64 } from "../adapters/reportBlobStore";
 import type {
   GeneratedCanonicalRecord,
   GeneratedDatasetStore,
@@ -127,18 +127,12 @@ import {
   type JobStepResult,
 } from "../../../services/jobPipelineSteps";
 import type { AnalyzedDatasetStore } from "../../../data/analyzedDatasetPorts";
-import { scrubFailureMessage, type ScreenerPdfOptions } from "../../../trading";
+import { scrubFailureMessage } from "../../../trading";
+import { type ScreenerPdfOptions } from "../index";
 import { getServiceUserLogin } from "@supra/sec/identity/serviceIdentity";
 import type { Env } from "../../../types";
-import {
-  RESEARCH_CSV_COLUMNS,
-  RESEARCH_IDEA_COLUMNS,
-  RESEARCH_SYMBOL_EVALUATION_COLUMNS,
-  generateResearchReportXlsx,
-  researchIdeaRows,
-  researchReportFileName,
-  researchSymbolEvaluationRows,
-} from "../../../trading";
+import { RESEARCH_CSV_COLUMNS, RESEARCH_IDEA_COLUMNS, RESEARCH_SYMBOL_EVALUATION_COLUMNS, researchIdeaRows, researchReportFileName, researchSymbolEvaluationRows } from "../../../trading";
+import { generateResearchReportXlsx } from "../index";
 import { generateReport } from "./engine";
 import { createDefaultSupraDocRegistries } from "./contentRenderers";
 import { renderTabularCsv, type TabularTable } from "./tabular";

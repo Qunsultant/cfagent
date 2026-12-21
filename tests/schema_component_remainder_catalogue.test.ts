@@ -65,7 +65,7 @@ import {
   diffSchema,
   type SchemaModel,
 } from "../src/data/schemaComponent/equalityHarness";
-import { DoSqliteCanonicalReportStore } from "../src/data/doSqliteCanonicalReportStoreAdapter";
+import { DoSqliteCanonicalReportStore } from "@supra/doc/storage";
 import { SqlIvHistoryStore } from "../src/data/doSqliteIvHistoryAdapter";
 import {
   DoSqliteJobPipelineStores,
@@ -432,7 +432,7 @@ async function driveAll(): Promise<BaseCapture[]> {
     const orm = new DatabaseORM(rec as never);
     orm.initializeSchema("p3-generator");
   });
-  await cap("CanonicalReportEnsure", "data/doSqliteCanonicalReportStoreAdapter.ts", "ensureSchema()", (rec) =>
+  await cap("CanonicalReportEnsure", "supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts", "ensureSchema()", (rec) =>
     new DoSqliteCanonicalReportStore(rec as never).ensureSchema(),
   );
   {
@@ -440,7 +440,7 @@ async function driveAll(): Promise<BaseCapture[]> {
     await new DoSqliteCanonicalReportStore(rec as never).ensureSchema();
     captures.push({
       adapter: "CanonicalReportEnsureDrop",
-      file: "data/doSqliteCanonicalReportStoreAdapter.ts",
+      file: "supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts",
       trigger: "ensureSchema() [wrong-shape index_info]",
       queries: rec.queries,
     });
@@ -515,7 +515,7 @@ const P3_DELEGATED_FILES = [
   "data/d1ResourceRollupAdapter.ts",
   "data/d1ResourceUsageAdapter.ts",
   "data/doSqliteAsyncJobAdapter.deprecated.ts",
-  "data/doSqliteCanonicalReportStoreAdapter.ts",
+  "supra/supradoc/adapters/doSqliteCanonicalReportStoreAdapter.ts",
   "data/doSqliteIvHistoryAdapter.ts",
   "data/doSqliteJobPipelineAdapter.ts",
   // Issue #6101 — data/doSqliteJobRunRecordAdapter.ts is deleted
@@ -725,7 +725,19 @@ describe("remainder catalogue — P3 long tail + ALTER reconciliation (#7279, re
         ]);
         continue;
       }
-      const expQueries = base[i].queries;
+      // #7893: OrmInitializeSchema no longer ensures DO mas_reports
+      // (reports are D1 agent_reports only) and no longer seeds
+      // marketplace rows into DO (D1 ensureD1Marketplace seeds).
+      // The frozen base capture stays as before-evidence; the
+      // expected list drops exactly those two blocks.
+      const expQueries =
+        base[i].adapter === "OrmInitializeSchema"
+          ? base[i].queries.filter(
+              (q) =>
+                !/mas_reports/.test(q) &&
+                !/^\s*(SELECT COUNT\(\*\) AS count FROM|INSERT INTO) mas_(categories|external_ads|ads)\b/.test(q),
+            )
+          : base[i].queries;
       const actQueries = actual[i].queries;
       expect(actQueries, `capture ${i} (${base[i].adapter}) length`).toHaveLength(
         expQueries.length,

@@ -58,10 +58,12 @@ import {
 import {
   ETF_EXCLUDE_SYMBOLS,
   INDEX_REFRESH_INDICES,
-  ISHARES_HOLDINGS_PRODUCTS,
-  ISHARES_HOLDINGS_URL_TEMPLATE,
   WIKIPEDIA_INDEX_USER_AGENT,
 } from "../../../../services/indexListJob";
+import {
+  ISHARES_HOLDINGS_PRODUCTS,
+  ISHARES_HOLDINGS_URL_TEMPLATE,
+} from "../../adapters/providers/ishares/holdingsCsvFetcher";
 
 export type FeedJobConfigSource = "env" | "d1" | "file";
 

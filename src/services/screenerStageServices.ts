@@ -65,9 +65,9 @@ import {
 } from "@supra/tap";
 import { ScreenerTaskLedger, evaluateScreenerOutcome } from "./screenerTaskLedger";
 import { applyPortfolioContextToOpportunities } from "./portfolioContextRanking";
-import { generateStockReportArtifacts } from "./stockReportArtifacts";
-import { generateAndStoreGoalScreenArtifacts } from "./goalScreenReports";
-import { getReportPdf } from "./reportBlobStore";
+import { generateStockReportArtifacts } from "@supra/doc";
+import { generateAndStoreGoalScreenArtifacts } from "@supra/doc";
+import { getReportPdf } from "@supra/doc/storage";
 import { ETradeService } from "./etrade";
 import { createD1McpStore } from "../data/d1McpStore";
 import { checkAndChargeUserRequestQuotaAsync, resolveUserRequestQuota } from "@supra/sec/throttle/userRequestQuota";

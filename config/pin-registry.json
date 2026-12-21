@@ -160,6 +160,13 @@
    "triggers": []
   },
   {
+   "test": "tests/do_exit_zero_do_pin_7533.test.ts",
+   "kind": "pin",
+   "triggers": [
+    "src/supra"
+   ]
+  },
+  {
    "test": "tests/global_dd_census_2356.test.ts",
    "kind": "census",
    "triggers": [
@@ -408,6 +415,15 @@
    "kind": "pin",
    "triggers": [
     "config/pin-registry.json"
+   ]
+  },
+  {
+   "test": "tests/platform_context_catalogue_census_7758.test.ts",
+   "kind": "census",
+   "triggers": [
+    "src",
+    "src/supra/suprareg/catalogue",
+    "tests/platform_context_catalogue_census_7758.json"
    ]
   },
   {

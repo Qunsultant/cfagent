@@ -25,6 +25,7 @@
 
 import type { AgentName } from "../../../types";
 import { DatabaseORM, type SqlStorage } from "../../../orm";
+import { deleteMessagesBySessionD1, requireMessageDb } from "../../../data/d1MessageAdapter";
 import type { MemoryRecord } from "../../../types";
 import { runRestTool } from "./restToolBridge";
 import {
@@ -241,10 +242,10 @@ export async function handleMemoryResetRoutes(
       await deps.clearConversationMessages();
       const purge = url.searchParams.get("purge") !== "false";
       if (purge) {
-        // #2345: the purge is the message port's session delete
-        // now — the raw DELETE that used to run here is retired.
-        const orm = deps.getOrm?.() ?? (deps.ensureTables ? new DatabaseORM(deps.ensureTables()) : undefined);
-        orm?.messages.deleteBySessionId(sessionId);
+        // #7977: transcripts/message log live in D1 mas_messages;
+        // purge is session-scoped and fail-closed (unbound
+        // AGENT_DB throws, no DO fallback).
+        await deleteMessagesBySessionD1(requireMessageDb(deps.env ?? {}), sessionId);
         deps.audit("history.purged", "orchestrator", {});
       } else {
         deps.audit("history.cleared", "orchestrator", {});

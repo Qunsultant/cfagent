@@ -18,23 +18,51 @@
  * caused it must move the operation into its capability service with
  * generated v2 API + MCP doors instead — never raise a baseline.
  *
+ * Audit 2026-12-20 (#7793 coordination slice, CLO-arsi): the remaining
+ * consumers were re-derived from main. Direct registration already
+ * landed for SupraPub/SupraTik/SupraSet/SupraSec/SupraLin/SupraRes
+ * (server.registerTool from the capability home, composed in
+ * src/mcps/v2/server.ts); SupraDoc direct registration rides its own
+ * PR. What remains on the registry: 157 self.registerTool sites in
+ * src/mcps/openaimp/commands.ts + 9 bootstrap domain commands, the
+ * 8 registry consumers below, and 2 agent platformTurnTools
+ * consumers. The audit found three blind spots in this pin, closed
+ * here: (1) allowlists were subset checks, so a migrated consumer
+ * left a stale entry that silently re-admitted a future consumer;
+ * (2) a registration drop without lowering the baseline passed, so
+ * the ratchet never actually ratcheted; (3) an agent importing
+ * McpToolFactory from mcps/openaimp/commands (src/agents/mcpAdapter.ts,
+ * manage_session_memory) bypassed the registry-import census entirely,
+ * and executePlatformCommand importers were not censused at all.
+ * Allowlists and baselines are now exact: shrinking requires removing
+ * the entry / lowering the baseline in the same PR.
+ *
+ * Shrink 2026-12-20 (#7800 SupraDoc direct MCP registration): the three
+ * report-asset command registrations left commands.ts; SupraDoc tools
+ * register directly from the capability home through one adapter call
+ * site, so self.registerTool sites drop 157 -> 155 and the baseline
+ * ratchets 166 -> 164 in the same PR.
+ *
  * Counting rules:
  *  - Command registrations: `self.registerTool(` call sites in
- *    src/mcps/openaimp/commands.ts (157) plus
+ *    src/mcps/openaimp/commands.ts (155) plus
  *    `registerBootstrapDomainCommand("` calls in
- *    src/services/platformDomainCommands.ts (9) = 166. The two direct
+ *    src/services/platformDomainCommands.ts (9) = 164. The two direct
  *    `PlatformCommandRegistry.registerTool(` sites are the register
  *    function and the bootstrap wrapper themselves, pinned separately
- *    at <= 2 so a new direct registration anywhere also fails.
+ *    at exactly 2 so a new direct registration anywhere also fails.
  *    `server.registerTool(` is NOT counted: that is the MCP server door
  *    registering its tools, the desired end state.
  *  - Registry consumers: files importing from a `platformCommandRegistry`
- *    module path — the 8-file allowlist below.
+ *    module path — the 8-file allowlist below, exact.
  *  - Agent consumers: files under src/agents/** importing
  *    `platformCommandRegistry` (baseline ZERO — no agent may import the
- *    registry, ever) or `platformTurnTools` direct execution (the
+ *    registry, ever), `platformTurnTools` direct execution (the
  *    2-file shrink-only allowlist below, retired when the orchestrator
- *    is back on the built-in MCP client).
+ *    is back on the built-in MCP client), or `McpToolFactory` from the
+ *    commands layer (the 1-file shrink-only allowlist below).
+ *  - Execution consumers: files importing `executePlatformCommand` —
+ *    the 5-file allowlist below, exact.
  */
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
@@ -49,7 +77,7 @@ const SRC_DIR = path.join(REPO_ROOT, "src");
 const SCANNED_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
 
 /** #7793 shrink-only baselines — lower these as slices land, never raise. */
-const REGISTRATION_BASELINE = 166;
+const REGISTRATION_BASELINE = 164;
 const DIRECT_REGISTRATION_BASELINE = 2;
 
 const REGISTRY_CONSUMER_ALLOWLIST = [
@@ -66,6 +94,23 @@ const REGISTRY_CONSUMER_ALLOWLIST = [
 const AGENT_TURN_TOOLS_ALLOWLIST = [
   "src/agents/orchestrator.ts",
   "src/agents/orchestrator/chatTurnHelpers.ts",
+];
+
+/**
+ * Agent files importing McpToolFactory from the commands layer —
+ * direct in-process execution that bypasses both the registry census
+ * and the built-in MCP client. Shrink-only; retired when
+ * manage_session_memory moves behind its capability door (#7793).
+ */
+const AGENT_COMMAND_FACTORY_ALLOWLIST = ["src/agents/mcpAdapter.ts"];
+
+/** Files importing executePlatformCommand — exact, shrink-only. */
+const EXECUTE_PLATFORM_COMMAND_ALLOWLIST = [
+  "src/mcps/openaimp/index.ts",
+  "src/mcps/scanner/workerScannerHandler.ts",
+  "src/server/routes/handlers/payments.ts",
+  "src/services/platformTurnTools.ts",
+  "src/supra/supraflo/core/asyncJobs.ts",
 ];
 
 function walk(dir: string): string[] {
@@ -94,6 +139,14 @@ function importersOf(moduleName: string): string[] {
   return FILES.filter((f) => re.test(f.text)).map((f) => f.rel).sort();
 }
 
+function symbolImportersOf(symbol: string): string[] {
+  const re = new RegExp(
+    `import\\s*\\{[^}]*\\b${symbol}\\b[^}]*\\}\\s*from\\s*["']`,
+    "s",
+  );
+  return FILES.filter((f) => re.test(f.text)).map((f) => f.rel).sort();
+}
+
 describe("issue #7793 — command registry deprecation pin", () => {
   it("command registrations only shrink (no new registrations)", () => {
     const selfRegistrations = FILES.reduce(
@@ -108,8 +161,10 @@ describe("issue #7793 — command registry deprecation pin", () => {
     const total = selfRegistrations + bootstrapRegistrations;
     expect(
       total,
-      `command registrations rose to ${total} (baseline ${REGISTRATION_BASELINE}, #7793 shrink-only): move the operation into its capability service with generated doors instead of registering a command`,
-    ).toBeLessThanOrEqual(REGISTRATION_BASELINE);
+      total > REGISTRATION_BASELINE
+        ? `command registrations rose to ${total} (baseline ${REGISTRATION_BASELINE}, #7793 shrink-only): move the operation into its capability service with generated doors instead of registering a command`
+        : `command registrations dropped to ${total} (baseline ${REGISTRATION_BASELINE}): lower REGISTRATION_BASELINE to ${total} in this PR so the ratchet holds (#7793)`,
+    ).toBe(REGISTRATION_BASELINE);
   });
 
   it("direct PlatformCommandRegistry.registerTool sites only shrink", () => {
@@ -120,19 +175,16 @@ describe("issue #7793 — command registry deprecation pin", () => {
     );
     expect(
       direct,
-      `direct registry registration sites rose to ${direct} (baseline ${DIRECT_REGISTRATION_BASELINE}, #7793 shrink-only)`,
-    ).toBeLessThanOrEqual(DIRECT_REGISTRATION_BASELINE);
+      `direct registry registration sites are ${direct} (baseline ${DIRECT_REGISTRATION_BASELINE}, #7793 shrink-only exact): a rise registers a new command; a drop must lower the baseline in the same PR`,
+    ).toBe(DIRECT_REGISTRATION_BASELINE);
   });
 
-  it("no new consumers of platformCommandRegistry beyond the allowlist", () => {
+  it("registry consumers match the allowlist exactly (no new, no stale)", () => {
     const consumers = importersOf("platformCommandRegistry");
-    const fresh = consumers.filter(
-      (c) => !REGISTRY_CONSUMER_ALLOWLIST.includes(c),
-    );
     expect(
-      fresh,
-      `new platformCommandRegistry consumer(s) ${fresh.join(", ")} (#7793: consume the capability service through its v2 API or MCP door)`,
-    ).toEqual([]);
+      consumers,
+      `platformCommandRegistry consumers diverged from the #7793 allowlist: a new consumer must consume the capability service through its v2 API or MCP door; a migrated consumer must remove its allowlist entry in the same PR`,
+    ).toEqual([...REGISTRY_CONSUMER_ALLOWLIST].sort());
   });
 
   it("no agent imports the command registry (baseline zero)", () => {
@@ -145,16 +197,31 @@ describe("issue #7793 — command registry deprecation pin", () => {
     ).toEqual([]);
   });
 
-  it("agent direct-execution (platformTurnTools) consumers only shrink", () => {
+  it("agent direct-execution (platformTurnTools) consumers match exactly", () => {
     const agentConsumers = importersOf("platformTurnTools").filter((c) =>
       c.startsWith("src/agents/"),
     );
-    const fresh = agentConsumers.filter(
-      (c) => !AGENT_TURN_TOOLS_ALLOWLIST.includes(c),
+    expect(
+      agentConsumers,
+      `agent platformTurnTools consumers diverged from the #7793 shrink-only allowlist: a new consumer executes in-process instead of through the built-in MCP client; a retired consumer must remove its entry in the same PR`,
+    ).toEqual([...AGENT_TURN_TOOLS_ALLOWLIST].sort());
+  });
+
+  it("agent McpToolFactory consumers match exactly (commands-layer bypass)", () => {
+    const agentConsumers = symbolImportersOf("McpToolFactory").filter((c) =>
+      c.startsWith("src/agents/"),
     );
     expect(
-      fresh,
-      `new agent platformTurnTools consumer(s) ${fresh.join(", ")} (#7793 shrink-only allowlist; retired when the orchestrator is back on the built-in MCP client)`,
-    ).toEqual([]);
+      agentConsumers,
+      `agent McpToolFactory consumers diverged from the #7793 shrink-only allowlist: agents consume our MCP server through the built-in MCP client, never the commands layer directly; a retired consumer must remove its entry in the same PR`,
+    ).toEqual([...AGENT_COMMAND_FACTORY_ALLOWLIST].sort());
+  });
+
+  it("executePlatformCommand consumers match the allowlist exactly", () => {
+    const consumers = symbolImportersOf("executePlatformCommand");
+    expect(
+      consumers,
+      `executePlatformCommand consumers diverged from the #7793 allowlist: a new consumer executes through the deprecated registry instead of the capability door; a migrated consumer must remove its entry in the same PR`,
+    ).toEqual([...EXECUTE_PLATFORM_COMMAND_ALLOWLIST].sort());
   });
 });

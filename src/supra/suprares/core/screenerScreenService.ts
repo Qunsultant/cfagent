@@ -129,7 +129,7 @@ export function createScreenerScreenService(
       throw new ScreenerServiceError(
         401,
         "An authenticated E*TRADE account is required.",
-        { details: { success: false } },
+        { code: "FAILURE_AUTH_NO_SESSION", details: { success: false } },
       );
     }
     const method = input.method ?? "POST";
@@ -155,6 +155,7 @@ export function createScreenerScreenService(
         throw new ScreenerServiceError(
           400,
           `preset "${presetId}" is an options preset and cannot filter a stock screen. No screen ran.`,
+          { code: "FAILURE_SCREENER_REQUEST_INVALID" },
         );
       }
       const explicit = { ...filters };
@@ -174,6 +175,7 @@ export function createScreenerScreenService(
         throw new ScreenerServiceError(
           400,
           err instanceof Error ? err.message : String(err),
+          { code: "FAILURE_SCREENER_REQUEST_INVALID" },
         );
       }
     }
@@ -218,7 +220,7 @@ export function createScreenerScreenService(
         readSettingRaw: deps.readSettingRaw,
       });
       if (!specResult.ok) {
-        throw new ScreenerServiceError(400, specResult.error);
+        throw new ScreenerServiceError(400, specResult.error, { code: "FAILURE_SCREENER_REQUEST_INVALID" });
       }
       const universe = specResult.spec.universe;
       const spec = {
@@ -287,6 +289,7 @@ export function createScreenerScreenService(
           throw new ScreenerServiceError(
             502,
             failedShards[0]?.error || `${tenantProviderLabel} unavailable`,
+            { code: "FAILURE_SCREEN_RUN_FAILED" },
           );
         }
         return {
@@ -327,6 +330,7 @@ export function createScreenerScreenService(
         if (error.includes("already running")) {
           const details = screenAlreadyRunningDetails(screenErr);
           throw new ScreenerServiceError(429, "Screen already running", {
+            code: "FAILURE_SCREENER_ALREADY_RUNNING",
             details: { message: error, retryable: true, runId: details?.runId ?? null, status: details?.status ?? "running" },
           });
         }
@@ -335,11 +339,13 @@ export function createScreenerScreenService(
         if (error.includes("quota exceeded")) {
           const details = quotaExceededDetails(screenErr);
           throw new ScreenerServiceError(429, "Request quota exceeded", {
+            code: "FAILURE_SCREENER_QUOTA_EXCEEDED",
             details: { message: error, retryable: true, limit: details?.limit ?? null, usage: details?.usage ?? null, window: details?.window ?? null, resetAt: details?.resetAtIso ?? null, resetAtMs: details?.resetAtMs ?? null },
           });
         }
         if (error.includes("quota unavailable")) {
           throw new ScreenerServiceError(503, "Request quota unavailable", {
+            code: "FAILURE_SCREENER_QUOTA_UNAVAILABLE",
             details: { message: error, retryable: true },
           });
         }
@@ -363,6 +369,7 @@ export function createScreenerScreenService(
         throw new ScreenerServiceError(
           502,
           result.error || `${tenantProviderLabel} unavailable`,
+          { code: "FAILURE_SCREEN_RUN_FAILED" },
         );
       }
       return {
@@ -393,6 +400,7 @@ export function createScreenerScreenService(
       throw new ScreenerServiceError(
         500,
         err instanceof Error ? err.message : "Failed to run market-data screener",
+        { code: "FAILURE_UNEXPECTED_ERROR" },
       );
     }
   }

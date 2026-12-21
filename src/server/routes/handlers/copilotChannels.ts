@@ -118,7 +118,7 @@ import {
   VOICE_TTS_MODEL_FAILED,
   type VoiceSurfaceId,
 } from "../../../services/copilotVoiceBackend";
-import { base64ToBytes } from "../../../services/reportBlobStore";
+import { base64ToBytes } from "@supra/doc/storage";
 import { resolveTenantBroker } from "../../../services/tenantProviders";
 import { resolveAiModelName } from "../../../agents/model";
 import {

@@ -640,7 +640,9 @@ export async function executeScreenerInput(
       res = Response.json(err.toBody(), { status: err.status });
     } else {
       const message = err instanceof Error ? err.message : String(err);
-      res = Response.json({ error: message }, { status: 500 });
+      // #8018: never a codeless 500 — the page surfaces catalogued
+      // codes by name; a generic failure names itself too.
+      res = Response.json({ error: message, code: "FAILURE_UNEXPECTED_ERROR" }, { status: 500 });
     }
   }
   return projectResponse(id, res);

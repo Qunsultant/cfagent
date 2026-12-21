@@ -43,8 +43,8 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { DoSqliteCanonicalReportStore } from "../src/data/doSqliteCanonicalReportStoreAdapter";
-import type { InsertCanonicalReportRow } from "../src/data/canonicalReportStorePorts";
+import { DoSqliteCanonicalReportStore } from "@supra/doc/storage";
+import type { InsertCanonicalReportRow } from "@supra/doc/storage";
 import { storeReportAtGeneration } from "../src/services/scheduledReports";
 
 /** SqlStorage-shaped executor over node:sqlite (real semantics). */

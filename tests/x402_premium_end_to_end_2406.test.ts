@@ -21,7 +21,7 @@ import {
   TRADING_PAID_SERVICES,
   payerScopeId,
 } from "../src/services/agenticPayments";
-import { createInMemoryCanonicalReportStorePorts } from "../src/data/createCanonicalReportStorePorts";
+import { createInMemoryCanonicalReportStorePorts } from "@supra/doc/storage";
 import { describeX402PaymentPath } from "../src/services/x402PaymentPath";
 import type { X402ClaimVerifier } from "../src/services/x402Verifier";
 import { describeChallenge } from "../src/client/x402Pay";

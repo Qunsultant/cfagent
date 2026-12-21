@@ -16,7 +16,7 @@ import {
   generateOptionsXlsx,
   optionsXlsxFileName,
   parseOptionsXlsx,
-} from "../src/trading/optionsReportXlsx";
+} from "@supra/doc";
 import type { OpportunityScanResult } from "../src/trading/options/opportunityScanner";
 import type { OptionScreenResult } from "../src/types";
 

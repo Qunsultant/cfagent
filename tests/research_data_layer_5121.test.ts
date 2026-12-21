@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createTenantAwareCanonicalReportStore } from "../src/services/canonicalReportLeg";
+import { createTenantAwareCanonicalReportStore } from "@supra/doc/storage";
 import type { ResearchReport } from "../src/services/researchPipeline";
 import type { ResearchTask } from "../src/services/researchTaskLedger";
 import {

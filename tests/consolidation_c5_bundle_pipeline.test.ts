@@ -21,7 +21,7 @@ import {
   normalizeBundleCandidates,
   type BundleCandidateInput,
 } from "../src/services/recommendationBundle";
-import { storeReportStage } from "../src/services/unifiedReportPipeline";
+import { storeReportStage } from "@supra/doc";
 import { completeBundleRoute } from "../src/server/routes/handlers/etradeBrokerBundle";
 import type { StrategyCandidate, StrategyLeg } from "../src/trading/options/strategyEngine";
 import type { FalsificationInput } from "../src/services/researchFalsification";

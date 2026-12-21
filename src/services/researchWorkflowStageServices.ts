@@ -69,9 +69,9 @@ import { failedPublication, publicationFromGenerateStageOutput } from "@supra/pu
 import { createReportConfirmationAdapter } from "../data/createReportConfirmationPorts";
 import { createReportConfirmationInD1 } from "../data/createReportConfirmationPorts";
 import { REPORT_CONFIRMATION_TTL_MS_DEFAULT as REPORT_CONFIRMATION_TTL_MS } from "@supra/set";
-import { getReportPdf, type BlobStorage } from "./reportBlobStore";
+import { getReportPdf, type BlobStorage } from "@supra/doc/storage";
 import { JobStepRegistry, directStepContextFields } from "./jobPipelineSteps";
-import { GenerateJobRegistry } from "./generateJobs";
+import { GenerateJobRegistry } from "@supra/doc";
 import {
   GENERATE_APPLY_STEP,
   registerSupraDocGenerateStep,

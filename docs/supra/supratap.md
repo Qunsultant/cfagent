@@ -85,3 +85,32 @@ around the one capability boundary above, secure by fail-closed named refusals,
 scalable through the Cloudflare mapping in [`supralab.md`](supralab.md), reusable
 through the one definition/implementation rule, and maintainable through the
 landed-vs-open evidence in this document.
+
+## ORM-core family D1 adapters (issue 7980, Orchestrator extraction PR3)
+
+The mini-ORM families CDO's adapter program (issue 7530) explicitly
+excludes — `mas_memory`, `mas_watchlists`, `mas_transactions`,
+`mas_promotions`, `mas_options_chain_cache`, `webhook_replay_nonces`,
+and the `mas_events` reader — now have D1 adapters behind async ports
+(`AsyncMemoryPort`, `AsyncWatchlistPort`, `AsyncTransactionLedgerPort`,
+`AsyncPromotionsPort`, `AsyncOptionsChainCachePort`,
+`AsyncWebhookReplayPort`, `AsyncEventLogReaderPort`), composed
+fail-closed from `AGENT_DB` by `createOrmFamilyPorts`
+(`src/data/createOrmFamilyPorts.ts`): unbound binding throws, never a
+DO or in-memory fallback. One generic async D1 repository engine
+(`src/data/d1RepositoryAdapter.ts`, generalized from the trades D1
+adapter) implements the full repository vocabulary with D-E
+verification rules for every family; column maps derive from the
+drizzle schema, the single source of truth. Runs/aliases and
+screening-activity adapters are CDO's in-flight build (PR 7839) and
+are not duplicated here. Consumer cutover (async-ifying sync
+consumers, deleting the `createOrmPorts(sql)`/`getOrm()` DO
+compositions, archiving DO adapters after zero consumers) sequences
+after PR 7904/7978 and PR 7839 merge, because partial per-path wiring
+would create dual DO+D1 residency. Design:
+`docs/architecture/design/supratap-design.md`. Conformance:
+`tests/orm_family_d1_7980.test.ts` (family census derived from the
+composition root, not a hand count).
+
+- #8032: iShares holdings CSV adapter (Russell universes) lives in `src/supra/supratap/adapters/providers/ishares/holdingsCsvFetcher.ts`, exported via the `@supra/tap` barrel; standard structure core/ports/adapters/doors/seeds + index.ts complete; non-standard `feed/` and `config/` fold-in remains #7553 programme work.
+**DO-exit D1 adapters (#7530):** `src/supra/supratap/adapters/d1EnrichmentAdapter.ts` landed in the capability home as portable ANSI SQL D1 adapters (no runtime DDL, no SQLite-specific SQL; census `docs/architecture/data/do-adapter-census-7530.md`). Consumers move off the DO adapters in the consumer async-ification slice; until then these adapters are landed-but-not-yet-consumed, not a completed migration.

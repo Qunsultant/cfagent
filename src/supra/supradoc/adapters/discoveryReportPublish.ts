@@ -10,14 +10,13 @@
  * happened, and its record must land either way.
  */
 
-import {
-  discoveryReportFileName,
-  generateDiscoveryReportCsv,
-  generateDiscoveryReportPdf,
-  generateDiscoveryReportXlsx,
-  type DiscoveryReportArtifactOutcome,
-  type DiscoveryReportInput,
-} from "../../../trading";
+import { discoveryReportFileName, type DiscoveryReportArtifactOutcome, type DiscoveryReportInput } from "../../../trading";
+// Direct renderer imports, never the own barrel: the barrel exports
+// the tabular (csv-stringify) leg, and this adapter is reachable from
+// the client graph via scheduledReports (#7213 Buffer invariant).
+import { generateDiscoveryReportCsv } from "../core/renderers/discoveryReportCsv";
+import { generateDiscoveryReportPdf } from "../core/renderers/discoveryReportPdf";
+import { generateDiscoveryReportXlsx } from "../core/renderers/discoveryReportXlsx";
 import { codedMessage } from "../../../outcomes/outcomeAspects";
 import { createStructuredLogger } from "../../../observability/structuredLogger";
 import { createObservabilitySink } from "../../../observability/createObservabilityPorts";
@@ -64,7 +63,7 @@ export async function generateAndStoreDiscoveryReport(args: {
   }
   const { withRetry } = await import("../../../services/resilience");
   const { resolvePipelinePolicy } = await import("@supra/set");
-  const { putReportPdf } = await import("../../../services/reportBlobStore");
+  const { putReportPdf } = await import("./reportBlobStore");
   const policy = resolvePipelinePolicy(args.env as Record<string, unknown>, args.settings).retry.report;
   const id = reportId(args.input);
 

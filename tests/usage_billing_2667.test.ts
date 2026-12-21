@@ -35,7 +35,7 @@ import {
 import { DatabaseORM } from "../src/orm";
 import { MockSqlStorage } from "./mock-sql";
 import { ensureSharedTable } from "../src/data/ormSchema";
-import { createCanonicalReportStorePorts } from "../src/data/createCanonicalReportStorePorts";
+import { createCanonicalReportStorePorts } from "@supra/doc/storage";
 import { ensureMasRetentionIndexes } from "../src/data/masRetentionIndexSchema";
 import {
   createD1CommercialDb,
