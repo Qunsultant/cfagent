@@ -404,7 +404,7 @@ errors must not leak (generic 403s; the one named exception,
 (landing page, A2A agent-card discovery, strategy pages, scanner) are
 recorded residuals with their protection stated, not vulnerabilities
 hidden or secrets claimed. A2A token names distinguish inbound vs
-outbound; staged-but-unread tokens are named as such. Current defect,
+outbound; staged-but-unread tokens are named as such — Staged: deployed, no reader yet: present on the Worker so a reader can land without a second configuration change, configuring nothing today, never a claim that a channel exists. Current defect,
 file-only: five documented settings operations 404 at runtime and the
 MCP catalogue payload is invalid (#7924) — documented is not working.
 
