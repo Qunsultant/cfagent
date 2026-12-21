@@ -3849,6 +3849,15 @@ const BASELINE: Array<[string, string, number]> = [
   // Yahoo-only modes on the Fluent screener surface name the data
   // provider verbatim (mode ids + labels); naming it is the feature.
   ["src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx", "yahoo", 15],
+  // #8016 INTEGRATION: the SupraReg catalogue is the one vocabulary
+  // definition home — mode axes and the provider x dataset matrix
+  // name providers by design; every duplicate list elsewhere was
+  // removed in the same PR (census rows for the former lists shrink).
+  ["src/supra/suprareg/catalogue/modes.ts", "yahoo", 6],
+  ["src/supra/suprareg/catalogue/vocabulary.ts", "etrade", 2],
+  ["src/supra/suprareg/catalogue/vocabulary.ts", "alpaca", 2],
+  ["src/supra/suprareg/catalogue/vocabulary.ts", "yahoo", 4],
+  ["src/supra/suprareg/catalogue/vocabulary.ts", "nasdaq", 5],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));
