@@ -47,7 +47,7 @@ import {
   deriveSupraSecMcpToolName,
   deriveSupraSecOperationRemainder,
 } from "@supra/sec";
-import { SUPRASET_DOOR_OPERATIONS } from "@supra/set";
+import { SUPRASET_ALL_DOOR_OPERATIONS } from "@supra/set";
 import { SUPRATIK_DOOR_OPERATIONS } from "@supra/tik";
 import { SCREENER_OPERATIONS } from "../../suprares/doors/screenerRoutes";
 import {
@@ -158,6 +158,41 @@ const docOperations = (): OperationDeclaration[] =>
     }),
   );
 
+
+const setOperations = (): OperationDeclaration[] =>
+  SUPRASET_ALL_DOOR_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "supraset",
+      slug: "set",
+      operation: op.name.replace(/^set_/, ""),
+      apiName: op.name,
+      mcpName: op.name,
+      scope: op.scope === "mcp:write" ? "write" : "read",
+      method: op.method,
+      path: op.path,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      source: "supraset/doors/operations.ts:SUPRASET_ALL_DOOR_OPERATIONS",
+    }),
+  );
+
+const linOperations = (): OperationDeclaration[] =>
+  SUPRALIN_DOOR_OPERATIONS.map((op) =>
+    defineOperation({
+      capability: "supralin",
+      slug: "lin",
+      operation: op.name.replace(/^lin_/, ""),
+      apiName: op.name,
+      mcpName: op.name,
+      scope: op.scope === "mcp:write" ? "write" : "read",
+      method: op.method,
+      path: op.path,
+      description: op.description,
+      inputSchema: op.inputSchema,
+      source: "supralin/doors/operations.ts:SUPRALIN_DOOR_OPERATIONS",
+    }),
+  );
+
 /**
  * The catalogue. One adapter call per capability family — never
  * a per-operation entry. Order is family order, then declaration
@@ -168,8 +203,8 @@ export const OPERATION_CATALOGUE: readonly OperationDeclaration[] = [
   ...pubOperations(),
   ...secOperations(),
   ...screenerOperations(),
-  ...SUPRASET_DOOR_OPERATIONS,
-  ...SUPRALIN_DOOR_OPERATIONS,
+  ...setOperations(),
+  ...linOperations(),
   ...docOperations(),
 ];
 

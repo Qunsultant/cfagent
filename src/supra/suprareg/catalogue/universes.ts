@@ -1,14 +1,16 @@
-/** Issue #7743 — catalogue: universe picker. Reconciled #7838: catalogue
- * universes are exactly the screener door universes (SupraReg governs);
- * Dow 30 is an index (catalogue/indexes.ts), not a screen universe. */
+/** #7827 item 1 — ONE universe picker (indices + sectors together,
+ * kind/source in capability metadata) DERIVED from SupraTap seed definitions. */
+import { ALL_UNIVERSES_SHARD_PLAN, UNIVERSE_DEFINITIONS } from "../../supratap/seeds/universes";
 import { picker, type PickerEntry } from "./types";
 
 export const UNIVERSES: readonly PickerEntry[] = [
-  picker("universe", "nasdaq100", "Nasdaq-100", "Nasdaq-100 constituents.", "screenUniverse", 1),
-  picker("universe", "sp100", "S&P 100", "S&P 100 constituents.", "screenUniverse", 2),
-  picker("universe", "sp500", "S&P 500", "S&P 500 constituents.", "screenUniverse", 3),
-  picker("universe", "russell2000", "Russell 2000", "Russell 2000 constituents.", "screenUniverse", 4),
-  picker("universe", "etf", "ETFs", "ETF universe.", "screenUniverse", 5),
-  picker("universe", "lev_etf", "Leveraged ETFs", "Leveraged index, sector, and vol products.", "screenUniverse", 6),
-  picker("universe", "all", "All universes", "Auto-sharded into parallel per-universe runs.", "screenUniverse", 7),
+  ...UNIVERSE_DEFINITIONS.map((d, i) =>
+    picker("universe", d.id, d.label ?? d.id,
+      `${d.kind} universe via ${d.source}; run input, never baked into a job definition.`,
+      `${d.kind}:${d.source}`, i + 1)),
+  // #7838: the screener door's ALL shard plan is a catalogue
+  // universe entry (auto-sharded), though it is not itself a
+  // universe definition above.
+  ...[ALL_UNIVERSES_SHARD_PLAN].map((plan) =>
+    picker("universe", plan.toLowerCase(), "All universes", "Auto-sharded into parallel per-universe runs.", "screenUniverse", UNIVERSE_DEFINITIONS.length + 1)),
 ];
