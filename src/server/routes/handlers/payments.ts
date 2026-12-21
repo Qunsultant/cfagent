@@ -93,9 +93,7 @@ import { checkAuditGate } from "../../../services/auditGate";
 import { recordBlockingAuditAsync } from "@supra/sec/audit/auditChain";
 import { auditEventPort } from "../../../data/createAuditEventPorts";
 import type { AuditPolicyPort } from "../../../data/auditPolicyPorts";
-import { executePlatformCommand } from "../../../services/platformCommandRegistry";
-import "../../../services/platformDomainCommands";
-import { runRestTool } from "./restToolBridge";
+import { executeSupraPayTool } from "@supra/pay";
 import {
   AGENTIC_WALLET_MODE_SWITCH,
   PAYMENTS_CONFIRM_MODE_SWITCH,
@@ -386,7 +384,7 @@ export async function handlePaymentsRoutes(
   // data is identical; the route keeps its 3-field shape (the command's
   // extra `count` is presentation the route does not carry).
   if ((path.endsWith("/payments/gateways") || path.endsWith("/payments/status")) && request.method === "GET") {
-    const out = await executePlatformCommand("get_payment_gateways", {}, {
+    const out = await executeSupraPayTool("get_payment_gateways", {}, {
       env: deps.env,
       orm: getOrBuildOrm(),
       sessionId,
@@ -432,11 +430,13 @@ export async function handlePaymentsRoutes(
         if (transactionsMode === "mcp") {
           const limitParam = url.searchParams.get("limit");
           const statusParam = url.searchParams.get("status");
-          const out = await runRestTool("get_transactions", {
+          const out = await executeSupraPayTool("get_transactions", {
             limit: limitParam === null ? COMMERCIAL_DEFAULTS.transactionsDefaultLimit : Number(limitParam),
             ...(statusParam ? { status: statusParam } : {}),
             mode: "mcp",
           }, {
+            env: deps.env,
+            principal: { kind: "system", login: null },
             orm: getOrBuildOrm(),
             sessionId,
             audit: (type, agent, payload) => deps.audit(type, agent, payload),
@@ -451,7 +451,9 @@ export async function handlePaymentsRoutes(
         // rows + summary; the remap/summary below are idempotent over
         // them, so the route rest shape and the command rest shape are
         // identical (pinned by the #1728 test).
-        const out = (await runRestTool("get_transactions", { limit: COMMERCIAL_DEFAULTS.transactionsDefaultLimit, mode: "rest" }, {
+        const out = (await executeSupraPayTool("get_transactions", { limit: COMMERCIAL_DEFAULTS.transactionsDefaultLimit, mode: "rest" }, {
+          env: deps.env,
+          principal: { kind: "system", login: null },
           orm: getOrBuildOrm(),
           sessionId,
           audit: (type, agent, payload) => deps.audit(type, agent, payload),
@@ -763,7 +765,7 @@ export async function handlePaymentsRoutes(
       // fails closed to "rest" with a payment.config_error audit.
       const createMode = resolvePaymentsRouteMode(universal, deps, "create", body.mode, "rest");
 
-      const out = await executePlatformCommand("draft_payment", {
+      const out = await executeSupraPayTool("draft_payment", {
         amount,
         currency,
         customer,
@@ -985,7 +987,7 @@ export async function handlePaymentsRoutes(
 
       let out: any;
       try {
-        out = await executePlatformCommand("confirm_payment_draft", {
+        out = await executeSupraPayTool("confirm_payment_draft", {
           draftId,
           decision,
           note,

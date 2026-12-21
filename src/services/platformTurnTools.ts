@@ -27,6 +27,7 @@ import {
   executePlatformCommand,
 } from "./platformCommandRegistry";
 import type { McpToolContext } from "../patterns/interfaces";
+import { SUPRAPAY_DOOR_OPERATIONS, executeSupraPayTool } from "@supra/pay";
 
 export const OPENAIMP_MCP_TOOL_PREFIX = "tool_openaimp_";
 export const OPENAIMP_NLQ_TOOL_KEY = `${OPENAIMP_MCP_TOOL_PREFIX}execute_nlq`;
@@ -94,6 +95,39 @@ export function createPlatformCatalogTurnTools(
   baseContext: Omit<McpToolContext, "facade" | "executionId" | "principal">,
 ): ToolSet {
   const tools: ToolSet = {};
+  // #7793: SupraPay payment tools register directly from the
+  // SupraPay home (served names kept, so tool_openaimp_<name> chat
+  // keys are unchanged) — not PlatformCommandRegistry commands.
+  for (const op of SUPRAPAY_DOOR_OPERATIONS) {
+    const key = `${OPENAIMP_MCP_TOOL_PREFIX}${op.mcpName}`;
+    tools[key] = tool({
+      description: op.description,
+      inputSchema: op.inputSchema,
+      execute: async (input: Record<string, unknown>) => {
+        const login = baseContext.actingLogin?.()?.trim() || undefined;
+        if (!login) {
+          throw new Error(
+            `${MESH_MCP_IDENTITY_REQUIRED}: turn tool '${op.mcpName}' requires an active turn identity.`,
+          );
+        }
+        return executeSupraPayTool(op.mcpName, input, {
+          env: baseContext.env,
+          orm: baseContext.orm,
+          sessionId: baseContext.sessionId,
+          principal: { kind: "session", login },
+          actingLogin: () => login,
+          traceparent: baseContext.traceparent,
+          storage: baseContext.storage,
+          permissionDecisionSink: baseContext.permissionDecisionSink,
+          scopedPaymentsModes: baseContext.scopedPaymentsModes,
+          submitJob: baseContext.submitJob,
+          getJob: baseContext.getJob,
+          listJobs: baseContext.listJobs,
+          audit: baseContext.audit,
+        });
+      },
+    });
+  }
   for (const command of PlatformCommandRegistry.getAllTools()) {
     const key = `${OPENAIMP_MCP_TOOL_PREFIX}${command.name}`;
     tools[key] = tool({

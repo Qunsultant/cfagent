@@ -1,4 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+
+// #7793: payment tools are SupraPay operations, not command classes.
+import { payOperationByServedName } from "@supra/pay";
+const payOp = (name: string) => {
+  const op = payOperationByServedName(name)!;
+  return { name: op.mcpName, description: op.description, zodSchema: op.inputSchema, execute: (input: any, context: any) => op.handler(input, context) };
+};
 // Issue #3460 slice 3: the unified service reads the broker through the
 // presence-aware seam (no default). These tests drive the E*TRADE path,
 // so the selection is explicit here instead of relying on the default.
@@ -28,11 +35,6 @@ import {
 import { createInMemoryCanonicalReportStorePorts } from "../src/data/createCanonicalReportStorePorts";
 import type { Env, X402PaymentProof } from "../src/types";
 import { AGENT_DIDS } from "../src/agents/did";
-import {
-  PaidOptionsScreenerCommand,
-  PaidMarketResearchCommand,
-  AgenticWalletStatusCommand,
-} from "../src/mcps/openaimp/agenticPaymentCommands";
 import { McpToolFactory } from "../src/mcps/openaimp/commands";
 import { planNLQ, executeNLQQuery, executeNLQQueryAsync } from "../src/agents/nlq";
 import { ETradeVoiceTradingService } from "../src/trading/voice/agent";
@@ -523,17 +525,16 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
   });
 
   describe("6. Paid MCP Tools Integration", () => {
-    it("registers paid MCP commands in McpToolFactory", () => {
-      const tools = McpToolFactory.getAllTools();
-      const names = tools.map((t) => t.name);
-
-      expect(names).toContain("paid_options_screener");
-      expect(names).toContain("paid_market_research");
-      expect(names).toContain("agentic_wallet_status");
+    it("paid MCP tools register directly from SupraPay, not McpToolFactory (#7793)", () => {
+      const names = McpToolFactory.getAllTools().map((t) => t.name);
+      for (const name of ["paid_options_screener", "paid_market_research", "agentic_wallet_status"]) {
+        expect(names).not.toContain(name);
+        expect(payOperationByServedName(name)?.mcpName).toBe(name);
+      }
     });
 
     it("PaidOptionsScreenerCommand returns 402 challenge when unpaid", async () => {
-      const cmd = new PaidOptionsScreenerCommand();
+      const cmd = payOp("paid_options_screener");
       const res = await cmd.execute({ underlying: "NVDA" }, {
         env: mockEnv,
         orm,
@@ -549,7 +550,7 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
     });
 
     it("PaidOptionsScreenerCommand executes screening when valid paymentSignature is supplied", async () => {
-      const cmd = new PaidOptionsScreenerCommand();
+      const cmd = payOp("paid_options_screener");
       const challenge = paymentService.createX402Challenge("/api/premium/options-scan", 0.05);
       const proof: X402PaymentProof = {
         payer: "0xMcpSubscriber",
@@ -574,7 +575,7 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
     });
 
     it("PaidMarketResearchCommand returns 402 when unpaid and reports when paid", async () => {
-      const cmd = new PaidMarketResearchCommand();
+      const cmd = payOp("paid_market_research");
       const unpaidRes = await cmd.execute({ symbol: "NVDA" }, {
         env: mockEnv,
         orm,
@@ -715,7 +716,7 @@ describe("Cloudflare Agentic Payments (x402 & MPP Standards)", () => {
     });
 
     it("AgenticWalletStatusCommand returns wallet status and transaction aggregates", async () => {
-      const cmd = new AgenticWalletStatusCommand();
+      const cmd = payOp("agentic_wallet_status");
       const res = await cmd.execute({}, {
         env: mockEnv,
         orm,

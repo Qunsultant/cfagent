@@ -1158,8 +1158,8 @@ describe("#959 single definition site", () => {
       ["../src/agents/nlq/execution.ts", /parseStockScreenerFilter\(/],
       ["../src/agents/nlq/execution.ts", /parseOptionScreenerFilter\(/],
       ["../src/agents/nlqOptionsStrategy.ts", /parseScanRequestTemplate\(/],
-      ["../src/mcps/openaimp/agenticPaymentCommands.ts", /optionScreenerFilterFields\./],
-      ["../src/mcps/openaimp/agenticPaymentCommands.ts", /parseOptionScreenerFilter\(/],
+      ["../src/supra/suprapay/doors/operations.ts", /optionScreenerFilterFields\./],
+      ["../src/supra/suprapay/core/paymentOperations.ts", /parseOptionScreenerFilter\(/],
       ["../src/trading/options/strategyRiskAgent.ts", /checkStrategyRequestFields\(/],
       ["../src/trading/options/strategyRiskAgent.ts", /checkNoViewRequestFields\(/],
     ];

@@ -7,6 +7,13 @@
  */
 
 import { describe, it, expect, beforeEach } from "vitest";
+
+// #7793: payment tools are SupraPay operations, not command classes.
+import { payOperationByServedName } from "@supra/pay";
+const payOp = (name: string) => {
+  const op = payOperationByServedName(name)!;
+  return { name: op.mcpName, description: op.description, zodSchema: op.inputSchema, execute: (input: any, context: any) => op.handler(input, context) };
+};
 import { zodSchemaToJsonSchema } from "../src/api/commercialSchemas";
 import { MockD1Database } from "./mock-d1";
 import { MockSqlStorage } from "./mock-sql";
@@ -17,8 +24,6 @@ import {
   ListDatabaseTablesCommand,
   GetRevenueSummaryCommand,
   ManageCategoriesCommand,
-  DraftPaymentCommand,
-  ConfirmPaymentDraftCommand,
 } from "../src/mcps/openaimp/commands";
 import { McpAgentToolAdapter, createAgentMcpTools } from "../src/agents/mcpAdapter";
 import { McpSystemFacade } from "../src/patterns/facade";
@@ -110,7 +115,10 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
       ];
 
       for (const toolName of expectedMcpTools) {
-        const adapted = McpAgentToolAdapter.adapt(McpToolFactory.getTool(toolName)!, context);
+        // #7793: the four payment tools adapt from their SupraPay
+        // operation; the rest from the command factory.
+        const command = McpToolFactory.getTool(toolName) ?? payOp(toolName);
+        const adapted = McpAgentToolAdapter.adapt(command as never, context);
         expect(adapted, toolName).toBeDefined();
         expect(typeof adapted.execute).toBe("function");
         expect(createAgentMcpTools(context)[toolName]).toBeUndefined();
@@ -297,7 +305,7 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
   // =========================================================================
   describe("3. GoF (Gang of Four) Patterns Implementation", () => {
     it("Command Pattern: Tool execution encapsulated with metadata and validation", async () => {
-      const draftCmd = new DraftPaymentCommand();
+      const draftCmd = payOp("draft_payment");
       const context: McpToolContext = { env: mockEnv, orm, sessionId, audit: auditMock };
 
       const draftResult = await draftCmd.execute(
@@ -316,7 +324,7 @@ describe("SOLID Principles, GoF Patterns & Agent Dogfooding Suite", () => {
       expect(draftResult.requiresConfirmation).toBe(true);
 
       // Execute Confirm Command
-      const confirmCmd = new ConfirmPaymentDraftCommand();
+      const confirmCmd = payOp("confirm_payment_draft");
       const confirmResult = await confirmCmd.execute(
         {
           draftId: draftResult.draftId,

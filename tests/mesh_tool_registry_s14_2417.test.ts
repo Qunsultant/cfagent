@@ -133,7 +133,6 @@ const EXPECTED_STATUS: Record<string, MeshToolFamilyStatus> = {
   "core-mcp-commands": "live",
   "cloudflare-agent-mcp-commands": "live",
   "etrade-mcp-commands": "live",
-  "agentic-payment-mcp-commands": "live",
   "goal-chain-mcp-commands": "live",
   "market-data-mcp-commands": "live",
   "agentdb-read-mcp-commands": "live",
@@ -161,6 +160,8 @@ const EXPECTED_STATUS: Record<string, MeshToolFamilyStatus> = {
   "account-binding-mcp-commands": "live",
   // #7838: generated SupraRes screener doors (non-factory toolNames).
   "generated-screener-doors": "live",
+  // #7793: generated SupraPay doors (non-factory toolNames).
+  "generated-suprapay-doors": "live",
 };
 
 describe("tool family status table (#2417)", () => {

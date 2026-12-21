@@ -52,6 +52,7 @@ import { enforceOwnerDispatch } from "@supra/sec/authz/runRevocationGate";
 import { wiredAliasKv } from "@supra/sec/sessions/session";
 import { lookupInternalUserIdByLogin } from "@supra/sec/identity/iaaaMigration";
 import { executePlatformCommand } from "../../../services/platformCommandRegistry";
+import { executeSupraPayTool, isSupraPayToolName } from "@supra/pay";
 import "../../../services/platformDomainCommands";
 import { recordTraceHopBestEffort } from "../../../data/createMeshTracePorts";
 import { childContextOfTraceparent } from "../../../observability/meshTrace";
@@ -2585,7 +2586,9 @@ async function executeMcpToolCapability(
   const toolName = String(payload.toolName || "");
   const args = (payload.arguments || {}) as Record<string, unknown>;
   result = await Promise.race([
-    executePlatformCommand(toolName, args, {
+    // #7793: SupraPay tools execute directly from their home;
+    // remaining catalog tools still go through the registry.
+    (isSupraPayToolName(toolName) ? executeSupraPayTool : executePlatformCommand)(toolName, args, {
       env: ctx.env,
       orm: ctx.getOrm(),
     sessionId: ctx.sessionKey(),

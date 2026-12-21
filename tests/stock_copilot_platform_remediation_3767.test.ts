@@ -1,4 +1,11 @@
 import { describe, it, expect, vi } from "vitest";
+
+// #7793: payment tools are SupraPay operations, not command classes.
+import { payOperationByServedName } from "@supra/pay";
+const payOp = (name: string) => {
+  const op = payOperationByServedName(name)!;
+  return { name: op.mcpName, description: op.description, zodSchema: op.inputSchema, execute: (input: any, context: any) => op.handler(input, context) };
+};
 import {
   remediatePlatformGaps,
 } from "../src/services/stockCopilotIntrospection";
@@ -7,7 +14,6 @@ import {
   buildOrchestratorSystemPrompt,
 } from "../src/agents/chatPrompt";
 import {
-  GetPaymentBudgetCommand,
   StockCopilotRemediateGapsCommand,
 } from "../src/mcps/openaimp/meshDoorCommands";
 import { MCP_TOOL_SCOPES } from "@supra/sec/authz/mcpPermissionPorts";
@@ -43,17 +49,17 @@ describe("Issue #3767 / #3768 / #3769 — Platform Architecture Grounding & Auto
 
   describe("Sub-Issue #3768: Payment Budget Tool Availability (tool_openaimp_get_payment_budget)", () => {
     it("GetPaymentBudgetCommand is registered with correct permissions and schema", () => {
-      const cmd = new GetPaymentBudgetCommand();
+      const cmd = payOp("get_payment_budget");
       expect(cmd.name).toBe("get_payment_budget");
       expect(MCP_TOOL_SCOPES["get_payment_budget"]).toBe("mcp:payments");
 
-      // Verify registry contains get_payment_budget
-      const g1Commands = MESH_TOOL_FAMILIES.find((r) => r.name === "Mesh door MCP commands (G1)");
-      expect(g1Commands?.commands).toContain("get_payment_budget");
+      // #7793: registry family is generated-suprapay-doors (toolNames).
+      const payFamily = MESH_TOOL_FAMILIES.find((r) => r.id === "generated-suprapay-doors");
+      expect(payFamily?.toolNames).toContain("get_payment_budget");
     });
 
     it("GetPaymentBudgetCommand executes and calls checkPaymentBudgetViaDoor with default or custom parameters", async () => {
-      const cmd = new GetPaymentBudgetCommand();
+      const cmd = payOp("get_payment_budget");
       const mockEnv = {
         PAYMENTS_AGENT: {
           idFromName: vi.fn(() => ({})),

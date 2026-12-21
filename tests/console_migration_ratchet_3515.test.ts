@@ -488,7 +488,7 @@ const MIGRATED_ZERO: readonly string[] = [
   "src/supra/suprapub/adapters/screenerPublishers.ts",
   "src/features/cfFlagshipAdapter.ts",
   "src/gateway/gatewayPorts.ts",
-  "src/mcps/openaimp/agenticPaymentCommands.ts",
+  "src/supra/suprapay/core/paymentOperations.ts",
   "src/mcps/openaimp/commands.ts",
   "src/mcps/openaimp/etradeCommands.ts",
   "src/mcps/openaimp/goalChainCommands.ts",

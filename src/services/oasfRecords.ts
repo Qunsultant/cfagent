@@ -233,7 +233,7 @@ export const MCP_FAMILY_OASF_SKILLS: Record<string, OasfSkillRef[]> = {
     SK.tradingStrategy,
     SK.portfolioManagement,
   ],
-  "agentic-payment-mcp-commands": [
+  "generated-suprapay-doors": [
     SK.paymentsIntegration,
     SK.equityResearch,
     SK.marketResearch,

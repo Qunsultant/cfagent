@@ -31,6 +31,7 @@ import {
 } from "@supra/set";
 import { registerSupraSetMcpTools } from "@supra/set";
 import { registerSupraTikMcpTools, SUPRATIK_MCP_TOOL_METADATA } from "@supra/tik";
+import { registerSupraPayMcpTools, SUPRAPAY_MCP_TOOL_METADATA } from "@supra/pay";
 import {
   SUPRASEC_MCP_TOOL_METADATA,
   registerSupraSecMcpTools,
@@ -40,7 +41,7 @@ import { registerScreenerMcpTools, SCREENER_MCP_TOOL_METADATA } from "../../supr
 
 export interface V2McpToolMeta {
   name: string;
-  scope: "mcp:read" | "mcp:write";
+  scope: "mcp:read" | "mcp:write" | "mcp:payments";
   executionMode: "sync" | "supraflo";
   description: string;
 }
@@ -62,6 +63,8 @@ export const V2_MCP_TOOL_METADATA: readonly V2McpToolMeta[] = [
   ...SUPRAPUB_MCP_TOOL_METADATA,
   // SupraSec mcp_sec_* metadata derived from its operations registry (#7780).
   ...SUPRASEC_MCP_TOOL_METADATA, ...SUPRATIK_MCP_TOOL_METADATA, ...SCREENER_MCP_TOOL_METADATA,
+  // SupraPay payment tools (served names kept; #7793) derived from its operations registry.
+  ...SUPRAPAY_MCP_TOOL_METADATA,
   {
     name: "flo_async_jobs_catalogue",
     scope: "mcp:read",
@@ -257,6 +260,8 @@ export function createV2McpServer(env: Env, caller: V2CallerState): McpServer {
   registerSupraPubMcpTools(server, env, caller);
   // SupraTik mcp_tik_* tools generated from the one-schema registry (#7853).
   registerSupraTikMcpTools(server, env);
+  // SupraPay payment tools registered directly from the SupraPay home (#7793).
+  registerSupraPayMcpTools(server, env, caller);
 
   server.registerTool(
     "flo_async_jobs_catalogue",

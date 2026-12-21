@@ -1980,7 +1980,7 @@ const BASELINE: Array<[string, string, number]> = [
   ["src/judge-routing.ts", "alpaca", 2],
   ["src/judge-routing.ts", "etrade", 2],
   ["src/judge-routing.ts", "yahoo", 2],
-  ["src/mcps/openaimp/agenticPaymentCommands.ts", "etrade", 4],
+  ["src/supra/suprapay/core/paymentOperations.ts", "etrade", 4],
   ["src/mcps/openaimp/analyzeJobCommands.ts", "alpaca", 3],
   ["src/mcps/openaimp/analyzeJobCommands.ts", "etrade", 3],
   ["src/mcps/openaimp/analyzeJobCommands.ts", "nasdaq", 2],

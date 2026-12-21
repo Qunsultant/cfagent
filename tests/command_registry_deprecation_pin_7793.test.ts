@@ -41,7 +41,10 @@
  *  - Command registrations: `self.registerTool(` call sites in
  *    src/mcps/openaimp/commands.ts (157) plus
  *    `registerBootstrapDomainCommand("` calls in
- *    src/services/platformDomainCommands.ts (9) = 166. The two direct
+ *    src/services/platformDomainCommands.ts (9) = 166; lowered to
+ *    152 by the #7793 payment slice (10 self.registerTool payment
+ *    commands + 4 bootstrap payment registrations moved to direct
+ *    SupraPay registration). The two direct
  *    `PlatformCommandRegistry.registerTool(` sites are the register
  *    function and the bootstrap wrapper themselves, pinned separately
  *    at exactly 2 so a new direct registration anywhere also fails.
@@ -71,14 +74,14 @@ const SRC_DIR = path.join(REPO_ROOT, "src");
 const SCANNED_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
 
 /** #7793 shrink-only baselines — lower these as slices land, never raise. */
-const REGISTRATION_BASELINE = 166;
+const REGISTRATION_BASELINE = 152;
 const DIRECT_REGISTRATION_BASELINE = 2;
 
 const REGISTRY_CONSUMER_ALLOWLIST = [
   "src/mcps/openaimp/commands.ts",
   "src/mcps/openaimp/index.ts",
   "src/mcps/scanner/workerScannerHandler.ts",
-  "src/server/routes/handlers/payments.ts",
+  // payments.ts migrated off the registry in the #7793 payment slice.
   "src/server/routes/handlers/restToolBridge.ts",
   "src/services/platformDomainCommands.ts",
   "src/services/platformTurnTools.ts",
@@ -102,7 +105,7 @@ const AGENT_COMMAND_FACTORY_ALLOWLIST = ["src/agents/mcpAdapter.ts"];
 const EXECUTE_PLATFORM_COMMAND_ALLOWLIST = [
   "src/mcps/openaimp/index.ts",
   "src/mcps/scanner/workerScannerHandler.ts",
-  "src/server/routes/handlers/payments.ts",
+  // payments.ts migrated to executeSupraPayTool in the #7793 payment slice.
   "src/services/platformTurnTools.ts",
   "src/supra/supraflo/core/asyncJobs.ts",
 ];

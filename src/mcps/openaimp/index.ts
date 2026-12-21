@@ -44,6 +44,11 @@ import {
   executeScreenerInput,
   mcpInputToScreenerInput,
 } from "../../supra/suprares/doors/screenerRoutes";
+import {
+  SUPRAPAY_DOOR_OPERATIONS,
+  executeSupraPayTool,
+  isSupraPayToolName,
+} from "@supra/pay";
 import { zodSchemaToJsonSchema } from "../../api/commercialSchemas";
 import type { ExecutionContext } from "@supra/sec/doors/executionContext";
 import { McpSystemFacade } from "../../patterns/facade";
@@ -155,9 +160,27 @@ export function isGeneratedScreenerTool(name: string): boolean {
   return SCREENER_OPERATIONS.some((op) => op.mcpName === name);
 }
 
+/**
+ * #7793: the SupraPay payment tools join the openaimp catalog from
+ * the one SupraPay operations registry (served names kept) — not
+ * platform commands: no PlatformCommandRegistry registration, and
+ * executeMCPTool dispatches them directly to the SupraPay home.
+ */
+export const GENERATED_PAY_TOOLS: MCPToolDefinition[] = SUPRAPAY_DOOR_OPERATIONS.map((op) => ({
+  name: op.mcpName,
+  description: op.description,
+  inputSchema: zodSchemaToJsonSchema(op.inputSchema as never) as MCPToolDefinition["inputSchema"],
+}));
+
+/** Generated-door tools queue like catalog commands; execution is direct. */
+export function isGeneratedPayTool(name: string): boolean {
+  return isSupraPayToolName(name);
+}
+
 export const MCP_TOOLS: MCPToolDefinition[] = [
   ...(McpToolFactory.getToolDefinitions() as MCPToolDefinition[]),
   ...GENERATED_SCREENER_TOOLS,
+  ...GENERATED_PAY_TOOLS,
 ];
 
 /**
@@ -390,6 +413,12 @@ export async function executeMCPTool(
       throw err;
     }
     return screenerOp.binary ? { httpStatus: res.status, contentType: res.headers.get("content-type") } : body;
+  }
+  if (isSupraPayToolName(toolName)) {
+    // Direct consumption (#7793): caller -> SupraPay operation ->
+    // core handler, with the mcp:payments gate inside
+    // executeSupraPayTool. No command registry on this path.
+    return executeSupraPayTool(toolName, args, context);
   }
   return executePlatformCommand(toolName, args, context);
 }

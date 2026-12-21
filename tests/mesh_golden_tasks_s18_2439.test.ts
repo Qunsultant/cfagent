@@ -40,6 +40,13 @@
  * supervise half calls a method that does not exist).
  */
 import { describe, expect, it, vi } from "vitest";
+
+// #7793: payment tools are SupraPay operations, not command classes.
+import { payOperationByServedName } from "@supra/pay";
+const payOp = (name: string) => {
+  const op = payOperationByServedName(name)!;
+  return { name: op.mcpName, description: op.description, zodSchema: op.inputSchema, execute: (input: any, context: any) => op.handler(input, context) };
+};
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -901,7 +908,6 @@ function makePaidHarness(opts: { budgetVerdict?: { allowed: boolean; reason?: st
 import {
   ListScheduledGoalsCommand,
   TriggerScheduledGoalCommand,
-  CheckPaymentBudgetCommand,
 } from "../src/mcps/openaimp/meshDoorCommands";
 import type { ScheduledGoal, ScheduleTick } from "../src/schedule";
 import type { PaymentRecord } from "../src/payments/ledger";
@@ -1255,7 +1261,7 @@ function remainingExecutions(): GoldenTaskExecution[] {
       drive: async () => {
         const { env } = makeDoorEnv();
         const ctx = makeCommandContext(env, () => LOGIN);
-        const result: { allowed: boolean; agentId: string } = await new CheckPaymentBudgetCommand().execute(
+        const result: { allowed: boolean; agentId: string } = await payOp("check_payment_budget").execute(
           { operation: "search.query", amountCents: 250 },
           ctx,
         );
