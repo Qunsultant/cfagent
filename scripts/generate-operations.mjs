@@ -112,7 +112,6 @@ try {
         slug: slugOf(name, routePath),
         method: method.toUpperCase(),
         path: routePath,
-        description: String(op.summary ?? op.description ?? ""),
       });
     }
   }
@@ -136,7 +135,6 @@ try {
         slug: slugOf(tool.name, null),
         endpoint,
         scope: tool.scope ?? null,
-        description: String(tool.description ?? ""),
       });
     }
   }
@@ -176,7 +174,6 @@ try {
     "  path?: string;\n" +
     "  endpoint?: string;\n" +
     "  scope?: string | null;\n" +
-    "  description: string;\n" +
     "}\n\n" +
     `export const OPERATION_INDEX: readonly OperationIndexEntry[] = ${JSON.stringify(entries, null, 2)};\n\n` +
     "export function operationIndexEntries(surface?: \"api\" | \"mcp\"): OperationIndexEntry[] {\n" +

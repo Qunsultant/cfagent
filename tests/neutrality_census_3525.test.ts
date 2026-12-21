@@ -3849,6 +3849,12 @@ const BASELINE: Array<[string, string, number]> = [
   // Yahoo-only modes on the Fluent screener surface name the data
   // provider verbatim (mode ids + labels); naming it is the feature.
   ["src/supra/supraexp/hubs/equityhub/fluent/StockScreenerFluentPage.tsx", "yahoo", 15],
+  // #7793 INTEGRATION: the SupraReg generated operation index records
+  // served route paths/tool names verbatim (provider segments included)
+  // so every operation is registered by its real address; generated,
+  // descriptions not copied, no new brand usage.
+  ["src/supra/suprareg/catalogue/operations.generated.ts", "etrade", 103],
+  ["src/supra/suprareg/catalogue/operations.generated.ts", "alpaca", 16],
 ];
 
 const BASELINE_MAP = new Map(BASELINE.map(([f, t, c]) => [`${f}\t${t}`, c]));

@@ -5,7 +5,8 @@
  * tool (from the unified MCP catalogue), auto-registered by generation.
  * Regenerate with `npm run gen:operations` (build/preflight/CI run it or
  * check it automatically); a route/tool added without regenerating fails
- * `npm run gen:check` in CI by name.
+ * `npm run gen:check` in CI by name. Descriptions stay on the served
+ * surfaces (OpenAPI/MCP catalogue), not copied here.
  */
 
 export interface OperationIndexEntry {
@@ -17,7 +18,6 @@ export interface OperationIndexEntry {
   path?: string;
   endpoint?: string;
   scope?: string | null;
-  description: string;
 }
 
 export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
@@ -27,8 +27,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "delete_/api/user/email-destination",
     "slug": "delete",
     "method": "DELETE",
-    "path": "/api/user/email-destination",
-    "description": "Clear email delivery destination"
+    "path": "/api/user/email-destination"
   },
   {
     "id": "api:DELETE /api/v2/screener/presets/{id}",
@@ -36,8 +35,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_screener_presets_delete",
     "slug": "screener",
     "method": "DELETE",
-    "path": "/api/v2/screener/presets/{id}",
-    "description": "Delete a screener preset"
+    "path": "/api/v2/screener/presets/{id}"
   },
   {
     "id": "api:DELETE /api/v2/sec/api-keys/{id}",
@@ -45,8 +43,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_api_keys_id_delete",
     "slug": "sec",
     "method": "DELETE",
-    "path": "/api/v2/sec/api-keys/{id}",
-    "description": "Revoke a per-user API key"
+    "path": "/api/v2/sec/api-keys/{id}"
   },
   {
     "id": "api:DELETE /api/v2/tik/api_tik_goal_delete",
@@ -54,8 +51,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "delete_/api/v2/tik/api_tik_goal_delete",
     "slug": "tik",
     "method": "DELETE",
-    "path": "/api/v2/tik/api_tik_goal_delete",
-    "description": "SupraTik goal delete"
+    "path": "/api/v2/tik/api_tik_goal_delete"
   },
   {
     "id": "api:DELETE /api/v2/tik/api_tik_schedule_delete",
@@ -63,8 +59,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "delete_/api/v2/tik/api_tik_schedule_delete",
     "slug": "tik",
     "method": "DELETE",
-    "path": "/api/v2/tik/api_tik_schedule_delete",
-    "description": "SupraTik schedule delete"
+    "path": "/api/v2/tik/api_tik_schedule_delete"
   },
   {
     "id": "api:GET /.well-known/agent.json",
@@ -72,8 +67,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/.well-known/agent.json",
     "slug": "get",
     "method": "GET",
-    "path": "/.well-known/agent.json",
-    "description": "A2A AgentCard discovery document"
+    "path": "/.well-known/agent.json"
   },
   {
     "id": "api:GET /.well-known/oauth-client-id-metadata-document",
@@ -81,8 +75,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/.well-known/oauth-client-id-metadata-document",
     "slug": "get",
     "method": "GET",
-    "path": "/.well-known/oauth-client-id-metadata-document",
-    "description": "RFC Client ID Metadata Document for public OAuth resource clients"
+    "path": "/.well-known/oauth-client-id-metadata-document"
   },
   {
     "id": "api:GET /api/admin/platform-users/lookup",
@@ -90,8 +83,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/admin/platform-users/lookup",
     "slug": "get",
     "method": "GET",
-    "path": "/api/admin/platform-users/lookup",
-    "description": "Platform GET userLookup"
+    "path": "/api/admin/platform-users/lookup"
   },
   {
     "id": "api:GET /api/admin/platform-users/me",
@@ -99,8 +91,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/admin/platform-users/me",
     "slug": "get",
     "method": "GET",
-    "path": "/api/admin/platform-users/me",
-    "description": "Platform GET userMe"
+    "path": "/api/admin/platform-users/me"
   },
   {
     "id": "api:GET /api/admin/tenants",
@@ -108,8 +99,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/admin/tenants",
     "slug": "get",
     "method": "GET",
-    "path": "/api/admin/tenants",
-    "description": "List tenants for queue/ops admin"
+    "path": "/api/admin/tenants"
   },
   {
     "id": "api:GET /api/ads",
@@ -117,8 +107,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/ads",
     "slug": "get",
     "method": "GET",
-    "path": "/api/ads",
-    "description": "List ads inventory"
+    "path": "/api/ads"
   },
   {
     "id": "api:GET /api/ads/banner-config",
@@ -126,8 +115,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/ads/banner-config",
     "slug": "get",
     "method": "GET",
-    "path": "/api/ads/banner-config",
-    "description": "Read server-resolved ad banner config"
+    "path": "/api/ads/banner-config"
   },
   {
     "id": "api:GET /api/agents/registry",
@@ -135,8 +123,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/agents/registry",
     "slug": "get",
     "method": "GET",
-    "path": "/api/agents/registry",
-    "description": "List registered mesh agents"
+    "path": "/api/agents/registry"
   },
   {
     "id": "api:GET /api/assurance/payment-workflow/status",
@@ -144,8 +131,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/assurance/payment-workflow/status",
     "slug": "get",
     "method": "GET",
-    "path": "/api/assurance/payment-workflow/status",
-    "description": "Read payment assurance workflow live status"
+    "path": "/api/assurance/payment-workflow/status"
   },
   {
     "id": "api:GET /api/audit/history",
@@ -153,8 +139,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/audit/history",
     "slug": "get",
     "method": "GET",
-    "path": "/api/audit/history",
-    "description": "Read D1 security & ops audit history"
+    "path": "/api/audit/history"
   },
   {
     "id": "api:GET /api/broker/accounts",
@@ -162,8 +147,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/broker/accounts",
     "slug": "get",
     "method": "GET",
-    "path": "/api/broker/accounts",
-    "description": "List connected brokerage accounts"
+    "path": "/api/broker/accounts"
   },
   {
     "id": "api:GET /api/broker/connect/{broker}",
@@ -171,8 +155,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/broker/connect/{broker}",
     "slug": "get",
     "method": "GET",
-    "path": "/api/broker/connect/{broker}",
-    "description": "Read broker connection status"
+    "path": "/api/broker/connect/{broker}"
   },
   {
     "id": "api:GET /api/broker/gate",
@@ -180,8 +163,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/broker/gate",
     "slug": "get",
     "method": "GET",
-    "path": "/api/broker/gate",
-    "description": "Read broker trading safety gate"
+    "path": "/api/broker/gate"
   },
   {
     "id": "api:GET /api/broker/orders",
@@ -189,8 +171,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/broker/orders",
     "slug": "get",
     "method": "GET",
-    "path": "/api/broker/orders",
-    "description": "List brokerage orders"
+    "path": "/api/broker/orders"
   },
   {
     "id": "api:GET /api/broker/portfolio-risk",
@@ -198,8 +179,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/broker/portfolio-risk",
     "slug": "get",
     "method": "GET",
-    "path": "/api/broker/portfolio-risk",
-    "description": "Evaluate portfolio risk metrics"
+    "path": "/api/broker/portfolio-risk"
   },
   {
     "id": "api:GET /api/broker/quote",
@@ -207,8 +187,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/broker/quote",
     "slug": "get",
     "method": "GET",
-    "path": "/api/broker/quote",
-    "description": "Read broker quote"
+    "path": "/api/broker/quote"
   },
   {
     "id": "api:GET /api/broker/status",
@@ -216,8 +195,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/broker/status",
     "slug": "get",
     "method": "GET",
-    "path": "/api/broker/status",
-    "description": "Read broker connection status"
+    "path": "/api/broker/status"
   },
   {
     "id": "api:GET /api/catalog/definitions",
@@ -225,8 +203,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/catalog/definitions",
     "slug": "get",
     "method": "GET",
-    "path": "/api/catalog/definitions",
-    "description": "Bundled file definitions with D1 sync state"
+    "path": "/api/catalog/definitions"
   },
   {
     "id": "api:GET /api/catalog/entries",
@@ -234,8 +211,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/catalog/entries",
     "slug": "get",
     "method": "GET",
-    "path": "/api/catalog/entries",
-    "description": "List catalog entries"
+    "path": "/api/catalog/entries"
   },
   {
     "id": "api:GET /api/catalog/entries/{id}",
@@ -243,8 +219,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/catalog/entries/{id}",
     "slug": "get",
     "method": "GET",
-    "path": "/api/catalog/entries/{id}",
-    "description": "Get one catalog entry"
+    "path": "/api/catalog/entries/{id}"
   },
   {
     "id": "api:GET /api/categories",
@@ -252,8 +227,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/categories",
     "slug": "get",
     "method": "GET",
-    "path": "/api/categories",
-    "description": "List marketplace categories"
+    "path": "/api/categories"
   },
   {
     "id": "api:GET /api/data-providers",
@@ -261,8 +235,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/data-providers",
     "slug": "get",
     "method": "GET",
-    "path": "/api/data-providers",
-    "description": "List data providers with their feed-job surfaces"
+    "path": "/api/data-providers"
   },
   {
     "id": "api:GET /api/data-providers/{id}/feed-artifact",
@@ -270,8 +243,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/data-providers/{id}/feed-artifact",
     "slug": "get",
     "method": "GET",
-    "path": "/api/data-providers/{id}/feed-artifact",
-    "description": "Read the latest persisted feed artifact preview"
+    "path": "/api/data-providers/{id}/feed-artifact"
   },
   {
     "id": "api:GET /api/data-providers/feed-jobs/config",
@@ -279,8 +251,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/data-providers/feed-jobs/config",
     "slug": "get",
     "method": "GET",
-    "path": "/api/data-providers/feed-jobs/config",
-    "description": "Read the feed-job config view"
+    "path": "/api/data-providers/feed-jobs/config"
   },
   {
     "id": "api:GET /api/enrichment/calibration",
@@ -288,8 +259,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/enrichment/calibration",
     "slug": "get",
     "method": "GET",
-    "path": "/api/enrichment/calibration",
-    "description": "Read enrichment calibration snapshot"
+    "path": "/api/enrichment/calibration"
   },
   {
     "id": "api:GET /api/enrichment/runs",
@@ -297,8 +267,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/enrichment/runs",
     "slug": "get",
     "method": "GET",
-    "path": "/api/enrichment/runs",
-    "description": "List enrichment runs"
+    "path": "/api/enrichment/runs"
   },
   {
     "id": "api:GET /api/enrichment/runs/{id}",
@@ -306,8 +275,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/enrichment/runs/{id}",
     "slug": "get",
     "method": "GET",
-    "path": "/api/enrichment/runs/{id}",
-    "description": "Get enrichment run by ID"
+    "path": "/api/enrichment/runs/{id}"
   },
   {
     "id": "api:GET /api/enrichment/status",
@@ -315,8 +283,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/enrichment/status",
     "slug": "get",
     "method": "GET",
-    "path": "/api/enrichment/status",
-    "description": "Read enrichment pipeline status"
+    "path": "/api/enrichment/status"
   },
   {
     "id": "api:GET /api/environment",
@@ -324,8 +291,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/environment",
     "slug": "get",
     "method": "GET",
-    "path": "/api/environment",
-    "description": "Read trading environment mode (paper/live)"
+    "path": "/api/environment"
   },
   {
     "id": "api:GET /api/etrade/accounts",
@@ -333,8 +299,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/etrade/accounts",
     "slug": "get",
     "method": "GET",
-    "path": "/api/etrade/accounts",
-    "description": "List broker accounts"
+    "path": "/api/etrade/accounts"
   },
   {
     "id": "api:GET /api/etrade/diagnostics",
@@ -342,8 +307,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/etrade/diagnostics",
     "slug": "get",
     "method": "GET",
-    "path": "/api/etrade/diagnostics",
-    "description": "Inspect E*TRADE OAuth connectivity diagnostics"
+    "path": "/api/etrade/diagnostics"
   },
   {
     "id": "api:GET /api/etrade/orders",
@@ -351,8 +315,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/etrade/orders",
     "slug": "get",
     "method": "GET",
-    "path": "/api/etrade/orders",
-    "description": "List broker order history"
+    "path": "/api/etrade/orders"
   },
   {
     "id": "api:GET /api/etrade/positions",
@@ -360,8 +323,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/etrade/positions",
     "slug": "get",
     "method": "GET",
-    "path": "/api/etrade/positions",
-    "description": "List broker positions"
+    "path": "/api/etrade/positions"
   },
   {
     "id": "api:GET /api/etrade/quote",
@@ -369,8 +331,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/etrade/quote",
     "slug": "get",
     "method": "GET",
-    "path": "/api/etrade/quote",
-    "description": "Read broker quote"
+    "path": "/api/etrade/quote"
   },
   {
     "id": "api:GET /api/etrade/screen",
@@ -378,8 +339,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/etrade/screen",
     "slug": "get",
     "method": "GET",
-    "path": "/api/etrade/screen",
-    "description": "Screen equities (broker)"
+    "path": "/api/etrade/screen"
   },
   {
     "id": "api:GET /api/etrade/status",
@@ -387,8 +347,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/etrade/status",
     "slug": "get",
     "method": "GET",
-    "path": "/api/etrade/status",
-    "description": "Read broker broker status"
+    "path": "/api/etrade/status"
   },
   {
     "id": "api:GET /api/external-ads",
@@ -396,8 +355,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/external-ads",
     "slug": "get",
     "method": "GET",
-    "path": "/api/external-ads",
-    "description": "List external ad campaigns"
+    "path": "/api/external-ads"
   },
   {
     "id": "api:GET /api/features",
@@ -405,8 +363,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/features",
     "slug": "get",
     "method": "GET",
-    "path": "/api/features",
-    "description": "List evaluated feature flags"
+    "path": "/api/features"
   },
   {
     "id": "api:GET /api/foss/quotes",
@@ -414,8 +371,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/foss/quotes",
     "slug": "get",
     "method": "GET",
-    "path": "/api/foss/quotes",
-    "description": "Read FOSS-sourced market quotes"
+    "path": "/api/foss/quotes"
   },
   {
     "id": "api:GET /api/health",
@@ -423,8 +379,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/health",
     "slug": "get",
     "method": "GET",
-    "path": "/api/health",
-    "description": "API health probe alias"
+    "path": "/api/health"
   },
   {
     "id": "api:GET /api/ids/resolve",
@@ -432,8 +387,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/ids/resolve",
     "slug": "get",
     "method": "GET",
-    "path": "/api/ids/resolve",
-    "description": "Resolve canonical SupraHub entity ID"
+    "path": "/api/ids/resolve"
   },
   {
     "id": "api:GET /api/integrations",
@@ -441,8 +395,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/integrations",
     "slug": "get",
     "method": "GET",
-    "path": "/api/integrations",
-    "description": "List trading integrations"
+    "path": "/api/integrations"
   },
   {
     "id": "api:GET /api/ledger/runs",
@@ -450,8 +403,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/ledger/runs",
     "slug": "get",
     "method": "GET",
-    "path": "/api/ledger/runs",
-    "description": "Read chronological ledger of trading & execution runs"
+    "path": "/api/ledger/runs"
   },
   {
     "id": "api:GET /api/market-data/bars",
@@ -459,8 +411,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/market-data/bars",
     "slug": "get",
     "method": "GET",
-    "path": "/api/market-data/bars",
-    "description": "Read historical OHLCV bars"
+    "path": "/api/market-data/bars"
   },
   {
     "id": "api:GET /api/market-data/compare",
@@ -468,8 +419,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/market-data/compare",
     "slug": "get",
     "method": "GET",
-    "path": "/api/market-data/compare",
-    "description": "Compare valuation across tickers"
+    "path": "/api/market-data/compare"
   },
   {
     "id": "api:GET /api/market-data/fundamentals",
@@ -477,8 +427,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/market-data/fundamentals",
     "slug": "get",
     "method": "GET",
-    "path": "/api/market-data/fundamentals",
-    "description": "Read company fundamentals and valuation metrics"
+    "path": "/api/market-data/fundamentals"
   },
   {
     "id": "api:GET /api/market-data/providers",
@@ -486,8 +435,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/market-data/providers",
     "slug": "get",
     "method": "GET",
-    "path": "/api/market-data/providers",
-    "description": "Read market-data provider statuses"
+    "path": "/api/market-data/providers"
   },
   {
     "id": "api:GET /api/market-data/quote",
@@ -495,8 +443,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/market-data/quote",
     "slug": "get",
     "method": "GET",
-    "path": "/api/market-data/quote",
-    "description": "Read a single-symbol market quote"
+    "path": "/api/market-data/quote"
   },
   {
     "id": "api:GET /api/market-data/quotes",
@@ -504,8 +451,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/market-data/quotes",
     "slug": "get",
     "method": "GET",
-    "path": "/api/market-data/quotes",
-    "description": "Read batch market quotes"
+    "path": "/api/market-data/quotes"
   },
   {
     "id": "api:GET /api/market-data/research",
@@ -513,8 +459,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/market-data/research",
     "slug": "get",
     "method": "GET",
-    "path": "/api/market-data/research",
-    "description": "Generate a single-symbol equity research report"
+    "path": "/api/market-data/research"
   },
   {
     "id": "api:GET /api/market-data/snapshot",
@@ -522,8 +467,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/market-data/snapshot",
     "slug": "get",
     "method": "GET",
-    "path": "/api/market-data/snapshot",
-    "description": "Read market snapshot and NBBO spread"
+    "path": "/api/market-data/snapshot"
   },
   {
     "id": "api:GET /api/market/quotes",
@@ -531,8 +475,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/market/quotes",
     "slug": "get",
     "method": "GET",
-    "path": "/api/market/quotes",
-    "description": "Read market quotes"
+    "path": "/api/market/quotes"
   },
   {
     "id": "api:GET /api/market/quotes/source",
@@ -540,8 +483,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/market/quotes/source",
     "slug": "get",
     "method": "GET",
-    "path": "/api/market/quotes/source",
-    "description": "Read configured quote provider source"
+    "path": "/api/market/quotes/source"
   },
   {
     "id": "api:GET /api/mcp/servers",
@@ -549,8 +491,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/mcp/servers",
     "slug": "get",
     "method": "GET",
-    "path": "/api/mcp/servers",
-    "description": "List configured external MCP servers"
+    "path": "/api/mcp/servers"
   },
   {
     "id": "api:GET /api/mcp/tools",
@@ -558,8 +499,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/mcp/tools",
     "slug": "get",
     "method": "GET",
-    "path": "/api/mcp/tools",
-    "description": "List discovered MCP server tools"
+    "path": "/api/mcp/tools"
   },
   {
     "id": "api:GET /api/memory",
@@ -567,8 +507,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/memory",
     "slug": "get",
     "method": "GET",
-    "path": "/api/memory",
-    "description": "List stored semantic memory entries"
+    "path": "/api/memory"
   },
   {
     "id": "api:GET /api/opportunity-hunt/report.pdf",
@@ -576,8 +515,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/opportunity-hunt/report.pdf",
     "slug": "get",
     "method": "GET",
-    "path": "/api/opportunity-hunt/report.pdf",
-    "description": "Download a generated hunt report PDF"
+    "path": "/api/opportunity-hunt/report.pdf"
   },
   {
     "id": "api:GET /api/options/chains",
@@ -585,8 +523,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/options/chains",
     "slug": "get",
     "method": "GET",
-    "path": "/api/options/chains",
-    "description": "Fetch options chains"
+    "path": "/api/options/chains"
   },
   {
     "id": "api:GET /api/options/flows/summary",
@@ -594,8 +531,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/options/flows/summary",
     "slug": "get",
     "method": "GET",
-    "path": "/api/options/flows/summary",
-    "description": "Read live options flows summary"
+    "path": "/api/options/flows/summary"
   },
   {
     "id": "api:GET /api/otel/v1/archive",
@@ -603,8 +539,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/otel/v1/archive",
     "slug": "get",
     "method": "GET",
-    "path": "/api/otel/v1/archive",
-    "description": "List archived OTel R2 batches"
+    "path": "/api/otel/v1/archive"
   },
   {
     "id": "api:GET /api/otel/v1/archive/object",
@@ -612,8 +547,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/otel/v1/archive/object",
     "slug": "get",
     "method": "GET",
-    "path": "/api/otel/v1/archive/object",
-    "description": "Read an archived OTel R2 batch"
+    "path": "/api/otel/v1/archive/object"
   },
   {
     "id": "api:GET /api/otel/v1/config",
@@ -621,8 +555,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/otel/v1/config",
     "slug": "get",
     "method": "GET",
-    "path": "/api/otel/v1/config",
-    "description": "Read OTel runtime configuration"
+    "path": "/api/otel/v1/config"
   },
   {
     "id": "api:GET /api/otel/v1/slo",
@@ -630,8 +563,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/otel/v1/slo",
     "slug": "get",
     "method": "GET",
-    "path": "/api/otel/v1/slo",
-    "description": "Evaluate platform API SLOs"
+    "path": "/api/otel/v1/slo"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/account",
@@ -639,8 +571,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/account",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/account",
-    "description": "Commercial GET account"
+    "path": "/api/payments/agentic/commercial/account"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/approved-free-quota",
@@ -648,8 +579,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/approved-free-quota",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/approved-free-quota",
-    "description": "Commercial GET approvedFreeQuota"
+    "path": "/api/payments/agentic/commercial/approved-free-quota"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/billing-policy",
@@ -657,8 +587,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/billing-policy",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/billing-policy",
-    "description": "Commercial GET billingPolicy"
+    "path": "/api/payments/agentic/commercial/billing-policy"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/bundles",
@@ -666,8 +595,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/bundles",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/bundles",
-    "description": "Commercial GET bundles"
+    "path": "/api/payments/agentic/commercial/bundles"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/catalogue/versions",
@@ -675,8 +603,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/catalogue/versions",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/catalogue/versions",
-    "description": "Commercial GET catalogueVersions"
+    "path": "/api/payments/agentic/commercial/catalogue/versions"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/channel/purchases",
@@ -684,8 +611,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/channel/purchases",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/channel/purchases",
-    "description": "Commercial GET channelPurchases"
+    "path": "/api/payments/agentic/commercial/channel/purchases"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/free-access",
@@ -693,8 +619,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/free-access",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/free-access",
-    "description": "Commercial GET freeAccess"
+    "path": "/api/payments/agentic/commercial/free-access"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/free-run-allowance",
@@ -702,8 +627,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/free-run-allowance",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/free-run-allowance",
-    "description": "Commercial GET freeRunAllowance"
+    "path": "/api/payments/agentic/commercial/free-run-allowance"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/identity",
@@ -711,8 +635,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/identity",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/identity",
-    "description": "Commercial GET identity"
+    "path": "/api/payments/agentic/commercial/identity"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/lifecycle/preferences",
@@ -720,8 +643,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/lifecycle/preferences",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/lifecycle/preferences",
-    "description": "Commercial GET lifecyclePreferences"
+    "path": "/api/payments/agentic/commercial/lifecycle/preferences"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/offer/compare",
@@ -729,8 +651,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/offer/compare",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/offer/compare",
-    "description": "Commercial GET offerCompare"
+    "path": "/api/payments/agentic/commercial/offer/compare"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/operators",
@@ -738,8 +659,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/operators",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/operators",
-    "description": "Commercial GET operators"
+    "path": "/api/payments/agentic/commercial/operators"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/plans",
@@ -747,8 +667,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/plans",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/plans",
-    "description": "Commercial GET plans"
+    "path": "/api/payments/agentic/commercial/plans"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/prices",
@@ -756,8 +675,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/prices",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/prices",
-    "description": "Commercial GET prices"
+    "path": "/api/payments/agentic/commercial/prices"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/pricing",
@@ -765,8 +683,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/pricing",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/pricing",
-    "description": "Commercial GET pricing"
+    "path": "/api/payments/agentic/commercial/pricing"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/products",
@@ -774,8 +691,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/products",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/products",
-    "description": "Commercial GET products"
+    "path": "/api/payments/agentic/commercial/products"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/products/{productId}/bulk-moves",
@@ -783,8 +699,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/products/{productId}/bulk-moves",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/products/{productId}/bulk-moves",
-    "description": "Commercial GET productBulkMoves"
+    "path": "/api/payments/agentic/commercial/products/{productId}/bulk-moves"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/products/{productId}/bulk-moves/{bulkMoveId}",
@@ -792,8 +707,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/products/{productId}/bulk-moves/{bulkMoveId}",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/products/{productId}/bulk-moves/{bulkMoveId}",
-    "description": "Commercial GET productBulkMoveDetail"
+    "path": "/api/payments/agentic/commercial/products/{productId}/bulk-moves/{bulkMoveId}"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/products/{productId}/versions",
@@ -801,8 +715,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/products/{productId}/versions",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/products/{productId}/versions",
-    "description": "Commercial GET productVersions"
+    "path": "/api/payments/agentic/commercial/products/{productId}/versions"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/referral-code-rules",
@@ -810,8 +723,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/referral-code-rules",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/referral-code-rules",
-    "description": "Commercial GET referralCodeRules"
+    "path": "/api/payments/agentic/commercial/referral-code-rules"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/referral-codes",
@@ -819,8 +731,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/referral-codes",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/referral-codes",
-    "description": "Commercial GET referralCodes"
+    "path": "/api/payments/agentic/commercial/referral-codes"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/referral-codes/balance",
@@ -828,8 +739,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/referral-codes/balance",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/referral-codes/balance",
-    "description": "Commercial GET referralCodesBalance"
+    "path": "/api/payments/agentic/commercial/referral-codes/balance"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/referral-codes/mine",
@@ -837,8 +747,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/referral-codes/mine",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/referral-codes/mine",
-    "description": "Commercial GET referralCodesMine"
+    "path": "/api/payments/agentic/commercial/referral-codes/mine"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/referral/balance",
@@ -846,8 +755,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/referral/balance",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/referral/balance",
-    "description": "Commercial GET referralBalance"
+    "path": "/api/payments/agentic/commercial/referral/balance"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/referral/rules",
@@ -855,8 +763,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/referral/rules",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/referral/rules",
-    "description": "Commercial GET referralRules"
+    "path": "/api/payments/agentic/commercial/referral/rules"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/refund-policy",
@@ -864,8 +771,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/refund-policy",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/refund-policy",
-    "description": "Commercial GET refundPolicy"
+    "path": "/api/payments/agentic/commercial/refund-policy"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/refunds",
@@ -873,8 +779,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/refunds",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/refunds",
-    "description": "Commercial GET refunds"
+    "path": "/api/payments/agentic/commercial/refunds"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/submission-status",
@@ -882,8 +787,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/submission-status",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/submission-status",
-    "description": "Commercial GET submissionStatus"
+    "path": "/api/payments/agentic/commercial/submission-status"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/subscription",
@@ -891,8 +795,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/subscription",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/subscription",
-    "description": "Commercial GET subscription"
+    "path": "/api/payments/agentic/commercial/subscription"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/tenant-settings",
@@ -900,8 +803,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/tenant-settings",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/tenant-settings",
-    "description": "Commercial GET tenantSettings"
+    "path": "/api/payments/agentic/commercial/tenant-settings"
   },
   {
     "id": "api:GET /api/payments/agentic/commercial/usage-billing",
@@ -909,8 +811,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/agentic/commercial/usage-billing",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/agentic/commercial/usage-billing",
-    "description": "Commercial GET usageBilling"
+    "path": "/api/payments/agentic/commercial/usage-billing"
   },
   {
     "id": "api:GET /api/payments/status",
@@ -918,8 +819,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/status",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/status",
-    "description": "Read payment gateway status and agent DIDs"
+    "path": "/api/payments/status"
   },
   {
     "id": "api:GET /api/payments/transactions",
@@ -927,8 +827,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/transactions",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/transactions",
-    "description": "List payment transaction ledger"
+    "path": "/api/payments/transactions"
   },
   {
     "id": "api:GET /api/payments/webhook",
@@ -936,8 +835,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/payments/webhook",
     "slug": "get",
     "method": "GET",
-    "path": "/api/payments/webhook",
-    "description": "Inspect payment webhook status"
+    "path": "/api/payments/webhook"
   },
   {
     "id": "api:GET /api/platform-channels/{tenantId}",
@@ -945,8 +843,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/platform-channels/{tenantId}",
     "slug": "get",
     "method": "GET",
-    "path": "/api/platform-channels/{tenantId}",
-    "description": "Platform GET channelRead"
+    "path": "/api/platform-channels/{tenantId}"
   },
   {
     "id": "api:GET /api/platform-channels/{tenantId}/slack-channel",
@@ -954,8 +851,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/platform-channels/{tenantId}/slack-channel",
     "slug": "get",
     "method": "GET",
-    "path": "/api/platform-channels/{tenantId}/slack-channel",
-    "description": "Platform GET channelSlackChannel"
+    "path": "/api/platform-channels/{tenantId}/slack-channel"
   },
   {
     "id": "api:GET /api/platform-channels/{tenantId}/webhook-url",
@@ -963,8 +859,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/platform-channels/{tenantId}/webhook-url",
     "slug": "get",
     "method": "GET",
-    "path": "/api/platform-channels/{tenantId}/webhook-url",
-    "description": "Platform GET channelWebhookUrl"
+    "path": "/api/platform-channels/{tenantId}/webhook-url"
   },
   {
     "id": "api:GET /api/platform-tenants",
@@ -972,8 +867,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/platform-tenants",
     "slug": "get",
     "method": "GET",
-    "path": "/api/platform-tenants",
-    "description": "Platform GET tenants"
+    "path": "/api/platform-tenants"
   },
   {
     "id": "api:GET /api/platform-tenants/{tenantId}",
@@ -981,8 +875,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/platform-tenants/{tenantId}",
     "slug": "get",
     "method": "GET",
-    "path": "/api/platform-tenants/{tenantId}",
-    "description": "Platform GET tenantDetail"
+    "path": "/api/platform-tenants/{tenantId}"
   },
   {
     "id": "api:GET /api/platform/accounts/lookup",
@@ -990,8 +883,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/platform/accounts/lookup",
     "slug": "get",
     "method": "GET",
-    "path": "/api/platform/accounts/lookup",
-    "description": "Platform GET accountLookup"
+    "path": "/api/platform/accounts/lookup"
   },
   {
     "id": "api:GET /api/platform/accounts/profile",
@@ -999,8 +891,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/platform/accounts/profile",
     "slug": "get",
     "method": "GET",
-    "path": "/api/platform/accounts/profile",
-    "description": "Platform GET accountProfile"
+    "path": "/api/platform/accounts/profile"
   },
   {
     "id": "api:GET /api/platform/accounts/self",
@@ -1008,8 +899,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/platform/accounts/self",
     "slug": "get",
     "method": "GET",
-    "path": "/api/platform/accounts/self",
-    "description": "Platform GET accountSelf"
+    "path": "/api/platform/accounts/self"
   },
   {
     "id": "api:GET /api/platform/nav-availability",
@@ -1017,8 +907,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/platform/nav-availability",
     "slug": "get",
     "method": "GET",
-    "path": "/api/platform/nav-availability",
-    "description": "Compute role & feature navigation availability"
+    "path": "/api/platform/nav-availability"
   },
   {
     "id": "api:GET /api/platform/onboarding/state",
@@ -1026,8 +915,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/platform/onboarding/state",
     "slug": "get",
     "method": "GET",
-    "path": "/api/platform/onboarding/state",
-    "description": "Platform GET onboardingState"
+    "path": "/api/platform/onboarding/state"
   },
   {
     "id": "api:GET /api/privacy/export",
@@ -1035,8 +923,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/privacy/export",
     "slug": "get",
     "method": "GET",
-    "path": "/api/privacy/export",
-    "description": "Export user data (GDPR/CCPA)"
+    "path": "/api/privacy/export"
   },
   {
     "id": "api:GET /api/privacy/preferences",
@@ -1044,8 +931,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/privacy/preferences",
     "slug": "get",
     "method": "GET",
-    "path": "/api/privacy/preferences",
-    "description": "Read privacy preferences"
+    "path": "/api/privacy/preferences"
   },
   {
     "id": "api:GET /api/privacy/status",
@@ -1053,8 +939,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/privacy/status",
     "slug": "get",
     "method": "GET",
-    "path": "/api/privacy/status",
-    "description": "Read privacy & consent status"
+    "path": "/api/privacy/status"
   },
   {
     "id": "api:GET /api/products/catalog",
@@ -1062,8 +947,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/products/catalog",
     "slug": "get",
     "method": "GET",
-    "path": "/api/products/catalog",
-    "description": "List marketplace product catalog"
+    "path": "/api/products/catalog"
   },
   {
     "id": "api:GET /api/referrals",
@@ -1071,8 +955,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/referrals",
     "slug": "get",
     "method": "GET",
-    "path": "/api/referrals",
-    "description": "List referral codes"
+    "path": "/api/referrals"
   },
   {
     "id": "api:GET /api/reports",
@@ -1080,8 +963,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/reports",
     "slug": "get",
     "method": "GET",
-    "path": "/api/reports",
-    "description": "List screener and research reports"
+    "path": "/api/reports"
   },
   {
     "id": "api:GET /api/reports/{id}",
@@ -1089,8 +971,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/reports/{id}",
     "slug": "get",
     "method": "GET",
-    "path": "/api/reports/{id}",
-    "description": "Read report by ID"
+    "path": "/api/reports/{id}"
   },
   {
     "id": "api:GET /api/reports/list",
@@ -1098,8 +979,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/reports/list",
     "slug": "get",
     "method": "GET",
-    "path": "/api/reports/list",
-    "description": "List AgentDB projected reports"
+    "path": "/api/reports/list"
   },
   {
     "id": "api:GET /api/reports/research/browse",
@@ -1107,8 +987,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/reports/research/browse",
     "slug": "get",
     "method": "GET",
-    "path": "/api/reports/research/browse",
-    "description": "Browse stored research reports"
+    "path": "/api/reports/research/browse"
   },
   {
     "id": "api:GET /api/reports/semantic-search",
@@ -1116,8 +995,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/reports/semantic-search",
     "slug": "get",
     "method": "GET",
-    "path": "/api/reports/semantic-search",
-    "description": "Semantic search over reports"
+    "path": "/api/reports/semantic-search"
   },
   {
     "id": "api:GET /api/research",
@@ -1125,8 +1003,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/research",
     "slug": "get",
     "method": "GET",
-    "path": "/api/research",
-    "description": "List research history"
+    "path": "/api/research"
   },
   {
     "id": "api:GET /api/research/history",
@@ -1134,8 +1011,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/research/history",
     "slug": "get",
     "method": "GET",
-    "path": "/api/research/history",
-    "description": "List OODA research run history"
+    "path": "/api/research/history"
   },
   {
     "id": "api:GET /api/research/latest",
@@ -1143,8 +1019,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/research/latest",
     "slug": "get",
     "method": "GET",
-    "path": "/api/research/latest",
-    "description": "Read latest OODA research run"
+    "path": "/api/research/latest"
   },
   {
     "id": "api:GET /api/research/report.csv",
@@ -1152,8 +1027,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/research/report.csv",
     "slug": "get",
     "method": "GET",
-    "path": "/api/research/report.csv",
-    "description": "Download OODA research CSV report"
+    "path": "/api/research/report.csv"
   },
   {
     "id": "api:GET /api/research/report.pdf",
@@ -1161,8 +1035,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/research/report.pdf",
     "slug": "get",
     "method": "GET",
-    "path": "/api/research/report.pdf",
-    "description": "Download OODA research PDF report"
+    "path": "/api/research/report.pdf"
   },
   {
     "id": "api:GET /api/research/report.xlsx",
@@ -1170,8 +1043,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/research/report.xlsx",
     "slug": "get",
     "method": "GET",
-    "path": "/api/research/report.xlsx",
-    "description": "Download OODA research XLSX report"
+    "path": "/api/research/report.xlsx"
   },
   {
     "id": "api:GET /api/research/runs/{runId}/stages",
@@ -1179,8 +1051,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/research/runs/{runId}/stages",
     "slug": "get",
     "method": "GET",
-    "path": "/api/research/runs/{runId}/stages",
-    "description": "Read OODA research run pipeline stages"
+    "path": "/api/research/runs/{runId}/stages"
   },
   {
     "id": "api:GET /api/research/settings",
@@ -1188,8 +1059,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/research/settings",
     "slug": "get",
     "method": "GET",
-    "path": "/api/research/settings",
-    "description": "Read canonical OODA research settings"
+    "path": "/api/research/settings"
   },
   {
     "id": "api:GET /api/research/track-record",
@@ -1197,8 +1067,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/research/track-record",
     "slug": "get",
     "method": "GET",
-    "path": "/api/research/track-record",
-    "description": "Read OODA research track record"
+    "path": "/api/research/track-record"
   },
   {
     "id": "api:GET /api/research/track-record/calibration",
@@ -1206,8 +1075,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/research/track-record/calibration",
     "slug": "get",
     "method": "GET",
-    "path": "/api/research/track-record/calibration",
-    "description": "Read OODA research calibration metrics"
+    "path": "/api/research/track-record/calibration"
   },
   {
     "id": "api:GET /api/revenue",
@@ -1215,8 +1083,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/revenue",
     "slug": "get",
     "method": "GET",
-    "path": "/api/revenue",
-    "description": "Read marketplace revenue summary"
+    "path": "/api/revenue"
   },
   {
     "id": "api:GET /api/runs",
@@ -1224,8 +1091,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/runs",
     "slug": "get",
     "method": "GET",
-    "path": "/api/runs",
-    "description": "List screener runs"
+    "path": "/api/runs"
   },
   {
     "id": "api:GET /api/runs/details",
@@ -1233,8 +1099,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/runs/details",
     "slug": "get",
     "method": "GET",
-    "path": "/api/runs/details",
-    "description": "Read screener run details"
+    "path": "/api/runs/details"
   },
   {
     "id": "api:GET /api/saga/{id}/status",
@@ -1242,8 +1107,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/saga/{id}/status",
     "slug": "get",
     "method": "GET",
-    "path": "/api/saga/{id}/status",
-    "description": "Read saga run status"
+    "path": "/api/saga/{id}/status"
   },
   {
     "id": "api:GET /api/saga/journey-gates",
@@ -1251,8 +1115,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/saga/journey-gates",
     "slug": "get",
     "method": "GET",
-    "path": "/api/saga/journey-gates",
-    "description": "Read saga journey payment/readiness gates"
+    "path": "/api/saga/journey-gates"
   },
   {
     "id": "api:GET /api/saga/start",
@@ -1260,8 +1123,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/saga/start",
     "slug": "get",
     "method": "GET",
-    "path": "/api/saga/start",
-    "description": "Start paid screener-to-trade saga"
+    "path": "/api/saga/start"
   },
   {
     "id": "api:GET /api/schema/tables",
@@ -1269,8 +1131,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/schema/tables",
     "slug": "get",
     "method": "GET",
-    "path": "/api/schema/tables",
-    "description": "Inspect allow-listed SQLite tables"
+    "path": "/api/schema/tables"
   },
   {
     "id": "api:GET /api/social/approval",
@@ -1278,8 +1139,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/social/approval",
     "slug": "get",
     "method": "GET",
-    "path": "/api/social/approval",
-    "description": "Read pending social post approval"
+    "path": "/api/social/approval"
   },
   {
     "id": "api:GET /api/social/approvals",
@@ -1287,8 +1147,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/social/approvals",
     "slug": "get",
     "method": "GET",
-    "path": "/api/social/approvals",
-    "description": "List social approvals"
+    "path": "/api/social/approvals"
   },
   {
     "id": "api:GET /api/social/brief",
@@ -1296,8 +1155,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/social/brief",
     "slug": "get",
     "method": "GET",
-    "path": "/api/social/brief",
-    "description": "Read latest social media brief"
+    "path": "/api/social/brief"
   },
   {
     "id": "api:GET /api/social/posts",
@@ -1305,8 +1163,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/social/posts",
     "slug": "get",
     "method": "GET",
-    "path": "/api/social/posts",
-    "description": "List published social posts"
+    "path": "/api/social/posts"
   },
   {
     "id": "api:GET /api/social/token-health",
@@ -1314,8 +1171,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/social/token-health",
     "slug": "get",
     "method": "GET",
-    "path": "/api/social/token-health",
-    "description": "Check OAuth social token health"
+    "path": "/api/social/token-health"
   },
   {
     "id": "api:GET /api/telemetry/decisions",
@@ -1323,8 +1179,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/telemetry/decisions",
     "slug": "get",
     "method": "GET",
-    "path": "/api/telemetry/decisions",
-    "description": "List calibration decisions"
+    "path": "/api/telemetry/decisions"
   },
   {
     "id": "api:GET /api/telemetry/summary",
@@ -1332,8 +1187,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/telemetry/summary",
     "slug": "get",
     "method": "GET",
-    "path": "/api/telemetry/summary",
-    "description": "Read telemetry & calibration summary"
+    "path": "/api/telemetry/summary"
   },
   {
     "id": "api:GET /api/trading/email/approve",
@@ -1341,8 +1195,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/trading/email/approve",
     "slug": "get",
     "method": "GET",
-    "path": "/api/trading/email/approve",
-    "description": "Execute signed HITL email trade approval"
+    "path": "/api/trading/email/approve"
   },
   {
     "id": "api:GET /api/trading/options/catalog",
@@ -1350,8 +1203,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/trading/options/catalog",
     "slug": "get",
     "method": "GET",
-    "path": "/api/trading/options/catalog",
-    "description": "List options strategy catalog"
+    "path": "/api/trading/options/catalog"
   },
   {
     "id": "api:GET /api/trading/options/comparison/outcomes",
@@ -1359,8 +1211,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/trading/options/comparison/outcomes",
     "slug": "get",
     "method": "GET",
-    "path": "/api/trading/options/comparison/outcomes",
-    "description": "Read comparison ledger outcomes for a run"
+    "path": "/api/trading/options/comparison/outcomes"
   },
   {
     "id": "api:GET /api/trading/options/config",
@@ -1368,8 +1219,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/trading/options/config",
     "slug": "get",
     "method": "GET",
-    "path": "/api/trading/options/config",
-    "description": "Read options strategy configuration"
+    "path": "/api/trading/options/config"
   },
   {
     "id": "api:GET /api/trading/options/provider-gate",
@@ -1377,8 +1227,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/trading/options/provider-gate",
     "slug": "get",
     "method": "GET",
-    "path": "/api/trading/options/provider-gate",
-    "description": "Check options provider readiness gate"
+    "path": "/api/trading/options/provider-gate"
   },
   {
     "id": "api:GET /api/trading/options/screen",
@@ -1386,8 +1235,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/trading/options/screen",
     "slug": "get",
     "method": "GET",
-    "path": "/api/trading/options/screen",
-    "description": "Screen option contracts"
+    "path": "/api/trading/options/screen"
   },
   {
     "id": "api:GET /api/trading/options/unified",
@@ -1395,8 +1243,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/trading/options/unified",
     "slug": "get",
     "method": "GET",
-    "path": "/api/trading/options/unified",
-    "description": "Unified options intelligence query"
+    "path": "/api/trading/options/unified"
   },
   {
     "id": "api:GET /api/trading/voice/greeting",
@@ -1404,8 +1251,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/trading/voice/greeting",
     "slug": "get",
     "method": "GET",
-    "path": "/api/trading/voice/greeting",
-    "description": "Read voice trading session greeting"
+    "path": "/api/trading/voice/greeting"
   },
   {
     "id": "api:GET /api/user/email-destination",
@@ -1413,8 +1259,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/user/email-destination",
     "slug": "get",
     "method": "GET",
-    "path": "/api/user/email-destination",
-    "description": "Read email delivery destination"
+    "path": "/api/user/email-destination"
   },
   {
     "id": "api:GET /api/v2/broker/positions",
@@ -1422,8 +1267,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/broker/positions",
     "slug": "broker",
     "method": "GET",
-    "path": "/api/v2/broker/positions",
-    "description": "List open brokerage positions"
+    "path": "/api/v2/broker/positions"
   },
   {
     "id": "api:GET /api/v2/flo/async-jobs",
@@ -1431,8 +1275,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/flo/async-jobs",
     "slug": "flo",
     "method": "GET",
-    "path": "/api/v2/flo/async-jobs",
-    "description": "SupraFlo async-jobs catalogue (estate operations, API + MCP surfaces)"
+    "path": "/api/v2/flo/async-jobs"
   },
   {
     "id": "api:GET /api/v2/health",
@@ -1440,8 +1283,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/health",
     "slug": "health",
     "method": "GET",
-    "path": "/api/v2/health",
-    "description": "v2 platform liveness & portability check"
+    "path": "/api/v2/health"
   },
   {
     "id": "api:GET /api/v2/ids/resolve",
@@ -1449,8 +1291,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/ids/resolve",
     "slug": "ids",
     "method": "GET",
-    "path": "/api/v2/ids/resolve",
-    "description": "Resolve a canonical run, derived, or alias ID"
+    "path": "/api/v2/ids/resolve"
   },
   {
     "id": "api:GET /api/v2/jobs",
@@ -1458,8 +1299,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/jobs",
     "slug": "jobs",
     "method": "GET",
-    "path": "/api/v2/jobs",
-    "description": "List SupraFlo run records"
+    "path": "/api/v2/jobs"
   },
   {
     "id": "api:GET /api/v2/jobs/{runId}",
@@ -1467,8 +1307,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/jobs/{runId}",
     "slug": "jobs",
     "method": "GET",
-    "path": "/api/v2/jobs/{runId}",
-    "description": "Get SupraFlo run status by runId"
+    "path": "/api/v2/jobs/{runId}"
   },
   {
     "id": "api:GET /api/v2/lin/door",
@@ -1476,8 +1315,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/lin/door",
     "slug": "lin",
     "method": "GET",
-    "path": "/api/v2/lin/door",
-    "description": "SupraLin door catalogue (reconciles + audit estate, API + MCP surfaces)"
+    "path": "/api/v2/lin/door"
   },
   {
     "id": "api:GET /api/v2/mcp/catalog",
@@ -1485,8 +1323,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/mcp/catalog",
     "slug": "mcp",
     "method": "GET",
-    "path": "/api/v2/mcp/catalog",
-    "description": "Unified v2 MCP catalog spanning /mcp/v2, /mcp, and /mcp/scanner"
+    "path": "/api/v2/mcp/catalog"
   },
   {
     "id": "api:GET /api/v2/me",
@@ -1494,8 +1331,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/me",
     "slug": "me",
     "method": "GET",
-    "path": "/api/v2/me",
-    "description": "Get resolved v2 caller status"
+    "path": "/api/v2/me"
   },
   {
     "id": "api:GET /api/v2/platforms/tekhub/pub/door",
@@ -1503,8 +1339,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/platforms/tekhub/pub/door",
     "slug": "platforms",
     "method": "GET",
-    "path": "/api/v2/platforms/tekhub/pub/door",
-    "description": "SupraPub door catalogue served by the tekhub platform worker"
+    "path": "/api/v2/platforms/tekhub/pub/door"
   },
   {
     "id": "api:GET /api/v2/pub/door",
@@ -1512,8 +1347,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/pub/door",
     "slug": "pub",
     "method": "GET",
-    "path": "/api/v2/pub/door",
-    "description": "SupraPub delivery door catalogue (channels, API + MCP surfaces)."
+    "path": "/api/v2/pub/door"
   },
   {
     "id": "api:GET /api/v2/pub/email",
@@ -1521,8 +1355,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/pub/email",
     "slug": "pub",
     "method": "GET",
-    "path": "/api/v2/pub/email",
-    "description": "SupraPub email channel descriptor (configured transports, API + MCP surfaces)."
+    "path": "/api/v2/pub/email"
   },
   {
     "id": "api:GET /api/v2/pub/social",
@@ -1530,8 +1363,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/pub/social",
     "slug": "pub",
     "method": "GET",
-    "path": "/api/v2/pub/social",
-    "description": "SupraPub social channel descriptor (posting flags, platform disposition and token presence, API + MCP surfaces)."
+    "path": "/api/v2/pub/social"
   },
   {
     "id": "api:GET /api/v2/screener/presets",
@@ -1539,8 +1371,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_screener_presets_list",
     "slug": "screener",
     "method": "GET",
-    "path": "/api/v2/screener/presets",
-    "description": "List saved screener presets"
+    "path": "/api/v2/screener/presets"
   },
   {
     "id": "api:GET /api/v2/screener/report.csv",
@@ -1548,8 +1379,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_screener_report_csv_download",
     "slug": "screener",
     "method": "GET",
-    "path": "/api/v2/screener/report.csv",
-    "description": "Download screener CSV report"
+    "path": "/api/v2/screener/report.csv"
   },
   {
     "id": "api:GET /api/v2/screener/report.pdf",
@@ -1557,8 +1387,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_screener_report_pdf_download",
     "slug": "screener",
     "method": "GET",
-    "path": "/api/v2/screener/report.pdf",
-    "description": "Download screener PDF report"
+    "path": "/api/v2/screener/report.pdf"
   },
   {
     "id": "api:GET /api/v2/screener/report.xlsx",
@@ -1566,8 +1395,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_screener_report_xlsx_download",
     "slug": "screener",
     "method": "GET",
-    "path": "/api/v2/screener/report.xlsx",
-    "description": "Download screener XLSX report"
+    "path": "/api/v2/screener/report.xlsx"
   },
   {
     "id": "api:GET /api/v2/screener/runs",
@@ -1575,8 +1403,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_screener_history_list",
     "slug": "screener",
     "method": "GET",
-    "path": "/api/v2/screener/runs",
-    "description": "Read screener run history (SupraRes door, D1 run records)"
+    "path": "/api/v2/screener/runs"
   },
   {
     "id": "api:GET /api/v2/screener/runs/{runId}",
@@ -1584,8 +1411,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_screener_run_read",
     "slug": "screener",
     "method": "GET",
-    "path": "/api/v2/screener/runs/{runId}",
-    "description": "Read one screener run by id: status, stages, error, results (ledger)"
+    "path": "/api/v2/screener/runs/{runId}"
   },
   {
     "id": "api:GET /api/v2/screener/runs/latest",
@@ -1593,8 +1419,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_screener_latest_read",
     "slug": "screener",
     "method": "GET",
-    "path": "/api/v2/screener/runs/latest",
-    "description": "Read latest screener run (SupraRes door, D1 run record)"
+    "path": "/api/v2/screener/runs/latest"
   },
   {
     "id": "api:GET /api/v2/screener/screens",
@@ -1602,8 +1427,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_screener_screen_read",
     "slug": "screener",
     "method": "GET",
-    "path": "/api/v2/screener/screens",
-    "description": "Run or read latest stock screener scan"
+    "path": "/api/v2/screener/screens"
   },
   {
     "id": "api:GET /api/v2/screener/tasks",
@@ -1611,8 +1435,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_screener_tasks_list",
     "slug": "screener",
     "method": "GET",
-    "path": "/api/v2/screener/tasks",
-    "description": "List screener tasks (SupraRes door, D1 task ledger)"
+    "path": "/api/v2/screener/tasks"
   },
   {
     "id": "api:GET /api/v2/sec/admin/service-user/status",
@@ -1620,8 +1443,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_admin_service_user_status",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/admin/service-user/status",
-    "description": "Read service-user status and provisioning checklist"
+    "path": "/api/v2/sec/admin/service-user/status"
   },
   {
     "id": "api:GET /api/v2/sec/admin/service-user/tokens",
@@ -1629,8 +1451,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_admin_service_user_tokens",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/admin/service-user/tokens",
-    "description": "List service tokens"
+    "path": "/api/v2/sec/admin/service-user/tokens"
   },
   {
     "id": "api:GET /api/v2/sec/api-keys",
@@ -1638,8 +1459,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_api_keys",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/api-keys",
-    "description": "List user API keys"
+    "path": "/api/v2/sec/api-keys"
   },
   {
     "id": "api:GET /api/v2/sec/door",
@@ -1647,8 +1467,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_door_catalogue",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/door",
-    "description": "SupraSec door catalogue (security settings estate, API + MCP surfaces)"
+    "path": "/api/v2/sec/door"
   },
   {
     "id": "api:GET /api/v2/sec/etrade/oauth/start",
@@ -1656,8 +1475,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_etrade_oauth_start",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/etrade/oauth/start",
-    "description": "Begin E*TRADE OAuth flow (API)"
+    "path": "/api/v2/sec/etrade/oauth/start"
   },
   {
     "id": "api:GET /api/v2/sec/etrade/oauth/status",
@@ -1665,8 +1483,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_etrade_oauth_status",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/etrade/oauth/status",
-    "description": "Read E*TRADE OAuth connection status"
+    "path": "/api/v2/sec/etrade/oauth/status"
   },
   {
     "id": "api:GET /api/v2/sec/governance/halt",
@@ -1674,8 +1491,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_governed_halt",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/governance/halt",
-    "description": "Read the governed-halt mirror state for the tenant (fail-closed: an unreadable mirror reads halted)"
+    "path": "/api/v2/sec/governance/halt"
   },
   {
     "id": "api:GET /api/v2/sec/iaaa/access-requests",
@@ -1683,8 +1499,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_iaaa_access_requests",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/iaaa/access-requests",
-    "description": "List IAAA access requests"
+    "path": "/api/v2/sec/iaaa/access-requests"
   },
   {
     "id": "api:GET /api/v2/sec/iaaa/bootstrap-proposals",
@@ -1692,8 +1507,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_iaaa_bootstrap_proposals",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/iaaa/bootstrap-proposals",
-    "description": "List bootstrap proposals"
+    "path": "/api/v2/sec/iaaa/bootstrap-proposals"
   },
   {
     "id": "api:GET /api/v2/sec/iaaa/bootstrap-proposals/current",
@@ -1701,8 +1515,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_iaaa_bootstrap_proposals_current",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/iaaa/bootstrap-proposals/current",
-    "description": "Read current bootstrap state"
+    "path": "/api/v2/sec/iaaa/bootstrap-proposals/current"
   },
   {
     "id": "api:GET /api/v2/sec/iaaa/delegations",
@@ -1710,8 +1523,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_iaaa_delegations",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/iaaa/delegations",
-    "description": "List active IAAA delegations"
+    "path": "/api/v2/sec/iaaa/delegations"
   },
   {
     "id": "api:GET /api/v2/sec/iaaa/identity-profile/config",
@@ -1719,8 +1531,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_iaaa_identity_profile_config",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/iaaa/identity-profile/config",
-    "description": "Read identity profile configuration"
+    "path": "/api/v2/sec/iaaa/identity-profile/config"
   },
   {
     "id": "api:GET /api/v2/sec/iaaa/identity/lookup",
@@ -1728,8 +1539,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_iaaa_identity_lookup",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/iaaa/identity/lookup",
-    "description": "Look up canonical identity"
+    "path": "/api/v2/sec/iaaa/identity/lookup"
   },
   {
     "id": "api:GET /api/v2/sec/iaaa/identity/profile",
@@ -1737,8 +1547,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_iaaa_identity_profile",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/iaaa/identity/profile",
-    "description": "Read identity profile"
+    "path": "/api/v2/sec/iaaa/identity/profile"
   },
   {
     "id": "api:GET /api/v2/sec/iaaa/logged-in-users",
@@ -1746,8 +1555,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_iaaa_logged_in_users",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/iaaa/logged-in-users",
-    "description": "List logged-in principals"
+    "path": "/api/v2/sec/iaaa/logged-in-users"
   },
   {
     "id": "api:GET /api/v2/sec/iaaa/memberships",
@@ -1755,8 +1563,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_iaaa_memberships",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/iaaa/memberships",
-    "description": "List IAAA memberships"
+    "path": "/api/v2/sec/iaaa/memberships"
   },
   {
     "id": "api:GET /api/v2/sec/iaaa/overview",
@@ -1764,8 +1571,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_iaaa_overview",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/iaaa/overview",
-    "description": "Caller identity overview, memberships, genesis, and recent audit events"
+    "path": "/api/v2/sec/iaaa/overview"
   },
   {
     "id": "api:GET /api/v2/sec/iaaa/policy-proposals",
@@ -1773,8 +1579,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_iaaa_policy_proposals",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/iaaa/policy-proposals",
-    "description": "List policy proposals"
+    "path": "/api/v2/sec/iaaa/policy-proposals"
   },
   {
     "id": "api:GET /api/v2/sec/iaaa/policy-proposals/active",
@@ -1782,8 +1587,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_iaaa_policy_proposals_active",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/iaaa/policy-proposals/active",
-    "description": "Read active policy version"
+    "path": "/api/v2/sec/iaaa/policy-proposals/active"
   },
   {
     "id": "api:GET /api/v2/sec/iaaa/quota-usage",
@@ -1791,8 +1595,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_iaaa_quota_usage",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/iaaa/quota-usage",
-    "description": "Read caller or tenant quota usage"
+    "path": "/api/v2/sec/iaaa/quota-usage"
   },
   {
     "id": "api:GET /api/v2/sec/iaaa/role-grants",
@@ -1800,8 +1603,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_iaaa_role_grants",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/iaaa/role-grants",
-    "description": "List role grants"
+    "path": "/api/v2/sec/iaaa/role-grants"
   },
   {
     "id": "api:GET /api/v2/sec/iaaa/stale-identities",
@@ -1809,8 +1611,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_iaaa_stale_identities",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/iaaa/stale-identities",
-    "description": "List stale identity records"
+    "path": "/api/v2/sec/iaaa/stale-identities"
   },
   {
     "id": "api:GET /api/v2/sec/idp-profile/config",
@@ -1818,8 +1619,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_idp_profile_config",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/idp-profile/config",
-    "description": "Read the effective IdP profile config (defaults, then D1 overrides)"
+    "path": "/api/v2/sec/idp-profile/config"
   },
   {
     "id": "api:GET /api/v2/sec/pdp",
@@ -1827,8 +1627,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_pdp",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/pdp",
-    "description": "Evaluate policy decision point (PDP)"
+    "path": "/api/v2/sec/pdp"
   },
   {
     "id": "api:GET /api/v2/sec/pep",
@@ -1836,8 +1635,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_pep",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/pep",
-    "description": "Inspect policy enforcement point (PEP)"
+    "path": "/api/v2/sec/pep"
   },
   {
     "id": "api:GET /api/v2/sec/pip",
@@ -1845,8 +1643,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_pip",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/pip",
-    "description": "Inspect policy information point (PIP)"
+    "path": "/api/v2/sec/pip"
   },
   {
     "id": "api:GET /api/v2/sec/public/status",
@@ -1854,8 +1651,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_get_public_status",
     "slug": "sec",
     "method": "GET",
-    "path": "/api/v2/sec/public/status",
-    "description": "Read public provider connection status"
+    "path": "/api/v2/sec/public/status"
   },
   {
     "id": "api:GET /api/v2/set/copilot/{login}/settings/{key}",
@@ -1863,8 +1659,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/set/copilot/{login}/settings/{key}",
     "slug": "set",
     "method": "GET",
-    "path": "/api/v2/set/copilot/{login}/settings/{key}",
-    "description": "Read one per-login stock-copilot setting (own login, or platform admin)"
+    "path": "/api/v2/set/copilot/{login}/settings/{key}"
   },
   {
     "id": "api:GET /api/v2/set/door",
@@ -1872,8 +1667,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/set/door",
     "slug": "set",
     "method": "GET",
-    "path": "/api/v2/set/door",
-    "description": "SupraSet door catalogue (settings estate, API + MCP surfaces)"
+    "path": "/api/v2/set/door"
   },
   {
     "id": "api:GET /api/v2/set/managed-settings/{key}",
@@ -1881,8 +1675,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/set/managed-settings/{key}",
     "slug": "set",
     "method": "GET",
-    "path": "/api/v2/set/managed-settings/{key}",
-    "description": "Read one global managed setting (D1 mas_settings)"
+    "path": "/api/v2/set/managed-settings/{key}"
   },
   {
     "id": "api:GET /api/v2/set/report-confirmation/ttl",
@@ -1890,8 +1683,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/set/report-confirmation/ttl",
     "slug": "set",
     "method": "GET",
-    "path": "/api/v2/set/report-confirmation/ttl",
-    "description": "Read the report-confirmation TTL (default 24h)"
+    "path": "/api/v2/set/report-confirmation/ttl"
   },
   {
     "id": "api:GET /api/v2/set/report-dispatch/hitl",
@@ -1899,8 +1691,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/set/report-dispatch/hitl",
     "slug": "set",
     "method": "GET",
-    "path": "/api/v2/set/report-dispatch/hitl",
-    "description": "Read the report-dispatch HITL flag (default ON)"
+    "path": "/api/v2/set/report-dispatch/hitl"
   },
   {
     "id": "api:GET /api/v2/set/research-config",
@@ -1908,8 +1699,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/set/research-config",
     "slug": "set",
     "method": "GET",
-    "path": "/api/v2/set/research-config",
-    "description": "Read the effective research config (stored overrides over defaults)"
+    "path": "/api/v2/set/research-config"
   },
   {
     "id": "api:GET /api/v2/set/settings/{family}",
@@ -1917,8 +1707,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/set/settings/{family}",
     "slug": "set",
     "method": "GET",
-    "path": "/api/v2/set/settings/{family}",
-    "description": "Read a SupraSet settings family (stored values, recorded defaults, key list)"
+    "path": "/api/v2/set/settings/{family}"
   },
   {
     "id": "api:GET /api/v2/supradoc/assets",
@@ -1926,8 +1715,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/supradoc/assets",
     "slug": "supradoc",
     "method": "GET",
-    "path": "/api/v2/supradoc/assets",
-    "description": "List acting user report assets"
+    "path": "/api/v2/supradoc/assets"
   },
   {
     "id": "api:GET /api/v2/supradoc/assets/{key}",
@@ -1935,8 +1723,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/supradoc/assets/{key}",
     "slug": "supradoc",
     "method": "GET",
-    "path": "/api/v2/supradoc/assets/{key}",
-    "description": "Get one report asset by key"
+    "path": "/api/v2/supradoc/assets/{key}"
   },
   {
     "id": "api:GET /api/v2/tik/api_tik_approval_get",
@@ -1944,8 +1731,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/tik/api_tik_approval_get",
     "slug": "tik",
     "method": "GET",
-    "path": "/api/v2/tik/api_tik_approval_get",
-    "description": "SupraTik approval get"
+    "path": "/api/v2/tik/api_tik_approval_get"
   },
   {
     "id": "api:GET /api/v2/tik/api_tik_approval_list",
@@ -1953,8 +1739,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/tik/api_tik_approval_list",
     "slug": "tik",
     "method": "GET",
-    "path": "/api/v2/tik/api_tik_approval_list",
-    "description": "SupraTik approval list"
+    "path": "/api/v2/tik/api_tik_approval_list"
   },
   {
     "id": "api:GET /api/v2/tik/api_tik_callback_list",
@@ -1962,8 +1747,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/tik/api_tik_callback_list",
     "slug": "tik",
     "method": "GET",
-    "path": "/api/v2/tik/api_tik_callback_list",
-    "description": "List creatable schedule callbacks"
+    "path": "/api/v2/tik/api_tik_callback_list"
   },
   {
     "id": "api:GET /api/v2/tik/api_tik_catalogue",
@@ -1971,8 +1755,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/tik/api_tik_catalogue",
     "slug": "tik",
     "method": "GET",
-    "path": "/api/v2/tik/api_tik_catalogue",
-    "description": "SupraTik catalogue"
+    "path": "/api/v2/tik/api_tik_catalogue"
   },
   {
     "id": "api:GET /api/v2/tik/api_tik_goal_builtin_list",
@@ -1980,8 +1763,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/tik/api_tik_goal_builtin_list",
     "slug": "tik",
     "method": "GET",
-    "path": "/api/v2/tik/api_tik_goal_builtin_list",
-    "description": "List builtin goals"
+    "path": "/api/v2/tik/api_tik_goal_builtin_list"
   },
   {
     "id": "api:GET /api/v2/tik/api_tik_goal_get",
@@ -1989,8 +1771,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/tik/api_tik_goal_get",
     "slug": "tik",
     "method": "GET",
-    "path": "/api/v2/tik/api_tik_goal_get",
-    "description": "SupraTik goal get"
+    "path": "/api/v2/tik/api_tik_goal_get"
   },
   {
     "id": "api:GET /api/v2/tik/api_tik_goal_list",
@@ -1998,8 +1779,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/tik/api_tik_goal_list",
     "slug": "tik",
     "method": "GET",
-    "path": "/api/v2/tik/api_tik_goal_list",
-    "description": "SupraTik goal list"
+    "path": "/api/v2/tik/api_tik_goal_list"
   },
   {
     "id": "api:GET /api/v2/tik/api_tik_health",
@@ -2007,8 +1787,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/tik/api_tik_health",
     "slug": "tik",
     "method": "GET",
-    "path": "/api/v2/tik/api_tik_health",
-    "description": "SupraTik health"
+    "path": "/api/v2/tik/api_tik_health"
   },
   {
     "id": "api:GET /api/v2/tik/api_tik_run_artifacts",
@@ -2016,8 +1795,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/tik/api_tik_run_artifacts",
     "slug": "tik",
     "method": "GET",
-    "path": "/api/v2/tik/api_tik_run_artifacts",
-    "description": "SupraTik run artifacts"
+    "path": "/api/v2/tik/api_tik_run_artifacts"
   },
   {
     "id": "api:GET /api/v2/tik/api_tik_run_get",
@@ -2025,8 +1803,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/tik/api_tik_run_get",
     "slug": "tik",
     "method": "GET",
-    "path": "/api/v2/tik/api_tik_run_get",
-    "description": "SupraTik run get"
+    "path": "/api/v2/tik/api_tik_run_get"
   },
   {
     "id": "api:GET /api/v2/tik/api_tik_run_list",
@@ -2034,8 +1811,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/tik/api_tik_run_list",
     "slug": "tik",
     "method": "GET",
-    "path": "/api/v2/tik/api_tik_run_list",
-    "description": "SupraTik run list"
+    "path": "/api/v2/tik/api_tik_run_list"
   },
   {
     "id": "api:GET /api/v2/tik/api_tik_run_logs",
@@ -2043,8 +1819,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/tik/api_tik_run_logs",
     "slug": "tik",
     "method": "GET",
-    "path": "/api/v2/tik/api_tik_run_logs",
-    "description": "SupraTik run logs"
+    "path": "/api/v2/tik/api_tik_run_logs"
   },
   {
     "id": "api:GET /api/v2/tik/api_tik_schedule_controls_get",
@@ -2052,8 +1827,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/tik/api_tik_schedule_controls_get",
     "slug": "tik",
     "method": "GET",
-    "path": "/api/v2/tik/api_tik_schedule_controls_get",
-    "description": "Get schedule controls"
+    "path": "/api/v2/tik/api_tik_schedule_controls_get"
   },
   {
     "id": "api:GET /api/v2/tik/api_tik_schedule_flags_get",
@@ -2061,8 +1835,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/tik/api_tik_schedule_flags_get",
     "slug": "tik",
     "method": "GET",
-    "path": "/api/v2/tik/api_tik_schedule_flags_get",
-    "description": "Get schedule channel flags"
+    "path": "/api/v2/tik/api_tik_schedule_flags_get"
   },
   {
     "id": "api:GET /api/v2/tik/api_tik_schedule_get",
@@ -2070,8 +1843,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/tik/api_tik_schedule_get",
     "slug": "tik",
     "method": "GET",
-    "path": "/api/v2/tik/api_tik_schedule_get",
-    "description": "SupraTik schedule get"
+    "path": "/api/v2/tik/api_tik_schedule_get"
   },
   {
     "id": "api:GET /api/v2/tik/api_tik_schedule_list",
@@ -2079,8 +1851,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/tik/api_tik_schedule_list",
     "slug": "tik",
     "method": "GET",
-    "path": "/api/v2/tik/api_tik_schedule_list",
-    "description": "SupraTik schedule list"
+    "path": "/api/v2/tik/api_tik_schedule_list"
   },
   {
     "id": "api:GET /api/v2/tik/api_tik_schedule_operation_list",
@@ -2088,8 +1859,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/tik/api_tik_schedule_operation_list",
     "slug": "tik",
     "method": "GET",
-    "path": "/api/v2/tik/api_tik_schedule_operation_list",
-    "description": "List schedule operations catalogue"
+    "path": "/api/v2/tik/api_tik_schedule_operation_list"
   },
   {
     "id": "api:GET /api/v2/tik/api_tik_schedule_tick_list",
@@ -2097,8 +1867,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/tik/api_tik_schedule_tick_list",
     "slug": "tik",
     "method": "GET",
-    "path": "/api/v2/tik/api_tik_schedule_tick_list",
-    "description": "List schedule ticks"
+    "path": "/api/v2/tik/api_tik_schedule_tick_list"
   },
   {
     "id": "api:GET /api/v2/tik/api_tik_system_list",
@@ -2106,8 +1875,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/tik/api_tik_system_list",
     "slug": "tik",
     "method": "GET",
-    "path": "/api/v2/tik/api_tik_system_list",
-    "description": "List schedule systems"
+    "path": "/api/v2/tik/api_tik_system_list"
   },
   {
     "id": "api:GET /api/v2/via/door",
@@ -2115,8 +1883,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/v2/via/door",
     "slug": "via",
     "method": "GET",
-    "path": "/api/v2/via/door",
-    "description": "SupraVia HTTP door catalogue (dispatch groups, API + MCP surfaces)"
+    "path": "/api/v2/via/door"
   },
   {
     "id": "api:GET /api/watchlists",
@@ -2124,8 +1891,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/api/watchlists",
     "slug": "get",
     "method": "GET",
-    "path": "/api/watchlists",
-    "description": "List user watchlists"
+    "path": "/api/watchlists"
   },
   {
     "id": "api:GET /auth/callback/{provider}",
@@ -2133,8 +1899,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/auth/callback/{provider}",
     "slug": "get",
     "method": "GET",
-    "path": "/auth/callback/{provider}",
-    "description": "Complete OIDC/OAuth provider callback"
+    "path": "/auth/callback/{provider}"
   },
   {
     "id": "api:GET /auth/etrade/callback",
@@ -2142,8 +1907,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/auth/etrade/callback",
     "slug": "get",
     "method": "GET",
-    "path": "/auth/etrade/callback",
-    "description": "Complete E*TRADE OAuth callback"
+    "path": "/auth/etrade/callback"
   },
   {
     "id": "api:GET /auth/etrade/start",
@@ -2151,8 +1915,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/auth/etrade/start",
     "slug": "get",
     "method": "GET",
-    "path": "/auth/etrade/start",
-    "description": "Begin E*TRADE OAuth flow"
+    "path": "/auth/etrade/start"
   },
   {
     "id": "api:GET /auth/login/{provider}",
@@ -2160,8 +1923,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/auth/login/{provider}",
     "slug": "get",
     "method": "GET",
-    "path": "/auth/login/{provider}",
-    "description": "Begin OIDC/OAuth provider login flow"
+    "path": "/auth/login/{provider}"
   },
   {
     "id": "api:GET /auth/logout",
@@ -2169,8 +1931,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/auth/logout",
     "slug": "get",
     "method": "GET",
-    "path": "/auth/logout",
-    "description": "Clear authenticated session"
+    "path": "/auth/logout"
   },
   {
     "id": "api:GET /auth/public/callback",
@@ -2178,8 +1939,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/auth/public/callback",
     "slug": "get",
     "method": "GET",
-    "path": "/auth/public/callback",
-    "description": "Complete public OAuth PKCE browser callback"
+    "path": "/auth/public/callback"
   },
   {
     "id": "api:GET /auth/public/start",
@@ -2187,8 +1947,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/auth/public/start",
     "slug": "get",
     "method": "GET",
-    "path": "/auth/public/start",
-    "description": "Begin public OAuth PKCE flow"
+    "path": "/auth/public/start"
   },
   {
     "id": "api:GET /health",
@@ -2196,8 +1955,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/health",
     "slug": "get",
     "method": "GET",
-    "path": "/health",
-    "description": "Service health probe"
+    "path": "/health"
   },
   {
     "id": "api:GET /login",
@@ -2205,8 +1963,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/login",
     "slug": "get",
     "method": "GET",
-    "path": "/login",
-    "description": "Render interactive login page"
+    "path": "/login"
   },
   {
     "id": "api:GET /mcp/scanner",
@@ -2214,8 +1971,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/mcp/scanner",
     "slug": "get",
     "method": "GET",
-    "path": "/mcp/scanner",
-    "description": "Public x402 Paid Options Scanner MCP endpoint (`@hono/mcp`)"
+    "path": "/mcp/scanner"
   },
   {
     "id": "api:GET /mcp/v2",
@@ -2223,8 +1979,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/mcp/v2",
     "slug": "get",
     "method": "GET",
-    "path": "/mcp/v2",
-    "description": "Unified v2 + legacy MCP Streamable HTTP endpoint (`@hono/mcp`)"
+    "path": "/mcp/v2"
   },
   {
     "id": "api:GET /slack/install",
@@ -2232,8 +1987,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/slack/install",
     "slug": "get",
     "method": "GET",
-    "path": "/slack/install",
-    "description": "Begin Slack OAuth app install"
+    "path": "/slack/install"
   },
   {
     "id": "api:GET /slack/oauth_callback",
@@ -2241,8 +1995,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/slack/oauth_callback",
     "slug": "get",
     "method": "GET",
-    "path": "/slack/oauth_callback",
-    "description": "Complete Slack OAuth app callback"
+    "path": "/slack/oauth_callback"
   },
   {
     "id": "api:GET /trade/approve",
@@ -2250,8 +2003,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/trade/approve",
     "slug": "get",
     "method": "GET",
-    "path": "/trade/approve",
-    "description": "Inspect trade approval token page"
+    "path": "/trade/approve"
   },
   {
     "id": "api:GET /trading/options/catalog",
@@ -2259,8 +2011,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/trading/options/catalog",
     "slug": "get",
     "method": "GET",
-    "path": "/trading/options/catalog",
-    "description": "List options strategy catalog (bare alias)"
+    "path": "/trading/options/catalog"
   },
   {
     "id": "api:GET /trading/options/comparison/outcomes",
@@ -2268,8 +2019,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/trading/options/comparison/outcomes",
     "slug": "get",
     "method": "GET",
-    "path": "/trading/options/comparison/outcomes",
-    "description": "Read comparison ledger outcomes for a run"
+    "path": "/trading/options/comparison/outcomes"
   },
   {
     "id": "api:GET /trading/options/config",
@@ -2277,8 +2027,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/trading/options/config",
     "slug": "get",
     "method": "GET",
-    "path": "/trading/options/config",
-    "description": "Read options strategy configuration (bare alias)"
+    "path": "/trading/options/config"
   },
   {
     "id": "api:GET /trading/options/screen",
@@ -2286,8 +2035,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/trading/options/screen",
     "slug": "get",
     "method": "GET",
-    "path": "/trading/options/screen",
-    "description": "Screen option contracts"
+    "path": "/trading/options/screen"
   },
   {
     "id": "api:GET /trading/options/unified",
@@ -2295,8 +2043,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_/trading/options/unified",
     "slug": "get",
     "method": "GET",
-    "path": "/trading/options/unified",
-    "description": "Unified options intelligence query"
+    "path": "/trading/options/unified"
   },
   {
     "id": "api:PATCH /api/platform-channels/{tenantId}/channels",
@@ -2304,8 +2051,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "patch_/api/platform-channels/{tenantId}/channels",
     "slug": "patch",
     "method": "PATCH",
-    "path": "/api/platform-channels/{tenantId}/channels",
-    "description": "Platform PATCH channelPatch"
+    "path": "/api/platform-channels/{tenantId}/channels"
   },
   {
     "id": "api:PATCH /api/platform-channels/{tenantId}/slack-channel",
@@ -2313,8 +2059,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "patch_/api/platform-channels/{tenantId}/slack-channel",
     "slug": "patch",
     "method": "PATCH",
-    "path": "/api/platform-channels/{tenantId}/slack-channel",
-    "description": "Platform PATCH channelSlackChannel"
+    "path": "/api/platform-channels/{tenantId}/slack-channel"
   },
   {
     "id": "api:PATCH /api/platform-channels/{tenantId}/webhook-url",
@@ -2322,8 +2067,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "patch_/api/platform-channels/{tenantId}/webhook-url",
     "slug": "patch",
     "method": "PATCH",
-    "path": "/api/platform-channels/{tenantId}/webhook-url",
-    "description": "Platform PATCH channelWebhookUrl"
+    "path": "/api/platform-channels/{tenantId}/webhook-url"
   },
   {
     "id": "api:PATCH /api/platform-tenants/{tenantId}/settings",
@@ -2331,8 +2075,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "patch_/api/platform-tenants/{tenantId}/settings",
     "slug": "patch",
     "method": "PATCH",
-    "path": "/api/platform-tenants/{tenantId}/settings",
-    "description": "Platform PATCH tenantSettings"
+    "path": "/api/platform-tenants/{tenantId}/settings"
   },
   {
     "id": "api:POST /a2a/rpc",
@@ -2340,8 +2083,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/a2a/rpc",
     "slug": "post",
     "method": "POST",
-    "path": "/a2a/rpc",
-    "description": "A2A JSON-RPC agent endpoint"
+    "path": "/a2a/rpc"
   },
   {
     "id": "api:POST /api/ads",
@@ -2349,8 +2091,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/ads",
     "slug": "post",
     "method": "POST",
-    "path": "/api/ads",
-    "description": "Create or update ad placement"
+    "path": "/api/ads"
   },
   {
     "id": "api:POST /api/ads/click",
@@ -2358,8 +2099,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/ads/click",
     "slug": "post",
     "method": "POST",
-    "path": "/api/ads/click",
-    "description": "Record sponsored ad click"
+    "path": "/api/ads/click"
   },
   {
     "id": "api:POST /api/assurance/payment-workflow/run",
@@ -2367,8 +2107,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/assurance/payment-workflow/run",
     "slug": "post",
     "method": "POST",
-    "path": "/api/assurance/payment-workflow/run",
-    "description": "Trigger payment assurance live check"
+    "path": "/api/assurance/payment-workflow/run"
   },
   {
     "id": "api:POST /api/broker/connect/{broker}",
@@ -2376,8 +2115,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/broker/connect/{broker}",
     "slug": "post",
     "method": "POST",
-    "path": "/api/broker/connect/{broker}",
-    "description": "Connect brokerage account"
+    "path": "/api/broker/connect/{broker}"
   },
   {
     "id": "api:POST /api/broker/disconnect/{broker}",
@@ -2385,8 +2123,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/broker/disconnect/{broker}",
     "slug": "post",
     "method": "POST",
-    "path": "/api/broker/disconnect/{broker}",
-    "description": "Disconnect brokerage account"
+    "path": "/api/broker/disconnect/{broker}"
   },
   {
     "id": "api:POST /api/broker/order/cancel",
@@ -2394,8 +2131,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/broker/order/cancel",
     "slug": "post",
     "method": "POST",
-    "path": "/api/broker/order/cancel",
-    "description": "Cancel brokerage order"
+    "path": "/api/broker/order/cancel"
   },
   {
     "id": "api:POST /api/broker/order/execute",
@@ -2403,8 +2139,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/broker/order/execute",
     "slug": "post",
     "method": "POST",
-    "path": "/api/broker/order/execute",
-    "description": "Execute HITL-approved brokerage order"
+    "path": "/api/broker/order/execute"
   },
   {
     "id": "api:POST /api/broker/order/preview",
@@ -2412,8 +2147,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/broker/order/preview",
     "slug": "post",
     "method": "POST",
-    "path": "/api/broker/order/preview",
-    "description": "Preview brokerage order"
+    "path": "/api/broker/order/preview"
   },
   {
     "id": "api:POST /api/browser/snap/transaction",
@@ -2421,8 +2155,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/browser/snap/transaction",
     "slug": "post",
     "method": "POST",
-    "path": "/api/browser/snap/transaction",
-    "description": "Capture browser transaction snapshot (canonical snap alias)"
+    "path": "/api/browser/snap/transaction"
   },
   {
     "id": "api:POST /api/browser/snapshot",
@@ -2430,8 +2163,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/browser/snapshot",
     "slug": "post",
     "method": "POST",
-    "path": "/api/browser/snapshot",
-    "description": "Capture rendered URL snapshot"
+    "path": "/api/browser/snapshot"
   },
   {
     "id": "api:POST /api/browser/transaction-snap",
@@ -2439,8 +2171,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/browser/transaction-snap",
     "slug": "post",
     "method": "POST",
-    "path": "/api/browser/transaction-snap",
-    "description": "Capture and deliver browser transaction snapshot"
+    "path": "/api/browser/transaction-snap"
   },
   {
     "id": "api:POST /api/catalog/definitions/load",
@@ -2448,8 +2179,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/catalog/definitions/load",
     "slug": "post",
     "method": "POST",
-    "path": "/api/catalog/definitions/load",
-    "description": "Load file definitions into D1"
+    "path": "/api/catalog/definitions/load"
   },
   {
     "id": "api:POST /api/catalog/entries",
@@ -2457,8 +2187,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/catalog/entries",
     "slug": "post",
     "method": "POST",
-    "path": "/api/catalog/entries",
-    "description": "Create catalog entry (draft)"
+    "path": "/api/catalog/entries"
   },
   {
     "id": "api:POST /api/catalog/entries/{id}/status",
@@ -2466,8 +2195,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/catalog/entries/{id}/status",
     "slug": "post",
     "method": "POST",
-    "path": "/api/catalog/entries/{id}/status",
-    "description": "Flip catalog entry lifecycle status"
+    "path": "/api/catalog/entries/{id}/status"
   },
   {
     "id": "api:POST /api/categories",
@@ -2475,8 +2203,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/categories",
     "slug": "post",
     "method": "POST",
-    "path": "/api/categories",
-    "description": "Update marketplace categories"
+    "path": "/api/categories"
   },
   {
     "id": "api:POST /api/chat",
@@ -2484,8 +2211,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/chat",
     "slug": "post",
     "method": "POST",
-    "path": "/api/chat",
-    "description": "Run conversational orchestrator turn"
+    "path": "/api/chat"
   },
   {
     "id": "api:POST /api/clear",
@@ -2493,8 +2219,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/clear",
     "slug": "post",
     "method": "POST",
-    "path": "/api/clear",
-    "description": "Clear trading session workspace state (API)"
+    "path": "/api/clear"
   },
   {
     "id": "api:POST /api/data-providers/{id}/feed-jobs/{jobId}/{action}",
@@ -2502,8 +2227,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/data-providers/{id}/feed-jobs/{jobId}/{action}",
     "slug": "post",
     "method": "POST",
-    "path": "/api/data-providers/{id}/feed-jobs/{jobId}/{action}",
-    "description": "Run / manage one feed job"
+    "path": "/api/data-providers/{id}/feed-jobs/{jobId}/{action}"
   },
   {
     "id": "api:POST /api/data-providers/{id}/feed-run",
@@ -2511,8 +2235,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/data-providers/{id}/feed-run",
     "slug": "post",
     "method": "POST",
-    "path": "/api/data-providers/{id}/feed-run",
-    "description": "Run one provider's feed job now"
+    "path": "/api/data-providers/{id}/feed-run"
   },
   {
     "id": "api:POST /api/data-providers/feed-jobs/config",
@@ -2520,8 +2243,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/data-providers/feed-jobs/config",
     "slug": "post",
     "method": "POST",
-    "path": "/api/data-providers/feed-jobs/config",
-    "description": "Write feed-job config overrides"
+    "path": "/api/data-providers/feed-jobs/config"
   },
   {
     "id": "api:POST /api/data-providers/seed",
@@ -2529,8 +2251,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/data-providers/seed",
     "slug": "post",
     "method": "POST",
-    "path": "/api/data-providers/seed",
-    "description": "Trigger a re-seed of providers, routes, and feed job definitions"
+    "path": "/api/data-providers/seed"
   },
   {
     "id": "api:POST /api/enrichment/killswitch",
@@ -2538,8 +2259,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/enrichment/killswitch",
     "slug": "post",
     "method": "POST",
-    "path": "/api/enrichment/killswitch",
-    "description": "Toggle enrichment killswitch"
+    "path": "/api/enrichment/killswitch"
   },
   {
     "id": "api:POST /api/enrichment/run",
@@ -2547,8 +2267,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/enrichment/run",
     "slug": "post",
     "method": "POST",
-    "path": "/api/enrichment/run",
-    "description": "Trigger enrichment run"
+    "path": "/api/enrichment/run"
   },
   {
     "id": "api:POST /api/environment",
@@ -2556,8 +2275,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/environment",
     "slug": "post",
     "method": "POST",
-    "path": "/api/environment",
-    "description": "Update trading environment mode"
+    "path": "/api/environment"
   },
   {
     "id": "api:POST /api/etrade/order/execute",
@@ -2565,8 +2283,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/etrade/order/execute",
     "slug": "post",
     "method": "POST",
-    "path": "/api/etrade/order/execute",
-    "description": "Execute HITL-approved broker order"
+    "path": "/api/etrade/order/execute"
   },
   {
     "id": "api:POST /api/etrade/order/preview",
@@ -2574,8 +2291,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/etrade/order/preview",
     "slug": "post",
     "method": "POST",
-    "path": "/api/etrade/order/preview",
-    "description": "Preview broker order"
+    "path": "/api/etrade/order/preview"
   },
   {
     "id": "api:POST /api/etrade/screen",
@@ -2583,8 +2299,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/etrade/screen",
     "slug": "post",
     "method": "POST",
-    "path": "/api/etrade/screen",
-    "description": "Screen equities (broker)"
+    "path": "/api/etrade/screen"
   },
   {
     "id": "api:POST /api/external-ads",
@@ -2592,8 +2307,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/external-ads",
     "slug": "post",
     "method": "POST",
-    "path": "/api/external-ads",
-    "description": "Manage external ad campaign"
+    "path": "/api/external-ads"
   },
   {
     "id": "api:POST /api/external-ads/click",
@@ -2601,8 +2315,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/external-ads/click",
     "slug": "post",
     "method": "POST",
-    "path": "/api/external-ads/click",
-    "description": "Record external ad click"
+    "path": "/api/external-ads/click"
   },
   {
     "id": "api:POST /api/external-ads/impression",
@@ -2610,8 +2323,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/external-ads/impression",
     "slug": "post",
     "method": "POST",
-    "path": "/api/external-ads/impression",
-    "description": "Record external ad impression"
+    "path": "/api/external-ads/impression"
   },
   {
     "id": "api:POST /api/maintenance/kv-wipe",
@@ -2619,8 +2331,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/maintenance/kv-wipe",
     "slug": "post",
     "method": "POST",
-    "path": "/api/maintenance/kv-wipe",
-    "description": "Controlled maintenance KV wipe"
+    "path": "/api/maintenance/kv-wipe"
   },
   {
     "id": "api:POST /api/market-data/compare",
@@ -2628,8 +2339,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/market-data/compare",
     "slug": "post",
     "method": "POST",
-    "path": "/api/market-data/compare",
-    "description": "Compare valuation across tickers"
+    "path": "/api/market-data/compare"
   },
   {
     "id": "api:POST /api/market/quotes/source",
@@ -2637,8 +2347,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/market/quotes/source",
     "slug": "post",
     "method": "POST",
-    "path": "/api/market/quotes/source",
-    "description": "Update configured quote provider source"
+    "path": "/api/market/quotes/source"
   },
   {
     "id": "api:POST /api/memory/search",
@@ -2646,8 +2355,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/memory/search",
     "slug": "post",
     "method": "POST",
-    "path": "/api/memory/search",
-    "description": "Search semantic user memory"
+    "path": "/api/memory/search"
   },
   {
     "id": "api:POST /api/meter/event",
@@ -2655,8 +2363,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/meter/event",
     "slug": "post",
     "method": "POST",
-    "path": "/api/meter/event",
-    "description": "Record a saga meter usage event (internal)"
+    "path": "/api/meter/event"
   },
   {
     "id": "api:POST /api/nlq",
@@ -2664,8 +2371,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/nlq",
     "slug": "post",
     "method": "POST",
-    "path": "/api/nlq",
-    "description": "Execute natural language screener/query command"
+    "path": "/api/nlq"
   },
   {
     "id": "api:POST /api/nlq/webhook",
@@ -2673,8 +2379,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/nlq/webhook",
     "slug": "post",
     "method": "POST",
-    "path": "/api/nlq/webhook",
-    "description": "Handle signed NLQ webhook"
+    "path": "/api/nlq/webhook"
   },
   {
     "id": "api:POST /api/opportunity-hunt/report",
@@ -2682,8 +2387,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/opportunity-hunt/report",
     "slug": "post",
     "method": "POST",
-    "path": "/api/opportunity-hunt/report",
-    "description": "Generate the hunt's downloadable report (PDF)"
+    "path": "/api/opportunity-hunt/report"
   },
   {
     "id": "api:POST /api/opportunity-hunt/run",
@@ -2691,8 +2395,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/opportunity-hunt/run",
     "slug": "post",
     "method": "POST",
-    "path": "/api/opportunity-hunt/run",
-    "description": "Run the Opportunity Hunt synchronously"
+    "path": "/api/opportunity-hunt/run"
   },
   {
     "id": "api:POST /api/ops/usage-events-reconcile",
@@ -2700,8 +2403,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/ops/usage-events-reconcile",
     "slug": "post",
     "method": "POST",
-    "path": "/api/ops/usage-events-reconcile",
-    "description": "Reconcile usage metering ledger events"
+    "path": "/api/ops/usage-events-reconcile"
   },
   {
     "id": "api:POST /api/otel/v1/config",
@@ -2709,8 +2411,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/otel/v1/config",
     "slug": "post",
     "method": "POST",
-    "path": "/api/otel/v1/config",
-    "description": "Update OTel runtime configuration"
+    "path": "/api/otel/v1/config"
   },
   {
     "id": "api:POST /api/otel/v1/logs",
@@ -2718,8 +2419,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/otel/v1/logs",
     "slug": "post",
     "method": "POST",
-    "path": "/api/otel/v1/logs",
-    "description": "Ingest OTLP JSON logs"
+    "path": "/api/otel/v1/logs"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/account",
@@ -2727,8 +2427,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/account",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/account",
-    "description": "Commercial POST account"
+    "path": "/api/payments/agentic/commercial/account"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/account/credits",
@@ -2736,8 +2435,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/account/credits",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/account/credits",
-    "description": "Commercial POST accountCredits"
+    "path": "/api/payments/agentic/commercial/account/credits"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/accounts/{userId}/segment",
@@ -2745,8 +2443,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/accounts/{userId}/segment",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/accounts/{userId}/segment",
-    "description": "Commercial POST accountSegment"
+    "path": "/api/payments/agentic/commercial/accounts/{userId}/segment"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/approved-free-quota",
@@ -2754,8 +2451,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/approved-free-quota",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/approved-free-quota",
-    "description": "Commercial POST approvedFreeQuota"
+    "path": "/api/payments/agentic/commercial/approved-free-quota"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/billing-policy",
@@ -2763,8 +2459,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/billing-policy",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/billing-policy",
-    "description": "Commercial POST billingPolicy"
+    "path": "/api/payments/agentic/commercial/billing-policy"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/billing/webhook",
@@ -2772,8 +2467,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/billing/webhook",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/billing/webhook",
-    "description": "Commercial POST billingWebhook"
+    "path": "/api/payments/agentic/commercial/billing/webhook"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/bundles",
@@ -2781,8 +2475,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/bundles",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/bundles",
-    "description": "Commercial POST bundles"
+    "path": "/api/payments/agentic/commercial/bundles"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/bundles/approve",
@@ -2790,8 +2483,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/bundles/approve",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/bundles/approve",
-    "description": "Commercial POST bundlesApprove"
+    "path": "/api/payments/agentic/commercial/bundles/approve"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/bundles/deactivate",
@@ -2799,8 +2491,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/bundles/deactivate",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/bundles/deactivate",
-    "description": "Commercial POST bundlesDeactivate"
+    "path": "/api/payments/agentic/commercial/bundles/deactivate"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/catalogue/versions",
@@ -2808,8 +2499,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/catalogue/versions",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/catalogue/versions",
-    "description": "Commercial POST catalogueVersions"
+    "path": "/api/payments/agentic/commercial/catalogue/versions"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/channel/checkout",
@@ -2817,8 +2507,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/channel/checkout",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/channel/checkout",
-    "description": "Commercial POST channelCheckout"
+    "path": "/api/payments/agentic/commercial/channel/checkout"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/channel/purchase",
@@ -2826,8 +2515,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/channel/purchase",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/channel/purchase",
-    "description": "Commercial POST channelPurchase"
+    "path": "/api/payments/agentic/commercial/channel/purchase"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/channel/reconcile",
@@ -2835,8 +2523,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/channel/reconcile",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/channel/reconcile",
-    "description": "Commercial POST channelReconcile"
+    "path": "/api/payments/agentic/commercial/channel/reconcile"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/free-access/grant",
@@ -2844,8 +2531,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/free-access/grant",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/free-access/grant",
-    "description": "Commercial POST freeAccessGrant"
+    "path": "/api/payments/agentic/commercial/free-access/grant"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/free-access/revoke",
@@ -2853,8 +2539,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/free-access/revoke",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/free-access/revoke",
-    "description": "Commercial POST freeAccessRevoke"
+    "path": "/api/payments/agentic/commercial/free-access/revoke"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/free-run-allowance",
@@ -2862,8 +2547,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/free-run-allowance",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/free-run-allowance",
-    "description": "Commercial POST freeRunAllowance"
+    "path": "/api/payments/agentic/commercial/free-run-allowance"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/goal-command",
@@ -2871,8 +2555,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/goal-command",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/goal-command",
-    "description": "Commercial POST goalCommand"
+    "path": "/api/payments/agentic/commercial/goal-command"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/lifecycle/digest/run-due",
@@ -2880,8 +2563,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/lifecycle/digest/run-due",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/lifecycle/digest/run-due",
-    "description": "Commercial POST lifecycleDigestRunDue"
+    "path": "/api/payments/agentic/commercial/lifecycle/digest/run-due"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/lifecycle/digest/send",
@@ -2889,8 +2571,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/lifecycle/digest/send",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/lifecycle/digest/send",
-    "description": "Commercial POST lifecycleDigestSend"
+    "path": "/api/payments/agentic/commercial/lifecycle/digest/send"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/lifecycle/preferences",
@@ -2898,8 +2579,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/lifecycle/preferences",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/lifecycle/preferences",
-    "description": "Commercial POST lifecyclePreferences"
+    "path": "/api/payments/agentic/commercial/lifecycle/preferences"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/lifecycle/unsubscribe",
@@ -2907,8 +2587,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/lifecycle/unsubscribe",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/lifecycle/unsubscribe",
-    "description": "Commercial POST lifecycleUnsubscribe"
+    "path": "/api/payments/agentic/commercial/lifecycle/unsubscribe"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/lifecycle/welcome",
@@ -2916,8 +2595,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/lifecycle/welcome",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/lifecycle/welcome",
-    "description": "Commercial POST lifecycleWelcome"
+    "path": "/api/payments/agentic/commercial/lifecycle/welcome"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/offer",
@@ -2925,8 +2603,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/offer",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/offer",
-    "description": "Commercial POST offer"
+    "path": "/api/payments/agentic/commercial/offer"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/offer/dismiss",
@@ -2934,8 +2611,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/offer/dismiss",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/offer/dismiss",
-    "description": "Commercial POST offerDismiss"
+    "path": "/api/payments/agentic/commercial/offer/dismiss"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/operators/add",
@@ -2943,8 +2619,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/operators/add",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/operators/add",
-    "description": "Commercial POST operatorsAdd"
+    "path": "/api/payments/agentic/commercial/operators/add"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/operators/remove",
@@ -2952,8 +2627,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/operators/remove",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/operators/remove",
-    "description": "Commercial POST operatorsRemove"
+    "path": "/api/payments/agentic/commercial/operators/remove"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/plans",
@@ -2961,8 +2635,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/plans",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/plans",
-    "description": "Commercial POST plans"
+    "path": "/api/payments/agentic/commercial/plans"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/plans/approve",
@@ -2970,8 +2643,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/plans/approve",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/plans/approve",
-    "description": "Commercial POST plansApprove"
+    "path": "/api/payments/agentic/commercial/plans/approve"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/plans/deactivate",
@@ -2979,8 +2651,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/plans/deactivate",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/plans/deactivate",
-    "description": "Commercial POST plansDeactivate"
+    "path": "/api/payments/agentic/commercial/plans/deactivate"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/prices",
@@ -2988,8 +2659,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/prices",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/prices",
-    "description": "Commercial POST prices"
+    "path": "/api/payments/agentic/commercial/prices"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/products",
@@ -2997,8 +2667,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/products",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/products",
-    "description": "Commercial POST products"
+    "path": "/api/payments/agentic/commercial/products"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/products/{productId}/bulk-move",
@@ -3006,8 +2675,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/products/{productId}/bulk-move",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/products/{productId}/bulk-move",
-    "description": "Commercial POST productBulkMove"
+    "path": "/api/payments/agentic/commercial/products/{productId}/bulk-move"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/products/{productId}/rank",
@@ -3015,8 +2683,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/products/{productId}/rank",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/products/{productId}/rank",
-    "description": "Commercial POST productRank"
+    "path": "/api/payments/agentic/commercial/products/{productId}/rank"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/products/{productId}/versions",
@@ -3024,8 +2691,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/products/{productId}/versions",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/products/{productId}/versions",
-    "description": "Commercial POST productVersions"
+    "path": "/api/payments/agentic/commercial/products/{productId}/versions"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/products/{productId}/versions/{versionId}/approve",
@@ -3033,8 +2699,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/products/{productId}/versions/{versionId}/approve",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/products/{productId}/versions/{versionId}/approve",
-    "description": "Commercial POST versionApprove"
+    "path": "/api/payments/agentic/commercial/products/{productId}/versions/{versionId}/approve"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/products/{productId}/versions/{versionId}/deactivate",
@@ -3042,8 +2707,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/products/{productId}/versions/{versionId}/deactivate",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/products/{productId}/versions/{versionId}/deactivate",
-    "description": "Commercial POST versionDeactivate"
+    "path": "/api/payments/agentic/commercial/products/{productId}/versions/{versionId}/deactivate"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/referral-code-rules",
@@ -3051,8 +2715,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/referral-code-rules",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/referral-code-rules",
-    "description": "Commercial POST referralCodeRules"
+    "path": "/api/payments/agentic/commercial/referral-code-rules"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/referral-codes/issue",
@@ -3060,8 +2723,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/referral-codes/issue",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/referral-codes/issue",
-    "description": "Commercial POST referralCodeIssue"
+    "path": "/api/payments/agentic/commercial/referral-codes/issue"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/referral-codes/mine",
@@ -3069,8 +2731,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/referral-codes/mine",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/referral-codes/mine",
-    "description": "Commercial POST referralCodesMine"
+    "path": "/api/payments/agentic/commercial/referral-codes/mine"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/referral-codes/mine/revoke",
@@ -3078,8 +2739,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/referral-codes/mine/revoke",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/referral-codes/mine/revoke",
-    "description": "Commercial POST referralCodesMineRevoke"
+    "path": "/api/payments/agentic/commercial/referral-codes/mine/revoke"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/referral-codes/redeem",
@@ -3087,8 +2747,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/referral-codes/redeem",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/referral-codes/redeem",
-    "description": "Commercial POST referralCodeRedeem"
+    "path": "/api/payments/agentic/commercial/referral-codes/redeem"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/referral-codes/revoke",
@@ -3096,8 +2755,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/referral-codes/revoke",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/referral-codes/revoke",
-    "description": "Commercial POST referralCodeRevoke"
+    "path": "/api/payments/agentic/commercial/referral-codes/revoke"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/referral/attribute",
@@ -3105,8 +2763,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/referral/attribute",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/referral/attribute",
-    "description": "Commercial POST referralAttribute"
+    "path": "/api/payments/agentic/commercial/referral/attribute"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/referral/record-earn",
@@ -3114,8 +2771,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/referral/record-earn",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/referral/record-earn",
-    "description": "Commercial POST referralRecordEarn"
+    "path": "/api/payments/agentic/commercial/referral/record-earn"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/referral/rules",
@@ -3123,8 +2779,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/referral/rules",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/referral/rules",
-    "description": "Commercial POST referralRules"
+    "path": "/api/payments/agentic/commercial/referral/rules"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/refund-policy",
@@ -3132,8 +2787,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/refund-policy",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/refund-policy",
-    "description": "Commercial POST refundPolicy"
+    "path": "/api/payments/agentic/commercial/refund-policy"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/refund-policy/approve",
@@ -3141,8 +2795,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/refund-policy/approve",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/refund-policy/approve",
-    "description": "Commercial POST refundPolicyApprove"
+    "path": "/api/payments/agentic/commercial/refund-policy/approve"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/refunds",
@@ -3150,8 +2803,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/refunds",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/refunds",
-    "description": "Commercial POST refunds"
+    "path": "/api/payments/agentic/commercial/refunds"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/refunds/approve",
@@ -3159,8 +2811,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/refunds/approve",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/refunds/approve",
-    "description": "Commercial POST refundsApprove"
+    "path": "/api/payments/agentic/commercial/refunds/approve"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/refunds/execute",
@@ -3168,8 +2819,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/refunds/execute",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/refunds/execute",
-    "description": "Commercial POST refundsExecute"
+    "path": "/api/payments/agentic/commercial/refunds/execute"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/runs-packs/checkout",
@@ -3177,8 +2827,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/runs-packs/checkout",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/runs-packs/checkout",
-    "description": "Commercial POST runsPackCheckout"
+    "path": "/api/payments/agentic/commercial/runs-packs/checkout"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/runs-packs/confirm",
@@ -3186,8 +2835,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/runs-packs/confirm",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/runs-packs/confirm",
-    "description": "Commercial POST runsPackConfirm"
+    "path": "/api/payments/agentic/commercial/runs-packs/confirm"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/submission/check-payment",
@@ -3195,8 +2843,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/submission/check-payment",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/submission/check-payment",
-    "description": "Commercial POST submissionCheckPayment"
+    "path": "/api/payments/agentic/commercial/submission/check-payment"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/submit",
@@ -3204,8 +2851,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/submit",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/submit",
-    "description": "Commercial POST submit"
+    "path": "/api/payments/agentic/commercial/submit"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/subscription/billing-change-plan",
@@ -3213,8 +2859,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/subscription/billing-change-plan",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/subscription/billing-change-plan",
-    "description": "Commercial POST subscriptionBillingChangePlan"
+    "path": "/api/payments/agentic/commercial/subscription/billing-change-plan"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/subscription/billing-checkout",
@@ -3222,8 +2867,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/subscription/billing-checkout",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/subscription/billing-checkout",
-    "description": "Commercial POST subscriptionBillingCheckout"
+    "path": "/api/payments/agentic/commercial/subscription/billing-checkout"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/subscription/billing-purchase",
@@ -3231,8 +2875,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/subscription/billing-purchase",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/subscription/billing-purchase",
-    "description": "Commercial POST subscriptionBillingPurchase"
+    "path": "/api/payments/agentic/commercial/subscription/billing-purchase"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/subscription/bundle-checkout",
@@ -3240,8 +2883,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/subscription/bundle-checkout",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/subscription/bundle-checkout",
-    "description": "Commercial POST bundleCheckout"
+    "path": "/api/payments/agentic/commercial/subscription/bundle-checkout"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/subscription/bundle-purchase",
@@ -3249,8 +2891,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/subscription/bundle-purchase",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/subscription/bundle-purchase",
-    "description": "Commercial POST bundlePurchase"
+    "path": "/api/payments/agentic/commercial/subscription/bundle-purchase"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/subscription/cancel",
@@ -3258,8 +2899,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/subscription/cancel",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/subscription/cancel",
-    "description": "Commercial POST subscriptionCancel"
+    "path": "/api/payments/agentic/commercial/subscription/cancel"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/subscription/checkout",
@@ -3267,8 +2907,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/subscription/checkout",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/subscription/checkout",
-    "description": "Commercial POST subscriptionCheckout"
+    "path": "/api/payments/agentic/commercial/subscription/checkout"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/subscription/grant",
@@ -3276,8 +2915,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/subscription/grant",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/subscription/grant",
-    "description": "Commercial POST subscriptionGrant"
+    "path": "/api/payments/agentic/commercial/subscription/grant"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/subscription/purchase",
@@ -3285,8 +2923,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/subscription/purchase",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/subscription/purchase",
-    "description": "Commercial POST subscriptionPurchase"
+    "path": "/api/payments/agentic/commercial/subscription/purchase"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/subscription/trial",
@@ -3294,8 +2931,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/subscription/trial",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/subscription/trial",
-    "description": "Commercial POST subscriptionTrial"
+    "path": "/api/payments/agentic/commercial/subscription/trial"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/subscriptions/{subscriptionId}/move",
@@ -3303,8 +2939,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/subscriptions/{subscriptionId}/move",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/subscriptions/{subscriptionId}/move",
-    "description": "Commercial POST subscriptionMove"
+    "path": "/api/payments/agentic/commercial/subscriptions/{subscriptionId}/move"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/tenant-settings",
@@ -3312,8 +2947,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/tenant-settings",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/tenant-settings",
-    "description": "Commercial POST tenantSettings"
+    "path": "/api/payments/agentic/commercial/tenant-settings"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/top-up/checkout",
@@ -3321,8 +2955,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/top-up/checkout",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/top-up/checkout",
-    "description": "Commercial POST topUpCheckout"
+    "path": "/api/payments/agentic/commercial/top-up/checkout"
   },
   {
     "id": "api:POST /api/payments/agentic/commercial/top-up/confirm",
@@ -3330,8 +2963,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/agentic/commercial/top-up/confirm",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/agentic/commercial/top-up/confirm",
-    "description": "Commercial POST topUpConfirm"
+    "path": "/api/payments/agentic/commercial/top-up/confirm"
   },
   {
     "id": "api:POST /api/payments/confirm",
@@ -3339,8 +2971,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/confirm",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/confirm",
-    "description": "Confirm or reject a payment draft"
+    "path": "/api/payments/confirm"
   },
   {
     "id": "api:POST /api/payments/create",
@@ -3348,8 +2979,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/create",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/create",
-    "description": "Create payment draft (HITL) or checkout (immediate)"
+    "path": "/api/payments/create"
   },
   {
     "id": "api:POST /api/payments/webhook",
@@ -3357,8 +2987,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/payments/webhook",
     "slug": "post",
     "method": "POST",
-    "path": "/api/payments/webhook",
-    "description": "Handle signed Stripe/payment webhook"
+    "path": "/api/payments/webhook"
   },
   {
     "id": "api:POST /api/platform-tenants",
@@ -3366,8 +2995,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/platform-tenants",
     "slug": "post",
     "method": "POST",
-    "path": "/api/platform-tenants",
-    "description": "Platform POST tenants"
+    "path": "/api/platform-tenants"
   },
   {
     "id": "api:POST /api/platform/accounts/profile",
@@ -3375,8 +3003,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/platform/accounts/profile",
     "slug": "post",
     "method": "POST",
-    "path": "/api/platform/accounts/profile",
-    "description": "Platform POST accountProfile"
+    "path": "/api/platform/accounts/profile"
   },
   {
     "id": "api:POST /api/platform/accounts/setup",
@@ -3384,8 +3011,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/platform/accounts/setup",
     "slug": "post",
     "method": "POST",
-    "path": "/api/platform/accounts/setup",
-    "description": "Platform POST accountSetup"
+    "path": "/api/platform/accounts/setup"
   },
   {
     "id": "api:POST /api/platform/onboarding/state",
@@ -3393,8 +3019,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/platform/onboarding/state",
     "slug": "post",
     "method": "POST",
-    "path": "/api/platform/onboarding/state",
-    "description": "Platform POST onboardingState"
+    "path": "/api/platform/onboarding/state"
   },
   {
     "id": "api:POST /api/privacy/erasure",
@@ -3402,8 +3027,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/privacy/erasure",
     "slug": "post",
     "method": "POST",
-    "path": "/api/privacy/erasure",
-    "description": "Request GDPR/CCPA account erasure"
+    "path": "/api/privacy/erasure"
   },
   {
     "id": "api:POST /api/privacy/preferences",
@@ -3411,8 +3035,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/privacy/preferences",
     "slug": "post",
     "method": "POST",
-    "path": "/api/privacy/preferences",
-    "description": "Update privacy preferences"
+    "path": "/api/privacy/preferences"
   },
   {
     "id": "api:POST /api/qa/investigate",
@@ -3420,8 +3043,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/qa/investigate",
     "slug": "post",
     "method": "POST",
-    "path": "/api/qa/investigate",
-    "description": "Run supervised QA diagnostic query"
+    "path": "/api/qa/investigate"
   },
   {
     "id": "api:POST /api/referrals",
@@ -3429,8 +3051,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/referrals",
     "slug": "post",
     "method": "POST",
-    "path": "/api/referrals",
-    "description": "Create referral code"
+    "path": "/api/referrals"
   },
   {
     "id": "api:POST /api/referrals/click",
@@ -3438,8 +3059,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/referrals/click",
     "slug": "post",
     "method": "POST",
-    "path": "/api/referrals/click",
-    "description": "Record referral click"
+    "path": "/api/referrals/click"
   },
   {
     "id": "api:POST /api/reports/replay",
@@ -3447,8 +3067,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/reports/replay",
     "slug": "post",
     "method": "POST",
-    "path": "/api/reports/replay",
-    "description": "Replay a stored screener report"
+    "path": "/api/reports/replay"
   },
   {
     "id": "api:POST /api/reports/seed-canonical",
@@ -3456,8 +3075,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/reports/seed-canonical",
     "slug": "post",
     "method": "POST",
-    "path": "/api/reports/seed-canonical",
-    "description": "Seed canonical operator reports"
+    "path": "/api/reports/seed-canonical"
   },
   {
     "id": "api:POST /api/research/evaluate",
@@ -3465,8 +3083,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/research/evaluate",
     "slug": "post",
     "method": "POST",
-    "path": "/api/research/evaluate",
-    "description": "Evaluate OODA research candidates and outcomes"
+    "path": "/api/research/evaluate"
   },
   {
     "id": "api:POST /api/research/run",
@@ -3474,8 +3091,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/research/run",
     "slug": "post",
     "method": "POST",
-    "path": "/api/research/run",
-    "description": "Trigger an OODA nightly research run"
+    "path": "/api/research/run"
   },
   {
     "id": "api:POST /api/research/runs/{runId}/stages/{stageId}",
@@ -3483,8 +3099,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/research/runs/{runId}/stages/{stageId}",
     "slug": "post",
     "method": "POST",
-    "path": "/api/research/runs/{runId}/stages/{stageId}",
-    "description": "Control a single OODA research stage"
+    "path": "/api/research/runs/{runId}/stages/{stageId}"
   },
   {
     "id": "api:POST /api/research/settings",
@@ -3492,8 +3107,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/research/settings",
     "slug": "post",
     "method": "POST",
-    "path": "/api/research/settings",
-    "description": "Update canonical OODA research settings"
+    "path": "/api/research/settings"
   },
   {
     "id": "api:POST /api/reset",
@@ -3501,8 +3115,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/reset",
     "slug": "post",
     "method": "POST",
-    "path": "/api/reset",
-    "description": "Reset trading session workspace state (API)"
+    "path": "/api/reset"
   },
   {
     "id": "api:POST /api/retrieval/populate-market-graph",
@@ -3510,8 +3123,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/retrieval/populate-market-graph",
     "slug": "post",
     "method": "POST",
-    "path": "/api/retrieval/populate-market-graph",
-    "description": "Populate D1 market graph entities"
+    "path": "/api/retrieval/populate-market-graph"
   },
   {
     "id": "api:POST /api/saga/journey-decision",
@@ -3519,8 +3131,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/saga/journey-decision",
     "slug": "post",
     "method": "POST",
-    "path": "/api/saga/journey-decision",
-    "description": "Answer a saga journey gate decision"
+    "path": "/api/saga/journey-decision"
   },
   {
     "id": "api:POST /api/saga/start",
@@ -3528,8 +3139,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/saga/start",
     "slug": "post",
     "method": "POST",
-    "path": "/api/saga/start",
-    "description": "Start paid screener-to-trade saga"
+    "path": "/api/saga/start"
   },
   {
     "id": "api:POST /api/schema/query",
@@ -3537,8 +3147,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/schema/query",
     "slug": "post",
     "method": "POST",
-    "path": "/api/schema/query",
-    "description": "Query allow-listed SQLite tables"
+    "path": "/api/schema/query"
   },
   {
     "id": "api:POST /api/search/agent",
@@ -3546,8 +3155,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/search/agent",
     "slug": "post",
     "method": "POST",
-    "path": "/api/search/agent",
-    "description": "Search agent index"
+    "path": "/api/search/agent"
   },
   {
     "id": "api:POST /api/search/ai-agent",
@@ -3555,8 +3163,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/search/ai-agent",
     "slug": "post",
     "method": "POST",
-    "path": "/api/search/ai-agent",
-    "description": "Run AI agent search turn"
+    "path": "/api/search/ai-agent"
   },
   {
     "id": "api:POST /api/search/knowledge",
@@ -3564,8 +3171,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/search/knowledge",
     "slug": "post",
     "method": "POST",
-    "path": "/api/search/knowledge",
-    "description": "Search knowledge base"
+    "path": "/api/search/knowledge"
   },
   {
     "id": "api:POST /api/social/approval",
@@ -3573,8 +3179,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/social/approval",
     "slug": "post",
     "method": "POST",
-    "path": "/api/social/approval",
-    "description": "Submit social approval decision"
+    "path": "/api/social/approval"
   },
   {
     "id": "api:POST /api/social/brief",
@@ -3582,8 +3187,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/social/brief",
     "slug": "post",
     "method": "POST",
-    "path": "/api/social/brief",
-    "description": "Generate social media brief"
+    "path": "/api/social/brief"
   },
   {
     "id": "api:POST /api/telemetry/decisions/{id}/apply",
@@ -3591,8 +3195,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/telemetry/decisions/{id}/apply",
     "slug": "post",
     "method": "POST",
-    "path": "/api/telemetry/decisions/{id}/apply",
-    "description": "Apply an approved calibration decision"
+    "path": "/api/telemetry/decisions/{id}/apply"
   },
   {
     "id": "api:POST /api/telemetry/decisions/{id}/decide",
@@ -3600,8 +3203,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/telemetry/decisions/{id}/decide",
     "slug": "post",
     "method": "POST",
-    "path": "/api/telemetry/decisions/{id}/decide",
-    "description": "Decide a calibration recommendation"
+    "path": "/api/telemetry/decisions/{id}/decide"
   },
   {
     "id": "api:POST /api/telemetry/decisions/{id}/expire",
@@ -3609,8 +3211,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/telemetry/decisions/{id}/expire",
     "slug": "post",
     "method": "POST",
-    "path": "/api/telemetry/decisions/{id}/expire",
-    "description": "Expire a calibration decision"
+    "path": "/api/telemetry/decisions/{id}/expire"
   },
   {
     "id": "api:POST /api/telemetry/decisions/{id}/supersede",
@@ -3618,8 +3219,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/telemetry/decisions/{id}/supersede",
     "slug": "post",
     "method": "POST",
-    "path": "/api/telemetry/decisions/{id}/supersede",
-    "description": "Supersede a calibration decision"
+    "path": "/api/telemetry/decisions/{id}/supersede"
   },
   {
     "id": "api:POST /api/telemetry/reconcile",
@@ -3627,8 +3227,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/telemetry/reconcile",
     "slug": "post",
     "method": "POST",
-    "path": "/api/telemetry/reconcile",
-    "description": "Reconcile track-record telemetry"
+    "path": "/api/telemetry/reconcile"
   },
   {
     "id": "api:POST /api/trading/email/inbound",
@@ -3636,8 +3235,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/trading/email/inbound",
     "slug": "post",
     "method": "POST",
-    "path": "/api/trading/email/inbound",
-    "description": "Ingest signed inbound trading email reply"
+    "path": "/api/trading/email/inbound"
   },
   {
     "id": "api:POST /api/trading/nlq/webhook",
@@ -3645,8 +3243,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/trading/nlq/webhook",
     "slug": "post",
     "method": "POST",
-    "path": "/api/trading/nlq/webhook",
-    "description": "Handle signed trading NLQ webhook"
+    "path": "/api/trading/nlq/webhook"
   },
   {
     "id": "api:POST /api/trading/options/best-trade",
@@ -3654,8 +3251,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/trading/options/best-trade",
     "slug": "post",
     "method": "POST",
-    "path": "/api/trading/options/best-trade",
-    "description": "Pick the best option trade"
+    "path": "/api/trading/options/best-trade"
   },
   {
     "id": "api:POST /api/trading/options/compare",
@@ -3663,8 +3259,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/trading/options/compare",
     "slug": "post",
     "method": "POST",
-    "path": "/api/trading/options/compare",
-    "description": "Compare quant and LLM strategy rankings"
+    "path": "/api/trading/options/compare"
   },
   {
     "id": "api:POST /api/trading/options/comparison",
@@ -3672,8 +3267,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/trading/options/comparison",
     "slug": "post",
     "method": "POST",
-    "path": "/api/trading/options/comparison",
-    "description": "Run 3-way llm/quant/hybrid strategy comparison"
+    "path": "/api/trading/options/comparison"
   },
   {
     "id": "api:POST /api/trading/options/config",
@@ -3681,8 +3275,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/trading/options/config",
     "slug": "post",
     "method": "POST",
-    "path": "/api/trading/options/config",
-    "description": "Update options strategy configuration"
+    "path": "/api/trading/options/config"
   },
   {
     "id": "api:POST /api/trading/options/llm-ideas",
@@ -3690,8 +3283,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/trading/options/llm-ideas",
     "slug": "post",
     "method": "POST",
-    "path": "/api/trading/options/llm-ideas",
-    "description": "Evaluate quant option candidates with the LLM"
+    "path": "/api/trading/options/llm-ideas"
   },
   {
     "id": "api:POST /api/trading/options/recommend",
@@ -3699,8 +3291,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/trading/options/recommend",
     "slug": "post",
     "method": "POST",
-    "path": "/api/trading/options/recommend",
-    "description": "Recommend options strategy"
+    "path": "/api/trading/options/recommend"
   },
   {
     "id": "api:POST /api/trading/options/regenerate",
@@ -3708,8 +3299,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/trading/options/regenerate",
     "slug": "post",
     "method": "POST",
-    "path": "/api/trading/options/regenerate",
-    "description": "Regenerate a stored options run"
+    "path": "/api/trading/options/regenerate"
   },
   {
     "id": "api:POST /api/trading/options/screen",
@@ -3717,8 +3307,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/trading/options/screen",
     "slug": "post",
     "method": "POST",
-    "path": "/api/trading/options/screen",
-    "description": "Screen option contracts"
+    "path": "/api/trading/options/screen"
   },
   {
     "id": "api:POST /api/trading/options/strategies",
@@ -3726,8 +3315,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/trading/options/strategies",
     "slug": "post",
     "method": "POST",
-    "path": "/api/trading/options/strategies",
-    "description": "Rank option strategies (viewed or no-view)"
+    "path": "/api/trading/options/strategies"
   },
   {
     "id": "api:POST /api/trading/options/unified",
@@ -3735,8 +3323,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/trading/options/unified",
     "slug": "post",
     "method": "POST",
-    "path": "/api/trading/options/unified",
-    "description": "Unified options intelligence query"
+    "path": "/api/trading/options/unified"
   },
   {
     "id": "api:POST /api/trading/slack/link",
@@ -3744,8 +3331,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/trading/slack/link",
     "slug": "post",
     "method": "POST",
-    "path": "/api/trading/slack/link",
-    "description": "Link Slack user/workspace for trade approvals"
+    "path": "/api/trading/slack/link"
   },
   {
     "id": "api:POST /api/trading/slack/test",
@@ -3753,8 +3339,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/trading/slack/test",
     "slug": "post",
     "method": "POST",
-    "path": "/api/trading/slack/test",
-    "description": "Send test Slack trading notification"
+    "path": "/api/trading/slack/test"
   },
   {
     "id": "api:POST /api/trading/voice/test",
@@ -3762,8 +3347,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/trading/voice/test",
     "slug": "post",
     "method": "POST",
-    "path": "/api/trading/voice/test",
-    "description": "Run voice trading smoke turn"
+    "path": "/api/trading/voice/test"
   },
   {
     "id": "api:POST /api/trading/voice/turn",
@@ -3771,8 +3355,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/trading/voice/turn",
     "slug": "post",
     "method": "POST",
-    "path": "/api/trading/voice/turn",
-    "description": "Process voice trading assistant turn"
+    "path": "/api/trading/voice/turn"
   },
   {
     "id": "api:POST /api/user/email-destination",
@@ -3780,8 +3363,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/user/email-destination",
     "slug": "post",
     "method": "POST",
-    "path": "/api/user/email-destination",
-    "description": "Update email delivery destination"
+    "path": "/api/user/email-destination"
   },
   {
     "id": "api:POST /api/v2/auth/oauth/{provider}/start",
@@ -3789,8 +3371,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/auth/oauth/{provider}/start",
     "slug": "auth",
     "method": "POST",
-    "path": "/api/v2/auth/oauth/{provider}/start",
-    "description": "Start an OAuth 2.0 PKCE flow via oauth4webapi + jose"
+    "path": "/api/v2/auth/oauth/{provider}/start"
   },
   {
     "id": "api:POST /api/v2/jobs/submit",
@@ -3798,8 +3379,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/jobs/submit",
     "slug": "jobs",
     "method": "POST",
-    "path": "/api/v2/jobs/submit",
-    "description": "Submit an async job to SupraFlo"
+    "path": "/api/v2/jobs/submit"
   },
   {
     "id": "api:POST /api/v2/lin/audit/event",
@@ -3807,8 +3387,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/lin/audit/event",
     "slug": "lin",
     "method": "POST",
-    "path": "/api/v2/lin/audit/event",
-    "description": "Record one audit event in D1 mas_events (platform-admin only; fail-closed when AGENT_DB is unbound)"
+    "path": "/api/v2/lin/audit/event"
   },
   {
     "id": "api:POST /api/v2/lin/reconcile/shard-jobs",
@@ -3816,8 +3395,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/lin/reconcile/shard-jobs",
     "slug": "lin",
     "method": "POST",
-    "path": "/api/v2/lin/reconcile/shard-jobs",
-    "description": "Reconcile terminal rails jobs into the shard-job projection (platform-admin only; fail-closed when AGENT_DB is unbound)"
+    "path": "/api/v2/lin/reconcile/shard-jobs"
   },
   {
     "id": "api:POST /api/v2/lin/reconcile/usage-events",
@@ -3825,8 +3403,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/lin/reconcile/usage-events",
     "slug": "lin",
     "method": "POST",
-    "path": "/api/v2/lin/reconcile/usage-events",
-    "description": "Reconcile usage events Worker-side over the D1 primary store (platform-admin only; unbound AGENT_DB is a named refusal)"
+    "path": "/api/v2/lin/reconcile/usage-events"
   },
   {
     "id": "api:POST /api/v2/pub/send",
@@ -3834,8 +3411,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/pub/send",
     "slug": "pub",
     "method": "POST",
-    "path": "/api/v2/pub/send",
-    "description": "SupraPub send door: deliver one message once per deliveryKey (slack/email; webhook/social not_configured)."
+    "path": "/api/v2/pub/send"
   },
   {
     "id": "api:POST /api/v2/screener/presets",
@@ -3843,8 +3419,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_screener_presets_create",
     "slug": "screener",
     "method": "POST",
-    "path": "/api/v2/screener/presets",
-    "description": "Create a screener preset"
+    "path": "/api/v2/screener/presets"
   },
   {
     "id": "api:POST /api/v2/screener/report:regenerate",
@@ -3852,8 +3427,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_screener_report_regenerate_run",
     "slug": "screener",
     "method": "POST",
-    "path": "/api/v2/screener/report:regenerate",
-    "description": "Regenerate screener PDF/XLSX report"
+    "path": "/api/v2/screener/report:regenerate"
   },
   {
     "id": "api:POST /api/v2/screener/screens",
@@ -3861,8 +3435,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_screener_screen_run",
     "slug": "screener",
     "method": "POST",
-    "path": "/api/v2/screener/screens",
-    "description": "Run a stock screener scan"
+    "path": "/api/v2/screener/screens"
   },
   {
     "id": "api:POST /api/v2/sec/admin/service-user/etrade/revoke",
@@ -3870,8 +3443,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_admin_service_user_etrade_revoke",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/admin/service-user/etrade/revoke",
-    "description": "Revoke the service login's stored E*TRADE token"
+    "path": "/api/v2/sec/admin/service-user/etrade/revoke"
   },
   {
     "id": "api:POST /api/v2/sec/admin/service-user/etrade/start",
@@ -3879,8 +3451,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_admin_service_user_etrade_start",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/admin/service-user/etrade/start",
-    "description": "Start service-login E*TRADE authorization"
+    "path": "/api/v2/sec/admin/service-user/etrade/start"
   },
   {
     "id": "api:POST /api/v2/sec/admin/service-user/etrade/verifier",
@@ -3888,8 +3459,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_admin_service_user_etrade_verifier",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/admin/service-user/etrade/verifier",
-    "description": "Complete service-login E*TRADE authorization with verifier PIN"
+    "path": "/api/v2/sec/admin/service-user/etrade/verifier"
   },
   {
     "id": "api:POST /api/v2/sec/admin/service-user/provision",
@@ -3897,8 +3467,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_admin_service_user_provision",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/admin/service-user/provision",
-    "description": "Provision the service-user tier"
+    "path": "/api/v2/sec/admin/service-user/provision"
   },
   {
     "id": "api:POST /api/v2/sec/admin/service-user/revoke",
@@ -3906,8 +3475,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_admin_service_user_revoke",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/admin/service-user/revoke",
-    "description": "Revoke service-user tier memberships"
+    "path": "/api/v2/sec/admin/service-user/revoke"
   },
   {
     "id": "api:POST /api/v2/sec/admin/service-user/tokens",
@@ -3915,8 +3483,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_admin_service_user_tokens_create",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/admin/service-user/tokens",
-    "description": "Mint a service token"
+    "path": "/api/v2/sec/admin/service-user/tokens"
   },
   {
     "id": "api:POST /api/v2/sec/admin/service-user/tokens/revoke",
@@ -3924,8 +3491,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_admin_service_user_tokens_revoke",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/admin/service-user/tokens/revoke",
-    "description": "Revoke a service token"
+    "path": "/api/v2/sec/admin/service-user/tokens/revoke"
   },
   {
     "id": "api:POST /api/v2/sec/admin/service-user/tokens/rotate",
@@ -3933,8 +3499,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_admin_service_user_tokens_rotate",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/admin/service-user/tokens/rotate",
-    "description": "Rotate a service token"
+    "path": "/api/v2/sec/admin/service-user/tokens/rotate"
   },
   {
     "id": "api:POST /api/v2/sec/api-keys",
@@ -3942,8 +3507,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_api_keys_create",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/api-keys",
-    "description": "Mint a new per-user API key"
+    "path": "/api/v2/sec/api-keys"
   },
   {
     "id": "api:POST /api/v2/sec/etrade/oauth/renew",
@@ -3951,8 +3515,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_etrade_oauth_renew",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/etrade/oauth/renew",
-    "description": "Renew E*TRADE OAuth access token"
+    "path": "/api/v2/sec/etrade/oauth/renew"
   },
   {
     "id": "api:POST /api/v2/sec/etrade/oauth/revoke",
@@ -3960,8 +3523,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_etrade_oauth_revoke",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/etrade/oauth/revoke",
-    "description": "Revoke E*TRADE OAuth session token"
+    "path": "/api/v2/sec/etrade/oauth/revoke"
   },
   {
     "id": "api:POST /api/v2/sec/etrade/oauth/verifier",
@@ -3969,8 +3531,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_etrade_oauth_verifier",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/etrade/oauth/verifier",
-    "description": "Submit E*TRADE OAuth verifier code"
+    "path": "/api/v2/sec/etrade/oauth/verifier"
   },
   {
     "id": "api:POST /api/v2/sec/governance/halt",
@@ -3978,8 +3539,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_write_governed_halt",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/governance/halt",
-    "description": "Set the governed halt — D1 mirror only, single leg (platform-admin only)"
+    "path": "/api/v2/sec/governance/halt"
   },
   {
     "id": "api:POST /api/v2/sec/governance/seed-halt",
@@ -3987,8 +3547,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_governed_seed_halt",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/governance/seed-halt",
-    "description": "Seed governance halt cutover state"
+    "path": "/api/v2/sec/governance/seed-halt"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/access-request",
@@ -3996,8 +3555,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_access_request_create",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/access-request",
-    "description": "Submit an IAAA access request"
+    "path": "/api/v2/sec/iaaa/access-request"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/access-request/decision",
@@ -4005,8 +3563,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_access_request_decision",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/access-request/decision",
-    "description": "Decide an IAAA access request"
+    "path": "/api/v2/sec/iaaa/access-request/decision"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/bootstrap-proposals/approve",
@@ -4014,8 +3571,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_bootstrap_proposals_approve",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/bootstrap-proposals/approve",
-    "description": "Approve a bootstrap proposal"
+    "path": "/api/v2/sec/iaaa/bootstrap-proposals/approve"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/bootstrap-proposals/confirm-applied",
@@ -4023,8 +3579,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_bootstrap_proposals_confirm_applied",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/bootstrap-proposals/confirm-applied",
-    "description": "Confirm bootstrap proposal applied"
+    "path": "/api/v2/sec/iaaa/bootstrap-proposals/confirm-applied"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/bootstrap-proposals/propose",
@@ -4032,8 +3587,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_bootstrap_proposals_propose",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/bootstrap-proposals/propose",
-    "description": "Submit a bootstrap proposal"
+    "path": "/api/v2/sec/iaaa/bootstrap-proposals/propose"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/bootstrap-proposals/reject",
@@ -4041,8 +3595,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_bootstrap_proposals_reject",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/bootstrap-proposals/reject",
-    "description": "Reject a bootstrap proposal"
+    "path": "/api/v2/sec/iaaa/bootstrap-proposals/reject"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/deactivate",
@@ -4050,8 +3603,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_deactivate",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/deactivate",
-    "description": "Self-service deactivate account"
+    "path": "/api/v2/sec/iaaa/deactivate"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/delegations/create",
@@ -4059,8 +3611,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_delegations_create",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/delegations/create",
-    "description": "Create an IAAA delegation"
+    "path": "/api/v2/sec/iaaa/delegations/create"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/delegations/revoke",
@@ -4068,8 +3619,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_delegations_revoke",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/delegations/revoke",
-    "description": "Revoke an IAAA delegation"
+    "path": "/api/v2/sec/iaaa/delegations/revoke"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/identity-profile/config",
@@ -4077,8 +3627,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_write_iaaa_identity_profile_config",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/identity-profile/config",
-    "description": "Update identity profile configuration"
+    "path": "/api/v2/sec/iaaa/identity-profile/config"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/logged-in-users/revoke",
@@ -4086,8 +3635,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_logged_in_users_revoke",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/logged-in-users/revoke",
-    "description": "Revoke active logged-in session"
+    "path": "/api/v2/sec/iaaa/logged-in-users/revoke"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/membership-index/repair",
@@ -4095,8 +3643,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_membership_index_repair",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/membership-index/repair",
-    "description": "Repair membership index"
+    "path": "/api/v2/sec/iaaa/membership-index/repair"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/membership/edit",
@@ -4104,8 +3651,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_membership_edit",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/membership/edit",
-    "description": "Edit an IAAA membership"
+    "path": "/api/v2/sec/iaaa/membership/edit"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/membership/grant",
@@ -4113,8 +3659,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_membership_grant",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/membership/grant",
-    "description": "Grant an IAAA membership"
+    "path": "/api/v2/sec/iaaa/membership/grant"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/membership/revoke",
@@ -4122,8 +3667,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_membership_revoke",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/membership/revoke",
-    "description": "Revoke an IAAA membership"
+    "path": "/api/v2/sec/iaaa/membership/revoke"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/offboard",
@@ -4131,8 +3675,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_offboard",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/offboard",
-    "description": "Admin offboard principal"
+    "path": "/api/v2/sec/iaaa/offboard"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/permission/clear",
@@ -4140,8 +3683,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_permission_clear",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/permission/clear",
-    "description": "Clear an explicit permission denial"
+    "path": "/api/v2/sec/iaaa/permission/clear"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/permission/deny",
@@ -4149,8 +3691,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_permission_deny",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/permission/deny",
-    "description": "Add an explicit permission denial"
+    "path": "/api/v2/sec/iaaa/permission/deny"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/policy-proposals/approve",
@@ -4158,8 +3699,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_policy_proposals_approve",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/policy-proposals/approve",
-    "description": "Approve a policy proposal"
+    "path": "/api/v2/sec/iaaa/policy-proposals/approve"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/policy-proposals/preview",
@@ -4167,8 +3707,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_policy_proposals_preview",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/policy-proposals/preview",
-    "description": "Preview policy proposal impact"
+    "path": "/api/v2/sec/iaaa/policy-proposals/preview"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/policy-proposals/promote",
@@ -4176,8 +3715,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_policy_proposals_promote",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/policy-proposals/promote",
-    "description": "Promote an approved policy proposal"
+    "path": "/api/v2/sec/iaaa/policy-proposals/promote"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/policy-proposals/propose",
@@ -4185,8 +3723,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_policy_proposals_propose",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/policy-proposals/propose",
-    "description": "Create a policy proposal"
+    "path": "/api/v2/sec/iaaa/policy-proposals/propose"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/policy-proposals/reject",
@@ -4194,8 +3731,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_policy_proposals_reject",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/policy-proposals/reject",
-    "description": "Reject a policy proposal"
+    "path": "/api/v2/sec/iaaa/policy-proposals/reject"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/quota-usage/override",
@@ -4203,8 +3739,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_quota_usage_override",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/quota-usage/override",
-    "description": "Override tenant quota usage limit"
+    "path": "/api/v2/sec/iaaa/quota-usage/override"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/role-grants/grant",
@@ -4212,8 +3747,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/sec/iaaa/role-grants/grant",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/role-grants/grant",
-    "description": "Grant role binding"
+    "path": "/api/v2/sec/iaaa/role-grants/grant"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/role-grants/revoke",
@@ -4221,8 +3755,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/sec/iaaa/role-grants/revoke",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/role-grants/revoke",
-    "description": "Revoke role binding"
+    "path": "/api/v2/sec/iaaa/role-grants/revoke"
   },
   {
     "id": "api:POST /api/v2/sec/iaaa/stale-identities/cleanup",
@@ -4230,8 +3763,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_iaaa_stale_identities_cleanup",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/iaaa/stale-identities/cleanup",
-    "description": "Clean up stale identity records"
+    "path": "/api/v2/sec/iaaa/stale-identities/cleanup"
   },
   {
     "id": "api:POST /api/v2/sec/idp-profile/config",
@@ -4239,8 +3771,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_write_idp_profile_config",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/idp-profile/config",
-    "description": "Write the IdP profile config (platform-admin only; invalid values are refused)"
+    "path": "/api/v2/sec/idp-profile/config"
   },
   {
     "id": "api:POST /api/v2/sec/public/connect",
@@ -4248,8 +3779,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_public_connect",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/public/connect",
-    "description": "Connect public API provider"
+    "path": "/api/v2/sec/public/connect"
   },
   {
     "id": "api:POST /api/v2/sec/public/disconnect",
@@ -4257,8 +3787,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "api_sec_public_disconnect",
     "slug": "sec",
     "method": "POST",
-    "path": "/api/v2/sec/public/disconnect",
-    "description": "Disconnect public provider"
+    "path": "/api/v2/sec/public/disconnect"
   },
   {
     "id": "api:POST /api/v2/set/copilot/{login}/settings",
@@ -4266,8 +3795,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/set/copilot/{login}/settings",
     "slug": "set",
     "method": "POST",
-    "path": "/api/v2/set/copilot/{login}/settings",
-    "description": "Write one per-login stock-copilot setting (own login, or platform admin)"
+    "path": "/api/v2/set/copilot/{login}/settings"
   },
   {
     "id": "api:POST /api/v2/set/managed-settings",
@@ -4275,8 +3803,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/set/managed-settings",
     "slug": "set",
     "method": "POST",
-    "path": "/api/v2/set/managed-settings",
-    "description": "Write one global managed setting (platform-admin only)"
+    "path": "/api/v2/set/managed-settings"
   },
   {
     "id": "api:POST /api/v2/set/report-confirmation/ttl",
@@ -4284,8 +3811,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/set/report-confirmation/ttl",
     "slug": "set",
     "method": "POST",
-    "path": "/api/v2/set/report-confirmation/ttl",
-    "description": "Set the report-confirmation TTL (platform-admin only)"
+    "path": "/api/v2/set/report-confirmation/ttl"
   },
   {
     "id": "api:POST /api/v2/set/report-dispatch/hitl",
@@ -4293,8 +3819,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/set/report-dispatch/hitl",
     "slug": "set",
     "method": "POST",
-    "path": "/api/v2/set/report-dispatch/hitl",
-    "description": "Set the report-dispatch HITL flag (platform-admin only)"
+    "path": "/api/v2/set/report-dispatch/hitl"
   },
   {
     "id": "api:POST /api/v2/set/research-config",
@@ -4302,8 +3827,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/set/research-config",
     "slug": "set",
     "method": "POST",
-    "path": "/api/v2/set/research-config",
-    "description": "Write a research-config patch (platform-admin only; unknown keys are refused)"
+    "path": "/api/v2/set/research-config"
   },
   {
     "id": "api:POST /api/v2/set/settings-changed",
@@ -4311,8 +3835,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/set/settings-changed",
     "slug": "set",
     "method": "POST",
-    "path": "/api/v2/set/settings-changed",
-    "description": "Deliver a settings-change notification (fact only — the subscriber re-resolves the selection)"
+    "path": "/api/v2/set/settings-changed"
   },
   {
     "id": "api:POST /api/v2/set/settings/{family}",
@@ -4320,8 +3843,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/set/settings/{family}",
     "slug": "set",
     "method": "POST",
-    "path": "/api/v2/set/settings/{family}",
-    "description": "Write a SupraSet settings family batch (validated by name; refused batch writes nothing)"
+    "path": "/api/v2/set/settings/{family}"
   },
   {
     "id": "api:POST /api/v2/supradoc/generate",
@@ -4329,8 +3851,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/supradoc/generate",
     "slug": "supradoc",
     "method": "POST",
-    "path": "/api/v2/supradoc/generate",
-    "description": "Generate report asset from canonical payload (formats selectable; optional schedule/publish/payment)"
+    "path": "/api/v2/supradoc/generate"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_approval_approve",
@@ -4338,8 +3859,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_approval_approve",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_approval_approve",
-    "description": "SupraTik approval approve"
+    "path": "/api/v2/tik/api_tik_approval_approve"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_approval_reject",
@@ -4347,8 +3867,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_approval_reject",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_approval_reject",
-    "description": "SupraTik approval reject"
+    "path": "/api/v2/tik/api_tik_approval_reject"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_goal_create",
@@ -4356,8 +3875,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_goal_create",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_goal_create",
-    "description": "SupraTik goal create"
+    "path": "/api/v2/tik/api_tik_goal_create"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_goal_pause",
@@ -4365,8 +3883,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_goal_pause",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_goal_pause",
-    "description": "SupraTik goal pause"
+    "path": "/api/v2/tik/api_tik_goal_pause"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_goal_resume",
@@ -4374,8 +3891,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_goal_resume",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_goal_resume",
-    "description": "SupraTik goal resume"
+    "path": "/api/v2/tik/api_tik_goal_resume"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_goal_run_now",
@@ -4383,8 +3899,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_goal_run_now",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_goal_run_now",
-    "description": "SupraTik goal run now"
+    "path": "/api/v2/tik/api_tik_goal_run_now"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_retire_async_job_alarms",
@@ -4392,8 +3907,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_retire_async_job_alarms",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_retire_async_job_alarms",
-    "description": "SupraTik retire async job alarms"
+    "path": "/api/v2/tik/api_tik_retire_async_job_alarms"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_run_cancel",
@@ -4401,8 +3915,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_run_cancel",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_run_cancel",
-    "description": "SupraTik run cancel"
+    "path": "/api/v2/tik/api_tik_run_cancel"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_run_retry",
@@ -4410,8 +3923,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_run_retry",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_run_retry",
-    "description": "SupraTik run retry"
+    "path": "/api/v2/tik/api_tik_run_retry"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_schedule_bulk_action",
@@ -4419,8 +3931,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_schedule_bulk_action",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_schedule_bulk_action",
-    "description": "Bulk pause, resume or trigger schedules in scope"
+    "path": "/api/v2/tik/api_tik_schedule_bulk_action"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_schedule_cancel",
@@ -4428,8 +3939,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_schedule_cancel",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_schedule_cancel",
-    "description": "Cancel a schedule"
+    "path": "/api/v2/tik/api_tik_schedule_cancel"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_schedule_cancel_all",
@@ -4437,8 +3947,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_schedule_cancel_all",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_schedule_cancel_all",
-    "description": "Cancel all schedules"
+    "path": "/api/v2/tik/api_tik_schedule_cancel_all"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_schedule_clone",
@@ -4446,8 +3955,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_schedule_clone",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_schedule_clone",
-    "description": "SupraTik schedule clone"
+    "path": "/api/v2/tik/api_tik_schedule_clone"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_schedule_controls_update",
@@ -4455,8 +3963,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_schedule_controls_update",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_schedule_controls_update",
-    "description": "Update schedule controls"
+    "path": "/api/v2/tik/api_tik_schedule_controls_update"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_schedule_create",
@@ -4464,8 +3971,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_schedule_create",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_schedule_create",
-    "description": "SupraTik schedule create"
+    "path": "/api/v2/tik/api_tik_schedule_create"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_schedule_flags_update",
@@ -4473,8 +3979,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_schedule_flags_update",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_schedule_flags_update",
-    "description": "Update schedule channel flag"
+    "path": "/api/v2/tik/api_tik_schedule_flags_update"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_schedule_occurrences",
@@ -4482,8 +3987,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_schedule_occurrences",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_schedule_occurrences",
-    "description": "SupraTik schedule occurrences"
+    "path": "/api/v2/tik/api_tik_schedule_occurrences"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_schedule_pause",
@@ -4491,8 +3995,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_schedule_pause",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_schedule_pause",
-    "description": "SupraTik schedule pause"
+    "path": "/api/v2/tik/api_tik_schedule_pause"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_schedule_preview",
@@ -4500,8 +4003,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_schedule_preview",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_schedule_preview",
-    "description": "SupraTik schedule preview"
+    "path": "/api/v2/tik/api_tik_schedule_preview"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_schedule_resume",
@@ -4509,8 +4011,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_schedule_resume",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_schedule_resume",
-    "description": "SupraTik schedule resume"
+    "path": "/api/v2/tik/api_tik_schedule_resume"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_schedule_run_now",
@@ -4518,8 +4019,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_schedule_run_now",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_schedule_run_now",
-    "description": "SupraTik schedule run now"
+    "path": "/api/v2/tik/api_tik_schedule_run_now"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_schedule_validate_cron",
@@ -4527,8 +4027,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_schedule_validate_cron",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_schedule_validate_cron",
-    "description": "SupraTik schedule validate cron"
+    "path": "/api/v2/tik/api_tik_schedule_validate_cron"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_system_trigger",
@@ -4536,8 +4035,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_system_trigger",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_system_trigger",
-    "description": "Trigger a system job"
+    "path": "/api/v2/tik/api_tik_system_trigger"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_tick_evaluate",
@@ -4545,8 +4043,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_tick_evaluate",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_tick_evaluate",
-    "description": "SupraTik tick evaluate"
+    "path": "/api/v2/tik/api_tik_tick_evaluate"
   },
   {
     "id": "api:POST /api/v2/tik/api_tik_workflow_stage_create",
@@ -4554,8 +4051,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tik/api_tik_workflow_stage_create",
     "slug": "tik",
     "method": "POST",
-    "path": "/api/v2/tik/api_tik_workflow_stage_create",
-    "description": "Create a workflow stage schedule"
+    "path": "/api/v2/tik/api_tik_workflow_stage_create"
   },
   {
     "id": "api:POST /api/v2/tokens/sign",
@@ -4563,8 +4059,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tokens/sign",
     "slug": "tokens",
     "method": "POST",
-    "path": "/api/v2/tokens/sign",
-    "description": "Mint a short-lived HS256 JWT with jose"
+    "path": "/api/v2/tokens/sign"
   },
   {
     "id": "api:POST /api/v2/tokens/verify",
@@ -4572,8 +4067,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/v2/tokens/verify",
     "slug": "tokens",
     "method": "POST",
-    "path": "/api/v2/tokens/verify",
-    "description": "Verify an HS256 JWT with jose"
+    "path": "/api/v2/tokens/verify"
   },
   {
     "id": "api:POST /api/watchlists",
@@ -4581,8 +4075,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/watchlists",
     "slug": "post",
     "method": "POST",
-    "path": "/api/watchlists",
-    "description": "Create or update watchlist"
+    "path": "/api/watchlists"
   },
   {
     "id": "api:POST /api/webhooks/{endpointId}",
@@ -4590,8 +4083,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/api/webhooks/{endpointId}",
     "slug": "post",
     "method": "POST",
-    "path": "/api/webhooks/{endpointId}",
-    "description": "Receive a managed webhook delivery"
+    "path": "/api/webhooks/{endpointId}"
   },
   {
     "id": "api:POST /auth/logout",
@@ -4599,8 +4091,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/auth/logout",
     "slug": "post",
     "method": "POST",
-    "path": "/auth/logout",
-    "description": "Clear authenticated session"
+    "path": "/auth/logout"
   },
   {
     "id": "api:POST /browser/snapshot",
@@ -4608,8 +4099,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/browser/snapshot",
     "slug": "post",
     "method": "POST",
-    "path": "/browser/snapshot",
-    "description": "Capture rendered URL snapshot (bare alias)"
+    "path": "/browser/snapshot"
   },
   {
     "id": "api:POST /browser/transaction-snap",
@@ -4617,8 +4107,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/browser/transaction-snap",
     "slug": "post",
     "method": "POST",
-    "path": "/browser/transaction-snap",
-    "description": "Capture browser transaction snapshot (bare alias)"
+    "path": "/browser/transaction-snap"
   },
   {
     "id": "api:POST /clear",
@@ -4626,8 +4115,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/clear",
     "slug": "post",
     "method": "POST",
-    "path": "/clear",
-    "description": "Clear trading session workspace state"
+    "path": "/clear"
   },
   {
     "id": "api:POST /mcp/scanner",
@@ -4635,8 +4123,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/mcp/scanner",
     "slug": "post",
     "method": "POST",
-    "path": "/mcp/scanner",
-    "description": "Public x402 Paid Options Scanner MCP endpoint (`@hono/mcp`)"
+    "path": "/mcp/scanner"
   },
   {
     "id": "api:POST /mcp/v2",
@@ -4644,8 +4131,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/mcp/v2",
     "slug": "post",
     "method": "POST",
-    "path": "/mcp/v2",
-    "description": "Unified v2 + legacy MCP Streamable HTTP endpoint (`@hono/mcp`)"
+    "path": "/mcp/v2"
   },
   {
     "id": "api:POST /nlq/webhook",
@@ -4653,8 +4139,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/nlq/webhook",
     "slug": "post",
     "method": "POST",
-    "path": "/nlq/webhook",
-    "description": "Handle signed NLQ webhook (bare alias)"
+    "path": "/nlq/webhook"
   },
   {
     "id": "api:POST /payments/webhook",
@@ -4662,8 +4147,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/payments/webhook",
     "slug": "post",
     "method": "POST",
-    "path": "/payments/webhook",
-    "description": "Handle signed payment webhook (bare alias)"
+    "path": "/payments/webhook"
   },
   {
     "id": "api:POST /reset",
@@ -4671,8 +4155,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/reset",
     "slug": "post",
     "method": "POST",
-    "path": "/reset",
-    "description": "Reset trading session workspace state"
+    "path": "/reset"
   },
   {
     "id": "api:POST /slack",
@@ -4680,8 +4163,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/slack",
     "slug": "post",
     "method": "POST",
-    "path": "/slack",
-    "description": "Handle Slack webhook"
+    "path": "/slack"
   },
   {
     "id": "api:POST /slack/commands",
@@ -4689,8 +4171,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/slack/commands",
     "slug": "post",
     "method": "POST",
-    "path": "/slack/commands",
-    "description": "Handle Slack slash commands"
+    "path": "/slack/commands"
   },
   {
     "id": "api:POST /slack/events",
@@ -4698,8 +4179,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/slack/events",
     "slug": "post",
     "method": "POST",
-    "path": "/slack/events",
-    "description": "Handle Slack Events API callback"
+    "path": "/slack/events"
   },
   {
     "id": "api:POST /slack/interactions",
@@ -4707,8 +4187,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/slack/interactions",
     "slug": "post",
     "method": "POST",
-    "path": "/slack/interactions",
-    "description": "Handle Slack interactive payload"
+    "path": "/slack/interactions"
   },
   {
     "id": "api:POST /slack/slash",
@@ -4716,8 +4195,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/slack/slash",
     "slug": "post",
     "method": "POST",
-    "path": "/slack/slash",
-    "description": "Handle Slack slash alias"
+    "path": "/slack/slash"
   },
   {
     "id": "api:POST /trade/approve",
@@ -4725,8 +4203,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/trade/approve",
     "slug": "post",
     "method": "POST",
-    "path": "/trade/approve",
-    "description": "Confirm signed HITL trade approval"
+    "path": "/trade/approve"
   },
   {
     "id": "api:POST /trading/options/best-trade",
@@ -4734,8 +4211,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/trading/options/best-trade",
     "slug": "post",
     "method": "POST",
-    "path": "/trading/options/best-trade",
-    "description": "Pick the best option trade"
+    "path": "/trading/options/best-trade"
   },
   {
     "id": "api:POST /trading/options/compare",
@@ -4743,8 +4219,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/trading/options/compare",
     "slug": "post",
     "method": "POST",
-    "path": "/trading/options/compare",
-    "description": "Compare quant and LLM strategy rankings"
+    "path": "/trading/options/compare"
   },
   {
     "id": "api:POST /trading/options/comparison",
@@ -4752,8 +4227,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/trading/options/comparison",
     "slug": "post",
     "method": "POST",
-    "path": "/trading/options/comparison",
-    "description": "Run 3-way llm/quant/hybrid strategy comparison"
+    "path": "/trading/options/comparison"
   },
   {
     "id": "api:POST /trading/options/config",
@@ -4761,8 +4235,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/trading/options/config",
     "slug": "post",
     "method": "POST",
-    "path": "/trading/options/config",
-    "description": "Update options strategy configuration (bare alias)"
+    "path": "/trading/options/config"
   },
   {
     "id": "api:POST /trading/options/llm-ideas",
@@ -4770,8 +4243,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/trading/options/llm-ideas",
     "slug": "post",
     "method": "POST",
-    "path": "/trading/options/llm-ideas",
-    "description": "Evaluate quant option candidates with the LLM"
+    "path": "/trading/options/llm-ideas"
   },
   {
     "id": "api:POST /trading/options/recommend",
@@ -4779,8 +4251,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/trading/options/recommend",
     "slug": "post",
     "method": "POST",
-    "path": "/trading/options/recommend",
-    "description": "Recommend options strategy"
+    "path": "/trading/options/recommend"
   },
   {
     "id": "api:POST /trading/options/regenerate",
@@ -4788,8 +4259,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/trading/options/regenerate",
     "slug": "post",
     "method": "POST",
-    "path": "/trading/options/regenerate",
-    "description": "Regenerate a stored options run"
+    "path": "/trading/options/regenerate"
   },
   {
     "id": "api:POST /trading/options/screen",
@@ -4797,8 +4267,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/trading/options/screen",
     "slug": "post",
     "method": "POST",
-    "path": "/trading/options/screen",
-    "description": "Screen option contracts"
+    "path": "/trading/options/screen"
   },
   {
     "id": "api:POST /trading/options/strategies",
@@ -4806,8 +4275,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/trading/options/strategies",
     "slug": "post",
     "method": "POST",
-    "path": "/trading/options/strategies",
-    "description": "Rank option strategies (viewed or no-view)"
+    "path": "/trading/options/strategies"
   },
   {
     "id": "api:POST /trading/options/unified",
@@ -4815,8 +4283,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "post_/trading/options/unified",
     "slug": "post",
     "method": "POST",
-    "path": "/trading/options/unified",
-    "description": "Unified options intelligence query"
+    "path": "/trading/options/unified"
   },
   {
     "id": "api:PUT /api/catalog/entries/{id}",
@@ -4824,8 +4291,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "put_/api/catalog/entries/{id}",
     "slug": "put",
     "method": "PUT",
-    "path": "/api/catalog/entries/{id}",
-    "description": "New catalog entry version (draft)"
+    "path": "/api/catalog/entries/{id}"
   },
   {
     "id": "api:PUT /api/platform-channels/{tenantId}/slack-channel",
@@ -4833,8 +4299,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "put_/api/platform-channels/{tenantId}/slack-channel",
     "slug": "put",
     "method": "PUT",
-    "path": "/api/platform-channels/{tenantId}/slack-channel",
-    "description": "Platform PUT channelSlackChannel"
+    "path": "/api/platform-channels/{tenantId}/slack-channel"
   },
   {
     "id": "api:PUT /api/platform-channels/{tenantId}/webhook-url",
@@ -4842,8 +4307,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "put_/api/platform-channels/{tenantId}/webhook-url",
     "slug": "put",
     "method": "PUT",
-    "path": "/api/platform-channels/{tenantId}/webhook-url",
-    "description": "Platform PUT channelWebhookUrl"
+    "path": "/api/platform-channels/{tenantId}/webhook-url"
   },
   {
     "id": "api:PUT /api/v2/tik/api_tik_goal_update",
@@ -4851,8 +4315,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "put_/api/v2/tik/api_tik_goal_update",
     "slug": "tik",
     "method": "PUT",
-    "path": "/api/v2/tik/api_tik_goal_update",
-    "description": "SupraTik goal update"
+    "path": "/api/v2/tik/api_tik_goal_update"
   },
   {
     "id": "api:PUT /api/v2/tik/api_tik_schedule_update",
@@ -4860,8 +4323,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "put_/api/v2/tik/api_tik_schedule_update",
     "slug": "tik",
     "method": "PUT",
-    "path": "/api/v2/tik/api_tik_schedule_update",
-    "description": "SupraTik schedule update"
+    "path": "/api/v2/tik/api_tik_schedule_update"
   },
   {
     "id": "mcp:agentdb.audit.history",
@@ -4869,8 +4331,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "agentdb.audit.history",
     "slug": "agentdb.audit.history",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List a chain's projected audit events from AgentDB (one row per lifecycle event, newest first, projection only — never durable-object state). Read-only: it writes nothing. The tenant is resolved from the caller's environment, never from arguments. Projection reads may lag one transition."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:agentdb.chain.status",
@@ -4878,8 +4339,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "agentdb.chain.status",
     "slug": "agentdb.chain.status",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read a chain's projected status from AgentDB (latest chain + schedule rows, projection only — never durable-object state). Read-only: it writes nothing. The tenant is resolved from the caller's environment, never from arguments. Projection reads may lag one transition."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:agentdb.jobs.history",
@@ -4887,8 +4347,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "agentdb.jobs.history",
     "slug": "agentdb.jobs.history",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List a chain's projected shard jobs from AgentDB (latest row per job, newest first, projection only — never durable-object state). Read-only: it writes nothing. The tenant is resolved from the caller's environment, never from arguments. Projection reads may lag one transition."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:agentdb.reports.list",
@@ -4896,8 +4355,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "agentdb.reports.list",
     "slug": "agentdb.reports.list",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List canonical reports from AgentDB (latest row per report, newest first; with reportId, that one report — projection only, never durable-object state). Read-only: it writes nothing, and report bodies are never included (the durable object holds the full copy). The tenant is resolved from the caller's environment, never from arguments. Projection reads may lag one transition."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:agentdb.trace.get",
@@ -4905,8 +4363,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "agentdb.trace.get",
     "slug": "agentdb.trace.get",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Assemble one mesh trace from AgentDB by its W3C trace id: the ordered hops a request left across the chat turn, mesh doors, async jobs, workflow starts/steps, projections, and A2A calls, with named breaks when the chain is incomplete. Read-only: it writes nothing. The tenant is resolved from the caller's environment, never from arguments; hops recorded under another tenant are excluded."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:agentic_wallet_status",
@@ -4914,8 +4371,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "agentic_wallet_status",
     "slug": "agentic",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:payments",
-    "description": "Check Cloudflare Agentic Payments (x402/MPP) wallet status, auto-approval threshold, and transaction metrics. NOTE: the balance is a SIMULATED local-ledger figure (a $50.00 local starting credit plus/minus locally recorded entries) — this service does not read any on-chain wallet balance."
+    "scope": "mcp:payments"
   },
   {
     "id": "mcp:ai_search_agent_search",
@@ -4923,8 +4379,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "ai_search_agent_search",
     "slug": "ai",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Search the Cloudflare AI Search instance through the AiSearchAgent — the fleet's agent door onto the same instance the SearchHub knowledge surface serves. Searches the knowledge corpus, plus generated reports that have been indexed into the instance (report results are served only to the report's owner, and exist only when report indexing has run). Results are labelled with the serving path and keep their provenance; a degraded answer is returned as degraded — stated in the answer text — never dressed up as live results."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:ai_search_financial_docs",
@@ -4932,8 +4387,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "ai_search_financial_docs",
     "slug": "ai",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Perform semantic search across SEC 10-K/10-Q filings, broker rules, and options disclosures. Answers come from the live AI Search instance only, reached through the AiSearchAgent (the namespace binding) since #3342 retired the public-endpoint REST transport: when the instance does not serve, the result carries zero documents and a `degraded` reason (the built-in fallback corpus was removed by #1169 S3) — never substitute documents. Generated-report results, when indexed, are served only to the report owner's login: the caller's session login is threaded through and other logins' reports are withheld."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:alpaca_account",
@@ -4941,8 +4395,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "alpaca_account",
     "slug": "alpaca",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Query Alpaca Securities brokerage account details, cash balance, buying power, and portfolio equity with agentic DID audit tracing."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:alpaca_cancel_all",
@@ -4950,8 +4403,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "alpaca_cancel_all",
     "slug": "alpaca",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Cancel EVERY open Alpaca order, always in two steps. The first call returns a preview (count, symbols, classes, oldest/newest) and a single-use token; nothing is cancelled. The second call with that token cancels exactly the orders the preview listed. Refuses above the configured cancelMaxCount (reporting the real count) and refuses when no cap is configured. Tokens are single-use and expire."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:alpaca_cancel_bracket_ladder",
@@ -4959,8 +4411,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "alpaca_cancel_bracket_ladder",
     "slug": "alpaca",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Cancel all unfilled orders in a bracket ladder batch by ladder ID or symbol."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:alpaca_cancel_order",
@@ -4968,8 +4419,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "alpaca_cancel_order",
     "slug": "alpaca",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Cancel ONE Alpaca order by id. A bracket/OCO/OTO parent cancels its held legs too and the receipt counts them; cancelling a single leg is allowed and reports the parent that survived. An already-filled or otherwise final order refuses with cancel_not_possible naming its status — it never claims a cancel that did not happen."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:alpaca_cancel_ticker",
@@ -4977,8 +4427,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "alpaca_cancel_ticker",
     "slug": "alpaca",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Cancel every open order for ONE symbol, optionally narrowed by order class (simple/market/limit/stop/stop_limit/bracket/oco/oto), side, ladder id or placement time. Returns a per-order receipt (id, class, status before/after). A dry run lists the targets and cancels nothing. A filter that matches nothing refuses with no_orders_matched rather than reporting zero cancels."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:alpaca_execute_order",
@@ -4986,8 +4435,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "alpaca_execute_order",
     "slug": "alpaca",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Execute a previewed Alpaca order draft by orderId after explicit human approval. Settles the stored draft through the same placement client as alpaca_place_order; no draft, no placement."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:alpaca_exercise_option",
@@ -4995,8 +4443,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "alpaca_exercise_option",
     "slug": "alpaca",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Exercise an open long option contract position (POST /v2/positions/{symbol_or_contract_id}/exercise)."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:alpaca_get_option_chain",
@@ -5004,8 +4451,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "alpaca_get_option_chain",
     "slug": "alpaca",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read a live Alpaca option chain for one underlying: expiry dates plus contracts with bid/ask, last price, and greeks/IV when Alpaca sends them. Live-only — when Alpaca serves no chain the command throws an explicit unavailable error instead of inventing prices. Use it to price multi-leg strategies (e.g. PMCC: buy a far-dated call, sell a near-dated call) before alpaca_preview_order."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:alpaca_get_quote",
@@ -5013,8 +4459,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "alpaca_get_quote",
     "slug": "alpaca",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Retrieve a live market quote (price, bid/ask, volume, OHLC) for an equity ticker from Alpaca Market Data v2. Live-only: the result carries provider 'alpaca', provenance 'live', and a timestamp; when Alpaca cannot serve a live quote the command throws an explicit unavailable error — no static or generated substitute is served."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:alpaca_orders",
@@ -5022,8 +4467,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "alpaca_orders",
     "slug": "alpaca",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Query active and filled orders from Alpaca Securities with status filter and agentic DID audit tracing."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:alpaca_place_bracket_ladder",
@@ -5031,8 +4475,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "alpaca_place_bracket_ladder",
     "slug": "alpaca",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Place a multi-tier bracket ladder (grid / scale-in / scale-out) on Alpaca with step increments and paired take-profit and stop-loss exits for each tier."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:alpaca_place_order",
@@ -5040,8 +4483,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "alpaca_place_order",
     "slug": "alpaca",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Place a stock, ETF, or crypto order on Alpaca Securities with Agent DID attestation and audit tracing."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:alpaca_positions",
@@ -5049,8 +4491,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "alpaca_positions",
     "slug": "alpaca",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Query open equity and crypto portfolio positions from Alpaca Securities with agentic DID audit tracing."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:alpaca_preview_order",
@@ -5058,8 +4499,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "alpaca_preview_order",
     "slug": "alpaca",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Preview an Alpaca equity or options order draft (BUY, SELL, BUY_TO_COVER, SELL_SHORT) with Agent Decentralized Identifier (DID) cryptographic attestation. Safety guarantee: NO SHARES ARE BOUGHT OR SOLD. Awaiting human confirmation — place via alpaca_place_order only on explicit approval."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:alpaca_replace_order",
@@ -5067,8 +4507,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "alpaca_replace_order",
     "slug": "alpaca",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Replace ONE open Alpaca order in place (PATCH /v2/orders/{id}): quantity, limit price, stop price, time-in-force or trail. Only the fields you state are sent, so an unstated term keeps its broker value. A bracket/OCO/OTO parent and an order that is no longer open are refused by name — nothing is cancelled and re-placed behind your back."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:alpaca_snapshot",
@@ -5076,8 +4515,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "alpaca_snapshot",
     "slug": "alpaca",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Query real-time Level 1/2 market snapshot, NBBO bid/ask prices, trade prints, and daily volume via Alpaca Market Data v2."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:broker_account_binding",
@@ -5085,8 +4523,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "broker_account_binding",
     "slug": "broker",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Inspect, bind, or clear the active { broker, mode, accountType, accountId } account binding for the signed-in user across tenant, autopilot, copilot, or schedule scopes. Results never carry a full account id — bindings and accounts are masked. Set validates against the broker's real accounts (server-fetched); switch by account label (accountName) without holding an id."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:broker_order_cancel",
@@ -5094,8 +4531,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "broker_order_cancel",
     "slug": "broker",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Cancel ONE open order on whichever broker holds it, chosen by the platform's broker selection — never by the caller. Works for any routed broker that declares order cancellation; a broker without the capability refuses by name and no other broker is asked to cancel it. Where the platform has its own cancellation engine, that engine runs (bracket/OCO family and leg semantics; a filled order refuses). The receipt names the broker and its reported status. Synchronous: the call returns the definitive outcome, not a queue receipt. Requires the chat turn's acting identity."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:broker_order_cancel_all",
@@ -5103,8 +4539,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "broker_order_cancel_all",
     "slug": "broker",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Cancel EVERY open order on the platform's selected broker in two steps: a bare call returns a preview and single-use confirm token and cancels NOTHING; a second call with confirm=<token> executes the cancellations. Requires the chat turn's acting identity."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:broker_order_cancel_ticker",
@@ -5112,8 +4547,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "broker_order_cancel_ticker",
     "slug": "broker",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Cancel open orders for ONE ticker symbol on the platform's selected broker. A broker without orderCancel refuses by name. Supports dry_run and optional filters (order_class, order_side, ladder_id, placed_after). Requires the chat turn's acting identity."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:broker_order_create",
@@ -5121,8 +4555,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "broker_order_create",
     "slug": "broker",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Create a stock order on the platform-selected broker (or a named one) and submit it for approval, in one synchronous call. Returns the broker's pending-approval proposal and the approval run's id. PLACES NOTHING: a human decides the approval and the workflow's settle step executes; no order reaches the broker for execution from this tool. An invalid action/quantity/price is refused before the broker is called, and a broker that returns no proposal is reported with its status instead of an invented success. Requires the chat turn's acting identity."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:broker_order_preview",
@@ -5130,8 +4563,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "broker_order_preview",
     "slug": "broker",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Preview an order at a broker and return the broker's own computed terms: symbol, action, quantity, order type, optional limit/stop, time-in-force, equity or options legs. The broker may be named or omitted (omitted = the platform's selected broker). PLACES NOTHING and stores no draft — this is a dry run. An order that a broker cannot preview refuses by name, an unconfigured broker returns its connect-flow code, and an invalid term (action, type, quantity, price, time-in-force, asset class/legs) is refused before the broker is called. To create an approvable order, use propose_stock_trade and the approval flow. Requires the chat turn's acting identity."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:broker_order_replace",
@@ -5139,8 +4571,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "broker_order_replace",
     "slug": "broker",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Replace ONE open order in place on whichever broker holds it, chosen by the platform's broker selection — never by the caller. Only the fields you state are sent, so an unstated term keeps its broker value; at least one change is required. A broker that cannot replace an open order refuses by name — nothing is cancelled and re-placed (that would drop queue position and detach bracket legs). A compound parent and an order that is no longer open are refused by name. Synchronous: the call returns the definitive outcome, not a queue receipt. Requires the chat turn's acting identity."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:broker_orders_list",
@@ -5148,8 +4579,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "broker_orders_list",
     "slug": "broker",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List open or all orders on the platform's selected broker (never caller-supplied). Optional symbol filter returns matching orders only. Requires the chat turn's acting identity."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:browser_capture_page",
@@ -5157,8 +4587,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "browser_capture_page",
     "slug": "browser",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Capture a rendered page snapshot through BrowserAgent and deliver it to the configured Slack destination. Delivery goes only where environment configuration sends it — this command accepts no webhook URL. The agent's result is returned verbatim, including a not-delivered outcome. Requires the chat turn's acting identity."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:browser_inspect_page",
@@ -5166,8 +4595,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "browser_inspect_page",
     "slug": "browser",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Inspect rendered web page or financial portal using Cloudflare Browser Agent"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:browser_scrape_tables",
@@ -5175,8 +4603,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "browser_scrape_tables",
     "slug": "browser",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Scrape structured DOM tables from a rendered page through BrowserAgent. Read-only. The inspect result is returned verbatim, including its provenance labelling: when no real browser capture was available, the screenshot is labelled a placeholder and must not be presented as a capture of the page. Requires the chat turn's acting identity."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:browser_screenshot",
@@ -5184,8 +4611,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "browser_screenshot",
     "slug": "browser",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:execute",
-    "description": "Capture screenshot of financial charts or brokerage confirmations using Cloudflare Browser Agent. The result's screenshotKind field states the truth: \"capture\" means a real browser capture; \"placeholder\" means Browser Rendering was unavailable and the image is a labelled placeholder illustration with no page content — never present a placeholder as a screenshot of the page."
+    "scope": "mcp:execute"
   },
   {
     "id": "mcp:browser_snap_transaction",
@@ -5193,8 +4619,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "browser_snap_transaction",
     "slug": "browser",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Generate a transaction snap receipt through BrowserAgent and deliver it to the configured Slack destination. Delivery goes only where environment configuration sends it — this command accepts no webhook URL. The agent's result is returned verbatim: a not-delivered outcome is reported as such, never as a success. Requires the chat turn's acting identity."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:chain.run",
@@ -5202,8 +4627,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "chain.run",
     "slug": "chain.run",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:execute",
-    "description": "Run a compiled chain: re-validates it first (registry, stages, order, budget), then reports one result per leg in order. Creates no scheduled job and performs no paid action; legs with no executor callable from the MCP context are reported as unimplemented rather than invented. A failed leg skips later legs."
+    "scope": "mcp:execute"
   },
   {
     "id": "mcp:check_payment_budget",
@@ -5211,8 +4635,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "check_payment_budget",
     "slug": "check",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:payments",
-    "description": "Ask PaymentsAgent whether a proposed spend is within budget: evaluates the BudgetGuard against the orchestrator spend bucket (the bucket chat-executed spend is attributed to in the ledger). A check records nothing. The verdict, including a denial's reason, is the guard's own. Requires the chat turn's acting identity."
+    "scope": "mcp:payments"
   },
   {
     "id": "mcp:confirm_payment_draft",
@@ -5220,8 +4643,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "confirm_payment_draft",
     "slug": "confirm",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:payments",
-    "description": "Authorize or reject a pending payment draft using Human-in-the-Loop (HITL) approval with cryptographic verification."
+    "scope": "mcp:payments"
   },
   {
     "id": "mcp:decide_trade_approval",
@@ -5229,8 +4651,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "decide_trade_approval",
     "slug": "decide",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Deliver the human's approval decision for a trade approval run started by start_trade_approval. The authorizer identity is derived from the chat turn's acting identity server-side — it cannot be supplied as an argument. An approved decision settles the trade exactly once through TradingAgent; a rejected decision settles the proposal as rejected and places nothing. Requires the chat turn's acting identity."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:define_pipeline_chain",
@@ -5238,8 +4659,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "define_pipeline_chain",
     "slug": "define",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Define or update a declarative pipeline chain on `JobPipelineControl` over the `jobs` family stages (`feed`, `enrich`, `analyze`, `generate`, `deliver`, `evaluate`). Requires the chat turn's acting identity."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:dispatch_trading_webhook",
@@ -5247,8 +4667,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "dispatch_trading_webhook",
     "slug": "dispatch",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:execute",
-    "description": "Dispatch HMAC-SHA256 signed trading webhook event to subscriber URL. Requires OUTBOUND_WEBHOOK_SECRET to be configured on the server: without a signing secret the webhook is NOT sent and the result is success:false — outbound webhooks are never signed with a default or fallback secret."
+    "scope": "mcp:execute"
   },
   {
     "id": "mcp:draft_payment",
@@ -5256,8 +4675,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "draft_payment",
     "slug": "draft",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:payments",
-    "description": "Prepare an explicit human-authorized payment intent draft (charge, refund, invoice) with Agent Decentralized Identifier (DID) attestation across Stripe, PayPal, or Lemon Squeezy."
+    "scope": "mcp:payments"
   },
   {
     "id": "mcp:etrade_account_discovery",
@@ -5265,8 +4683,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "etrade_account_discovery",
     "slug": "etrade",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Discover and inspect active E*TRADE brokerage accounts by dynamically calling GET /v1/accounts/list to resolve authentic accountIdKey values."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:etrade_auth_status",
@@ -5274,8 +4691,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "etrade_auth_status",
     "slug": "etrade",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Check E*TRADE 3-legged OAuth 1.0a authentication status, midnight ET expiration cutoff, token renewal eligibility, and active environment (TEST/PROD)."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:etrade_cancel_order",
@@ -5283,8 +4699,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "etrade_cancel_order",
     "slug": "etrade",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Cancel one open E*TRADE order by order ID."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:etrade_execute_order",
@@ -5292,8 +4707,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "etrade_execute_order",
     "slug": "etrade",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Authorize and execute a previously previewed E*TRADE order draft (etrade_ord_xxxx) using explicit Human-in-the-Loop confirmation with authorizer DID verification."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:etrade_get_positions",
@@ -5301,8 +4715,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "etrade_get_positions",
     "slug": "etrade",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Query open E*TRADE brokerage account balances, purchasing power, active stock positions, and unrealized profit/loss metrics."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:etrade_get_quote",
@@ -5310,8 +4723,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "etrade_get_quote",
     "slug": "etrade",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Fetch a live market quote, bid/ask depth, daily and average volume, valuation fields, and 52-week range for an equity ticker."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:etrade_market_scan",
@@ -5319,8 +4731,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "etrade_market_scan",
     "slug": "etrade",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Screen all current Nasdaq, NYSE, and AMEX listings using price, exchange, market cap, daily change, and ticker/company search filters."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:etrade_orders",
@@ -5328,8 +4739,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "etrade_orders",
     "slug": "etrade",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Query active and filled E*TRADE orders with a status filter and agentic DID audit tracing."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:etrade_preview_order",
@@ -5337,8 +4747,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "etrade_preview_order",
     "slug": "etrade",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Preview an E*TRADE equity order draft (BUY, SELL, BUY_TO_COVER, SELL_SHORT) with Agent Decentralized Identifier (DID) cryptographic attestation. Safety guarantee: NO SHARES ARE BOUGHT OR SOLD. Awaiting human confirmation."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:execute_durable_twap",
@@ -5346,8 +4755,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "execute_durable_twap",
     "slug": "execute",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Preview a durable TWAP order PLAN: splits the order into slices and runs each slice through the broker order preview with Cloudflare durable checkpointing. This tool does NOT place orders and nothing fills — it returns preview drafts only (status: \"previewed\", executed: false). Real execution requires the human-in-the-loop order flow: etrade_preview_order followed by etrade_execute_order with an explicit human decision. Preview engine: #1734 adopts #1726 ETRADE_PREVIEW_MODE (local | broker) — mode input, session/user carrier, env, then local (legacy); broker previews slices through previewOrderRemote. Preview-only in BOTH modes. Durable resume (#2763): pass the same optional runId on a re-invocation to resume an interrupted run from its last checkpoint — checkpointed slices are not re-previewed and the result reports resumed/resumedFromStep; a corrupt or plan-mismatched checkpoint fails loud instead of silently restarting the plan."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:execute_nlq",
@@ -5355,8 +4763,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "execute_nlq",
     "slug": "execute",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:execute",
-    "description": "Submit a natural-language database, market-data, or options-strategy query as an asynchronous job."
+    "scope": "mcp:execute"
   },
   {
     "id": "mcp:flo_async_jobs_catalogue",
@@ -5364,8 +4771,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "flo_async_jobs_catalogue",
     "slug": "flo",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "SupraFlo async-jobs catalogue (estate operations, API + MCP surfaces)."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:foss_alpaca_account",
@@ -5373,8 +4779,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "foss_alpaca_account",
     "slug": "foss",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Deprecated alias for alpaca_account; use alpaca_account instead."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:foss_alpaca_orders",
@@ -5382,8 +4787,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "foss_alpaca_orders",
     "slug": "foss",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Deprecated alias for alpaca_orders; use alpaca_orders instead."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:foss_alpaca_place_order",
@@ -5391,8 +4795,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "foss_alpaca_place_order",
     "slug": "foss",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Deprecated alias for alpaca_place_order; use alpaca_place_order instead."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:foss_alpaca_positions",
@@ -5400,8 +4803,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "foss_alpaca_positions",
     "slug": "foss",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Deprecated alias for alpaca_positions; use alpaca_positions instead."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:foss_alpaca_snapshot",
@@ -5409,8 +4811,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "foss_alpaca_snapshot",
     "slug": "foss",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Deprecated alias for alpaca_snapshot; use alpaca_snapshot instead."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:foss_company_fundamentals",
@@ -5418,8 +4819,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "foss_company_fundamentals",
     "slug": "foss",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Deprecated alias for market_data_company_fundamentals; use market_data_company_fundamentals instead."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:foss_get_quote",
@@ -5427,8 +4827,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "foss_get_quote",
     "slug": "foss",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Deprecated alias for market_data_get_quote; use market_data_get_quote instead."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:foss_historical_bars",
@@ -5436,8 +4835,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "foss_historical_bars",
     "slug": "foss",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Deprecated alias for market_data_historical_bars; use market_data_historical_bars instead."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:foss_market_research",
@@ -5445,8 +4843,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "foss_market_research",
     "slug": "foss",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Deprecated alias for market_data_research; use market_data_research instead."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:generate_report_asset",
@@ -5454,8 +4851,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "generate_report_asset",
     "slug": "generate",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Generate a report asset through SupraDoc: canonical payload in (per-type data schema), selectable formats (pdf/xlsx/csv/json/markdown/ux/chat), owner-scoped store. Optional schedule (SupraTik), publish channels (SupraPub), payment mode (SupraPay). Requires acting identity."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:get_analyze_job_status",
@@ -5463,8 +4859,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_analyze_job_status",
     "slug": "get",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Report one analyze job's status: the pipeline state, the last run's outcome, rows persisted in the analyzed copy, data freshness (age + stale label), the lineage of the analyzed copy (which enrich run it derives from), the analyzed copy's universe summary, recent run history, and the next scheduled run. An analyze job that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:get_async_job",
@@ -5472,8 +4867,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_async_job",
     "slug": "get",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Get status and completed result for an asynchronous platform job by its job ID."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:get_audit_events",
@@ -5481,8 +4875,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_audit_events",
     "slug": "get",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:admin",
-    "description": "Query real-time observability events stream (routing decisions, judge evaluations, payment lifecycle, errors) from mas_events."
+    "scope": "mcp:admin"
   },
   {
     "id": "mcp:get_deliver_job_status",
@@ -5490,8 +4883,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_deliver_job_status",
     "slug": "get",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Report one deliver job's status: the pipeline state, the last run's outcome, channel pairs delivered in the delivery copy, data freshness (age + stale label), the lineage of the delivery copy (which generate run it derives from), each report's per-channel delivery outcomes (delivered / failed / not_configured / already_delivered), recent run history, and the next scheduled run. A deliver job that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:get_enrich_job_status",
@@ -5499,8 +4891,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_enrich_job_status",
     "slug": "get",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Report one enrich job's status: the pipeline state, the last run's outcome, rows persisted in the enriched copy, data freshness (age + stale label), the lineage of the enriched copy (which feed run it derives from), recent run history, and the next scheduled run. An enrich job that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:get_feed_job_schedule",
@@ -5508,8 +4899,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_feed_job_schedule",
     "slug": "get",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Report one feed job's STORED schedule — whether it is enabled, its cadence (an interval like \"every 60 minutes\" or a cron expression), and the next scheduled run when known — from the same surface view the Data Providers UX renders. A job with no stored definition reports schedule as null: an honest unknown, never a cadence fabricated from the registry default. Requires the chat turn's acting identity."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:get_feed_job_status",
@@ -5517,8 +4907,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_feed_job_status",
     "slug": "get",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Report one feed job's status: the pipeline state (idle/running/paused/completed/failed), the last run's outcome, rows persisted in the local copy, data freshness (age + stale label), recent run history, and the next scheduled run. A source that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:get_generate_job_status",
@@ -5526,8 +4915,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_generate_job_status",
     "slug": "get",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Report one generate job's status: the pipeline state, the last run's outcome, reports and formats persisted in the generated copy, data freshness (age + stale label), the lineage of the generated copy (which analyze run it derives from), each report's generated/failed formats and its canonical report-store leg outcome, recent run history, and the next scheduled run. A generate job that has never run reports the honest never-run state. This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:get_job_stage_status",
@@ -5535,8 +4923,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_job_stage_status",
     "slug": "get",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Get one stage (sub-job) of a workflow job by job id and stage address — its status, start, end, duration and units."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:get_job_status",
@@ -5544,8 +4931,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_job_status",
     "slug": "get",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Get a workflow job's status and its per-stage (sub-job) status, each with start, end and duration — live while the job runs."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:get_payment_budget",
@@ -5553,8 +4939,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_payment_budget",
     "slug": "get",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:payments",
-    "description": "Retrieve current payment budget and remaining spend allowance for agentic tools (e.g. options screener, market research, search.query, nlq.execute). Evaluates against BudgetGuard and the user's commercial tier. Requires the chat turn's acting identity."
+    "scope": "mcp:payments"
   },
   {
     "id": "mcp:get_payment_gateways",
@@ -5562,8 +4947,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_payment_gateways",
     "slug": "get",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:payments",
-    "description": "Query multi-gateway processor statuses (Stripe, PayPal, Lemon Squeezy) and registered agent W3C DID identifiers."
+    "scope": "mcp:payments"
   },
   {
     "id": "mcp:get_payments_overview",
@@ -5571,8 +4955,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_payments_overview",
     "slug": "get",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:payments",
-    "description": "Read the payments overview through PaymentsAgent: total spent today (cents) and the most recent payments from the ledger of record. Read-only. Requires the chat turn's acting identity."
+    "scope": "mcp:payments"
   },
   {
     "id": "mcp:get_pipeline_chain_status",
@@ -5580,8 +4963,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_pipeline_chain_status",
     "slug": "get",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Report one feedsrc chain's end-to-end status — the answer to \"where is the feedsrc chain?\": the chain's run state and last run outcome, EVERY stage's state in the chain's current/last run (feed, enrich, analyze, generate, deliver, with unit counts and errors), the FRONTIER (the stage the chain stopped advancing at — the failed, stopped, or in-flight stage; null when the last chain run completed), each stage job's own latest run state (the stage jobs also advance independently through their own schedules), and the next scheduled chain run. A chain that has never run reports the honest never-run state with frontier \"feed\". This is the same status the Data Providers UX surface renders. Requires the chat turn's acting identity."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:get_report_asset",
@@ -5589,8 +4971,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_report_asset",
     "slug": "get",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Fetch one of the acting user's report assets by its storage key from the SupraDoc report store (D1 projection + R2, owner-scoped). Returns the file name, byte length, and the asset bytes base64-encoded (the shape the report-asset A2A door uses). An unknown key is an error, not an empty result. Read-only. Requires the chat turn's acting identity."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:get_revenue_summary",
@@ -5598,8 +4979,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_revenue_summary",
     "slug": "get",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:admin",
-    "description": "Compute platform financial analytics across ad networks (CPM/CPC), marketplace direct ads, payment transaction fees, referral payouts, and net profit."
+    "scope": "mcp:admin"
   },
   {
     "id": "mcp:get_scan_job",
@@ -5607,8 +4987,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_scan_job",
     "slug": "get",
     "endpoint": "/mcp/scanner",
-    "scope": null,
-    "description": "Get the status or completed result of a paid asynchronous options scan."
+    "scope": null
   },
   {
     "id": "mcp:get_trade_approval_status",
@@ -5616,8 +4995,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_trade_approval_status",
     "slug": "get",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read the status of a trade approval run (from start_trade_approval) from the TradingTradeWorkflow binding's own status surface: the run's status, and its outcome (settled/expired) once complete. Read-only. Requires the chat turn's acting identity."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:get_trading_accounts",
@@ -5625,8 +5003,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_trading_accounts",
     "slug": "get",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read the acting user's broker accounts through their own TradingAgent instance. Read-only. Requires the chat turn's acting identity."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:get_trading_positions",
@@ -5634,8 +5011,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_trading_positions",
     "slug": "get",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read the acting user's broker positions through their own TradingAgent instance, optionally for one account. Read-only — this is the broker's live view. Requires the chat turn's acting identity."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:get_trading_quote",
@@ -5643,8 +5019,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_trading_quote",
     "slug": "get",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read a quote for one symbol through the acting user's own TradingAgent instance. Read-only. Requires the chat turn's acting identity."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:get_transactions",
@@ -5652,8 +5027,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "get_transactions",
     "slug": "get",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:payments",
-    "description": "Query settled payment transactions, drafts, and cryptographic proof signatures from the mas_transactions ledger."
+    "scope": "mcp:payments"
   },
   {
     "id": "mcp:goal.compile",
@@ -5661,8 +5035,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "goal.compile",
     "slug": "goal.compile",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Compile a plain-text goal into a validated capability chain over the Phase 1 registry (feed → generate → store → serve → deliver, budget-capped), with any prior-plan reuse from composition memory reported with provenance. Compile output is data, not execution: it runs nothing, sends nothing, and creates no schedule. #1729: the optional `mode` input selects GOAL_COMPILE_MODE (auto | fresh, run > session > user > global env > auto); an unrecognized value fails closed to auto with a goal.config_error audit."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:goal.schedule",
@@ -5670,8 +5043,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "goal.schedule",
     "slug": "goal.schedule",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Synthesize a schedule/job record from a compiled chain (or from a goal compiled first). ALWAYS returns a PENDING record only: it never goes live without human confirmation, and the approval step is the only path to live. A pending record never fires, even when its cron is due. This tool creates no scheduled job, no goal-list entry, and no async job."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:knowledge_search",
@@ -5679,8 +5051,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "knowledge_search",
     "slug": "knowledge",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Search the organization's enterprise knowledge base using Cloudflare AI Search RAG with Vectorize index retrieval, with automatic fallback to platform capabilities and workflows."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:lin_door_catalogue",
@@ -5688,8 +5059,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "lin_door_catalogue",
     "slug": "lin",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "SupraLin door catalogue (reconciles + audit estate, API + MCP surfaces)."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:lin_reconcile_shard_jobs",
@@ -5697,8 +5067,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "lin_reconcile_shard_jobs",
     "slug": "lin",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Reconcile terminal rails jobs into the shard-job projection (platform-admin only)."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:lin_reconcile_usage_events",
@@ -5706,8 +5075,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "lin_reconcile_usage_events",
     "slug": "lin",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Reconcile usage events Worker-side over the D1 primary store (platform-admin only)."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:lin_record_audit_event",
@@ -5715,8 +5083,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "lin_record_audit_event",
     "slug": "lin",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Record one audit event in D1 mas_events through the SupraLin audit door (platform-admin only)."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:list_analyze_jobs",
@@ -5724,8 +5091,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "list_analyze_jobs",
     "slug": "list",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List every analyze job (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its merged status: pipeline state, last run, rows persisted in the analyzed copy, freshness, lineage, and next scheduled run. Requires the chat turn's acting identity."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:list_async_jobs",
@@ -5733,8 +5099,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "list_async_jobs",
     "slug": "list",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List recent asynchronous jobs and their status for this session."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:list_database_tables",
@@ -5742,8 +5107,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "list_database_tables",
     "slug": "list",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:admin",
-    "description": "Introspect relational SQLite database schema, table definitions, row counts, and column metadata via DatabaseORM."
+    "scope": "mcp:admin"
   },
   {
     "id": "mcp:list_deliver_jobs",
@@ -5751,8 +5115,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "list_deliver_jobs",
     "slug": "list",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List every deliver job (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its merged status: pipeline state, last run, channel pairs delivered in the delivery copy, freshness, lineage, per-channel outcomes, and next scheduled run. Requires the chat turn's acting identity."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:list_enrich_jobs",
@@ -5760,8 +5123,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "list_enrich_jobs",
     "slug": "list",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List every enrich job (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its merged status: pipeline state, last run, rows persisted in the enriched copy, freshness, lineage, and next scheduled run. Requires the chat turn's acting identity."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:list_feed_jobs",
@@ -5769,8 +5131,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "list_feed_jobs",
     "slug": "list",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List every feed job (Yahoo quotes, fundamentals, technicals, and sentiment, Yahoo S&P 100 quotes, Alpaca, E*TRADE, Public, and the Nasdaq-100 universe job) with its merged status: pipeline state, last run, rows persisted, freshness, and next scheduled run. Requires the chat turn's acting identity."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:list_generate_jobs",
@@ -5778,8 +5139,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "list_generate_jobs",
     "slug": "list",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List every generate job (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its merged status: pipeline state, last run, reports and formats persisted in the generated copy, freshness, lineage, canonical leg outcomes, and next scheduled run. Requires the chat turn's acting identity."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:list_pipeline_chains",
@@ -5787,8 +5147,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "list_pipeline_chains",
     "slug": "list",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List every feedsrc chain (Yahoo Nasdaq-100, Yahoo S&P 100, Alpaca, E*TRADE, Public) with its end-to-end status: chain run state, per-stage states, the current frontier, each stage job's own latest run state, and the next scheduled chain run. Requires the chat turn's acting identity."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:list_report_assets",
@@ -5796,8 +5155,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "list_report_assets",
     "slug": "list",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List the acting user's report assets from the SupraDoc report store (D1 projection, owner-scoped): storage key, file name, and stored-at for each generated report asset, newest first. Metadata only — no asset bytes. Read-only. Requires the chat turn's acting identity."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:list_scan_jobs",
@@ -5805,8 +5163,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "list_scan_jobs",
     "slug": "list",
     "endpoint": "/mcp/scanner",
-    "scope": null,
-    "description": "List recent paid options scans scoped to receipt token or account."
+    "scope": null
   },
   {
     "id": "mcp:list_scheduled_goals",
@@ -5814,8 +5171,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "list_scheduled_goals",
     "slug": "list",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List the scheduled-goal catalogue from the D1 goal service (the catalogue lives in `unified_schedules`, `kind='goal'` rows), or inspect one goal when goalId is given. Read-only. Requires the chat turn's acting identity; the catalogue is the shared operator catalogue the schedule routes expose to any signed-in user."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:manage_analyze_job",
@@ -5823,8 +5179,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "manage_analyze_job",
     "slug": "manage",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Apply one management operation to an analyze job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:manage_categories",
@@ -5832,8 +5187,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "manage_categories",
     "slug": "manage",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Full CRUD management for referral categories taxonomy in mas_categories via DatabaseORM."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:manage_deliver_job",
@@ -5841,8 +5195,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "manage_deliver_job",
     "slug": "manage",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Apply one management operation to a deliver job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint — a resumed deliver run re-delivers only the channels that did not complete), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:manage_enrich_job",
@@ -5850,8 +5203,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "manage_enrich_job",
     "slug": "manage",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Apply one management operation to an enrich job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:manage_external_ads",
@@ -5859,8 +5211,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "manage_external_ads",
     "slug": "manage",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Manage external ad placements (EthicalAds, Carbon Ads, AdSense, Direct) and record CPM/CPC revenue monetization."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:manage_feed_job",
@@ -5868,8 +5219,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "manage_feed_job",
     "slug": "manage",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Apply one management operation to a feed job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:manage_generate_job",
@@ -5877,8 +5227,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "manage_generate_job",
     "slug": "manage",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Apply one management operation to a generate job through the pipeline control plane: pause (stop at the next step boundary, resumable), resume (continue from the persisted checkpoint), cancel (terminal), or retry (re-run the last run as a new run). The control plane's own refusals (for example, pausing a job that is not running) are returned as errors, never as success. Requires the chat turn's acting identity."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:manage_pipeline_chain",
@@ -5886,8 +5235,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "manage_pipeline_chain",
     "slug": "manage",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Apply one management operation to a feedsrc chain through the pipeline control plane: pause (stop the chain's run at the next stage boundary, resumable), resume (continue the chain from the persisted checkpoint — completed stages are read back from their hand-offs, never re-executed), cancel (terminal for the chain's run), retry (re-run as a new run), or the per-stage operations stage_pause / stage_resume / stage_cancel, which stop, resume, or cancel ONE stage inside the chain's run (the stage parameter names it: feed, enrich, analyze, generate, or deliver) — a stage can be paused or cancelled without dismantling the chain, and a cancelled stage's downstream never proceeds. The control plane's own refusals (for example, pausing a chain that is not running, or resuming a stage that is not the stopped one) are returned as errors, never as success. Requires the chat turn's acting identity."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:manage_referrals",
@@ -5895,8 +5243,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "manage_referrals",
     "slug": "manage",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Manage developer referral links and track click attribution in mas_referrals via DatabaseORM."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:manage_session_memory",
@@ -5904,8 +5251,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "manage_session_memory",
     "slug": "manage",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Read, persist, or clear persistent grounding session facts stored in mas_memory SQLite key-value store."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:manage_tenants",
@@ -5913,8 +5259,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "manage_tenants",
     "slug": "manage",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:admin",
-    "description": "Tenant administration through BizCopilot chat — list, create, detail, settings read/update; membership writes are read-only and refused — via the Tenants page's own routes, with the same store-operator gate, session-scoped identity, and audit as the page path. Every action except list needs a tenant id: ask the user for it when it is missing. Report the outcome with the Tenants page link from the result."
+    "scope": "mcp:admin"
   },
   {
     "id": "mcp:market_data_company_fundamentals",
@@ -5922,8 +5267,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "market_data_company_fundamentals",
     "slug": "market",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Extract comprehensive company fundamentals, valuation ratios (P/E, PEG, Price-to-Book, Beta), 52-week statistics, and analyst targets via Yahoo Finance. Live-only (#923): the result carries `provenance` 'live'; when live fundamentals cannot be fetched the command throws an explicit unavailable error — no profile or formula-estimated analyst fields are served."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:market_data_get_quote",
@@ -5931,8 +5275,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "market_data_get_quote",
     "slug": "market",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Retrieve market quote, bid/ask spread, 24h change, and volume using market-data engines (Yahoo Finance or Alpaca Market Data v2). Live-only (#923): the result carries `provenance` 'live'; when a live fetch fails the command throws an explicit unavailable error — no static or generated substitute is served."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:market_data_historical_bars",
@@ -5940,8 +5283,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "market_data_historical_bars",
     "slug": "market",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Query historical OHLCV pricing bars, VWAP, and volume series for equities and crypto. Live-only (#923): every bar carries `provenance` 'live'; when the provider fetch fails the command throws an explicit unavailable error — no synthetic bars are served."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:market_data_research",
@@ -5949,8 +5291,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "market_data_research",
     "slug": "market",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Generate an autonomous equity research report synthesizing quoting, valuation, technical RSI/MACD indicators, analyst targets, and cryptographic W3C Agent DID attestation. Live-only (#923): the report carries `provenance` 'live' and its attestation binds that provenance into the signed payload; when any live input cannot be fetched the command throws an explicit unavailable error — no non-live report is assembled."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_screener_history_list",
@@ -5958,8 +5299,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_screener_history_list",
     "slug": "screener",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read screener run history (SupraRes door, D1 run records)"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_screener_latest_read",
@@ -5967,8 +5307,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_screener_latest_read",
     "slug": "screener",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read latest screener run (SupraRes door, D1 run record)"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_screener_presets_create",
@@ -5976,8 +5315,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_screener_presets_create",
     "slug": "screener",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Create a screener preset"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_screener_presets_delete",
@@ -5985,8 +5323,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_screener_presets_delete",
     "slug": "screener",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Delete a screener preset"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_screener_presets_list",
@@ -5994,8 +5331,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_screener_presets_list",
     "slug": "screener",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List saved screener presets"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_screener_report_csv_download",
@@ -6003,8 +5339,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_screener_report_csv_download",
     "slug": "screener",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Download screener CSV report"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_screener_report_pdf_download",
@@ -6012,8 +5347,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_screener_report_pdf_download",
     "slug": "screener",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Download screener PDF report"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_screener_report_regenerate_run",
@@ -6021,8 +5355,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_screener_report_regenerate_run",
     "slug": "screener",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Regenerate screener PDF/XLSX report"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_screener_report_xlsx_download",
@@ -6030,8 +5363,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_screener_report_xlsx_download",
     "slug": "screener",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Download screener XLSX report"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_screener_run_read",
@@ -6039,8 +5371,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_screener_run_read",
     "slug": "screener",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read one screener run by id: status, stages, error, results (ledger)"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_screener_screen_read",
@@ -6048,8 +5379,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_screener_screen_read",
     "slug": "screener",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Run or read latest stock screener scan"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_screener_screen_run",
@@ -6057,8 +5387,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_screener_screen_run",
     "slug": "screener",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Run a stock screener scan"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_screener_tasks_list",
@@ -6066,8 +5395,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_screener_tasks_list",
     "slug": "screener",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List screener tasks (SupraRes door, D1 task ledger)"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_admin_service_user_etrade_revoke",
@@ -6075,8 +5403,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_admin_service_user_etrade_revoke",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Revoke the service login's stored E*TRADE token."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_admin_service_user_etrade_start",
@@ -6084,8 +5411,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_admin_service_user_etrade_start",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Start service-login E*TRADE authorization."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_admin_service_user_etrade_verifier",
@@ -6093,8 +5419,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_admin_service_user_etrade_verifier",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Complete service-login E*TRADE authorization with verifier PIN."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_admin_service_user_provision",
@@ -6102,8 +5427,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_admin_service_user_provision",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Provision the service-user tier."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_admin_service_user_revoke",
@@ -6111,8 +5435,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_admin_service_user_revoke",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Revoke service-user tier memberships."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_admin_service_user_tokens_create",
@@ -6120,8 +5443,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_admin_service_user_tokens_create",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Mint a service token."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_admin_service_user_tokens_revoke",
@@ -6129,8 +5451,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_admin_service_user_tokens_revoke",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Revoke a service token."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_admin_service_user_tokens_rotate",
@@ -6138,8 +5459,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_admin_service_user_tokens_rotate",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Rotate a service token."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_api_keys_create",
@@ -6147,8 +5467,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_api_keys_create",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Mint a new per-user API key."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_api_keys_id_delete",
@@ -6156,8 +5475,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_api_keys_id_delete",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Revoke a per-user API key."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_door_catalogue",
@@ -6165,8 +5483,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_door_catalogue",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "SupraSec door catalogue (security settings estate, API + MCP surfaces)."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_etrade_oauth_renew",
@@ -6174,8 +5491,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_etrade_oauth_renew",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Renew E*TRADE OAuth access token."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_etrade_oauth_revoke",
@@ -6183,8 +5499,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_etrade_oauth_revoke",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Revoke E*TRADE OAuth session token."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_etrade_oauth_start",
@@ -6192,8 +5507,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_etrade_oauth_start",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Begin E*TRADE OAuth flow (API)."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_etrade_oauth_verifier",
@@ -6201,8 +5515,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_etrade_oauth_verifier",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Submit E*TRADE OAuth verifier code."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_get_admin_service_user_status",
@@ -6210,8 +5523,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_admin_service_user_status",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read service-user status and provisioning checklist."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_admin_service_user_tokens",
@@ -6219,8 +5531,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_admin_service_user_tokens",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List service tokens."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_api_keys",
@@ -6228,8 +5539,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_api_keys",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List user API keys."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_etrade_oauth_status",
@@ -6237,8 +5547,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_etrade_oauth_status",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read E*TRADE OAuth connection status."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_governed_halt",
@@ -6246,8 +5555,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_governed_halt",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read the governed-halt mirror state for the tenant (fail-closed: an unreadable mirror reads halted)."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_iaaa_access_requests",
@@ -6255,8 +5563,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_iaaa_access_requests",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List IAAA access requests."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_iaaa_bootstrap_proposals",
@@ -6264,8 +5571,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_iaaa_bootstrap_proposals",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List bootstrap proposals."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_iaaa_bootstrap_proposals_current",
@@ -6273,8 +5579,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_iaaa_bootstrap_proposals_current",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read current bootstrap state."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_iaaa_delegations",
@@ -6282,8 +5587,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_iaaa_delegations",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List active IAAA delegations."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_iaaa_identity_lookup",
@@ -6291,8 +5595,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_iaaa_identity_lookup",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Look up canonical identity."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_iaaa_identity_profile",
@@ -6300,8 +5603,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_iaaa_identity_profile",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read identity profile."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_iaaa_identity_profile_config",
@@ -6309,8 +5611,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_iaaa_identity_profile_config",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read identity profile configuration."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_iaaa_logged_in_users",
@@ -6318,8 +5619,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_iaaa_logged_in_users",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List logged-in principals."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_iaaa_memberships",
@@ -6327,8 +5627,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_iaaa_memberships",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List IAAA memberships."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_iaaa_overview",
@@ -6336,8 +5635,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_iaaa_overview",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Caller identity overview, memberships, genesis, and recent audit events."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_iaaa_policy_proposals",
@@ -6345,8 +5643,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_iaaa_policy_proposals",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List policy proposals."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_iaaa_policy_proposals_active",
@@ -6354,8 +5651,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_iaaa_policy_proposals_active",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read active policy version."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_iaaa_quota_usage",
@@ -6363,8 +5659,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_iaaa_quota_usage",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read caller or tenant quota usage."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_iaaa_role_grants",
@@ -6372,8 +5667,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_iaaa_role_grants",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List role grants."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_iaaa_stale_identities",
@@ -6381,8 +5675,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_iaaa_stale_identities",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List stale identity records."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_idp_profile_config",
@@ -6390,8 +5683,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_idp_profile_config",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read the effective IdP profile config (defaults, then D1 overrides)."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_pdp",
@@ -6399,8 +5691,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_pdp",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Evaluate policy decision point (PDP)."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_pep",
@@ -6408,8 +5699,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_pep",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Inspect policy enforcement point (PEP)."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_pip",
@@ -6417,8 +5707,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_pip",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Inspect policy information point (PIP)."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_get_public_status",
@@ -6426,8 +5715,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_get_public_status",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read public provider connection status."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_sec_governed_seed_halt",
@@ -6435,8 +5723,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_governed_seed_halt",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Seed governance halt cutover state."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_access_request_create",
@@ -6444,8 +5731,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_access_request_create",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Submit an IAAA access request."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_access_request_decision",
@@ -6453,8 +5739,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_access_request_decision",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Decide an IAAA access request."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_bootstrap_proposals_approve",
@@ -6462,8 +5747,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_bootstrap_proposals_approve",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Approve a bootstrap proposal."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_bootstrap_proposals_confirm_applied",
@@ -6471,8 +5755,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_bootstrap_proposals_confirm_applied",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Confirm bootstrap proposal applied."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_bootstrap_proposals_propose",
@@ -6480,8 +5763,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_bootstrap_proposals_propose",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Submit a bootstrap proposal."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_bootstrap_proposals_reject",
@@ -6489,8 +5771,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_bootstrap_proposals_reject",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Reject a bootstrap proposal."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_deactivate",
@@ -6498,8 +5779,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_deactivate",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Self-service deactivate account."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_delegations_create",
@@ -6507,8 +5787,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_delegations_create",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Create an IAAA delegation."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_delegations_revoke",
@@ -6516,8 +5795,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_delegations_revoke",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Revoke an IAAA delegation."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_logged_in_users_revoke",
@@ -6525,8 +5803,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_logged_in_users_revoke",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Revoke active logged-in session."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_membership_edit",
@@ -6534,8 +5811,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_membership_edit",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Edit an IAAA membership."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_membership_grant",
@@ -6543,8 +5819,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_membership_grant",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Grant an IAAA membership."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_membership_index_repair",
@@ -6552,8 +5827,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_membership_index_repair",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Repair membership index."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_membership_revoke",
@@ -6561,8 +5835,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_membership_revoke",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Revoke an IAAA membership."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_offboard",
@@ -6570,8 +5843,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_offboard",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Admin offboard principal."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_permission_clear",
@@ -6579,8 +5851,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_permission_clear",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Clear an explicit permission denial."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_permission_deny",
@@ -6588,8 +5859,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_permission_deny",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Add an explicit permission denial."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_policy_proposals_approve",
@@ -6597,8 +5867,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_policy_proposals_approve",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Approve a policy proposal."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_policy_proposals_preview",
@@ -6606,8 +5875,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_policy_proposals_preview",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Preview policy proposal impact."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_policy_proposals_promote",
@@ -6615,8 +5883,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_policy_proposals_promote",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Promote an approved policy proposal."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_policy_proposals_propose",
@@ -6624,8 +5891,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_policy_proposals_propose",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Create a policy proposal."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_policy_proposals_reject",
@@ -6633,8 +5899,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_policy_proposals_reject",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Reject a policy proposal."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_quota_usage_override",
@@ -6642,8 +5907,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_quota_usage_override",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Override tenant quota usage limit."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_iaaa_stale_identities_cleanup",
@@ -6651,8 +5915,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_iaaa_stale_identities_cleanup",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Clean up stale identity records."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_public_connect",
@@ -6660,8 +5923,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_public_connect",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Connect public API provider."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_public_disconnect",
@@ -6669,8 +5931,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_public_disconnect",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Disconnect public provider."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_write_governed_halt",
@@ -6678,8 +5939,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_write_governed_halt",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Set the governed halt — D1 mirror only, single leg (platform-admin only)."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_write_iaaa_identity_profile_config",
@@ -6687,8 +5947,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_write_iaaa_identity_profile_config",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Update identity profile configuration."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_sec_write_idp_profile_config",
@@ -6696,8 +5955,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_sec_write_idp_profile_config",
     "slug": "sec",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Write the IdP profile config (platform-admin only; invalid values are refused)."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_approval_approve",
@@ -6705,8 +5963,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_approval_approve",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "SupraTik approval approve"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_approval_get",
@@ -6714,8 +5971,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_approval_get",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "SupraTik approval get"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_tik_approval_list",
@@ -6723,8 +5979,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_approval_list",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "SupraTik approval list"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_tik_approval_reject",
@@ -6732,8 +5987,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_approval_reject",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "SupraTik approval reject"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_callback_list",
@@ -6741,8 +5995,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_callback_list",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List creatable schedule callbacks"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_tik_catalogue",
@@ -6750,8 +6003,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_catalogue",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "SupraTik catalogue"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_tik_goal_builtin_list",
@@ -6759,8 +6011,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_goal_builtin_list",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List builtin goals"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_tik_goal_create",
@@ -6768,8 +6019,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_goal_create",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "SupraTik goal create"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_goal_delete",
@@ -6777,8 +6027,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_goal_delete",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "SupraTik goal delete"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_goal_get",
@@ -6786,8 +6035,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_goal_get",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "SupraTik goal get"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_tik_goal_list",
@@ -6795,8 +6043,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_goal_list",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "SupraTik goal list"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_tik_goal_pause",
@@ -6804,8 +6051,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_goal_pause",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "SupraTik goal pause"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_goal_resume",
@@ -6813,8 +6059,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_goal_resume",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "SupraTik goal resume"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_goal_run_now",
@@ -6822,8 +6067,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_goal_run_now",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "SupraTik goal run now"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_goal_update",
@@ -6831,8 +6075,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_goal_update",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "SupraTik goal update"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_health",
@@ -6840,8 +6083,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_health",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "SupraTik health"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_tik_retire_async_job_alarms",
@@ -6849,8 +6091,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_retire_async_job_alarms",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "SupraTik retire async job alarms"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_run_artifacts",
@@ -6858,8 +6099,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_run_artifacts",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "SupraTik run artifacts"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_tik_run_cancel",
@@ -6867,8 +6107,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_run_cancel",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "SupraTik run cancel"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_run_get",
@@ -6876,8 +6115,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_run_get",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "SupraTik run get"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_tik_run_list",
@@ -6885,8 +6123,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_run_list",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "SupraTik run list"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_tik_run_logs",
@@ -6894,8 +6131,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_run_logs",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "SupraTik run logs"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_tik_run_retry",
@@ -6903,8 +6139,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_run_retry",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "SupraTik run retry"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_schedule_bulk_action",
@@ -6912,8 +6147,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_schedule_bulk_action",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Bulk pause, resume or trigger schedules in scope"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_schedule_cancel",
@@ -6921,8 +6155,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_schedule_cancel",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Cancel a schedule"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_schedule_cancel_all",
@@ -6930,8 +6163,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_schedule_cancel_all",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Cancel all schedules"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_schedule_clone",
@@ -6939,8 +6171,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_schedule_clone",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "SupraTik schedule clone"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_schedule_controls_get",
@@ -6948,8 +6179,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_schedule_controls_get",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Get schedule controls"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_tik_schedule_controls_update",
@@ -6957,8 +6187,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_schedule_controls_update",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Update schedule controls"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_schedule_create",
@@ -6966,8 +6195,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_schedule_create",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "SupraTik schedule create"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_schedule_delete",
@@ -6975,8 +6203,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_schedule_delete",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "SupraTik schedule delete"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_schedule_flags_get",
@@ -6984,8 +6211,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_schedule_flags_get",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Get schedule channel flags"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_tik_schedule_flags_update",
@@ -6993,8 +6219,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_schedule_flags_update",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Update schedule channel flag"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_schedule_get",
@@ -7002,8 +6227,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_schedule_get",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "SupraTik schedule get"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_tik_schedule_list",
@@ -7011,8 +6235,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_schedule_list",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "SupraTik schedule list"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_tik_schedule_occurrences",
@@ -7020,8 +6243,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_schedule_occurrences",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "SupraTik schedule occurrences"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_tik_schedule_operation_list",
@@ -7029,8 +6251,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_schedule_operation_list",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List schedule operations catalogue"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_tik_schedule_pause",
@@ -7038,8 +6259,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_schedule_pause",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "SupraTik schedule pause"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_schedule_preview",
@@ -7047,8 +6267,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_schedule_preview",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "SupraTik schedule preview"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_tik_schedule_resume",
@@ -7056,8 +6275,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_schedule_resume",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "SupraTik schedule resume"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_schedule_run_now",
@@ -7065,8 +6283,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_schedule_run_now",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "SupraTik schedule run now"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_schedule_tick_list",
@@ -7074,8 +6291,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_schedule_tick_list",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List schedule ticks"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_tik_schedule_update",
@@ -7083,8 +6299,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_schedule_update",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "SupraTik schedule update"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_schedule_validate_cron",
@@ -7092,8 +6307,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_schedule_validate_cron",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "SupraTik schedule validate cron"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_tik_system_list",
@@ -7101,8 +6315,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_system_list",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List schedule systems"
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:mcp_tik_system_trigger",
@@ -7110,8 +6323,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_system_trigger",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Trigger a system job"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_tick_evaluate",
@@ -7119,8 +6331,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_tick_evaluate",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "SupraTik tick evaluate"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:mcp_tik_workflow_stage_create",
@@ -7128,8 +6339,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "mcp_tik_workflow_stage_create",
     "slug": "tik",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Create a workflow stage schedule"
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:options_copilot_stage_control",
@@ -7137,8 +6347,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "options_copilot_stage_control",
     "slug": "options",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Drive one stage of one options or strategy screen run from the Options Copilot turn: run, re-run, stop, resume, or cancel a stage by (runId, stageId) on the 8-stage options/strategy vocabulary (plan, chainFetch, enrich, screen, risk, persistCanonicalResults, shapeReport, deliver). The strategy vocabulary (#4272) is the same 8 stages by design — the strategy pipeline is the eight-stage options pipeline over strategy ports — so a strategy run (engine job strategy-screen:<runId>) supports the same per-stage operations as an options run (engine job options-screen:<runId>), with the same gates. The run must have been dispatched from the copilot turn through the engine-routed workflow, so its engine record is durable in this host; runs on other hosts, in-memory paid-screen runs, and runs dispatched before #4066 persisted requests refuse by name with the stage + reason, never as an absence. A goal-shape run dispatched through the workflow host (#4859) is controllable per stage over the D1 residency stores; a goal run whose job record is not D1-addressable still refuses by name (#4274). The manual route's shapeReport/deliver cannot be rebuilt in a chat turn and refuse by name. Research only — places no orders. Requires the chat turn's acting identity."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:paid_market_research",
@@ -7146,8 +6355,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "paid_market_research",
     "slug": "paid",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:payments",
-    "description": "Generate deep institutional equity research report. Requires Cloudflare Agentic Payment at the approved catalogue price. Supply paymentSignature or call without to receive 402 challenge."
+    "scope": "mcp:payments"
   },
   {
     "id": "mcp:paid_options_screener",
@@ -7155,8 +6363,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "paid_options_screener",
     "slug": "paid",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:payments",
-    "description": "Screen live option chains with explicit DTE, Greeks, liquidity, spread, and quote-age inputs. Supply an underlying or a maximum-underlyings limit. Requires Cloudflare Agentic Payment at the approved catalogue price."
+    "scope": "mcp:payments"
   },
   {
     "id": "mcp:propose_options_trade",
@@ -7164,8 +6371,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "propose_options_trade",
     "slug": "propose",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Create an options trade PROPOSAL through the TradingAgent door: single-leg or multi-leg (spreads) via optionLegs, priced from the strategy net debit when given. Returns the broker preview as a pending-approval proposal. Preview only — this command never places an order; placement happens only through TradingAgent's approval door with an explicit authorizer decision. Requires the chat turn's acting identity."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:propose_stock_trade",
@@ -7173,8 +6379,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "propose_stock_trade",
     "slug": "propose",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Create a stock trade PROPOSAL through the TradingAgent door: the broker preview for the acting user's own account, returned as a pending-approval proposal. Preview only — this command never places an order; placement happens only through TradingAgent's approval door with an explicit authorizer decision. Requires the chat turn's acting identity."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:pub_door_catalogue",
@@ -7182,8 +6387,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "pub_door_catalogue",
     "slug": "pub",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "SupraPub delivery door catalogue (channels, API + MCP surfaces)."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:pub_email_channel",
@@ -7191,8 +6395,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "pub_email_channel",
     "slug": "pub",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "SupraPub email channel descriptor (configured transports, API + MCP surfaces)."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:pub_send",
@@ -7200,8 +6403,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "pub_send",
     "slug": "pub",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "SupraPub send door: deliver one message once per deliveryKey (slack/email; webhook/social not_configured)."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:pub_social_channel",
@@ -7209,8 +6411,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "pub_social_channel",
     "slug": "pub",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "SupraPub social channel descriptor (posting flags, platform disposition and token presence, API + MCP surfaces)."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:public_account",
@@ -7218,8 +6419,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "public_account",
     "slug": "public",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read the connected Public account: account id(s), cash available / buying power, and every open position with quantity, average cost and unrealized P&L when Public sends them. Read-only — it never places, previews or cancels an order. Live-only, as Public has no paper mode. credentialSource names whose credential served the read: 'user' is your own stored token, 'deployment' is the operator's PUBLIC_API_KEY — one account shared by every tenant on this deployment, so say so rather than presenting its balance as the user's own."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:public_cancel_order",
@@ -7227,8 +6427,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "public_cancel_order",
     "slug": "public",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Cancel one open Public.com order by order ID."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:public_get_quote",
@@ -7236,8 +6435,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "public_get_quote",
     "slug": "public",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Retrieve a live market quote (price, bid/ask, volume, OHLC) for an equity ticker from Public.com. Live-only: the result carries provider 'public', provenance 'live', and a timestamp; when Public cannot serve a live quote the command throws an explicit unavailable error — no static or generated substitute is served."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:public_orders",
@@ -7245,8 +6443,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "public_orders",
     "slug": "public",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Query active and filled orders from Public.com with status filter and agentic DID audit tracing."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:public_place_order",
@@ -7254,8 +6451,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "public_place_order",
     "slug": "public",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Place a Public.com order from a stored preview draft (orderId from public_preview_order). Preview-first: a call without an orderId is refused — preview the order first. In TEST mode placement is refused with FAILURE_PUBLIC_NO_PAPER_MODE (Public.com has no paper trading); in PROD the stored draft is placed as the user's explicit live act."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:public_preview_order",
@@ -7263,8 +6459,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "public_preview_order",
     "slug": "public",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Preview a Public.com equity or options order draft (BUY, SELL, BUY_TO_COVER, SELL_SHORT) with Agent Decentralized Identifier (DID) cryptographic attestation. Safety guarantee: NO SHARES ARE BOUGHT OR SOLD. Awaiting human confirmation — place via public_place_order only on explicit approval."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:query_platform_knowledge",
@@ -7272,8 +6467,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "query_platform_knowledge",
     "slug": "query",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Retrieve authoritative information on platform capabilities, 8 core workflows, 8 quantitative FAQs/playbooks, 6 decisioning & logic engines (including PickBestTrades and screeners), and step-by-step instructions on how to use them through chat or UI tabs."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:query_table_data",
@@ -7281,8 +6475,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "query_table_data",
     "slug": "query",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:admin",
-    "description": "Query rows from allow-listed SQLite tables (mas_categories, mas_referrals, mas_ads, mas_external_ads, mas_reports, mas_watchlists, mas_learnings, mas_jobs, mas_async_jobs, mas_job_outcomes) with optional filtering and pagination via ORM."
+    "scope": "mcp:admin"
   },
   {
     "id": "mcp:research_config",
@@ -7290,8 +6483,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "research_config",
     "slug": "research",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Inspect or update the canonical OODA research configuration (the same store and validation the settings page and API use). `get` returns the effective config; `update` applies the given settings, refusing unknown or invalid keys by name atomically."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:resolve_id",
@@ -7299,8 +6491,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "resolve_id",
     "slug": "resolve",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Resolve any run, alias, or derived id to its canonical run via the mas_runs registry. Read-only; never mints."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:run_analyze_job",
@@ -7308,8 +6499,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "run_analyze_job",
     "slug": "run",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Run a data-provider analyze job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run reads the enrich job's persisted enriched dataset (it never fetches live), applies the configured deterministic rule sets (momentum, range, volume, value — per-symbol signals and scores, a composite over the components that evaluated, and universe aggregates), and persists the analyzed dataset for the generate stage. A rule set the persisted features cannot support is recorded as unavailable with a reason, never fabricated. Examples: source \"yahoo nasdaq100 analyze\" analyzes the Yahoo Nasdaq-100 enriched copy; \"sp100 analyze\", \"analyze alpaca\", \"analyze etrade\", \"analyze public\" run those copies' analyze jobs. A run with no persisted enriched copy is refused by name (ANALYZE_INPUT_MISSING). Requires the chat turn's acting identity."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:run_deliver_job",
@@ -7317,8 +6507,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "run_deliver_job",
     "slug": "run",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Run a data-provider deliver job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run reads the generate job's persisted generated dataset (it never fetches live and never re-renders), delivers each persisted report to the configured channels (Slack, email, webhook, and the UX surfaces), and records every delivery with its outcome per channel: a failed channel retries independently, a channel a deployment does not configure records not_configured with its reason — never a fake delivered state — and a (report, channel) pair an earlier run over the same generated copy already delivered is recorded already_delivered without sending again, so a resume re-delivers only what did not complete. Examples: source \"yahoo nasdaq100 deliver\" delivers the Yahoo Nasdaq-100 generated copy; \"sp100 deliver\", \"deliver alpaca\", \"deliver etrade\", \"deliver public\" run those copies' deliver jobs. A run with no persisted generated copy is refused by name (DELIVER_INPUT_MISSING). Requires the chat turn's acting identity."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:run_enrich_job",
@@ -7326,8 +6515,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "run_enrich_job",
     "slug": "run",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Run a data-provider enrich job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run reads the feed job's persisted dataset copy (it never fetches live), computes the configured derived elements (snapshot indicators, screening scores, fundamentals joins, snapshot-series SMA/Bollinger), and persists the enriched dataset for the analyze stage. Examples: source \"yahoo nasdaq100 enrich\" enriches the Yahoo Nasdaq-100 quotes copy; \"sp100 enrich\", \"enrich alpaca\", \"enrich etrade\", \"enrich public\" run those copies' enrich jobs. A run with no persisted feed copy is refused by name (ENRICH_INPUT_MISSING). Requires the chat turn's acting identity."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:run_feed_job",
@@ -7335,8 +6523,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "run_feed_job",
     "slug": "run",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Run a data-provider feed job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run pulls the source's dataset through the provider port and persists it as the platform's local copy. Examples: source \"yahoo\" runs the Yahoo Nasdaq-100 quotes job; \"alpaca\", \"etrade\", \"public\" run those providers' quotes jobs; \"nasdaq100\" refreshes the stored Nasdaq-100 universe; \"sp100\" runs Yahoo quotes over the S&P 100; \"fundamentals\" runs the Yahoo fundamentals job; \"technicals\" runs the Yahoo technicals job (persisted daily bars for enrich RSI/MACD/ATR and the screener UX); \"sentiment\" runs the Yahoo sentiment job (persisted news sentiment for enrich and the screener UX). Optional run inputs (#6682): universe (the stored list a parameterized job pulls), symbols (explicit tickers — the fetch set is exactly these), dataset. Requires the chat turn's acting identity."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:run_generate_job",
@@ -7344,8 +6531,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "run_generate_job",
     "slug": "run",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Run a data-provider generate job now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its status. The run reads the analyze job's persisted analyzed dataset (it never fetches live), renders the configured reports in the configured formats (deterministic renders — json, markdown, csv, pdf), persists the generated results for the deliver stage, and records each report's canonical report-store (mas_reports) leg outcome — stored/deduped where a host wired the canonical seam, not_wired with its reason where none did. A format that cannot be rendered is recorded failed with a coded reason, never fabricated. Examples: source \"yahoo nasdaq100 generate\" generates from the Yahoo Nasdaq-100 analyzed copy; \"sp100 generate\", \"generate alpaca\", \"generate etrade\", \"generate public\" run those copies' generate jobs. A run with no persisted analyzed copy is refused by name (GENERATE_INPUT_MISSING). Requires the chat turn's acting identity."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:run_options_strategy_screen",
@@ -7353,8 +6539,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "run_options_strategy_screen",
     "slug": "run",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Screen options strategies over a named universe (NASDAQ100, SP500, SP100, RUSSELL2000, TECH, ETF, LEV_ETF) by structured constraints through the mesh options-strategy door: the strategy type is validated against the engine's strategy catalog (an id, label, or alias — e.g. \"put_credit_spread\" or \"Bull Put Credit Spread\"), the universe resolves to its symbol batch, and the existing options evaluation engine ranks candidate spreads under the stated caps (maxLoss, minProfit, minRewardRisk, DTE window). Returns the engine's ranked candidates with the constraint echo; an empty result is an honest no-qualifying-spreads payload, not an error. Research only — places no orders. Requires the chat turn's acting identity."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:run_pipeline_chain",
@@ -7362,8 +6547,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "run_pipeline_chain",
     "slug": "run",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Run a feedsrc chain now through the job pipeline (the ScheduledAgent host's control plane) and return its settled outcome plus its end-to-end status. The chain executes the lineage's five stages as one job — feed pulls and persists the dataset, enrich derives from the persisted copy, analyze derives from the enriched copy, generate renders from the analyzed copy, and deliver delivers the generated reports to the configured channels — all under ONE run id, so every stage artifact of the run names the same lineage. Each stage also remains individually schedulable and manageable through its own job tools. A stage whose persisted input is missing refuses by name and the chain halts at that stage (its frontier), never fabricating downstream output. Examples: source \"yahoo nasdaq100 pipeline\" runs the Yahoo Nasdaq-100 chain end-to-end; \"sp100 pipeline\", \"alpaca pipeline\", \"etrade pipeline\", \"public pipeline\" run those chains. Requires the chat turn's acting identity."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:run_quant_backtest",
@@ -7371,8 +6555,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "run_quant_backtest",
     "slug": "run",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:execute",
-    "description": "Demonstrate a quantitative strategy calculation (Sharpe, Drawdown, Win Rate) over a SYNTHETIC generated price series — this is NOT a backtest over historical market data and says nothing about the real security. Metrics are genuinely and deterministically computed from the generated series (result carries dataSource:\"synthetic\"); a metric that cannot be computed from the run is returned as null, never estimated or randomised."
+    "scope": "mcp:execute"
   },
   {
     "id": "mcp:run_research_job",
@@ -7380,8 +6563,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "run_research_job",
     "slug": "run",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Run the nightly OODA options-research engine job (`research:<runId>`) or control one stage (`feed`, `enrich`, `analyze`, `generate`, `deliver`, `evaluate`) by `(runId, stageId)`. A dispatch returns the run it started — `runId`, its job id, and the six stage rows — so name that run id in the answer. Requires the chat turn's acting identity."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:run_sandbox_command",
@@ -7389,8 +6571,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "run_sandbox_command",
     "slug": "run",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:execute",
-    "description": "Run a shell command in a Cloudflare Linux container sandbox via SandboxService. The command executes ONLY when a container backend is bound; when none is bound, calls return executed:false with exitCode:null and an error stating the command was NOT run. Execution is never emulated and output is never fabricated — do not present a result with executed:false as command output."
+    "scope": "mcp:execute"
   },
   {
     "id": "mcp:scanner_status",
@@ -7398,8 +6579,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "scanner_status",
     "slug": "scanner",
     "endpoint": "/mcp/scanner",
-    "scope": null,
-    "description": "Check options scanner availability, pricing, and wallet config."
+    "scope": null
   },
   {
     "id": "mcp:screen_options",
@@ -7407,8 +6587,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "screen_options",
     "slug": "screen",
     "endpoint": "/mcp/scanner",
-    "scope": null,
-    "description": "Institutional options screener with Delta, Gamma, Theta, and IV percentile."
+    "scope": null
   },
   {
     "id": "mcp:set_door_catalogue",
@@ -7416,8 +6595,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "set_door_catalogue",
     "slug": "set",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "SupraSet door catalogue (settings estate, API + MCP surfaces)."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:set_feed_job_schedule",
@@ -7425,8 +6603,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "set_feed_job_schedule",
     "slug": "set",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Set one feed job's stored schedule through the pipeline host's control plane (the configure door the Data Providers schedule route uses): enable or disable the schedule, set its cadence in minutes, or set a cron expression. The patch merges over the stored schedule — disabling never loses the cadence and a cadence change never flips enablement. An invalid patch refuses with FEED_JOB_SCHEDULE_INVALID before any write. Requires the chat turn's acting identity."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:set_get_copilot_setting",
@@ -7434,8 +6611,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "set_get_copilot_setting",
     "slug": "set",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read one per-login stock-copilot setting (own login, or platform admin)."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:set_get_report_confirmation_ttl",
@@ -7443,8 +6619,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "set_get_report_confirmation_ttl",
     "slug": "set",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read the report-confirmation TTL in ms (default 24h)."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:set_get_report_dispatch_hitl",
@@ -7452,8 +6627,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "set_get_report_dispatch_hitl",
     "slug": "set",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read the report-dispatch HITL flag (default ON)."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:set_get_research_config",
@@ -7461,8 +6635,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "set_get_research_config",
     "slug": "set",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read the effective research config (stored overrides over defaults)."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:set_get_setting",
@@ -7470,8 +6643,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "set_get_setting",
     "slug": "set",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read one global managed setting from D1 mas_settings (null when absent)."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:set_job_execution_mode",
@@ -7479,8 +6651,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "set_job_execution_mode",
     "slug": "set",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Set a workflow job's execution mode for its NEXT run: concurrency (sequential|parallel), pacing (batch|online), delivery (sync|async), shape (monolith|sharded). A live run refuses with the next-run-only rule — the mode is fixed at start; online+sync is refused. Requires the turn's acting identity."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:set_notify_settings_changed",
@@ -7488,8 +6659,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "set_notify_settings_changed",
     "slug": "set",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Deliver a settings-change notification (fact only — the subscriber re-resolves the selection)."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:set_settings_read",
@@ -7497,8 +6667,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "set_settings_read",
     "slug": "set",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Read a SupraSet settings family (stored values, recorded defaults, key list)."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:set_settings_write",
@@ -7506,8 +6675,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "set_settings_write",
     "slug": "set",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Write a SupraSet settings family batch (validated by name; refused batch writes nothing)."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:set_write_copilot_setting",
@@ -7515,8 +6683,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "set_write_copilot_setting",
     "slug": "set",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Write one per-login stock-copilot setting (own login, or platform admin)."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:set_write_report_confirmation_ttl",
@@ -7524,8 +6691,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "set_write_report_confirmation_ttl",
     "slug": "set",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Set the report-confirmation TTL in ms (platform-admin only)."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:set_write_report_dispatch_hitl",
@@ -7533,8 +6699,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "set_write_report_dispatch_hitl",
     "slug": "set",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Set the report-dispatch HITL flag (platform-admin only)."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:set_write_research_config",
@@ -7542,8 +6707,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "set_write_research_config",
     "slug": "set",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Write a research-config patch (platform-admin only)."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:set_write_setting",
@@ -7551,8 +6715,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "set_write_setting",
     "slug": "set",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Write one global managed setting (platform-admin only)."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:slack_dispatch_transaction_snap",
@@ -7560,8 +6723,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "slack_dispatch_transaction_snap",
     "slug": "slack",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Dispatch a transaction snap to the configured Slack destination through SlackAgent (which coordinates BrowserAgent for the receipt image). Delivery goes only where environment configuration sends it — this command accepts no webhook URL. The agent's result is returned verbatim, including a not-delivered outcome. Requires the chat turn's acting identity."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:slack_send_pre_trade_approval",
@@ -7569,8 +6731,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "slack_send_pre_trade_approval",
     "slug": "slack",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Post a pre-trade approval ticket — the strict human-in-the-loop gate card — for an existing order draft to the configured Slack destination through SlackAgent. This command only REQUESTS the human decision: it approves nothing and executes nothing, and no trade can proceed without the human authorization the ticket asks for. Delivery goes only where environment configuration sends it — this command accepts no webhook URL. Requires the chat turn's acting identity."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:start_trade_approval",
@@ -7578,8 +6739,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "start_trade_approval",
     "slug": "start",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Submit an existing trade proposal (the orderId returned by propose_stock_trade / propose_options_trade) to TradingAgent's approval door: starts the durable TradingTradeWorkflow run that waits for the human's decision (up to 24h) and, on an approved decision, settles the trade exactly once through TradingAgent. Returns the workflowId and awaiting_approval status. Places nothing by itself. Requires the chat turn's acting identity."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:stock_copilot_control",
@@ -7587,8 +6747,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "stock_copilot_control",
     "slug": "stock",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Pause or resume the autonomous Stock Copilot trading loop, enable/disable 24/7 Autopilot and emergency kill-switch, configure Autopilot risk limits, switch interactive Chat Copilot execution mode ('hitl' vs 'autonomous'), set cycle cadence/interval, update enabled trading sessions, configure watch universe, switch loop execution mode (deterministic vs agentic), or toggle RSI mode (governed vs self)."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:stock_copilot_evaluate",
@@ -7596,8 +6755,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "stock_copilot_evaluate",
     "slug": "stock",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Evaluate a single stock symbol against the Copilot's active pattern and quantitative strategies on demand without placing orders or modifying portfolio positions."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:stock_copilot_introspect",
@@ -7605,8 +6763,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "stock_copilot_introspect",
     "slug": "stock",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Perform runtime tool-driven reflection and self-explanation of the Stock Copilot: inspects active tools mapped across the 5-stage execution pipeline (Feed, Enrich, Analyze, Generate, Deliver), live configuration state from DO SQLite (cadence, sessions, broker/mode, universe, pause), and distilled learnings from recent cycle executions."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:stock_copilot_job_control",
@@ -7614,8 +6771,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "stock_copilot_job_control",
     "slug": "stock",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Control one WHOLE stock (workflow-engine) job from chat: start, pause, resume, cancel or retry it by jobId. Meanings are the engine's pinned ones: start dispatches a run now; pause is cooperative (honored at the next step boundary, the run stays resumable and is never failed); resume continues from the persisted checkpoint; cancel is terminal (downstream stages never proceed); retry runs the last run again as a new run. Use stock_copilot_stage_control for a single stage of a run. An unknown job refuses by name, and a refused transition reports the engine's reason rather than a silent no-op. Requires the chat turn's acting identity. Research and delivery only — places no orders."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:stock_copilot_learnings",
@@ -7623,8 +6779,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "stock_copilot_learnings",
     "slug": "stock",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Retrieve distilled learnings, critic verdicts, and self-corrections from recent autonomous Stock Copilot cycles. Explains past adaptation recommendations and trade rejections."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:stock_copilot_remediate_gaps",
@@ -7632,8 +6787,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "stock_copilot_remediate_gaps",
     "slug": "stock",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Autonomously remediate diagnosed platform gaps: kicks off or resumes stalled 5-stage pipeline chains (Feed -> Enrich -> Analyze -> Generate -> Deliver), clears execution bottlenecks, confirms Cloudflare Workers/DO runtime invariant (zero Kafka/RabbitMQ), and verifies payment tool allowance."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:stock_copilot_stage_control",
@@ -7641,8 +6795,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "stock_copilot_stage_control",
     "slug": "stock",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Drive one stage of one stock (workflow-engine) run from chat: run, re-run, stop, resume or cancel a stage by (jobId, stage). The stage is addressed by its stage id (job:root), its kind (feed, enrich, analyze, store, serve, deliver) or its node path. An unknown job or stage refuses with the stages that exist; a terminal stage refuses with its current state. Requires the chat turn's acting identity. Research and delivery only — places no orders."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:stock_copilot_status",
@@ -7650,8 +6803,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "stock_copilot_status",
     "slug": "stock",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Inspect the real-time status of the autonomous Stock Copilot trading loop. This is the authoritative source for: the strategies the loop runs (`strategies` — the answer to \"how many / which strategies do you know\"), the active broker and mode (`activeBroker`, `activeMode` — the answer to \"which broker in which mode\"), the current and enabled sessions, open positions with bracket exit targets (take-profit, stop-loss), recently closed trades, and recent cycle activity/refusal telemetry."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:think_trade_validation",
@@ -7659,8 +6811,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "think_trade_validation",
     "slug": "think",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:execute",
-    "description": "Run Cloudflare Think extended reasoning harness on proposed trade across 5 risk & regulatory phases"
+    "scope": "mcp:execute"
   },
   {
     "id": "mcp:trading_limits",
@@ -7668,8 +6819,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "trading_limits",
     "slug": "trading",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:trade",
-    "description": "Report the externalized trading limits — money budget, open-order caps, ladder rung cap, daily counters, cancel-all cap and session window — with where each value came from (ticker override, setting, env, or unset), plus the order types each broker can actually place (and why one cannot). Also applies one recorded change when given `apply`. An unset limit is reported as unset, never as unlimited."
+    "scope": "mcp:trade"
   },
   {
     "id": "mcp:trigger_scheduled_goal",
@@ -7677,8 +6827,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "trigger_scheduled_goal",
     "slug": "trigger",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Trigger one scheduled goal now through the ScheduledAgent door. Returns the agent's real tick outcome (jobs created/skipped, errors) — a budget-denied firing is reported in the tick, never as success. Requires the chat turn's acting identity."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:v2_get_job_status",
@@ -7686,8 +6835,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "v2_get_job_status",
     "slug": "v2",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Get status of a SupraFlo run by runId."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:v2_health",
@@ -7695,8 +6843,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "v2_health",
     "slug": "v2",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Check v2 runtime health and bound capabilities."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:v2_list_jobs",
@@ -7704,8 +6851,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "v2_list_jobs",
     "slug": "v2",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "List SupraFlo run records from D1 job_run_records."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:v2_resolve_id",
@@ -7713,8 +6859,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "v2_resolve_id",
     "slug": "v2",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Resolve a canonical run:, derived stage:/step:/event:, or alias ID via D1 mas_runs."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:v2_submit_job",
@@ -7722,8 +6867,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "v2_submit_job",
     "slug": "v2",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:write",
-    "description": "Submit a discrete SupraFlo job (runs via DiscreteJobWorkflow or inline SupraFlo executor)."
+    "scope": "mcp:write"
   },
   {
     "id": "mcp:v2_whoami",
@@ -7731,8 +6875,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "v2_whoami",
     "slug": "v2",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Return resolved caller identity and auth principal kind."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:via_door_catalogue",
@@ -7740,8 +6883,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "via_door_catalogue",
     "slug": "via",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "SupraVia HTTP door catalogue (dispatch groups, API + MCP surfaces)."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:web_fetch",
@@ -7749,8 +6891,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "web_fetch",
     "slug": "web",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Fetch one web page by URL with a plain Worker fetch and return its readable text: for HTML, the page title plus body text extracted with the same extractor BrowserAgent's fetch fallback uses; for plain-text or JSON responses, the body as-is. The result names the final URL after redirects, the HTTP status, the content type, and whether the content was truncated at the hard limits (30s max timeout, 2 MiB body cap, 20,000-char text cap — truncation is flagged, never silent). Non-2xx responses, unsupported content types, invalid or non-http(s) URLs, and timeouts fail with named web_fetch_* errors; content is never fabricated. For JS-rendered pages use browser_inspect_page or browser_scrape_tables; for platform documentation use query_platform_knowledge."
+    "scope": "mcp:read"
   },
   {
     "id": "mcp:web_search",
@@ -7758,8 +6899,7 @@ export const OPERATION_INDEX: readonly OperationIndexEntry[] = [
     "name": "web_search",
     "slug": "web",
     "endpoint": "/mcp/v2",
-    "scope": "mcp:read",
-    "description": "Search the open web through the configured provider chain — free/keyless first: SearXNG (when SEARXNG_BASE_URL is set), DuckDuckGo (keyless), then Brave (when keyed) — and return result titles, URLs, and snippets with the provider that served named in the result. A provider failure falls through to the next; an empty chain fails with a named web_search_provider_not_configured error and an exhausted chain with web_search_all_providers_failed — it never fabricates results. For platform documentation use query_platform_knowledge; for the internal corpus use knowledge_search."
+    "scope": "mcp:read"
   }
 ];
 
