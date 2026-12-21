@@ -21,7 +21,7 @@ import { OptionsDataAgent } from "../trading";
 import { DynamicOptionsScreener } from "../trading";
 import { produceFeedSnapshot } from "./feedSnapshotProducer";
 import type { FeedSnapshotLoadParams } from "./feedSnapshotStore";
-import { createOptionsDiscoveryPorts } from "../data/createOptionsDiscoveryPorts";
+import { buildOptionsDiscoveryPorts } from "../data/createOptionsDiscoveryPorts";
 import type { StrategyRequest } from "../trading";
 
 export interface FeedSnapshotJobPayload {
@@ -81,7 +81,7 @@ export async function executeFeedSnapshotJob(
       throw new Error(`feed.snapshot job requires valid ticker symbols; got '${String(entry?.symbol)}'.`);
     }
   }
-  const store = createOptionsDiscoveryPorts({ sql: deps.sql }).feedSnapshots;
+  const store = (await buildOptionsDiscoveryPorts(deps.env as { AGENT_DB?: unknown }, { sql: deps.sql as never })).feedSnapshots; // #7893 D1
   const etrade = deps.createETradeService(userLogin, payload.environment);
   const agent = new OptionsDataAgent(
     new DynamicOptionsScreener(etrade.client as never),

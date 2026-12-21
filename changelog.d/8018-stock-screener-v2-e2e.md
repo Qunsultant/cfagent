@@ -1,0 +1,3 @@
+### Fixed
+
+- **Stock Screener v2 runs end to end (Qunsultant/cfagent#8018):** the strict screen-request parser now declares the `dataMode` envelope claim the v2 page sends (every run previously refused 400 unknown-field before starting); delivery defaults are externalized (`config/stock-screener-delivery.json`) and the form's Slack/PDF selection rides the run instead of hardcoded off, on both the v2 door and the broker screen route; every run-path failure carries an outcome-catalogued code the page surfaces by name (audience, unbound run ledger, provider, quota, already-running, paid seam, broker listings/support); the page calls through one client seam until the generated typed client lands.

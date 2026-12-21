@@ -31,6 +31,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { DatabaseORM } from "../src/orm";
+import { marketplaceSeedData } from "../src/data/marketplacePorts";
 import {
   buildCoveredCallEvent,
   buildMeteredCallEvent,
@@ -64,6 +65,12 @@ function freshOrm(): { orm: DatabaseORM; storage: SqliteTestStorage } {
   const storage = new SqliteTestStorage();
   const orm = new DatabaseORM(storage as never);
   orm.initializeSchema("sess-5235");
+  // #7893: production DO marketplace seeding is deleted (D1
+  // ensureD1Marketplace seeds); seed explicitly for revenue tests.
+  const seed = marketplaceSeedData(new Date().toISOString());
+  for (const row of seed.categories) orm.categories.create(row as never);
+  for (const row of seed.externalAds) orm.externalAds.create(row as never);
+  for (const row of seed.ads) orm.ads.create(row as never);
   orm.usageEvents.ensureSchema();
   return { orm, storage };
 }
