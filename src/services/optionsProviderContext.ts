@@ -70,6 +70,9 @@ import {
   type BrokerId,
 } from "./tenantProviders";
 import { DEFAULT_TENANT_PROVIDERS } from "../data/commercialPorts";
+import { DATASETS } from "../supra/suprareg/catalogue/capabilities";
+import { PROVIDERS } from "../supra/suprareg/catalogue/providers";
+import { providerCapabilities } from "../supra/suprareg/catalogue/capabilities";
 
 // Issue #3812: the defaults are slice 1's values, derived — never a second
 // hardcoded copy. The broker default is Alpaca in paper mode; the data
@@ -80,13 +83,27 @@ export const DEFAULT_BROKER_ID = DEFAULT_TENANT_PROVIDERS.brokerId;
 export type DataProviderId = (typeof DATA_PROVIDER_IDS)[number];
 export type { BrokerId, DataProviderCapability };
 
-const DATA_PROVIDER_CAPABILITIES: Record<DataProviderId, readonly DataProviderCapability[]> = {
-  etrade: ["quotes", "optionsChains"],
-  public: ["quotes", "optionsChains", "historicalBars"],
-  yahoo: ["quotes", "historicalBars", "fundamentals", "news"],
-  nasdaq: ["screenUniverse"],
-  alpaca: ["quotes", "historicalBars", "optionsChains", "news"],
-};
+/**
+ * Issue #8016 — declared capabilities derive from the one SupraReg
+ * catalogue provider definition (capability tokens intersected with
+ * the dataset axis). The former static map here was a redundant
+ * duplicate that could drift from the catalogue; its unique facts
+ * (alpaca news/historicalBars, public historicalBars) moved into the
+ * catalogue declaration. Declared is not feed-served: the provider x
+ * dataset matrix (catalogue/vocabulary.ts) remains the served pairs.
+ */
+const datasetIds = new Set<string>(DATASETS.map((dataset) => dataset.id));
+const DATA_PROVIDER_CAPABILITIES: Record<DataProviderId, readonly DataProviderCapability[]> =
+  Object.fromEntries(
+    PROVIDERS.filter((provider) =>
+      (DATA_PROVIDER_IDS as readonly string[]).includes(provider.id),
+    ).map((provider) => [
+      provider.id,
+      providerCapabilities(provider).filter((token) =>
+        datasetIds.has(token),
+      ) as DataProviderCapability[],
+    ]),
+  ) as Record<DataProviderId, readonly DataProviderCapability[]>;
 
 export interface TenantProviderContext {
   dataProviderId: DataProviderId;
