@@ -17,7 +17,6 @@ vi.mock("agents/mcp", () => ({ McpAgent: class MockMcpAgent {} }));
 vi.mock("agents/x402", () => ({ withX402: (cls: any) => cls }));
 import { readFileSync } from "node:fs";
 import {
-  SUPRAREC_DOOR_CATALOGUE,
   SUPRAREC_DOOR_OPERATIONS,
   SUPRAREC_MCP_TOOL_METADATA,
   executeSupraRecOperation,
@@ -79,7 +78,7 @@ describe("SupraRec direct doors (#7793)", () => {
       // Scope preserved from the retired command, static declaration renamed.
       expect(MCP_TOOL_SCOPES[op.mcpName]).toBe(op.scope);
     }
-    expect(SUPRAREC_DOOR_CATALOGUE.map((o) => o.mcpName)).toEqual(
+    expect(SUPRAREC_DOOR_OPERATIONS.map((o) => o.mcpName)).toEqual(
       SUPRAREC_DOOR_OPERATIONS.map((o) => o.mcpName),
     );
     expect(SUPRAREC_MCP_TOOL_METADATA.map((t) => t.name)).toEqual(

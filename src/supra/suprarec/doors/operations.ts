@@ -302,16 +302,6 @@ export const SUPRAREC_DOOR_OPERATIONS: RecDoorOperation[] = [
   ),
 ];
 
-export const SUPRAREC_DOOR_CATALOGUE = SUPRAREC_DOOR_OPERATIONS.map((op) => ({
-  operation: op.operation,
-  apiName: op.apiName,
-  mcpName: op.mcpName,
-  method: op.method,
-  path: op.path,
-  scope: op.scope,
-  description: op.description,
-}));
-
 export const SUPRAREC_MCP_TOOL_METADATA = SUPRAREC_DOOR_OPERATIONS.map((op) => ({
   name: op.mcpName,
   scope: op.scope,
